@@ -2,7 +2,7 @@
 
 ## Celestial registration redesign
 
-The design revision is `fcb6841` on [the private design branch](https://github.com/lovelaceaml-hub/lvzion-official/tree/design/heavenly-concert-registration). The existing production release is recorded below.
+The design review covered `fcb6841` on the design branch. Anthony approved publication and the Next.js security patch. The active Vercel production deployment is `dpl_G2GnCMuDSwsizqG1q6G35eeAXsRr` from `1229bb57e8df0319e2a047f9ca5a3ac7a3e9e8b7`. [Live invitation](https://lvz.app/concert/rsvp)
 
 The Register button and form share the invitation’s artwork and dawn palette. An opening bloom leads into the campaign greeting. Near, middle and far leaves travel at different speeds across question changes and reverse direction on Back. Answers give brief visual feedback, Help uses a regular step change, and a warmer arrival reveals the ticket. Opus critiqued the concept. Fable’s first review prompted the visible horizon, different leaf speeds and warm ticket reveal. Fable approved the revised design from source, and Copilot’s final review found no actionable code issues.
 
@@ -10,7 +10,9 @@ The motion uses staged reveals inspired by the public Apple product scripts and 
 
 On this design revision the cloud ran the production build and both focused Chromium concert specs. TypeScript and the build passed after a retry, and all 17 browser tests passed. Coverage included the Register button’s alignment, opening, leaf speeds, forward and reverse motion, keyboard focus, Help and draft restoration, Reduce Motion, a 320 × 568 form and synthetic QR issuance. The 10 focused concert unit tests also passed. The 390 × 844 and 320 × 568 visual inspection identified a legacy ribbon cut on the form action. Follow-up commit `61546d0` removed it. The cloud built that commit and passed the short-phone retest with a computed clip path of `none` on Get tickets. Physical iPhone, Android and VoiceOver checks remain open.
 
-The first production build reported that the pinned Next.js 16.4.3 is affected by published advisories. Retrying produced a build for local QA. The project's dependency version is still 16.4.3. Next.js 16.4.5 lists the patches. [Next.js security release](https://github.com/vercel/next.js/releases/tag/v16.4.5)
+Next.js 16.4.3 triggered the security guard during earlier builds. The 16.4.5 patch changes only the Next.js package, its environment package and its platform compiler packages. The cloud reproduced the lockfile exactly. TypeScript and the production build passed on the first attempt with no security guard. The patched build passed 17 focused Chromium tests and 10 concert unit tests. Vercel confirmed production was serving the approved source, and the invitation returned HTTP 200 with the new Register button and motion styles. [Next.js security release](https://github.com/vercel/next.js/releases/tag/v16.4.5)
+
+On the live invitation at 390 × 844, Chromium opened Register, played the forward and Back sweeps, and opened the same form with the scene suppressed under Reduce Motion. The live check stopped before submission. Signed-out requests to the member API returned HTTP 401.
 
 ## Festival registration redesign
 

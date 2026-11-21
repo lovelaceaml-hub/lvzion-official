@@ -10,9 +10,7 @@ Keep compact module headers and the prominent center Apps launcher. The launcher
 
 ## Event Invitation and Registration · November 20, 2026
 
-The celestial registration redesign is on [the private design branch](https://github.com/lovelaceaml-hub/lvzion-official/tree/design/heavenly-concert-registration). See the [concert handoff](concert/README.md#handoff-for-the-next-review) for design and release status.
-
-The festival registration redesign is live on the shared invitation from commit `7a8911b`. Start the next session with the concert guide’s device checks. It links the production release, synthetic phone walkthrough, focused test commands and pending Google Sheets receiver setup. [Resume concert work](concert/README.md#handoff-for-the-next-review)
+The celestial registration redesign is live on the shared invitation from commit `1229bb57`, with Next.js 16.4.5. The concert guide links to the production release, synthetic phone walkthrough, focused tests, physical device checks and pending Google Sheets receiver setup. [Resume concert work](concert/README.md#handoff-for-the-next-review)
 
 ## Church Display: pictures, videos and study rooms (released November 13, 2026)
 
