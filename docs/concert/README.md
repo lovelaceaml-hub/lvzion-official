@@ -35,6 +35,8 @@ An open event can enforce a seat limit. The server checks capacity and registrat
 
 The celestial registration redesign and Next.js 16.4.5 security patch are live on the shared invitation from `1229bb57e8df0319e2a047f9ca5a3ac7a3e9e8b7`. The Vercel production deployment is `dpl_G2GnCMuDSwsizqG1q6G35eeAXsRr`. Help returns to the same draft with a shorter scene change. [Live invitation](https://lvz.app/concert/rsvp) · [Celestial redesign verification](VERIFICATION.md#celestial-registration-redesign)
 
+The follow-up with the hopping Register button and full-screen hearts, sparkles and leaves is in local Git pending publication. [Full-screen motion checks](VERIFICATION.md#full-screen-registration-motion)
+
 The earlier festival redesign shipped from `7a8911b760699d69928c8cfcf1ad02627ce661c6` on `main`. Its release checks covered the centered ribbon, greeting, guest form, return from Help and opening leaves. [Earlier release checks](VERIFICATION.md#festival-registration-redesign) · [Earlier synthetic phone walkthrough](qa/mobile-registration.mp4)
 
 **Pick up with a physical iPhone and Android phone.** Open the shared invitation in Safari and Chrome. Rotate the phone, open the guest form, bring up the keyboard and return from Help. Check that the focused field, action and help control stay reachable and that only an overflowing list of additional names scrolls. Repeat with Reduce Motion. Profile the first tap and question changes on-device. The largest observed transition frame in the four-times CPU slowdown test was 153 ms.
