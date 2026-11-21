@@ -6,6 +6,8 @@ The candidate at `6704501` adds two automatic hops with a gold halo to Register.
 
 The cloud built the candidate on Next.js 16.4.5 and passed the focused Chromium concert checks. Seventeen of 18 passed on the first run. The Register focus assertion accepted only one CSS spelling for a stationary button. The corrected test verified both hops, keyboard focus and activation, Escape and Reduce Motion on its rerun. The viewport test confirmed the effects reach the screen edges and let input through. The 10 concert unit tests also passed. Physical phone checks remain open.
 
+At 390 × 844, the opening sample showed hearts, sparkles and leaves above and across the card. The member choice remained tappable and the next settled frame was clear. [Cloud visual checks](https://claude.ai/code/session_01DSHsMckSjmJe2rNYYTwWL9)
+
 ## Celestial registration redesign
 
 The design review covered `fcb6841` on the design branch. Anthony approved publication and the Next.js security patch. The active Vercel production deployment is `dpl_G2GnCMuDSwsizqG1q6G35eeAXsRr` from `1229bb57e8df0319e2a047f9ca5a3ac7a3e9e8b7`. [Live invitation](https://lvz.app/concert/rsvp)
