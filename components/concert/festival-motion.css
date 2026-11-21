@@ -79,12 +79,6 @@ dialog.cc-festival-stage[open]::backdrop {
     z-index: 7;
   }
 
-  .ml-actions > button.ui-button[data-admission][data-festival-action] {
-    animation: cc-threshold-arrives 780ms cubic-bezier(.22,.76,.31,1);
-    transition: translate 160ms ease-out, scale 140ms ease-out;
-    &:active { scale: .978; translate: 0 2px; transition-duration: 80ms; }
-  }
-
   button[data-admission][data-festival-action] .cc-admission-stamp::after {
     content: "";
     position: absolute;
@@ -144,15 +138,6 @@ dialog.cc-festival-stage[open]::backdrop {
   .cc-leaf-flight:nth-child(even) > i {
     animation-direction: reverse;
   }
-}
-
-@media (prefers-reduced-motion: no-preference) and (hover: hover) {
-  button[data-admission][data-festival-action]:hover:not(:active) { translate: 0 -2px; }
-}
-
-@keyframes cc-threshold-arrives {
-  from { opacity: .66; translate: 0 5px; }
-  to { opacity: 1; translate: 0 0; }
 }
 
 @keyframes cc-heaven-shade {

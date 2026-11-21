@@ -29,8 +29,14 @@ export default function ConcertDialog({label, title, primary = false, children, 
   function openDialog(button: HTMLButtonElement, fromHelp = false) {
     const sheet = dialog.current;
     if (!sheet || sheet.open) return;
+    const opensScene = themed && Boolean(help) && !fromHelp;
+    if (opensScene && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+      const bounds = button.getBoundingClientRect();
+      sheet.style.setProperty('--sky-x', bounds.left + bounds.width / 2 + 'px');
+      sheet.style.setProperty('--sky-y', bounds.top + bounds.height / 2 + 'px');
+    }
     button.focus({preventScroll:true});
-    sheet.toggleAttribute('data-opening-scene', themed && Boolean(help) && !fromHelp);
+    sheet.toggleAttribute('data-opening-scene', opensScene);
     sheet.showModal();
     onOpen?.(fromHelp);
     corner.current?.showPopover?.();

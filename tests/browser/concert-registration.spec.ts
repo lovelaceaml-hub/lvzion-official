@@ -124,16 +124,62 @@ test('the festival Register button and its label stay centered with help visible
   await expect.poll(() => greeting.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
 });
 
-test('registration scenes sweep forward and back, then clear and respect reduced motion', async ({page}) => {
+test('Register hops twice and remains steady for keyboard and reduced motion', async ({page}) => {
+  await mockConcert(page);
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/modules/concert');
+  const register = page.getByRole('button', {name:'Tap here to register', exact:true});
+  await expect(register).toHaveCSS('animation-name', 'cc-register-beckon');
+  await expect(register).toHaveCSS('animation-iteration-count', '1');
+  const lifts = await register.evaluate(button => {
+    const hop = button.getAnimations().find(animation =>
+      animation instanceof CSSAnimation && animation.animationName === 'cc-register-beckon');
+    if (!hop) return [];
+    hop.pause();
+    return [640, 2400].map(time => {
+      hop.currentTime = time;
+      return new DOMMatrix(getComputedStyle(button).transform).m42;
+    });
+  });
+  expect(lifts).toEqual([-12, -12]);
+  await register.focus();
+  await expect(register).toHaveCSS('transform', 'none');
+  await register.press('Enter');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
+
+  await register.blur();
+  await expect(register).toHaveCSS('animation-name', 'cc-register-beckon');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await expect(register).toHaveCSS('animation-name', 'none');
+});
+
+test('registration scenes sweep forward and back across the viewport and respect reduced motion', async ({page}) => {
   await page.emulateMedia({reducedMotion:'no-preference'});
   const dialog = await openRegistration(page);
   const scene = dialog.locator('.cc-festival-leaves');
+  const sky = dialog.locator('.cc-festival-sky');
   await expect(scene).toHaveAttribute('data-direction', 'open');
+  await expect(sky).toHaveAttribute('data-direction', 'open');
+  const coverage = await sky.evaluate(layer => {
+    const bounds = layer.getBoundingClientRect();
+    return {
+      fillsScreen: bounds.left === 0 && bounds.top === 0 &&
+        bounds.width === window.innerWidth && bounds.height === window.innerHeight,
+      active: layer.matches(':popover-open'),
+      acceptsInput: getComputedStyle(layer).pointerEvents !== 'none',
+      shapes: [...new Set(Array.from(layer.children, child => child.getAttribute('data-shape')))].sort(),
+    };
+  });
+  expect(coverage).toEqual({fillsScreen:true, active:true, acceptsInput:false, shapes:['heart', 'leaf', 'star']});
+  await expect(sky).toHaveAttribute('aria-hidden', 'true');
   await expect(scene.locator('.cc-leaf-flight')).toHaveCount(10);
   await expect(scene).toHaveCSS('pointer-events', 'none');
   await expect(scene.locator('.cc-leaf-flight').first()).toHaveCSS('animation-duration', '0.44s');
   await expect(scene.locator('.cc-leaf-flight').last()).toHaveCSS('animation-duration', '0.93s');
   await expect(scene).toHaveCount(0);
+  await expect(sky).toHaveCount(0);
 
   await dialog.getByRole('button', {name:'Tickets & help'}).click();
   await expect(scene).toHaveAttribute('data-direction', 'forward');
@@ -143,6 +189,7 @@ test('registration scenes sweep forward and back, then clear and respect reduced
 
   await dialog.getByRole('button', {name:'I am a member.'}).click();
   await expect(scene).toHaveAttribute('data-direction', 'forward');
+  await expect(sky).toHaveAttribute('data-direction', 'forward');
   const heading = dialog.getByRole('heading', {level:3});
   await expect(heading).toBeFocused();
   await expect(heading).toHaveCSS('opacity', '1');
@@ -151,8 +198,10 @@ test('registration scenes sweep forward and back, then clear and respect reduced
   await dialog.getByRole('button', {name:'Back', exact:true}).click();
   await expect(scene).toHaveAttribute('data-direction', 'back');
   await expect(scene).toHaveCSS('transform', 'matrix(-1, 0, 0, 1, 0, 0)');
+  await expect(sky).toHaveCSS('transform', 'matrix(-1, 0, 0, 1, 0, 0)');
   await page.emulateMedia({reducedMotion:'reduce'});
   await expect(scene).toHaveCount(0);
+  await expect(sky).toHaveCount(0);
   await dialog.getByRole('button', {name:'I am a guest.'}).click();
   await expect(dialog.getByLabel('Your full name')).toBeVisible();
   await expect(dialog).not.toHaveAttribute('data-scene');

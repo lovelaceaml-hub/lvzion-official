@@ -1,4 +1,6 @@
+import {openFestivalSky} from './festival-sky';
 import './festival-motion.css';
+import './register-attention.css';
 
 type FestivalDirection = 'forward' | 'back' | 'success';
 
@@ -40,6 +42,12 @@ export function playFestivalTransition(target: HTMLElement | null, stepDirection
       duration:opening ? 350 : 300, easing:'cubic-bezier(.19,.72,.24,1)', fill:'backwards'},
   ));
   if (opening) {
+    animations.push(sheet.animate(
+      [{transform:'translateY(32px)', opacity:.52},
+        {offset:.72, transform:'translateY(-4px)', opacity:1},
+        {transform:'none', opacity:1}],
+      {id:'festival-dialog', duration:580, easing:'cubic-bezier(.19,.72,.24,1)'},
+    ));
     const artwork = sheet.querySelector<HTMLElement>('.cc-poster-stage');
     if (artwork) animations.push(artwork.animate(
       [{opacity:0}, {opacity:1}],
@@ -64,22 +72,25 @@ export function playFestivalTransition(target: HTMLElement | null, stepDirection
   }
   sheet.dataset.scene = direction;
   sheet.append(scene);
+  const sky = openFestivalSky(sheet, direction);
 
   const stopForFocus = (event: FocusEvent) => {
     if (event.target instanceof HTMLElement && event.target.matches('button,input,select,textarea,a[href]')) clear();
   };
   const clear = () => {
+    if (activeTransitions.get(sheet) !== clear) return;
+    activeTransitions.delete(sheet);
     for (const animation of animations) animation.cancel();
     window.clearTimeout(timer);
     scene.remove();
+    sky?.remove();
     delete sheet.dataset.scene;
     preference.removeEventListener('change', clear);
     document.removeEventListener('visibilitychange', clear);
     sheet.removeEventListener('close', clear);
     sheet.removeEventListener('focusin', stopForFocus);
-    if (activeTransitions.get(sheet) === clear) activeTransitions.delete(sheet);
   };
-  const timer = window.setTimeout(clear, 1130);
+  const timer = window.setTimeout(clear, sky ? 1380 : 1130);
   activeTransitions.set(sheet, clear);
   preference.addEventListener('change', clear);
   document.addEventListener('visibilitychange', clear);
