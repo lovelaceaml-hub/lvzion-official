@@ -162,7 +162,6 @@ function RegistrationFlow({festival, eventId, event, hostToken, footerSlot, pers
   const [inviterName, setInviterName] = useState(invitedBy ?? '');
   const [recoveryEmail, setRecoveryEmail] = useState('');
   const [member, setMember] = useState(emptyMember);
-  const [senderName, setSenderName] = useState('');
   const [memberRegistration, setMemberRegistration] = useState(false);
   const [names, setNames] = useState([personal?.name ?? '']);
   const [recipients, setRecipients] = useState([emptyInvite]);
@@ -341,7 +340,8 @@ function RegistrationFlow({festival, eventId, event, hostToken, footerSlot, pers
   }
 
   async function createInvitations() {
-    const data = await api({op:'create', eventId, email, requestId:requestId(batchId), senderName,
+    const data = await api({op:'create', eventId, email, requestId:requestId(batchId),
+      senderName:member.fullName, groupLeader:member.leader,
       recipients:recipients.map(({includeVip, vip, ...recipient}) => ({...recipient, vip:includeVip ? vip : null}))});
     setProof(data.batchProof ?? '');
     setInvitations(data.invitations ?? []);
@@ -395,6 +395,19 @@ function RegistrationFlow({festival, eventId, event, hostToken, footerSlot, pers
     </RegistrationForm>;
   };
 
+  const memberEmail = <Field key="email" label="Email">
+    <input className="ui-input" type="email" required maxLength={254} autoComplete="email" value={email} onChange={e => setEmail(e.target.value)}/>
+  </Field>;
+  const memberFields = [
+    <Field key="name" label="Full Name">
+      <input className="ui-input" required minLength={2} maxLength={120} autoComplete="name" value={member.fullName} onChange={e => setMember({...member,fullName:e.target.value})}/>
+    </Field>,
+    memberEmail,
+    <Field key="leader" label="Group Leader">
+      <input className="ui-input" required pattern=".*\S.*" maxLength={120} value={member.leader} onChange={e => setMember({...member,leader:e.target.value})}/>
+    </Field>,
+  ];
+
   const linkedInviter = Boolean((personal || hostToken) && invitedBy?.trim());
   const inviterField = <Field label="Who invited you?">
     <input className="ui-input" name="inviterName" required={!linkedInviter} readOnly={linkedInviter}
@@ -419,30 +432,23 @@ function RegistrationFlow({festival, eventId, event, hostToken, footerSlot, pers
         {choice('member', 'ticket', 'I’m registering myself.', () => next('identity'))}
         {choice('member', 'envelope', 'I’m inviting someone.', () => {setManageOnly(false); next('sender');})}
       </div>;
-      case 'identity': return form(<>
-        <Field label="Full Name"><input className="ui-input" required maxLength={120} autoComplete="name" value={member.fullName} onChange={e => setMember({...member,fullName:e.target.value})}/></Field>
-        <Field label="Email"><input className="ui-input" type="email" required maxLength={254} autoComplete="email" value={email} onChange={e => setEmail(e.target.value)}/></Field>
-        <Field label="Group Leader"><input className="ui-input" required maxLength={120} value={member.leader} onChange={e => setMember({...member,leader:e.target.value})}/></Field>
-      </>, 'Register me', async () => {
-        await register({email, member});
-      });
+      case 'identity': return form(memberFields, 'Register me', () => register({email, member}));
       case 'guest': return form(<>
         <Field label="Full Name"><input className="ui-input" required minLength={2} maxLength={120} autoComplete="name" value={names[0]} onChange={e => editName(0,e.target.value)}/></Field>
+        <Field label="Email"><input className="ui-input" type="email" required maxLength={254} autoComplete="email" value={guestEmail} onChange={e => setGuestEmail(e.target.value)}/></Field>
+        {inviterField}
         <Quantity item="attendee" label="Party size (including you)" value={names.length} change={count => setNames(list => Array.from({length:count},(_,i) => list[i] ?? ''))}/>
         {names.length > 1 && <div key="guests" className="cc-additional-guests" role="region" aria-label="Additional attendees" tabIndex={0}>
           {names.slice(1).map((name, index) => <Field key={index} label={`Attendee ${index+2} full name`}>
             <input className="ui-input" required minLength={2} maxLength={120} value={name} onChange={e => editName(index+1,e.target.value)}/>
           </Field>)}
         </div>}
-        <Field label="Email"><input className="ui-input" type="email" required maxLength={254} autoComplete="email" value={guestEmail} onChange={e => setGuestEmail(e.target.value)}/></Field>
-        {inviterField}
         {(personal || hostToken) && <p className="cc-hint">{invitedBy || 'Your host'} will receive your party details and a copy of your QR ticket.</p>}
       </>, personal || hostToken ? 'Confirm your attendance' : names.length>1?'Get tickets':'Get my ticket',
         () => register({email:guestEmail,names, ...(personal ? {invitation:personal.token} : {})}));
-      case 'sender': return form(<>
-        {manageOnly?null:<Field label="Full Name"><input className="ui-input" required minLength={2} maxLength={120} autoComplete="name" value={senderName} onChange={e => setSenderName(e.target.value)}/></Field>}
-        <Field label="Email"><input className="ui-input" type="email" required maxLength={254} autoComplete="email" value={email} onChange={e => setEmail(e.target.value)}/></Field>
-      </>, manageOnly?'Send verification code':'Continue', async () => {if (manageOnly) await requestCode('sender'); else next('quantity');});
+      case 'sender': return manageOnly
+        ? form(memberEmail, 'Send verification code', () => requestCode('sender'))
+        : form(memberFields, 'Continue', () => next('quantity'));
       case 'quantity': return form(
         <Quantity item="invitation" label="Number of invitations" value={recipients.length} change={count => setRecipients(list => Array.from({length:count},(_,i) => list[i] ?? emptyInvite))}/>,
         'Add recipients', () => {setInviteIndex(0);next('invite');});

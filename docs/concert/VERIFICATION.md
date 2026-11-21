@@ -1,5 +1,11 @@
 # Concert release and review
 
+## Member and guest field follow-up
+
+Both member paths require Full Name, Email and Group Leader. Guest fields appear in this order: Full Name, Email, Who invited you?, and Party size (including you). Name and inviter prefill from a personalized link, with email prefilled when the sender supplied it.
+
+The production build and 18 focused Chromium registration tests passed. They verified sender field order, required Group Leader, the submitted value, guest field order, email-only invitation recovery and the simulated phone keyboard. The disposable concert database check passed 128 assertions, including private leader storage and exclusion from the guest invitation. Hosted database readback confirmed the migration and service-only execution. The full repository suite was not run.
+
 ## One-minute Register and registration design review
 
 Register hops in pairs for six ten-second cycles. Registration uses the original breeze, canopy fall, rising curl, crossing leaves, diagonal drift and opening fan across question changes, with the original effect on opening and ticket arrival. Playable examples use the application motion code and existing concert artwork.

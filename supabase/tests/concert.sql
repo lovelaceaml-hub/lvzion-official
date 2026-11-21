@@ -217,7 +217,7 @@ select pg_temp.pass((public.concert_ticket_view(pg_temp.d('named-second'))->>'pa
 select pg_temp.pass(jsonb_array_length(public.concert_recover_tickets('{"eventId":"70000000-0000-4000-8000-000000000001","email":"coordinator@example.invalid"}'))=2,'verified recovery can return all named tickets');
 select pg_temp.pass(jsonb_array_length(public.concert_named_invitation(jsonb_build_object(
  'action','create','batch','72000000-0000-4000-8000-000000000001','eventId','70000000-0000-4000-8000-000000000001',
- 'name','Verified Inviter','sender','inviter@example.invalid','recipients',jsonb_build_array(jsonb_build_object(
+ 'name','Verified Inviter','sender','inviter@example.invalid','groupLeader','Fictional Leader','recipients',jsonb_build_array(jsonb_build_object(
   'id','73000000-0000-4000-8000-000000000001','name','Named VIP','email','vip@example.invalid','relationship','Friend',
   'digest',pg_temp.d('named-invite'),'firstVisit',true,'vip',jsonb_build_object('title','Director','organization','Fictional Arts','category','Music'))))))=1,
  'one verified named invitation is stored');
@@ -226,7 +226,12 @@ select pg_temp.pass(public.concert_outreach_queue('70000000-0000-4000-8000-00000
 select pg_temp.pass(jsonb_path_exists(public.concert_outreach_claim('70000000-0000-4000-8000-000000000001','nudge',10),
   '$[*] ? (@.email == "inviter@example.invalid" && @.payload.invitations[*].name == "Named VIP")'),'nudge lists the waiting guest for the inviter');
 select pg_temp.fails($$select public.concert_outreach_queue('70000000-0000-4000-8000-000000000001','spam')$$,'22023','unknown outreach kinds are rejected');
-select pg_temp.pass(not(public.concert_named_invitation(jsonb_build_object('action','view','digest',pg_temp.d('named-invite'))) ? 'vip'),'personal invite response excludes VIP metadata');
+select pg_temp.admin();
+select pg_temp.pass((select sender_group_leader from app_private.concert_named_invites
+ where id='73000000-0000-4000-8000-000000000001')='Fictional Leader','sender group leader is stored');
+select pg_temp.server();
+select pg_temp.pass(not(public.concert_named_invitation(jsonb_build_object('action','view','digest',pg_temp.d('named-invite')))
+ ?| array['vip','groupLeader','sender_group_leader']),'personal invite response excludes private metadata');
 select pg_temp.pass(public.concert_delivery('{"kind":"invitation","reference":"73000000-0000-4000-8000-000000000001"}')->>'email'='vip@example.invalid','mail queue claims the intended recipient');
 select pg_temp.pass(public.concert_delivery('{"kind":"invitation","reference":"73000000-0000-4000-8000-000000000001"}') is null,'mail worker cannot claim an in-progress delivery twice');
 select set_config('test.accept',jsonb_build_object(
