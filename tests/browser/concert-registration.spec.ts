@@ -143,7 +143,12 @@ test('Register hops twice and remains steady for keyboard and reduced motion', a
   });
   expect(lifts).toEqual([-12, -12]);
   await register.focus();
-  await expect(register).toHaveCSS('transform', 'none');
+  await expect(register).toBeFocused();
+  await expect(register).toHaveCSS('animation-name', 'none');
+  await expect.poll(() => register.evaluate(button => {
+    const transform = getComputedStyle(button).transform;
+    return transform === 'none' || new DOMMatrixReadOnly(transform).isIdentity;
+  })).toBe(true);
   await register.press('Enter');
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.keyboard.press('Escape');
