@@ -169,6 +169,7 @@ async function senderInvitations(admin: Admin, input: Input) {
     rows = await rpc(admin, 'concert_named_invitation', {eventId, sender, batch, action: 'list'});
   }
   const invitations = Array.isArray(rows) ? rows : [];
+  if (action === 'create' || action === 'resend' || action === 'withdraw') scheduleConcertSheetSync();
   if (action === 'create' || action === 'resend') {
     const receipts = invitations.filter(row => action === 'create' || row.id === query.id);
     after(async () => { await Promise.allSettled(receipts.map(row => deliverConcertMail('host_receipt', String(row.id)))); });

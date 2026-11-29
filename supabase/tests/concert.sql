@@ -176,7 +176,7 @@ select pg_temp.pass(public.concert_sheet_snapshot('70000000-0000-4000-8000-00000
 select pg_temp.pass(public.concert_sheet_snapshot(gen_random_uuid()) is null,'unknown event cannot clear a workbook');
 select pg_temp.pass(not exists (
   select 1 from unnest(array['anon','authenticated']) role_name,
-    unnest(array['public.concert_sheet_snapshot(uuid)','app_private.concert_sheet_snapshot(uuid)']) fn
+    unnest(array['public.concert_sheet_snapshot(uuid)','app_private.concert_sheet_snapshot(uuid)','public.concert_sheet_workbook(uuid)','app_private.concert_sheet_workbook(uuid)']) fn
   where has_function_privilege(role_name,fn,'execute')
 ), 'both sheet RPC functions are service-only');
 select pg_temp.fails('select guest_name from app_private.concert_tickets','42501','service cannot query the tickets table');
@@ -204,6 +204,12 @@ select pg_temp.server();
 select pg_temp.pass(public.concert_sheet_snapshot('70000000-0000-4000-8000-000000000001')=
   '[{"attendee":"Lead Guest","registered":"2030-07-01 00:30:01","attendance":"Registered","checked_in":null}]'::jsonb,
   'sheet reflects undone check-ins');
+select pg_temp.pass(public.concert_sheet_workbook('70000000-0000-4000-8000-000000000001')->'attendees'->0 @>
+  '{"attendee":"Lead Guest","attendance":"Registered","checked_in":""}'::jsonb,
+  'workbook lists registrations with attendance');
+select pg_temp.pass(jsonb_typeof(public.concert_sheet_workbook('70000000-0000-4000-8000-000000000001')->'invitations')='array',
+  'workbook lists invitations');
+select pg_temp.pass(public.concert_sheet_workbook(gen_random_uuid()) is null,'unknown event cannot clear the workbook');
 rollback to sheet_states;
 select pg_temp.pass((public.concert_ticket_view(pg_temp.d('named-second'))->>'partySize')::int=1,'secondary guest gets an individual ticket');
 select pg_temp.pass(jsonb_array_length(public.concert_recover_tickets('{"eventId":"70000000-0000-4000-8000-000000000001","email":"coordinator@example.invalid"}'))=2,'verified recovery can return all named tickets');

@@ -439,6 +439,17 @@
    "verified_on": "2026-11-20",
    "applied_via": "Supabase MCP apply_migration after focused concert database, browser and mail checks",
    "verification": "Hosted readback verified the four attendee and attendance fields and service-only execution. Disposable tests covered cancellations, undo, both Pacific time offsets and empty rosters."
+  },
+  {
+   "name": "concert_sheet_workbook",
+   "hosted_version": "20261129172423",
+   "repository_version": "20261129190000",
+   "source": "supabase/migrations/20261129190000_concert_sheet_workbook.sql",
+   "source_blob_sha": "19f718575f685567a5abf1d5d153101662652608",
+   "status": "applied",
+   "verified_on": "2026-11-29",
+   "applied_via": "Supabase MCP apply_migration after the focused concert database test",
+   "verification": "Hosted readback returned 14 attendees and 32 invitations for the active concert; anon and authenticated cannot execute either function."
   }
  ],
  "normalization": {
