@@ -7,7 +7,6 @@ import {FEEDBACK_HIGHLIGHTS} from '../../lib/concert/feedback-options';
 type Saved = {rating: number; highlight: string | null; comment: string | null; futureUpdates: boolean} | null;
 
 const RATING_WORDS = ['', 'Not for me', 'Fair', 'Good', 'Very good', 'Wonderful'];
-const SHORT: Record<string, string> = {'Welcome and atmosphere': 'Welcome'};
 const HIGHLIGHT_ART: Record<string, ReactNode> = {
   'Messages': <BookOpen/>, 'Music': <Music/>, 'Performances': <Play/>, 'Welcome and atmosphere': <Heart/>,
 };
@@ -69,9 +68,9 @@ export default function FeedbackForm({token, name, saved, initialRating}: {token
 
     <fieldset className="cc-fb-section">
       <legend><span className="cc-fb-step">2</span><span className="cc-fb-legend-text">What touched you most?</span></legend>
-      <div className="cc-fb-grid">
+      <div className="cc-fb-rows">
         {FEEDBACK_HIGHLIGHTS.map((option, index) => <Option key={option} name="highlight" selected={highlight === option}
-          onSelect={() => setHighlight(option)} icon={HIGHLIGHT_ART[option]} accent={['#bbcbe6', '#f7b7c6', '#ffd98a', '#c9dcb8'][index]}>{SHORT[option] ?? option}</Option>)}
+          onSelect={() => setHighlight(option)} icon={HIGHLIGHT_ART[option]} accent={['#bbcbe6', '#f7b7c6', '#ffd98a', '#c9dcb8'][index]}>{option}</Option>)}
       </div>
     </fieldset>
 
