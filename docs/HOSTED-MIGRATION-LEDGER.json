@@ -461,6 +461,17 @@
    "verified_on": "2026-11-29",
    "applied_via": "Supabase MCP apply_migration after the focused concert database test",
    "verification": "Hosted readback returned VIP labels on the two named-invitation attendees and kept service-only execution."
+  },
+  {
+   "name": "concert_outreach_feedback",
+   "hosted_version": "20261129194800",
+   "repository_version": "20261129220000",
+   "source": "supabase/migrations/20261129220000_concert_outreach_feedback.sql",
+   "source_blob_sha": "5fc9df1df580f9b0cd26904d1a0b44df9ceb1faf",
+   "status": "applied",
+   "verified_on": "2026-11-29",
+   "applied_via": "Supabase MCP apply_migration after the focused concert database test (146 assertions)",
+   "verification": "Hosted readback: outreach and feedback tables empty, anon cannot execute the survey RPC, nudge selection excludes the registered named guest (10 inboxes), reminder covers 14 inboxes."
   }
  ],
  "normalization": {

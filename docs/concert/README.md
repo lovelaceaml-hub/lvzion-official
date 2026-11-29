@@ -65,3 +65,15 @@ npm run test:browser -- tests/browser/concert-registration.spec.ts tests/browser
 ```
 
 The attendance spreadsheet sync went live on November 29, 2026 in Vercel deployment `dpl_3xDDQpkNtgrGT6FjrHRXKERrDTgg` (PR #97). The receiver is the standalone Apps Script project "LV Zion Concert Attendance Sheet Receiver" under the sheet owner's account, deployed as a web app (execute as owner, access Anyone), and its `/exec` URL is stored as `LVZ_CONCERT_SHEET_WEBHOOK`. A probe with an invalid token returned `{"ok":false}`. The sheet was filled by hand from the live workbook query the same day. Confirm the first real registration or scan updates E3 on both tabs. [Google Sheets setup and verification](google-sheets/README.md)
+
+## Scheduled guest messages and the experience survey
+
+A Vercel Cron job (`vercel.json`, 17:00 UTC, 9 AM Pacific) calls `/api/concert/outreach` with `CRON_SECRET`. It sends each message once per inbox on its Pacific day, with the next day as a catch-up:
+
+| Message | Day | Goes to |
+| --- | --- | --- |
+| Inviter nudge | 4 days before (Dec 2) | Each member with personal invitations that have not registered, listing each guest’s invitation link |
+| Reminder | Day before (Dec 5) | Every registration inbox, with a ticket link for each person |
+| Thank-you and survey | Day after (Dec 7) | Guests (not members) whose party checked in |
+
+The survey at `/concert/feedback/<token>` asks for a 1–5 rating, what touched them most, an optional comment and whether they want to hear about future events. Answers appear on the sheet’s Feedback tab; the email column is filled only for people who said yes. Message rows live in `app_private.concert_outreach` and answers in `app_private.concert_feedback`.
