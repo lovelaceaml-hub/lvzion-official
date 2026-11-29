@@ -143,50 +143,55 @@ const serif = "Georgia,'Times New Roman',serif";
 const sans = 'Arial,Helvetica,sans-serif';
 const asset = (path: string) => 'https://lvz.app/concert/' + path;
 
+const shortDate = (event: PublicEvent) => formatDate(event.date, {weekday: 'short', month: 'short', day: 'numeric'});
+const streetLine = (event: PublicEvent) => {
+  const lines = concertVenueLines(event.venue);
+  return (lines[1] ?? lines[0]).replace(/,\s*[A-Z]{2}\s+\d{5}(-\d{4})?$/, '');
+};
+
 function outreachFrame({preheader, ribbon, greeting, title, body, event}: {preheader: string; ribbon: string; greeting: string; title: string; body: string; event: PublicEvent}) {
   const venue = concertVenueLines(event.venue);
   return `<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><title>${escape(ribbon)}</title></head>
 <body style="margin:0;padding:0;background:${cream};-webkit-text-size-adjust:100%">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:${cream}">${escape(preheader)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${cream}"><tr><td align="center" style="padding:24px 10px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="max-width:600px;border:1px solid #eadfce;border-radius:20px;border-collapse:separate;overflow:hidden">
-<tr><td style="padding:0;border-radius:20px 20px 0 0;overflow:hidden"><img src="${asset('email-artwork.jpg')}" width="600" alt="${escape(concertDisplayTitle(event))} · ${escape(formatDate(event.date))} · ${escape(concertTimeLabel(event))}" style="display:block;width:100%;max-width:600px;height:auto;border:0;border-radius:20px 20px 0 0"></td></tr>
-<tr><td align="center" bgcolor="${coral}" style="padding:11px 16px;color:#ffffff;font:italic 18px/24px ${serif};letter-spacing:.3px">&#8212;&nbsp; ${escape(ribbon)} &nbsp;&#8212;</td></tr>
-<tr><td style="padding:30px 32px 8px;color:${ink};font:16px/26px ${sans}">
-<p style="margin:0 0 6px;color:${muted};font:italic 18px/26px ${serif}">${greeting}</p>
-<h1 style="margin:0 0 14px;color:${ink};font:700 27px/34px ${serif}">${title}</h1>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${cream}"><tr><td align="center" style="padding:14px 8px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="max-width:600px;border:1px solid #eadfce;border-radius:18px;border-collapse:separate;overflow:hidden">
+<tr><td style="padding:0;border-radius:18px 18px 0 0;overflow:hidden"><img src="${asset('email-artwork.jpg')}" width="600" alt="${escape(concertDisplayTitle(event))} · ${escape(formatDate(event.date))} · ${escape(concertTimeLabel(event))}" style="display:block;width:100%;max-width:600px;height:auto;border:0;border-radius:18px 18px 0 0"></td></tr>
+<tr><td align="center" bgcolor="${coral}" style="padding:8px 14px;color:#ffffff;font:italic 17px/22px ${serif};letter-spacing:.3px">${escape(ribbon)}</td></tr>
+<tr><td style="padding:20px 22px 4px;color:${ink};font:15px/23px ${sans}">
+<h1 style="margin:0 0 8px;color:${ink};font:700 22px/28px ${serif}"><span style="color:${muted};font:italic 400 17px/28px ${serif}">${greeting}</span> ${title}</h1>
 ${body}
 </td></tr>
-<tr><td style="padding:8px 32px 28px">${eventCard(event)}</td></tr>
+<tr><td style="padding:10px 22px 18px">${eventCard(event)}</td></tr>
 <tr><td style="padding:0;line-height:0"><img src="${asset('email-horizon.jpg')}" width="600" alt="" style="display:block;width:100%;max-width:600px;height:auto;border:0"></td></tr>
-<tr><td align="center" bgcolor="${ink}" style="padding:20px 24px;color:#f5ecd9;font:13px/20px ${sans};border-radius:0 0 20px 20px">
-<p style="margin:0 0 4px;font:700 14px/20px ${sans};color:#ffffff;letter-spacing:.4px">${escape(venue[0] ?? 'World Mission Society Church of God')}</p>
-${venue.slice(1).map(line => `<p style="margin:0">${escape(line)}</p>`).join('')}
-<p style="margin:10px 0 0;color:#c9d3e8;font:italic 13px/20px ${serif}">Mother’s Love and Peace Day &#9829; LV Zion</p>
+<tr><td align="center" bgcolor="${ink}" style="padding:12px 16px;color:#dfe6f3;font:12px/18px ${sans};border-radius:0 0 18px 18px">
+<strong style="color:#ffffff">${escape(venue[0] ?? 'World Mission Society Church of God')}</strong> &#183; LV Zion
 </td></tr></table>
 </td></tr></table></body></html>`;
 }
 
 function eventCard(event: PublicEvent) {
-  const label = (text: string) => `<p style="margin:0 0 3px;color:${coral};font:700 11px/16px ${sans};letter-spacing:2px;text-transform:uppercase">${text}</p>`;
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${sky}" style="border-radius:14px;border-collapse:separate">
-<tr><td style="padding:16px 20px 8px;color:${ink};font:15px/22px ${sans}">${label('When')}<strong>${escape(formatDate(event.date))}</strong><br>${escape(concertTimeLabel(event))}</td></tr>
-<tr><td style="padding:8px 20px 16px;color:${ink};font:15px/22px ${sans}">${label('Where')}${concertVenueLines(event.venue).map(escape).join('<br>')}</td></tr></table>`;
+  const map = 'https://maps.google.com/?q=' + encodeURIComponent(event.venue);
+  const row = (label: string, value: string, top: string) => `<tr><td width="62" style="padding:${top} 0 0 14px;color:${coral};font:700 11px/22px ${sans};letter-spacing:1.5px;text-transform:uppercase;white-space:nowrap;vertical-align:top">${label}</td><td style="padding:${top} 14px 0 6px;color:${ink};font:14px/22px ${sans}">${value}</td></tr>`;
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${sky}" style="border-radius:12px;border-collapse:separate">
+${row('When', `<strong>${escape(shortDate(event))}</strong> &#183; ${escape(concertTimeLabel(event).replace(/ Pacific$/, ''))}`, '10px')}
+${row('Where', `<a href="${escape(map)}" style="color:${ink};text-decoration:underline">${escape(streetLine(event))}</a>`, '2px')}
+<tr><td colspan="2" style="font-size:0;line-height:10px">&nbsp;</td></tr></table>`;
 }
 
-const heartDivider = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:22px 0 18px"><tr>
+const heartDivider = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:12px 0 10px"><tr>
 <td width="45%" style="border-top:1px solid #f3b6c4;font-size:0;line-height:0">&nbsp;</td>
-<td align="center" style="padding:0 10px;color:${coral};font:16px/1 ${sans};white-space:nowrap">&#9829;</td>
+<td align="center" style="padding:0 8px;color:${coral};font:13px/1 ${sans};white-space:nowrap">&#9829;</td>
 <td width="45%" style="border-top:1px solid #f3b6c4;font-size:0;line-height:0">&nbsp;</td></tr></table>`;
 
-const para = (text: string) => `<p style="margin:0 0 14px">${text}</p>`;
-const pill = (url: string, label: string, solid = true) => `<a href="${escape(url)}" style="display:inline-block;padding:${solid ? '14px 30px' : '9px 18px'};border-radius:999px;background:${solid ? coral : '#ffffff'};border:1.5px solid ${coral};color:${solid ? '#ffffff' : coral};font:700 ${solid ? 16 : 14}px/20px ${sans};text-decoration:none;white-space:nowrap">${escape(label)}</a>`;
+const para = (text: string) => `<p style="margin:0 0 8px">${text}</p>`;
+const pill = (url: string, label: string, solid = true) => `<a href="${escape(url)}" style="display:inline-block;padding:${solid ? '11px 26px' : '6px 14px'};border-radius:999px;background:${solid ? coral : '#ffffff'};border:1.5px solid ${coral};color:${solid ? '#ffffff' : coral};font:700 ${solid ? 15 : 13}px/18px ${sans};text-decoration:none;white-space:nowrap">${escape(label)}</a>`;
 
 function personRows(heading: string, items: OutreachLink[], label: string) {
-  return `<p style="margin:0 0 10px;color:${muted};font:700 11px/16px ${sans};letter-spacing:2px;text-transform:uppercase">${heading}</p>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;border-spacing:0 8px">
-${items.map(item => `<tr><td style="padding:12px 14px;border:1px solid #eadfce;border-right:0;border-radius:12px 0 0 12px;background:#fffdf9;color:${ink};font:700 16px/22px ${sans};overflow-wrap:anywhere">${escape(item.name)}</td>
-<td align="right" style="padding:10px 12px;border:1px solid #eadfce;border-left:0;border-radius:0 12px 12px 0;background:#fffdf9;width:1%;white-space:nowrap">${pill(item.url, label, false)}</td></tr>`).join('')}
+  return `<p style="margin:0 0 2px;color:${muted};font:700 11px/16px ${sans};letter-spacing:1.5px;text-transform:uppercase">${heading}</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;border-spacing:0 6px">
+${items.map(item => `<tr><td style="padding:7px 12px;border:1px solid #eadfce;border-right:0;border-radius:10px 0 0 10px;background:#fffdf9;color:${ink};font:700 15px/20px ${sans};overflow-wrap:anywhere">${escape(item.name)}</td>
+<td align="right" style="padding:6px 8px;border:1px solid #eadfce;border-left:0;border-radius:0 10px 10px 0;background:#fffdf9;width:1%;white-space:nowrap">${pill(item.url, label, false)}</td></tr>`).join('')}
 </table>`;
 }
 
@@ -201,10 +206,10 @@ export function reminderText(event: PublicEvent, name: string, tickets: Outreach
 }
 export function reminderHtml(event: PublicEvent, name: string, tickets: OutreachLink[]) {
   return outreachFrame({event, ribbon: 'See you tomorrow', preheader: 'Your tickets for tomorrow are inside.',
-    greeting: `Dear ${escape(name)},`, title: 'We look forward to welcoming you tomorrow',
+    greeting: `Dear ${escape(name)},`, title: 'we look forward to welcoming you.',
     body: para('Your seats are reserved for an evening of heartfelt messages, uplifting music and inspiring performances.') + heartDivider +
       personRows(tickets.length > 1 ? 'Your tickets' : 'Your ticket', tickets, 'Open ticket') +
-      `<p style="margin:12px 0 6px;color:${muted};font:14px/22px ${sans}">Please show ${tickets.length > 1 ? 'each person’s' : 'your'} QR code at the door. Each person in your party has their own ticket.</p>`});
+      `<p style="margin:2px 0 0;color:${muted};font:13px/19px ${sans}">Show ${tickets.length > 1 ? 'each person’s' : 'your'} QR code at the door.</p>`});
 }
 
 export function nudgeSubject(count: number) {
@@ -218,10 +223,10 @@ export function nudgeText(event: PublicEvent, name: string, invitations: Outreac
 export function nudgeHtml(event: PublicEvent, name: string, invitations: OutreachLink[]) {
   const one = invitations.length === 1;
   return outreachFrame({event, ribbon: 'Your invitations', preheader: `${invitations.length} of your guests can still register for Sunday.`,
-    greeting: `Dear ${escape(name)},`, title: one ? 'Your guest still has a seat waiting' : 'Your guests still have seats waiting',
-    body: para(`The concert is almost here. ${one ? 'This guest' : 'These guests'} you invited ${one ? 'hasn’t' : 'haven’t'} registered yet, and a personal note from you with ${one ? 'the' : 'their'} invitation link can make all the difference.`) +
+    greeting: `Dear ${escape(name)},`, title: one ? 'a seat is waiting for your guest.' : 'seats are waiting for your guests.',
+    body: para(`${one ? 'This guest' : 'These guests'} you invited ${one ? 'hasn’t' : 'haven’t'} registered yet. A personal note from you with ${one ? 'the' : 'their'} link can make all the difference.`) +
       heartDivider + personRows(one ? 'Your guest' : 'Your guests', invitations, 'Invitation link') +
-      `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:12px 0 6px"><tr><td style="padding:12px 16px;border-left:3px solid ${gold};background:#fff8ea;color:${ink};font:italic 15px/23px ${serif}">Each link already has their name filled in, so registering takes about a minute.</td></tr></table>`});
+      `<p style="margin:2px 0 0;color:${muted};font:italic 13px/19px ${serif}">Their names are already filled in, so it takes a minute.</p>`});
 }
 
 export function thankYouSubject() {
@@ -233,15 +238,14 @@ export function thankYouText(event: PublicEvent, name: string, surveyUrl: string
     surveyUrl, '', 'LV Zion'].join('\n');
 }
 export function thankYouHtml(event: PublicEvent, name: string, surveyUrl: string) {
-  const star = (n: number) => `<a href="${escape(surveyUrl + '?rating=' + n)}" title="${n} of 5" style="display:inline-block;padding:0 4px;color:${gold};font:34px/40px ${sans};text-decoration:none">&#9733;</a>`;
+  const star = (n: number) => `<a href="${escape(surveyUrl + '?rating=' + n)}" title="${n} of 5" style="display:inline-block;padding:0 3px;color:${gold};font:30px/34px ${sans};text-decoration:none">&#9733;</a>`;
   return outreachFrame({event, ribbon: 'Thank you for joining us', preheader: 'One minute to tell us how the evening was for you.',
-    greeting: `Dear ${escape(name)},`, title: 'Thank you for sharing this evening with us',
-    body: para('It was a joy to welcome you to the concert. We hope the messages and music filled your heart with Mother’s love and peace.') + heartDivider +
-      `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#fff8ea" style="border:1px solid #f1dfb8;border-radius:16px;border-collapse:separate"><tr><td align="center" style="padding:22px 18px">
-<p style="margin:0 0 4px;color:${ink};font:700 21px/28px ${serif}">How was your experience?</p>
-<p style="margin:0 0 6px;color:${muted};font:14px/20px ${sans}">Tap a star to begin. It takes about a minute.</p>
-<div>${[1, 2, 3, 4, 5].map(star).join('')}</div>
-<p style="margin:12px 0 16px">${pill(surveyUrl, 'Share your experience')}</p>
-<p style="margin:0;color:${muted};font:13px/20px ${sans}">You can also let us know if you’d like to hear about future events.</p>
+    greeting: `Dear ${escape(name)},`, title: 'thank you for sharing this evening with us.',
+    body: para('We hope the messages and music filled your heart with Mother’s love and peace.') + heartDivider +
+      `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#fff8ea" style="border:1px solid #f1dfb8;border-radius:14px;border-collapse:separate"><tr><td align="center" style="padding:12px 12px 14px">
+<p style="margin:0;color:${ink};font:700 18px/24px ${serif}">How was your experience?</p>
+<div style="margin:2px 0 8px">${[1, 2, 3, 4, 5].map(star).join('')}</div>
+${pill(surveyUrl, 'Share your experience')}
+<p style="margin:8px 0 0;color:${muted};font:12px/18px ${sans}">About a minute. You can also opt in to future events.</p>
 </td></tr></table>`});
 }

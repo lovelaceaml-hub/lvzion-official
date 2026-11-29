@@ -1,12 +1,13 @@
 'use client';
 import {useState, type ReactNode} from 'react';
-import {Bell, BookOpen, Check, Heart, Music, Play, X} from '../home-icons';
+import {Bell, BookOpen, Heart, Music, Play, X} from '../home-icons';
 import {FEEDBACK_HIGHLIGHTS} from '../../lib/concert/feedback-options';
 
 
 type Saved = {rating: number; highlight: string | null; comment: string | null; futureUpdates: boolean} | null;
 
 const RATING_WORDS = ['', 'Not for me', 'Fair', 'Good', 'Very good', 'Wonderful'];
+const SHORT: Record<string, string> = {'Welcome and atmosphere': 'Welcome'};
 const HIGHLIGHT_ART: Record<string, ReactNode> = {
   'Messages': <BookOpen/>, 'Music': <Music/>, 'Performances': <Play/>, 'Welcome and atmosphere': <Heart/>,
 };
@@ -16,8 +17,7 @@ function Option({selected, onSelect, name, icon, accent, children}: {selected: b
     <input type="radio" name={name} checked={selected} onChange={onSelect}/>
     <span className="cc-fb-icon">{icon}</span>
     <span className="cc-fb-option-text">{children}</span>
-    <span className="cc-fb-tick" aria-hidden="true">{selected && <Check size={16}/>}</span>
-  </label>;
+      </label>;
 }
 
 export default function FeedbackForm({token, name, saved, initialRating}: {token: string; name: string; saved: Saved; initialRating?: number}) {
@@ -54,41 +54,39 @@ export default function FeedbackForm({token, name, saved, initialRating}: {token
   </div>;
 
   return <form className="cc-fb-form" onSubmit={submit} noValidate>
-    <p className="cc-fb-greeting">Dear {name},</p>
-    <h2 className="cc-fb-title">How was your evening with us?</h2>
-    <p className="cc-fb-lede">Thank you for coming. This takes about a minute.</p>
+    <h2 className="cc-fb-title">How was your evening, {name}?</h2>
 
-    <fieldset className="cc-fb-section">
-      <legend><span className="cc-fb-step">1</span><span className="cc-fb-legend-text">Your overall experience</span></legend>
-      <div className="cc-fb-stars" role="radiogroup" aria-label="Rating from 1 to 5 stars">
+    <div className="cc-fb-section cc-fb-inline">
+      <span className="cc-fb-label" id="cc-fb-overall"><span className="cc-fb-step">1</span>Overall</span>
+      <div className="cc-fb-stars" role="radiogroup" aria-labelledby="cc-fb-overall">
         {[1, 2, 3, 4, 5].map(value => <label key={value} data-on={value <= rating || undefined}>
           <input type="radio" name="rating" value={value} checked={rating === value} onChange={() => setRating(value)}/>
           <span aria-hidden="true">★</span><span className="cc-fb-sr">{value} of 5 stars</span>
         </label>)}
       </div>
-      <p className="cc-fb-rating-word" aria-live="polite">{rating ? RATING_WORDS[rating] : 'Tap a star'}</p>
-    </fieldset>
+      <p className="cc-fb-sr" aria-live="polite">{rating ? RATING_WORDS[rating] : 'Tap a star'}</p>
+    </div>
 
     <fieldset className="cc-fb-section">
-      <legend><span className="cc-fb-step">2</span><span className="cc-fb-legend-text">What touched you most? <span className="cc-fb-optional">Optional</span></span></legend>
+      <legend><span className="cc-fb-step">2</span><span className="cc-fb-legend-text">What touched you most?</span></legend>
       <div className="cc-fb-grid">
         {FEEDBACK_HIGHLIGHTS.map((option, index) => <Option key={option} name="highlight" selected={highlight === option}
-          onSelect={() => setHighlight(option)} icon={HIGHLIGHT_ART[option]} accent={['#bbcbe6', '#f7b7c6', '#ffd98a', '#c9dcb8'][index]}>{option}</Option>)}
+          onSelect={() => setHighlight(option)} icon={HIGHLIGHT_ART[option]} accent={['#bbcbe6', '#f7b7c6', '#ffd98a', '#c9dcb8'][index]}>{SHORT[option] ?? option}</Option>)}
       </div>
     </fieldset>
 
     <fieldset className="cc-fb-section">
-      <legend><span className="cc-fb-step">3</span><span className="cc-fb-legend-text">Anything you’d like to share? <span className="cc-fb-optional">Optional</span></span></legend>
-      <textarea aria-label="Your comments" maxLength={1000} rows={4} value={comment} placeholder="A moment, a song or a message that stayed with you"
+      <legend><span className="cc-fb-step">3</span><span className="cc-fb-legend-text">Anything to share?</span></legend>
+      <textarea aria-label="Your comments" maxLength={1000} rows={2} value={comment} placeholder="A moment, a song or a message that stayed with you"
         onChange={e => setComment(e.target.value)}/>
-      <span className="cc-fb-count">{comment.length}/1000</span>
+      {comment.length > 800 && <span className="cc-fb-count">{comment.length}/1000</span>}
     </fieldset>
 
     <fieldset className="cc-fb-section">
-      <legend><span className="cc-fb-step">4</span><span className="cc-fb-legend-text">Would you like to hear about future events?</span></legend>
-      <div className="cc-fb-rows">
-        <Option name="future" selected={future === true} onSelect={() => setFuture(true)} icon={<Bell/>} accent="#ffd98a">Yes, keep me informed</Option>
-        <Option name="future" selected={future === false} onSelect={() => setFuture(false)} icon={<X/>} accent="#d8dde6">No, thank you</Option>
+      <legend><span className="cc-fb-step">4</span><span className="cc-fb-legend-text">Hear about future events?</span></legend>
+      <div className="cc-fb-grid">
+        <Option name="future" selected={future === true} onSelect={() => setFuture(true)} icon={<Bell/>} accent="#ffd98a">Yes, please</Option>
+        <Option name="future" selected={future === false} onSelect={() => setFuture(false)} icon={<X/>} accent="#d8dde6">No, thanks</Option>
       </div>
     </fieldset>
 
