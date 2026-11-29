@@ -64,4 +64,4 @@ node --experimental-strip-types --test tests/concert.test.ts
 npm run test:browser -- tests/browser/concert-registration.spec.ts tests/browser/concert.spec.ts --workers=2
 ```
 
-The attendance spreadsheet is a separate follow-up. Door check-in records attendance in LV Zion. Resume the receiver setup with the sheet owner, then verify that one synthetic registration and scan update the sheet without polling. [Google Sheets setup and verification](google-sheets/README.md)
+The attendance spreadsheet sync went live on November 29, 2026 in Vercel deployment `dpl_3xDDQpkNtgrGT6FjrHRXKERrDTgg` (PR #97). The receiver is the standalone Apps Script project "LV Zion Concert Attendance Sheet Receiver" under the sheet owner's account, deployed as a web app (execute as owner, access Anyone), and its `/exec` URL is stored as `LVZ_CONCERT_SHEET_WEBHOOK`. A probe with an invalid token returned `{"ok":false}`. The sheet was filled by hand from the live workbook query the same day. Confirm the first real registration or scan updates E3 on both tabs. [Google Sheets setup and verification](google-sheets/README.md)
