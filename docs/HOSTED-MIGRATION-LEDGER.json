@@ -494,6 +494,17 @@
    "verified_on": "2026-11-29",
    "applied_via": "Supabase MCP apply_migration after the focused concert database test (157 assertions)",
    "verification": "Hosted readback: station status returns the active concert with 16 expected and 0 arrived; anon and authenticated cannot execute concert_station; no existing check-ins were affected."
+  },
+  {
+   "name": "qr_station_walkin_form",
+   "hosted_version": "20261129233831",
+   "repository_version": "20261130010000",
+   "source": "supabase/migrations/20261130010000_qr_station_walkin_form.sql",
+   "source_blob_sha": "a82471e873808af68f2c700e82a2a39b51799762",
+   "status": "applied",
+   "verified_on": "2026-11-29",
+   "applied_via": "Supabase MCP apply_migration after the focused concert database test (199 assertions)",
+   "verification": "Replaces concert_station only: walk-ins take the guest form details and check in the whole party; status adds recent arrivals. Hosted readback: status returns 17 expected, 2 arrived and 2 recent arrivals; anon and authenticated cannot execute concert_station."
   }
  ],
  "normalization": {
