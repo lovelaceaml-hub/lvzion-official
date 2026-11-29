@@ -1,5 +1,8 @@
 import {randomUUID} from 'node:crypto';
-import {ConcertError, identifier, object, parseScan, tokenFromScan} from '../../../../lib/concert/domain';
+import {after} from 'next/server';
+import {ConcertError, identifier, inviterNameValue, object, parseScan, tokenFromScan} from '../../../../lib/concert/domain';
+import {attendeeNames, registrationEmail} from '../../../../lib/concert/registration';
+import {deliverConcertMail} from '../../../../lib/concert/registration-server';
 import {call, failure, json} from '../../../../lib/concert/routes';
 import {digest, ticketTokenFor} from '../../../../lib/concert/server';
 import {scheduleConcertSheetSync} from '../../../../lib/concert/sheet-sync';
@@ -9,12 +12,6 @@ import {authAdminClient} from '../../../../lib/server/supabase';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-
-function guestName(value: unknown) {
-  const name = typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '';
-  if (name.length < 2 || name.length > 120 || /[\u0000-\u001f\u007f]/.test(name)) throw new ConcertError('Enter the guest’s name.');
-  return name;
-}
 
 const locked = () => json({error: 'This station is locked. Enter the PIN to continue.', code: 'locked'}, 401);
 
@@ -32,7 +29,7 @@ export async function POST(request: Request) {
   if (!station) return locked();
   try {
     let input: Record<string, unknown>;
-    try { input = await body(request, 2048); } catch { throw new ConcertError('Please reload the page and try again.'); }
+    try { input = await body(request, 8192); } catch { throw new ConcertError('Please reload the page and try again.'); }
     const admin = authAdminClient();
     if (input.action === 'find') {
       const query = typeof input.name === 'string' ? input.name.trim().slice(0, 60) : '';
@@ -45,13 +42,18 @@ export async function POST(request: Request) {
     } else if (input.action === 'check') {
       p = {action: 'check', id: identifier(input.id), station};
     } else if (input.action === 'walk') {
-      const id = randomUUID();
-      p = {action: 'walk', id, name: guestName(input.name), digest: digest(ticketTokenFor(id)), confirm: input.confirm === true, station};
+      // Same details as the public guest form: every attendee's name, an email and who invited them.
+      const tickets = attendeeNames(input.names).map(name => { const id = randomUUID(); return {id, name, digest: digest(ticketTokenFor(id))}; });
+      p = {action: 'walk', tickets, email: registrationEmail(input.email), inviterName: inviterNameValue(input.inviterName),
+        confirm: input.confirm === true, station};
     } else {
       throw new ConcertError('Choose a check-in action.');
     }
-    const scan = parseScan(await call(admin, 'concert_station', {p}));
+    const raw = object(await call(admin, 'concert_station', {p}));
+    const scan = parseScan({...raw, delivery: undefined, ticketId: undefined});
     if (scan.result === 'ok') scheduleConcertSheetSync();
+    // A walk-in party gets its QR tickets by email, like any guest who registers.
+    if (typeof raw.delivery === 'string') { const lead = identifier(raw.delivery); after(async () => { await deliverConcertMail('tickets', lead); }); }
     return json(scan);
   } catch (error) { return failure(error); }
 }

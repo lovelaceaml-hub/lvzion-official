@@ -262,10 +262,20 @@ select pg_temp.admin();
 select set_config('test.cap',coalesce((select capacity::text from app_private.concert_events where id='70000000-0000-4000-8000-000000000001'),''),true);
 update app_private.concert_events set capacity=null where id='70000000-0000-4000-8000-000000000001';
 select pg_temp.server();
-select pg_temp.pass(public.concert_station(jsonb_build_object('action','walk','id','71000000-0000-4000-8000-0000000000aa','name','Station Walkin','digest',pg_temp.d('station-walk'),'station','Lobby 2'))->>'result'='ok','station adds and checks in a walk-in');
-select pg_temp.fails($$select public.concert_station(jsonb_build_object('action','walk','id','71000000-0000-4000-8000-0000000000ab','name','Station Walkin','digest',pg_temp.d('station-walk2')))$$,'LVZDM','station walk-in warns about a matching name');
+select pg_temp.pass((public.concert_station(jsonb_build_object('action','walk','email','walkin@example.invalid','inviterName','Door Host','station','Lobby 2',
+  'tickets',jsonb_build_array(jsonb_build_object('id','71000000-0000-4000-8000-0000000000aa','name','Station Walkin','digest',pg_temp.d('station-walk')),
+    jsonb_build_object('id','71000000-0000-4000-8000-0000000000ac','name','Walkin Friend','digest',pg_temp.d('station-walk3')))))->>'partySize')::int=2,'station adds and checks in a walk-in party');
 select pg_temp.admin();
-update app_private.concert_tickets set status='cancelled' where id='71000000-0000-4000-8000-0000000000aa';
+select pg_temp.pass((select count(*)=2 and bool_and(checked_in_station='Lobby 2' and registration_id='71000000-0000-4000-8000-0000000000aa' and guest_inviter_name='Door Host')
+  and count(email)=1 from app_private.concert_tickets where registration_id='71000000-0000-4000-8000-0000000000aa'),'walk-in party keeps the guest form details');
+select pg_temp.pass(exists(select 1 from app_private.concert_mail where kind='tickets' and reference_id='71000000-0000-4000-8000-0000000000aa'),'walk-in tickets are queued for email');
+select pg_temp.server();
+select pg_temp.pass(public.concert_station('{"action":"status"}')->'recent'->0->>'station'='Lobby 2','station status lists recent arrivals');
+select pg_temp.fails($$select public.concert_station(jsonb_build_object('action','walk','email','other@example.invalid','inviterName','Door Host','tickets',jsonb_build_array(jsonb_build_object('id','71000000-0000-4000-8000-0000000000ab','name','Station Walkin','digest',pg_temp.d('station-walk2')))))$$,'LVZDM','station walk-in warns about a matching name');
+select pg_temp.fails($$select public.concert_station(jsonb_build_object('action','walk','email','WALKIN@example.invalid','inviterName','Door Host','tickets',jsonb_build_array(jsonb_build_object('id','71000000-0000-4000-8000-0000000000ab','name','New Person','digest',pg_temp.d('station-walk2')))))$$,'LVZDE','station walk-in catches an already registered email');
+select pg_temp.fails($$select public.concert_station(jsonb_build_object('action','walk','email','new@example.invalid','inviterName','','tickets',jsonb_build_array(jsonb_build_object('id','71000000-0000-4000-8000-0000000000ab','name','New Person','digest',pg_temp.d('station-walk2')))))$$,'22023','station walk-in needs who invited them');
+select pg_temp.admin();
+update app_private.concert_tickets set status='cancelled' where registration_id='71000000-0000-4000-8000-0000000000aa';
 update app_private.concert_events set capacity=nullif(current_setting('test.cap'),'')::integer where id='70000000-0000-4000-8000-000000000001';
 select pg_temp.server();
 select pg_temp.admin();
