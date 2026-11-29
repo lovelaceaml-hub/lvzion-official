@@ -472,6 +472,17 @@
    "verified_on": "2026-11-29",
    "applied_via": "Supabase MCP apply_migration after the focused concert database test (146 assertions)",
    "verification": "Hosted readback: outreach and feedback tables empty, anon cannot execute the survey RPC, nudge selection excludes the registered named guest (10 inboxes), reminder covers 14 inboxes."
+  },
+  {
+   "name": "concert_thank_you_everyone",
+   "hosted_version": "20261129200624",
+   "repository_version": "20261129230000",
+   "source": "supabase/migrations/20261129230000_concert_thank_you_everyone.sql",
+   "source_blob_sha": "8f2149c6e94d2f1d46e40313b8c1365db0d8ddb6",
+   "status": "applied",
+   "verified_on": "2026-11-29",
+   "applied_via": "Supabase MCP apply_migration after the focused concert database test (146 assertions)",
+   "verification": "Hosted function no longer filters members from the thank-you; anon cannot execute it; outreach queue still empty."
   }
  ],
  "normalization": {

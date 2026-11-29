@@ -22,12 +22,16 @@ test('outreach goes out on the scheduled Pacific days with a one-day catch-up', 
 
 test('outreach emails escape names and carry their links', () => {
   const reminder = reminderHtml(event, '<Pat>', [{name: 'Pat', url: 'https://lvz.app/concert/ticket/x'}, {name: 'Lee', url: 'https://lvz.app/concert/ticket/y'}]);
-  assert.match(reminder, /Hi &lt;Pat&gt;,/);
-  assert.match(reminder, /Open ticket for Lee/);
+  assert.match(reminder, /Dear &lt;Pat&gt;,/);
+  assert.match(reminder, />Lee</);
+  assert.match(reminder, /Your tickets/);
+  assert.match(reminder, /email-artwork\.jpg/);
   assert.equal(reminderSubject(event), 'See you tomorrow · The Words of Mother’s Love That Bring Peace');
   assert.equal(nudgeSubject(1), 'Your concert guest hasn’t registered yet');
   assert.equal(nudgeSubject(3), '3 of your concert guests haven’t registered yet');
-  assert.match(nudgeHtml(event, 'Sam', [{name: 'Jo', url: 'https://lvz.app/concert/invitation/z'}]), /Invitation for Jo/);
-  assert.match(thankYouHtml(event, 'Jo', 'https://lvz.app/concert/feedback/t'), /Share your experience/);
+  assert.match(nudgeHtml(event, 'Sam', [{name: 'Jo', url: 'https://lvz.app/concert/invitation/z'}]), />Jo</);
+  const thanks = thankYouHtml(event, 'Jo', 'https://lvz.app/concert/feedback/t');
+  assert.match(thanks, /Share your experience/);
+  assert.match(thanks, /feedback\/t\?rating=5/);
   assert.match(thankYouText(event, 'Jo', 'https://lvz.app/concert/feedback/t'), /future events/);
 });

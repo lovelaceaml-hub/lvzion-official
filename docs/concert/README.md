@@ -74,6 +74,6 @@ A Vercel Cron job (`vercel.json`, 17:00 UTC, 9 AM Pacific) calls `/api/concert/o
 | --- | --- | --- |
 | Inviter nudge | 4 days before (Dec 2) | Each member with personal invitations that have not registered, listing each guest’s invitation link |
 | Reminder | Day before (Dec 5) | Every registration inbox, with a ticket link for each person |
-| Thank-you and survey | Day after (Dec 7) | Guests (not members) whose party checked in |
+| Thank-you and survey | Day after (Dec 7) | Everyone whose party checked in, members and guests |
 
 The survey at `/concert/feedback/<token>` asks for a 1–5 rating, what touched them most, an optional comment and whether they want to hear about future events. Answers appear on the sheet’s Feedback tab; the email column is filled only for people who said yes. Message rows live in `app_private.concert_outreach` and answers in `app_private.concert_feedback`.
