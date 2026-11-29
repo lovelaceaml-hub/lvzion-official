@@ -70,6 +70,16 @@ function doPost(e) {
       if (values.length) sheet.getRange(5, 1, values.length, width).setValues(values);
       sheet.getRange(2, 6).setValue(stamp).setNumberFormat('mmm d, h:mm AM/PM');
     }
+    const feedbackSheet = book.getSheetByName('Feedback');
+    if (feedbackSheet && Array.isArray(snapshot.feedback)) {
+      const fields = ['name', 'rating', 'highlight', 'comment', 'future_updates', 'email', 'submitted'];
+      const values = snapshot.feedback.map(row => fields.map(field => cell_(row, field)));
+      const lastRow = Math.max(feedbackSheet.getLastRow(), 4 + values.length);
+      if (lastRow > feedbackSheet.getMaxRows()) feedbackSheet.insertRowsAfter(feedbackSheet.getMaxRows(), lastRow - feedbackSheet.getMaxRows());
+      while (values.length < lastRow - 4) values.push(new Array(fields.length).fill(''));
+      if (values.length) feedbackSheet.getRange(5, 1, values.length, fields.length).setValues(values);
+      feedbackSheet.getRange(2, 6).setValue(stamp).setNumberFormat('mmm d, h:mm AM/PM');
+    }
     const overview = book.getSheetByName('Overview');
     if (overview) overview.getRange('F2').setValue(stamp).setNumberFormat('mmm d, h:mm AM/PM');
     SpreadsheetApp.flush();
