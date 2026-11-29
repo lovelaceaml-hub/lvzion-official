@@ -36,7 +36,7 @@
 
 .qr-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(18rem, 1fr); gap: .8rem; padding: .8rem; min-height: 0; }
 .qr-camera { position: relative; min-height: 0; border-radius: 22px; overflow: hidden; background: #0c1730; display: grid; }
-.qr-camera video { width: 100%; height: 100%; object-fit: cover; grid-area: 1 / 1; }
+.qr-camera video { width: 100%; height: 100%; object-fit: cover; grid-area: 1 / 1; transform: scaleX(-1); }
 .qr-target { grid-area: 1 / 1; place-self: center; width: min(58%, 22rem); aspect-ratio: 1; border-radius: 22px;
   box-shadow: 0 0 0 9999px #0c173066; border: 3px solid #ffffffcc; pointer-events: none; }
 .qr-camera-note { grid-area: 1 / 1; place-self: center; max-width: 22rem; margin: 0; padding: 1rem; color: #fff; text-align: center; line-height: 1.5; }

@@ -12,4 +12,4 @@ Shared tablets at the lobby doors open **lvz.app/qr**, enter the station PIN and
 
 1. Open lvz.app/qr in Safari or Chrome and add it to the Home Screen so it opens full screen.
 2. Enter the PIN and a station name, then allow the camera when asked.
-3. Turn off auto-lock for the event, keep the tablet charging, and point the back camera toward where guests hold their phones.
+3. Turn off auto-lock for the event, keep the tablet charging, and stand it facing guests: the station uses the front camera, so guests hold their ticket up to the screen and see it in the preview.
