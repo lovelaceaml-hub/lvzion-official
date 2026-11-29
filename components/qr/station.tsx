@@ -118,7 +118,7 @@ function Desk({station, onLock}: {station: string; onLock: () => void}) {
     let stream: MediaStream | null = null, stopped = false, timer: ReturnType<typeof setTimeout> | null = null, detector: Detector | null = null;
     async function start() {
       try {
-        stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: 'environment'}, width: {ideal: 1280}, height: {ideal: 720}}, audio: false});
+        stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: 'user'}, width: {ideal: 1280}, height: {ideal: 720}}, audio: false});
         if (stopped) { stream.getTracks().forEach(t => t.stop()); return; }
         const v = video.current!; v.srcObject = stream; await v.play(); setCamera('on');
         const D = (window as unknown as {BarcodeDetector?: DetectorClass}).BarcodeDetector;
