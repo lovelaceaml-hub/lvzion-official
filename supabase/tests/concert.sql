@@ -209,6 +209,8 @@ select pg_temp.pass(public.concert_sheet_workbook('70000000-0000-4000-8000-00000
   'workbook lists registrations with attendance');
 select pg_temp.pass(jsonb_typeof(public.concert_sheet_workbook('70000000-0000-4000-8000-000000000001')->'invitations')='array',
   'workbook lists invitations');
+select pg_temp.pass((public.concert_sheet_workbook('70000000-0000-4000-8000-000000000001')->'attendees'->0) ? 'vip',
+  'workbook attendees carry a VIP indicator');
 select pg_temp.pass(public.concert_sheet_workbook(gen_random_uuid()) is null,'unknown event cannot clear the workbook');
 rollback to sheet_states;
 select pg_temp.pass((public.concert_ticket_view(pg_temp.d('named-second'))->>'partySize')::int=1,'secondary guest gets an individual ticket');
