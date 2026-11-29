@@ -4,7 +4,7 @@ import {authAdminClient} from '../../../../lib/server/supabase';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const attendeeFields = ['attendee','type','party','invited_by','group_leader','invitation','registered','attendance','checked_in'] as const;
+const attendeeFields = ['attendee','type','party','invited_by','group_leader','invitation','vip','registered','attendance','checked_in'] as const;
 const invitationFields = ['guest','invited_by','relationship','first_visit','vip','created','delivery','registration','attendance','checked_in'] as const;
 
 function reply(value: unknown, status: number) {

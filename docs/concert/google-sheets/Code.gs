@@ -1,19 +1,28 @@
 // Google Apps Script web app for the organizer's private concert spreadsheet.
 // Each notification fetches the current committed workbook from LV Zion and
 // rewrites the Attendance and Invitations tabs (headings on row 4, data from row 5).
-// Row 3 holds the sheet's own COUNTIF totals; the script only stamps E3 with the sync time.
+// Column A is a check box that the app ticks when a ticket is scanned or checked in.
+// Totals, highlights and the Overview tab are the sheet's own formulas and rules;
+// the script only writes rows and stamps the sync time in F2.
+const ARRIVED = '__arrived';
 const TABS = {
   Attendance: {
     key: 'attendees',
-    fields: ['attendee', 'type', 'party', 'invited_by', 'group_leader', 'invitation', 'registered', 'attendance', 'checked_in'],
-    headings: ['Attendee', 'Member or guest', 'Party', 'Invited by', 'Group leader', 'Invitation', 'Registered · Pacific', 'Attendance', 'Checked in · Pacific']
+    fields: [ARRIVED, 'attendee', 'type', 'vip', 'party', 'invited_by', 'group_leader', 'invitation', 'registered', 'checked_in'],
+    headings: ['Arrived', 'Attendee', 'Member or guest', 'VIP', 'Party', 'Invited by', 'Group leader', 'Invitation', 'Registered · Pacific', 'Checked in · Pacific']
   },
   Invitations: {
     key: 'invitations',
-    fields: ['guest', 'invited_by', 'relationship', 'first_visit', 'vip', 'created', 'delivery', 'registration', 'attendance', 'checked_in'],
-    headings: ['Guest', 'Invited by', 'Relationship', 'First visit', 'VIP', 'Invited · Pacific', 'Invitation delivery', 'Registration', 'Attendance', 'Checked in · Pacific']
+    fields: [ARRIVED, 'guest', 'invited_by', 'relationship', 'first_visit', 'vip', 'created', 'delivery', 'registration', 'checked_in'],
+    headings: ['Arrived', 'Guest', 'Invited by', 'Relationship', 'First visit', 'VIP', 'Invited · Pacific', 'Invitation delivery', 'Registration', 'Checked in · Pacific']
   }
 };
+
+function cell_(row, field) {
+  if (field === ARRIVED) return row.attendance === 'Checked in';
+  const text = String(row[field] == null ? '' : row[field]);
+  return /^[=+@\-\t\r]/.test(text) ? "'" + text : text;
+}
 
 function doPost(e) {
   const reply = ok => ContentService.createTextOutput(JSON.stringify({ok: ok}))
@@ -50,17 +59,18 @@ function doPost(e) {
       const sheet = sheets[name];
       const width = tab.fields.length;
       const rows = snapshot[tab.key];
-      const values = rows.map(row => tab.fields.map(field => {
-        const text = String(row[field] == null ? '' : row[field]);
-        return /^[=+@\-\t\r]/.test(text) ? "'" + text : text;
-      }));
+      const values = rows.map(row => tab.fields.map(field => cell_(row, field)));
       const lastRow = Math.max(sheet.getLastRow(), 4 + values.length);
       if (lastRow > sheet.getMaxRows()) sheet.insertRowsAfter(sheet.getMaxRows(), lastRow - sheet.getMaxRows());
+      const filled = values.length;
       while (values.length < lastRow - 4) values.push(new Array(width).fill(''));
+      if (filled) sheet.getRange(5, 1, filled, 1).insertCheckboxes();
+      if (values.length > filled) sheet.getRange(5 + filled, 1, values.length - filled, 1).removeCheckboxes();
       if (values.length) sheet.getRange(5, 1, values.length, width).setValues(values);
-
-      sheet.getRange(3, 5).setValue(stamp).setNumberFormat('mmm d, yyyy h:mm AM/PM');
+      sheet.getRange(2, 6).setValue(stamp).setNumberFormat('mmm d, h:mm AM/PM');
     }
+    const overview = book.getSheetByName('Overview');
+    if (overview) overview.getRange('F2').setValue(stamp).setNumberFormat('mmm d, h:mm AM/PM');
     SpreadsheetApp.flush();
     return reply(true);
   } catch (_) {

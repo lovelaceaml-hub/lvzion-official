@@ -450,6 +450,17 @@
    "verified_on": "2026-11-29",
    "applied_via": "Supabase MCP apply_migration after the focused concert database test",
    "verification": "Hosted readback returned 14 attendees and 32 invitations for the active concert; anon and authenticated cannot execute either function."
+  },
+  {
+   "name": "concert_sheet_workbook_vip",
+   "hosted_version": "20261129174930",
+   "repository_version": "20261129200000",
+   "source": "supabase/migrations/20261129200000_concert_sheet_workbook_vip.sql",
+   "source_blob_sha": "9dad74be4a8e9497b3aa14ca149ed73149ab53d1",
+   "status": "applied",
+   "verified_on": "2026-11-29",
+   "applied_via": "Supabase MCP apply_migration after the focused concert database test",
+   "verification": "Hosted readback returned VIP labels on the two named-invitation attendees and kept service-only execution."
   }
  ],
  "normalization": {
