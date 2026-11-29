@@ -483,6 +483,17 @@
    "verified_on": "2026-11-29",
    "applied_via": "Supabase MCP apply_migration after the focused concert database test (146 assertions)",
    "verification": "Hosted function no longer filters members from the thank-you; anon cannot execute it; outreach queue still empty."
+  },
+  {
+   "name": "qr_station",
+   "hosted_version": "20261129213849",
+   "repository_version": "20261129240000",
+   "source": "supabase/migrations/20261129240000_qr_station.sql",
+   "source_blob_sha": "3e5516a5b4d133af4bd08afcf2918f5075decdcc",
+   "status": "applied",
+   "verified_on": "2026-11-29",
+   "applied_via": "Supabase MCP apply_migration after the focused concert database test (157 assertions)",
+   "verification": "Hosted readback: station status returns the active concert with 16 expected and 0 arrived; anon and authenticated cannot execute concert_station; no existing check-ins were affected."
   }
  ],
  "normalization": {
