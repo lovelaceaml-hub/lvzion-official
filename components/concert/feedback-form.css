@@ -1,0 +1,22 @@
+.cc-feedback, .cc-feedback-done { display: grid; gap: 1.1rem; color: #10275b; font-size: 1rem; line-height: 1.5; }
+.cc-feedback fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.cc-feedback legend, .cc-feedback-comment { font-weight: 700; }
+.cc-feedback-intro, .cc-feedback-done p { margin: 0; }
+.cc-feedback-optional { font-weight: 400; color: #45536a; }
+.cc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.cc-feedback input[type="radio"] { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.cc-feedback-stars { display: flex; gap: .35rem; }
+.cc-feedback-stars label { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; border: 1px solid #b8c5da;
+  background: #fff; color: #c9d2df; font-size: 1.9rem; cursor: pointer; }
+.cc-feedback-stars label.on { color: #d9a521; border-color: #ab8960; background: #fff8e6; }
+.cc-feedback-choices { display: flex; flex-wrap: wrap; gap: .5rem; }
+.cc-feedback-choices label { min-height: 44px; display: inline-flex; align-items: center; padding: .45rem .9rem; border-radius: 999px;
+  border: 1px solid #b8c5da; background: #fff; cursor: pointer; }
+.cc-feedback-choices label.on { background: #10275b; color: #fff7da; border-color: #10275b; }
+.cc-feedback label:has(input:focus-visible) { outline: 3px solid #b72e50; outline-offset: 2px; }
+.cc-feedback-comment { display: grid; gap: .4rem; }
+.cc-feedback-comment textarea { font: inherit; padding: .6rem .7rem; border-radius: 10px; border: 1px solid #95a7ae; resize: vertical; color: #10275b; }
+.cc-feedback-error { margin: 0; color: #b42318; font-weight: 700; }
+.cc-feedback-submit { min-height: 48px; border-radius: 12px; border: 1px solid #ab8960; background: #263b63; color: #fff7da; font: 700 1rem Arial, sans-serif; cursor: pointer; }
+.cc-feedback-submit:disabled { opacity: .7; }
+.cc-feedback-link { justify-self: start; background: none; border: 0; padding: 0; color: #263b63; text-decoration: underline; font: inherit; cursor: pointer; min-height: 44px; }

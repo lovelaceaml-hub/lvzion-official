@@ -133,3 +133,57 @@ export function guestRegisteredHtml(name: string) {
 <strong>${escape(name)}</strong> registered through your concert invitation.
 </td></tr>`);
 }
+
+export type OutreachLink = {name: string; url: string};
+
+const paragraph = (text: string) => `<p style="margin:0 0 12px">${text}</p>`;
+const bodyRow = (inner: string) => `<tr><td align="center" style="padding:20px 16px 8px;color:${mailInk};font-size:16px;line-height:24px;overflow-wrap:anywhere">${inner}</td></tr>`;
+const linkRows = (links: OutreachLink[], label: (link: OutreachLink) => string) => links.map(link =>
+  `<tr><td align="center" style="padding:0 16px 12px">${actionLink(link.url, label(link))}</td></tr>`).join('');
+
+export function reminderSubject(event: PublicEvent) {
+  return 'See you tomorrow · ' + concertDisplayTitle(event);
+}
+export function reminderText(event: PublicEvent, name: string, tickets: OutreachLink[]) {
+  return [`Hi ${name},`, '', `We look forward to welcoming you tomorrow at ${concertDisplayTitle(event)}.`,
+    formatDate(event.date), concertTimeLabel(event), ...concertVenueLines(event.venue), '',
+    'Please show your QR ticket at the door. Each person in your party has their own ticket:',
+    ...tickets.map(t => `${t.name}: ${t.url}`), '', 'LV Zion'].join('\n');
+}
+export function reminderHtml(event: PublicEvent, name: string, tickets: OutreachLink[]) {
+  return emailFrame('See you tomorrow', emailHeader(event), bodyRow(
+    paragraph(`Hi ${escape(name)},`) + paragraph('We look forward to welcoming you tomorrow.') +
+    paragraph(tickets.length > 1 ? 'Please show each person’s QR ticket at the door.' : 'Please show your QR ticket at the door.')) +
+    linkRows(tickets, t => tickets.length > 1 ? 'Open ticket for ' + t.name : 'Open my ticket') + eventFacts(event));
+}
+
+export function nudgeSubject(count: number) {
+  return count === 1 ? 'Your concert guest hasn’t registered yet' : `${count} of your concert guests haven’t registered yet`;
+}
+export function nudgeText(event: PublicEvent, name: string, invitations: OutreachLink[]) {
+  return [`Hi ${name},`, '', `${concertDisplayTitle(event)} is ${formatDate(event.date)}.`,
+    'These guests you invited haven’t registered yet. A personal note from you with their invitation link can help:',
+    ...invitations.map(i => `${i.name}: ${i.url}`), '', 'Each link already has their name filled in, so registering takes about a minute.', '', 'LV Zion'].join('\n');
+}
+export function nudgeHtml(event: PublicEvent, name: string, invitations: OutreachLink[]) {
+  return emailFrame('Your concert invitations', emailHeader(event), bodyRow(
+    paragraph(`Hi ${escape(name)},`) +
+    paragraph(`${invitations.length === 1 ? 'This guest' : 'These guests'} you invited ${invitations.length === 1 ? 'hasn’t' : 'haven’t'} registered yet. A personal note from you with ${invitations.length === 1 ? 'the' : 'each'} invitation link can help.`) +
+    paragraph('Each link already has their name filled in, so registering takes about a minute.')) +
+    linkRows(invitations, i => 'Invitation for ' + i.name) + eventFacts(event));
+}
+
+export function thankYouSubject() {
+  return 'Thank you for joining us';
+}
+export function thankYouText(event: PublicEvent, name: string, surveyUrl: string) {
+  return [`Hi ${name},`, '', `Thank you for coming to ${concertDisplayTitle(event)}. It was a joy to have you with us.`, '',
+    'Would you share how it went? The short survey takes about a minute, and you can tell us if you’d like to hear about future events:',
+    surveyUrl, '', 'LV Zion'].join('\n');
+}
+export function thankYouHtml(event: PublicEvent, name: string, surveyUrl: string) {
+  return emailFrame('Thank you for joining us', emailHeader(event), bodyRow(
+    paragraph(`Hi ${escape(name)},`) + paragraph('Thank you for coming to the concert. It was a joy to have you with us.') +
+    paragraph('Would you share how it went? The short survey takes about a minute, and you can tell us if you’d like to hear about future events.')) +
+    `<tr><td align="center" style="padding:0 16px 22px">${actionLink(surveyUrl, 'Share your experience')}</td></tr>`);
+}

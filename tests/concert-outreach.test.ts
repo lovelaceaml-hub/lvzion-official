@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {dueKinds} from '../lib/concert/outreach-schedule.ts';
+import {nudgeHtml, nudgeSubject, reminderHtml, reminderSubject, thankYouHtml, thankYouText} from '../lib/concert/email.ts';
+
+const at = (iso: string) => new Date(iso);
+const event = {title: 'The Words of Mother’s Love', date: '2026-12-06', startTime: '16:30', doorsTime: null,
+  venue: 'Fictional Hall, 1 Example Ave, Las Vegas, NV 89100', details: '', program: []};
+
+test('outreach goes out on the scheduled Pacific days with a one-day catch-up', () => {
+  assert.deepEqual(dueKinds('2026-12-06', at('2026-12-01T17:00:00Z')), []);
+  assert.deepEqual(dueKinds('2026-12-06', at('2026-12-02T17:00:00Z')), ['nudge']);
+  assert.deepEqual(dueKinds('2026-12-06', at('2026-12-03T17:00:00Z')), ['nudge']);
+  assert.deepEqual(dueKinds('2026-12-06', at('2026-12-05T17:00:00Z')), ['reminder']);
+  assert.deepEqual(dueKinds('2026-12-06', at('2026-12-06T17:00:00Z')), ['reminder']);
+  assert.deepEqual(dueKinds('2026-12-06', at('2026-12-07T17:00:00Z')), ['thank_you']);
+  assert.deepEqual(dueKinds('2026-12-06', at('2026-12-08T17:00:00Z')), ['thank_you']);
+  assert.deepEqual(dueKinds('2026-12-06', at('2026-12-09T17:00:00Z')), []);
+  // 7:30 PM Pacific on Dec 4 is already Dec 5 in UTC; the schedule follows Pacific.
+  assert.deepEqual(dueKinds('2026-12-06', at('2026-12-05T03:30:00Z')), []);
+});
+
+test('outreach emails escape names and carry their links', () => {
+  const reminder = reminderHtml(event, '<Pat>', [{name: 'Pat', url: 'https://lvz.app/concert/ticket/x'}, {name: 'Lee', url: 'https://lvz.app/concert/ticket/y'}]);
+  assert.match(reminder, /Hi &lt;Pat&gt;,/);
+  assert.match(reminder, /Open ticket for Lee/);
+  assert.equal(reminderSubject(event), 'See you tomorrow · The Words of Mother’s Love That Bring Peace');
+  assert.equal(nudgeSubject(1), 'Your concert guest hasn’t registered yet');
+  assert.equal(nudgeSubject(3), '3 of your concert guests haven’t registered yet');
+  assert.match(nudgeHtml(event, 'Sam', [{name: 'Jo', url: 'https://lvz.app/concert/invitation/z'}]), /Invitation for Jo/);
+  assert.match(thankYouHtml(event, 'Jo', 'https://lvz.app/concert/feedback/t'), /Share your experience/);
+  assert.match(thankYouText(event, 'Jo', 'https://lvz.app/concert/feedback/t'), /future events/);
+});

@@ -176,7 +176,7 @@ select pg_temp.pass(public.concert_sheet_snapshot('70000000-0000-4000-8000-00000
 select pg_temp.pass(public.concert_sheet_snapshot(gen_random_uuid()) is null,'unknown event cannot clear a workbook');
 select pg_temp.pass(not exists (
   select 1 from unnest(array['anon','authenticated']) role_name,
-    unnest(array['public.concert_sheet_snapshot(uuid)','app_private.concert_sheet_snapshot(uuid)','public.concert_sheet_workbook(uuid)','app_private.concert_sheet_workbook(uuid)']) fn
+    unnest(array['public.concert_sheet_snapshot(uuid)','app_private.concert_sheet_snapshot(uuid)','public.concert_sheet_workbook(uuid)','app_private.concert_sheet_workbook(uuid)','public.concert_outreach_queue(uuid,text)','public.concert_outreach_claim(uuid,text,integer)','public.concert_feedback_save(jsonb)','public.concert_feedback_view(uuid)','public.concert_sheet_feedback(uuid)']) fn
   where has_function_privilege(role_name,fn,'execute')
 ), 'both sheet RPC functions are service-only');
 select pg_temp.fails('select guest_name from app_private.concert_tickets','42501','service cannot query the tickets table');
@@ -221,6 +221,11 @@ select pg_temp.pass(jsonb_array_length(public.concert_named_invitation(jsonb_bui
   'id','73000000-0000-4000-8000-000000000001','name','Named VIP','email','vip@example.invalid','relationship','Friend',
   'digest',pg_temp.d('named-invite'),'firstVisit',true,'vip',jsonb_build_object('title','Director','organization','Fictional Arts','category','Music'))))))=1,
  'one verified named invitation is stored');
+select pg_temp.pass(public.concert_outreach_queue('70000000-0000-4000-8000-000000000001','nudge')>=1,'nudge queues inviters with waiting guests');
+select pg_temp.pass(public.concert_outreach_queue('70000000-0000-4000-8000-000000000001','nudge')=0,'nudge is queued once per inbox');
+select pg_temp.pass(jsonb_path_exists(public.concert_outreach_claim('70000000-0000-4000-8000-000000000001','nudge',10),
+  '$[*] ? (@.email == "inviter@example.invalid" && @.payload.invitations[*].name == "Named VIP")'),'nudge lists the waiting guest for the inviter');
+select pg_temp.fails($$select public.concert_outreach_queue('70000000-0000-4000-8000-000000000001','spam')$$,'22023','unknown outreach kinds are rejected');
 select pg_temp.pass(not(public.concert_named_invitation(jsonb_build_object('action','view','digest',pg_temp.d('named-invite'))) ? 'vip'),'personal invite response excludes VIP metadata');
 select pg_temp.pass(public.concert_delivery('{"kind":"invitation","reference":"73000000-0000-4000-8000-000000000001"}')->>'email'='vip@example.invalid','mail queue claims the intended recipient');
 select pg_temp.pass(public.concert_delivery('{"kind":"invitation","reference":"73000000-0000-4000-8000-000000000001"}') is null,'mail worker cannot claim an in-progress delivery twice');
@@ -232,6 +237,21 @@ select set_config('test.accept',jsonb_build_object(
 select pg_temp.fails($$select public.concert_register_named(current_setting('test.accept')::jsonb||'{"email":"wrong@example.invalid"}')$$,'42501','personal invitation rejects an address mismatch');
 select pg_temp.pass(jsonb_array_length(public.concert_register_named(current_setting('test.accept')::jsonb)->'tickets')=1,'named acceptance issues one ticket');
 select pg_temp.pass(public.concert_delivery('{"kind":"registered","reference":"73000000-0000-4000-8000-000000000001"}')->>'email'='inviter@example.invalid','acceptance queues one notification to the verified inviter');
+select pg_temp.pass(public.concert_outreach_queue('70000000-0000-4000-8000-000000000001','reminder')>=1,'reminder queues registered inboxes');
+select pg_temp.pass(jsonb_path_exists(public.concert_outreach_claim('70000000-0000-4000-8000-000000000001','reminder',50),'$[*] ? (@.email == "vip@example.invalid")'),'reminder reaches the newly registered guest');
+select pg_temp.pass(public.concert_outreach_queue('70000000-0000-4000-8000-000000000001','thank_you')=0,'no thank-you before anyone arrives');
+select pg_temp.admin();
+update app_private.concert_tickets set checked_in_at=now(),checked_in_by=pg_temp.m(104) where id='71000000-0000-4000-8000-000000000003';
+select pg_temp.server();
+select pg_temp.pass(public.concert_outreach_queue('70000000-0000-4000-8000-000000000001','thank_you')=1,'arrived guest gets one thank-you');
+select pg_temp.pass(public.concert_outreach_claim('70000000-0000-4000-8000-000000000001','thank_you',10)->0->'payload'->>'ticket'='71000000-0000-4000-8000-000000000003','thank-you carries the survey ticket');
+select pg_temp.pass(public.concert_feedback_save('{"ticketId":"71000000-0000-4000-8000-000000000003","rating":5,"highlight":"Music","comment":"Lovely","futureUpdates":true}'),'survey answers are saved');
+select pg_temp.pass(public.concert_feedback_view('71000000-0000-4000-8000-000000000003')->'response'->>'futureUpdates'='true','survey view returns saved answers');
+select pg_temp.pass(public.concert_sheet_feedback('70000000-0000-4000-8000-000000000001')->0->>'email'='vip@example.invalid','opted-in email reaches the sheet');
+select pg_temp.pass(public.concert_feedback_save('{"ticketId":"71000000-0000-4000-8000-000000000003","rating":4,"highlight":"","comment":"","futureUpdates":false}')
+  and public.concert_sheet_feedback('70000000-0000-4000-8000-000000000001')->0->>'email'='','opting out removes the email');
+select pg_temp.pass(not public.concert_feedback_save('{"ticketId":"79999999-0000-4000-8000-000000000003","rating":4,"futureUpdates":false}'),'unknown tickets cannot answer the survey');
+select pg_temp.fails($$select public.concert_feedback_save('{"ticketId":"71000000-0000-4000-8000-000000000003","rating":9,"futureUpdates":false}')$$,'23514','ratings stay between 1 and 5');
 select pg_temp.login(104);
 select pg_temp.pass((select count(*) from jsonb_array_elements(public.concert_attendance()->'tickets') t
  where t->>'invitedBy'='Shared Link Inviter')=2,'staff see the inviter on both individual tickets');
