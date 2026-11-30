@@ -76,4 +76,6 @@ A Vercel Cron job (`vercel.json`, 17:00 UTC, 9 AM Pacific) calls `/api/concert/o
 | Reminder | Day before (Dec 5) | Every registration inbox, with a ticket link for each person |
 | Thank-you and survey | Day after (Dec 7) | Everyone whose party checked in, members and guests |
 
+A message that fails to send waits for the next daily run rather than being retried at once, so a brief mail outage on the scheduled day is picked up by the catch-up run (at most three attempts per inbox). A reminder sent on the concert day itself, by the catch-up run or to someone who registered after the Dec 5 run, says “today” instead of “tomorrow”.
+
 The survey at `/concert/feedback/<token>` asks for a 1–5 rating, what touched them most, an optional comment and whether they want to hear about future events. Answers appear on the sheet’s Feedback tab; the email column is filled only for people who said yes. Message rows live in `app_private.concert_outreach` and answers in `app_private.concert_feedback`.

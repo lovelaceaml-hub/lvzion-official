@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {dueKinds} from '../lib/concert/outreach-schedule.ts';
-import {nudgeHtml, nudgeSubject, reminderHtml, reminderSubject, thankYouHtml, thankYouText} from '../lib/concert/email.ts';
+import {nudgeHtml, nudgeSubject, reminderHtml, reminderSubject, reminderText, thankYouHtml, thankYouText} from '../lib/concert/email.ts';
 
 const at = (iso: string) => new Date(iso);
 const event = {title: 'The Words of Mother’s Love', date: '2026-12-06', startTime: '16:30', doorsTime: null,
@@ -27,6 +27,12 @@ test('outreach emails escape names and carry their links', () => {
   assert.match(reminder, /Your tickets/);
   assert.match(reminder, /email-artwork\.jpg/);
   assert.equal(reminderSubject(event), 'See you tomorrow · The Words of Mother’s Love That Bring Peace');
+  // The catch-up run on the concert day says today, never tomorrow.
+  assert.equal(reminderSubject(event, 'today'), 'See you today · The Words of Mother’s Love That Bring Peace');
+  const sameDay = reminderHtml(event, 'Pat', [{name: 'Pat', url: 'https://lvz.app/concert/ticket/x'}], 'today');
+  assert.match(sameDay, /See you today/);
+  assert.doesNotMatch(sameDay, /tomorrow/);
+  assert.match(reminderText(event, 'Pat', [{name: 'Pat', url: 'https://lvz.app/concert/ticket/x'}], 'today'), /welcoming you today to/);
   assert.equal(nudgeSubject(1), 'Your concert guest hasn’t registered yet');
   assert.equal(nudgeSubject(3), '3 of your concert guests haven’t registered yet');
   assert.match(nudgeHtml(event, 'Sam', [{name: 'Jo', url: 'https://lvz.app/concert/invitation/z'}]), />Jo</);

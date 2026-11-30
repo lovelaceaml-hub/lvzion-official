@@ -10,7 +10,7 @@ import {namedInviteUrl} from './registration-server';
 import {call} from './routes';
 import {ticketTokenFor, ticketUrl} from './server';
 import {loadSharedEvent} from './shared-event';
-import {dueKinds, type OutreachKind} from './outreach-schedule';
+import {daysUntil, dueKinds, type OutreachKind} from './outreach-schedule';
 
 export {dueKinds, OUTREACH_SCHEDULE} from './outreach-schedule';
 
@@ -42,12 +42,14 @@ function links(value: unknown, url: (id: string) => string) {
   });
 }
 
-async function deliver(kind: OutreachKind, event: PublicEvent, email: string, payload: Record<string, unknown>) {
+async function deliver(kind: OutreachKind, event: PublicEvent, email: string, payload: Record<string, unknown>, now: Date) {
   const name = String(payload.name ?? '').trim() || 'friend';
   if (kind === 'reminder') {
     const tickets = links(payload.tickets, id => ticketUrl(ticketTokenFor(id)));
     if (!tickets.length) return false;
-    await sendConcertEmail(email, reminderSubject(event), reminderText(event, name, tickets), {html: reminderHtml(event, name, tickets)});
+    // The catch-up run and late registrants get the reminder on the concert day itself.
+    const day = daysUntil(event.date, now) <= 0 ? 'today' : 'tomorrow';
+    await sendConcertEmail(email, reminderSubject(event, day), reminderText(event, name, tickets, day), {html: reminderHtml(event, name, tickets, day)});
   } else if (kind === 'nudge') {
     const invitations = links(payload.invitations, namedInviteUrl);
     if (!invitations.length) return false;
@@ -75,7 +77,7 @@ export async function runConcertOutreach(now = new Date(), deadline = Date.now()
       for (const raw of batch) {
         const row = object(raw);
         let sent = false;
-        try { sent = await deliver(kind, shared.event, String(row.email), object(row.payload)); } catch { sent = false; }
+        try { sent = await deliver(kind, shared.event, String(row.email), object(row.payload), now); } catch { sent = false; }
         await call(client, 'concert_outreach_finish', {p_id: identifier(row.id), p_attempt: Number(row.attempt), p_sent: sent});
         if (sent) tally.sent++; else tally.failed++;
       }
