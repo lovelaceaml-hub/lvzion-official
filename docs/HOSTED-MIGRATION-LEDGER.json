@@ -527,6 +527,17 @@
    "verified_on": "2026-11-30",
    "applied_via": "Supabase MCP apply_migration after a local Postgres 16 retry simulation",
    "verification": "Replaces concert_outreach_claim only: a failed row is claimable again an hour after its last attempt, so retries wait for the next daily run. Hosted readback: new predicate present, still SECURITY DEFINER, execute only for postgres and service_role."
+  },
+  {
+   "name": "qr_station_status_guests",
+   "hosted_version": "20261130180051",
+   "repository_version": "20261130030000",
+   "source": "supabase/migrations/20261130030000_qr_station_status_guests.sql",
+   "source_blob_sha": "57c2013f08fcb964dbb8aeeaac50d551412e6c3a",
+   "status": "applied",
+   "verified_on": "2026-11-30",
+   "applied_via": "Supabase MCP apply_migration after the focused concert database test",
+   "verification": "Replaces concert_station only: status carries the guest list, find and recent arrivals removed, walk-ins lock the event row and are capped at 80 attendees per hour. Hosted readback: status shows 28 guests and 2 arrived, list matches status, no email or phone fields, anon and authenticated cannot execute."
   }
  ],
  "normalization": {
