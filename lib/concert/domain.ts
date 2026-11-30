@@ -137,6 +137,7 @@ export function databaseError(code?:string):ConcertError{
  if(code==='40001')return new ConcertError('This concert changed on another device. Refresh before saving.',409,'stale');
  if(code==='LVZDE')return new ConcertError('This email is already registered. Search their name to check them in.',409,'matching_email');
  if(code==='LVZDM')return new ConcertError('A guest with this name is already registered. Search again before adding a walk-in.',409,'matching_guest');
+ if(code==='LVZWL')return new ConcertError('Stations have added the most walk-ins allowed in one hour. A manager can register more from the concert module.',429,'walk_in_limit');
  if(code==='LVZCF')return new ConcertError('Sorry, the concert is full.',409,'full');
  if(code==='23505')return new ConcertError('That is already registered or already open.',409,'conflict');
  if(code==='23514')return new ConcertError('RSVP is closed, or this change does not fit the current concert. Refresh and check.',409,'closed');
