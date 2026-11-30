@@ -505,6 +505,17 @@
    "verified_on": "2026-11-29",
    "applied_via": "Supabase MCP apply_migration after the focused concert database test (199 assertions)",
    "verification": "Replaces concert_station only: walk-ins take the guest form details and check in the whole party; status adds recent arrivals. Hosted readback: status returns 17 expected, 2 arrived and 2 recent arrivals; anon and authenticated cannot execute concert_station."
+  },
+  {
+   "name": "qr_station_guest_list",
+   "hosted_version": "20261130001729",
+   "repository_version": "20261130020000",
+   "source": "supabase/migrations/20261130020000_qr_station_guest_list.sql",
+   "source_blob_sha": "c39cf55e79e7cfcabe8a300e3fe3785a4d60762b",
+   "status": "applied",
+   "verified_on": "2026-11-29",
+   "applied_via": "Supabase MCP apply_migration after the focused concert database test",
+   "verification": "Replaces concert_station only, adding the list action. Hosted readback: list returns all 17 active tickets, matching status, with no email or phone fields."
   }
  ],
  "normalization": {

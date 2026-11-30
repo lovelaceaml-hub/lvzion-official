@@ -139,3 +139,9 @@
 .qr-sheet footer button[type="submit"] { flex: 1; }
 .qr-sheet footer .qr-ghost { background: #eef1f6; color: var(--qr-navy); }
 .qr-sheet footer button:disabled { opacity: .6; }
+
+/* Whole guest list, A to Z, with a letter divider where each letter starts. */
+.qr-guests li[data-letter] { margin-top: 1.9rem; position: relative; }
+.qr-guests li[data-letter]:first-child { margin-top: 1.5rem; }
+.qr-guests li[data-letter]::before { content: attr(data-letter); position: absolute; left: .2rem; top: -1.55rem;
+  font: 700 .95rem/1 Georgia, serif; color: var(--qr-coral); letter-spacing: .04em; }

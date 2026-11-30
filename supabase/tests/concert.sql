@@ -254,6 +254,10 @@ select pg_temp.pass(not public.concert_feedback_save('{"ticketId":"79999999-0000
 select pg_temp.fails($$select public.concert_feedback_save('{"ticketId":"71000000-0000-4000-8000-000000000003","rating":9,"futureUpdates":false}')$$,'23514','ratings stay between 1 and 5');
 select pg_temp.pass((public.concert_station('{"action":"status"}')->>'expected')::int>=1,'station status counts the active event');
 select pg_temp.pass(jsonb_array_length(public.concert_station('{"action":"find","name":"x"}'))=0,'station search needs two letters');
+select pg_temp.pass((select bool_and(e ? 'name' and not e ? 'email' and not e ? 'phone') and count(*)=(public.concert_station('{"action":"status"}')->>'expected')::int
+  from jsonb_array_elements(public.concert_station('{"action":"list"}')) e),'station guest list has every active ticket and no contact details');
+select pg_temp.pass((select array_agg(lower(e->>'name') order by n)=array_agg(lower(e->>'name') order by lower(e->>'name'), e->>'id')
+  from jsonb_array_elements(public.concert_station('{"action":"list"}')) with ordinality x(e,n)),'station guest list is sorted by name');
 select pg_temp.pass(public.concert_station('{"action":"find","name":"named vip"}')->0->>'vip'='true','station search flags VIP guests');
 select pg_temp.pass(public.concert_station('{"action":"check","id":"71000000-0000-4000-8000-000000000001","station":"Lobby 1"}')->>'result'='ok','station checks a guest in');
 select pg_temp.pass(public.concert_station('{"action":"check","id":"71000000-0000-4000-8000-000000000001"}')->>'result'='already','station reports an earlier check-in');

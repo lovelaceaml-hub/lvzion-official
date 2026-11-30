@@ -93,7 +93,7 @@ function Desk({station, onLock}: {station: string; onLock: () => void}) {
   const [camera, setCamera] = useState<'starting' | 'on' | 'off' | 'denied'>('starting');
   const [result, setResult] = useState<Scan | null>(null);
   const [query, setQuery] = useState('');
-  const [matches, setMatches] = useState<Match[]>([]);
+  const [guests, setGuests] = useState<Match[] | null>(null);
   const [walkIn, setWalkIn] = useState<WalkIn | null>(null);
   const [walkError, setWalkError] = useState('');
   const [walkBusy, setWalkBusy] = useState(false);
@@ -103,7 +103,10 @@ function Desk({station, onLock}: {station: string; onLock: () => void}) {
     if ((x as {locked?: boolean})?.locked) { onLock(); return; }
     setError(x instanceof Error ? x.message : 'Please try again.');
   }, [onLock]);
-  const refresh = useCallback(() => { api('GET').then(setStatus).catch(handle); }, [handle]);
+  const refresh = useCallback(() => {
+    api('GET').then(setStatus).catch(handle);
+    api('POST', {action: 'list'}).then(setGuests).catch(handle);
+  }, [handle]);
   useEffect(() => { refresh(); const t = setInterval(refresh, 20_000); return () => clearInterval(t); }, [refresh]);
 
   const show = useCallback((r: Scan) => {
@@ -161,16 +164,14 @@ function Desk({station, onLock}: {station: string; onLock: () => void}) {
     return () => { stopped = true; if (timer) clearTimeout(timer); stream?.getTracks().forEach(t => t.stop()); if (clear.current) clearTimeout(clear.current); };
   }, [send]);
 
-  useEffect(() => {
-    if (query.trim().length < 2) { setMatches([]); return; }
-    const t = setTimeout(() => { api('POST', {action: 'find', name: query}).then(setMatches).catch(handle); }, 220);
-    return () => clearTimeout(t);
-  }, [query, handle]);
 
   async function checkIn(id: string) {
+    busy.current = true;
     await send({action: 'check', id});
-    if (query.trim().length >= 2) api('POST', {action: 'find', name: query}).then(setMatches).catch(handle);
+    refresh();
   }
+  const needle = query.trim().toLowerCase();
+  const shownGuests = (guests ?? []).filter(g => !needle || g.name.toLowerCase().includes(needle));
   const openWalkIn = () => { busy.current = true; setWalkError(''); setWalkIn({names: [/\d/.test(query) ? '' : query.trim()], email: '', inviterName: '', confirm: false}); };
   const editWalk = (patch: Partial<WalkIn>) => setWalkIn(w => w && {...w, ...patch, confirm: patch.names || patch.email ? false : w.confirm});
   async function addWalkIn(event: FormEvent<HTMLFormElement>) {
@@ -210,33 +211,21 @@ function Desk({station, onLock}: {station: string; onLock: () => void}) {
         {!shown && <p className="qr-hint">Hold your ticket QR code up to the screen</p>}
       </section>
       <section className="qr-side" aria-label="Find a guest">
-        <label className="qr-search"><span>Find by name</span>
-          <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Type a name" autoComplete="off" autoCorrect="off" spellCheck={false}/>
+        <label className="qr-search"><span>Guest list{guests ? ` · ${guests.length}` : ''}</span>
+          <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Type to jump to a name" autoComplete="off" autoCorrect="off" spellCheck={false}/>
         </label>
-        {query.trim().length >= 2 ? <ul className="qr-matches">
-          {matches.map(m => <li key={m.id} data-done={m.checkedInAt ? '' : undefined}>
-            <div><strong>{m.name}{m.vip && <em className="qr-vip">★ VIP</em>}</strong><span>{party(m.partySize)}{m.checkedInAt ? ' · arrived ' + time(m.checkedInAt) : ''}</span></div>
-            {m.checkedInAt ? <span className="qr-done" aria-label="Checked in">✓</span> : <button type="button" onClick={() => void checkIn(m.id)}>Check in</button>}
-          </li>)}
-          {!matches.length && <li className="qr-none">No registration found for “{query.trim()}”. Add them as a walk-in below.</li>}
-        </ul> : <div className="qr-overview">
-          <div className="qr-tiles">
-            <div><strong>{status?.arrived ?? '–'}</strong><span>Arrived</span></div>
-            <div><strong>{status ? Math.max(0, status.expected - status.arrived) : '–'}</strong><span>Still expected</span></div>
-            <div><strong>{status?.expected ?? '–'}</strong><span>Registered</span></div>
-          </div>
-          <h2>Recent arrivals</h2>
-          {status?.recent?.length ? <ul className="qr-recent">
-            {status.recent.map((a, i) => <li key={a.checkedInAt + i}>
-              <span className="qr-done" aria-hidden="true">✓</span>
-              <div><strong>{a.name}{a.vip && <em className="qr-vip">★ VIP</em>}</strong><span>{time(a.checkedInAt)}{a.station ? ' · ' + a.station : ''}</span></div>
-            </li>)}
-          </ul> : <ol className="qr-steps">
-            <li><strong>Scan</strong><span>Guests hold their QR ticket up to the camera.</span></li>
-            <li><strong>No ticket?</strong><span>Type two letters of their name above to find them.</span></li>
-            <li><strong>Not registered?</strong><span>Add them as a walk-in with the same form guests use.</span></li>
-          </ol>}
-        </div>}
+        <ul className="qr-matches qr-guests" aria-label="Guest list">
+          {shownGuests.map((m, i) => {
+            const letter = (m.name.trim()[0] ?? '#').toUpperCase();
+            const first = i === 0 || (shownGuests[i - 1].name.trim()[0] ?? '#').toUpperCase() !== letter;
+            return <li key={m.id} data-done={m.checkedInAt ? '' : undefined} data-letter={first ? letter : undefined}>
+              <div><strong>{m.name}{m.vip && <em className="qr-vip">★ VIP</em>}</strong><span>{party(m.partySize)}{m.checkedInAt ? ' · arrived ' + time(m.checkedInAt) : ''}</span></div>
+              {m.checkedInAt ? <span className="qr-done" aria-label="Checked in">✓</span> : <button type="button" onClick={() => void checkIn(m.id)}>Check in</button>}
+            </li>;
+          })}
+          {guests === null && <li className="qr-none">Loading the guest list…</li>}
+          {guests !== null && !shownGuests.length && <li className="qr-none">{needle ? `No registration found for “${query.trim()}”. Add them as a walk-in below.` : 'No one has registered yet.'}</li>}
+        </ul>
         <button type="button" className="qr-walk-open" onClick={openWalkIn}>+ Add a walk-in guest</button>
         {error && <p className="qr-error" role="alert">{error}</p>}
       </section>
