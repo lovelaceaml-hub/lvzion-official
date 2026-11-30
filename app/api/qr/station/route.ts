@@ -31,6 +31,7 @@ export async function POST(request: Request) {
     let input: Record<string, unknown>;
     try { input = await body(request, 8192); } catch { throw new ConcertError('Please reload the page and try again.'); }
     const admin = authAdminClient();
+    if (input.action === 'list') return json(await call(admin, 'concert_station', {p: {action: 'list', station}}));
     if (input.action === 'find') {
       const query = typeof input.name === 'string' ? input.name.trim().slice(0, 60) : '';
       return json(await call(admin, 'concert_station', {p: {action: 'find', name: query, station}}));
