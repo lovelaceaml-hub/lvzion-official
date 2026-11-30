@@ -2,7 +2,10 @@ begin;
 
 -- Lobby stations: status now carries the whole guest list (sorted by name, no contact
 -- details), so a tablet refreshes with one request. The unused find action and recent
--- arrivals list are removed; list remains as an alias of the guest list.
+-- arrivals list are removed; list remains as an alias of the guest list. Walk-ins now lock
+-- the event row before the capacity check (two tablets cannot overbook the last seats) and
+-- stations together may add at most 80 walk-in attendees per hour, which bounds ticket email
+-- from a leaked PIN.
 create or replace function app_private.concert_station(p jsonb) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -60,6 +63,11 @@ begin
     if p->>'confirm' is distinct from 'true' and exists(select 1 from app_private.concert_tickets t
       where t.event_id = event.id and t.status = 'active' and lower(t.guest_name) = lower(name)) then
       raise exception 'Matching guest' using errcode = 'LVZDM';
+    end if;
+    perform 1 from app_private.concert_events e where e.id = event.id for update;
+    if (select count(*) from app_private.concert_audit a where a.event_id = event.id and a.operation = 'rsvp_guest'
+        and a.detail->>'via' = 'station' and a.created_at > clock_timestamp() - interval '1 hour') + jsonb_array_length(p->'tickets') > 80 then
+      raise exception 'Walk-in limit' using errcode = 'LVZWL';
     end if;
     if not app_private.concert_has_room(event.id, jsonb_array_length(p->'tickets')) then raise exception 'Concert full' using errcode = 'LVZCF'; end if;
     for entry in select value from jsonb_array_elements(p->'tickets') loop

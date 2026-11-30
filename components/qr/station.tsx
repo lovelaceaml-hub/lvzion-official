@@ -94,7 +94,10 @@ function Lock({onUnlock}: {onUnlock: (station: string) => void}) {
 
 function Desk({station, onLock}: {station: string; onLock: () => void}) {
   const video = useRef<HTMLVideoElement>(null), canvas = useRef<HTMLCanvasElement>(null);
-  const busy = useRef(false), last = useRef({code: '', at: 0}), clear = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // busy: a scan or check-in is in flight or its welcome screen is showing. sheet: the walk-in form is open.
+  // The camera reads codes only when neither is set.
+  const busy = useRef(false), sheet = useRef(false), last = useRef({code: '', at: 0}), clear = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const seq = useRef(0);
   const [status, setStatus] = useState<Status | null>(null);
   const [camera, setCamera] = useState<'starting' | 'on' | 'off' | 'denied'>('starting');
   const [result, setResult] = useState<Scan | null>(null);
@@ -111,7 +114,9 @@ function Desk({station, onLock}: {station: string; onLock: () => void}) {
   }, [onLock]);
   // One request returns the counts and the whole guest list; it runs every 20 seconds and after each check-in.
   const refresh = useCallback(() => {
-    api('GET').then((next: Status) => { setStatus(next); setError(''); }).catch(handle);
+    const mine = ++seq.current;
+    // A slower, older poll must not overwrite a newer list (for example right after a check-in).
+    api('GET').then((next: Status) => { if (mine === seq.current) { setStatus(next); setError(''); } }).catch(handle);
   }, [handle]);
   useEffect(() => { refresh(); const t = setInterval(refresh, 20_000); return () => clearInterval(t); }, [refresh]);
 
@@ -143,12 +148,15 @@ function Desk({station, onLock}: {station: string; onLock: () => void}) {
         const D = (window as unknown as {BarcodeDetector?: DetectorClass}).BarcodeDetector;
         try { if (D && (!D.getSupportedFormats || (await D.getSupportedFormats()).includes('qr_code'))) detector = new D({formats: ['qr_code']}); } catch { detector = null; }
         void tick();
-      } catch (x) { setCamera(x instanceof DOMException && x.name === 'NotAllowedError' ? 'denied' : 'off'); }
+      } catch (x) {
+        stream?.getTracks().forEach(t => t.stop());
+        setCamera(x instanceof DOMException && x.name === 'NotAllowedError' ? 'denied' : 'off');
+      }
     }
     async function tick() {
       if (stopped) return;
       const v = video.current, c = canvas.current;
-      if (v && c && v.readyState >= 2 && !busy.current) {
+      if (v && c && v.readyState >= 2 && !busy.current && !sheet.current) {
         try {
           let code: string | null = null;
           if (detector) code = (await detector.detect(v))[0]?.rawValue ?? null;
@@ -180,8 +188,8 @@ function Desk({station, onLock}: {station: string; onLock: () => void}) {
   const shownGuests = useMemo(() => (guests ?? [])
     .filter(g => !needle || plain(g.name).includes(needle))
     .sort((a, b) => collator.compare(a.name, b.name) || a.id.localeCompare(b.id)), [guests, needle]);
-  const closeWalkIn = () => { setWalkIn(null); setWalkError(''); busy.current = false; };
-  const openWalkIn = () => { busy.current = true; setWalkError(''); setWalkIn({names: [/\d/.test(query) ? '' : query.trim()], email: '', inviterName: '', confirm: false}); };
+  const closeWalkIn = () => { setWalkIn(null); setWalkError(''); sheet.current = false; };
+  const openWalkIn = () => { sheet.current = true; setWalkError(''); setWalkIn({names: [/\d/.test(query) ? '' : query.trim()], email: '', inviterName: '', confirm: false}); };
   const editWalk = (patch: Partial<WalkIn>) => setWalkIn(w => w && {...w, ...patch, confirm: patch.names || patch.email ? false : w.confirm});
   async function addWalkIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -189,7 +197,7 @@ function Desk({station, onLock}: {station: string; onLock: () => void}) {
     setWalkBusy(true); setWalkError('');
     try {
       const scan = await api('POST', {action: 'walk', names: walkIn.names, email: walkIn.email, inviterName: walkIn.inviterName, confirm: walkIn.confirm});
-      setWalkIn(null); setQuery(''); busy.current = true; show(scan);
+      closeWalkIn(); setQuery(''); busy.current = true; show(scan);
     } catch (x) {
       if ((x as ApiError).code === 'matching_guest') {
         setWalkIn({...walkIn, confirm: true});
@@ -221,7 +229,7 @@ function Desk({station, onLock}: {station: string; onLock: () => void}) {
       <div className="qr-count" aria-live="polite"><strong>{status?.arrived ?? '–'}</strong><span>of {status?.expected ?? '–'} arrived</span></div>
       <button type="button" className="qr-lock-button" onClick={() => void lock()}>Lock</button>
     </header>
-    {status && !status.event ? <p className="qr-empty">No event is open for check-in right now.</p> : <div className="qr-grid">
+    {status && !status.event ? <p className="qr-empty">No event is open for check-in right now.</p> : <div className="qr-grid" inert={walkIn ? true : undefined}>
       <section className="qr-camera" aria-label="Scan a ticket">
         <video ref={video} playsInline muted aria-label="Camera view"/>
         <span className="qr-target" aria-hidden="true"/>
@@ -239,7 +247,7 @@ function Desk({station, onLock}: {station: string; onLock: () => void}) {
             const line = guestLine(m);
             return <li key={m.id} data-done={m.checkedInAt ? '' : undefined} data-letter={first ? letter : undefined}>
               <div><strong>{m.name}{m.vip && <em className="qr-vip">★ VIP</em>}</strong>{line && <span>{line}</span>}</div>
-              {m.checkedInAt ? <span className="qr-done" aria-label="Checked in">✓</span> : <button type="button" onClick={() => void checkIn(m.id)}>Check in</button>}
+              {m.checkedInAt ? <span className="qr-done" aria-label="Checked in">✓</span> : <button type="button" aria-label={'Check in ' + m.name} onClick={() => void checkIn(m.id)}>Check in</button>}
             </li>;
           })}
           {guests === null && <li className="qr-none">Loading the guest list…</li>}
@@ -258,7 +266,7 @@ function Desk({station, onLock}: {station: string; onLock: () => void}) {
       {status?.event?.title && <span className="qr-welcome-event">{status.event.title}</span>}
     </button>}
     {walkIn && <div className="qr-sheet-backdrop">
-      <form className="qr-sheet" onSubmit={e => void addWalkIn(e)} aria-labelledby="qr-walk-title">
+      <form className="qr-sheet" role="dialog" aria-modal="true" onSubmit={e => void addWalkIn(e)} aria-labelledby="qr-walk-title">
         <header><h2 id="qr-walk-title">Walk-in guest</h2><p>The same details guests give when they register. Their QR ticket is emailed to them.</p></header>
         <div className="qr-sheet-body">
           <label className="qr-field"><span>Full name</span>

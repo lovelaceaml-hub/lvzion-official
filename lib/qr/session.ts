@@ -8,9 +8,13 @@ function pin() {
   const value = process.env.LVZ_QR_STATION_PIN ?? '';
   return /^\d{4,8}$/.test(value) ? value : null;
 }
-function secret() {
+function secretValue() {
   const value = process.env.LVZ_CONCERT_TOKEN_SECRET;
-  if (!value || value.length < 32) throw new Error('Station signing is unavailable.');
+  return value && value.length >= 32 ? value : null;
+}
+function secret() {
+  const value = secretValue();
+  if (!value) throw new Error('Station signing is unavailable.');
   return value;
 }
 // Changing the PIN changes every signature, which signs every tablet out.
@@ -18,7 +22,8 @@ const sign = (payload: string) => createHmac('sha256', secret())
   .update('qr-station:v1:' + payload + ':' + createHash('sha256').update(pin() ?? '').digest('hex')).digest('base64url');
 const same = (a: string, b: string) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };
 
-export function stationConfigured() { return pin() !== null; }
+/** Both the PIN and the signing secret must be set; otherwise stations stay locked rather than erroring. */
+export function stationConfigured() { return pin() !== null && secretValue() !== null; }
 
 export function pinMatches(candidate: unknown) {
   const expected = pin();

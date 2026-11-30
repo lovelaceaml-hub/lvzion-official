@@ -283,6 +283,16 @@ select pg_temp.fails($$select public.concert_station(jsonb_build_object('action'
 select pg_temp.fails($$select public.concert_station(jsonb_build_object('action','walk','email','WALKIN@example.invalid','inviterName','Door Host','tickets',jsonb_build_array(jsonb_build_object('id','71000000-0000-4000-8000-0000000000ab','name','New Person','digest',pg_temp.d('station-walk2')))))$$,'LVZDE','station walk-in catches an already registered email');
 select pg_temp.fails($$select public.concert_station(jsonb_build_object('action','walk','email','new@example.invalid','inviterName','','tickets',jsonb_build_array(jsonb_build_object('id','71000000-0000-4000-8000-0000000000ab','name','New Person','digest',pg_temp.d('station-walk2')))))$$,'22023','station walk-in needs who invited them');
 select pg_temp.admin();
+insert into app_private.concert_audit(event_id,operation,detail)
+  select '70000000-0000-4000-8000-000000000001','rsvp_guest','{"via":"station","station":"Load test"}'::jsonb from generate_series(1,78);
+select pg_temp.server();
+select pg_temp.fails($$select public.concert_station(jsonb_build_object('action','walk','email','limit@example.invalid','inviterName','Door Host','tickets',jsonb_build_array(
+  jsonb_build_object('id','71000000-0000-4000-8000-0000000000ad','name','Limit Person','digest',pg_temp.d('station-limit'))
+  )))$$,'LVZWL','stations are capped at 80 walk-in attendees per hour');
+select pg_temp.admin();
+delete from app_private.concert_audit where detail->>'station'='Load test';
+select pg_temp.server();
+select pg_temp.admin();
 update app_private.concert_tickets set status='cancelled' where registration_id='71000000-0000-4000-8000-0000000000aa';
 update app_private.concert_events set capacity=nullif(current_setting('test.cap'),'')::integer where id='70000000-0000-4000-8000-000000000001';
 select pg_temp.server();

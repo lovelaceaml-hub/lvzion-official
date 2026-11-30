@@ -14,11 +14,13 @@ export async function POST(request: Request) {
   if (!stationConfigured()) return reply({error: 'Check-in stations are not set up yet.'}, 503);
   let input: Record<string, unknown>;
   try { input = await body(request, 1024); } catch { return reply({error: 'Please reload the page and try again.'}, 400); }
-  // One shared limit for every tablet: 10 PIN attempts per 15 minutes.
-  try { await consumeLoginLimit(request, 'qr-station', 'qr-station'); }
+  const station = cleanStationName(input.station);
+  // 10 attempts per station name and 50 per network every 15 minutes. Keying by station name means
+  // tablets restarting together at the door cannot lock each other out; the network cap still
+  // bounds guessing.
+  try { await consumeLoginLimit(request, 'qr-station:' + station.toLowerCase(), 'qr-station'); }
   catch { return reply({error: 'Too many attempts. Wait a few minutes and try again.'}, 429); }
   if (!pinMatches(input.pin)) return reply({error: 'That PIN is not correct.'}, 401);
-  const station = cleanStationName(input.station);
   return reply({ok: true, station}, 200, stationCookie(issueStationToken(station)));
 }
 

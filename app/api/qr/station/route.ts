@@ -16,18 +16,18 @@ export const dynamic = 'force-dynamic';
 const locked = () => json({error: 'This station is locked. Enter the PIN to continue.', code: 'locked'}, 401);
 
 export async function GET(request: Request) {
-  const station = stationFromRequest(request);
-  if (!station) return locked();
   try {
+    const station = stationFromRequest(request);
+    if (!station) return locked();
     const status = object(await call(authAdminClient(), 'concert_station', {p: {action: 'status', station}}));
     return json({...status, station});
   } catch (error) { return failure(error); }
 }
 
 export async function POST(request: Request) {
-  const station = stationFromRequest(request);
-  if (!station) return locked();
   try {
+    const station = stationFromRequest(request);
+    if (!station) return locked();
     let input: Record<string, unknown>;
     try { input = await body(request, 8192); } catch { throw new ConcertError('Please reload the page and try again.'); }
     const admin = authAdminClient();
