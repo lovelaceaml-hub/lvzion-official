@@ -516,6 +516,17 @@
    "verified_on": "2026-11-29",
    "applied_via": "Supabase MCP apply_migration after the focused concert database test",
    "verification": "Replaces concert_station only, adding the list action. Hosted readback: list returns all 17 active tickets, matching status, with no email or phone fields."
+  },
+  {
+   "name": "concert_outreach_retry_next_run",
+   "hosted_version": "20261130174004",
+   "repository_version": "20261130180000",
+   "source": "supabase/migrations/20261130180000_concert_outreach_retry_next_run.sql",
+   "source_blob_sha": "d755a211e8691ef4ed4cc436f245665d847ae2db",
+   "status": "applied",
+   "verified_on": "2026-11-30",
+   "applied_via": "Supabase MCP apply_migration after a local Postgres 16 retry simulation",
+   "verification": "Replaces concert_outreach_claim only: a failed row is claimable again an hour after its last attempt, so retries wait for the next daily run. Hosted readback: new predicate present, still SECURITY DEFINER, execute only for postgres and service_role."
   }
  ],
  "normalization": {
