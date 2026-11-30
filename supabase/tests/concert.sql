@@ -253,12 +253,15 @@ select pg_temp.pass(public.concert_feedback_save('{"ticketId":"71000000-0000-400
 select pg_temp.pass(not public.concert_feedback_save('{"ticketId":"79999999-0000-4000-8000-000000000003","rating":4,"futureUpdates":false}'),'unknown tickets cannot answer the survey');
 select pg_temp.fails($$select public.concert_feedback_save('{"ticketId":"71000000-0000-4000-8000-000000000003","rating":9,"futureUpdates":false}')$$,'23514','ratings stay between 1 and 5');
 select pg_temp.pass((public.concert_station('{"action":"status"}')->>'expected')::int>=1,'station status counts the active event');
-select pg_temp.pass(jsonb_array_length(public.concert_station('{"action":"find","name":"x"}'))=0,'station search needs two letters');
+select pg_temp.pass((select (s->>'expected')::int=jsonb_array_length(s->'guests') and (s->>'arrived')::int=(select count(*) from jsonb_array_elements(s->'guests') g where g->>'checkedInAt' is not null)
+  from (select public.concert_station('{"action":"status"}') s) x),'station status carries the guest list and matching counts');
+select pg_temp.pass(public.concert_station('{"action":"status"}')->'guests'=public.concert_station('{"action":"list"}'),'the list action matches the status guest list');
+select pg_temp.fails($$select public.concert_station('{"action":"find","name":"named"}')$$,'22023','the retired find action is refused');
 select pg_temp.pass((select bool_and(e ? 'name' and not e ? 'email' and not e ? 'phone') and count(*)=(public.concert_station('{"action":"status"}')->>'expected')::int
   from jsonb_array_elements(public.concert_station('{"action":"list"}')) e),'station guest list has every active ticket and no contact details');
 select pg_temp.pass((select array_agg(lower(e->>'name') order by n)=array_agg(lower(e->>'name') order by lower(e->>'name'), e->>'id')
   from jsonb_array_elements(public.concert_station('{"action":"list"}')) with ordinality x(e,n)),'station guest list is sorted by name');
-select pg_temp.pass(public.concert_station('{"action":"find","name":"named vip"}')->0->>'vip'='true','station search flags VIP guests');
+select pg_temp.pass(exists(select 1 from jsonb_array_elements(public.concert_station('{"action":"status"}')->'guests') g where lower(g->>'name')='named vip' and g->>'vip'='true'),'station guest list flags VIP guests');
 select pg_temp.pass(public.concert_station('{"action":"check","id":"71000000-0000-4000-8000-000000000001","station":"Lobby 1"}')->>'result'='ok','station checks a guest in');
 select pg_temp.pass(public.concert_station('{"action":"check","id":"71000000-0000-4000-8000-000000000001"}')->>'result'='already','station reports an earlier check-in');
 select pg_temp.pass(public.concert_station(jsonb_build_object('action','scan','digest',repeat('0',64)))->>'result'='invalid','station rejects unknown tickets');
@@ -274,7 +277,8 @@ select pg_temp.pass((select count(*)=2 and bool_and(checked_in_station='Lobby 2'
   and count(email)=1 from app_private.concert_tickets where registration_id='71000000-0000-4000-8000-0000000000aa'),'walk-in party keeps the guest form details');
 select pg_temp.pass(exists(select 1 from app_private.concert_mail where kind='tickets' and reference_id='71000000-0000-4000-8000-0000000000aa'),'walk-in tickets are queued for email');
 select pg_temp.server();
-select pg_temp.pass(public.concert_station('{"action":"status"}')->'recent'->0->>'station'='Lobby 2','station status lists recent arrivals');
+select pg_temp.pass((select count(*)=2 from jsonb_array_elements(public.concert_station('{"action":"status"}')->'guests') g
+  where g->>'name' in ('Station Walkin','Walkin Friend') and g->>'checkedInAt' is not null),'walk-in party appears checked in on the guest list');
 select pg_temp.fails($$select public.concert_station(jsonb_build_object('action','walk','email','other@example.invalid','inviterName','Door Host','tickets',jsonb_build_array(jsonb_build_object('id','71000000-0000-4000-8000-0000000000ab','name','Station Walkin','digest',pg_temp.d('station-walk2')))))$$,'LVZDM','station walk-in warns about a matching name');
 select pg_temp.fails($$select public.concert_station(jsonb_build_object('action','walk','email','WALKIN@example.invalid','inviterName','Door Host','tickets',jsonb_build_array(jsonb_build_object('id','71000000-0000-4000-8000-0000000000ab','name','New Person','digest',pg_temp.d('station-walk2')))))$$,'LVZDE','station walk-in catches an already registered email');
 select pg_temp.fails($$select public.concert_station(jsonb_build_object('action','walk','email','new@example.invalid','inviterName','','tickets',jsonb_build_array(jsonb_build_object('id','71000000-0000-4000-8000-0000000000ab','name','New Person','digest',pg_temp.d('station-walk2')))))$$,'22023','station walk-in needs who invited them');

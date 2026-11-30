@@ -1,19 +1,24 @@
 'use client';
-import {useCallback, useEffect, useRef, useState, type FormEvent} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState, type FormEvent} from 'react';
 import jsQR from 'jsqr';
+import {MAX_PARTY} from '../../lib/concert/domain';
 import './station.css';
 
 type Scan = {result: 'ok' | 'already' | 'invalid' | 'cancelled' | 'other_event'; name?: string; partySize?: number; checkedInAt?: string; vip?: boolean};
-type Match = {id: string; name: string; partySize: number; checkedInAt: string | null; vip: boolean};
-type Arrival = {name: string; checkedInAt: string; station: string | null; vip: boolean};
-type Status = {event: {title: string; date: string} | null; expected: number; arrived: number; station: string; recent?: Arrival[]};
+type Guest = {id: string; name: string; partySize: number; checkedInAt: string | null; vip: boolean};
+type Status = {event: {title: string; date: string} | null; expected: number; arrived: number; station: string; guests?: Guest[]};
 type WalkIn = {names: string[]; email: string; inviterName: string; confirm: boolean};
-const MAX_PARTY = 10;
+type ApiError = Error & {locked?: boolean; code?: string};
 type Detector = {detect: (source: CanvasImageSource) => Promise<{rawValue: string}[]>};
 type DetectorClass = {new (options: {formats: string[]}): Detector; getSupportedFormats?: () => Promise<string[]>};
 
 const time = (iso?: string | null) => iso ? new Intl.DateTimeFormat('en-US', {hour: 'numeric', minute: '2-digit', timeZone: 'America/Los_Angeles'}).format(new Date(iso)) : '';
-const party = (n?: number) => (n ?? 1) > 1 ? `Party of ${n}` : 'One guest';
+/** Case- and accent-insensitive text for sorting, grouping and filtering names. */
+const plain = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const collator = new Intl.Collator('en', {sensitivity: 'base', numeric: true});
+const initial = (name: string) => { const c = plain(name).charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? c : '#'; };
+const guestLine = (g: Guest) => [g.partySize > 1 ? `Party of ${g.partySize}` : '', g.checkedInAt ? 'Arrived ' + time(g.checkedInAt) : '']
+  .filter(Boolean).join(' · ');
 
 function banner(r: Scan) {
   switch (r.result) {
@@ -36,8 +41,9 @@ function beep(ok: boolean) {
 async function api(method: 'GET' | 'POST', body?: unknown) {
   const response = await fetch('/api/qr/station', {method, cache: 'no-store', headers: body ? {'Content-Type': 'application/json'} : undefined, body: body ? JSON.stringify(body) : undefined});
   const data = await response.json().catch(() => null);
-  if (response.status === 401) throw Object.assign(new Error('locked'), {locked: true});
-  if (!response.ok) throw new Error(typeof data?.error === 'string' ? data.error : 'Please try again.');
+  if (response.status === 401) throw Object.assign(new Error('locked'), {locked: true}) as ApiError;
+  if (!response.ok) throw Object.assign(new Error(typeof data?.error === 'string' ? data.error : 'Please try again.'),
+    {code: typeof data?.code === 'string' ? data.code : undefined}) as ApiError;
   return data;
 }
 
@@ -93,19 +99,19 @@ function Desk({station, onLock}: {station: string; onLock: () => void}) {
   const [camera, setCamera] = useState<'starting' | 'on' | 'off' | 'denied'>('starting');
   const [result, setResult] = useState<Scan | null>(null);
   const [query, setQuery] = useState('');
-  const [guests, setGuests] = useState<Match[] | null>(null);
+  const guests = status?.guests ?? null;
   const [walkIn, setWalkIn] = useState<WalkIn | null>(null);
   const [walkError, setWalkError] = useState('');
   const [walkBusy, setWalkBusy] = useState(false);
   const [error, setError] = useState('');
 
   const handle = useCallback((x: unknown) => {
-    if ((x as {locked?: boolean})?.locked) { onLock(); return; }
+    if ((x as ApiError)?.locked) { onLock(); return; }
     setError(x instanceof Error ? x.message : 'Please try again.');
   }, [onLock]);
+  // One request returns the counts and the whole guest list; it runs every 20 seconds and after each check-in.
   const refresh = useCallback(() => {
-    api('GET').then(setStatus).catch(handle);
-    api('POST', {action: 'list'}).then(setGuests).catch(handle);
+    api('GET').then((next: Status) => { setStatus(next); setError(''); }).catch(handle);
   }, [handle]);
   useEffect(() => { refresh(); const t = setInterval(refresh, 20_000); return () => clearInterval(t); }, [refresh]);
 
@@ -114,7 +120,7 @@ function Desk({station, onLock}: {station: string; onLock: () => void}) {
     try { navigator.vibrate?.(r.result === 'ok' ? 80 : [60, 60, 60]); } catch { /* no vibration */ }
     if (clear.current) clearTimeout(clear.current);
     clear.current = setTimeout(() => { setResult(null); busy.current = false; }, r.result === 'ok' ? 4500 : 4000);
-    if (r.result === 'ok') refresh();
+    refresh();
   }, [refresh]);
 
   const dismiss = useCallback(() => {
@@ -166,12 +172,15 @@ function Desk({station, onLock}: {station: string; onLock: () => void}) {
 
 
   async function checkIn(id: string) {
+    if (busy.current) return;
     busy.current = true;
     await send({action: 'check', id});
-    refresh();
   }
-  const needle = query.trim().toLowerCase();
-  const shownGuests = (guests ?? []).filter(g => !needle || g.name.toLowerCase().includes(needle));
+  const needle = plain(query);
+  const shownGuests = useMemo(() => (guests ?? [])
+    .filter(g => !needle || plain(g.name).includes(needle))
+    .sort((a, b) => collator.compare(a.name, b.name) || a.id.localeCompare(b.id)), [guests, needle]);
+  const closeWalkIn = () => { setWalkIn(null); setWalkError(''); busy.current = false; };
   const openWalkIn = () => { busy.current = true; setWalkError(''); setWalkIn({names: [/\d/.test(query) ? '' : query.trim()], email: '', inviterName: '', confirm: false}); };
   const editWalk = (patch: Partial<WalkIn>) => setWalkIn(w => w && {...w, ...patch, confirm: patch.names || patch.email ? false : w.confirm});
   async function addWalkIn(event: FormEvent<HTMLFormElement>) {
@@ -182,14 +191,23 @@ function Desk({station, onLock}: {station: string; onLock: () => void}) {
       const scan = await api('POST', {action: 'walk', names: walkIn.names, email: walkIn.email, inviterName: walkIn.inviterName, confirm: walkIn.confirm});
       setWalkIn(null); setQuery(''); busy.current = true; show(scan);
     } catch (x) {
-      if (x instanceof Error && /name is already registered/i.test(x.message)) {
+      if ((x as ApiError).code === 'matching_guest') {
         setWalkIn({...walkIn, confirm: true});
         setWalkError('Someone with this name is already registered. Cancel and search for them, or tap “Add and check in” again to add anyway.');
-      } else if ((x as {locked?: boolean})?.locked) onLock();
+      } else if ((x as ApiError).locked) onLock();
       else setWalkError(x instanceof Error ? x.message : 'Please try again.');
     }
     setWalkBusy(false);
   }
+  // Escape closes the welcome screen or the walk-in form (for a keyboard on the tablet).
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (result) dismiss(); else if (walkIn && !walkBusy) closeWalkIn();
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  });
   async function lock() {
     await fetch('/api/qr/session', {method: 'DELETE'}).catch(() => undefined);
     onLock();
@@ -207,7 +225,7 @@ function Desk({station, onLock}: {station: string; onLock: () => void}) {
       <section className="qr-camera" aria-label="Scan a ticket">
         <video ref={video} playsInline muted aria-label="Camera view"/>
         <span className="qr-target" aria-hidden="true"/>
-        {camera !== 'on' && <p className="qr-camera-note" role="status">{camera === 'starting' ? 'Starting the camera…' : camera === 'denied' ? 'Allow the camera for lvz.app in this browser’s settings, then reload.' : 'No camera found. Use name search.'}</p>}
+        {camera !== 'on' && <p className="qr-camera-note" role="status">{camera === 'starting' ? 'Starting the camera…' : camera === 'denied' ? 'Allow the camera for lvz.app in this browser’s settings, then reload.' : 'No camera found. Use the guest list.'}</p>}
         {!shown && <p className="qr-hint">Hold your ticket QR code up to the screen</p>}
       </section>
       <section className="qr-side" aria-label="Find a guest">
@@ -216,10 +234,11 @@ function Desk({station, onLock}: {station: string; onLock: () => void}) {
         </label>
         <ul className="qr-matches qr-guests" aria-label="Guest list">
           {shownGuests.map((m, i) => {
-            const letter = (m.name.trim()[0] ?? '#').toUpperCase();
-            const first = i === 0 || (shownGuests[i - 1].name.trim()[0] ?? '#').toUpperCase() !== letter;
+            const letter = initial(m.name);
+            const first = i === 0 || initial(shownGuests[i - 1].name) !== letter;
+            const line = guestLine(m);
             return <li key={m.id} data-done={m.checkedInAt ? '' : undefined} data-letter={first ? letter : undefined}>
-              <div><strong>{m.name}{m.vip && <em className="qr-vip">★ VIP</em>}</strong><span>{party(m.partySize)}{m.checkedInAt ? ' · arrived ' + time(m.checkedInAt) : ''}</span></div>
+              <div><strong>{m.name}{m.vip && <em className="qr-vip">★ VIP</em>}</strong>{line && <span>{line}</span>}</div>
               {m.checkedInAt ? <span className="qr-done" aria-label="Checked in">✓</span> : <button type="button" onClick={() => void checkIn(m.id)}>Check in</button>}
             </li>;
           })}
@@ -231,7 +250,7 @@ function Desk({station, onLock}: {station: string; onLock: () => void}) {
       </section>
     </div>}
     {shown && <button type="button" className="qr-welcome" data-tone={shown.tone} onClick={dismiss} aria-live="assertive">
-      <span className="qr-welcome-icon" aria-hidden="true">{shown.tone === 'ok' ? '✓' : shown.tone === 'warn' ? '✓' : '!'}</span>
+      <span className="qr-welcome-icon" aria-hidden="true">{shown.tone === 'bad' ? '!' : '✓'}</span>
       <span className="qr-welcome-kicker">{shown.kicker}</span>
       <strong className="qr-welcome-name">{shown.title}</strong>
       {result?.vip && <em className="qr-welcome-vip">★ VIP guest</em>}
@@ -261,7 +280,7 @@ function Desk({station, onLock}: {station: string; onLock: () => void}) {
           {walkError && <p className="qr-error" role="alert">{walkError}</p>}
         </div>
         <footer>
-          <button type="button" className="qr-ghost" onClick={() => { setWalkIn(null); setWalkError(''); busy.current = false; }}>Cancel</button>
+          <button type="button" className="qr-ghost" onClick={closeWalkIn} disabled={walkBusy}>Cancel</button>
           <button type="submit" disabled={walkBusy}>{walkBusy ? 'Adding…' : walkIn.names.length > 1 ? `Add ${walkIn.names.length} and check in` : 'Add and check in'}</button>
         </footer>
       </form>

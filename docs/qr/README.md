@@ -3,9 +3,13 @@
 Shared tablets at the lobby doors open **lvz.app/qr**, enter the station PIN and an optional station name (for example "Lobby 1"), and stay unlocked for 18 hours or until someone taps **Lock**. The station works with whichever concert event is active, so the same page is reused for every event.
 
 - The PIN lives only in the production setting `LVZ_QR_STATION_PIN` (4–8 digits). Changing it signs every tablet out. All tablets share one limit of 10 PIN attempts per 15 minutes.
-- An unlocked station can scan a ticket QR code, search registrations by name (two letters or more), check a guest in and add a walk-in. It never sees emails, phone numbers or the guest list export, and it cannot undo. Managers undo from the guest list in the concert module.
+- An unlocked station shows the camera and the whole guest list, A to Z with letter dividers, so an usher can scroll to anyone whose ticket will not scan. Typing in the box filters the list (accents and capitals are ignored). The list and counts refresh every 20 seconds and after every check-in, in one request.
+- Every check-in (scan, list or walk-in) fills the screen for about 4 seconds: green "Welcome" with the guest's name and party, navy "Welcome back" for someone already checked in, red "Please see an usher" for a ticket that is removed, for another event or not recognized. Tap the screen (or press Escape) to close it sooner.
+- **Walk-ins** use the public guest form's fields: full name, party size with each attendee's name, email and who invited them. The whole party is checked in at once and the QR tickets are emailed like any registration. The form warns when the email is already registered, and when the name matches a registered guest (tap Add again to add anyway).
+- A station never sees emails, phone numbers or the export, and it cannot undo. Managers undo from the guest list in the concert module.
 - Check-ins record the station name instead of a member (`checked_in_station`); reports show it in Checked in by. Undo clears it.
 - Code: `app/qr`, `components/qr`, `lib/qr/session.ts`, `app/api/qr/{session,station}`, database function `concert_station` (service role only).
+- Database actions (`concert_station`): `status` (event, counts and guest list), `scan`, `check`, `walk`; `list` remains for tablets still on an older page.
 - Tests: `tests/qr-session.test.ts` and the station cases in `supabase/tests/concert.sql`.
 
 ## Setting up a tablet
