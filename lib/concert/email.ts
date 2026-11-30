@@ -195,17 +195,20 @@ ${items.map(item => `<tr><td style="padding:7px 12px;border:1px solid #eadfce;bo
 </table>`;
 }
 
-export function reminderSubject(event: PublicEvent) {
-  return 'See you tomorrow · ' + concertDisplayTitle(event);
+/** The reminder goes out the day before; its catch-up run lands on the concert day itself. */
+export type ReminderDay = 'tomorrow' | 'today';
+
+export function reminderSubject(event: PublicEvent, day: ReminderDay = 'tomorrow') {
+  return `See you ${day} · ` + concertDisplayTitle(event);
 }
-export function reminderText(event: PublicEvent, name: string, tickets: OutreachLink[]) {
-  return [`Dear ${name},`, '', `We look forward to welcoming you tomorrow to ${concertDisplayTitle(event)}.`,
+export function reminderText(event: PublicEvent, name: string, tickets: OutreachLink[], day: ReminderDay = 'tomorrow') {
+  return [`Dear ${name},`, '', `We look forward to welcoming you ${day} to ${concertDisplayTitle(event)}.`,
     formatDate(event.date), concertTimeLabel(event), ...concertVenueLines(event.venue), '',
     tickets.length > 1 ? 'Please show each person’s QR ticket at the door:' : 'Please show your QR ticket at the door:',
     ...tickets.map(t => `${t.name}: ${t.url}`), '', 'LV Zion'].join('\n');
 }
-export function reminderHtml(event: PublicEvent, name: string, tickets: OutreachLink[]) {
-  return outreachFrame({event, ribbon: 'See you tomorrow', preheader: 'Your tickets for tomorrow are inside.',
+export function reminderHtml(event: PublicEvent, name: string, tickets: OutreachLink[], day: ReminderDay = 'tomorrow') {
+  return outreachFrame({event, ribbon: `See you ${day}`, preheader: `Your tickets for ${day} are inside.`,
     greeting: `Dear ${escape(name)},`, title: 'we look forward to welcoming you.',
     body: para('Your seats are reserved for an evening of heartfelt messages, uplifting music and inspiring performances.') + heartDivider +
       personRows(tickets.length > 1 ? 'Your tickets' : 'Your ticket', tickets, 'Open ticket') +
