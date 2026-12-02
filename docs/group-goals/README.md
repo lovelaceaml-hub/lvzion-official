@@ -1,7 +1,7 @@
 # Our Group (route: Group Goals)
 
-Requested by Anthony on December 2, 2026. Status: **built on branch `claude/stoic-babbage-y3r2ae`, not live.**
-The database migration is not applied to the hosted database and nothing is deployed. Both wait for Anthony's approval.
+Requested by Anthony on December 2, 2026. Status: **live on https://lvz.app since December 2, 2026** (Apps, Our Group).
+Released from main `9b14db3` (PR #111): migrations `20261202180000_group_goals` and `20261202190000_group_hub` applied and read back on December 2, 2026; production deployment `dpl_FvUYmhYhHrEi9vB5om4czCjAHtUy`.
 
 ## What it does
 
