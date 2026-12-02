@@ -486,23 +486,23 @@
   },
   {
    "name": "group_goals",
-   "hosted_version": null,
+   "hosted_version": "20261202165140",
    "repository_version": "20261202180000",
    "source": "supabase/migrations/20261202180000_group_goals.sql",
-   "status": "not applied",
+   "status": "applied",
    "verified_on": "2026-12-02",
-   "applied_via": null,
-   "verification": "Repository only. Focused PGlite test (100 assertions), contract tests and the phone browser test pass on fictional data. Applying it to the hosted database waits for Anthony's approval. Rollback is in the migration header."
+   "applied_via": "Supabase MCP apply_migration after PR #111 merged (main 9b14db3), focused PGlite tests (100 assertions) and phone browser tests passed",
+   "verification": "Applied first; readback shared with group_hub below."
   },
   {
    "name": "group_hub",
-   "hosted_version": null,
+   "hosted_version": "20261202165319",
    "repository_version": "20261202190000",
    "source": "supabase/migrations/20261202190000_group_hub.sql",
-   "status": "not applied",
+   "status": "applied",
    "verified_on": "2026-12-02",
-   "applied_via": null,
-   "verification": "Repository only; apply after group_goals. Focused PGlite test (74 assertions) with a stand-in Contacts table, contract tests and the phone browser test pass on fictional data. Renames the module to Our Group. Rollback is in the migration header."
+   "applied_via": "Supabase MCP apply_migration right after group_goals (focused PGlite test 74 assertions)",
+   "verification": "Hosted readback 2026-12-02: module group-goals approved and named Our Group; 12 app_private gg_ tables with RLS, zero rows, no anon or authenticated table grants; four public wrappers executable by authenticated only, not anon."
   },
   {
    "name": "concert_thank_you_everyone",
