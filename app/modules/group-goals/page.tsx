@@ -4,27 +4,33 @@ import {FrameControls} from '../../../components/app-frame';
 import Progress from '../../../components/group-goals/progress';
 import Goals from '../../../components/group-goals/goals';
 import Talk from '../../../components/group-goals/talk';
+import Overview from '../../../components/group-goals/overview';
+import Students from '../../../components/group-goals/students';
+import Care from '../../../components/group-goals/care';
+import Calendar from '../../../components/group-goals/calendar';
 import {NoticeContext,newRequestId,type Notice} from '../../../components/gospel-planning/shared';
-import type {Send} from '../../../components/group-goals/shared';
+import type {Send,Tab} from '../../../components/group-goals/shared';
 import {Target} from '../../../components/home-icons';
 import {EmptyState,PageHeading} from '../../../components/ui-kit';
 import '../../../components/gospel-planning/gospel-planning.css';
 import '../../../components/group-goals/group-goals.css';
-import {dayLabel,type Op,type Workspace} from '../../../lib/group-goals/contract';
+import {dayLabel,type AnyOp,type FullWorkspace} from '../../../lib/group-goals/contract';
 import {useSwipeTabs} from '../../../lib/use-swipe-tabs';
 
-type Tab='progress'|'goals'|'talk';
-const TABS:Tab[]=['progress','goals','talk'];
-const tabLabel:Record<Tab,string>={progress:'Progress',goals:'Goals',talk:'Talk'};
-const saved:Partial<Record<Op,string>>={'log.save':'Saved. Thank you for your hard work!','log.delete':'Entry removed.',
+const TABS:Tab[]=['overview','progress','goals','students','care','calendar','talk'];
+const tabLabel:Record<Tab,string>={overview:'Overview',progress:'Progress',goals:'Goals',students:'Students',care:'Care',calendar:'Calendar',talk:'Talk'};
+const headings:Record<Tab,string>={overview:'Our group',progress:'Our progress',goals:'Goals',students:'Bible study students',care:'Prayer and care',calendar:'Calendar',talk:'Talk together'};
+const saved:Partial<Record<AnyOp,string>>={'student.save':'Student saved.','student.archive':'Removed from the list.','care.save':'Saved. Your group can now help.',
+ 'care.status':'Updated.','care.assign':'Assigned.','care.remove':'Removed.','service.create':'Service added.','service.cancel':'Service removed.',
+ 'attendance.mark':'Attendance saved.','event.save':'Event saved.','event.cancel':'Event cancelled.','log.save':'Saved. Thank you for your hard work!','log.delete':'Entry removed.',
  'goal.save':'Goal saved.','goal.end':'Goal ended.','post.create':'Posted.','post.edit':'Message updated.','post.delete':'Message removed.'};
 const REFRESH_MS=30000;
 
 class RequestError extends Error{constructor(message:string,readonly status:number){super(message);}}
 
 export default function GroupGoals(){
- const [data,setData]=useState<Workspace|null>(null),[error,setError]=useState<RequestError|null>(null);
- const [tab,setTab]=useState<Tab>('progress'),[busy,setBusy]=useState(false),[notice,setNotice]=useState<Notice>(null);
+ const [data,setData]=useState<FullWorkspace|null>(null),[error,setError]=useState<RequestError|null>(null);
+ const [tab,setTab]=useState<Tab>('overview'),[busy,setBusy]=useState(false),[notice,setNotice]=useState<Notice>(null);
  // '' means the member's own group; otherwise a group they lead by appointment.
  const [group,setGroup]=useState('');
  const sequence=useRef(0);
@@ -37,9 +43,9 @@ export default function GroupGoals(){
    if(id!==sequence.current)return;
    if(!response.ok){
     if(response.status===401||response.status===403)setData(null);
-    setError(new RequestError(result.error??'Group Goals is unavailable.',response.status));return;
+    setError(new RequestError(result.error??'Our Group is unavailable.',response.status));return;
    }
-   setData(result as Workspace);setError(null);
+   setData(result as FullWorkspace);setError(null);
   }catch{if(id===sequence.current)setError(new RequestError('Could not reach the server. Check your connection and try again.',0));}
  },[group]);
  useEffect(()=>{
@@ -68,14 +74,14 @@ export default function GroupGoals(){
  },[load]);
 
  const swipe=useSwipeTabs(TABS,tab,setTab);
- const controls=useMemo(()=>({title:'Group Goals',
-  left:{label:'Progress',icon:'target' as const,onClick:()=>setTab('progress'),active:tab==='progress'},
+ const controls=useMemo(()=>({title:'Our Group',
+  left:{label:'Overview',icon:'target' as const,onClick:()=>setTab('overview'),active:tab==='overview'},
   right:{label:'Talk',icon:'chat' as const,onClick:()=>setTab('talk'),active:tab==='talk'},
-  more:[{label:'Goals',icon:'clipboard' as const,onClick:()=>setTab('goals'),active:tab==='goals'}]}),[tab]);
+  more:([['progress','clock'],['goals','clipboard'],['students','people'],['care','heart'],['calendar','calendar']] as const).map(([t,icon])=>({label:tabLabel[t],icon,onClick:()=>setTab(t),active:tab===t}))}),[tab]);
 
  if(!data)return <main className="ui-main ui-narrow gp-app gg-app">
   <FrameControls {...controls}/>
-  <PageHeading eyebrow="Group Goals" title="Growing together" lede="Your group's goals, progress and encouragement."/>
+  <PageHeading eyebrow="Our Group" title="Growing together" lede="Your group's goals, students, care, calendar and encouragement."/>
   <div className="ui-glass gp-loading">
    <EmptyState icon={<Target/>} title={error?'Not available right now':'Opening your group'}
     action={<div className="gp-actions">
@@ -83,20 +89,20 @@ export default function GroupGoals(){
      {error?.status===401&&<a className="ui-button" href="/sign-in">Sign in</a>}
      <a className="ui-button ui-button-secondary" href="/members">Return to LV Zion Home</a>
     </div>}>
-    <span role="status" className="gp-loading-status" data-tone={error?'warning':undefined}>{error?.message??'Opening your group goals…'}</span>
+    <span role="status" className="gp-loading-status" data-tone={error?'warning':undefined}>{error?.message??'Opening your group…'}</span>
    </EmptyState>
   </div>
  </main>;
 
  const me=data.me;
  const where=me.groupId?[me.groupName,me.inGroup?(me.unitName??'No unit'):'Group you lead'].filter(Boolean).join(' · '):'Not placed in a group yet';
- const heading=tab==='progress'?{eyebrow:dayLabel(data.today),title:'Our progress'}:tab==='goals'?{eyebrow:'Group Goals',title:'Goals'}:{eyebrow:'Group Goals',title:'Talk together'};
+ const heading={eyebrow:tab==='overview'?dayLabel(data.today):'Our Group',title:headings[tab]};
 
  return <NoticeContext.Provider value={notice}>
   <main className="ui-main gp-app gg-app" data-gg-viewer={me.id}>
    <FrameControls {...controls}/>
    <PageHeading eyebrow={heading.eyebrow} title={heading.title} lede={where}/>
-   <div className="ui-tabs gp-tabs" role="tablist" aria-label="Group Goals sections">
+   <div className="ui-tabs gp-tabs gg-tabs" role="tablist" aria-label="Our Group sections">
     {TABS.map(t=><button key={t} type="button" role="tab" id={'gg-tab-'+t} aria-controls="gg-panel" aria-selected={tab===t} className="ui-tab" onClick={()=>setTab(t)}>{tabLabel[t]}</button>)}
    </div>
    {data.groups.length>1&&<label className="ui-glass gp-group-choice"><span>Group</span><select className="ui-input" value={group||me.groupId||''} onChange={e=>{setGroup(e.target.value===me.ownGroupId?'':e.target.value);}}>
@@ -104,9 +110,13 @@ export default function GroupGoals(){
    {notice&&<p role="status" className="ui-notice" data-tone={notice.tone}>{notice.text}</p>}
    {error&&<p role="alert" className="ui-notice" data-tone="warning">{error.message} The screen shows the last loaded version.</p>}
    <div id="gg-panel" role="tabpanel" aria-labelledby={'gg-tab-'+tab} {...swipe}>
-    {!me.groupId?<div className="ui-glass gp-card"><EmptyState icon={<Target/>} title="Not in a group yet">Group Goals opens once a leader places you in a group.</EmptyState></div>
+    {!me.groupId?<div className="ui-glass gp-card"><EmptyState icon={<Target/>} title="Not in a group yet">Our Group opens once a leader places you in a group.</EmptyState></div>
+     :tab==='overview'?<Overview data={data} send={send} busy={busy} go={setTab}/>
      :tab==='progress'?<Progress data={data} send={send} busy={busy}/>
      :tab==='goals'?<Goals data={data} send={send} busy={busy}/>
+     :tab==='students'?<Students data={data} send={send} busy={busy}/>
+     :tab==='care'?<Care data={data} send={send} busy={busy}/>
+     :tab==='calendar'?<Calendar data={data} send={send} busy={busy}/>
      :<Talk data={data} send={send} busy={busy}/>}
    </div>
   </main>

@@ -12,7 +12,7 @@ test('leader goal, member logging, celebration, encouragement and unit privacy',
  const gg=await openGroupGoals(page,{as:member.isla});
  try{
   await expect(page.locator(`[data-gg-viewer="${mid(member.isla)}"]`)).toBeVisible();
-  await expect(page.getByRole('heading',{name:'Our progress'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Our group',exact:true})).toBeVisible();
 
   // The group leader sets a weekly group goal.
   await tab(page,'Goals');

@@ -54,3 +54,24 @@
 .gg-post-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--lvz-space-2)}
 .gg-post-actions{display:flex;flex-wrap:wrap;gap:var(--lvz-space-3)}
 .gg-post-actions .ui-text-action{display:inline-flex;align-items:center;gap:4px}
+
+/* Our Group sections: seven tabs scroll sideways on a phone. */
+.gg-tabs{overflow-x:auto;scrollbar-width:none}
+.gg-tabs>.ui-tab{flex:0 0 auto}
+.gg-scroll{overflow-x:auto;scrollbar-width:none}
+.gg-scroll>button{flex:0 0 auto}
+.gg-count{font-size:var(--lvz-text-xs);opacity:.8}
+.gg-block{width:100%;justify-content:center}
+.gg-metric{width:100%;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.gg-metric-count{min-width:52px;font-weight:var(--lvz-weight-bold);font-variant-numeric:tabular-nums;color:var(--lvz-accent-strong)}
+.gg-detail{display:flex;flex-direction:column;gap:var(--lvz-space-3)}
+.gg-detail .ui-tag{align-self:flex-start}
+.gg-pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.gg-place{display:flex;align-items:center;gap:6px;color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm)}
+.gg-event .ui-segmented{margin:0;min-height:44px;flex:1 1 220px}
+.gg-assign select{min-height:36px;padding:0 var(--lvz-space-3);border-radius:var(--lvz-radius-round);font-size:var(--lvz-text-sm)}
+.gg-service{display:flex;flex-direction:column;gap:var(--lvz-space-2);padding:var(--lvz-space-3) 0;border-top:1px solid var(--lvz-line)}
+.gg-service:first-child{border-top:0}
+.gg-service .gp-actions{margin:0}
+.gg-roster{display:flex;flex-direction:column;gap:var(--lvz-space-1);padding:var(--lvz-space-2) 0;border-top:1px solid var(--lvz-line)}
+.gg-roster .ui-segmented{margin:0;min-height:44px}

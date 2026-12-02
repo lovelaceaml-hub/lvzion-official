@@ -3,7 +3,7 @@
 import type {Page} from '@playwright/test';
 import {readFile,readdir} from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
-import {commandFailure,ContractError,parseCommand} from '../../lib/group-goals/contract';
+import {commandFailure,ContractError,isHubOp,parseCommand,parseHubCommand} from '../../lib/group-goals/contract';
 
 /** Group A: Isla leads it (unit A2), Ava leads unit A1, Gina and Eira are in A1, Ben is in A2. */
 export const member={ava:101,ben:102,eira:105,gina:107,isla:109} as const;
@@ -28,14 +28,18 @@ export async function openGroupGoals(page:Page,{as}:{as:number}){
  });
  const fail=(error:unknown)=>{const f=commandFailure({message:(error as Error).message,code:(error as {code?:string}).code});return {status:f.status,json:f};};
  await page.route(/\/api\/group-goals(\?.*)?$/,async route=>{
-  try{await route.fulfill({json:await call('select public.group_goals_workspace($1::uuid) as value',[new URL(route.request().url()).searchParams.get('group')])});}
+  try{
+   const group=new URL(route.request().url()).searchParams.get('group');
+   const goals=await call('select public.group_goals_workspace($1::uuid) as value',[group]),hub=await call('select public.group_hub_workspace($1::uuid) as value',[group]);
+   await route.fulfill({json:{...(goals as object),hub}});
+  }
   catch(error){await route.fulfill(fail(error));}
  });
  await page.route('**/api/group-goals/command',async route=>{
-  let command;
-  try{command=parseCommand(route.request().postDataJSON());}
+  let command,hub=false;
+  try{const input=route.request().postDataJSON();hub=isHubOp(input.op);command=hub?parseHubCommand(input):parseCommand(input);}
   catch(error){await route.fulfill({status:400,json:{code:'INVALID',error:error instanceof ContractError?error.message:'Invalid request.'}});return;}
-  try{await route.fulfill({json:await call('select public.group_goals_command($1::jsonb) as value',[JSON.stringify(command)])});}
+  try{await route.fulfill({json:await call(hub?'select public.group_hub_command($1::jsonb) as value':'select public.group_goals_command($1::jsonb) as value',[JSON.stringify(command)])});}
   catch(error){await route.fulfill(fail(error));}
  });
  async function refresh(){

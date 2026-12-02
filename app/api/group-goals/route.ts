@@ -11,10 +11,11 @@ export async function GET(request:Request){
  // Optional: a group the member leads by appointment. The database decides whether it may be opened.
  const group=params.get('group');
  if(group!==null&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(group))return reply({error:'Choose a valid group.'},400);
- const {data,error}=await client.rpc('group_goals_workspace',{p_group:group});
+ const [goals,hub]=await Promise.all([client.rpc('group_goals_workspace',{p_group:group}),client.rpc('group_hub_workspace',{p_group:group})]);
+ const error=goals.error??hub.error;
  if(error){
   const failure=commandFailure(error);
-  return reply(failure.status===403?{code:'FORBIDDEN',error:'Group Goals is not available for this account or group.'}:failure,failure.status);
+  return reply(failure.status===403?{code:'FORBIDDEN',error:'Our Group is not available for this account or group.'}:failure,failure.status);
  }
- return reply(data);
+ return reply({...(goals.data as object),hub:hub.data});
 }

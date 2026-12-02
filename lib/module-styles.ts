@@ -13,7 +13,7 @@ export const moduleStyles:ModuleStyle[]=[
  {key:'continuous-display',routes:['/modules/continuous-display','/display-operations-review'],title:'Church Display',icon:'display',atlas:'Liquid Opal, garden'},
  {key:'members',routes:['/members/manage','/member-preview','/roster-preview','/enrollment-preview'],title:'Members',icon:'people',atlas:'Liquid Opal, graphite'},
  {key:'gospel-planning',routes:['/modules/gospel-planning'],title:'Gospel Planning',icon:'clipboard',atlas:'Liquid Opal, sky'},
- {key:'group-goals',routes:['/modules/group-goals'],title:'Group Goals',icon:'target',atlas:'Liquid Opal, meadow'},
+ {key:'group-goals',routes:['/modules/group-goals'],title:'Our Group',icon:'target',atlas:'Liquid Opal, meadow'},
  {key:'worship-duty',routes:['/modules/worship-duty'],title:'Worship Duty',icon:'calendar',atlas:'Liquid Opal, sapphire'},
  {key:'guidance-teachers',routes:['/modules/guidance-teachers'],title:'Guidance Teachers',icon:'people',atlas:'White and lavender service cards'},
  {key:'mothers-love',routes:['/modules/mothers-love'],title:'Mother’s Love',icon:'heart',atlas:'Liquid Opal, rose'},

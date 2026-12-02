@@ -3,13 +3,16 @@
  * Group Goals pieces: progress bars, reaction buttons and the command type. Layout pieces (Sheet,
  * Section, Empty, CardAction) are shared with Gospel Planning; styles in group-goals.css.
  */
-import type {CommandInput,Op,Reactions as ReactionCounts,Totals,Workspace} from '../../lib/group-goals/contract';
+import type {AnyInput,AnyOp,FullWorkspace,Reactions as ReactionCounts,Totals} from '../../lib/group-goals/contract';
 import {hours,percent} from '../../lib/group-goals/contract';
 import {Heart} from '../home-icons';
 
 /** Sends one command; resolves true when saved. `quiet` skips the busy state and success notice (reactions). */
-export type Send=<O extends Op>(op:O,input:CommandInput<O>,quiet?:boolean)=>Promise<boolean>;
-export type Props={data:Workspace;send:Send;busy:boolean};
+export type Send=<O extends AnyOp>(op:O,input:AnyInput<O>,quiet?:boolean)=>Promise<boolean>;
+export type Tab='overview'|'progress'|'goals'|'students'|'care'|'calendar'|'talk';
+export type Props={data:FullWorkspace;send:Send;busy:boolean;go?:(tab:Tab)=>void};
+/** Name of a group member from the loaded list. */
+export const nameOf=(data:FullWorkspace,id:string|null)=>id?data.members.find(m=>m.id===id)?.name??null:null;
 
 export function ProgressBar({progress,target,label}:{progress:number;target:number;label:string}){
  const pct=percent(progress,target),done=progress>=target;

@@ -173,7 +173,7 @@ test('Group Goals database: scopes, goals, progress, board, unit chat and reacti
 
   // Private tables stay closed to signed-in callers.
   actor=P.gina;await assert.rejects(call('select count(*) v from app_private.gg_posts'),(e:unknown)=>(e as {code?:string}).code==='42501');checks++;
-  const rls=await db.query<{n:number}>("select count(*)::int n from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='app_private' and c.relname like 'gg\\_%' and c.relkind='r' and c.relrowsecurity");
+  const rls=await db.query<{n:number}>("select count(*)::int n from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='app_private' and c.relname in ('gg_logs','gg_goals','gg_posts','gg_reactions','gg_receipts','gg_audit') and c.relrowsecurity");
   eq(rls.rows[0].n,6);
   const audit=await db.query<{n:number}>("select count(*)::int n from app_private.gg_audit a where exists(select 1 from information_schema.columns where table_schema='app_private' and table_name='gg_audit' and column_name in ('body','note'))");
   eq(audit.rows[0].n,0,'history keeps no message text');
