@@ -441,6 +441,17 @@
    "verification": "Hosted readback verified the four attendee and attendance fields and service-only execution. Disposable tests covered cancellations, undo, both Pacific time offsets and empty rosters."
   },
   {
+   "name": "concert_sender_group_leader",
+   "hosted_version": "20261121221623",
+   "repository_version": "20261121221209",
+   "source": "supabase/migrations/20261121221209_concert_sender_group_leader.sql",
+   "source_blob_sha": "c709b8d360d4e2bd168c74e1fac42ef8737c1b68",
+   "status": "applied",
+   "verified_on": "2026-11-21",
+   "applied_via": "Supabase MCP apply_migration after focused concert database and browser checks",
+   "verification": "Hosted readback matched the private function body and verified the nullable column, its constraint and service-only execution. Disposable tests verified group leader storage and confirmed the guest response excludes it."
+  },
+  {
    "name": "concert_sheet_workbook",
    "hosted_version": "20261129172423",
    "repository_version": "20261129190000",

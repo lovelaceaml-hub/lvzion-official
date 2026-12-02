@@ -145,6 +145,7 @@ async function senderInvitations(admin: Admin, input: Input) {
   const query: Input = {eventId, sender, batch, action};
   if (action === 'create') {
     query.name = guestName(input.senderName);
+    if (isNewBatch || input.groupLeader !== undefined) query.groupLeader = field(input.groupLeader, 'your group leader’s name');
     query.recipients = inviteRecipients(input.recipients).map(recipient => {
       const id = randomUUID();
       return {...recipient, id, digest: digest(namedInviteToken(id))};

@@ -445,6 +445,7 @@ test('invitation, verification and paged results follow the same leaf sequence',
       return route.fulfill({json:{tickets:[{id:'ticket',name:'Fictional Guest',partySize:1,url:'/concert/ticket/scene'}]}});
     }
     if (input.op === 'create' || input.op === 'verifyCode') {
+      if (input.op === 'create') expect(input.groupLeader).toBe('Fictional Leader');
       return route.fulfill({json:{invitations:[1, 2].map(index => ({
         id:'invitation-' + index, name:'Fictional Guest ' + index, url:'/concert/invitation/scene-' + index,
         hasEmail:false, withdrawn:false, accepted:false, delivery:'pending',
@@ -460,8 +461,14 @@ test('invitation, verification and paged results follow the same leaf sequence',
   await expectLeafSweep(dialog, 'forward', 'canopy');
   await dialog.getByRole('button', {name:'I’m inviting someone.'}).click();
   await expectLeafSweep(dialog, 'forward', 'updraft');
+  await expect(dialog.locator('form:visible label')).toHaveText(['Full Name', 'Email', 'Group Leader']);
   await dialog.getByLabel('Full Name', {exact:true}).fill('Fictional Sender');
   await dialog.getByLabel('Email', {exact:true}).fill('sender@example.invalid');
+  const groupLeader = dialog.getByLabel('Group Leader');
+  await dialog.getByRole('button', {name:'Continue', exact:true}).click();
+  await expect(groupLeader).toBeFocused();
+  await expect(dialog.getByLabel('Number of invitations')).toBeHidden();
+  await groupLeader.fill('Fictional Leader');
   await dialog.getByRole('button', {name:'Continue', exact:true}).click();
   await expectLeafSweep(dialog, 'forward', 'crossing');
   await dialog.getByLabel('Number of invitations').selectOption('2');
@@ -486,6 +493,7 @@ test('invitation, verification and paged results follow the same leaf sequence',
   await expectLeafSweep(dialog, 'forward', 'breeze');
   await dialog.getByRole('button', {name:'Manage invitations I sent'}).click();
   await expectLeafSweep(dialog, 'forward', 'canopy');
+  await expect(dialog.locator('form:visible label')).toHaveText(['Email']);
   await dialog.getByLabel('Email', {exact:true}).fill('sender@example.invalid');
   await dialog.getByRole('button', {name:'Send verification code'}).click();
   await expectLeafSweep(dialog, 'forward', 'updraft');
@@ -501,6 +509,7 @@ test('invitation, verification and paged results follow the same leaf sequence',
   await expect(sky).toHaveCount(0);
   await page.getByRole('button', {name:'Tap here to register', exact:true}).click();
   await dialog.getByRole('button', {name:'I am a guest.'}).click();
+  await expect(dialog.locator('form:visible label')).toHaveText(['Full Name', 'Email', 'Who invited you?', 'Party size (including you)']);
   await dialog.getByLabel('Full Name', {exact:true}).fill('Fictional Guest');
   await dialog.getByLabel('Email', {exact:true}).fill('guest@example.invalid');
   await dialog.getByLabel('Who invited you?').fill('Fictional Host');
@@ -526,6 +535,7 @@ test('VIP details follow the recipient draft and disappear when that recipient i
   await dialog.getByRole('button', {name:'I’m inviting someone.'}).click();
   await dialog.getByLabel('Full Name', {exact:true}).fill('Fictional Sender');
   await dialog.getByLabel('Email', {exact:true}).fill('sender@example.invalid');
+  await dialog.getByLabel('Group Leader').fill('Fictional Leader');
   await dialog.getByRole('button', {name:'Continue',exact:true}).click();
   const count = dialog.getByLabel('Number of invitations');
   await count.selectOption('2');
