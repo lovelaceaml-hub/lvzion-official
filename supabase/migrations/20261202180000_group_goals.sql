@@ -202,7 +202,9 @@ begin
   'group',case when cg is null or not wide then null else jsonb_build_object('week',app_private.gg_sum(cg,null,null,wk,wk+6),'month',app_private.gg_sum(cg,null,null,mo,moe)) end,
   -- Everyone currently placed in the group, in name order (never ranked).
   'members',coalesce((select jsonb_agg(jsonb_build_object('id',m.id,'name',m.display_name,'unitId',p.unit_id,'self',m.id=a,
-    'week',app_private.gg_sum(cg,m.id,null,wk,wk+6),'month',app_private.gg_sum(cg,m.id,null,mo,moe)) order by m.display_name,m.id)
+    -- A unit leader from another group counts only what was logged in their unit (not a member's earlier unit).
+    'week',app_private.gg_sum(cg,m.id,case when wide then null else p.unit_id end,wk,wk+6),
+    'month',app_private.gg_sum(cg,m.id,case when wide then null else p.unit_id end,mo,moe)) order by m.display_name,m.id)
    from public.members m join public.member_placements p on p.member_id=m.id and p.ended_at is null
    where cg is not null and m.status='active' and p.group_id=cg and p.id=(app_private.gg_placement(m.id)).id and (wide or p.unit_id=any(lu))),'[]'::jsonb),
   'goals',coalesce((select jsonb_agg(x.j order by x.o1,x.o2,x.o3) from (

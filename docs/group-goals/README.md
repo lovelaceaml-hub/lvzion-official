@@ -87,7 +87,7 @@ ended appointment takes effect on the next refresh. Entries keep the group and u
 | --- | --- |
 | `npm run typecheck` and `npm run build` | Passed |
 | `tests/group-goals.test.ts` (contract, limits, messages, display helpers) | 7 passed |
-| `tests/group-goals-database.test.ts` (PGlite, all migrations, fictional seed) | 98 assertions passed |
+| `tests/group-goals-database.test.ts` (PGlite, all migrations, fictional seed) | 100 assertions passed |
 | `tests/group-hub-database.test.ts` (students, Contacts link with a stand-in table, care privacy, attendance, calendar) | 71 assertions passed |
 | `tests/browser/group-goals.spec.ts` and `group-hub.spec.ts` (phone size, real page, real SQL in memory) | 2 passed |
 | Related: `tests/appearance.test.ts`, `tests/fresh-start.test.ts`, `tests/open-access-group-placement-database.test.ts`, `tests/gospel-planning-database.test.ts` | Passed |

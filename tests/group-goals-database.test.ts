@@ -141,6 +141,11 @@ test('Group Goals database: scopes, goals, progress, board, unit chat and reacti
   ok(outside.activity.every(e=>e.id===l2.id),'only unit A2 activity');
   ok(outside.posts.every(p=>p.unitId===unitA2),'no group board');
   ok(outside.goals.every(g=>g.scope==='unit'),'no group or personal goals');
+  // A member moved from A1 into A2 brings no A1 totals into the outside leader's view.
+  await db.exec(`update public.member_placements set unit_id='${unitA2}' where member_id='${mid(P.eira)}' and ended_at is null`);
+  const moved=(await read(P.hugo,groupA)).members.find(m=>m.id===mid(P.eira));eq(moved?.week.studies,0,'earlier unit activity stays out of view');
+  ok((await read(P.isla)).members.find(m=>m.id===mid(P.eira))!.week.studies>0,'the group leader still sees all of it');
+  await db.exec(`update public.member_placements set unit_id='${unitA1}' where member_id='${mid(P.eira)}' and ended_at is null`);
   await denied(()=>cmd(P.hugo,{op:'post.create',groupId:groupA,unitId:null,body:'Outside board post',pinned:false}));
   await denied(()=>cmd(P.hugo,{op:'react',targetType:'log',targetId:l1.id,kind:'heart',on:true}));
   ok((await cmd(P.hugo,{op:'react',targetType:'log',targetId:l2.id,kind:'heart',on:true})).ok,'reacts within the unit');
