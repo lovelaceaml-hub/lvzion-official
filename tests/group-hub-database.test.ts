@@ -87,6 +87,10 @@ test('Our Group database: students, contacts link, care privacy, attendance and 
   h=await read(P.ava);eq(h.care.map(c=>c.title).sort(),['Fictional prayer request','Fictional visit needed'],'unit A1 leader sees the A1 need');
   ok(h.care.find(c=>c.id===c2.id)?.canAssign);
   eq((await read(P.gina)).care.map(c=>c.title),['Fictional prayer request'],'the member it is about does not see a leaders-only need');
+  // A group leader placed in A2 edits an A1 member's leaders-only item: it stays with unit A1.
+  const c3=await cmd(P.eira,care({kind:'help',title:'Fictional help needed',visibility:'leaders'}));
+  ok((await cmd(P.isla,care({careId:c3.id,expectedVersion:1,kind:'help',title:'Fictional help needed, edited',visibility:'leaders'}))).ok);
+  ok((await read(P.ava)).care.some(c=>c.id===c3.id),'unit A1 leader still sees it');
   await denied(()=>cmd(P.ben,{op:'care.assign',careId:c2.id,expectedVersion:1,assigneeId:mid(P.ben)}));
   await denied(()=>cmd(P.ava,{op:'care.assign',careId:c2.id,expectedVersion:1,assigneeId:mid(P.cara)}));
   ok((await cmd(P.ava,{op:'care.assign',careId:c2.id,expectedVersion:1,assigneeId:mid(P.ben)})).ok);

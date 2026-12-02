@@ -273,6 +273,8 @@ begin
    select * into v_care from app_private.gg_care where id=v_id and removed_at is null for update;
    if not found or v_care.group_id<>v_group or not (v_care.created_by=a or app_private.gg_leads(a,v_care.group_id,v_care.unit_id)) then raise exception 'GG_DENIED' using errcode='42501';end if;
    if v_care.version<>app_private.gg_int(p->'expectedVersion',1,2147483646) then raise exception 'GG_STALE' using errcode='40001';end if;
+   -- Editing the wording never changes who can see it: the unit follows the member it is about, and stays put otherwise.
+   if v_member is not distinct from v_care.about_member_id then v_unit:=v_care.unit_id;end if;
    update app_private.gg_care set kind=p->>'kind',about_member_id=v_member,unit_id=v_unit,title=v_text,details=v_text2,visibility=p->>'visibility',
     version=version+1,updated_at=clock_timestamp() where id=v_id returning * into v_care;
   end if;
