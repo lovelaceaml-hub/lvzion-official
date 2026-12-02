@@ -11,6 +11,7 @@ import ConcertDialog from './concert-dialog';
 import {festivalSweeps} from './festival-paths';
 import {answerPulse, playFestivalTransition} from './answer-motion';
 import {isPeaceConcert} from '../../lib/concert/branding';
+import {forgetProfile, loadProfile, saveProfile} from '../../lib/concert/saved-profile';
 import './festival-layout.css';
 
 type Step = 'start' | 'member' | 'identity' | 'guest' | 'sender' | 'quantity' | 'invite'
@@ -163,6 +164,28 @@ function RegistrationFlow({festival, eventId, event, hostToken, footerSlot, pers
   const [recoveryEmail, setRecoveryEmail] = useState('');
   const [member, setMember] = useState(emptyMember);
   const [memberRegistration, setMemberRegistration] = useState(false);
+  const [remembered, setRemembered] = useState(false);
+  const ownGuestForm = !personal && !hostToken;
+  // Fill in this device's saved details once; anything already typed wins.
+  useEffect(() => {
+    const saved = loadProfile();
+    if (!saved) return;
+    setMember(current => ({fullName: current.fullName || saved.fullName, leader: current.leader || saved.leader}));
+    setEmail(current => current || saved.email);
+    if (ownGuestForm) {
+      setNames(current => current[0] ? current : [saved.fullName, ...current.slice(1)]);
+      setGuestEmail(current => current || saved.email);
+    }
+    setRemembered(true);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  function forgetMe() {
+    forgetProfile();
+    setRemembered(false);
+    setMember(emptyMember);
+    setEmail('');
+    if (ownGuestForm) { setNames(current => ['', ...current.slice(1)]); setGuestEmail(''); }
+  }
   const [names, setNames] = useState([personal?.name ?? '']);
   const [recipients, setRecipients] = useState([emptyInvite]);
   const [inviteIndex, setInviteIndex] = useState(0);
@@ -301,6 +324,8 @@ function RegistrationFlow({festival, eventId, event, hostToken, footerSlot, pers
   async function register(fields: Record<string, unknown>) {
     const result = await api({op:'register', eventId, requestId:requestId(saveId), ...fields,
       ...(hostToken && fields.names ? {hostToken} : fields.member ? {} : {inviterName})});
+    if (fields.member) saveProfile({fullName:member.fullName, email, leader:member.leader});
+    else if (ownGuestForm) saveProfile({fullName:names[0], email:guestEmail});
     setTickets(result.tickets ?? []);
     setMemberRegistration(Boolean(fields.member));
     setEmailed(result.emailed === true);
@@ -343,6 +368,7 @@ function RegistrationFlow({festival, eventId, event, hostToken, footerSlot, pers
     const data = await api({op:'create', eventId, email, requestId:requestId(batchId),
       senderName:member.fullName, groupLeader:member.leader,
       recipients:recipients.map(({includeVip, vip, ...recipient}) => ({...recipient, vip:includeVip ? vip : null}))});
+    saveProfile({fullName:member.fullName, email, leader:member.leader});
     setProof(data.batchProof ?? '');
     setInvitations(data.invitations ?? []);
     finish('manage');
@@ -406,7 +432,15 @@ function RegistrationFlow({festival, eventId, event, hostToken, footerSlot, pers
     <Field key="leader" label="Group Leader">
       <input className="ui-input" required pattern=".*\S.*" maxLength={120} value={member.leader} onChange={e => setMember({...member,leader:e.target.value})}/>
     </Field>,
+    ...(remembered ? [savedNote('saved')] : []),
   ];
+
+  function savedNote(key: string) {
+    return <p key={key} className="cc-hint cc-saved-note">
+      Filled in from this device. Change anything if you’re doing this for someone else.{' '}
+      <button type="button" className="cc-saved-forget" onClick={forgetMe}>Clear my details</button>
+    </p>;
+  }
 
   const linkedInviter = Boolean((personal || hostToken) && invitedBy?.trim());
   const inviterField = <Field label="Who invited you?">
@@ -436,6 +470,7 @@ function RegistrationFlow({festival, eventId, event, hostToken, footerSlot, pers
       case 'guest': return form(<>
         <Field label="Full Name"><input className="ui-input" required minLength={2} maxLength={120} autoComplete="name" value={names[0]} onChange={e => editName(0,e.target.value)}/></Field>
         <Field label="Email"><input className="ui-input" type="email" required maxLength={254} autoComplete="email" value={guestEmail} onChange={e => setGuestEmail(e.target.value)}/></Field>
+        {ownGuestForm && remembered && savedNote('saved')}
         {inviterField}
         <Quantity item="attendee" label="Party size (including you)" value={names.length} change={count => setNames(list => Array.from({length:count},(_,i) => list[i] ?? ''))}/>
         {names.length > 1 && <div key="guests" className="cc-additional-guests" role="region" aria-label="Additional attendees" tabIndex={0}>

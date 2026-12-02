@@ -645,7 +645,8 @@ test('closing preserves a guest draft but clears completed tickets and a new reg
   for (const person of ['First','Second']) {
     if (person === 'Second') {
       await guest.click();
-      await expect(name).toHaveValue('');
+      // The device remembers the last registrant; the field stays editable for someone else.
+      await expect(name).toHaveValue('Fictional First');
       await name.fill('Fictional Second');
     }
     await dialog.getByLabel('Email', {exact:true}).fill(person.toLowerCase()+'@example.invalid');
@@ -825,4 +826,54 @@ test('short phone keeps ordinary questions fixed and confines a large party to i
   await assertFit();
   await expect(dialog.getByRole('button',{name:'Get tickets'})).toBeInViewport({ratio:1});
   await expect(dialog.getByRole('button',{name:'Get tickets'})).toHaveCSS('clip-path', 'none');
+});
+
+test('a device remembers the registrant and fills in later registrations and invitations', async ({page}) => {
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const sent: Record<string, unknown>[] = [];
+  await page.route('**/api/concert/registration', route => {
+    const input = route.request().postDataJSON();
+    sent.push(input);
+    if (input.op === 'register') return route.fulfill({json:{tickets:[{id:'ticket',name:'Fictional Saved Member',partySize:1,url:'/concert/ticket/example'}]}});
+    if (input.op === 'create') return route.fulfill({json:{batchProof:'proof',invitations:[]}});
+    return route.fulfill({status:400,json:{error:'Unexpected operation'}});
+  });
+  const dialog = await openRegistration(page);
+  await dialog.getByRole('button', {name:'I am a member.'}).click();
+  await dialog.getByRole('button', {name:'I’m registering myself.'}).click();
+  await expect(dialog.getByText('Filled in from this device.')).toHaveCount(0);
+  await dialog.getByLabel('Full Name', {exact:true}).fill('Fictional Saved Member');
+  await dialog.getByLabel('Email', {exact:true}).fill('saved@example.invalid');
+  await dialog.getByLabel('Group Leader').fill('Fictional Leader');
+  await dialog.getByRole('button', {name:'Register me'}).click();
+  await expect(dialog.getByRole('link', {name:/QR ticket/})).toBeVisible();
+
+  // A fresh visit on the same device starts with the member's own details, still editable.
+  await page.reload();
+  await page.getByRole('button', {name:'Tap here to register', exact:true}).click();
+  await dialog.getByRole('button', {name:'I am a member.'}).click();
+  await dialog.getByRole('button', {name:'I’m inviting someone.'}).click();
+  await expect(dialog.getByLabel('Full Name', {exact:true})).toHaveValue('Fictional Saved Member');
+  await expect(dialog.getByLabel('Email', {exact:true})).toHaveValue('saved@example.invalid');
+  await expect(dialog.getByLabel('Group Leader')).toHaveValue('Fictional Leader');
+  await expect(dialog.getByText('Filled in from this device.')).toBeVisible();
+  await dialog.getByLabel('Full Name', {exact:true}).fill('Fictional Other Sender');
+  await dialog.getByRole('button', {name:'Continue'}).click();
+  await dialog.getByRole('button', {name:'Add recipients'}).click();
+  await dialog.getByLabel('Guest’s full name').fill('Fictional Guest');
+  await dialog.getByLabel('Relationship').fill('Friend');
+  await dialog.getByRole('button', {name:'Create invitation'}).click();
+  await expect.poll(() => sent.find(input => input.op === 'create')).toMatchObject({
+    senderName:'Fictional Other Sender', email:'saved@example.invalid', groupLeader:'Fictional Leader'});
+
+  // Clearing forgets the device's details.
+  await page.reload();
+  await page.getByRole('button', {name:'Tap here to register', exact:true}).click();
+  await dialog.getByRole('button', {name:'I am a member.'}).click();
+  await dialog.getByRole('button', {name:'I’m registering myself.'}).click();
+  await expect(dialog.getByLabel('Full Name', {exact:true})).toHaveValue('Fictional Other Sender');
+  await dialog.getByRole('button', {name:'Clear my details'}).click();
+  await expect(dialog.getByLabel('Full Name', {exact:true})).toHaveValue('');
+  await expect(dialog.getByLabel('Group Leader')).toHaveValue('');
+  expect(await page.evaluate(() => localStorage.getItem('lvz.concert.me.v1'))).toBeNull();
 });
