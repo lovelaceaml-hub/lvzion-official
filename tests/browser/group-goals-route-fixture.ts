@@ -30,7 +30,8 @@ export async function openGroupGoals(page:Page,{as}:{as:number}){
  await page.route(/\/api\/group-goals(\?.*)?$/,async route=>{
   try{
    const group=new URL(route.request().url()).searchParams.get('group');
-   const goals=await call('select public.group_goals_workspace($1::uuid) as value',[group]),hub=await call('select public.group_hub_workspace($1::uuid) as value',[group]);
+   const goals=await call('select public.group_goals_workspace($1::uuid) as value',[group]) as {me:{groupId:string|null}};
+   const hub=await call('select public.group_hub_workspace($1::uuid) as value',[goals.me.groupId]);
    await route.fulfill({json:{...(goals as object),hub}});
   }
   catch(error){await route.fulfill(fail(error));}

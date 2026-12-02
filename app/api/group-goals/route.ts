@@ -11,7 +11,10 @@ export async function GET(request:Request){
  // Optional: a group the member leads by appointment. The database decides whether it may be opened.
  const group=params.get('group');
  if(group!==null&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(group))return reply({error:'Choose a valid group.'},400);
- const [goals,hub]=await Promise.all([client.rpc('group_goals_workspace',{p_group:group}),client.rpc('group_hub_workspace',{p_group:group})]);
+ // Resolve the group once: the second read uses the group the first one chose.
+ const goals=await client.rpc('group_goals_workspace',{p_group:group});
+ const chosen=(goals.data as {me?:{groupId?:string|null}}|null)?.me?.groupId??null;
+ const hub=goals.error?{data:null,error:null}:await client.rpc('group_hub_workspace',{p_group:chosen});
  const error=goals.error??hub.error;
  if(error){
   const failure=commandFailure(error);

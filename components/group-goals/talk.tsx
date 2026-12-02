@@ -15,15 +15,17 @@ export default function Talk({data,send,busy}:Props){
  const canPin=unitId===null?me.groupLeader:Boolean(unit?.leader||me.groupLeader);
  // A draft belongs to the conversation it was written in. If that conversation disappears (a move or an
  // ended appointment), the text is never sent somewhere else.
- const [draftFor,setDraftFor]=useState<{channel:string;text:string}>({channel:'group',text:''}),[pinned,setPinned]=useState(false);
- const draft=draftFor.channel===current?draftFor.text:'';
- const setDraft=(text:string)=>setDraftFor({channel:current,text});
+ // The key includes the group, so switching groups never carries a draft to another group's board.
+ const key=(me.groupId??'')+':'+current;
+ const [draftFor,setDraftFor]=useState<{key:string;text:string}>({key:'',text:''}),[pinned,setPinned]=useState(false);
+ const draft=draftFor.key===key?draftFor.text:'';
+ const setDraft=(text:string)=>setDraftFor({key,text});
  const [editing,setEditing]=useState<{id:string;body:string}|null>(null);
  const posts=data.posts.filter(p=>p.unitId===unitId);
 
  async function post(){
-  if(!me.groupId||!draft.trim()||draftFor.channel!==current)return;
-  if(await send('post.create',{groupId:me.groupId,unitId,body:draft,pinned:canPin&&pinned})){setDraftFor({channel:current,text:''});setPinned(false);}
+  if(!me.groupId||!draft.trim()||draftFor.key!==key)return;
+  if(await send('post.create',{groupId:me.groupId,unitId,body:draft,pinned:canPin&&pinned})){setDraftFor({key,text:''});setPinned(false);}
  }
  async function saveEdit(){if(editing&&editing.body.trim()&&await send('post.edit',{postId:editing.id,body:editing.body}))setEditing(null);}
  const who=(p:Post)=>p.kind==='milestone'?'Celebration':p.authorId===me.id?'You':p.authorName??'Member';

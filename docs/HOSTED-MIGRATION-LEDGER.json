@@ -502,7 +502,7 @@
    "status": "not applied",
    "verified_on": "2026-12-02",
    "applied_via": null,
-   "verification": "Repository only; apply after group_goals. Focused PGlite test (60 assertions) with a stand-in Contacts table, contract tests and the phone browser test pass on fictional data. Renames the module to Our Group. Rollback is in the migration header."
+   "verification": "Repository only; apply after group_goals. Focused PGlite test (62 assertions) with a stand-in Contacts table, contract tests and the phone browser test pass on fictional data. Renames the module to Our Group. Rollback is in the migration header."
   },
   {
    "name": "concert_thank_you_everyone",

@@ -290,7 +290,7 @@ begin
    if v_care.version<>app_private.gg_int(p->'expectedVersion',1,2147483646) then raise exception 'GG_STALE' using errcode='40001';end if;
    if op='care.status' then
     if jsonb_typeof(p->'status') is distinct from 'string' or (p->>'status') not in ('open','done') then raise exception 'GG_INVALID' using errcode='22023';end if;
-    if not (v_care.created_by=a or v_care.assignee_id=a or app_private.gg_leads(a,v_care.group_id,v_care.unit_id)) then raise exception 'GG_DENIED' using errcode='42501';end if;
+    if not coalesce(v_care.created_by=a or v_care.assignee_id=a or app_private.gg_leads(a,v_care.group_id,v_care.unit_id),false) then raise exception 'GG_DENIED' using errcode='42501';end if;
     update app_private.gg_care set status=p->>'status',done_at=case when p->>'status'='done' then clock_timestamp() end,version=version+1,updated_at=clock_timestamp() where id=v_id;
    elsif op='care.assign' then
     if not app_private.gg_leads(a,v_care.group_id,v_care.unit_id) then raise exception 'GG_DENIED' using errcode='42501';end if;
@@ -329,8 +329,8 @@ begin
   select * into v_service from app_private.gg_services where id=v_id and cancelled_at is null;
   if not found or not app_private.gg_in_group(v_member,v_service.group_id) then raise exception 'GG_DENIED' using errcode='42501';end if;
   -- Leaders mark the people they lead; a member may check themselves in as present on the day.
-  if not (app_private.gg_leads(a,v_service.group_id,app_private.gg_unit_of(v_member))
-   or (v_member=a and v_status='present' and v_service.service_on=today)) then raise exception 'GG_DENIED' using errcode='42501';end if;
+  if not coalesce(app_private.gg_leads(a,v_service.group_id,app_private.gg_unit_of(v_member))
+   or (v_member=a and v_status='present' and v_service.service_on=today),false) then raise exception 'GG_DENIED' using errcode='42501';end if;
   if v_status is null then delete from app_private.gg_attendance where service_id=v_id and member_id=v_member;
   else insert into app_private.gg_attendance(service_id,member_id,status,marked_by) values(v_id,v_member,v_status,a)
    on conflict(service_id,member_id) do update set status=excluded.status,marked_by=excluded.marked_by,marked_at=clock_timestamp();end if;

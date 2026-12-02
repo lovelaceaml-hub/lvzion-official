@@ -92,6 +92,7 @@ test('Our Group database: students, contacts link, care privacy, attendance and 
   ok((await cmd(P.ava,{op:'care.assign',careId:c2.id,expectedVersion:1,assigneeId:mid(P.ben)})).ok);
   h=await read(P.ben);ok(h.care.some(c=>c.id===c2.id),'the assignee now sees it');
   ok((await cmd(P.ben,{op:'care.status',careId:c2.id,expectedVersion:2,status:'done'})).ok,'the assignee marks it done');
+  await denied(()=>cmd(P.ben,{op:'care.status',careId:c1.id,expectedVersion:1,status:'done'}),'42501');
   await cmd(P.ben,{op:'care.pray',careId:c1.id,on:true});await cmd(P.gina,{op:'care.pray',careId:c1.id,on:true});
   eq((await read(P.isla)).care.find(c=>c.id===c1.id)?.praying.amen,2);
   await denied(()=>cmd(P.ben,{op:'care.remove',careId:c1.id,expectedVersion:1}));
@@ -106,6 +107,7 @@ test('Our Group database: students, contacts link, care privacy, attendance and 
   await denied(()=>mark(P.eira,sv1.id,P.eira,'present'));
   ok((await mark(P.eira,sv2.id,P.eira,'present')).ok,'self check-in on the day');
   await denied(()=>mark(P.eira,sv2.id,P.eira,'excused'));
+  await denied(()=>mark(P.eira,sv2.id,P.eira,null));
   await denied(()=>mark(P.cara,sv2.id,P.gina,'present'));
   h=await read(P.gina);const today=h.services.find(s=>s.id===sv2.id)!;eq([today.present,today.absent,today.mine],[2,1,'absent']);eq(today.roster,[],'members see counts, not others');
   h=await read(P.ava);eq(h.services.find(s=>s.id===sv2.id)!.roster.map(r=>r.memberId).sort(),[mid(P.eira),mid(P.gina)].sort(),'unit leader sees their unit only');
