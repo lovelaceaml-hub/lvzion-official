@@ -84,6 +84,7 @@ Use **Apps** to open every approved app. Every signed-in member, including an Un
 - **Contacts:** private authorized workspace; sharing, export and messages are unavailable.
 - **Study Rooms:** availability, reservations and explicit calendar management for the authorized audience.
 - **Continuous Display:** prepare and review content before publishing; pair a real screen only when authorized.
+- **Group Goals:** tap **Log activity** to record your preaching and Bible studies, see your group's and units' goals and totals, and encourage each other with Heart and Amen. **Talk** has the group board and your unit's chat. Group leaders set group goals and pin announcements; unit leaders set unit goals; anyone can set a personal goal.
 - **Work Mission Prayer:** create approved dates and materials within this application. Joining requires explicit access, a verified date, an encrypted meeting link and the authorized window.
 
 See [all documentation](README.md) for detailed module guides.
