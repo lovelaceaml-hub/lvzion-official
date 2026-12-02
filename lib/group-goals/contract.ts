@@ -29,7 +29,7 @@ export type Workspace={today:string;weekStart:string;weekEnd:string;monthStart:s
  units:{id:string;name:string;mine:boolean;leader:boolean;canChat:boolean;canSetGoals:boolean;week:Totals;month:Totals}[];
  group:{week:Totals;month:Totals}|null;
  members:{id:string;name:string;unitId:string|null;self:boolean;week:Totals;month:Totals}[];
- goals:Goal[];activity:Entry[];posts:Post[]};
+ goals:Goal[];activity:Entry[];myEntries:Entry[];posts:Post[]};
 
 export type Command=
  |{op:'log.save';requestId:string;logId:string|null;expectedVersion:number|null;date:string;preachingTimes:number;preachingMinutes:number;peoplePreached:number;studies:number;fruits:number;note:string|null}

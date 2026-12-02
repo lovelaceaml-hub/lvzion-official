@@ -107,8 +107,9 @@ create function app_private.gg_unit_of(p_member uuid) returns uuid language sql 
 create function app_private.gg_leads(p_actor uuid,p_group uuid,p_unit uuid) returns boolean language sql stable set search_path='' as $$
  select coalesce(app_private.gg_group_leader(p_actor,p_group) or (p_unit is not null and app_private.gg_unit_leader(p_actor,p_unit)),false) $$;
 create function app_private.gg_reads_care(p_actor uuid,c app_private.gg_care) returns boolean language sql stable set search_path='' as $$
- select coalesce(c.removed_at is null and app_private.gg_sees_group(p_actor,c.group_id)
-  and (c.visibility='group' or c.created_by=p_actor or c.assignee_id=p_actor or app_private.gg_leads(p_actor,c.group_id,c.unit_id)),false) $$;
+ select coalesce(c.removed_at is null and ((app_private.gg_sees_group(p_actor,c.group_id)
+  and (c.visibility='group' or c.created_by=p_actor or c.assignee_id=p_actor or app_private.gg_leads(p_actor,c.group_id,c.unit_id)))
+  or (c.unit_id is not null and app_private.gg_unit_leader(p_actor,c.unit_id))),false) $$;
 create function app_private.gg_reads_event(p_actor uuid,e app_private.gg_events) returns boolean language sql stable set search_path='' as $$
  select coalesce(e.cancelled_at is null and case when e.unit_id is null then app_private.gg_sees_group(p_actor,e.group_id)
   else app_private.gg_sees_unit(p_actor,e.group_id,e.unit_id) end,false) $$;
@@ -131,13 +132,15 @@ end $$;
 -- ---- Read ----
 create function app_private.group_hub_workspace(p_group uuid) returns jsonb
  language plpgsql stable security definer set search_path='' as $$
-declare a uuid:=app_private.current_member_id();ap public.member_placements;cg uuid;gl boolean;today date:=app_private.gg_today();result jsonb;
+declare a uuid:=app_private.current_member_id();ap public.member_placements;cg uuid;gl boolean;wide boolean;lu uuid[];today date:=app_private.gg_today();result jsonb;
 begin
  if auth.uid() is null or a is null or not app_private.gg_has_access(a) then raise exception 'GG_DENIED' using errcode='42501';end if;
  ap:=app_private.gg_placement(a);
  cg:=coalesce(p_group,ap.group_id,(select g.id from public.church_groups g where g.is_active and app_private.gg_leads_in_group(a,g.id) order by g.name,g.id limit 1));
- if cg is not null and not app_private.gg_sees_group(a,cg) then raise exception 'GG_DENIED' using errcode='42501';end if;
+ if cg is not null and not (app_private.gg_sees_group(a,cg) or app_private.gg_leads_in_group(a,cg)) then raise exception 'GG_DENIED' using errcode='42501';end if;
  gl:=cg is not null and app_private.gg_group_leader(a,cg);
+ -- A unit leader from another group sees only their appointed unit's students.
+ wide:=cg is not null and app_private.gg_sees_group(a,cg);lu:=coalesce(app_private.gg_led_units(a,cg),'{}');
  select jsonb_build_object(
   'groupId',cg,
   'students',coalesce((select jsonb_agg(jsonb_build_object('id',s.id,'name',s.name,'stage',s.stage,'lessons',s.lessons,'nextStep',s.next_step,
@@ -145,7 +148,7 @@ begin
     'contactLinked',s.contact_id is not null and s.teacher_id=a,'mine',s.teacher_id=a,'updatedAt',s.updated_at,
     'canEdit',s.teacher_id=a or app_private.gg_leads(a,s.group_id,s.unit_id)) order by s.name,s.id)
    from app_private.gg_students s join public.members m on m.id=s.teacher_id
-   where cg is not null and s.group_id=cg and s.archived_at is null),'[]'::jsonb),
+   where cg is not null and s.group_id=cg and s.archived_at is null and (wide or s.unit_id=any(lu))),'[]'::jsonb),
   'myContacts',case when ap.group_id is not distinct from cg and cg is not null then app_private.gg_my_contacts(a) else '[]'::jsonb end,
   'care',coalesce((select jsonb_agg(jsonb_build_object('id',c.id,'kind',c.kind,'title',c.title,'details',c.details,'visibility',c.visibility,
     'status',c.status,'unitId',c.unit_id,'aboutMemberId',c.about_member_id,'aboutName',am.display_name,'assigneeId',c.assignee_id,'assigneeName',sm.display_name,
@@ -167,7 +170,7 @@ begin
     'roster',coalesce((select jsonb_agg(jsonb_build_object('memberId',x.member_id,'status',x.status))
       from app_private.gg_attendance x where x.service_id=s.id and app_private.gg_leads(a,cg,app_private.gg_unit_of(x.member_id))),'[]'::jsonb))
     order by s.service_on desc,s.created_at desc)
-   from (select * from app_private.gg_services where cg is not null and group_id=cg and cancelled_at is null
+   from (select * from app_private.gg_services where cg is not null and group_id=cg and cancelled_at is null and (wide or cardinality(lu)>0)
      and service_on between today-70 and today+14 order by service_on desc,created_at desc limit 12) s),'[]'::jsonb),
   -- Leaders: members over whom they lead who missed the last two recorded services.
   'missedRecently',coalesce((select jsonb_agg(jsonb_build_object('memberId',x.member_id,'name',m.display_name) order by m.display_name)

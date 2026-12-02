@@ -133,6 +133,25 @@ test('Group Goals database: scopes, goals, progress, board, unit chat and reacti
   await cmd(P.ben,{op:'react',targetType:'log',targetId:l1.id,kind:'heart',on:false});
   w=await read(P.ben);eq(w.activity.find(a=>a.id===l1.id)?.reactions.heart,0);
 
+  // A unit leader placed in another group (Hugo, group B, leads unit A2) sees only unit A2 of group A.
+  await db.exec(`insert into app_private.role_assignments(member_id,role_key,unit_id,appointed_at) values('${mid(P.hugo)}','unit_leader','${unitA2}',now()-interval '1 day')`);
+  const outside=await read(P.hugo,groupA);
+  eq(outside.group,null,'no group totals');eq(outside.units.map(u=>u.id),[unitA2]);
+  eq(outside.members.map(m=>m.id).sort(),[mid(P.ben),mid(P.isla)].sort(),'only unit A2 members');
+  ok(outside.activity.every(e=>e.id===l2.id),'only unit A2 activity');
+  ok(outside.posts.every(p=>p.unitId===unitA2),'no group board');
+  ok(outside.goals.every(g=>g.scope==='unit'),'no group or personal goals');
+  await denied(()=>cmd(P.hugo,{op:'post.create',groupId:groupA,unitId:null,body:'Outside board post',pinned:false}));
+  await denied(()=>cmd(P.hugo,{op:'react',targetType:'log',targetId:l1.id,kind:'heart',on:true}));
+  ok((await cmd(P.hugo,{op:'react',targetType:'log',targetId:l2.id,kind:'heart',on:true})).ok,'reacts within the unit');
+  ok((await cmd(P.hugo,{op:'post.create',groupId:groupA,unitId:unitA2,body:'Fictional note to A2',pinned:true})).ok,'posts and pins in the unit chat');
+  await db.exec(`update app_private.role_assignments set ended_at=clock_timestamp() where member_id='${mid(P.hugo)}' and role_key='unit_leader'`);
+  await denied(()=>read(P.hugo,groupA));
+  // Own entries stay editable for the full 60 days even when the shared feed no longer shows them.
+  const older=new Date(Date.parse(day+'T12:00:00Z')-45*864e5).toISOString().slice(0,10);
+  const old45=await cmd(P.eira,log(older,{studies:1}));
+  w=await read(P.eira);ok(!w.activity.some(e=>e.id===old45.id));ok((w as unknown as {myEntries:{id:string}[]}).myEntries.some(e=>e.id===old45.id));
+
   // Retries replay, reused request ids with different details are refused.
   const requestId=randomUUID();
   actor=P.gina;

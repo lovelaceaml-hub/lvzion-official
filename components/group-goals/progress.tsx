@@ -72,6 +72,12 @@ export default function Progress({data,send,busy}:Props){
    </li>)}</ul>:<Empty icon={<Target/>} title="No activity yet">Logged preaching and Bible studies appear here for everyone in the group.</Empty>}
   </Section>
 
+  {data.myEntries.length>0&&<Section title="My entries" note="The last 60 days. Tap one to correct or remove it.">
+   <ul className="ui-list">{data.myEntries.map(e=><li key={e.id}>
+    <Row onClick={()=>edit(e)} label={'Edit entry from '+dayLabel(e.date)} title={dayLabel(e.date)} detail={entrySummary(e)}/>
+   </li>)}</ul>
+  </Section>}
+
   <Sheet open={form!==null} title={form?.logId?'Edit activity':'Log activity'} onClose={()=>setForm(null)}>
    {form&&<form className="gp-form" onSubmit={e=>{e.preventDefault();if(!invalid)void save();}}>
     <label className="ui-field">Date<input className="ui-input" type="date" required value={form.date} max={data.today} onChange={e=>setForm({...form,date:e.target.value})}/></label>

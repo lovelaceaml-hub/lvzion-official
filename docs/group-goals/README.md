@@ -63,6 +63,7 @@ encourage each other and talk. It starts empty: no goals, entries or messages ar
 | Member placed in the group | See the group's goals, totals, every member's numbers, recent activity and the board; post and react; log their own activity; set personal goals; read and post in their own unit's chat |
 | Group-only member (no unit) | Everything above except a unit chat |
 | Unit leader (by appointment) | Above, plus unit goals and pinning/removing in their unit's chat |
+| Unit leader of a unit in another group | Only that unit: its members' numbers and entries, unit goals, students, unit care items and unit chat. Never the group board or the rest of the group |
 | Group leader (by appointment) | Above, plus group goals, both units' chats, pinning and removing anywhere in the group |
 | Another group | Nothing from this group |
 
@@ -86,8 +87,8 @@ ended appointment takes effect on the next refresh. Entries keep the group and u
 | --- | --- |
 | `npm run typecheck` and `npm run build` | Passed |
 | `tests/group-goals.test.ts` (contract, limits, messages, display helpers) | 7 passed |
-| `tests/group-goals-database.test.ts` (PGlite, all migrations, fictional seed) | 85 assertions passed |
-| `tests/group-hub-database.test.ts` (students, Contacts link with a stand-in table, care privacy, attendance, calendar) | 58 assertions passed |
+| `tests/group-goals-database.test.ts` (PGlite, all migrations, fictional seed) | 98 assertions passed |
+| `tests/group-hub-database.test.ts` (students, Contacts link with a stand-in table, care privacy, attendance, calendar) | 60 assertions passed |
 | `tests/browser/group-goals.spec.ts` and `group-hub.spec.ts` (phone size, real page, real SQL in memory) | 2 passed |
 | Related: `tests/appearance.test.ts`, `tests/fresh-start.test.ts`, `tests/open-access-group-placement-database.test.ts`, `tests/gospel-planning-database.test.ts` | Passed |
 

@@ -121,9 +121,13 @@ create function app_private.gg_leads_in_group(p_member uuid,p_group uuid) return
  select app_private.gg_group_leader(p_member,p_group) or exists(select 1 from public.church_units u
   where u.group_id=p_group and u.is_active and app_private.gg_unit_leader(p_member,u.id)) $$;
 -- Visibility predicates never return NULL: a missing placement or unit means no access.
+-- The whole group (board, everyone's numbers) is for members placed in it and its group leader. A unit
+-- leader from elsewhere sees only their appointed unit (gg_led_units), never the rest of the group.
 create function app_private.gg_sees_group(p_member uuid,p_group uuid) returns boolean language sql stable set search_path='' as $$
  select coalesce(p_group is not null and ((app_private.gg_placement(p_member)).group_id is not distinct from p_group
-  or app_private.gg_leads_in_group(p_member,p_group)),false) $$;
+  or app_private.gg_group_leader(p_member,p_group)),false) $$;
+create function app_private.gg_led_units(p_member uuid,p_group uuid) returns uuid[] language sql stable set search_path='' as $$
+ select coalesce(array_agg(u.id),'{}') from public.church_units u where u.group_id=p_group and u.is_active and app_private.gg_unit_leader(p_member,u.id) $$;
 -- A unit's chat: its own members, its unit leader and the group's leader.
 create function app_private.gg_sees_unit(p_member uuid,p_group uuid,p_unit uuid) returns boolean language sql stable set search_path='' as $$
  select exists(select 1 from public.church_units u where u.id=p_unit and u.group_id=p_group and u.is_active)
@@ -166,7 +170,7 @@ create function app_private.gg_post_json(p app_private.gg_posts,p_actor uuid) re
 -- ---- Read ----
 create function app_private.group_goals_workspace(p_group uuid) returns jsonb
  language plpgsql stable security definer set search_path='' as $$
-declare a uuid:=app_private.current_member_id();ap public.member_placements;led uuid[];cg uuid;own boolean;gl boolean;
+declare a uuid:=app_private.current_member_id();ap public.member_placements;led uuid[];cg uuid;own boolean;gl boolean;wide boolean;lu uuid[];
  today date:=app_private.gg_today();wk date;mo date;moe date;result jsonb;
 begin
  if auth.uid() is null or a is null or not app_private.gg_has_access(a) then raise exception 'GG_DENIED' using errcode='42501';end if;
@@ -178,6 +182,7 @@ begin
  cg:=coalesce(p_group,ap.group_id,led[1]);
  own:=coalesce(ap.id is not null and ap.group_id=cg,false);
  gl:=cg is not null and app_private.gg_group_leader(a,cg);
+ wide:=own or gl;lu:=coalesce(app_private.gg_led_units(a,cg),'{}');
  wk:=today-extract(dow from today)::int;mo:=date_trunc('month',today)::date;moe:=(date_trunc('month',today)+interval '1 month -1 day')::date;
  select jsonb_build_object(
   'today',today,'weekStart',wk,'weekEnd',wk+6,'monthStart',mo,'monthEnd',moe,
@@ -193,13 +198,13 @@ begin
     'leader',app_private.gg_unit_leader(a,u.id),'canChat',app_private.gg_sees_unit(a,cg,u.id),
     'canSetGoals',gl or app_private.gg_unit_leader(a,u.id),
     'week',app_private.gg_sum(cg,null,u.id,wk,wk+6),'month',app_private.gg_sum(cg,null,u.id,mo,moe)) order by u.name,u.id)
-   from public.church_units u where u.group_id=cg and u.is_active),'[]'::jsonb),
-  'group',case when cg is null then null else jsonb_build_object('week',app_private.gg_sum(cg,null,null,wk,wk+6),'month',app_private.gg_sum(cg,null,null,mo,moe)) end,
+   from public.church_units u where u.group_id=cg and u.is_active and (wide or u.id=any(lu))),'[]'::jsonb),
+  'group',case when cg is null or not wide then null else jsonb_build_object('week',app_private.gg_sum(cg,null,null,wk,wk+6),'month',app_private.gg_sum(cg,null,null,mo,moe)) end,
   -- Everyone currently placed in the group, in name order (never ranked).
   'members',coalesce((select jsonb_agg(jsonb_build_object('id',m.id,'name',m.display_name,'unitId',p.unit_id,'self',m.id=a,
     'week',app_private.gg_sum(cg,m.id,null,wk,wk+6),'month',app_private.gg_sum(cg,m.id,null,mo,moe)) order by m.display_name,m.id)
    from public.members m join public.member_placements p on p.member_id=m.id and p.ended_at is null
-   where cg is not null and m.status='active' and p.group_id=cg and p.id=(app_private.gg_placement(m.id)).id),'[]'::jsonb),
+   where cg is not null and m.status='active' and p.group_id=cg and p.id=(app_private.gg_placement(m.id)).id and (wide or p.unit_id=any(lu))),'[]'::jsonb),
   'goals',coalesce((select jsonb_agg(x.j order by x.o1,x.o2,x.o3) from (
    select case g.scope when 'group' then 0 when 'unit' then 1 else 2 end o1,coalesce(u.name,m.display_name,'') o2,g.created_at o3,
     jsonb_build_object('id',g.id,'scope',g.scope,'unitId',g.unit_id,'unitName',u.name,'memberId',g.member_id,'memberName',m.display_name,
@@ -211,6 +216,7 @@ begin
    from app_private.gg_goals g left join public.church_units u on u.id=g.unit_id left join public.members m on m.id=g.member_id
    cross join lateral app_private.gg_period(g,least(greatest(today,g.starts_on),coalesce(g.ends_on,today+36500))) pr
    where cg is not null and g.group_id=cg and g.ended_at is null and (g.ends_on is null or g.ends_on>=today-14)
+    and (wide or (g.scope='unit' and g.unit_id=any(lu)))
     and (g.scope<>'personal' or exists(select 1 from public.member_placements p where p.member_id=g.member_id and p.group_id=cg and p.id=(app_private.gg_placement(g.member_id)).id))
   ) x),'[]'::jsonb),
   -- Recent progress across the group for encouragement (last 30 days).
@@ -220,8 +226,17 @@ begin
     'studies',l.studies,'fruits',l.fruits,'note',l.note,'version',l.version,'mine',l.member_id=a,
     'reactions',app_private.gg_reactions_json('log',l.id,a)) j
    from app_private.gg_logs l join public.members m on m.id=l.member_id
-   where cg is not null and l.group_id=cg and l.deleted_at is null and l.activity_date>=today-30
+   where cg is not null and l.group_id=cg and l.deleted_at is null and l.activity_date>=today-30 and (wide or l.unit_id=any(lu))
    order by l.activity_date desc,l.created_at desc limit 60) x),'[]'::jsonb),
+  -- The member's own entries in this group for the editable window (60 days), apart from the capped feed.
+  'myEntries',coalesce((select jsonb_agg(x.j order by x.d desc,x.c desc) from (
+   select l.activity_date d,l.created_at c,jsonb_build_object('id',l.id,'memberId',l.member_id,'memberName',m.display_name,'unitId',l.unit_id,
+    'date',l.activity_date,'preachingTimes',l.preaching_times,'preachingMinutes',l.preaching_minutes,'peoplePreached',l.people_preached,
+    'studies',l.studies,'fruits',l.fruits,'note',l.note,'version',l.version,'mine',true,
+    'reactions',app_private.gg_reactions_json('log',l.id,a)) j
+   from app_private.gg_logs l join public.members m on m.id=l.member_id
+   where cg is not null and l.group_id=cg and l.member_id=a and l.deleted_at is null and l.activity_date>=today-60
+   order by l.activity_date desc,l.created_at desc limit 200) x),'[]'::jsonb),
   'posts',coalesce((select jsonb_agg(x.j order by x.pin desc,x.c desc) from (
    select p.pinned pin,p.created_at c,app_private.gg_post_json(p,a) j from app_private.gg_posts p
    where cg is not null and p.group_id=cg and p.deleted_at is null and app_private.gg_reads_post(a,p)
@@ -427,7 +442,7 @@ begin
    if not found or not app_private.gg_reads_post(a,v_post) then raise exception 'GG_DENIED' using errcode='42501';end if;
   else
    select * into v_log from app_private.gg_logs where id=v_id and deleted_at is null;
-   if not found or not app_private.gg_sees_group(a,v_log.group_id) then raise exception 'GG_DENIED' using errcode='42501';end if;
+   if not found or not (app_private.gg_sees_group(a,v_log.group_id) or coalesce(v_log.unit_id=any(app_private.gg_led_units(a,v_log.group_id)),false)) then raise exception 'GG_DENIED' using errcode='42501';end if;
   end if;
   if (p->>'on')::boolean then
    insert into app_private.gg_reactions(target_type,target_id,member_id,kind) values(v_type,v_id,a,v_kind) on conflict do nothing;

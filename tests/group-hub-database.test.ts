@@ -11,7 +11,7 @@ import {PGlite} from '@electric-sql/pglite';
 const mid=(n:number)=>'44444444-4444-4444-8444-'+String(n).padStart(12,'0');
 const groupA='22222222-2222-4222-8222-000000000001',groupB='22222222-2222-4222-8222-000000000002';
 const unitA1='33333333-3333-4333-8333-000000000001',unitA2='33333333-3333-4333-8333-000000000002';
-const P={ava:101,ben:102,cara:103,eira:105,gina:107,isla:109};
+const P={ava:101,ben:102,cara:103,eira:105,gina:107,hugo:108,isla:109};
 type Hub={groupId:string|null;students:{id:string;name:string;stage:string;version:number;canEdit:boolean;contactLinked:boolean;teacherId:string}[];
  myContacts:{id:string;name:string}[];care:{id:string;title:string;status:string;version:number;canAssign:boolean;assigneeId:string|null;praying:{amen:number}}[];
  canManageServices:boolean;services:{id:string;present:number;absent:number;mine:string|null;roster:{memberId:string;status:string}[]}[];
@@ -71,6 +71,11 @@ test('Our Group database: students, contacts link, care privacy, attendance and 
   await denied(()=>cmd(P.gina,student({studentId:s1.id,expectedVersion:1,contactId:'c0000000-0000-4000-8000-000000000001'})),'40001');
   ok((await cmd(P.isla,{op:'student.archive',studentId:s2.id,expectedVersion:1})).ok,'group leader archives');
   eq((await read(P.gina)).students.length,1);
+  // A unit leader placed in another group sees only their appointed unit's students.
+  const s3=await cmd(P.ben,student({name:'Fictional Student Three'}));
+  await db.exec(`insert into app_private.role_assignments(member_id,role_key,unit_id,appointed_at) values('${mid(P.hugo)}','unit_leader','${unitA2}',now()-interval '1 day')`);
+  h=await read(P.hugo,groupA);eq(h.students.map(s=>s.id),[s3.id]);eq(h.care,[]);
+  await db.exec(`update app_private.role_assignments set ended_at=clock_timestamp() where member_id='${mid(P.hugo)}' and role_key='unit_leader'`);
 
   // Care: prayer requests for the group; leaders-only needs stay with leaders, the creator and the assignee.
   const care=(extra:Record<string,unknown>={})=>({op:'care.save',careId:null,expectedVersion:null,groupId:groupA,kind:'prayer',aboutMemberId:null,title:'Fictional prayer request',details:null,visibility:'group',...extra});
