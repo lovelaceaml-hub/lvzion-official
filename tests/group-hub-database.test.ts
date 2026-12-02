@@ -101,6 +101,8 @@ test('Our Group database: students, contacts link, care privacy, attendance and 
   await denied(()=>cmd(P.ava,{op:'service.create',groupId:groupA,date:day,title:'Fictional service'}));
   const sv1=await cmd(P.isla,{op:'service.create',groupId:groupA,date:shift(-7),title:'Fictional service one'});
   const sv2=await cmd(P.isla,{op:'service.create',groupId:groupA,date:day,title:'Fictional service two'});
+  const sv3=await cmd(P.isla,{op:'service.create',groupId:groupA,date:shift(50),title:'Fictional later service'});
+  ok((await read(P.isla)).services.some(s=>s.id===sv3.id),'services up to 60 days ahead stay listed');
   const mark=(as:number,service:string,member:number,status:string|null)=>cmd(as,{op:'attendance.mark',serviceId:service,memberId:mid(member),status});
   await mark(P.ava,sv1.id,P.gina,'absent');await mark(P.ava,sv2.id,P.gina,'absent');await mark(P.isla,sv2.id,P.ben,'present');
   await denied(()=>mark(P.ava,sv2.id,P.ben,'absent'));
