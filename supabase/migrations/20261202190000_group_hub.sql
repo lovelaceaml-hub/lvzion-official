@@ -162,9 +162,10 @@ begin
    where cg is not null and c.group_id=cg and app_private.gg_reads_care(a,c) and (c.status='open' or c.done_at>clock_timestamp()-interval '30 days')),'[]'::jsonb),
   'canManageServices',gl,
   'services',coalesce((select jsonb_agg(jsonb_build_object('id',s.id,'date',s.service_on,'title',s.title,
-    'present',(select count(*) from app_private.gg_attendance x where x.service_id=s.id and x.status='present'),
-    'absent',(select count(*) from app_private.gg_attendance x where x.service_id=s.id and x.status='absent'),
-    'excused',(select count(*) from app_private.gg_attendance x where x.service_id=s.id and x.status='excused'),
+    -- A unit leader from another group counts only their appointed units.
+    'present',(select count(*) from app_private.gg_attendance x where x.service_id=s.id and x.status='present' and (wide or app_private.gg_unit_of(x.member_id)=any(lu))),
+    'absent',(select count(*) from app_private.gg_attendance x where x.service_id=s.id and x.status='absent' and (wide or app_private.gg_unit_of(x.member_id)=any(lu))),
+    'excused',(select count(*) from app_private.gg_attendance x where x.service_id=s.id and x.status='excused' and (wide or app_private.gg_unit_of(x.member_id)=any(lu))),
     'mine',(select x.status from app_private.gg_attendance x where x.service_id=s.id and x.member_id=a),
     -- Each person's mark is shown only to the leaders over them.
     'roster',coalesce((select jsonb_agg(jsonb_build_object('memberId',x.member_id,'status',x.status))
@@ -188,7 +189,7 @@ begin
       where r.event_id=e.id and r.answer='going'),'[]'::jsonb),
     'mine',(select r.answer from app_private.gg_rsvps r where r.event_id=e.id and r.member_id=a)) order by e.starts_on,e.start_time nulls first,e.id)
    from app_private.gg_events e join public.members m on m.id=e.created_by
-   where cg is not null and e.group_id=cg and e.starts_on between today-7 and today+120 and app_private.gg_reads_event(a,e)),'[]'::jsonb)
+   where cg is not null and e.group_id=cg and e.starts_on between today-7 and today+366 and app_private.gg_reads_event(a,e)),'[]'::jsonb)
  ) into result;
  return result;
 end $$;
@@ -257,9 +258,11 @@ begin
   v_member:=case when p->'aboutMemberId'='null'::jsonb then null else app_private.gg_uuid(p->'aboutMemberId') end;
   v_text:=app_private.gg_text(p->'title',120,false);v_text2:=app_private.gg_text(p->'details',500,true);
   if v_text is null or length(v_text)<2 then raise exception 'GG_EMPTY' using errcode='23514';end if;
-  if not app_private.gg_sees_group(a,v_group) or (v_member is not null and not app_private.gg_in_group(v_member,v_group)) then raise exception 'GG_DENIED' using errcode='42501';end if;
+  if v_member is not null and not app_private.gg_in_group(v_member,v_group) then raise exception 'GG_DENIED' using errcode='42501';end if;
   -- The unit that sees a leaders-only item: the member it is about, else the person who raised it.
   v_unit:=case when v_member is not null then app_private.gg_unit_of(v_member) when app_private.gg_in_group(a,v_group) then ap.unit_id end;
+  -- Members and the group leader act group-wide; a unit leader from another group only about their own unit's members.
+  if not coalesce(app_private.gg_sees_group(a,v_group) or v_unit=any(app_private.gg_led_units(a,v_group)),false) then raise exception 'GG_DENIED' using errcode='42501';end if;
   if p->'careId'='null'::jsonb then
    if p->'expectedVersion'<>'null'::jsonb then raise exception 'GG_INVALID' using errcode='22023';end if;
    if (select count(*) from app_private.gg_care where created_by=a and created_at>clock_timestamp()-interval '1 day')>=30 then raise exception 'GG_LIMIT' using errcode='23514';end if;
@@ -296,6 +299,9 @@ begin
     if not app_private.gg_leads(a,v_care.group_id,v_care.unit_id) then raise exception 'GG_DENIED' using errcode='42501';end if;
     v_member:=case when p->'assigneeId'='null'::jsonb then null else app_private.gg_uuid(p->'assigneeId') end;
     if v_member is not null and not (app_private.gg_in_group(v_member,v_care.group_id) or app_private.gg_leads_in_group(v_member,v_care.group_id)) then raise exception 'GG_DENIED' using errcode='42501';end if;
+    -- A unit leader from another group assigns only within that unit (or to themselves).
+    if v_member is not null and v_member<>a and not app_private.gg_sees_group(a,v_care.group_id)
+     and not coalesce(app_private.gg_unit_of(v_member)=v_care.unit_id and app_private.gg_in_group(v_member,v_care.group_id),false) then raise exception 'GG_DENIED' using errcode='42501';end if;
     update app_private.gg_care set assignee_id=v_member,version=version+1,updated_at=clock_timestamp() where id=v_id;
    else
     if not (v_care.created_by=a or app_private.gg_leads(a,v_care.group_id,v_care.unit_id)) then raise exception 'GG_DENIED' using errcode='42501';end if;

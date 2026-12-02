@@ -115,6 +115,17 @@ test('Our Group database: students, contacts link, care privacy, attendance and 
   eq((await read(P.ben)).missedRecently,[]);
   ok((await read(P.isla)).canManageServices);
 
+  // A unit leader from another group (Hugo, leads A2): A2-only attendance counts, care for A2 members only.
+  await db.exec(`update app_private.role_assignments set ended_at=null where member_id='${mid(P.hugo)}' and role_key='unit_leader'`);
+  h=await read(P.hugo,groupA);const scoped=h.services.find(s=>s.id===sv2.id)!;eq([scoped.present,scoped.absent],[1,0],'counts only unit A2');
+  const hc=await cmd(P.hugo,care({kind:'call',title:'Fictional call for Ben',aboutMemberId:mid(P.ben),visibility:'leaders'}));ok(hc.ok);
+  await denied(()=>cmd(P.hugo,care({kind:'call',title:'Fictional call for Gina',aboutMemberId:mid(P.gina),visibility:'leaders'})));
+  await denied(()=>cmd(P.hugo,care({title:'Fictional group request'})));
+  ok((await cmd(P.hugo,care({careId:hc.id,expectedVersion:1,kind:'call',title:'Fictional call for Ben, edited',aboutMemberId:mid(P.ben),visibility:'leaders'}))).ok,'edits their unit care');
+  await denied(()=>cmd(P.hugo,{op:'care.assign',careId:hc.id,expectedVersion:2,assigneeId:mid(P.gina)}));
+  ok((await cmd(P.hugo,{op:'care.assign',careId:hc.id,expectedVersion:2,assigneeId:mid(P.ben)})).ok);
+  await db.exec(`update app_private.role_assignments set ended_at=clock_timestamp() where member_id='${mid(P.hugo)}' and role_key='unit_leader'`);
+
   // Calendar: group events for everyone; unit events for that unit; answers and cancel.
   const event=(extra:Record<string,unknown>={})=>({op:'event.save',eventId:null,expectedVersion:null,groupId:groupA,unitId:null,kind:'preaching',title:'Fictional outing',date:shift(3),startTime:'10:00',endTime:'12:00',place:'Fictional Park',details:null,...extra});
   const e1=await cmd(P.gina,event());
@@ -122,7 +133,9 @@ test('Our Group database: students, contacts link, care privacy, attendance and 
   await denied(()=>cmd(P.ben,event({unitId:unitA1})));
   await denied(()=>cmd(P.gina,event({startTime:'12:00',endTime:'10:00'})),'23514');
   await denied(()=>cmd(P.cara,event()));
-  h=await read(P.ben);eq(h.events.map(e=>e.title),['Fictional outing'],'unit A2 does not see the A1 event');
+  const far=await cmd(P.gina,event({title:'Fictional far event',date:shift(300)}));
+  ok((await read(P.gina)).events.some(e=>e.id===far.id),'events up to a year ahead stay visible');
+  h=await read(P.ben);eq(h.events.map(e=>e.title),['Fictional outing','Fictional far event'],'unit A2 does not see the A1 event');
   await cmd(P.ben,{op:'rsvp',eventId:e1.id,answer:'going'});await cmd(P.eira,{op:'rsvp',eventId:e1.id,answer:'maybe'});
   await denied(()=>cmd(P.ben,{op:'rsvp',eventId:e2.id,answer:'going'}));
   h=await read(P.isla);const outing=h.events.find(e=>e.id===e1.id)!;eq([outing.going,outing.goingNames],[1,['Ben Example']]);
