@@ -549,6 +549,17 @@
    "verified_on": "2026-11-30",
    "applied_via": "Supabase MCP apply_migration after the focused concert database test",
    "verification": "Replaces concert_station only: status carries the guest list, find and recent arrivals removed, walk-ins lock the event row and are capped at 80 attendees per hour. Hosted readback: status shows 28 guests and 2 arrived, list matches status, no email or phone fields, anon and authenticated cannot execute."
+  },
+  {
+   "name": "concert_sheet_inviter_group_leader",
+   "hosted_version": "20261202025715",
+   "repository_version": "20261202030000",
+   "source": "supabase/migrations/20261202030000_concert_sheet_inviter_group_leader.sql",
+   "source_blob_sha": "b15b42559ade8750d40ddf7dda83d10f5c4aac34",
+   "status": "applied",
+   "verified_on": "2026-12-01",
+   "applied_via": "Supabase MCP apply_migration (Anthony approved 2026-12-01)",
+   "verification": "Replaces concert_sheet_workbook only: group_leader falls back to the inviting member's sender_group_leader. Hosted readback: 37 attendees, 26 with a group leader including 6 invited guests; anon and authenticated cannot execute."
   }
  ],
  "normalization": {
