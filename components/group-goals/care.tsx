@@ -1,5 +1,5 @@
 'use client';
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
 import {CardAction,Empty,Section,Sheet} from '../gospel-planning/shared';
 import {Heart,Plus,ShieldCheck} from '../home-icons';
 import {Row,IconBox,Segmented,Tag,initialsOf} from '../ui-kit';
@@ -13,6 +13,8 @@ export default function Care({data,send,busy}:Props){
  const hub=data.hub,me=data.me;
  const [show,setShow]=useState<'open'|'done'>('open'),[form,setForm]=useState<Form|null>(null);
  const list=hub.care.filter(c=>c.status===show);
+ // A form belongs to the group it was opened in: if the group changes (a move or the group switcher), close it unsaved.
+ useEffect(()=>{setForm(null);},[me.groupId]);
  const others=data.members.filter(m=>!m.self);
 
  function start(kind:CareKind){setForm({careId:null,expectedVersion:null,kind,aboutMemberId:'',title:'',details:'',visibility:kind==='prayer'?'group':'leaders'});}

@@ -1,5 +1,5 @@
 'use client';
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
 import {CardAction,DateBlock,Empty,Section,Sheet} from '../gospel-planning/shared';
 import {CalendarDays,Check,MapPin,Plus} from '../home-icons';
 import {Segmented,Tag} from '../ui-kit';
@@ -13,6 +13,8 @@ const STATUS:[Attendance,string][]=[['present','Here'],['absent','Absent'],['exc
 export default function Calendar({data,send,busy}:Props){
  const hub=data.hub,me=data.me;
  const [form,setForm]=useState<Form|null>(null),[roster,setRoster]=useState<Service|null>(null),[newService,setNewService]=useState<{date:string;title:string}|null>(null);
+ useEffect(()=>{setForm(null);setRoster(null);setNewService(null);},[me.groupId]);
+ // A form belongs to the group it was opened in: if the group changes (a move or the group switcher), close it unsaved.
  const upcoming=hub.events.filter(e=>e.date>=data.today),recent=hub.events.filter(e=>e.date<data.today).reverse();
  const chatUnits=data.units.filter(u=>u.canChat);
  const leads=(unitId:string|null)=>me.groupLeader||Boolean(unitId&&data.units.find(u=>u.id===unitId)?.leader);
