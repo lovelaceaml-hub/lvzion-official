@@ -8,6 +8,10 @@ LV Zion Official is a self-contained, phone-first application at https://lvz.app
 
 Keep compact module headers and the prominent center Apps launcher. The launcher shows only server-authorized modules (after the October 24 decisions: every approved module for every signed-in member). Continue the approved [Day Sheet design contract](design/LVZ-DESIGN-CONTRACT.md), shared tokens, accessible controls and phone-first layouts.
 
+## Our Group (Group Goals) · December 2, 2026 (built, not live)
+
+A new app for a group and its two units, now covering every area: Overview, Progress, Goals, Bible study students (names visible to the whole group, optional link to the teacher's own Contacts), prayer and care (leaders-only needs, assignments, "missed the last two services"), Calendar (events with answers, services and attendance) and Talk. Earlier summary: goals at group, unit and personal level (weekly, monthly or custom dates), members log their own preaching and Bible study progress, everyone in the group sees each other's numbers (listed by name, never ranked), Heart and Amen encouragement, a group board with pinned leader announcements and a private chat per unit. Built and tested on fictional data on branch `claude/stoic-babbage-y3r2ae`. The migrations `20261202180000_group_goals.sql` and `20261202190000_group_hub.sql` are **not applied** and nothing is deployed; both wait for Anthony. Guide and release steps: [docs/group-goals/README.md](group-goals/README.md).
+
 ## Event Invitation and Registration · November 21, 2026
 
 The live registration revision gives Register a one-minute animation, adds distinct sweep paths and simplifies the member and guest questions. Named invitations prefill guest details when available. Ticket screens, the invitation status page, exported passes and concert emails share the registration design. The release merged in PR #95 and is live from source `de07495539e0012d6535292f91128c1731fa2950` on Vercel deployment `dpl_8rk1LC4LVvsS8QvGirBVUXJeE3hG`. The concert guide carries the behavior and test results. [Registration review](concert/README.md#handoff-for-the-next-review)

@@ -4,7 +4,7 @@
  * key lives in styles/lvz-tokens.css (Guidance Teachers has a route-scoped token file).
  * See docs/design/LVZ-DESIGN-CONTRACT.md.
  */
-export type ModuleIconName='room'|'people'|'sun'|'display'|'calendar'|'heart'|'music'|'clipboard'|'apps';
+export type ModuleIconName='room'|'people'|'sun'|'display'|'calendar'|'heart'|'music'|'clipboard'|'target'|'apps';
 export type ModuleStyle={key:string;routes:string[];title:string;icon:ModuleIconName;atlas:string;darkByDesign?:boolean};
 export const moduleStyles:ModuleStyle[]=[
  {key:'study-rooms',routes:['/modules/study-rooms'],title:'Study Rooms',icon:'room',atlas:'Liquid Opal, Lavender Softform values'},
@@ -13,6 +13,7 @@ export const moduleStyles:ModuleStyle[]=[
  {key:'continuous-display',routes:['/modules/continuous-display','/display-operations-review'],title:'Church Display',icon:'display',atlas:'Liquid Opal, garden'},
  {key:'members',routes:['/members/manage','/member-preview','/roster-preview','/enrollment-preview'],title:'Members',icon:'people',atlas:'Liquid Opal, graphite'},
  {key:'gospel-planning',routes:['/modules/gospel-planning'],title:'Gospel Planning',icon:'clipboard',atlas:'Liquid Opal, sky'},
+ {key:'group-goals',routes:['/modules/group-goals'],title:'Our Group',icon:'target',atlas:'Liquid Opal, meadow'},
  {key:'worship-duty',routes:['/modules/worship-duty'],title:'Worship Duty',icon:'calendar',atlas:'Liquid Opal, sapphire'},
  {key:'guidance-teachers',routes:['/modules/guidance-teachers'],title:'Guidance Teachers',icon:'people',atlas:'White and lavender service cards'},
  {key:'mothers-love',routes:['/modules/mothers-love'],title:'Mother’s Love',icon:'heart',atlas:'Liquid Opal, rose'},

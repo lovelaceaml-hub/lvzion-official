@@ -246,6 +246,22 @@
  --lvz-accent-2:#9fb0f5;--lvz-tint-1:#164c7a;--lvz-tint-2:#2a3570;
 }
 
+/* Group Goals: meadow green (light) and a deep forest night (dark). */
+[data-lvz-module="group-goals"]{
+ --lvz-ground:#ebf4ee;--lvz-surface:#f8fcf9;--lvz-sunken:#dcebe1;
+ --lvz-ink:#15321f;--lvz-ink-quiet:#4b6553;--lvz-ink-faint:#8fa797;
+ --lvz-line:#c7dccd;--lvz-line-input:#6d8775;
+ --lvz-accent:#22764a;--lvz-accent-strong:#175536;--lvz-accent-soft:#d8ecdf;--lvz-on-accent:#ffffff;--lvz-focus:#22764a;
+ --lvz-accent-2:#2f7d86;--lvz-tint-1:#bfe8cb;--lvz-tint-2:#c6e6e8;
+}
+:root[data-lvz-scheme="dark"] [data-lvz-module="group-goals"]{
+ --lvz-ground:#0d1912;--lvz-surface:#13241a;--lvz-sunken:#1a2f22;
+ --lvz-ink:#e5f2e9;--lvz-ink-quiet:#a2bcaa;--lvz-ink-faint:#5f7a67;
+ --lvz-line:#2a4434;--lvz-line-input:#7b9a85;
+ --lvz-accent:#71c995;--lvz-accent-strong:#a3dfba;--lvz-accent-soft:#183a26;--lvz-on-accent:#06180d;--lvz-focus:#71c995;
+ --lvz-accent-2:#7cc6cf;--lvz-tint-1:#1b5a35;--lvz-tint-2:#1d4a50;
+}
+
 /* Worship Duty: sapphire blue (light) and the Midnight Sapphire night (dark). */
 [data-lvz-module="worship-duty"]{
  --lvz-ground:#eaf0ff;--lvz-surface:#f7f9ff;--lvz-sunken:#dde5fa;
