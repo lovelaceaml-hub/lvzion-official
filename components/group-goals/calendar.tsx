@@ -13,7 +13,7 @@ const STATUS:[Attendance,string][]=[['present','Here'],['absent','Absent'],['exc
 export default function Calendar({data,send,busy}:Props){
  const hub=data.hub,me=data.me;
  const [form,setForm]=useState<Form|null>(null),[roster,setRoster]=useState<Service|null>(null),[newService,setNewService]=useState<{date:string;title:string}|null>(null);
- useEffect(()=>{setForm(null);setRoster(null);setNewService(null);},[me.groupId]);
+ useEffect(()=>{setForm(null);setRoster(null);setNewService(null);},[me.groupId,me.unitId]);
  // A form belongs to the group it was opened in: if the group changes (a move or the group switcher), close it unsaved.
  const upcoming=hub.events.filter(e=>e.date>=data.today),recent=hub.events.filter(e=>e.date<data.today).reverse();
  const chatUnits=data.units.filter(u=>u.canChat);

@@ -14,7 +14,7 @@ export default function Care({data,send,busy}:Props){
  const [show,setShow]=useState<'open'|'done'>('open'),[form,setForm]=useState<Form|null>(null);
  const list=hub.care.filter(c=>c.status===show);
  // A form belongs to the group it was opened in: if the group changes (a move or the group switcher), close it unsaved.
- useEffect(()=>{setForm(null);},[me.groupId]);
+ useEffect(()=>{setForm(null);},[me.groupId,me.unitId]);
  const others=data.members.filter(m=>!m.self);
 
  function start(kind:CareKind){setForm({careId:null,expectedVersion:null,kind,aboutMemberId:'',title:'',details:'',visibility:kind==='prayer'?'group':'leaders'});}
