@@ -107,6 +107,9 @@ test('Our Group database: students, contacts link, care privacy, attendance and 
   const sv2=await cmd(P.isla,{op:'service.create',groupId:groupA,date:day,title:'Fictional service two'});
   const sv3=await cmd(P.isla,{op:'service.create',groupId:groupA,date:shift(50),title:'Fictional later service'});
   ok((await read(P.isla)).services.some(s=>s.id===sv3.id),'services up to 60 days ahead stay listed');
+  await db.exec(`insert into app_private.gg_services(group_id,service_on,title,created_by) select '${groupA}',app_private.gg_today()+n,'Fictional future '||n,'${mid(P.isla)}' from generate_series(1,40) n where n<=60`);
+  ok((await read(P.isla)).services.some(s=>s.id===sv2.id),'many future services never hide today\'s');
+  await db.exec(`delete from app_private.gg_services where title like 'Fictional future %'`);
   const mark=(as:number,service:string,member:number,status:string|null)=>cmd(as,{op:'attendance.mark',serviceId:service,memberId:mid(member),status});
   await mark(P.ava,sv1.id,P.gina,'absent');await mark(P.ava,sv2.id,P.gina,'absent');await mark(P.isla,sv2.id,P.ben,'present');
   await denied(()=>mark(P.ava,sv2.id,P.ben,'absent'));

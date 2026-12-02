@@ -172,7 +172,7 @@ begin
       from app_private.gg_attendance x where x.service_id=s.id and app_private.gg_leads(a,cg,app_private.gg_unit_of(x.member_id))),'[]'::jsonb))
     order by s.service_on desc,s.created_at desc)
    from (select * from app_private.gg_services where cg is not null and group_id=cg and cancelled_at is null and (wide or cardinality(lu)>0)
-     and service_on between today-70 and today+60 order by service_on desc,created_at desc limit 30) s),'[]'::jsonb),
+     and service_on between today-70 and today+60 order by service_on desc,created_at desc limit 300) s),'[]'::jsonb),
   -- Leaders: members over whom they lead who missed the last two recorded services.
   'missedRecently',coalesce((select jsonb_agg(jsonb_build_object('memberId',x.member_id,'name',m.display_name) order by m.display_name)
    from (select a2.member_id from app_private.gg_attendance a2
