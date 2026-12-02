@@ -492,7 +492,7 @@
    "status": "not applied",
    "verified_on": "2026-12-02",
    "applied_via": null,
-   "verification": "Repository only. Focused PGlite test (73 assertions), contract tests and the phone browser test pass on fictional data. Applying it to the hosted database waits for Anthony's approval. Rollback is in the migration header."
+   "verification": "Repository only. Focused PGlite test (85 assertions), contract tests and the phone browser test pass on fictional data. Applying it to the hosted database waits for Anthony's approval. Rollback is in the migration header."
   },
   {
    "name": "concert_thank_you_everyone",

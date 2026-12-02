@@ -34,6 +34,7 @@ encourage each other and talk. It starts empty: no goals, entries or messages ar
 
 | Who | Can |
 | --- | --- |
+| Unassigned member (no group yet) | Open the app and see "Not in a group yet"; nothing else until a leader places them |
 | Member placed in the group | See the group's goals, totals, every member's numbers, recent activity and the board; post and react; log their own activity; set personal goals; read and post in their own unit's chat |
 | Group-only member (no unit) | Everything above except a unit chat |
 | Unit leader (by appointment) | Above, plus unit goals and pinning/removing in their unit's chat |
@@ -60,7 +61,7 @@ ended appointment takes effect on the next refresh. Entries keep the group and u
 | --- | --- |
 | `npm run typecheck` and `npm run build` | Passed |
 | `tests/group-goals.test.ts` (contract, limits, messages, display helpers) | 6 passed |
-| `tests/group-goals-database.test.ts` (PGlite, all migrations, fictional seed) | 73 assertions passed |
+| `tests/group-goals-database.test.ts` (PGlite, all migrations, fictional seed) | 85 assertions passed |
 | `tests/browser/group-goals.spec.ts` (phone size, real page, real SQL in memory) | 1 passed |
 | Related: `tests/appearance.test.ts`, `tests/fresh-start.test.ts`, `tests/open-access-group-placement-database.test.ts`, `tests/gospel-planning-database.test.ts` | Passed |
 

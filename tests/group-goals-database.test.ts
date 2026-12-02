@@ -151,6 +151,26 @@ test('Group Goals database: scopes, goals, progress, board, unit chat and reacti
   await db.exec(`update app_private.role_assignments set ended_at=clock_timestamp() where member_id='${mid(P.ava)}' and role_key='unit_leader'`);
   await denied(()=>cmd(P.ava,goal('unit',{unitId:unitA1})));
 
+  // Moving out of a unit (group-only) ends that unit chat at once: no editing old messages or reacting there.
+  const old=await cmd(P.gina,{op:'post.create',groupId:groupA,unitId:unitA1,body:'Fictional A1 message',pinned:false});
+  await db.exec(`update public.member_placements set unit_id=null where member_id='${mid(P.gina)}' and ended_at is null`);
+  w=await read(P.gina);eq(w.me.unitId,null);ok(!w.posts.some(p=>p.id===old.id));eq(w.units.map(u=>u.canChat),[false,false]);
+  await denied(()=>cmd(P.gina,{op:'post.edit',postId:old.id,body:'Still mine?'}));
+  await denied(()=>cmd(P.gina,{op:'react',targetType:'post',targetId:old.id,kind:'heart',on:true}));
+  // Moving to another group ends reactions on its entries too.
+  await db.exec(`begin;update public.member_placements set ended_at=clock_timestamp() where member_id='${mid(P.gina)}' and ended_at is null;
+   insert into public.member_placements(member_id,group_id,unit_id) values('${mid(P.gina)}','${groupB}',null);commit;`);
+  await denied(()=>cmd(P.gina,{op:'react',targetType:'log',targetId:l2.id,kind:'amen',on:true}));
+  await denied(()=>cmd(P.gina,{op:'post.create',groupId:groupA,unitId:null,body:'Gone',pinned:false}));
+  // An Unassigned (intake) member with a working account opens the app and sees the neutral empty state.
+  await db.exec(`insert into public.members(id,display_name,status) values('${mid(110)}','Jo Example','intake');
+   insert into auth.users(id,email,email_confirmed_at) values('99999999-9999-4999-8999-000000000110','gg-110@example.invalid',now()-interval '1 day');
+   insert into auth.sessions(id,user_id,created_at) values('aaaaaaaa-aaaa-4aaa-8aaa-000000000110','99999999-9999-4999-8999-000000000110',now()-interval '1 hour');
+   insert into app_private.account_links(member_id,auth_user_id,username) values('${mid(110)}','99999999-9999-4999-8999-000000000110','gg_110');`);
+  const intake=await read(110);eq(intake.me.groupId,null);eq(intake.members,[]);eq(intake.posts,[]);
+  await denied(()=>cmd(110,log(day,{studies:1})),'23514');
+  await denied(()=>cmd(110,{op:'post.create',groupId:groupA,unitId:null,body:'Hello',pinned:false}));
+
   // Private tables stay closed to signed-in callers.
   actor=P.gina;await assert.rejects(call('select count(*) v from app_private.gg_posts'),(e:unknown)=>(e as {code?:string}).code==='42501');checks++;
   const rls=await db.query<{n:number}>("select count(*)::int n from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='app_private' and c.relname like 'gg\\_%' and c.relkind='r' and c.relrowsecurity");

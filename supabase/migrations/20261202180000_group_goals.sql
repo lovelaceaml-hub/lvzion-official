@@ -100,9 +100,10 @@ create function app_private.gg_module_id() returns uuid language sql stable set 
  select id from app_private.app_modules where module_key='group-goals' $$;
 create function app_private.gg_today() returns date language sql stable set search_path='' as $$
  select (clock_timestamp() at time zone 'America/Los_Angeles')::date $$;
+-- Every signed-in member, Unassigned (intake) included, may open the app (October 24, 2026 decisions);
+-- placement and appointments decide what they can see and do.
 create function app_private.gg_has_access(p_member uuid) returns boolean language sql stable set search_path='' as $$
- select exists(select 1 from public.members m where m.id=p_member and (m.status='active' or app_private.is_owner(m.id)))
-  and coalesce(app_private.module_allowed(p_member,app_private.gg_module_id()),false) $$;
+ select coalesce(app_private.module_allowed(p_member,app_private.gg_module_id()),false) $$;
 create function app_private.gg_placement(p_member uuid) returns public.member_placements language sql stable set search_path='' as $$
  select p.* from public.member_placements p
  join public.church_groups g on g.id=p.group_id and g.is_active
@@ -119,17 +120,20 @@ create function app_private.gg_unit_leader(p_member uuid,p_unit uuid) returns bo
 create function app_private.gg_leads_in_group(p_member uuid,p_group uuid) returns boolean language sql stable set search_path='' as $$
  select app_private.gg_group_leader(p_member,p_group) or exists(select 1 from public.church_units u
   where u.group_id=p_group and u.is_active and app_private.gg_unit_leader(p_member,u.id)) $$;
+-- Visibility predicates never return NULL: a missing placement or unit means no access.
 create function app_private.gg_sees_group(p_member uuid,p_group uuid) returns boolean language sql stable set search_path='' as $$
- select p_group is not null and ((app_private.gg_placement(p_member)).group_id=p_group or app_private.gg_leads_in_group(p_member,p_group)) $$;
+ select coalesce(p_group is not null and ((app_private.gg_placement(p_member)).group_id is not distinct from p_group
+  or app_private.gg_leads_in_group(p_member,p_group)),false) $$;
 -- A unit's chat: its own members, its unit leader and the group's leader.
 create function app_private.gg_sees_unit(p_member uuid,p_group uuid,p_unit uuid) returns boolean language sql stable set search_path='' as $$
  select exists(select 1 from public.church_units u where u.id=p_unit and u.group_id=p_group and u.is_active)
-  and ((app_private.gg_placement(p_member)).unit_id=p_unit or app_private.gg_unit_leader(p_member,p_unit) or app_private.gg_group_leader(p_member,p_group)) $$;
+  and coalesce((app_private.gg_placement(p_member)).unit_id=p_unit or app_private.gg_unit_leader(p_member,p_unit)
+   or app_private.gg_group_leader(p_member,p_group),false) $$;
 create function app_private.gg_moderates(p_member uuid,p_group uuid,p_unit uuid) returns boolean language sql stable set search_path='' as $$
- select app_private.gg_group_leader(p_member,p_group) or (p_unit is not null and app_private.gg_unit_leader(p_member,p_unit)) $$;
+ select coalesce(app_private.gg_group_leader(p_member,p_group) or (p_unit is not null and app_private.gg_unit_leader(p_member,p_unit)),false) $$;
 create function app_private.gg_reads_post(p_member uuid,p app_private.gg_posts) returns boolean language sql stable set search_path='' as $$
- select p.deleted_at is null and case when p.unit_id is null then app_private.gg_sees_group(p_member,p.group_id)
-  else app_private.gg_sees_unit(p_member,p.group_id,p.unit_id) end $$;
+ select coalesce(p.deleted_at is null and case when p.unit_id is null then app_private.gg_sees_group(p_member,p.group_id)
+  else app_private.gg_sees_unit(p_member,p.group_id,p.unit_id) end,false) $$;
 
 -- The period of a goal that contains p_day (weeks start Sunday; months are calendar months).
 create function app_private.gg_period(g app_private.gg_goals,p_day date,out period_start date,out period_end date) language sql stable set search_path='' as $$
