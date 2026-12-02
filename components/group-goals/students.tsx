@@ -1,5 +1,5 @@
 'use client';
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
 import {CardAction,Empty,Section,Sheet} from '../gospel-planning/shared';
 import {BookOpen,Plus,Search} from '../home-icons';
 import {IconBox,Row,SearchField,StatGrid,StatTile,Tag,initialsOf} from '../ui-kit';
@@ -14,6 +14,8 @@ export default function Students({data,send,busy}:Props){
  const hub=data.hub,me=data.me;
  const [filter,setFilter]=useState<Filter>('open'),[mineOnly,setMineOnly]=useState(false),[search,setSearch]=useState('');
  const [open,setOpen]=useState<Student|null>(null),[form,setForm]=useState<Form|null>(null);
+ // A form belongs to the placement it was opened in: if the group or unit changes, close it unsaved.
+ useEffect(()=>{setForm(null);setOpen(null);},[me.groupId,me.unitId]);
  const count=(f:Filter)=>hub.students.filter(s=>f==='all'||(f==='open'?OPEN.includes(s.stage):s.stage===f)).length;
  const list=hub.students.filter(s=>(filter==='all'||(filter==='open'?OPEN.includes(s.stage):s.stage===filter))&&(!mineOnly||s.mine)
   &&(!search.trim()||s.name.toLowerCase().includes(search.trim().toLowerCase())||s.teacherName.toLowerCase().includes(search.trim().toLowerCase())));
