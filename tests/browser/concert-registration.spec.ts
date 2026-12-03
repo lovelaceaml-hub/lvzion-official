@@ -635,7 +635,7 @@ test('a member can register with one name field and return from duplicate-ticket
   await register.press('Enter');
   await dialog.getByRole('button', {name:'I am a member.'}).click();
   const choices = dialog.locator('[data-step="member"] .cc-festival-choice');
-  await expect(choices).toHaveText(['I’m registering myself.', 'I’m inviting someone.']);
+  await expect(choices).toHaveText(['I’m registering myself.', 'I am registering another member', 'I’m inviting someone.']);
   await choices.first().click();
   await dialog.getByLabel('Full Name', {exact:true}).fill('Fictional Middle Member');
   await dialog.getByLabel('Email', {exact:true}).fill('member@example.invalid');
