@@ -145,7 +145,7 @@ button.cc-festival-help:focus-visible {
     --scene-sky: #e5d9f0;
     --scene-horizon: #f6ddd083;
   }
-  &:has(.cc-dialog-inner > div:not([hidden]) :is([data-step="guest"], [data-step="identity"], [data-step="sender"])) {
+  &:has(.cc-dialog-inner > div:not([hidden]) :is([data-step="guest"], [data-step="identity"], [data-step="assisted"], [data-step="sender"])) {
     --scene-sky: #cedfe9;
     --scene-horizon: #f2e7bc74;
   }

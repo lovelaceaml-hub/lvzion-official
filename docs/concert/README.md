@@ -19,6 +19,8 @@
 
 ## Implementation and operating notes
 
+To help a member register, choose **I am a member → I am registering another member** and enter the member’s full name and group leader. Save or share the QR shown on screen before selecting **Register another member**. The tracker lists each attendee as a registered Member. At the door, staff can scan the QR or find the attendee by name.
+
 | Area | Start here |
 | --- | --- |
 | Shared, host and named invitation entry | `app/concert/rsvp/`, `app/concert/i/`, `app/concert/invitation/`, `components/concert/rsvp-page.tsx` |

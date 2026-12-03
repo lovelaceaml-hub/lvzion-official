@@ -32,6 +32,39 @@ test.beforeEach(async ({page, baseURL}) => {
   await mockLocalBotChallenge(page, baseURL);
 });
 
+test('helper can register two members without an email address', async ({page}) => {
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.setViewportSize({width:320,height:568});
+  const requests: {requestId:string; assistedMember:{fullName:string;leader:string}; email?:string}[] = [];
+  await page.route('**/api/concert/registration', route => {
+    const input = route.request().postDataJSON();
+    requests.push(input);
+    return route.fulfill({json:{tickets:[{
+      id:input.requestId, name:input.assistedMember.fullName, partySize:1, url:'/concert/ticket/'+input.requestId,
+    }]}});
+  });
+  const dialog = await openRegistration(page);
+  await dialog.getByRole('button', {name:'I am a member.'}).click();
+  const assisted = dialog.getByRole('button', {name:'I am registering another member', exact:true});
+  await expect(assisted).toBeInViewport();
+  await assisted.click();
+  const name = dialog.getByLabel('Member’s full name');
+  const leader = dialog.getByLabel('Member’s group leader');
+  for (const fullName of ['Fictional Member One','Fictional Member Two']) {
+    await expect(name).toHaveValue('');
+    await expect(leader).toHaveValue('');
+    await name.fill(fullName);
+    await leader.fill('Fictional Leader');
+    await dialog.getByRole('button', {name:'Register member', exact:true}).click();
+    await expect(dialog.getByText(fullName, {exact:true})).toBeVisible();
+    await expect(dialog.getByRole('link', {name:'Open QR ticket'})).toBeVisible();
+    if (fullName.endsWith('One')) await dialog.getByRole('button', {name:'Register another member', exact:true}).click();
+  }
+  expect(requests.map(r => r.assistedMember.fullName)).toEqual(['Fictional Member One','Fictional Member Two']);
+  expect(requests.every(r => r.email === undefined)).toBe(true);
+  expect(requests[0].requestId).not.toBe(requests[1].requestId);
+});
+
 test('guest can retry an empty ticket lookup and return to the unfinished registration', async ({page}) => {
   await page.emulateMedia({reducedMotion:'reduce'});
   const emails: string[] = [];

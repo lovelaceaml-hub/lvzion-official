@@ -83,6 +83,17 @@ async function invited(admin: Admin, input: Input) {
 
 async function registrations(admin: Admin, input: Input) {
   const id = identifier(input.requestId);
+  if (input.assistedMember) {
+    const intake = memberDetails(input.assistedMember);
+    const result = object(await rpc(admin, 'concert_register_assisted_member', {
+      id, eventId:identifier(input.eventId), digest:digest(ticketTokenFor(id)), intake,
+    }));
+    if (result.existing === true) {
+      throw new ConcertError('A member with this name and group leader already has a ticket. Ask concert staff to look up the registration.', 409);
+    }
+    scheduleConcertSheetSync();
+    return {tickets:await displayTickets(result.tickets)};
+  }
   if ((input.invitation || input.hostToken) && input.names) {
     const ticket = newTicket();
     const source = input.hostToken ? {

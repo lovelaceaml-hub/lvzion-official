@@ -419,4 +419,28 @@ values('71000000-0000-4000-8000-000000000077','70000000-0000-4000-8000-000000000
 set constraints all immediate;
 select pg_temp.pass((select count(*)=3 and sum(party_size)=3 and bool_and(status='cancelled' and checked_in_at=now())
  from app_private.concert_tickets where registration_id='71000000-0000-4000-8000-000000000077'),'historic cancelled/checked-in party keeps all seats and attendance states');
+update app_private.concert_events set rsvp_open=true,capacity=null where id='70000000-0000-4000-8000-000000000001';
+select set_config('test.assisted', jsonb_build_object(
+ 'id','71000000-0000-4000-8000-000000000078','eventId','70000000-0000-4000-8000-000000000001','digest',pg_temp.d('assisted'),
+ 'intake',jsonb_build_object('firstName','Assisted','lastName','Member','leader','Fictional Leader','title','','location',''))::text,true);
+select pg_temp.login(104);
+select pg_temp.fails($$select public.concert_register_assisted_member(current_setting('test.assisted')::jsonb)$$,
+ '42501','assisted registration RPC is server-only');
+select pg_temp.server();
+select pg_temp.pass(public.concert_register_assisted_member(current_setting('test.assisted')::jsonb)->'tickets'->0 @>
+ '{"name":"Assisted Member","partySize":1}', 'assisted registration issues one named ticket without an email');
+select pg_temp.pass(public.concert_register_assisted_member(current_setting('test.assisted')::jsonb)->'tickets'->0->>'id'=
+ '71000000-0000-4000-8000-000000000078','retry returns the original assisted ticket');
+select pg_temp.pass(public.concert_register_assisted_member(current_setting('test.assisted')::jsonb||
+ jsonb_build_object('id',gen_random_uuid(),'digest',pg_temp.d('assisted-duplicate'))) = '{"existing":true}'::jsonb,
+ 'duplicate submission cannot retrieve the original ticket');
+select pg_temp.pass((public.concert_sheet_workbook('70000000-0000-4000-8000-000000000001')->'attendees') @>
+ '[{"attendee":"Assisted Member","type":"Member","attendance":"Registered"}]', 'tracker lists assisted attendee as a registered Member');
+select pg_temp.pass(public.concert_ticket_view(pg_temp.d('assisted'))->'passes'->0->>'name' = 'Assisted Member',
+ 'the assisted ticket opens through the existing QR link');
+select pg_temp.login(104);
+select pg_temp.pass(public.concert_door('{"action":"find","name":"Assisted Member"}')->0 @>
+ '{"name":"Assisted Member","checkedInAt":null}', 'door lookup finds the assisted attendee before arrival');
+select pg_temp.pass(public.concert_door('{"action":"check","id":"71000000-0000-4000-8000-000000000078"}')->>'result' = 'ok',
+ 'door staff can check in the assisted attendee by name');
 rollback;

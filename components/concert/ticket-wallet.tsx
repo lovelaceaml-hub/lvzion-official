@@ -9,7 +9,7 @@ import TicketCard from './ticket-card';
 import './festival-registration.css';
 
 type Panel='options'|'photo'|'all';
-export default function TicketWallet({event,tickets,embedded=false,extraOptions}:{event:PublicEvent;tickets:NamedTicket[];embedded?:boolean;extraOptions?:ReactNode}) {
+export default function TicketWallet({event,tickets,embedded=false,canResend=true,extraOptions}:{event:PublicEvent;tickets:NamedTicket[];embedded?:boolean;canResend?:boolean;extraOptions?:ReactNode}) {
   const [index,setIndex]=useState(0);
   const [panel,setPanel]=useState<Panel>('options');
   const [prepared,setPrepared]=useState<Awaited<ReturnType<typeof passImages>>>();
@@ -127,7 +127,7 @@ export default function TicketWallet({event,tickets,embedded=false,extraOptions}
       {panel==='options'?<>
         <a href={ticket.url}>Open QR ticket</a>
         {extraOptions}
-        <button type="button" disabled={sending} onClick={()=>void resend()}>{sending?'Sending…':'Resend to email'}</button>
+        {canResend && <button type="button" disabled={sending} onClick={()=>void resend()}>{sending?'Sending…':'Resend to email'}</button>}
         <button type="button" onClick={()=>show('photo')}>View ticket as an image</button>
         {tickets.length>1 && <button type="button" onClick={()=>show('all')}>View all as one image</button>}
         {calendar && <><h4>Add to calendar</h4><a href={calendar.apple}>Apple Calendar / iCalendar</a>
