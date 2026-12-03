@@ -232,6 +232,27 @@ export function nudgeHtml(event: PublicEvent, name: string, invitations: Outreac
       `<p style="margin:2px 0 0;color:${muted};font:italic 13px/19px ${serif}">Their names are already filled in, so it takes a minute.</p>`});
 }
 
+/** Second nudge (Anthony, 2026-12-03): goes out two days before the concert. */
+export function secondNudgeSubject() {
+  return 'Sunday is almost here: your guests can still register';
+}
+const comingDay = (event: PublicEvent) => `this ${formatDate(event.date, {weekday: 'long', month: 'short', day: 'numeric'})}, at ${formatTime(event.startTime)}`;
+export function secondNudgeText(event: PublicEvent, name: string, invitations: OutreachLink[]) {
+  const one = invitations.length === 1;
+  return [`Dear ${name},`, '', `${concertDisplayTitle(event)} is ${comingDay(event)}. ${one ? 'This guest' : 'These guests'} you invited ${one ? 'hasn’t' : 'haven’t'} registered yet:`,
+    ...invitations.map(i => `${i.name}: ${i.url}`), '',
+    `A quick text or call from you today with ${one ? 'the' : 'their'} link is the best way to save ${one ? 'a' : 'their'} seat. ${one ? 'Their name is' : 'Their names are'} already filled in, so it takes about a minute. If someone can’t make it, there’s nothing you need to do.`,
+    '', 'LV Zion'].join('\n');
+}
+export function secondNudgeHtml(event: PublicEvent, name: string, invitations: OutreachLink[]) {
+  const one = invitations.length === 1;
+  return outreachFrame({event, ribbon: 'Your invitations', preheader: `${one ? 'Your guest' : 'Your guests'} can still register for ${formatDate(event.date, {weekday: 'long'})}.`,
+    greeting: `Dear ${escape(name)},`, title: `${escape(concertDisplayTitle(event))} is ${escape(comingDay(event))}.`,
+    body: para(`${one ? 'This guest' : 'These guests'} you invited ${one ? 'hasn’t' : 'haven’t'} registered yet. A quick text or call from you today with ${one ? 'the' : 'their'} link is the best way to save ${one ? 'a' : 'their'} seat.`) +
+      heartDivider + personRows(one ? 'Your guest' : 'Your guests', invitations, 'Invitation link') +
+      `<p style="margin:2px 0 0;color:${muted};font:italic 13px/19px ${serif}">${one ? 'Their name is' : 'Their names are'} already filled in, so it takes about a minute. If someone can’t make it, there’s nothing you need to do.</p>`});
+}
+
 export function thankYouSubject() {
   return 'Thank you for joining us';
 }

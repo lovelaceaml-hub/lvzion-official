@@ -505,6 +505,16 @@
    "verification": "Hosted readback 2026-12-02: module group-goals approved and named Our Group; 12 app_private gg_ tables with RLS, zero rows, no anon or authenticated table grants; four public wrappers executable by authenticated only, not anon."
   },
   {
+   "name": "concert_second_nudge",
+   "hosted_version": "20261203193306",
+   "repository_version": "20261203200000",
+   "source": "supabase/migrations/20261203200000_concert_second_nudge.sql",
+   "status": "applied",
+   "verified_on": "2026-12-03",
+   "applied_via": "Supabase MCP apply_migration at Anthony's request, after confirming the live concert_outreach_queue matched 20261129230000 (focused PGlite concert test passed)",
+   "verification": "Hosted readback 2026-12-03: concert_outreach kind check now allows second_nudge; concert_outreach_queue execute stays service_role only; no second_nudge rows queued yet; a read-only preview of the second nudge selects 26 inviters and 59 guests."
+  },
+  {
    "name": "concert_thank_you_everyone",
    "hosted_version": "20261129200624",
    "repository_version": "20261129230000",

@@ -4,7 +4,7 @@ import {settings} from '../server/config';
 import {sendConcertEmail} from '../server/mail';
 import {authAdminClient} from '../server/supabase';
 import {identifier, object, type PublicEvent} from './domain';
-import {nudgeHtml, nudgeSubject, nudgeText, reminderHtml, reminderSubject, reminderText,
+import {nudgeHtml, nudgeSubject, nudgeText, secondNudgeHtml, secondNudgeSubject, secondNudgeText, reminderHtml, reminderSubject, reminderText,
   thankYouHtml, thankYouSubject, thankYouText} from './email';
 import {namedInviteUrl} from './registration-server';
 import {call} from './routes';
@@ -54,6 +54,10 @@ async function deliver(kind: OutreachKind, event: PublicEvent, email: string, pa
     const invitations = links(payload.invitations, namedInviteUrl);
     if (!invitations.length) return false;
     await sendConcertEmail(email, nudgeSubject(invitations.length), nudgeText(event, name, invitations), {html: nudgeHtml(event, name, invitations)});
+  } else if (kind === 'second_nudge') {
+    const invitations = links(payload.invitations, namedInviteUrl);
+    if (!invitations.length) return false;
+    await sendConcertEmail(email, secondNudgeSubject(), secondNudgeText(event, name, invitations), {html: secondNudgeHtml(event, name, invitations)});
   } else {
     const url = feedbackUrl(identifier(payload.ticket));
     await sendConcertEmail(email, thankYouSubject(), thankYouText(event, name, url), {html: thankYouHtml(event, name, url)});

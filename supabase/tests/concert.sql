@@ -225,6 +225,17 @@ select pg_temp.pass(public.concert_outreach_queue('70000000-0000-4000-8000-00000
 select pg_temp.pass(public.concert_outreach_queue('70000000-0000-4000-8000-000000000001','nudge')=0,'nudge is queued once per inbox');
 select pg_temp.pass(jsonb_path_exists(public.concert_outreach_claim('70000000-0000-4000-8000-000000000001','nudge',10),
   '$[*] ? (@.email == "inviter@example.invalid" && @.payload.invitations[*].name == "Named VIP")'),'nudge lists the waiting guest for the inviter');
+select pg_temp.pass(public.concert_outreach_queue('70000000-0000-4000-8000-000000000001','second_nudge')>=1,'second nudge queues inviters with waiting guests');
+select pg_temp.pass(public.concert_outreach_queue('70000000-0000-4000-8000-000000000001','second_nudge')=0,'second nudge is queued once per inbox');
+savepoint second_nudge_by_name;
+select pg_temp.admin();
+delete from app_private.concert_outreach where kind='second_nudge';
+insert into app_private.concert_tickets(id,event_id,token_digest,guest_name,email,party_size,status)
+ values('71000000-0000-4000-8000-000000000099','70000000-0000-4000-8000-000000000001',pg_temp.d('shared-named'),'  named   vip ','shared@example.invalid',1,'active');
+select pg_temp.server();
+select pg_temp.pass(not exists(select 1 from jsonb_array_elements(public.concert_outreach_claim('70000000-0000-4000-8000-000000000001','second_nudge',50)) c,
+  jsonb_array_elements(c->'payload'->'invitations') g where g->>'name'='Named VIP'),'second nudge skips a guest already registered by name');
+rollback to second_nudge_by_name;
 select pg_temp.fails($$select public.concert_outreach_queue('70000000-0000-4000-8000-000000000001','spam')$$,'22023','unknown outreach kinds are rejected');
 select pg_temp.admin();
 select pg_temp.pass((select sender_group_leader from app_private.concert_named_invites
