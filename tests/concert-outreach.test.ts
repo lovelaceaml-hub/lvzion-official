@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {dueKinds} from '../lib/concert/outreach-schedule.ts';
-import {nudgeHtml, nudgeSubject, reminderHtml, reminderSubject, reminderText, thankYouHtml, thankYouText} from '../lib/concert/email.ts';
+import {nudgeHtml, nudgeSubject, secondNudgeHtml, secondNudgeSubject, secondNudgeText, reminderHtml, reminderSubject, reminderText, thankYouHtml, thankYouText} from '../lib/concert/email.ts';
 
 const at = (iso: string) => new Date(iso);
 const event = {title: 'The Words of Mother’s Love', date: '2026-12-06', startTime: '16:30', doorsTime: null,
@@ -11,13 +11,16 @@ test('outreach goes out on the scheduled Pacific days with a one-day catch-up', 
   assert.deepEqual(dueKinds('2026-12-06', at('2026-12-01T17:00:00Z')), []);
   assert.deepEqual(dueKinds('2026-12-06', at('2026-12-02T17:00:00Z')), ['nudge']);
   assert.deepEqual(dueKinds('2026-12-06', at('2026-12-03T17:00:00Z')), ['nudge']);
+  // The second nudge goes out Friday only, with no Saturday catch-up.
+  assert.deepEqual(dueKinds('2026-12-06', at('2026-12-04T17:00:00Z')), ['second_nudge']);
   assert.deepEqual(dueKinds('2026-12-06', at('2026-12-05T17:00:00Z')), ['reminder']);
   assert.deepEqual(dueKinds('2026-12-06', at('2026-12-06T17:00:00Z')), ['reminder']);
   assert.deepEqual(dueKinds('2026-12-06', at('2026-12-07T17:00:00Z')), ['thank_you']);
   assert.deepEqual(dueKinds('2026-12-06', at('2026-12-08T17:00:00Z')), ['thank_you']);
   assert.deepEqual(dueKinds('2026-12-06', at('2026-12-09T17:00:00Z')), []);
   // 7:30 PM Pacific on Dec 4 is already Dec 5 in UTC; the schedule follows Pacific.
-  assert.deepEqual(dueKinds('2026-12-06', at('2026-12-05T03:30:00Z')), []);
+  assert.deepEqual(dueKinds('2026-12-06', at('2026-12-05T03:30:00Z')), ['second_nudge']);
+  assert.deepEqual(dueKinds('2026-12-06', at('2026-12-04T07:30:00Z')), ['nudge']);
 });
 
 test('outreach emails escape names and carry their links', () => {
@@ -40,4 +43,18 @@ test('outreach emails escape names and carry their links', () => {
   assert.match(thanks, /Share your experience/);
   assert.match(thanks, /feedback\/t\?rating=5/);
   assert.match(thankYouText(event, 'Jo', 'https://lvz.app/concert/feedback/t'), /future events/);
+});
+
+test('second nudge names the coming day and lists each guest link', () => {
+  const guests = [{name: 'Jo', url: 'https://lvz.app/concert/invitation/z'}, {name: '<Lee>', url: 'https://lvz.app/concert/invitation/y'}];
+  assert.equal(secondNudgeSubject(), 'Sunday is almost here: your guests can still register');
+  const text = secondNudgeText(event, 'Sam', guests);
+  assert.match(text, /is this Sunday, Dec 6, at 4:30 PM\. These guests you invited haven’t registered yet:/);
+  assert.match(text, /Jo: https:\/\/lvz\.app\/concert\/invitation\/z/);
+  assert.match(text, /nothing you need to do/);
+  const html = secondNudgeHtml(event, '<Sam>', guests);
+  assert.match(html, /Dear &lt;Sam&gt;,/);
+  assert.match(html, />&lt;Lee&gt;</);
+  assert.match(html, /invitation\/y/);
+  assert.match(secondNudgeText(event, 'Sam', guests.slice(0, 1)), /This guest you invited hasn’t registered yet/);
 });
