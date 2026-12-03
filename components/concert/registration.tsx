@@ -14,7 +14,7 @@ import {isPeaceConcert} from '../../lib/concert/branding';
 import {forgetProfile, loadProfile, saveProfile} from '../../lib/concert/saved-profile';
 import './festival-layout.css';
 
-type Step = 'start' | 'member' | 'identity' | 'guest' | 'sender' | 'quantity' | 'invite'
+type Step = 'start' | 'member' | 'identity' | 'assisted' | 'guest' | 'sender' | 'quantity' | 'invite'
   | 'verifySender' | 'manage' | 'recover' | 'verifyRecovery' | 'tickets';
 type PersonalInvite = {token: string; email: string; name: string};
 type ApiResult = {batchProof?: string; tickets?: NamedTicket[]; invitations?: InviteSummary[]; existing?: boolean; emailed?: boolean; proof?: string; challenge?: string};
@@ -163,6 +163,8 @@ function RegistrationFlow({festival, eventId, event, hostToken, footerSlot, pers
   const [inviterName, setInviterName] = useState(invitedBy ?? '');
   const [recoveryEmail, setRecoveryEmail] = useState('');
   const [member, setMember] = useState(emptyMember);
+  const [assistedMember, setAssistedMember] = useState(emptyMember);
+  const [assistedRegistration, setAssistedRegistration] = useState(false);
   const [memberRegistration, setMemberRegistration] = useState(false);
   const [remembered, setRemembered] = useState(false);
   const ownGuestForm = !personal && !hostToken;
@@ -202,6 +204,7 @@ function RegistrationFlow({festival, eventId, event, hostToken, footerSlot, pers
   const [manageOnly, setManageOnly] = useState(false);
   const pending = useRef(false);
   const saveId = useRef('');
+  const assistedId = useRef('');
   const batchId = useRef('');
   const cue = useRef<Animation | null>(null);
   const direction = useRef<'forward' | 'back'>('forward');
@@ -322,15 +325,25 @@ function RegistrationFlow({festival, eventId, event, hostToken, footerSlot, pers
   }
 
   async function register(fields: Record<string, unknown>) {
-    const result = await api({op:'register', eventId, requestId:requestId(saveId), ...fields,
-      ...(hostToken && fields.names ? {hostToken} : fields.member ? {} : {inviterName})});
+    const assisted = Boolean(fields.assistedMember);
+    const result = await api({op:'register', eventId, requestId:requestId(assisted ? assistedId : saveId), ...fields,
+      ...(fields.names ? hostToken ? {hostToken} : {inviterName} : {})});
     if (fields.member) saveProfile({fullName:member.fullName, email, leader:member.leader});
-    else if (ownGuestForm) saveProfile({fullName:names[0], email:guestEmail});
+    else if (fields.names && ownGuestForm) saveProfile({fullName:names[0], email:guestEmail});
     setTickets(result.tickets ?? []);
     setMemberRegistration(Boolean(fields.member));
+    setAssistedRegistration(assisted);
     setEmailed(result.emailed === true);
     setExisting(result.existing === true);
     finish('tickets');
+  }
+
+  function registerAnotherMember() {
+    rememberHeight();
+    direction.current = 'back';
+    assistedId.current = '';
+    setAssistedMember(emptyMember);
+    setSteps(history => history.slice(0, -1));
   }
 
   async function requestCode(purpose: 'sender' | 'recovery') {
@@ -404,7 +417,7 @@ function RegistrationFlow({festival, eventId, event, hostToken, footerSlot, pers
   const title = ({
     start:'Are you a member of the Church of God?',
     member:'How would you like to register?',
-    identity:'Reserve your seat', guest:personal || hostToken ? 'Confirm your party' : 'Your registration',
+    identity:'Reserve your seat', assisted:'Register another member', guest:personal || hostToken ? 'Confirm your party' : 'Your registration',
     sender:manageOnly?'Find your invitations':'Who is sending the invitations?',
     quantity:'How many invitations are you sending?', invite:`Invitation ${inviteIndex+1} of ${recipients.length}`,
 
@@ -464,9 +477,20 @@ function RegistrationFlow({festival, eventId, event, hostToken, footerSlot, pers
       </div>;
       case 'member': return <div className="cc-choices">
         {choice('member', 'ticket', 'I’m registering myself.', () => next('identity'))}
+        {choice('member', 'both', 'I am registering another member', () => next('assisted'))}
         {choice('member', 'envelope', 'I’m inviting someone.', () => {setManageOnly(false); next('sender');})}
       </div>;
       case 'identity': return form(memberFields, 'Register me', () => register({email, member}));
+      case 'assisted': return form(<>
+        <Field label="Member’s full name">
+          <input className="ui-input" name="memberName" autoComplete="off" required minLength={2} maxLength={120}
+            value={assistedMember.fullName} onChange={e => setAssistedMember({...assistedMember, fullName:e.target.value})}/>
+        </Field>
+        <Field label="Member’s group leader">
+          <input className="ui-input" name="memberGroupLeader" autoComplete="off" required pattern=".*\S.*" maxLength={120}
+            value={assistedMember.leader} onChange={e => setAssistedMember({...assistedMember, leader:e.target.value})}/>
+        </Field>
+      </>, 'Register member', () => register({assistedMember}));
       case 'guest': return form(<>
         <Field label="Full Name"><input className="ui-input" required minLength={2} maxLength={120} autoComplete="name" value={names[0]} onChange={e => editName(0,e.target.value)}/></Field>
         <Field label="Email"><input className="ui-input" type="email" required maxLength={254} autoComplete="email" value={guestEmail} onChange={e => setGuestEmail(e.target.value)}/></Field>
@@ -534,7 +558,7 @@ function RegistrationFlow({festival, eventId, event, hostToken, footerSlot, pers
       </>;
       case 'tickets': {
         return <>
-          {tickets.length && event && tickets[0].svg ? <TicketWallet event={event} tickets={tickets} embedded/>
+          {tickets.length && event && tickets[0].svg ? <TicketWallet event={event} tickets={tickets} embedded canResend={!assistedRegistration}/>
             : tickets.length ? <div className="cc-reg-tools">{tickets.map(t=><div key={t.id}><strong>{t.name}</strong> <a href={t.url}>Open QR ticket</a></div>)}</div> : <p className="cc-hint">{existing?'This email already has a registration or the invitation was already accepted. Verify the ticket email to retrieve the registration.':'Check the email used to register and try again.'}</p>}
           {emailed ? <p className="cc-hint">
             {festival && tickets.length > 0 && !tools && !existing && <strong className="cc-festival-thanks"><Gesture kind="gratitude"/> Thank you! </strong>}
@@ -545,6 +569,10 @@ function RegistrationFlow({festival, eventId, event, hostToken, footerSlot, pers
             {tickets.length ? 'Find tickets for another email' : 'Try another email'}
           </button>}
           {memberRegistration?<a className="cc-reg-link" href="/concert/setup">Set up your LV Zion account</a>:null}
+          {assistedRegistration && tickets.length > 0 && <>
+            <p className="cc-hint">Save or share the ticket before registering the next member.</p>
+            <button type="button" className="ui-button ui-button-secondary" onClick={e => answer(e.currentTarget, registerAnotherMember)}>Register another member</button>
+          </>}
         </>;
       }
     }
