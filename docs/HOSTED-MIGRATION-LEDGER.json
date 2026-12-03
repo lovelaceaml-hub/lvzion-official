@@ -515,6 +515,16 @@
    "verification": "Hosted readback 2026-12-03: concert_outreach kind check now allows second_nudge; concert_outreach_queue execute stays service_role only; no second_nudge rows queued yet; a read-only preview of the second nudge selects 26 inviters and 59 guests."
   },
   {
+   "name": "concert_assisted_member",
+   "hosted_version": "20261203230447",
+   "repository_version": "20261203225318",
+   "source": "supabase/migrations/20261203225318_concert_assisted_member.sql",
+   "status": "applied",
+   "verified_on": "2026-12-03",
+   "applied_via": "Supabase MCP apply_migration after PR #114 merged (main 342c569).",
+   "verification": "Hosted readback confirmed the member intake email is nullable and the assisted registration RPC is executable only by the service role among application roles. Local concert checks covered individual tickets, duplicate protection, Member classification, and check-in by name."
+  },
+  {
    "name": "concert_thank_you_everyone",
    "hosted_version": "20261129200624",
    "repository_version": "20261129230000",
