@@ -366,6 +366,8 @@ button.cc-festival-help:focus-visible {
 }
 
 .cc-concert-receipt .cc-festival-paper {
+  --lvz-ink: var(--festival-navy);
+  --lvz-surface: #fffdf9;
   display: grid;
   gap: .85rem;
   padding: clamp(.8rem, 4vw, 1.35rem);
@@ -400,7 +402,10 @@ button.cc-festival-help:focus-visible {
 .cc-receipt-event .cc-hero-title-love { color: #b72e50; font-style: normal; }
 .cc-receipt-event .cc-event-facts { padding: 0; }
 .cc-receipt-event .cc-event-fact { color: var(--festival-navy); }
+.cc-receipt-event .cc-event-fact svg { color: #a62949; }
 .cc-concert-receipt .cc-status-list li { gap: .35rem; overflow-wrap: anywhere; }
+.cc-status-list .cc-share-invitation { background:#263b63; color:#fff7da; border-color:#ab8960; }
+.cc-status-list .cc-share-invitation:hover { background:#1a2c52; color:#fff7da; }
 .cc-invite-status { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .65rem; font-size: .83rem; }
 .cc-invite-status [data-invite-status] { padding: .15rem .55rem; border-radius: 1rem; background: #e8eff8; }
 .cc-invite-status [data-invite-status="confirmed"] { background: #e2f0e4; color: #26492f; }
@@ -415,4 +420,3 @@ button.cc-festival-help:focus-visible {
   border: 1px solid #ab8960;
   border-radius: .75rem;
 }
-.cc-concert-receipt .cc-share-status-action { justify-self:stretch; }

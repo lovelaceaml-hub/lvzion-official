@@ -4,13 +4,13 @@ import {randomUUID} from 'node:crypto';
 import {body} from '../../../../lib/server/http';
 import {verifyHuman} from '../../../../lib/server/bot-protection';
 import {consumeLoginLimit} from '../../../../lib/server/login';
-import {ConcertError, identifier, inviteToken, inviterNameValue, object} from '../../../../lib/concert/domain';
+import {ConcertError, identifier, inviteToken, inviterNameValue, object, parsePublicEvent} from '../../../../lib/concert/domain';
 import {attendeeNames, field, guestName, inviteRecipients, memberDetails, registrationEmail} from '../../../../lib/concert/registration';
 import {
   deliverConcertMail, issueProof, namedInvitation, namedInviteToken, namedInviteUrl, redeemProof,
-  requireProof, rpc, sessionProof, setupPinMatches, ticketList, type ProofPurpose,
+  requireProof, rpc, sendInvitationStatusLink, sessionProof, setupPinMatches, ticketList, type ProofPurpose,
 } from '../../../../lib/concert/registration-server';
-import {digest, newTicket, qrSvg, ticketTokenFor} from '../../../../lib/concert/server';
+import {digest, newTicket, qrSvg, sendPassReceipt, ticketTokenFor} from '../../../../lib/concert/server';
 import {call, failure, json} from '../../../../lib/concert/routes';
 import {allowedSignupEmail, signupSettings} from '../../../../lib/signup';
 import {userClient} from '../../../../lib/server/supabase';
@@ -206,6 +206,28 @@ export async function POST(request: Request) {
     catch { throw new ConcertError('Too many attempts. Try again in a few minutes.', 429, 'limited'); }
 
     switch (input.op) {
+      case 'emailLinks': {
+        const email = registrationEmail(input.email);
+        const eventId = identifier(input.eventId);
+        const kind = input.kind;
+        if (kind !== 'tickets' && kind !== 'invitations') throw new ConcertError('Choose what to email.');
+        const shared = await call(admin, 'concert_shared_view');
+        if (!shared || object(object(shared).event).id !== eventId) throw new ConcertError('Registration is unavailable.', 404);
+        const event = parsePublicEvent(object(shared).event);
+        after(async () => {
+          try {
+            if (kind === 'invitations') {
+              await sendInvitationStatusLink(admin, eventId, email);
+            } else {
+              const tickets = ticketList(await rpc(admin, 'concert_recover_tickets', {email, eventId}));
+              if (tickets.length) await sendPassReceipt(email, event, tickets);
+            }
+          } catch {
+            console.warn('Concert recovery email could not be sent.');
+          }
+        });
+        return json({ok:true});
+      }
       case 'startSetup':
         return json(await startSetup(admin, input, registrationEmail(input.email)));
       case 'finishSetup':

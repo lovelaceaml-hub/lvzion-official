@@ -65,19 +65,14 @@ test('helper can register two members without an email address', async ({page}) 
   expect(requests[0].requestId).not.toBe(requests[1].requestId);
 });
 
-test('guest can retry an empty ticket lookup and return to the unfinished registration', async ({page}) => {
+test('guest can email tickets twice and return to the unfinished registration', async ({page}) => {
   await page.emulateMedia({reducedMotion:'reduce'});
   const emails: string[] = [];
   await page.route('**/api/concert/registration', route => {
     const input = route.request().postDataJSON();
-    if (input.op === 'requestCode') {
+    if (input.op === 'emailLinks' && input.kind === 'tickets') {
       emails.push(input.email);
-      return route.fulfill({json:{challenge:'fictional-lookup-' + emails.length}});
-    }
-    if (input.op === 'verifyCode' && input.purpose === 'recovery') {
-      const tickets = input.email === 'attendee@example.invalid' && input.challenge === 'fictional-lookup-2'
-        ? [{id:'ticket',name:'Fictional Attendee',partySize:1,url:'/concert/ticket/example'}] : [];
-      return route.fulfill({json:{tickets}});
+      return route.fulfill({json:{ok:true}});
     }
     return route.fulfill({status:400,json:{error:'Unexpected operation'}});
   });
@@ -86,20 +81,13 @@ test('guest can retry an empty ticket lookup and return to the unfinished regist
   await dialog.getByLabel('Full Name', {exact:true}).fill('Fictional Visitor');
   await dialog.getByRole('button', {name:'Tickets & help'}).click();
   const email = dialog.getByLabel('Registration email');
-  const code = dialog.getByLabel('Eight-digit email code');
   await email.fill('missing@example.invalid');
-  await dialog.getByRole('button', {name:'Send verification code'}).click();
-  await code.fill('12345678');
-  await dialog.getByRole('button', {name:'Verify email'}).click();
-  await expect(dialog.getByRole('heading', {name:'No tickets found'})).toBeFocused();
-  await dialog.getByRole('button', {name:'Try another email'}).click();
-  await expect(email).toHaveValue('');
+  await dialog.getByRole('button', {name:'Email my tickets'}).click();
+  await expect(dialog.getByRole('status').filter({hasText:'they’ll arrive in your inbox'})).toBeVisible();
   await email.fill('attendee@example.invalid');
-  await dialog.getByRole('button', {name:'Send verification code'}).click();
-  await expect(code).toHaveValue('');
-  await code.fill('87654321');
-  await dialog.getByRole('button', {name:'Verify email'}).click();
-  await expect(dialog.getByText('Fictional Attendee', {exact:true})).toBeVisible();
+  await dialog.getByRole('button', {name:'Email my tickets'}).click();
+  await expect(dialog.getByRole('status').filter({hasText:'they’ll arrive in your inbox'})).toBeVisible();
+  await expect(dialog.getByRole('link', {name:'Open QR ticket'})).toHaveCount(0);
   expect(emails).toEqual(['missing@example.invalid','attendee@example.invalid']);
   await dialog.getByRole('button', {name:'Back to registration'}).click();
   await expect(dialog.getByLabel('Full Name', {exact:true})).toHaveValue('Fictional Visitor');
@@ -468,16 +456,16 @@ test('registration keeps its bottom anchor until the iPhone keyboard opens', asy
   await expect(email).toHaveValue('sender@example.invalid');
 });
 
-test('invitation, verification and paged results follow the same leaf sequence', async ({page}) => {
+test('invitation, email recovery and paged results follow the same leaf sequence', async ({page}) => {
   await page.setViewportSize({width:390,height:844});
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.route('**/api/concert/registration', route => {
     const input = route.request().postDataJSON();
-    if (input.op === 'requestCode') return route.fulfill({json:{challenge:'fictional-scene-code'}});
-    if (input.op === 'register' || (input.op === 'verifyCode' && input.purpose === 'recovery')) {
+    if (input.op === 'emailLinks') return route.fulfill({json:{ok:true}});
+    if (input.op === 'register') {
       return route.fulfill({json:{tickets:[{id:'ticket',name:'Fictional Guest',partySize:1,url:'/concert/ticket/scene'}]}});
     }
-    if (input.op === 'create' || input.op === 'verifyCode') {
+    if (input.op === 'create') {
       if (input.op === 'create') expect(input.groupLeader).toBe('Fictional Leader');
       return route.fulfill({json:{invitations:[1, 2].map(index => ({
         id:'invitation-' + index, name:'Fictional Guest ' + index, url:'/concert/invitation/scene-' + index,
@@ -532,16 +520,12 @@ test('invitation, verification and paged results follow the same leaf sequence',
   await expectLeafSweep(dialog, 'forward', 'canopy');
   await expect(dialog.locator('form:visible label')).toHaveText(['Email']);
   await dialog.getByLabel('Email', {exact:true}).fill('sender@example.invalid');
-  await dialog.getByRole('button', {name:'Send verification code'}).click();
-  await expectLeafSweep(dialog, 'forward', 'updraft');
-  await dialog.getByRole('button', {name:'Back', exact:true}).click();
+  await dialog.getByRole('button', {name:'Email my invitation links'}).click();
+  await expect(dialog.getByRole('status').filter({hasText:'a link to share them will arrive'})).toBeVisible();
   await dialog.getByRole('button', {name:'Back', exact:true}).click();
   await dialog.getByLabel('Registration email').fill('guest@example.invalid');
-  await dialog.getByRole('button', {name:'Send verification code'}).click();
-  await expectLeafSweep(dialog, 'forward', 'canopy');
-  await dialog.getByLabel('Eight-digit email code').fill('12345678');
-  await dialog.getByRole('button', {name:'Verify email'}).click();
-  await expectLeafSweep(dialog, 'forward', 'updraft');
+  await dialog.getByRole('button', {name:'Email my tickets'}).click();
+  await expect(dialog.getByRole('status').filter({hasText:'they’ll arrive in your inbox'})).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(sky).toHaveCount(0);
   await page.getByRole('button', {name:'Tap here to register', exact:true}).click();
@@ -623,10 +607,7 @@ test('a member can register with one name field and return from duplicate-ticket
         registrations++;
         expect(input.member).toEqual({fullName:'Fictional Middle Member',leader:'Fictional Leader'});
         return route.fulfill({json:{existing:true,tickets:[]}});
-      case 'requestCode': return route.fulfill({json:{challenge:'fictional-member-lookup'}});
-      case 'verifyCode': return route.fulfill({json:{tickets:[
-        {id:'ticket',name:'Fictional Member',partySize:1,url:'/concert/ticket/example'},
-      ]}});
+      case 'emailLinks': return route.fulfill({json:{ok:true}});
       default: return route.fulfill({status:400,json:{error:'Unexpected operation'}});
     }
   });
@@ -647,10 +628,8 @@ test('a member can register with one name field and return from duplicate-ticket
   await dialog.getByRole('button', {name:'Register me'}).click();
   await dialog.getByRole('button', {name:'Find my tickets'}).click();
   await dialog.getByLabel('Registration email').fill('member@example.invalid');
-  await dialog.getByRole('button', {name:'Send verification code'}).click();
-  await dialog.getByLabel('Eight-digit email code').fill('12345678');
-  await dialog.getByRole('button', {name:'Verify email'}).click();
-  await expect(dialog.getByRole('link', {name:'Open QR ticket'})).toBeVisible();
+  await dialog.getByRole('button', {name:'Email my tickets'}).click();
+  await expect(dialog.getByRole('status').filter({hasText:'they’ll arrive in your inbox'})).toBeVisible();
   await dialog.getByRole('button', {name:'Back to registration'}).click();
   await expect(dialog.getByRole('heading', {name:'Check your registration'})).toBeFocused();
   await expect(dialog.getByRole('button', {name:'Continue to invitations'})).toHaveCount(0);
@@ -706,10 +685,7 @@ for (const state of ['closed','full'] as const) {
     await mockConcert(page, {...workspace.event!,rsvpOpen:state !== 'closed',capacity:2,seatsTaken:state === 'full' ? 2 : 0});
     await page.route('**/api/concert/registration', route => {
       const input = route.request().postDataJSON();
-      if (input.purpose === 'recovery' && input.op === 'requestCode') return route.fulfill({json:{challenge:'fictional-challenge'}});
-      if (input.purpose === 'recovery' && input.op === 'verifyCode') return route.fulfill({json:{tickets:[
-        {id:'ticket',name:'Fictional Member',partySize:1,url:'/concert/ticket/recovered'},
-      ]}});
+      if (input.op === 'emailLinks' && input.kind === 'tickets') return route.fulfill({json:{ok:true}});
       return route.fulfill({status:400,json:{error:'Unexpected registration attempt'}});
     });
     await page.goto('/modules/concert');
@@ -721,15 +697,13 @@ for (const state of ['closed','full'] as const) {
     await help.click();
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Registration email').fill('member@example.invalid');
-    await dialog.getByRole('button', {name:'Send verification code'}).click();
-    await dialog.getByLabel('Eight-digit email code').fill('12345678');
-    await dialog.getByRole('button', {name:'Verify email'}).click();
-    await expect(dialog.getByRole('link', {name:'Open QR ticket'})).toBeVisible();
+    await dialog.getByRole('button', {name:'Email my tickets'}).click();
+    await expect(dialog.getByRole('status').filter({hasText:'they’ll arrive in your inbox'})).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(help).toBeFocused();
     await help.click();
     await expect(dialog.getByLabel('Registration email')).toHaveValue('');
-    await expect(page.locator('a[href="/concert/ticket/recovered"]')).toHaveCount(0);
+    await expect(dialog.getByText('If this email has tickets')).toHaveCount(0);
   });
 }
 
@@ -764,27 +738,22 @@ test('failed film retries the private media route in place and restores the nati
   expect(await page.evaluate(() => performance.timeOrigin)).toBe(navigation);
 });
 
-test('a completed lookup arriving after dismissal cannot reveal tickets in a reopened sheet', async ({page}) => {
+test('a delayed ticket email request clears when the sheet is reopened', async ({page}) => {
   await page.emulateMedia({reducedMotion:'reduce'});
   const release = Promise.withResolvers<void>();
   const received = Promise.withResolvers<void>();
   await page.route('**/api/concert/registration', async route => {
-    if (route.request().postDataJSON().op === 'requestCode') {
-      await route.fulfill({json:{challenge:'fictional-lookup'}});
-      return;
-    }
+    expect(route.request().postDataJSON().op).toBe('emailLinks');
     received.resolve();
     await release.promise;
-    await route.fulfill({json:{tickets:[{id:'late',name:'Fictional Guest',partySize:1,url:'/concert/ticket/late'}]}});
+    await route.fulfill({json:{ok:true}});
   });
   const dialog = await openRegistration(page);
   const help = dialog.getByRole('button', {name:'Tickets & help'});
   await help.click();
   await dialog.getByLabel('Registration email').fill('guest@example.invalid');
-  await dialog.getByRole('button', {name:'Send verification code'}).click();
-  await dialog.getByLabel('Eight-digit email code').fill('12345678');
   try {
-    await dialog.getByRole('button', {name:'Verify email'}).click();
+    await dialog.getByRole('button', {name:'Email my tickets'}).click();
     await received.promise;
     await page.keyboard.press('Escape');
     await page.getByRole('button', {name:'Tap here to register',exact:true}).click();
@@ -793,7 +762,7 @@ test('a completed lookup arriving after dismissal cannot reveal tickets in a reo
     release.resolve();
   }
   await expect(dialog.getByLabel('Registration email')).toHaveValue('');
-  await expect(page.locator('a[href="/concert/ticket/late"]')).toHaveCount(0);
+  await expect(dialog.getByText('If this email has tickets')).toHaveCount(0);
 });
 
 for (const partySize of [2,10]) test('a guest can switch between party tickets with the QR and actions in view · '+partySize, async ({page}) => {

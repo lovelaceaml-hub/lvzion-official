@@ -115,7 +115,19 @@ export async function readInvitationStatus(token:string) {
   if (!host || !matches(statusSignature(host),match[3])) return null;
   const rows=await rpc(authAdminClient(),'concert_sender_status',{eventId:host.eventId,email:host.email});
   if (!Array.isArray(rows)) throw new Error('Invitation status unavailable');
-  return {event:host.event, invitations:rows.map(row=>({name:String(row.name), status:String(row.status), partySize:Number(row.partySize ?? 0)}))};
+  return {event:host.event, invitations:rows.map(row=>({
+    name:String(row.name), status:String(row.status), partySize:Number(row.partySize ?? 0),
+    url:typeof row.invitationId === 'string' ? namedInviteUrl(row.invitationId) : null,
+  }))};
+}
+
+export async function sendInvitationStatusLink(client:Rpc, eventId:string, email:string) {
+  const rows = await rpc(client, 'concert_named_invitation', {eventId, sender:email, action:'list'});
+  const reference = Array.isArray(rows) && rows.find(row => !row.withdrawn)?.id;
+  if (typeof reference !== 'string') return;
+  const host = await hostContext(reference, 'named');
+  if (!host || host.email !== email || host.eventId !== eventId) return;
+  await sendConcertEmail(email, 'Your concert invitation links', 'Open your concert invitations to see their status and share the links.\n\n'+statusUrl(host));
 }
 
 export async function deliverConcertMail(kind: 'invitation' | 'registered' | 'tickets' | 'host_receipt' | 'host_party', reference: string) {
