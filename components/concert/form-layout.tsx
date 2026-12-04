@@ -138,23 +138,3 @@ export function RegistrationForm({id, active, busy, multipleGuests, festival, co
     {footer ? active && createPortal(submit, footer) : submit}
   </form>;
 }
-
-export function ResultPages({children, festival, onPageTurn}: {children: ReactNode[]; festival: boolean; onPageTurn: PageTurn}) {
-  const [index, setIndex] = useState(0);
-  const current = Math.min(index, children.length - 1);
-  const position = useRef<HTMLSpanElement>(null);
-  function go(next: number) {
-    flushSync(() => setIndex(next));
-    position.current?.focus({preventScroll: true});
-    onPageTurn(position.current, next < current ? 'back' : 'forward', next);
-  }
-  if (!festival) return <ul className="cc-reg-results">{children}</ul>;
-  return <>
-    {children.length > 1 && <nav className="cc-page-nav cc-reg-tools" data-for="results" aria-label="Invitation results">
-      <button type="button" className="cc-reg-link" disabled={!current} onClick={() => go(current - 1)}>Previous invitation</button>
-      <span ref={position} tabIndex={-1}>Invitation {current + 1} of {children.length}</span>
-      <button type="button" className="cc-reg-link" disabled={current === children.length - 1} onClick={() => go(current + 1)}>Next invitation</button>
-    </nav>}
-    <ul className="cc-reg-results">{children[current]}</ul>
-  </>;
-}

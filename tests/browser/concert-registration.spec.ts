@@ -456,7 +456,7 @@ test('registration keeps its bottom anchor until the iPhone keyboard opens', asy
   await expect(email).toHaveValue('sender@example.invalid');
 });
 
-test('invitation, email recovery and paged results follow the same leaf sequence', async ({page}) => {
+test('invitation creation and email recovery animate around a compact invitation list', async ({page}) => {
   await page.setViewportSize({width:390,height:844});
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.route('**/api/concert/registration', route => {
@@ -510,10 +510,19 @@ test('invitation, email recovery and paged results follow the same leaf sequence
   expect(await star.evaluate(node => getComputedStyle(node).clipPath)).toContain('78% 16%');
   await expect(dialog.getByRole('button', {name:'Share invitation link for Fictional Guest 1'})).toBeInViewport();
   await expect(dialog.getByRole('link', {name:'Open invitation for Fictional Guest 1'})).toHaveAttribute('href','/concert/invitation/scene-1');
-  await dialog.getByRole('button', {name:'Next invitation', exact:true}).click();
-  await expectLeafSweep(dialog, 'forward', 'canopy');
+  await expect(dialog.getByRole('list', {name:'Your invitations'}).getByRole('listitem')).toHaveCount(2);
+  await expect(dialog.getByRole('button', {name:'Next invitation', exact:true})).toHaveCount(0);
+  await expect(dialog.locator('.cc-poster-stage')).toBeHidden();
   await expect(dialog.getByRole('button', {name:'Share invitation link for Fictional Guest 2'})).toBeInViewport();
-  await expect(dialog.getByRole('button', {name:'Copy link for Fictional Guest 2'})).toBeVisible();
+  const copySecond = dialog.getByRole('button', {name:'Copy link for Fictional Guest 2'});
+  await expect(copySecond).toBeVisible();
+  await page.setViewportSize({width:320,height:340});
+  const results = dialog.getByRole('list', {name:'Your invitations'});
+  await expect.poll(() => results.evaluate(list => list.scrollHeight > list.clientHeight)).toBe(true);
+  await copySecond.scrollIntoViewIfNeeded();
+  await expect(copySecond).toBeInViewport({ratio:1});
+  await expect(dialog.getByRole('button', {name:'Close',exact:true})).toBeInViewport({ratio:1});
+  await page.setViewportSize({width:390,height:844});
   await dialog.getByRole('button', {name:'Tickets & help'}).click();
   await expectLeafSweep(dialog, 'forward', 'breeze');
   await dialog.getByRole('button', {name:'Manage invitations I sent'}).click();

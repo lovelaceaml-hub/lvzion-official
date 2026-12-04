@@ -2,7 +2,7 @@
 
 import {useCallback, useEffect, useEffectEvent, useLayoutEffect, useId, useRef, useState, type ReactNode} from 'react';
 import {ArrowLeft, ChevronRight, UserRound, UsersRound} from '../home-icons';
-import {RegistrationForm, ResultPages} from './form-layout';
+import {RegistrationForm} from './form-layout';
 import {ChoiceArt, type ChoiceArtKind} from './choice-art';
 import TicketWallet from './ticket-wallet';
 import InvitationLinkActions from './invitation-link-actions';
@@ -498,24 +498,28 @@ function RegistrationFlow({festival, eventId, event, hostToken, footerSlot, pers
         <button type="button" className="cc-reg-link" onClick={e => answer(e.currentTarget, () => {setManageOnly(true);next('sender');})}>Manage invitations I sent</button>
         <a className="cc-reg-link" href="/concert/setup">Set up your LV Zion account</a>
       </>;
-      case 'manage': return <>
-        {invitations.some(item => !item.withdrawn && !item.accepted) && <p className="cc-hint cc-invitation-instructions">
-          {festival && !manageOnly && <Gesture kind="gratitude"/>}
-          Share each guest’s link with them. They’ll get their own QR ticket after they register.
-        </p>}
-        {invitations.length ? <ResultPages festival={festival} onPageTurn={playStep}>{invitations.map(item => <li key={item.id}>
-          <div><strong>{!item.withdrawn && !item.accepted
-            ? <a className="cc-invitation-name" href={item.url} aria-label={'Open invitation for '+item.name}>{item.name}</a>
-            : item.name}</strong>{item.vip?<span className="cc-vip-badge">VIP</span>:null}</div>
-          <small>{item.withdrawn?'Withdrawn':item.accepted?'Registered':item.delivery==='sent'?'Email sent':item.delivery==='failed'?'Email delivery failed':item.hasEmail?'Email pending':'Ready to share'}</small>
-          {!item.withdrawn && !item.accepted ? <InvitationLinkActions name={item.name} url={item.url}>
-              {item.hasEmail?<button type="button" className="cc-reg-link" disabled={busy} onClick={() => void run(() => updateInvitations('resend',item.id))}>Resend</button>:null}
+      case 'manage': return invitations.length
+        ? <ul className="cc-reg-results cc-status-list cc-invitation-results" aria-label="Your invitations">{invitations.map(item => {
+          const shareable = !item.withdrawn && !item.accepted;
+          const status = item.withdrawn ? 'Withdrawn' : item.accepted ? 'Registered' : item.delivery === 'sent' ? 'Email sent'
+            : item.delivery === 'failed' ? 'Email delivery failed' : item.hasEmail ? 'Email pending' : 'Ready to share';
+          return <li key={item.id}>
+            <div className="cc-status-guest">
+              <strong>{shareable
+                ? <a className="cc-invitation-name" href={item.url} aria-label={'Open invitation for '+item.name}>{item.name}</a>
+                : item.name}{item.vip && <span className="cc-vip-badge">VIP</span>}</strong>
+              <span className="cc-invite-status"><span data-invite-status={status.toLowerCase()}>{status}</span></span>
+            </div>
+            {shareable && <InvitationLinkActions name={item.name} url={item.url}>
+              {item.hasEmail && <button type="button" className="cc-reg-link" disabled={busy}
+                onClick={() => void run(() => updateInvitations('resend',item.id))}>Resend</button>}
               <button type="button" className="cc-reg-link" disabled={busy} onClick={() => {
                 if (window.confirm('Withdraw the invitation for '+item.name+'?')) void run(() => updateInvitations('withdraw',item.id));
               }}>Withdraw</button>
-          </InvitationLinkActions> : null}
-        </li>)}</ResultPages> : <p className="cc-hint">There are no invitations for this email.</p>}
-      </>;
+            </InvitationLinkActions>}
+          </li>;
+        })}</ul>
+        : <p className="cc-hint">There are no invitations for this email.</p>;
       case 'tickets': {
         return <>
           {tickets.length && event && tickets[0].svg ? <TicketWallet event={event} tickets={tickets} embedded canResend={!assistedRegistration}/>
