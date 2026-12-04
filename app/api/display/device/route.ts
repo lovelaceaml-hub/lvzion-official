@@ -4,16 +4,24 @@ import {body,reply} from '../../../../lib/server/http';
 import {parseDisplaySnapshotR2} from '../../../../lib/continuous-display/operations';
 import {createDeviceSecret,DEVICE_COOKIE,deviceDigest,normalizePairCode} from '../../../../lib/server/display';
 import {settings} from '../../../../lib/server/config';
+import {todaysRooms} from '../../../../lib/server/rooms-feed';
+import {latestMothersLove} from '../../../../lib/server/mothers-love-feed';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 export async function GET(request:NextRequest){
  const token=request.cookies.get(DEVICE_COOKIE)?.value;
- if(!token||token.length>128)return reply({paired:false});
  try{
   const admin=authAdminClient();
-  const {data,error}=await admin.rpc('display_device_snapshot_r2',{p_token_digest:deviceDigest(token)});
+  // A paired TV gets its own screen. Anyone else opening lvz.app/display gets the main screen's
+  // published playlist (Anthony, 2026-11-13: the link alone shows it, no pairing).
+  const paired=token&&token.length<=128?await admin.rpc('display_device_snapshot_r2',{p_token_digest:deviceDigest(token)}):null;
+  const {data,error}=paired&&!paired.error&&paired.data?paired:await admin.rpc('display_public_snapshot');
   if(error||!data)return reply({paired:false});
-  return reply(parseDisplaySnapshotR2(data));
+  const snapshot=parseDisplaySnapshotR2(data);
+  // Room bookings are read only when a published slide shows them.
+  if(snapshot.slides.some(s=>s.kind==='rooms'))snapshot.rooms=await todaysRooms();
+  if(snapshot.slides.some(s=>s.kind==='mothers-love'))snapshot.mothersLove=await latestMothersLove();
+  return reply(snapshot);
  }catch{return reply({paired:false});}
 }
 export async function POST(request:NextRequest){

@@ -14,6 +14,10 @@ LV Zion Official is a fresh-start standalone application across every module, su
 - Preserve existing accounts, permissions, member history, and intentionally entered records. Remove positively identified unintended defaults and log any production correction.
 - Retain compact module headers and a prominent center Apps launcher in module bottom navigation.
 
+## Church Display: approved outside sources (Anthony, 2026-11-13)
+
+Anthony approved exceptions to the no-other-app boundary. First: the Church Display TV may read the public study-room lobby feed at https://lvrooms.web.app/api/lobby-schedule, read only, server side, to show today's bookings as room and time. Who booked a room never reaches the TV or the browser. No other link, import, sync or dependency on another app is approved beyond the two sources here; if a feed is down, the rooms slide shows a neutral "not available" line and nothing else changes. Second approved source (Anthony, 2026-11-13: "real mother's love. and when a new submission happens it auto shows that even if on another screen display"): a Mother's Love slide plays the public TV at https://mothers-love.vercel.app/display during its turn, and the server reads https://mothers-love.vercel.app/api/display/color-polish only for the newest recognition's id and time, to jump to that slide when one is published. Display pictures and videos live in the private `display-media` bucket on this app's own Supabase project. See docs/continuous-display/MEDIA-ROOMS.md.
+
 ## Access and placement decisions — October 24, 2026
 
 Anthony's 2026-10-24 decisions supersede the earlier "module access only by explicit grant" rule and the rule that leadership follows the leader's own placement. Migration `20261024170000_open_access_group_placement.sql` implements them (draft PR, pending hosted database application).
@@ -30,6 +34,10 @@ Start with README.md, docs/README.md and docs/HANDOFF.md, then read the setup, r
 For Work Mission changes, use docs/morning-prayer/SIMPLER-R6.md and docs/morning-prayer/COMPLETION-R5.md. Real dates, materials, links and grants are owner-sourced. Choose the relevant focused checks, including `npm run test:morning-prayer:browser` and `npm run test:morning-prayer:races` when they cover the change. The races test uses local PostgreSQL binaries.
 
 For Study Rooms, use docs/study-rooms/README.md. Historical installation receipts are evidence of past tests rather than current scheduling requirements.
+
+For concert invitation, registration, and ticket work, follow [the concert guide](docs/concert/README.md) and its focused check instructions. Treat the current concert release and device checks in that guide as the handoff for this feature.
+
+For Healing Concert registration (Anthony, 2026-11-21), keep the original leaf sweep and vary it only a little. Use no generated images. Show playable examples before publishing.
 
 ## Verification
 

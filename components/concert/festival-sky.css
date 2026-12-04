@@ -1,0 +1,287 @@
+.cc-festival-sky {
+  position: absolute;
+  z-index: 6;
+  inset: 0;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  pointer-events: none;
+}
+
+.cc-festival-sky[popover] {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  pointer-events: none;
+}
+
+.cc-festival-sky::backdrop { background: transparent; pointer-events: none; }
+.cc-festival-sky[data-direction="back"] { transform: scaleX(-1); }
+
+.cc-festival-sky > i {
+  --particle-light: #fff2ca;
+  --particle-turn: -32deg;
+  --particle-turn-end: 45deg;
+  --particle-duration: 1020ms;
+  position: absolute;
+  top: var(--particle-y);
+  left: var(--particle-x);
+  width: min(var(--particle-size), 14vw);
+  aspect-ratio: 1;
+  background: linear-gradient(122deg, var(--particle-light), currentColor 74%);
+  color: #ebc071;
+  opacity: 0;
+}
+
+.cc-festival-sky > [data-color="rose"] { color: #ec819d; }
+.cc-festival-sky > [data-color="blush"] { color: #f6b4ba; }
+.cc-festival-sky > [data-color="lavender"] { color: #b9a2df; }
+.cc-festival-sky > [data-color="sage"] { color: #75a582; }
+.cc-festival-sky > [data-color="pearl"] { color: #ffedcf; }
+
+.cc-festival-sky > [data-color="coral"] { color: #e46e79; }
+.cc-festival-sky > [data-color="lilac"] { color: #9d80c6; }
+.cc-festival-sky > [data-color="honey"] { color: #db9843; }
+.cc-festival-sky > [data-color="champagne"] { color: #f0d195; }
+
+.cc-festival-sky > [data-shape="heart"] {
+  --particle-turn: -59deg;
+  --particle-turn-end: -33deg;
+  --particle-duration: 1150ms;
+  border-radius: 0 0 .22em 0;
+}
+
+.cc-festival-sky > [data-shape="heart"]::before,
+.cc-festival-sky > [data-shape="heart"]::after {
+  content: "";
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: inherit;
+}
+
+.cc-festival-sky > [data-shape="heart"]::before { top: -46%; left: 0; }
+.cc-festival-sky > [data-shape="heart"]::after { top: 0; left: 46%; }
+
+.cc-festival-sky > [data-shape="star"] {
+  --particle-duration: 870ms;
+  clip-path: polygon(50% 0, 60% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+}
+
+.cc-festival-sky > [data-shape="leaf"] {
+  --particle-turn: 36deg;
+  --particle-turn-end: -100deg;
+  aspect-ratio: 2;
+  border-radius: 100% 4% 100% 4%;
+  background: linear-gradient(-23deg, currentColor 42%, #fff2bd 49% 51%, currentColor 57%);
+}
+
+.cc-festival-sky[data-accent="gratitude"] > [data-shape="star"],
+.cc-sky-glint {
+  background: linear-gradient(130deg, #fff9da 28%, #ffdf88 53%, #cd8737 85%);
+  clip-path: polygon(50% 0, 56% 35%, 78% 16%, 65% 44%, 100% 50%, 64% 56%, 79% 83%,
+    56% 66%, 50% 100%, 44% 65%, 19% 84%, 35% 56%, 0 50%, 35% 44%, 20% 17%, 44% 35%);
+}
+
+.cc-sky-expression {
+  --expression-dx: 5vw;
+  --expression-dy: -16dvh;
+  --expression-tip: -5deg;
+  position: absolute;
+  left: 4%;
+  top: 58%;
+  width: clamp(55px, 16vw, 72px);
+  aspect-ratio: 1;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cc-sky-expression:is([data-expression="inclusiveness"], [data-expression="gratitude"]) {
+  --expression-dx: -4vw;
+  --expression-tip: 5deg;
+  right: 4%;
+  left: auto;
+  top: 51%;
+}
+
+.cc-sky-expression[data-expression="consideration"] {
+  --expression-dx: 3vw;
+  --expression-dy: -12dvh;
+  top: 62%;
+}
+
+.cc-sky-expression[data-expression="gratitude"] {
+  --expression-dy: -11dvh;
+  top: 61%;
+}
+
+.cc-sky-expression > :first-child {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Mirror the path on Back while keeping the original illustration readable. */
+.cc-festival-sky[data-direction="back"] .cc-sky-expression > :first-child { scale: -1 1; }
+
+.cc-sky-glint {
+  position: absolute;
+  top: 22%;
+  left: 50%;
+  width: var(--glint-size);
+  aspect-ratio: 1;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cc-festival-sky > i {
+    animation: cc-sky-rise var(--particle-duration) var(--particle-delay) cubic-bezier(.22,.57,.35,1) both;
+  }
+
+  .cc-sky-expression {
+    animation: cc-sky-expression 1120ms 35ms cubic-bezier(.23,.65,.33,1) both;
+  }
+
+  .cc-sky-glint {
+    animation: cc-sky-glint 880ms var(--glint-delay) ease-out both;
+  }
+
+  .cc-festival-sky::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(142deg, transparent 28%, #cce7d122 43%, #ffeac14d 51%,
+      #ffd8e644 57%, transparent 72%);
+    animation: cc-sky-wind 870ms cubic-bezier(.26,.07,.29,1) both;
+  }
+
+  .cc-festival-sky:is([data-direction="open"], [data-direction="success"])::before {
+    background: radial-gradient(ellipse at var(--sky-x, 50%) var(--sky-y, 78%), #ffeec89e,
+      #fbd4c968 22%, #d6d6ff29 49%, transparent 72%);
+    transform-origin: var(--sky-x, 50%) var(--sky-y, 78%);
+    animation: cc-sky-bloom 1060ms ease-out both;
+  }
+
+  .cc-festival-sky[data-direction="success"]::before {
+    --sky-x: 50%;
+    --sky-y: 60%;
+  }
+}
+
+@keyframes cc-sky-expression {
+  0% { opacity: 0; transform: translate3d(0, 2dvh, 0) rotate(var(--expression-tip)) scale(.86); }
+  17%, 64% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(var(--expression-dx), var(--expression-dy), 0) rotate(0) scale(.99); }
+}
+
+@keyframes cc-sky-glint {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.35); }
+  28%, 59% { opacity: .96; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--glint-x)), calc(-50% + var(--glint-y))) scale(1); }
+}
+
+@keyframes cc-sky-rise {
+  0% { opacity: 0; transform: translate3d(0, 0, 0) rotate(var(--particle-turn)) scale(.53); }
+  23% { opacity: .93; }
+  63% { opacity: .82; }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--particle-dx), var(--particle-dy), 0) rotate(var(--particle-turn-end)) scale(.83);
+  }
+}
+
+@keyframes cc-sky-wind {
+  0% { opacity: 0; transform: translateX(-65%); }
+  27% { opacity: .83; }
+  100% { opacity: 0; transform: translateX(64%); }
+}
+
+@keyframes cc-sky-bloom {
+  0% { opacity: 0; transform: scale(.23); }
+  28% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.32); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cc-festival-sky { display: none; }
+}
+
+.cc-festival-sky[data-sweep="canopy"] .cc-sky-expression[data-expression] {
+  left: auto;
+  right: 15%;
+  top: 25%;
+  --expression-dx: 6vw;
+  --expression-dy: 15dvh;
+}
+
+.cc-festival-sky[data-sweep="updraft"] .cc-sky-expression[data-expression] {
+  left: 9%;
+  right: auto;
+  top: 72%;
+  --expression-dx: 10vw;
+  --expression-dy: -22dvh;
+}
+
+.cc-festival-sky[data-sweep="crossing"] .cc-sky-expression[data-expression] {
+  left: auto;
+  right: 8%;
+  top: 42%;
+  --expression-dx: -15vw;
+  --expression-dy: -7dvh;
+}
+
+.cc-festival-sky[data-sweep="diagonal"] .cc-sky-expression[data-expression] {
+  left: auto;
+  right: 18%;
+  top: 22%;
+  --expression-dx: -17vw;
+  --expression-dy: 21dvh;
+}
+
+.cc-festival-sky[data-sweep="fan"] .cc-sky-expression[data-expression] {
+  left: 30%;
+  right: auto;
+  top: 75%;
+  --expression-dx: -13vw;
+  --expression-dy: -19dvh;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cc-festival-sky:not([data-sweep="breeze"])::before { content: none; }
+
+  .cc-festival-sky:not([data-sweep="breeze"]) > i {
+    animation-name: cc-sky-curve;
+    animation-timing-function: cubic-bezier(.38,.12,.55,.9);
+  }
+}
+
+@keyframes cc-sky-curve {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(var(--particle-turn)) scale(.53);
+  }
+  30% {
+    opacity: .93;
+    transform: translate3d(var(--curve-x1), var(--curve-y1), 0) rotate(5deg) scale(.94);
+  }
+  66% {
+    opacity: .82;
+    transform: translate3d(var(--curve-x2), var(--curve-y2), 0) rotate(-20deg) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--curve-x3), var(--curve-y3), 0) rotate(var(--particle-turn-end)) scale(.83);
+  }
+}

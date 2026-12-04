@@ -1,0 +1,448 @@
+/* Shared ink and paper for the invitation controls, registration and ticket help. */
+[data-festival-action], .cc-festival-help, .cc-festival-stage, .cc-festival-paper, .cc-pass-deck:has(.cc-ticket[data-peace-concert]) {
+  --festival-navy: #10275b;
+  --festival-leaf: #366444;
+  --festival-coral: #f44168;
+  --festival-gold: #ffe183;
+  --festival-sky: #d9f0fc;
+  --festival-paper: #fcf9f4;
+  --festival-line: #d7dbcf;
+  --festival-card-line: #b8c5da;
+  --festival-card-wash: linear-gradient(170deg, var(--scene-sky, #d7e5f7), #f7faffdf 30%, #fffaf375 58%, var(--scene-horizon, #fbe7d18f));
+  --festival-card-art: url('/concert/peace-horizon.webp') center bottom / cover no-repeat;
+}
+
+/* A lit threshold carries the campaign emblem into the opening scene. */
+button.ui-button[data-admission][data-festival-action],
+.ml-actions > button.ui-button[data-admission][data-festival-action] {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: clamp(2.05rem, 8vw, 2.6rem) minmax(0, 1fr) clamp(2.05rem, 8vw, 2.6rem);
+  align-items: center;
+  min-height: 51px;
+  padding: .28rem .7rem;
+  overflow: visible;
+  clip-path: none;
+  border: 1px solid #ac8e61;
+  border-radius: 1.05rem;
+  background:
+    radial-gradient(ellipse at 50% 123%, #ad7b79, #695d82 35%, transparent 70%),
+    linear-gradient(155deg, #31486f, #1a2b51 60%, #22365a);
+  box-shadow: inset 0 1px #fff0b469, inset 0 -1px #fff0b425, 0 4px 12px #24355566;
+  color: #fff7dc;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+  filter: none;
+
+  &::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 3px 4px;
+    width: auto;
+    height: auto;
+    border: 1px solid #efd69b46;
+    border-radius: .8rem;
+    background: none;
+    transform: none;
+    opacity: 1;
+    animation: none;
+    pointer-events: none;
+  }
+
+  &::after { content: none; }
+
+  & .cc-admission-title {
+    min-width: 0;
+    padding: .2rem 0;
+    color: inherit;
+    font: 750 clamp(1rem, 4.4vw, 1.24rem)/1.12 var(--lvz-font-sans);
+    letter-spacing: -.015em;
+    text-align: center;
+    text-shadow: 0 1px 2px #192745;
+  }
+
+  & .cc-admission-title small { color: #fff4d5; font-size: clamp(.75rem, 3vw, .84rem); }
+  & .cc-admission-stamp, & .cc-admission-stub {
+    justify-self: center;
+    display: grid;
+    place-items: center;
+    transform: none;
+  }
+
+  & .cc-admission-stamp {
+    position: relative;
+    width: 2.18rem;
+    height: 2.3rem;
+    padding: .18rem;
+    border: 1px solid #e5c585;
+    border-radius: 1rem 1rem .35rem .35rem;
+    background: radial-gradient(ellipse at 50% 80%, #fff9da, #ceb18b 57%, #573c62);
+    box-shadow: 0 0 .65rem #ffdfa15c;
+  }
+
+  & .cc-admission-stamp img { width: 100%; height: 100%; object-fit: contain; }
+  & .cc-admission-stub {
+    width: 1.65rem;
+    height: 1.65rem;
+    border: 1px solid #e6c98480;
+    border-radius: 50%;
+    background: #1829459e;
+    color: #ffe4a1;
+  }
+
+  &:focus-visible { outline: 3px solid #365f9b; outline-offset: 3px; }
+  &:active { box-shadow: inset 0 2px 6px #131b37bf, 0 1px 3px #26375a66; }
+}
+
+.ml-actions:has(> [data-festival-action]) > button.ui-button-secondary {
+  border: 1px solid white;
+  color: #10275b;
+  background: #d9f0fc;
+  box-shadow: 0 2px 0 #10275b;
+}
+button.cc-corner-help.cc-festival-help {
+  border: 0;
+  background: transparent;
+  color: #fff5d8;
+  box-shadow: none;
+  font: 700 16px/44px var(--lvz-font-sans);
+}
+.cc-festival-help > .cc-help-badge {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  vertical-align: middle;
+  border: 1px solid #78869e;
+  border-radius: 50%;
+  background: #344563;
+  line-height: 1;
+}
+button.cc-festival-help:focus-visible {
+  outline: 3px solid var(--festival-gold);
+  outline-offset: -4px;
+}
+
+.cc-dialog.cc-concert-stage.cc-festival-stage[open][data-presentation="registration"] {
+  --scene-sky: #d7e5f7;
+  --scene-horizon: #fbe7d18f;
+  --lvz-ink: var(--festival-navy);
+  --lvz-ink-quiet: #485c64;
+  --lvz-focus: #315f89;
+  --lvz-line: var(--festival-line);
+  --lvz-surface: white;
+  --lvz-sunken: #f0f4eb;
+  clip-path: none;
+  border: 1px solid var(--festival-card-line);
+  border-radius: 1.3rem;
+  background: var(--festival-card-wash), var(--festival-card-art);
+  box-shadow: 0 22px 55px #101e4270, 0 0 0 1px #ffedc147;
+
+  &:has(.cc-dialog-inner > div:not([hidden]) [data-step="member"]) {
+    --scene-sky: #e5d9f0;
+    --scene-horizon: #f6ddd083;
+  }
+  &:has(.cc-dialog-inner > div:not([hidden]) :is([data-step="guest"], [data-step="identity"], [data-step="assisted"], [data-step="sender"])) {
+    --scene-sky: #cedfe9;
+    --scene-horizon: #f2e7bc74;
+  }
+  &:has(.cc-dialog-inner > div:not([hidden]) :is([data-step="quantity"], [data-step="invite"])) {
+    --scene-sky: #e4deed;
+    --scene-horizon: #f7dd9497;
+  }
+  & .cc-dialog-heading {
+    border-block-end: 1px solid #8195b341;
+  }
+  & .cc-dialog-heading h2 { color: #253e63; }
+  & .cc-host-signature { color: #385c58; }
+  & .cc-dialog-close { color: #253e63; border-color: #8a9bb4; background: #f7faff; }
+  & .cc-poster-stage {
+    border: 1px solid #dfd2ad;
+    border-radius: 1rem;
+    background: linear-gradient(165deg, #26385c35, #fff1c529 64%, #fde5ad4a),
+      url('/concert/peace-horizon.webp') center 66% / cover;
+    box-shadow: inset 0 0 0 1px #fff9e7;
+  }
+  & .cc-poster-stage::before, & .cc-poster-stage::after { content: none; }
+  & .cc-program-fan img.cc-registration-poster {
+    border: 1px solid #fff4cf;
+    border-radius: .5rem;
+    box-shadow: 0 2px 7px #24462b26;
+  }
+}
+
+.cc-dialog.cc-concert-stage[open] .cc-registration[data-festival] {
+  color: var(--festival-navy);
+
+  & .cc-festival-welcome {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .1rem .55rem;
+    margin: 0;
+    color: var(--festival-leaf);
+  }
+  & .cc-festival-expression {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 1.65rem;
+    height: 1.65rem;
+    padding: .16rem;
+    box-sizing: border-box;
+    vertical-align: middle;
+    border-radius: 50%;
+    background: var(--gesture-accent);
+  }
+  & .cc-festival-expression img { width: 100%; height: 100%; object-fit: contain; }
+  & [data-gesture="greeting"] { --gesture-accent: #ff4b5a; }
+  & [data-gesture="consideration"] { --gesture-accent: #ff56aa; }
+  & [data-gesture="gratitude"] { --gesture-accent: #ffaf4c; }
+  & h3 .cc-festival-expression { width: 1em; height: 1em; margin-inline-end: .3em; vertical-align: -.08em; }
+  & .cc-festival-welcome strong { font: 700 1.25rem/1.15 Georgia, serif; }
+  & .cc-festival-welcome cite { font: italic .78rem/1.3 Georgia, serif; }
+  & > h3 { color: var(--festival-navy); }
+  & > h3::after { content: none; }
+  & .cc-festival-consideration {
+    margin: 0;
+    padding: .25rem .65rem;
+    border-inline-start: 3px solid #94b778;
+    color: var(--festival-leaf);
+    font: italic .92rem/1.3 Georgia, serif;
+  }
+  & .cc-festival-thanks { color: var(--festival-leaf); }
+  & .cc-choices { gap: .45rem; }
+  & .cc-festival-choice {
+    --gesture-accent: #b1c7a5;
+    --gesture-size: clamp(2.5rem, 6.2dvh, 3.25rem);
+    display: grid;
+    grid-template-columns: var(--gesture-size) minmax(0, 1fr) 1.1rem;
+    align-items: center;
+    gap: .7rem;
+    width: 100%;
+    min-height: 48px;
+    padding: .3rem .9rem .3rem .35rem;
+    border: 1px solid color-mix(in srgb, var(--gesture-accent) 26%, #cdd6ca);
+    border-radius: .9rem;
+    background: linear-gradient(108deg, color-mix(in srgb, var(--gesture-accent) 27%, #fffbf2), #fffcf8 65%);
+    box-shadow: 0 3px 8px #31486e15;
+    color: var(--festival-navy);
+    font: 650 clamp(.96rem, 4vw, 1.08rem)/1.2 var(--lvz-font-sans);
+    text-align: start;
+    cursor: pointer;
+  }
+  & [data-choice="guest"], & [data-choice="envelope"] { --gesture-accent: #bbcbe6; }
+  & [data-choice="both"] { --gesture-accent: #d2bfdf; }
+  & .cc-festival-gesture {
+    display: grid;
+    place-items: center;
+    width: var(--gesture-size);
+    height: var(--gesture-size);
+    border-radius: 50%;
+    background: radial-gradient(circle at 54% 21%, #fff9e2, var(--gesture-accent) 90%);
+    color: var(--festival-navy);
+  }
+  & .cc-festival-gesture svg { width: 58%; height: 58%; }
+  & .cc-festival-choice .cc-choice-arrow {
+    justify-self: end;
+    color: var(--festival-navy);
+    stroke-width: 2.5;
+  }
+  & .cc-festival-choice:is(:hover, :focus-visible, :active, [data-selected], [data-answering]) {
+    border-color: color-mix(in srgb, var(--gesture-accent) 64%, #525968);
+    background: color-mix(in srgb, var(--gesture-accent) 5%, white);
+  }
+  & .cc-festival-choice:is([data-selected], [data-answering]) .cc-festival-gesture {
+    box-shadow: 0 0 0 2px #fff8e3, 0 0 0 3px #9b7440;
+  }
+  & .cc-festival-choice[data-answering] {
+    border-color: #9b7440;
+    background: linear-gradient(105deg, #f4deb4, #fff8e9 75%);
+  }
+  & .cc-reg-form, & .cc-reg-results > li {
+    padding: clamp(.5rem, 2vw, .8rem);
+    border: 1px solid #c4cddd;
+    border-radius: 1rem;
+    background: #fffdf9;
+  }
+  & .cc-field-progress { color: #425971; }
+  & .cc-field-progress progress { accent-color: var(--festival-leaf); }
+  & .cc-field-progress progress::-webkit-progress-bar { background: #e6eddc; }
+  & .cc-field-progress progress::-webkit-progress-value { background: var(--festival-leaf); }
+  & .cc-field-progress progress::-moz-progress-bar { background: var(--festival-leaf); }
+  & .ui-field > span, & .cc-party-field > label { color: var(--festival-navy); }
+  & .cc-reg-form .ui-input { background: #fff; color: var(--festival-navy); border-color: #95a7ae; }
+  & .cc-vip-toggle input { accent-color: var(--festival-leaf); }
+  & .cc-vip-fields { background: #f3f7ee; border-color: #bfceb4; }
+  & .cc-party-size button { background: #e7f1f5; color: var(--festival-navy); border: 1px solid #8da7b5; }
+  & > :is(.cc-reg-link, .ui-button), & .cc-reg-results .cc-reg-link, & > .cc-reg-tools a {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 44px;
+    padding: .4rem .85rem;
+    border: 1px solid #9cb0b6;
+    border-radius: 1.2rem;
+    background: #eef6f8;
+    color: var(--festival-navy);
+    font: 650 .9rem/1.2 var(--lvz-font-sans);
+  }
+  & > .ui-button:not(.ui-button-secondary) { background: var(--festival-navy); color: #fff; }
+  & > .cc-reg-back { justify-self: start; background: #fffcf2; }
+  & .cc-festival-choice:focus-visible, & .cc-reg-form .ui-input:focus-visible {
+    outline: 3px solid #315f89;
+    outline-offset: 2px;
+  }
+}
+
+/* The primary form action is portaled into the footer. */
+.cc-dialog.cc-festival-stage[open] :is(.cc-reg-form, .cc-submit-slot) button.cc-reg-next[data-festival] {
+  min-height: 46px;
+  padding: .5rem 1.05rem;
+  clip-path: none;
+  border: 1px solid #ab8960;
+  border-radius: .85rem;
+  background: radial-gradient(ellipse at 50% 115%, #75617a, transparent 64%), #263b63;
+  color: #fff7da;
+  filter: none;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+  box-shadow: inset 0 1px #fbe3b056, 0 2px 4px #223c632e;
+  &::before, &::after { content: none; }
+  &:active { filter: none; }
+}
+@media (max-height: 610px) {
+  .cc-dialog.cc-concert-stage[open] .cc-registration[data-festival] {
+    & .cc-festival-choice { --gesture-size: 2.25rem; min-height: 44px; }
+    & .cc-reg-form { padding: .4rem .5rem; }
+  }
+}
+
+.cc-dialog.cc-festival-stage[open][data-presentation]:has(.cc-dialog-inner > div:not([hidden]) .cc-ticket-view .cc-qr) {
+  border-color: var(--festival-line);
+  background: radial-gradient(ellipse at 50% 27%, #fff6dc, #f4f8ff 65%, #d7e5f4);
+}
+
+/* Ticket confirmation keeps the wallet's card styling and uses the compact dialog frame. */
+.cc-dialog.cc-festival-stage[open] .cc-pass-deck .cc-ticket[data-peace-concert] {
+  box-shadow: none;
+}
+
+/* The same wallet controls appear in registration and on the direct ticket link. */
+.cc-page .cc-pass-deck:has(.cc-ticket[data-peace-concert]) {
+  & .cc-pass-options[open], & .cc-ticket-scan[open] {
+    color: var(--festival-navy);
+    border-color: var(--festival-card-line);
+    background: var(--festival-card-wash), var(--festival-card-art);
+  }
+  & .cc-pass-options :is(h3, h4, p) { color: var(--festival-navy); }
+  & .cc-reg-tools > button, & .cc-pass-options :is(button, a), & .cc-ticket-scan-controls :is(button, select),
+  & .cc-pass-dots button {
+    border: 1px solid #b8c9bc;
+    border-radius: 1.4rem;
+    color: var(--festival-navy);
+    background: white;
+    box-shadow: none;
+  }
+  & .cc-reg-tools > button { background: var(--festival-sky); border-color: #96b7cc; }
+  & .cc-reg-tools > button:last-child { background: var(--festival-paper); border-color: var(--festival-line); }
+  & .cc-reg-tools > button.ui-button:first-child, & .cc-pass-dots button[aria-pressed="true"] {
+    border-color: #ab8960;
+    background: #263b63;
+    color: #fff7da;
+  }
+  & :is(button, a):focus-visible { outline: 3px solid var(--lvz-focus); outline-offset: -3px; }
+}
+
+
+.cc-page.cc-concert-receipt {
+  width: min(100%, 34rem);
+  margin-inline: auto;
+  box-sizing: border-box;
+  padding-inline: max(.6rem, env(safe-area-inset-left)) max(.6rem, env(safe-area-inset-right));
+}
+
+.cc-concert-receipt .cc-festival-paper {
+  --lvz-ink: var(--festival-navy);
+  --lvz-surface: #fffdf9;
+  display: grid;
+  gap: .85rem;
+  padding: clamp(.8rem, 4vw, 1.35rem);
+  color-scheme: light;
+  color: var(--festival-navy);
+  border: 1px solid var(--festival-card-line);
+  border-radius: 1.3rem;
+  background: var(--festival-card-wash), var(--festival-card-art);
+}
+
+.cc-receipt-heading {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  padding-block-end: .65rem;
+  border-block-end: 1px solid var(--festival-card-line);
+}
+
+.cc-receipt-heading img { flex: none; object-fit: contain; }
+.cc-concert-receipt .cc-receipt-heading h1 { font-size: clamp(1.2rem, 5vw, 1.6rem); }
+.cc-receipt-note { margin: 0; line-height: 1.5; }
+
+.cc-receipt-event,
+.cc-concert-receipt .cc-status-list li {
+  padding: .7rem;
+  border: 1px solid var(--festival-card-line);
+  border-radius: .85rem;
+  background: #fffdf9;
+}
+
+.cc-concert-receipt .cc-receipt-event h2 { font-size: 1.1rem; margin-block-end: .5rem; }
+.cc-receipt-event .cc-hero-title-love { color: #b72e50; font-style: normal; }
+.cc-receipt-event .cc-event-facts { padding: 0; }
+.cc-receipt-event .cc-event-fact { color: var(--festival-navy); }
+.cc-receipt-event .cc-event-fact svg { color: #a62949; }
+.cc-concert-receipt .cc-status-list li { gap: .35rem; overflow-wrap: anywhere; }
+.cc-concert-receipt .cc-status-event { padding:.7rem .8rem; background:#f5f8fc; }
+.cc-status-guest { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.4rem .65rem; }
+.cc-status-guest strong { min-width:0; overflow-wrap:anywhere; font-size:1.06rem; }
+.cc-status-list .cc-invitation-actions { margin-block-start:.2rem; }
+.cc-concert-receipt .cc-status-event h2 { font-size:.95rem; }
+.cc-status-event .cc-event-facts { gap:.35rem; font-size:.88rem; }
+.cc-status-list .cc-share-invitation { background:#263b63; color:#fff7da; border-color:#ab8960; }
+.cc-status-list .cc-share-invitation:hover { background:#1a2c52; color:#fff7da; }
+.cc-status-list .cc-invitation-actions .ui-button-secondary { background:#fffdf9; color:var(--festival-navy); border-color:var(--festival-card-line); }
+.cc-registration .cc-invitation-results .cc-reg-tools { margin:0; gap:.25rem; }
+.cc-dialog.cc-festival-stage[open] .cc-invitation-results .cc-invitation-actions .cc-share-invitation {
+  background:#263b63;
+  color:#fff7da;
+  border-color:#ab8960;
+}
+.cc-dialog.cc-festival-stage[open] .cc-invitation-results .cc-invitation-actions .cc-share-invitation:hover {
+  background:#1a2c52;
+}
+.cc-dialog.cc-festival-stage[open] .cc-registration[data-festival] .cc-invitation-results .cc-reg-tools > .cc-reg-link {
+  min-height:44px;
+  padding:.15rem .4rem;
+  border:0;
+  background:transparent;
+  color:inherit;
+  font-size:.82rem;
+  text-decoration:underline;
+  text-underline-offset:.15em;
+}
+.cc-invite-status { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .65rem; font-size: .83rem; }
+.cc-invite-status [data-invite-status] { padding: .15rem .55rem; border-radius: 1rem; background: #e8eff8; }
+.cc-invite-status [data-invite-status]:is([data-invite-status="confirmed"],[data-invite-status="registered"]) { background: #e2f0e4; color: #26492f; }
+.cc-invite-status [data-invite-status]:is([data-invite-status="withdrawn"],[data-invite-status="cancelled"],[data-invite-status="email delivery failed"]) { background: #f6e6ea; color: #733446; }
+
+.cc-concert-receipt .cc-receipt-action {
+  justify-self: start;
+  min-height: 44px;
+  padding-inline: .85rem;
+  background: #263b63;
+  color: #fff7da;
+  border: 1px solid #ab8960;
+  border-radius: .75rem;
+}

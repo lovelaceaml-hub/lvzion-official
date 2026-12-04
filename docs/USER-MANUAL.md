@@ -10,6 +10,12 @@ Create an account with your own first and last names, personal email and a passw
 
 New accounts start Unassigned to age category, group and unit. An authorized member administrator verifies the person and places them. Unassigned accounts can see only their own records.
 
+## Register for the December concert
+
+Open the invitation on your phone and tap **Tap here to register**. Choose **I am a member.** to register yourself, invite others, or do both. Choose **I am a guest.** to register your party. On the shared invitation, enter who invited you and the name of each attendee. When you receive a personal invitation, tap the button with your host’s name, correct your details if needed, and add anyone coming with you. Choose **Confirm your attendance** to see one QR for each attendee. You and your host receive copies by email. Hosts can check all invitation statuses using the private link in their confirmation email. [Concert invitation](https://lvz.app/concert/rsvp)
+
+Swipe the ticket or tap an attendee number for each scan at the door. Tap **Save image** or **Save all** and choose the photo-saving action on your phone. Under **Options**, you can also open an image to save, resend the receipt, or add the concert to Apple or Google Calendar. To retrieve a ticket later, tap the small **?** in the lower-right corner of the invitation or the registration form. If you were filling out the form, **Back to registration** restores your answers.
+
 ## Manage age categories, groups and units
 
 Open Member management. Authorized organization administrators see **Age categories, groups and units** at the top.
@@ -78,6 +84,7 @@ Use **Apps** to open every approved app. Every signed-in member, including an Un
 - **Contacts:** private authorized workspace; sharing, export and messages are unavailable.
 - **Study Rooms:** availability, reservations and explicit calendar management for the authorized audience.
 - **Continuous Display:** prepare and review content before publishing; pair a real screen only when authorized.
+- **Our Group:** **Overview** shows your next steps and the group at a glance. **Students** lists everyone's Bible study students (add yours, optionally from your Contacts). **Care** holds prayer requests (tap Praying) and care needs for leaders. **Calendar** has events (answer Going, Maybe or No) and attendance (check yourself in on the day). Also: tap **Log activity** to record your preaching and Bible studies, see your group's and units' goals and totals, and encourage each other with Heart and Amen. **Talk** has the group board and your unit's chat. Group leaders set group goals and pin announcements; unit leaders set unit goals; anyone can set a personal goal.
 - **Work Mission Prayer:** create approved dates and materials within this application. Joining requires explicit access, a verified date, an encrypted meeting link and the authorized window.
 
 See [all documentation](README.md) for detailed module guides.

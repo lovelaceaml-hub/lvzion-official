@@ -1,0 +1,77 @@
+/*
+ * Group Goals on the shared Liquid Opal material (meadow palette in styles/lvz-tokens.css). Builds on the
+ * Gospel Planning card, sheet and form classes; values come only from tokens.
+ */
+.gg-hero .ui-hero-copy{display:flex;flex-direction:column;align-items:flex-start;gap:var(--lvz-space-2)}
+.gg-hero-button{display:inline-flex;align-items:center;gap:var(--lvz-space-2);margin-top:var(--lvz-space-2);background:var(--lvz-surface);color:var(--lvz-accent-strong)}
+
+.gg-totals{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--lvz-space-1);margin:var(--lvz-space-2) 0 0}
+.gg-totals>div{display:flex;flex-direction:column-reverse;align-items:center;gap:2px;padding:var(--lvz-space-2) 2px;border-radius:var(--lvz-radius-lg);background:var(--lvz-accent-soft);min-width:0}
+.gg-totals dt{font-size:var(--lvz-text-xs);color:var(--lvz-ink-quiet);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.gg-totals dd{margin:0;font:var(--lvz-weight-bold) var(--lvz-text-xl)/1.1 var(--lvz-font-display);color:var(--lvz-ink);font-variant-numeric:tabular-nums}
+.gg-unit-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:var(--lvz-space-4)}
+
+.gg-goal-list{list-style:none;margin:var(--lvz-space-1) 0 0;padding:0;display:flex;flex-direction:column;gap:var(--lvz-space-4)}
+.gg-goal-list>li{display:flex;flex-direction:column;gap:var(--lvz-space-1);padding-top:var(--lvz-space-3);border-top:1px solid var(--lvz-line)}
+.gg-goal-list>li:first-child{border-top:0;padding-top:0}
+.gg-goal-list .ui-tag{align-self:flex-start}
+.gg-goal-line{display:flex;flex-direction:column;gap:2px}
+.gg-goal-line span{font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet)}
+.gg-goal-figure{font:var(--lvz-weight-bold) var(--lvz-text-lg)/1.2 var(--lvz-font-display);font-variant-numeric:tabular-nums}
+.gg-goal-figure span{font:inherit;font-size:var(--lvz-text-sm);font-weight:normal;color:var(--lvz-ink-quiet)}
+.gg-goal-list .gp-actions{margin:var(--lvz-space-1) 0 0}
+
+.gg-bar{display:flex;align-items:center;gap:var(--lvz-space-3)}
+.gg-bar>[role=progressbar]{flex:1;height:12px;border-radius:var(--lvz-radius-round);background:var(--lvz-sunken);overflow:hidden}
+.gg-bar>[role=progressbar]>span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--lvz-accent),var(--lvz-accent-2));transition:width .4s ease}
+.gg-bar>small{min-width:4.5em;text-align:right;font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet);font-variant-numeric:tabular-nums}
+.gg-bar[data-done]>small{color:var(--lvz-accent-strong);font-weight:var(--lvz-weight-bold)}
+@media (prefers-reduced-motion:reduce){.gg-bar>[role=progressbar]>span{transition:none}}
+
+.gg-member-unit{font-size:var(--lvz-text-xs);color:var(--lvz-ink-quiet);white-space:nowrap}
+
+.gg-feed{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--lvz-space-3)}
+.gg-entry{display:flex;flex-direction:column;gap:var(--lvz-space-2);padding-top:var(--lvz-space-3);border-top:1px solid var(--lvz-line)}
+.gg-entry:first-child{border-top:0;padding-top:0}
+.gg-entry-head{display:flex;align-items:center;gap:var(--lvz-space-3)}
+.gg-entry-head>div{flex:1;min-width:0;display:flex;flex-direction:column}
+.gg-entry-head small{font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet)}
+.gg-entry-summary{font-weight:var(--lvz-weight-strong)}
+.gg-entry-note,.gg-post-body{white-space:pre-wrap;overflow-wrap:anywhere}
+
+.gg-reactions{display:flex;gap:var(--lvz-space-2)}
+.gg-reactions>button{display:inline-flex;align-items:center;gap:6px;min-height:36px;min-width:44px;padding:0 var(--lvz-space-3);border:1px solid var(--lvz-line);border-radius:var(--lvz-radius-round);background:var(--lvz-surface);color:var(--lvz-ink-quiet);font:inherit;font-size:var(--lvz-text-sm);cursor:pointer}
+.gg-reactions>button[aria-pressed="true"]{border-color:var(--lvz-accent);background:var(--lvz-accent-soft);color:var(--lvz-accent-strong);font-weight:var(--lvz-weight-bold)}
+.gg-reactions>button[aria-pressed="true"] svg{fill:currentColor}
+
+.gg-number-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--lvz-space-3)}
+.gg-composer textarea.ui-input{min-height:88px}
+.gg-composer .gp-check{margin:0 0 var(--lvz-space-3)}
+
+.gg-post{display:flex;flex-direction:column;gap:var(--lvz-space-2);padding:var(--lvz-space-4)}
+.gg-post[data-pinned]{border:2px solid var(--lvz-accent)}
+.gg-post[data-kind="milestone"]{background:linear-gradient(135deg,var(--lvz-tint-1),var(--lvz-tint-2))}
+.gg-post-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--lvz-space-2)}
+.gg-post-actions{display:flex;flex-wrap:wrap;gap:var(--lvz-space-3)}
+.gg-post-actions .ui-text-action{display:inline-flex;align-items:center;gap:4px}
+
+/* Our Group sections: seven tabs scroll sideways on a phone. */
+.gg-tabs{overflow-x:auto;scrollbar-width:none}
+.gg-tabs>.ui-tab{flex:0 0 auto}
+.gg-scroll{overflow-x:auto;scrollbar-width:none}
+.gg-scroll>button{flex:0 0 auto}
+.gg-count{font-size:var(--lvz-text-xs);opacity:.8}
+.gg-block{width:100%;justify-content:center}
+.gg-metric{width:100%;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.gg-metric-count{min-width:52px;font-weight:var(--lvz-weight-bold);font-variant-numeric:tabular-nums;color:var(--lvz-accent-strong)}
+.gg-detail{display:flex;flex-direction:column;gap:var(--lvz-space-3)}
+.gg-detail .ui-tag{align-self:flex-start}
+.gg-pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.gg-place{display:flex;align-items:center;gap:6px;color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm)}
+.gg-event .ui-segmented{margin:0;min-height:44px;flex:1 1 220px}
+.gg-assign select{min-height:36px;padding:0 var(--lvz-space-3);border-radius:var(--lvz-radius-round);font-size:var(--lvz-text-sm)}
+.gg-service{display:flex;flex-direction:column;gap:var(--lvz-space-2);padding:var(--lvz-space-3) 0;border-top:1px solid var(--lvz-line)}
+.gg-service:first-child{border-top:0}
+.gg-service .gp-actions{margin:0}
+.gg-roster{display:flex;flex-direction:column;gap:var(--lvz-space-1);padding:var(--lvz-space-2) 0;border-top:1px solid var(--lvz-line)}
+.gg-roster .ui-segmented{margin:0;min-height:44px}

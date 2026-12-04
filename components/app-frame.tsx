@@ -2,10 +2,10 @@
 import {createContext,useContext,useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {usePathname} from 'next/navigation';
 import AppSwitcher from './app-switcher';
-import {Bell,CalendarDays,ClipboardList,Clock3,Contrast,Grid2X2,Heart,House,Info,LogIn,Monitor,Music,DoorOpen,UsersRound,UserRound,MoreHorizontal,Sun,X} from './home-icons';
+import {Bell,CalendarDays,ClipboardList,Clock3,Contrast,Grid2X2,Heart,House,Info,LogIn,Monitor,Music,DoorOpen,UsersRound,UserRound,MoreHorizontal,Sun,Target,MessageCircle,X} from './home-icons';
 import {moduleStyleFor} from '../lib/module-styles';
 import './app-frame.css';
-const icons={home:House,calendar:CalendarDays,clock:Clock3,apps:Grid2X2,people:UsersRound,user:UserRound,display:Monitor,room:DoorOpen,bell:Bell,info:Info,more:MoreHorizontal,sun:Sun,contrast:Contrast,heart:Heart,music:Music,clipboard:ClipboardList};
+const icons={home:House,calendar:CalendarDays,clock:Clock3,apps:Grid2X2,people:UsersRound,user:UserRound,display:Monitor,room:DoorOpen,bell:Bell,info:Info,more:MoreHorizontal,sun:Sun,contrast:Contrast,heart:Heart,music:Music,clipboard:ClipboardList,target:Target,chat:MessageCircle};
 type IconName=keyof typeof icons;
 /** short: an optional shorter visible dock label; the accessible name stays label. */
 export type FrameAction={label:string;short?:string;icon:IconName;onClick?:()=>void;href?:string;active?:boolean;disabled?:boolean};
@@ -24,7 +24,7 @@ export function FrameControls(props:Controls){
  return null;
 }
 /** Pages anyone may open. They never show member navigation or the profile circle. */
-const publicRoutes=['/sign-in','/sign-up','/signup','/reset-password','/request-access','/activate','/auth','/install'];
+const publicRoutes=['/sign-in','/sign-up','/signup','/reset-password','/request-access','/activate','/auth','/install','/concert'];
 export const isPublicRoute=(path:string)=>path==='/'||publicRoutes.some(r=>path===r||path.startsWith(r+'/'));
 function routeDetails(path:string):{title:string;icon:IconName}{
  if(path==='/appearance')return{title:'Appearance',icon:'contrast'};
@@ -43,7 +43,7 @@ export default function AppFrame({children}:{children:ReactNode}){
  const menu=useRef<HTMLDialogElement>(null);
  const controls=registration?.path===path?registration.controls:null;
  const details=routeDetails(path),Icon=icons[details.icon];
- const immersive=path==='/display';
+ const immersive=path==='/display'||path==='/qr';
  const publicPage=isPublicRoute(path);
  const memberRoute=path.startsWith('/members')||path.startsWith('/modules')||path==='/appearance';
  // A module that registered its controls has loaded a member view, so its
@@ -67,6 +67,7 @@ export default function AppFrame({children}:{children:ReactNode}){
   return item.href?<a href={item.href} aria-label={name} aria-current={item.active?'page':undefined}>{inner}</a>:<button type="button" aria-label={name} disabled={item.disabled} aria-current={item.active?'page':undefined} onClick={item.onClick}>{inner}</button>;
  }
  function signedOutLink(){
+  if(path==='/concert/rsvp'||path.startsWith('/concert/i/')||path.startsWith('/concert/invitation/')||path.startsWith('/concert/ticket/')||path.startsWith('/concert/feedback'))return null;
   if(path==='/sign-in')return <a className="app-frame-session" href="/sign-up">Create account</a>;
   return <a className="app-frame-session" href="/sign-in"><LogIn size={18}/><span>Sign in</span></a>;
  }
