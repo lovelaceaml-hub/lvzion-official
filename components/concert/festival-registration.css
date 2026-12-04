@@ -422,7 +422,7 @@ button.cc-festival-help:focus-visible {
 .cc-dialog.cc-festival-stage[open] .cc-invitation-results .cc-invitation-actions .cc-share-invitation:hover {
   background:#1a2c52;
 }
-.cc-dialog.cc-festival-stage[open] .cc-invitation-results .cc-reg-tools > .cc-reg-link {
+.cc-dialog.cc-festival-stage[open] .cc-registration[data-festival] .cc-invitation-results .cc-reg-tools > .cc-reg-link {
   min-height:44px;
   padding:.15rem .4rem;
   border:0;
