@@ -86,39 +86,10 @@ ${actionLink(url, group ? 'Open ticket for '+name : 'Open my ticket')}
 }
 
 export type HostConfirmation = {name:string; email:string; additionalNames:string[]; statusUrl:string};
-export function hostReceiptEmail(event: PublicEvent, name: string, statusUrl: string, delivery?: string) {
-  const title = concertDisplayTitle(event);
-  const date = formatDate(event.date);
-  const time = concertTimeLabel(event);
-  const venue = concertVenueLines(event.venue);
-  const instructions = `Share the invitation with ${name}. They’ll get their own QR ticket when they register.`;
-  return {
-    text: [title, instructions, ...(delivery ? [delivery] : []), '', 'View and share invitation:', statusUrl, '', date, time, ...(event.doorsTime ? ['Doors open ' + formatTime(event.doorsTime)] : []), ...venue].join('\n'),
-    html: `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">
-<title>Your concert invitation</title>
-<style>
-@media (prefers-color-scheme: dark) {
-  .receipt-bg { background:#141925 !important; }
-  .receipt-card { background:#202a3b !important; border-color:#414e65 !important; }
-  .receipt-ink { color:#f3f6fc !important; }
-  .receipt-muted { color:#c5cede !important; border-color:#414e65 !important; }
-  .receipt-button { background:#bfd3fa !important; color:#142846 !important; }
-}
-</style></head>
-<body class="receipt-bg" style="margin:0;background:#edf2f9;font-family:Arial,Helvetica,sans-serif">
-<table role="presentation" class="receipt-bg" width="100%" cellspacing="0" cellpadding="0" bgcolor="#edf2f9"><tr><td align="center" style="padding:16px 12px">
-<table role="presentation" class="receipt-card" width="100%" cellspacing="0" cellpadding="0" bgcolor="#fffdf9" style="max-width:440px;table-layout:fixed;border:1px solid #c5cfdf;border-radius:14px">
-<tr><td style="padding:20px">
-<h1 class="receipt-ink" style="margin:0;color:#142846;font-size:22px;line-height:28px">${escape(title)}</h1>
-<p class="receipt-ink" style="margin:12px 0 16px;color:#142846;font-size:16px;line-height:24px">${escape(instructions)}</p>
-${delivery ? `<p class="receipt-muted" style="margin:0 0 16px;color:#43536d;font-size:15px;line-height:22px">${escape(delivery)}</p>` : ''}
-<a class="receipt-button" href="${escape(statusUrl)}" style="display:block;padding:12px 10px;background:#263b63;color:#fffdf9;border-radius:8px;text-align:center;text-decoration:none;font-size:16px;font-weight:700;line-height:22px">View and share invitation</a>
-</td></tr>
-<tr><td class="receipt-muted" style="padding:14px 20px 17px;border-top:1px solid #c5cfdf;color:#43536d;font-size:15px;line-height:22px">
-<strong>${escape(date)}</strong><br>${escape(time)}${event.doorsTime ? '<br>Doors open ' + escape(formatTime(event.doorsTime)) : ''}<br>${venue.map(escape).join('<br>')}
-</td></tr></table></td></tr></table></body></html>`,
-  };
+export function hostReceiptHtml(event:PublicEvent, name:string, delivery:string, statusUrl:string) {
+  return emailFrame('Your concert invitations',emailHeader(event),`
+<tr><td align="center" style="padding:20px;color:${mailInk};overflow-wrap:anywhere"><strong>${escape(name)}</strong><p>${escape(delivery)}</p>
+${actionLink(statusUrl,'View my invitation statuses')}</td></tr>${eventFacts(event)}`);
 }
 
 export function ticketGroupHtml(event: PublicEvent, tickets: EmailTicket[], host?:HostConfirmation) {
