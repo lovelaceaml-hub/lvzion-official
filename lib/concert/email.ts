@@ -86,10 +86,13 @@ ${actionLink(url, group ? 'Open ticket for '+name : 'Open my ticket')}
 }
 
 export type HostConfirmation = {name:string; email:string; additionalNames:string[]; statusUrl:string};
-export function hostReceiptHtml(event:PublicEvent, name:string, delivery:string, statusUrl:string) {
+export function hostReceiptHtml(event:PublicEvent, name:string, delivery:string, invitationUrl:string, statusUrl:string) {
   return emailFrame('Your concert invitations',emailHeader(event),`
 <tr><td align="center" style="padding:20px;color:${mailInk};overflow-wrap:anywhere"><strong>${escape(name)}</strong><p>${escape(delivery)}</p>
-${actionLink(statusUrl,'View my invitation statuses')}</td></tr>${eventFacts(event)}`);
+<p>Copy this personal invitation link and send it to ${escape(name)}. They’ll get their QR ticket after they register.</p>
+${actionLink(invitationUrl,'Open invitation for '+name)}
+<p><a href="${escape(invitationUrl)}">${escape(invitationUrl)}</a></p>
+<p><a href="${escape(statusUrl)}">View my invitation statuses</a></p></td></tr>${eventFacts(event)}`);
 }
 
 export function ticketGroupHtml(event: PublicEvent, tickets: EmailTicket[], host?:HostConfirmation) {

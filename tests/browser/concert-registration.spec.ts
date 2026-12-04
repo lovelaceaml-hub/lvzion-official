@@ -520,8 +520,12 @@ test('invitation, verification and paged results follow the same leaf sequence',
   await expectAccent(sky, 'gratitude', ['honey', 'champagne'], 5);
   const star = sky.locator('[data-shape="star"]').first();
   expect(await star.evaluate(node => getComputedStyle(node).clipPath)).toContain('78% 16%');
+  await expect(dialog.getByRole('button', {name:'Share invitation link for Fictional Guest 1'})).toBeInViewport();
+  await expect(dialog.getByRole('link', {name:'Open invitation for Fictional Guest 1'})).toHaveAttribute('href','/concert/invitation/scene-1');
   await dialog.getByRole('button', {name:'Next invitation', exact:true}).click();
   await expectLeafSweep(dialog, 'forward', 'canopy');
+  await expect(dialog.getByRole('button', {name:'Share invitation link for Fictional Guest 2'})).toBeInViewport();
+  await expect(dialog.getByRole('button', {name:'Copy link for Fictional Guest 2'})).toBeVisible();
   await dialog.getByRole('button', {name:'Tickets & help'}).click();
   await expectLeafSweep(dialog, 'forward', 'breeze');
   await dialog.getByRole('button', {name:'Manage invitations I sent'}).click();

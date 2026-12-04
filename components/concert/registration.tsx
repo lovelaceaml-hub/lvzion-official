@@ -89,8 +89,8 @@ function Choice({children, icon, festival, selected, onClick}: {
 
 function focusRegistrationStep(heading: HTMLHeadingElement | null) {
   const dialog = heading?.closest('dialog');
-  if (!dialog?.open) return;
-  dialog.scrollTop = 0;
+  if (dialog && !dialog.open) return;
+  if (dialog) dialog.scrollTop = 0;
   const body = heading?.closest('.cc-dialog-inner');
   if (body) body.scrollTop = 0;
   heading?.focus({preventScroll: true});
@@ -101,7 +101,7 @@ export default function Registration({eventId, event, hostToken, personal, invit
   personal?: PersonalInvite;
   invitedBy?: string;
   recoveryOnly?: boolean;
-  mode?: 'invite';
+  mode?: 'invite' | 'manage';
   showPoster?: boolean;
 }) {
   const festival = Boolean(showPoster && event && isPeaceConcert(event));
@@ -116,6 +116,8 @@ export default function Registration({eventId, event, hostToken, personal, invit
   }
 
   const [footerSlot, setFooterSlot] = useState<HTMLDivElement | null>(null);
+  if (mode === 'manage') return <RegistrationFlow festival={false} eventId={eventId}
+    footerSlot={null} managingInvitations active onFindTickets={startLookup} onReset={startLookup}/>;
   return <ConcertDialog
     label={recoveryOnly ? 'Tickets & help' : mode === 'invite' ? 'Create named invitations' : 'Tap here to register'}
     title={recoveryOnly ? 'Registration help' : festival ? 'The Words of Mother’s Love' : 'Event Invitation and Registration'}
@@ -143,18 +145,19 @@ export default function Registration({eventId, event, hostToken, personal, invit
   </ConcertDialog>;
 }
 
-function RegistrationFlow({festival, eventId, event, hostToken, footerSlot, personal, invitedBy, tools = false, sendingInvitation = false, onFindTickets, onReset, active}: {
+function RegistrationFlow({festival, eventId, event, hostToken, footerSlot, personal, invitedBy, tools = false, sendingInvitation = false, managingInvitations = false, onFindTickets, onReset, active}: {
   festival: boolean; eventId: string; event?: PublicEvent; hostToken?: string; footerSlot: HTMLDivElement | null;
   personal?: PersonalInvite;
   invitedBy?: string;
   tools?: boolean;
   sendingInvitation?: boolean;
+  managingInvitations?: boolean;
   onFindTickets: () => void;
   onReset: () => void;
   active: boolean;
 }) {
   const formId = useId();
-  const initial = tools ? 'recover' : sendingInvitation ? 'sender' : personal || hostToken ? 'guest' : 'start';
+  const initial = tools ? 'recover' : sendingInvitation || managingInvitations ? 'sender' : personal || hostToken ? 'guest' : 'start';
   const [steps, setSteps] = useState<Step[]>([initial]);
   const step = steps[steps.length-1];
   const [chosen, setChosen] = useState<Partial<Record<'start' | 'member', ChoiceArtKind>>>({});
@@ -201,7 +204,7 @@ function RegistrationFlow({festival, eventId, event, hostToken, footerSlot, pers
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [manageOnly, setManageOnly] = useState(false);
+  const [manageOnly, setManageOnly] = useState(managingInvitations);
   const pending = useRef(false);
   const saveId = useRef('');
   const assistedId = useRef('');
@@ -285,7 +288,8 @@ function RegistrationFlow({festival, eventId, event, hostToken, footerSlot, pers
           cue.current = null;
         }
       }
-      if (!formHeading.current?.closest('dialog[open]') || formHeading.current.closest('[hidden]')) return;
+      const heading = formHeading.current;
+      if (!heading || heading.closest('[hidden]') || (!managingInvitations && !heading.closest('dialog[open]'))) return;
       direction.current = 'forward';
       await action();
     });
@@ -393,14 +397,22 @@ function RegistrationFlow({festival, eventId, event, hostToken, footerSlot, pers
     setNotice(op === 'withdraw' ? 'Invitation withdrawn.' : 'Delivery status updated.');
   }
 
-  async function share(url: string, name: string) {
+  async function copyInvitation(url: string, name: string) {
     try {
-      if (navigator.share) { await navigator.share({title:name, url}); return; }
       await navigator.clipboard.writeText(url);
-      setNotice('Link copied.');
-    } catch (error) {
-      if (!(error instanceof DOMException && error.name === 'AbortError')) setNotice('Open the link to copy it from your browser.');
+      setNotice('Invitation link copied for '+name+'.');
+    } catch {
+      setNotice('Use the visible invitation link to copy it from your browser.');
     }
+  }
+
+  async function shareInvitation(url: string, name: string) {
+    setNotice('');
+    if (navigator.share) {
+      try { await navigator.share({title:name+'’s concert invitation', url}); return; }
+      catch (error) { if (error instanceof DOMException && error.name === 'AbortError') return; }
+    }
+    await copyInvitation(url, name);
   }
 
   const invite = recipients[inviteIndex];
@@ -542,18 +554,26 @@ function RegistrationFlow({festival, eventId, event, hostToken, footerSlot, pers
         </>;
       }
       case 'manage': return <>
-        {festival && !manageOnly && invitations.length > 0 && <p className="cc-hint cc-festival-thanks"><Gesture kind="gratitude"/> Thank you for inviting your guests.</p>}
+        {invitations.some(item => !item.withdrawn && !item.accepted) && <p className="cc-hint cc-invitation-instructions">
+          {festival && !manageOnly && <Gesture kind="gratitude"/>}
+          Share each guest’s link with them. They’ll get their own QR ticket after they register.
+        </p>}
         {invitations.length ? <ResultPages festival={festival} onPageTurn={playStep}>{invitations.map(item => <li key={item.id}>
           <div><strong>{item.name}</strong>{item.vip?<span className="cc-vip-badge">VIP</span>:null}</div>
-          <small>{item.withdrawn?'Withdrawn':item.accepted?'Registered':item.delivery==='sent'?'Email sent':item.delivery==='failed'?'Email delivery failed':item.hasEmail?'Email pending':'Personal link ready'}</small>
-          {!item.withdrawn && !item.accepted ? <div className="cc-reg-tools">
-            <button type="button" className="cc-reg-link" onClick={() => void share(item.url,item.name+'’s concert invitation')}>Share link</button>
-            <a className="cc-reg-link" href={item.url}>Open invitation</a>
-            {item.hasEmail?<button type="button" className="cc-reg-link" disabled={busy} onClick={() => void run(() => updateInvitations('resend',item.id))}>Resend</button>:null}
-            <button type="button" className="cc-reg-link" disabled={busy} onClick={() => {
-              if (window.confirm('Withdraw the invitation for '+item.name+'?')) void run(() => updateInvitations('withdraw',item.id));
-            }}>Withdraw</button>
-          </div> : null}
+          <small>{item.withdrawn?'Withdrawn':item.accepted?'Registered':item.delivery==='sent'?'Email sent':item.delivery==='failed'?'Email delivery failed':item.hasEmail?'Email pending':'Ready to share'}</small>
+          {!item.withdrawn && !item.accepted ? <>
+            <button type="button" className="ui-button cc-share-invitation" aria-label={'Share invitation link for '+item.name}
+              onClick={() => void shareInvitation(item.url,item.name)}>Share invitation link</button>
+            <a className="cc-invitation-url" href={item.url} aria-label={'Open invitation for '+item.name}>{item.url}</a>
+            <div className="cc-reg-tools">
+              <button type="button" className="cc-reg-link" aria-label={'Copy link for '+item.name}
+                onClick={() => void copyInvitation(item.url,item.name)}>Copy link</button>
+              {item.hasEmail?<button type="button" className="cc-reg-link" disabled={busy} onClick={() => void run(() => updateInvitations('resend',item.id))}>Resend</button>:null}
+              <button type="button" className="cc-reg-link" disabled={busy} onClick={() => {
+                if (window.confirm('Withdraw the invitation for '+item.name+'?')) void run(() => updateInvitations('withdraw',item.id));
+              }}>Withdraw</button>
+            </div>
+          </> : null}
         </li>)}</ResultPages> : <p className="cc-hint">There are no invitations for this email.</p>}
       </>;
       case 'tickets': {
