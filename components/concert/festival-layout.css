@@ -144,3 +144,18 @@ html:has(dialog.cc-festival-stage[open]), body:has(dialog.cc-festival-stage[open
   }
   dialog.cc-dialog.cc-concert-stage[data-corner-help][open] .cc-reg-row { grid-template-columns: minmax(0,1fr); }
 }
+
+/* Keep the sheet header in place while a long invitation batch scrolls. */
+dialog.cc-festival-stage[open] > .cc-dialog-inner:has(> div:not([hidden]) > [data-step="manage"]) {
+  & > .cc-poster-stage { display:none; }
+  & > div:not([hidden]):has(> [data-step="manage"]) { display:flex; flex:0 1 auto; }
+  & [data-step="manage"] { display:flex; flex-direction:column; width:100%; }
+  & [data-step="manage"] > h3 { margin:0; }
+  & .cc-invitation-results {
+    min-height:0;
+    margin:-3px;
+    padding:3px;
+    overflow-y:auto;
+    overscroll-behavior-y:contain;
+  }
+}

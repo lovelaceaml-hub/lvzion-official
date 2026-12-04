@@ -406,16 +406,27 @@ button.cc-festival-help:focus-visible {
 .cc-concert-receipt .cc-status-list li { gap: .35rem; overflow-wrap: anywhere; }
 .cc-concert-receipt .cc-status-event { padding:.7rem .8rem; background:#f5f8fc; }
 .cc-status-guest { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.4rem .65rem; }
-.cc-status-guest strong { font-size:1.06rem; }
+.cc-status-guest strong { min-width:0; overflow-wrap:anywhere; font-size:1.06rem; }
 .cc-status-list .cc-invitation-actions { margin-block-start:.2rem; }
 .cc-concert-receipt .cc-status-event h2 { font-size:.95rem; }
 .cc-status-event .cc-event-facts { gap:.35rem; font-size:.88rem; }
 .cc-status-list .cc-share-invitation { background:#263b63; color:#fff7da; border-color:#ab8960; }
 .cc-status-list .cc-share-invitation:hover { background:#1a2c52; color:#fff7da; }
 .cc-status-list .cc-invitation-actions .ui-button-secondary { background:#fffdf9; color:var(--festival-navy); border-color:var(--festival-card-line); }
+.cc-registration .cc-invitation-results .cc-reg-tools { margin:0; gap:.25rem; }
+.cc-registration .cc-invitation-results .cc-reg-tools > .cc-reg-link {
+  min-height:44px;
+  padding:.15rem .4rem;
+  border:0;
+  background:transparent;
+  color:inherit;
+  font-size:.82rem;
+  text-decoration:underline;
+  text-underline-offset:.15em;
+}
 .cc-invite-status { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .65rem; font-size: .83rem; }
 .cc-invite-status [data-invite-status] { padding: .15rem .55rem; border-radius: 1rem; background: #e8eff8; }
-.cc-invite-status [data-invite-status="confirmed"] { background: #e2f0e4; color: #26492f; }
+.cc-invite-status [data-invite-status]:is([data-invite-status="confirmed"],[data-invite-status="registered"]) { background: #e2f0e4; color: #26492f; }
 .cc-invite-status [data-invite-status]:is([data-invite-status="withdrawn"],[data-invite-status="cancelled"],[data-invite-status="email delivery failed"]) { background: #f6e6ea; color: #733446; }
 
 .cc-concert-receipt .cc-receipt-action {

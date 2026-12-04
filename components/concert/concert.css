@@ -657,7 +657,6 @@
   color:var(--lvz-ink);
   font-size:.82rem;
 }
-.cc-invitation-instructions { margin:0; }
 @media (prefers-reduced-motion:reduce) { .cc-ticket-finish path { animation:none; } }
 
 .cc-type-heart, .cc-ticket-heart {
