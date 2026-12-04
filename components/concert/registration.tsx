@@ -5,6 +5,7 @@ import {ArrowLeft, ChevronRight, UserRound, UsersRound} from '../home-icons';
 import {RegistrationForm, ResultPages} from './form-layout';
 import {ChoiceArt, type ChoiceArtKind} from './choice-art';
 import TicketWallet from './ticket-wallet';
+import InvitationLinkActions from './invitation-link-actions';
 import {MAX_PARTY, type PublicEvent} from '../../lib/concert/domain';
 import {type InviteDraft, type InviteSummary, type NamedTicket} from '../../lib/concert/registration';
 import ConcertDialog from './concert-dialog';
@@ -15,9 +16,9 @@ import {forgetProfile, loadProfile, saveProfile} from '../../lib/concert/saved-p
 import './festival-layout.css';
 
 type Step = 'start' | 'member' | 'identity' | 'assisted' | 'guest' | 'sender' | 'quantity' | 'invite'
-  | 'verifySender' | 'manage' | 'recover' | 'verifyRecovery' | 'tickets';
+  | 'manage' | 'recover' | 'tickets';
 type PersonalInvite = {token: string; email: string; name: string};
-type ApiResult = {batchProof?: string; tickets?: NamedTicket[]; invitations?: InviteSummary[]; existing?: boolean; emailed?: boolean; proof?: string; challenge?: string};
+type ApiResult = {batchProof?: string; tickets?: NamedTicket[]; invitations?: InviteSummary[]; existing?: boolean; emailed?: boolean};
 type RecipientDraft = Omit<InviteDraft, 'vip'> & {includeVip: boolean; vip: NonNullable<InviteDraft['vip']>};
 const emptyInvite: RecipientDraft = {
   name:'', relationship:'', email:'', firstVisit:false, includeVip:false, vip:{title:'',organization:'',category:''},
@@ -195,8 +196,6 @@ function RegistrationFlow({festival, eventId, event, hostToken, footerSlot, pers
   const [recipients, setRecipients] = useState([emptyInvite]);
   const [inviteIndex, setInviteIndex] = useState(0);
   const [proof, setProof] = useState('');
-  const [challenge, setChallenge] = useState('');
-  const [code, setCode] = useState('');
   const [tickets, setTickets] = useState<NamedTicket[]>([]);
   const [invitations, setInvitations] = useState<InviteSummary[]>([]);
   const [emailed, setEmailed] = useState(false);
@@ -216,7 +215,7 @@ function RegistrationFlow({festival, eventId, event, hostToken, footerSlot, pers
   const closedDuringWork = useRef(false);
   const discardCompleted = useEffectEvent(() => {
     closedDuringWork.current = pending.current;
-    if (step === 'tickets' || step === 'manage') {
+    if (step === 'tickets' || step === 'manage' || (notice && (step === 'recover' || (step === 'sender' && manageOnly)))) {
       onReset();
       return;
     }
@@ -350,35 +349,12 @@ function RegistrationFlow({festival, eventId, event, hostToken, footerSlot, pers
     setSteps(history => history.slice(0, -1));
   }
 
-  async function requestCode(purpose: 'sender' | 'recovery') {
-    const result = await api({op:'requestCode', purpose, eventId,
-      email:purpose === 'recovery' ? recoveryEmail : email});
-    setCode('');
-    if (purpose!=='recovery') setProof('');
-    setChallenge(result.challenge ?? '');
-    if (purpose === 'sender') { if (step !== 'verifySender') next('verifySender'); }
-    else if (purpose === 'recovery') { if (step !== 'verifyRecovery') next('verifyRecovery'); }
-    setNotice('Check your email for the eight-digit code.');
-  }
-
-  async function confirmCode(purpose: 'sender' | 'recovery') {
-    const result = await api({op:'verifyCode', purpose, challenge, code,
-      email:purpose === 'sender' ? email : purpose === 'recovery' ? recoveryEmail : undefined});
-    if (purpose === 'recovery') {
-      setTickets(result.tickets ?? []);
-      setExisting(false);
-      setEmailed(false);
-      finish('tickets');
-    } else {
-      setProof(result.proof ?? '');
-      await listInvitations(result.proof ?? '');
-    }
-  }
-
-  async function listInvitations(verified: string) {
-    const data = await api({op:'list', eventId, proof:verified});
-    setInvitations(data.invitations ?? []);
-    finish('manage');
+  async function emailLinks(kind: 'tickets' | 'invitations') {
+    await api({op:'emailLinks', eventId, kind, email:kind === 'tickets' ? recoveryEmail : email});
+    if (closedDuringWork.current) { onReset(); return; }
+    setNotice(kind === 'tickets'
+      ? 'If this email has tickets, they’ll arrive in your inbox.'
+      : 'If this email has invitations, a link to share them will arrive in your inbox.');
   }
 
   async function createInvitations() {
@@ -395,24 +371,6 @@ function RegistrationFlow({festival, eventId, event, hostToken, footerSlot, pers
     const result = await api({op, id, eventId, proof, ...(manageOnly ? {} : {batch:batchId.current})});
     setInvitations(result.invitations ?? []);
     setNotice(op === 'withdraw' ? 'Invitation withdrawn.' : 'Delivery status updated.');
-  }
-
-  async function copyInvitation(url: string, name: string) {
-    try {
-      await navigator.clipboard.writeText(url);
-      setNotice('Invitation link copied for '+name+'.');
-    } catch {
-      setNotice('Use the visible invitation link to copy it from your browser.');
-    }
-  }
-
-  async function shareInvitation(url: string, name: string) {
-    setNotice('');
-    if (navigator.share) {
-      try { await navigator.share({title:name+'’s concert invitation', url}); return; }
-      catch (error) { if (error instanceof DOMException && error.name === 'AbortError') return; }
-    }
-    await copyInvitation(url, name);
   }
 
   const invite = recipients[inviteIndex];
@@ -433,8 +391,8 @@ function RegistrationFlow({festival, eventId, event, hostToken, footerSlot, pers
     sender:manageOnly?'Find your invitations':'Who is sending the invitations?',
     quantity:'How many invitations are you sending?', invite:`Invitation ${inviteIndex+1} of ${recipients.length}`,
 
-    verifySender:'Verify your email', manage:'Your invitations', recover:'Find your tickets',
-    verifyRecovery:'Verify your email', tickets:tickets.length?'Your tickets':existing?'Check your registration':'No tickets found',
+    manage:'Your invitations', recover:'Find your tickets',
+    tickets:tickets.length?'Your tickets':existing?'Check your registration':'No tickets found',
   })[step];
 
   const confirmingParty = step === 'guest' && Boolean(personal || hostToken);
@@ -518,7 +476,7 @@ function RegistrationFlow({festival, eventId, event, hostToken, footerSlot, pers
       </>, personal || hostToken ? 'Confirm your attendance' : names.length>1?'Get tickets':'Get my ticket',
         () => register({email:guestEmail,names, ...(personal ? {invitation:personal.token} : {})}));
       case 'sender': return manageOnly
-        ? form(memberEmail, 'Send verification code', () => requestCode('sender'))
+        ? form(memberEmail, 'Email my invitation links', () => emailLinks('invitations'))
         : form(memberFields, 'Continue', () => next('quantity'));
       case 'quantity': return form(
         <Quantity item="invitation" label="Number of invitations" value={recipients.length} change={count => setRecipients(list => Array.from({length:count},(_,i) => list[i] ?? emptyInvite))}/>,
@@ -536,23 +494,10 @@ function RegistrationFlow({festival, eventId, event, hostToken, footerSlot, pers
       </>, inviteIndex+1<recipients.length?'Next recipient':(recipients.length===1?'Create invitation':'Create invitations'), nextRecipient);
       case 'recover': return <>
         {form(<Field label="Registration email"><input className="ui-input" type="email" required maxLength={254} autoComplete="email" value={recoveryEmail} onChange={e => setRecoveryEmail(e.target.value)}/></Field>,
-          'Send verification code', () => requestCode('recovery'))}
+          'Email my tickets', () => emailLinks('tickets'))}
         <button type="button" className="cc-reg-link" onClick={e => answer(e.currentTarget, () => {setManageOnly(true);next('sender');})}>Manage invitations I sent</button>
         <a className="cc-reg-link" href="/concert/setup">Set up your LV Zion account</a>
       </>;
-      case 'verifySender':
-      case 'verifyRecovery': {
-        const purpose = step==='verifySender'?'sender':'recovery';
-        return <>
-          {form(<Field label="Eight-digit email code"><input className="ui-input" required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{8}" maxLength={8} value={code} onChange={e => setCode(e.target.value)}/></Field>,
-            'Verify email',
-            async () => {
-              if (step==='verifySender'&&proof) await listInvitations(proof);
-              else await confirmCode(purpose);
-            })}
-          <button type="button" className="cc-reg-link" disabled={busy} onClick={() => void run(() => requestCode(purpose))}>Send a new code</button>
-        </>;
-      }
       case 'manage': return <>
         {invitations.some(item => !item.withdrawn && !item.accepted) && <p className="cc-hint cc-invitation-instructions">
           {festival && !manageOnly && <Gesture kind="gratitude"/>}
@@ -561,25 +506,18 @@ function RegistrationFlow({festival, eventId, event, hostToken, footerSlot, pers
         {invitations.length ? <ResultPages festival={festival} onPageTurn={playStep}>{invitations.map(item => <li key={item.id}>
           <div><strong>{item.name}</strong>{item.vip?<span className="cc-vip-badge">VIP</span>:null}</div>
           <small>{item.withdrawn?'Withdrawn':item.accepted?'Registered':item.delivery==='sent'?'Email sent':item.delivery==='failed'?'Email delivery failed':item.hasEmail?'Email pending':'Ready to share'}</small>
-          {!item.withdrawn && !item.accepted ? <>
-            <button type="button" className="ui-button cc-share-invitation" aria-label={'Share invitation link for '+item.name}
-              onClick={() => void shareInvitation(item.url,item.name)}>Share invitation link</button>
-            <a className="cc-invitation-url" href={item.url} aria-label={'Open invitation for '+item.name}>{item.url}</a>
-            <div className="cc-reg-tools">
-              <button type="button" className="cc-reg-link" aria-label={'Copy link for '+item.name}
-                onClick={() => void copyInvitation(item.url,item.name)}>Copy link</button>
+          {!item.withdrawn && !item.accepted ? <InvitationLinkActions name={item.name} url={item.url}>
               {item.hasEmail?<button type="button" className="cc-reg-link" disabled={busy} onClick={() => void run(() => updateInvitations('resend',item.id))}>Resend</button>:null}
               <button type="button" className="cc-reg-link" disabled={busy} onClick={() => {
                 if (window.confirm('Withdraw the invitation for '+item.name+'?')) void run(() => updateInvitations('withdraw',item.id));
               }}>Withdraw</button>
-            </div>
-          </> : null}
+          </InvitationLinkActions> : null}
         </li>)}</ResultPages> : <p className="cc-hint">There are no invitations for this email.</p>}
       </>;
       case 'tickets': {
         return <>
           {tickets.length && event && tickets[0].svg ? <TicketWallet event={event} tickets={tickets} embedded canResend={!assistedRegistration}/>
-            : tickets.length ? <div className="cc-reg-tools">{tickets.map(t=><div key={t.id}><strong>{t.name}</strong> <a href={t.url}>Open QR ticket</a></div>)}</div> : <p className="cc-hint">{existing?'This email already has a registration or the invitation was already accepted. Verify the ticket email to retrieve the registration.':'Check the email used to register and try again.'}</p>}
+            : tickets.length ? <div className="cc-reg-tools">{tickets.map(t=><div key={t.id}><strong>{t.name}</strong> <a href={t.url}>Open QR ticket</a></div>)}</div> : <p className="cc-hint">{existing?'This email already has a registration or the invitation was already accepted. Request the ticket by email to retrieve the registration.':'Check the email used to register and try again.'}</p>}
           {emailed ? <p className="cc-hint">
             {festival && tickets.length > 0 && !tools && !existing && <strong className="cc-festival-thanks"><Gesture kind="gratitude"/> Thank you! </strong>}
             We’ll send a copy to your email.

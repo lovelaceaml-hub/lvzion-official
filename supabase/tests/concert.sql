@@ -365,11 +365,18 @@ select pg_temp.pass(public.concert_delivery('{"kind":"host_receipt","reference":
 select pg_temp.pass(public.concert_sender_status('{"eventId":"70000000-0000-4000-8000-000000000001","email":"party-host@example.invalid"}')=
  '[{"name":"Corrected Guest","status":"Confirmed","partySize":2}]'::jsonb,'status exposes only this sender’s party');
 select pg_temp.pass(not has_function_privilege('anon','public.concert_sender_status(jsonb)','execute') and
+ not has_function_privilege('authenticated','public.concert_sender_status(jsonb)','execute') and
  not has_function_privilege('authenticated','public.concert_host_context(jsonb)','execute'),'only service role can read host data');
 select pg_temp.admin();
 insert into app_private.concert_named_invites(id,batch_id,event_id,token_digest,sender_email,sender_name,guest_name,relationship,first_visit)
 values(gen_random_uuid(),gen_random_uuid(),'70000000-0000-4000-8000-000000000001',pg_temp.d('second-party'),'other@example.invalid','Second Host','Second Party','Friend',false);
 select pg_temp.server();
+select pg_temp.pass(public.concert_sender_status('{"eventId":"70000000-0000-4000-8000-000000000001","email":"other@example.invalid"}')->0
+ @> '{"name":"Second Party","status":"Invitation link created"}'::jsonb and
+ public.concert_sender_status('{"eventId":"70000000-0000-4000-8000-000000000001","email":"other@example.invalid"}')->0->>'invitationId' is not null,
+ 'the status receipt can provide its own pending guest link');
+select pg_temp.pass(not (public.concert_sender_status('{"eventId":"70000000-0000-4000-8000-000000000001","email":"party-host@example.invalid"}')->0 ? 'invitationId'),
+ 'other senders and confirmed tickets do not expose that guest link');
 select pg_temp.pass(public.concert_accept_party(current_setting('test.party')::jsonb || jsonb_build_object(
  'id','71000000-0000-4000-8000-000000000010','inviteDigest',pg_temp.d('second-party'),'digest',pg_temp.d('second-qr'),
  'names',jsonb_build_array('Second Party')))->'tickets'->0->>'id'='71000000-0000-4000-8000-000000000010',
