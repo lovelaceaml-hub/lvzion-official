@@ -1,7 +1,7 @@
 import {memberDetails} from '../lib/concert/registration.ts';
 import test from 'node:test';import assert from 'node:assert/strict';
 import {attendanceCsv,parseProgram,parseProgramEntries,parseGuestRsvp,parseMemberCommand,parseScan,tokenFromScan,whenLine,databaseError} from '../lib/concert/domain.ts';
-import {hostReceiptEmail,invitationHtml,ticketGroupHtml,ticketHtml,ticketText,ticketSubject} from '../lib/concert/email.ts';
+import {hostReceiptHtml,invitationHtml,ticketGroupHtml,ticketHtml,ticketText,ticketSubject} from '../lib/concert/email.ts';
 import {concertDetails,concertDisplayTitle,concertTimeLabel,PEACE_CONCERT_ITINERARY,PEACE_CONCERT_TITLE} from '../lib/concert/branding.ts';
 const token='A'.repeat(21)+'b-_'+'9'.repeat(19);
 
@@ -84,12 +84,10 @@ test('sender receipts link to statuses and both receipts include each attendee Q
  const event={title:'The Words of Mother’s Love Healing Concert',date:'2026-12-06',startTime:'16:30',doorsTime:null,venue:'Fictional Hall',details:'',program:[]};
  const url='https://example.invalid/concert/status/fictional';
  const ticket={name:'Example Guest',partySize:2,url:'https://example.invalid/concert/ticket/fixture',qrCid:'party'};
- const receipt=hostReceiptEmail(event,'Guest <One>',url,'Your invitation was emailed.');
- assert.deepEqual([...receipt.html.matchAll(/href="([^"]+)"/g)].map(match=>match[1]),[url]);
- assert.match(receipt.html,/View and share invitation/);
- assert.match(receipt.html,/Guest &lt;One&gt;/);
- assert.ok(receipt.text.includes(url));
- assert.match(receipt.text,/Your invitation was emailed/);
+ const receipt=hostReceiptHtml(event,'Guest <One>','Your invitation was emailed.',url);
+ assert.deepEqual([...receipt.matchAll(/href="([^"]+)"/g)].map(match=>match[1]),[url]);
+ assert.match(receipt,/View my invitation statuses/);
+ assert.match(receipt,/Guest &lt;One&gt;/);
  const details={name:ticket.name,email:'guest@example.invalid',additionalNames:['Example <Two>'],statusUrl:url};
  const tickets=[{...ticket,partySize:1},{name:'Example Two',url:ticket.url+'-two',qrCid:'companion',partySize:1}];
  const guest=ticketGroupHtml(event,tickets);
