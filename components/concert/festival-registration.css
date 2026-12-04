@@ -404,7 +404,10 @@ button.cc-festival-help:focus-visible {
 .cc-receipt-event .cc-event-fact { color: var(--festival-navy); }
 .cc-receipt-event .cc-event-fact svg { color: #a62949; }
 .cc-concert-receipt .cc-status-list li { gap: .35rem; overflow-wrap: anywhere; }
-.cc-concert-receipt .cc-status-event { border:0; border-block-start:1px solid var(--festival-card-line); border-radius:0; padding:.65rem 0 0; background:transparent; }
+.cc-concert-receipt .cc-status-event { padding:.7rem .8rem; background:#f5f8fc; }
+.cc-status-guest { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.4rem .65rem; }
+.cc-status-guest strong { font-size:1.06rem; }
+.cc-status-list .cc-invitation-actions { margin-block-start:.2rem; }
 .cc-concert-receipt .cc-status-event h2 { font-size:.95rem; }
 .cc-status-event .cc-event-facts { gap:.35rem; font-size:.88rem; }
 .cc-status-list .cc-share-invitation { background:#263b63; color:#fff7da; border-color:#ab8960; }

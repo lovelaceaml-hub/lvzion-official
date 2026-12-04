@@ -6,7 +6,7 @@ import InvitationLinkActions from '../../../../components/concert/invitation-lin
 import '../../../../components/concert/concert.css';
 
 export const dynamic = 'force-dynamic';
-export const metadata = {title:'Your invitation statuses',robots:{index:false,follow:false},referrer:'no-referrer'};
+export const metadata = {title:'Your invitations',robots:{index:false,follow:false},referrer:'no-referrer'};
 
 export default async function Page({params}: {params: Promise<{token: string}>}) {
   const {token} = await params;
@@ -15,11 +15,13 @@ export default async function Page({params}: {params: Promise<{token: string}>})
     {view ? <>
       {view.invitations.length ? <ul className="cc-reg-results cc-status-list" aria-label="Your invitations">
         {view.invitations.map((item, index) => <li key={index}>
-          <strong>{item.url ? <a className="cc-invitation-name" href={item.url} aria-label={'Open invitation for '+item.name}>{item.name}</a> : item.name}</strong>
-          <span className="cc-invite-status">
-            <span data-invite-status={item.status.toLowerCase()}>{item.status === 'Invitation link created' ? 'RSVP pending' : item.status}</span>
-            {item.partySize > 0 && <span>Party of {item.partySize}</span>}
-          </span>
+          <div className="cc-status-guest">
+            <strong>{item.url ? <a className="cc-invitation-name" href={item.url} aria-label={'Open invitation for '+item.name}>{item.name}</a> : item.name}</strong>
+            <span className="cc-invite-status">
+              <span data-invite-status={item.status.toLowerCase()}>{item.status === 'Invitation link created' ? 'RSVP pending' : item.status}</span>
+              {item.partySize > 0 && <span>Party of {item.partySize}</span>}
+            </span>
+          </div>
           {item.url && <InvitationLinkActions name={item.name} url={item.url}/>}
         </li>)}
       </ul> : <p className="cc-receipt-note">There are no invitations to show yet.</p>}

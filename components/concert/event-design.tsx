@@ -19,7 +19,7 @@ export function ConcertDateAndVenue({event, className, directions, compact = fal
     i === 0 ? <strong key={i}>{line}</strong> : <span key={i}>{line}</span>);
   return <div className={className ?? 'cc-event-facts'}>
     <p className="cc-event-fact"><CalendarDays size={19} aria-hidden="true"/>
-      <span><strong>{compact ? formatDate(event.date, {weekday: 'short', month: 'short', day: 'numeric', year: 'numeric'}) : formatDate(event.date)}</strong>{compact && ' · '}<span>{concertTimeLabel(event)}{event.doorsTime ? ' · Doors open ' + formatTime(event.doorsTime) : ''}</span></span>
+      <span><strong>{compact ? formatDate(event.date, {weekday: 'short', month: 'short', day: 'numeric', year: 'numeric'}) : formatDate(event.date)}</strong><span>{concertTimeLabel(event)}{event.doorsTime ? ' · Doors open ' + formatTime(event.doorsTime) : ''}</span></span>
     </p>
     <p className="cc-event-fact"><MapPin size={19} aria-hidden="true"/>
       {directions ? <a className="cc-event-directions" href={directions} target="_blank" rel="noreferrer">{venue}{!compact && <span>Get directions</span>}</a> : <span>{venue}</span>}
