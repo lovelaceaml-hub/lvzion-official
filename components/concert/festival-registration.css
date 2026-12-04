@@ -414,7 +414,15 @@ button.cc-festival-help:focus-visible {
 .cc-status-list .cc-share-invitation:hover { background:#1a2c52; color:#fff7da; }
 .cc-status-list .cc-invitation-actions .ui-button-secondary { background:#fffdf9; color:var(--festival-navy); border-color:var(--festival-card-line); }
 .cc-registration .cc-invitation-results .cc-reg-tools { margin:0; gap:.25rem; }
-.cc-registration .cc-invitation-results .cc-reg-tools > .cc-reg-link {
+.cc-dialog.cc-festival-stage[open] .cc-invitation-results .cc-invitation-actions .cc-share-invitation {
+  background:#263b63;
+  color:#fff7da;
+  border-color:#ab8960;
+}
+.cc-dialog.cc-festival-stage[open] .cc-invitation-results .cc-invitation-actions .cc-share-invitation:hover {
+  background:#1a2c52;
+}
+.cc-dialog.cc-festival-stage[open] .cc-invitation-results .cc-reg-tools > .cc-reg-link {
   min-height:44px;
   padding:.15rem .4rem;
   border:0;
