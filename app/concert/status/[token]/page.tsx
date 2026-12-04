@@ -11,23 +11,22 @@ export const metadata = {title:'Your invitation statuses',robots:{index:false,fo
 export default async function Page({params}: {params: Promise<{token: string}>}) {
   const {token} = await params;
   const view = await readInvitationStatus(token).catch(() => undefined);
-  return <ConcertPublicCard title="Your invitation statuses">
+  return <ConcertPublicCard title="Your invitations">
     {view ? <>
-      {view.invitations.some(item => item.url) && <p className="cc-receipt-note">Share each guest’s link so they can register and get their own QR ticket.</p>}
       {view.invitations.length ? <ul className="cc-reg-results cc-status-list" aria-label="Your invitations">
         {view.invitations.map((item, index) => <li key={index}>
-          <strong>{item.name}</strong>
+          <strong>{item.url ? <a className="cc-invitation-name" href={item.url} aria-label={'Open invitation for '+item.name}>{item.name}</a> : item.name}</strong>
           <span className="cc-invite-status">
-            <span data-invite-status={item.status.toLowerCase()}>{item.status === 'Invitation link created' ? 'Ready to share · RSVP pending' : item.status}</span>
+            <span data-invite-status={item.status.toLowerCase()}>{item.status === 'Invitation link created' ? 'RSVP pending' : item.status}</span>
             {item.partySize > 0 && <span>Party of {item.partySize}</span>}
           </span>
           {item.url && <InvitationLinkActions name={item.name} url={item.url}/>}
         </li>)}
       </ul> : <p className="cc-receipt-note">There are no invitations to show yet.</p>}
-      <div className="cc-receipt-event">
+      <footer className="cc-receipt-event cc-status-event">
         <h2>{isPeaceConcert(view.event) ? <PeaceConcertTitle/> : concertDisplayTitle(view.event)}</h2>
-        <ConcertDateAndVenue event={view.event}/>
-      </div>
+        <ConcertDateAndVenue event={view.event} compact/>
+      </footer>
     </> : <p className="cc-receipt-note">{view === null
       ? 'This status link is invalid. Open the link in your invitation confirmation email.'
       : 'Invitation statuses are temporarily unavailable. Please try again.'}</p>}

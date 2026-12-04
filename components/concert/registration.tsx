@@ -504,7 +504,9 @@ function RegistrationFlow({festival, eventId, event, hostToken, footerSlot, pers
           Share each guest’s link with them. They’ll get their own QR ticket after they register.
         </p>}
         {invitations.length ? <ResultPages festival={festival} onPageTurn={playStep}>{invitations.map(item => <li key={item.id}>
-          <div><strong>{item.name}</strong>{item.vip?<span className="cc-vip-badge">VIP</span>:null}</div>
+          <div><strong>{!item.withdrawn && !item.accepted
+            ? <a className="cc-invitation-name" href={item.url} aria-label={'Open invitation for '+item.name}>{item.name}</a>
+            : item.name}</strong>{item.vip?<span className="cc-vip-badge">VIP</span>:null}</div>
           <small>{item.withdrawn?'Withdrawn':item.accepted?'Registered':item.delivery==='sent'?'Email sent':item.delivery==='failed'?'Email delivery failed':item.hasEmail?'Email pending':'Ready to share'}</small>
           {!item.withdrawn && !item.accepted ? <InvitationLinkActions name={item.name} url={item.url}>
               {item.hasEmail?<button type="button" className="cc-reg-link" disabled={busy} onClick={() => void run(() => updateInvitations('resend',item.id))}>Resend</button>:null}
