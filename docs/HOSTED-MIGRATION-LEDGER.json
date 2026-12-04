@@ -525,6 +525,16 @@
    "verification": "Hosted readback confirmed the member intake email is nullable and the assisted registration RPC is executable only by the service role among application roles. Local concert checks covered individual tickets, duplicate protection, Member classification, and check-in by name."
   },
   {
+   "name": "concert_share_from_status",
+   "hosted_version": "20261204054655",
+   "repository_version": "20261204053830",
+   "source": "supabase/migrations/20261204053830_concert_share_from_status.sql",
+   "status": "applied",
+   "verified_on": "2026-12-03",
+   "applied_via": "Supabase MCP apply_migration after PR #116 merged (main af21d64).",
+   "verification": "Hosted readback verified service-only RPC access. Local database and browser checks confirmed pending invitation links are scoped to the sender and that confirmed or withdrawn invites do not expose a link on the status page."
+  },
+  {
    "name": "concert_thank_you_everyone",
    "hosted_version": "20261129200624",
    "repository_version": "20261129230000",
