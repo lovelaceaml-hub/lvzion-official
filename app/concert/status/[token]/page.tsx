@@ -12,6 +12,10 @@ export default async function Page({params}: {params: Promise<{token: string}>})
   const view = await readInvitationStatus(token).catch(() => undefined);
   return <ConcertPublicCard title="Your invitation statuses">
     {view ? <>
+      {view.invitations.some(item => ['Invitation link created','Invitation emailed','Email pending','Email delivery failed'].includes(item.status)) && <>
+        <p className="cc-receipt-note">Guests get their own QR ticket after they register. Verify your email to open, copy or share their invitation links.</p>
+        <a className="ui-button cc-receipt-action cc-share-status-action" href="/concert/rsvp?manage=invitations">Share invitation links</a>
+      </>}
       <div className="cc-receipt-event">
         <h2>{isPeaceConcert(view.event) ? <PeaceConcertTitle/> : concertDisplayTitle(view.event)}</h2>
         <ConcertDateAndVenue event={view.event}/>
@@ -20,7 +24,7 @@ export default async function Page({params}: {params: Promise<{token: string}>})
         {view.invitations.map((item, index) => <li key={index}>
           <strong>{item.name}</strong>
           <span className="cc-invite-status">
-            <span data-invite-status={item.status.toLowerCase()}>{item.status}</span>
+            <span data-invite-status={item.status.toLowerCase()}>{item.status === 'Invitation link created' ? 'Ready to share · RSVP pending' : item.status}</span>
             {item.partySize > 0 && <span>Party of {item.partySize}</span>}
           </span>
         </li>)}

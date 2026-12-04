@@ -144,11 +144,12 @@ export async function deliverConcertMail(kind: 'invitation' | 'registered' | 'ti
       if (!host || host.email !== email) throw new Error('Invitation unavailable');
       const url = statusUrl(host);
       if (kind === 'host_receipt') {
+        const invitationUrl = namedInviteUrl(reference);
         const delivery = host.delivery === 'sent' ? 'Your invitation was emailed.' : host.delivery === 'failed'
           ? 'Your invitation was created, but the guest email could not be delivered.' : host.delivery ? 'Guest email delivery is pending.' : 'Your personal invitation link is ready to share.';
         await sendConcertEmail(email,'Your invitation for '+host.name,
-          [host.name,delivery,'View all your invitation statuses:',url].join('\n'),
-          {html:hostReceiptHtml(host.event,host.name,delivery,url)});
+          [host.name,delivery,'Copy this personal invitation link and send it to '+host.name+'. They’ll get their QR ticket after they register.',invitationUrl,'View all your invitation statuses:',url].join('\n'),
+          {html:hostReceiptHtml(host.event,host.name,delivery,invitationUrl,url)});
       } else if (host.ticketId) {
         const lead=await ticketByToken(ticketTokenFor(host.ticketId));
         if (!lead.valid || !await sendPassReceipt(email,host.event,lead.passes,{

@@ -415,3 +415,4 @@ button.cc-festival-help:focus-visible {
   border: 1px solid #ab8960;
   border-radius: .75rem;
 }
+.cc-concert-receipt .cc-share-status-action { justify-self:stretch; }

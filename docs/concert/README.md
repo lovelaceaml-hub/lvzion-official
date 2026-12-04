@@ -19,6 +19,8 @@
 
 ## Implementation and operating notes
 
+After creating invitations, members can tap **Share invitation link** or **Copy link** for each guest. The member’s confirmation email also includes the guest’s personal RSVP link. From an older confirmation, **View my invitation statuses → Share invitation links** opens email verification so the member can recover and share the original links.
+
 To help a member register, choose **I am a member → I am registering another member** and enter the member’s full name and group leader. Save or share the QR shown on screen before selecting **Register another member**. The tracker lists each attendee as a registered Member. At the door, staff can scan the QR or find the attendee by name.
 
 | Area | Start here |

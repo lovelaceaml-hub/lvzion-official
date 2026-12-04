@@ -645,6 +645,17 @@
 .cc-reg-results .cc-ticket .cc-qr { width:min(100%,190px); margin-inline:auto; }
 .cc-reg-results .cc-ticket-facts { padding:.5rem; font-size:.8rem; }
 .cc-reg-results .cc-reg-tools { margin-top:.5rem; }
+.cc-reg-results .cc-share-invitation { width:100%; min-height:44px; }
+.cc-reg-results .cc-invitation-url {
+  display:block;
+  min-width:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  color:var(--lvz-ink);
+  font-size:.82rem;
+}
+.cc-invitation-instructions { margin:0; }
 @media (prefers-reduced-motion:reduce) { .cc-ticket-finish path { animation:none; } }
 
 .cc-type-heart, .cc-ticket-heart {

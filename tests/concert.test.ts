@@ -84,8 +84,11 @@ test('sender receipts link to statuses and both receipts include each attendee Q
  const event={title:'The Words of Mother’s Love Healing Concert',date:'2026-12-06',startTime:'16:30',doorsTime:null,venue:'Fictional Hall',details:'',program:[]};
  const url='https://example.invalid/concert/status/fictional';
  const ticket={name:'Example Guest',partySize:2,url:'https://example.invalid/concert/ticket/fixture',qrCid:'party'};
- const receipt=hostReceiptHtml(event,'Guest <One>','Your invitation was emailed.',url);
+ const invitationUrl='https://example.invalid/concert/invitation/fictional';
+ const receipt=hostReceiptHtml(event,'Guest <One>','Your invitation was emailed.',invitationUrl,url);
  assert.ok(receipt.includes(url));
+ assert.ok(receipt.includes(invitationUrl));
+ assert.match(receipt,/Open invitation for Guest &lt;One&gt;/);
  assert.match(receipt,/Guest &lt;One&gt;/);
  const details={name:ticket.name,email:'guest@example.invalid',additionalNames:['Example <Two>'],statusUrl:url};
  const tickets=[{...ticket,partySize:1},{name:'Example Two',url:ticket.url+'-two',qrCid:'companion',partySize:1}];
