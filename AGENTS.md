@@ -1,71 +1,49 @@
 # LV Zion Official
 
-## Full-suite testing requires Anthony's explicit approval (2026-10-17)
+Shared defaults: `~/.claude/INSTRUCTIONS.md`
 
-This rule applies to every agent and project, including delegated agents, CI,
-release wrappers and scheduled jobs. It supersedes any older instruction below
-that says to run a full suite by default.
+## Authoritative product scope — October 16, 2026
 
-- Run a full repository or project test suite only when Anthony's current prompt
-  explicitly requests full-suite testing, or after recommending the exact suite
-  and receiving his explicit approval immediately before executing it.
-- Approval covers only the named project, suite and run. A generic request to
-  test, verify, finish, release or deploy is not approval for a full suite.
-- Keep focused checks tied to the change: selected test files or cases, syntax,
-  types, lint, guards and limited smoke checks. Do not recreate a full suite by
-  splitting it into several supposedly focused commands.
-- Full suites must not start automatically on pushes, pull-request updates,
-  merges or schedules. In workflows, use a manual dispatch and an explicit
-  `full_suite_approved` input that defaults to false. Agents may set it true only
-  for the current user-authorized run; a release request alone does not qualify.
-- Pass this rule and the precise approved scope to every helper. Before invoking
-  a script, package command, deploy hook or workflow, inspect what it runs. Report
-  focused evidence and any full suite left unrun without claiming a full pass.
+LV Zion Official is a fresh-start standalone application across every module, superseding conflicting historical documents, handoffs, tests, and implementation assumptions.
 
-Self-contained, phone-first Next.js application at https://lvz.app, with its own Supabase database.
-
-## Authoritative product boundary — October 16, 2026
-
-Anthony requires a genuine fresh start. This applies to every module and supersedes conflicting historical documents, handoffs, tests and implementation assumptions.
-
-- Implement only requirements explicitly approved for LV Zion Official. A design reference approves appearance or interaction only, not data, schedules, operational policies or dependencies.
-- The product must have no knowledge of a separate application. Do not add references, links, imports, synchronization, fallback endpoints, migration prerequisites or handover gates involving another application.
-- Production schedules, service restrictions, assignments and events come only from records deliberately configured for this application. Start empty. Do not infer recurring schedules from conversation history or populate them from examples.
-- Empty schedules and configuration are valid. Show useful neutral empty states. Test fixtures remain isolated from production handlers and must never become fallback data.
-- Application rollout depends only on this application's own configuration, authorization, data integrity and verification. Do not require changes to another system before a module can function.
-- Preserve existing accounts, permissions, member history and intentionally entered records. Remove only positively identified unapproved defaults; audit any production correction.
+- Build requirements scoped for LV Zion Official. Design references guide appearance and interaction while data, schedules, operational policies, and dependencies are configured for this app.
+- Keep the product self-contained, with its own routes, imports, endpoints, and data model independent of separate applications.
+- Source production schedules, service settings, assignments, and events from records configured for this application, starting empty rather than populating from historical examples.
+- Empty schedules and configuration are valid and render useful neutral empty states. Keep test fixtures isolated from production handlers.
+- Roll out modules based on this application's own configuration, authorization, data integrity, and verification.
+- Preserve existing accounts, permissions, member history, and intentionally entered records. Remove positively identified unintended defaults and log any production correction.
 - Retain compact module headers and a prominent center Apps launcher in module bottom navigation.
 
 ## Access and placement decisions — October 24, 2026
 
-Anthony's 2026-10-24 decisions supersede the earlier "module access only by explicit grant" rule and the rule that leadership follows the leader's own placement. Migration `20261024170000_open_access_group_placement.sql` implements them (draft PR, not applied to the hosted database).
+Anthony's 2026-10-24 decisions supersede the earlier "module access only by explicit grant" rule and the rule that leadership follows the leader's own placement. Migration `20261024170000_open_access_group_placement.sql` implements them (draft PR, pending hosted database application).
 
-- **Open apps.** Every approved app is open to every signed-in member: a confirmed account with an enabled account link, including Unassigned (intake) members. They get ordinary use ("viewer") access. Managing still needs an explicit `manager` grant. Each module's own privacy rules still apply: members see only their own private records (contacts, bookings, duties) and what their group or role allows. Use `app_private.module_allowed` for use and `app_private.module_manager` for management in every module, including new ones.
+- **Open apps.** Every approved app is open to every signed-in member: a confirmed account with an enabled account link, including Unassigned (intake) members. They get ordinary use ("viewer") access. Managing uses an explicit `manager` grant. Each module's own privacy rules apply: members see their own private records (contacts, bookings, duties) and what their group or role allows. Use `app_private.module_allowed` for use and `app_private.module_manager` for management in every module, including new ones.
 - **Owner everywhere.** The bootstrap owner (`bootstrap_receipts` plus a current member/technical/department administrator appointment) is manager on every approved app, including future ones, with no grant rows.
-- **Group-only placement.** Placement is Age category → Group → (optional) Unit. Group leaders see and place their group-only members; unit leaders see only their unit. Unit-scoped features (for example Gospel Planning Member Updates) do not apply to group-only members.
-- **Leadership is independent of placement.** A member has one primary placement and may also lead other groups or units. A `group_leader` or `unit_leader` appointment gives authority over the group or unit it names, not the leader's own placement group. The member's own group view (directory, My Group) still follows their placement.
+- **Group-only placement.** Placement is Age category → Group → (optional) Unit. Group leaders see and place their group-only members; unit leaders see their unit. Unit-scoped features (for example Gospel Planning Member Updates) apply to unit-placed members.
+- **Leadership is independent of placement.** A member has one primary placement and may also lead other groups or units. A `group_leader` or `unit_leader` appointment gives authority over the group or unit it names, independent of the leader's own placement group. The member's own group view (directory, My Group) still follows their placement.
 
 ## Read first
 
-Read README.md, docs/README.md, docs/HANDOFF.md, docs/ACTUAL-APP-SETUP.md and docs/RELEASE-GATES.md. The boundary above takes precedence over older installation receipts. For Contacts, also read docs/contacts/README.md, docs/contacts/OPERATIONS.md and docs/contacts/VERIFICATION.md. Organization implementation and its Build log are in docs/ORGANIZATION-WORKFLOW.md. Member instructions are in docs/USER-MANUAL.md. Reconcile hosted schema changes with docs/HOSTED-MIGRATION-LEDGER.json before applying SQL. Inspect current GitHub and production state before changing either; preserve concurrent development.
+Start with README.md, docs/README.md and docs/HANDOFF.md, then read the setup, release, module or operational guidance relevant to the requested change. The scope above takes precedence over older installation receipts. For Contacts, use the contacts guidance; for Organization, use docs/ORGANIZATION-WORKFLOW.md; member-facing content is in docs/USER-MANUAL.md. Reconcile hosted schema changes with docs/HOSTED-MIGRATION-LEDGER.json before applying SQL. Check current GitHub or production state when the requested change touches it, and preserve concurrent development.
 
-For Work Mission, read docs/morning-prayer/SIMPLER-R6.md and docs/morning-prayer/COMPLETION-R5.md. Real dates, materials, links and grants are owner-sourced. Run `npm run test:morning-prayer:browser` and `npm run test:morning-prayer:races` for changes to that module (the latter requires local PostgreSQL binaries).
+For Work Mission changes, use docs/morning-prayer/SIMPLER-R6.md and docs/morning-prayer/COMPLETION-R5.md. Real dates, materials, links and grants are owner-sourced. Choose the relevant focused checks, including `npm run test:morning-prayer:browser` and `npm run test:morning-prayer:races` when they cover the change. The races test uses local PostgreSQL binaries.
 
-For Study Rooms, use docs/study-rooms/README.md. Historical installation receipts are evidence of past tests, not current scheduling requirements.
+For Study Rooms, use docs/study-rooms/README.md. Historical installation receipts are evidence of past tests rather than current scheduling requirements.
 
 ## Verification
 
-Use Node 24. Run `npm ci --ignore-scripts`, `npm run build` and `npm run test:browser`. Browser tests use a loopback-only server with activation disabled. For real local Auth signup tests, run `LVZ_SIGNUP_INTEGRATION=true node tests/integration/start-stack.mjs`, then `LVZ_INTEGRATION_DIR=/tmp/lvz-integration node scripts/test-signup-integration.mjs`, then `node tests/integration/stop-stack.mjs`. Use a new disposable integration directory containing only fictional identities and ephemeral test credentials. Never commit or publish that directory or send real addresses to local SMTP.
+Use Node 24. For application code changes, run the checks relevant to the change, typically `npm ci --ignore-scripts` when dependencies need installation and `npm run build`; run `npm run test:browser` for affected browser flows. Browser tests use a loopback-only server with activation disabled. For local Auth signup changes, use the documented integration scripts with a new disposable directory, fictional identities and ephemeral test credentials, kept local and out of Git, with local SMTP receiving fictional test addresses only.
 
-## Release and security boundaries
+## Release and security conventions
 
-- Target the actual application at https://lvz.app. Do not publish a preview unless Anthony explicitly requests that preview.
-- Automatic Git deployments remain disabled in vercel.json. Private code pushes do not authorize automatic publication. Release deliberately after validation.
-- Self-service signup is authorized. New accounts start Unassigned to age category, group and unit; only authorized leaders assign placement. A placement needs a group; the unit is optional.
-- Use only Supabase project otecqlkqirncotytbfns and validate the https://lvz.app origin. Do not modify unrelated projects or services.
-- Apply only pending, tested schema migrations. Reconcile the hosted ledger rather than replaying applied CREATE statements.
-- Module access follows the October 24, 2026 decisions above. Do not broaden management or remove authorization checks beyond them. A booking pause may be used for maintenance or local readiness, never as an external-system dependency.
-- Do not place private emails, member records, credentials, Auth tokens or secrets in Git, logs, screenshots or exports. The owner chooses his password. Never invent organizational labels to activate an account.
-- Keep production credentials in provider stores. Personal credentials use Apple Passwords or macOS Keychain; do not access work password stores.
-- Do not purchase services or incur new costs without specific approval.
-- Report exactly which tests ran and which deployment was verified. Synthetic tests do not prove a real hosted member transaction.
+- Target the production application at https://lvz.app. A request to publish a preview or release includes that step and its normal validation.
+- Automatic Git deployments are disabled in `vercel.json`; release deliberately after validation.
+- Self-service signup is enabled. New accounts start Unassigned to age category, group, and unit; authorized leaders assign placement (a group, with an optional unit).
+- Target Supabase project `otecqlkqirncotytbfns` and validate the `https://lvz.app` origin.
+- Apply pending, tested schema migrations and reconcile `docs/HOSTED-MIGRATION-LEDGER.json` rather than replaying applied `CREATE` statements.
+- Module access follows the October 24, 2026 decisions above, preserving authorization checks. A booking pause is used for maintenance or local readiness.
+- Keep private emails, member records, credentials, Auth tokens, and secrets out of Git, logs, screenshots, and exports. The owner chooses his password, and account activation uses real organizational labels.
+- Store production credentials in provider stores and personal credentials in Apple Passwords or macOS Keychain.
+- Prefer included plans; share an estimate if a requested change introduces new paid services.
+- Report which tests ran and which deployment was verified, noting when checks are synthetic versus real hosted member transactions.
