@@ -16,8 +16,6 @@
 .qr-pad button { height: 4.2rem; border-radius: 18px; border: 1px solid #dfe4ec; background: #fff; color: var(--qr-navy);
   font: 600 1.6rem/1 var(--lvz-font-sans, Arial, sans-serif); box-shadow: 0 2px 6px #31486e14; cursor: pointer; }
 .qr-pad button:active { background: #eef3fa; transform: scale(.97); }
-.qr-station-name { display: flex; align-items: center; gap: .5rem; width: 100%; color: var(--qr-muted); font-size: .85rem; }
-.qr-station-name input { flex: 1; min-width: 0; padding: .5rem .65rem; border: 1px solid #c9d1dc; border-radius: 10px; font: inherit; color: var(--qr-navy); }
 .qr-unlock { width: 100%; min-height: 3.2rem; border-radius: 16px; border: 1px solid #9b7440; cursor: pointer;
   background: linear-gradient(180deg, #2c4372, #1b2d5a); color: #fff3d6; font: 700 1.15rem/1 Georgia, serif; }
 .qr-unlock:disabled { opacity: .5; cursor: default; }
@@ -27,7 +25,6 @@
 .qr-bar { display: flex; align-items: center; gap: .8rem; padding: .55rem 1rem; background: var(--qr-navy); color: #fff; }
 .qr-bar-title { flex: 1; min-width: 0; display: grid; }
 .qr-bar-title strong { font: 700 1.05rem/1.25 Georgia, serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.qr-bar-title span { color: #c9d3e8; font-size: .8rem; }
 .qr-count { display: flex; align-items: baseline; gap: .35rem; padding: .3rem .8rem; border-radius: 999px; background: #ffffff1a; white-space: nowrap; }
 .qr-count strong { font: 700 1.4rem/1 var(--lvz-font-sans, Arial, sans-serif); color: #ffe183; }
 .qr-count span { font-size: .85rem; color: #dfe6f3; }
@@ -52,16 +49,16 @@
 .qr-search input, .qr-field input { width: 100%; box-sizing: border-box; min-height: 3rem; padding: 0 .9rem; border: 1px solid #c9d1dc; border-radius: 14px;
   font: 1.1rem/1 var(--lvz-font-sans, Arial, sans-serif); color: var(--qr-navy); background: #fff; user-select: text; }
 .qr-search input:focus-visible, .qr-field input:focus-visible { outline: 3px solid #f4416855; border-color: var(--qr-coral); }
-.qr-matches { list-style: none; margin: 0; padding: 0; display: grid; align-content: start; gap: .45rem; overflow-y: auto; min-height: 0; }
-.qr-matches li { display: flex; align-items: center; gap: .6rem; padding: .55rem .6rem .55rem .85rem; border: 1px solid var(--qr-line); border-radius: 14px; background: #fff; }
-.qr-matches li > div { flex: 1; min-width: 0; display: grid; }
+.qr-matches { list-style: none; margin: 0; padding: 0; display: grid; align-content: start; gap: .15rem; overflow-y: auto; min-height: 0; }
+.qr-matches li { display: flex; align-items: center; gap: .6rem; padding: .125rem .4rem .125rem .65rem; border: 1px solid var(--qr-line); border-radius: 9px; background: #fff; }
+.qr-matches li > div { flex: 1; min-width: 0; display: grid; line-height: 1.2; }
 .qr-matches strong { font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .qr-matches span { color: var(--qr-muted); font-size: .85rem; }
 .qr-matches li[data-done] { background: #f4f8f4; }
 .qr-matches li[data-done] strong { color: #6b7280; }
 .qr-matches button, .qr-sheet footer button { min-height: 2.75rem; padding: 0 1.1rem; border-radius: 12px; border: 0; background: var(--qr-coral); color: #fff;
   font: 700 1rem/1 Arial, sans-serif; cursor: pointer; white-space: nowrap; }
-.qr-done { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: #2e7d4f; color: #fff !important; font-weight: 700; font-size: 1.1rem !important; }
+.qr-done { display: grid; place-items: center; width: 1.85rem; height: 1.85rem; border-radius: 50%; background: #2e7d4f; color: #fff !important; font-weight: 700; font-size: 1.1rem !important; }
 .qr-none { justify-content: center; color: var(--qr-muted); font-style: italic; }
 .qr-walk-open { min-height: 2.9rem; border-radius: 14px; border: 1.5px dashed #c9b48c; background: #fff8ea; color: var(--qr-navy); font: 700 1rem/1 Arial, sans-serif; cursor: pointer; }
 
@@ -141,7 +138,7 @@
 .qr-sheet footer button:disabled { opacity: .6; }
 
 /* Whole guest list, A to Z, with a letter divider where each letter starts. */
-.qr-guests li[data-letter] { margin-top: 1.9rem; position: relative; }
-.qr-guests li[data-letter]:first-child { margin-top: 1.5rem; }
-.qr-guests li[data-letter]::before { content: attr(data-letter); position: absolute; left: .2rem; top: -1.55rem;
+.qr-guests li[data-letter] { margin-top: 1.2rem; position: relative; }
+.qr-guests li[data-letter]:first-child { margin-top: 1.05rem; }
+.qr-guests li[data-letter]::before { content: attr(data-letter); position: absolute; left: .2rem; top: -1.05rem;
   font: 700 .95rem/1 Georgia, serif; color: var(--qr-coral); letter-spacing: .04em; }

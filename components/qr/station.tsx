@@ -49,18 +49,15 @@ async function api(method: 'GET' | 'POST', body?: unknown) {
 
 function Lock({onUnlock}: {onUnlock: (station: string) => void}) {
   const [pin, setPin] = useState('');
-  const [station, setStation] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  useEffect(() => { try { setStation(localStorage.getItem('lvz-qr-station') ?? ''); } catch { /* storage off */ } }, []);
   async function unlock() {
     if (pin.length < 4 || busy) return;
     setBusy(true); setError('');
     try {
-      const response = await fetch('/api/qr/session', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({pin, station})});
+      const response = await fetch('/api/qr/session', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({pin})});
       const data = await response.json().catch(() => null);
       if (!response.ok) throw new Error(typeof data?.error === 'string' ? data.error : 'Please try again.');
-      try { localStorage.setItem('lvz-qr-station', station); } catch { /* storage off */ }
       onUnlock(String(data.station));
     } catch (x) { setError(x instanceof Error ? x.message : 'Please try again.'); setPin(''); }
     setBusy(false);
@@ -75,7 +72,7 @@ function Lock({onUnlock}: {onUnlock: (station: string) => void}) {
     <section className="qr-lock-card" aria-labelledby="qr-lock-title">
       <img src="/concert/festival-logo.webp" width="96" height="62" alt=""/>
       <h1 id="qr-lock-title">Lobby check-in</h1>
-      <p>Enter the station PIN</p>
+      <p>Enter the check-in PIN</p>
       <div className="qr-dots" aria-label={`${pin.length} digits entered`}>
         {Array.from({length: Math.max(4, pin.length)}, (_, i) => <span key={i} data-on={i < pin.length || undefined}/>)}
       </div>
@@ -83,16 +80,13 @@ function Lock({onUnlock}: {onUnlock: (station: string) => void}) {
         {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'clear', '0', 'back'].map(key => <button key={key} type="button" onClick={() => press(key)}
           aria-label={key === 'back' ? 'Delete' : key === 'clear' ? 'Clear' : key} disabled={busy}>{key === 'back' ? '⌫' : key === 'clear' ? 'C' : key}</button>)}
       </div>
-      <label className="qr-station-name"><span>Station name</span>
-        <input value={station} maxLength={40} placeholder="Lobby station" onChange={e => setStation(e.target.value)}/>
-      </label>
       {error && <p className="qr-error" role="alert">{error}</p>}
       <button type="button" className="qr-unlock" disabled={pin.length < 4 || busy} onClick={() => void unlock()}>{busy ? 'Checking…' : 'Unlock'}</button>
     </section>
   </main>;
 }
 
-function Desk({station, onLock}: {station: string; onLock: () => void}) {
+function Desk({onLock}: {onLock: () => void}) {
   const video = useRef<HTMLVideoElement>(null), canvas = useRef<HTMLCanvasElement>(null);
   // busy: a scan or check-in is in flight or its welcome screen is showing. sheet: the walk-in form is open.
   // The camera reads codes only when neither is set.
@@ -225,7 +219,7 @@ function Desk({station, onLock}: {station: string; onLock: () => void}) {
   return <main className="qr-desk">
     <header className="qr-bar">
       <img src="/concert/festival-logo.webp" width="44" height="28" alt=""/>
-      <div className="qr-bar-title"><strong>{status?.event?.title ?? 'Lobby check-in'}</strong><span>{station}</span></div>
+      <div className="qr-bar-title"><strong>{status?.event?.title ?? 'Lobby check-in'}</strong></div>
       <div className="qr-count" aria-live="polite"><strong>{status?.arrived ?? '–'}</strong><span>of {status?.expected ?? '–'} arrived</span></div>
       <button type="button" className="qr-lock-button" onClick={() => void lock()}>Lock</button>
     </header>
@@ -299,5 +293,5 @@ function Desk({station, onLock}: {station: string; onLock: () => void}) {
 
 export default function QrStation({initialStation}: {initialStation: string | null}) {
   const [station, setStation] = useState(initialStation);
-  return station ? <Desk station={station} onLock={() => setStation(null)}/> : <Lock onUnlock={setStation}/>;
+  return station ? <Desk onLock={() => setStation(null)}/> : <Lock onUnlock={setStation}/>;
 }
