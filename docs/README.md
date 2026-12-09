@@ -24,7 +24,7 @@ Start with [lvz.app](https://lvz.app), `AGENTS.md` and the [current handoff](HAN
 | Contacts | [Guide](contacts/README.md) | Private owner workspace; sharing, export and communications remain separately controlled. |
 | Groups & Gospel Planning | [Status and approvals](gospel-planning/README.md) | Live and approved for signed-in members since migration `20261024170000_open_access_group_placement` (October 24); places and Gospel roles still to be set up. |
 | Our Group (Group Goals) | [Guide and release steps](group-goals/README.md) | Live December 2, 2026 (PR #111, both migrations applied). |
-| Continuous Display | [Operations](continuous-display/OPERATIONS-R2.md) | Reviewed publications, explicit device pairing and separate physical-TV acceptance. |
+| Continuous Display | [Guide](continuous-display/README.md) | Reviewed publications, explicit device pairing and separate physical-TV acceptance. |
 | Work Mission Prayer | [Completion](morning-prayer/COMPLETION-R5.md), [interface guide](morning-prayer/SIMPLER-R6.md) | Owner-supplied dates/materials/links; explicit host/member access and controlled distribution. |
 
 ## Evidence and historical milestones
