@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import {demoWorkspace,id,initialDemo} from '../../lib/demo';
 import {openStudyRoute} from '../browser/study-route-fixture';
 
-const out=process.env.LVZ_SWEEP_OUT||'docs/audit/sweep';
+const out=process.env.LVZ_SWEEP_OUT||'test-results/design-sweep';
 const harness=process.env.LVZ_SWEEP_HARNESS||'';
 const modules=[
  ['10000000-0000-4000-8000-000000000001','/modules/study-rooms','Study Rooms','Rooms','#7041a8'],
