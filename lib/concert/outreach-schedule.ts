@@ -1,3 +1,5 @@
+import {vegasToday} from '../las-vegas-time.ts';
+
 export type OutreachKind = 'nudge' | 'second_nudge' | 'reminder' | 'thank_you';
 
 /** Days relative to the concert date (Pacific) on which each message goes out. */
@@ -8,7 +10,7 @@ const NO_CATCH_UP: ReadonlySet<OutreachKind> = new Set(['second_nudge']);
 
 /** Calendar days from today to the event date, both in Pacific time. */
 export function daysUntil(eventDate: string, now = new Date()) {
-  const today = new Intl.DateTimeFormat('en-CA', {timeZone: 'America/Los_Angeles'}).format(now);
+  const today = vegasToday(now);
   return Math.round((Date.parse(eventDate + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 86_400_000);
 }
 

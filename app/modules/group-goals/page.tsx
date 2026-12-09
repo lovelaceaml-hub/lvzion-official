@@ -14,7 +14,7 @@ import {Target} from '../../../components/home-icons';
 import {EmptyState,PageHeading} from '../../../components/ui-kit';
 import '../../../components/gospel-planning/gospel-planning.css';
 import '../../../components/group-goals/group-goals.css';
-import {dayLabel,type AnyOp,type FullWorkspace} from '../../../lib/group-goals/contract';
+import {dayLabel,isSavedReceipt,type AnyOp,type FullWorkspace} from '../../../lib/group-goals/contract';
 import {useSwipeTabs} from '../../../lib/use-swipe-tabs';
 
 const TABS:Tab[]=['overview','progress','goals','students','care','calendar','talk'];
@@ -29,21 +29,32 @@ const REFRESH_MS=30000;
 class RequestError extends Error{constructor(message:string,readonly status:number){super(message);}}
 
 export default function GroupGoals(){
- const [data,setData]=useState<FullWorkspace|null>(null),[error,setError]=useState<RequestError|null>(null);
- const [tab,setTab]=useState<Tab>('overview'),[busy,setBusy]=useState(false),[notice,setNotice]=useState<Notice>(null);
- // '' means the member's own group; otherwise a group they lead by appointment.
  const [group,setGroup]=useState('');
+ const [tab,setTab]=useState<Tab>('overview');
+ return <GroupWorkspace key={group} group={group} setGroup={setGroup} tab={tab} setTab={setTab}/>;
+}
+
+function GroupWorkspace({group,setGroup,tab,setTab}:{
+ group:string;setGroup:(id:string)=>void;tab:Tab;setTab:(tab:Tab)=>void;
+}){
+ const [data,setData]=useState<FullWorkspace|null>(null),[error,setError]=useState<RequestError|null>(null);
+ const [activeSaves,setActiveSaves]=useState(0),[notice,setNotice]=useState<Notice>(null);
+ const busy=activeSaves>0;
  const sequence=useRef(0);
+ const pending=useRef(new Map<string,{requestId:string;sending:boolean}>());
 
  const load=useCallback(async()=>{
   const id=++sequence.current;
   try{
    const response=await fetch('/api/group-goals'+(group?'?group='+encodeURIComponent(group):''),{cache:'no-store'});
-   const result=await response.json().catch(()=>({error:'The server response could not be read. Please refresh.'}));
+   const result=await response.json().catch(()=>null);
    if(id!==sequence.current)return;
    if(!response.ok){
     if(response.status===401||response.status===403)setData(null);
-    setError(new RequestError(result.error??'Our Group is unavailable.',response.status));return;
+    setError(new RequestError(result?.error??'Our Group is unavailable.',response.status));return;
+   }
+   if(!result?.me||!Array.isArray(result.groups)){
+    setError(new RequestError('The server response could not be read. Please refresh.',response.status));return;
    }
    setData(result as FullWorkspace);setError(null);
   }catch{if(id===sequence.current)setError(new RequestError('Could not reach the server. Check your connection and try again.',0));}
@@ -57,21 +68,32 @@ export default function GroupGoals(){
  },[load]);
 
  const send:Send=useCallback(async(op,input,quiet)=>{
-  if(!quiet){setBusy(true);setNotice(null);}
+  if(!data)return false;
+  const fingerprint=JSON.stringify([data.me.id,data.me.groupId,data.me.unitId,op,input]);
+  const attempt=pending.current.get(fingerprint)??{requestId:newRequestId(),sending:false};
+  if(attempt.sending)return false;
+  attempt.sending=true;
+  pending.current.set(fingerprint,attempt);
+  if(!quiet){setActiveSaves(count=>count+1);setNotice(null);}
   try{
    const response=await fetch('/api/group-goals/command',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({op,requestId:newRequestId(),...input})});
-   const result=await response.json().catch(()=>({}));
+    body:JSON.stringify({op,requestId:attempt.requestId,...input})});
+   const result=await response.json().catch(()=>null);
    if(!response.ok){
-    setNotice({tone:response.status===409?'warning':'danger',text:result.error??'This could not be saved.'});
+    if(response.status>=400&&response.status<500)pending.current.delete(fingerprint);
+    if(response.status===401||response.status===403){sequence.current++;setData(null);}
+    setNotice({tone:response.status===409?'warning':'danger',text:result?.error??'This could not be saved.'});
     if([401,403,409].includes(response.status))await load();
     return false;
    }
+   if(!isSavedReceipt(result))throw new Error('Missing command receipt');
    if(!quiet)setNotice({tone:'success',text:saved[op]??'Saved.'});
-   await load();return true;
-  }catch{setNotice({tone:'danger',text:'Could not reach the server. Refresh to check whether your change was saved.'});return false;}
-  finally{if(!quiet)setBusy(false);}
- },[load]);
+   await load();
+   pending.current.delete(fingerprint);
+   return true;
+  }catch{setNotice({tone:'danger',text:'The save could not be confirmed. Retry the unchanged form or refresh to check.'});return false;}
+  finally{attempt.sending=false;if(!quiet)setActiveSaves(count=>count-1);}
+ },[data,load]);
 
  const swipe=useSwipeTabs(TABS,tab,setTab);
  const controls=useMemo(()=>({title:'Our Group',
@@ -87,6 +109,7 @@ export default function GroupGoals(){
     action={<div className="gp-actions">
      {error&&error.status!==401&&error.status!==403&&<button type="button" className="ui-button" onClick={()=>{void load();}}>Try again</button>}
      {error?.status===401&&<a className="ui-button" href="/sign-in">Sign in</a>}
+     {error&&group&&<button type="button" className="ui-button ui-button-secondary" onClick={()=>setGroup('')}>Return to my group</button>}
      <a className="ui-button ui-button-secondary" href="/members">Return to LV Zion Home</a>
     </div>}>
     <span role="status" className="gp-loading-status" data-tone={error?'warning':undefined}>{error?.message??'Opening your group…'}</span>
@@ -109,7 +132,7 @@ export default function GroupGoals(){
     {data.groups.map(g=><option key={g.id} value={g.id}>{g.name}{g.own?' (my group)':g.leader?' (I lead)':''}</option>)}</select></label>}
    {notice&&<p role="status" className="ui-notice" data-tone={notice.tone}>{notice.text}</p>}
    {error&&<p role="alert" className="ui-notice" data-tone="warning">{error.message} The screen shows the last loaded version.</p>}
-   <div id="gg-panel" role="tabpanel" aria-labelledby={'gg-tab-'+tab} {...swipe}>
+   <div id="gg-panel" key={[me.id,me.groupId,me.unitId].join('/')} role="tabpanel" aria-labelledby={'gg-tab-'+tab} {...swipe}>
     {!me.groupId?<div className="ui-glass gp-card"><EmptyState icon={<Target/>} title="Not in a group yet">Our Group opens once a leader places you in a group.</EmptyState></div>
      :tab==='overview'?<Overview data={data} send={send} busy={busy} go={setTab}/>
      :tab==='progress'?<Progress data={data} send={send} busy={busy}/>

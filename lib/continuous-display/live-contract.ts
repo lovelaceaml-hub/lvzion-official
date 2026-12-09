@@ -1,3 +1,4 @@
+import {localTime,zone} from '../las-vegas-time.ts';
 // Shared, data-minimized contract for the LV Zion Official screen player and manager.
 export type DisplayKind='announcement'|'schedule'|'event'|'campaign'|'image'|'video'|'rooms'|'mothers-love';
 /** Picture, video and room-booking slides; the original four are text slides. */
@@ -24,7 +25,7 @@ export type DisplayDevice={id:string;lastSeen:string|null;pairedAt:string;revoke
 export type DisplayScreen={id:string;label:string;enabled:boolean;draftVersion:number;items:DisplaySlide[];startsAt:string|null;endsAt:string|null;approvedVersion:number|null;publishedVersion:number;publishedAt:string|null;publishedUntil:string|null;devices:DisplayDevice[];history:{id:string;generation:number;publishedAt:string;until:string}[]};
 export type DisplaySnapshot={paired:true;screen:string;version:number;serverTime:string;leaseUntil:string;slides:DisplaySlide[]};
 export type ChurchOffset='-07:00'|'-08:00';
-export const CHURCH_TIME_ZONE='America/Los_Angeles';
+export const CHURCH_TIME_ZONE=zone;
 const kinds=new Set(['announcement','schedule','event','campaign','image','video','rooms','mothers-love']);
 const textKinds=new Set(['announcement','schedule','event','campaign']);
 export const isTextKind=(kind:DisplayKind)=>textKinds.has(kind);
@@ -110,9 +111,8 @@ export function activeDisplaySlides(slides:DisplaySlide[],nowMs:number):DisplayS
  return slides.filter(s=>slideEligible(s,nowMs));
 }
 export function churchLocal(value:string):string{
- const date=new Date(value);if(!Number.isFinite(date.getTime()))return '';
- const parts=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:CHURCH_TIME_ZONE,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(date).map(p=>[p.type,p.value]));
- return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
+ const instant=Date.parse(value);
+ return Number.isFinite(instant)?localTime(instant):'';
 }
 export function churchTimeToUtc(wall:string,offset:ChurchOffset):string{
  if(!local.test(wall))throw Error('Choose a valid Las Vegas date and time.');

@@ -131,3 +131,35 @@ test('manager fits a 320px phone on every tab and a sideways swipe changes tabs'
  await expect(page.getByRole('button',{name:'Playlist',exact:true})).toHaveAttribute('aria-current','page');
 });
 
+
+test('display management preserves the draft revision on refresh and clears edits after access is lost',async({page})=>{
+ await page.clock.install({time:new Date(now)});
+ const screen=baseScreen();
+ let allowed=true;
+ let savedVersion:number|undefined;
+ await page.route('**/api/display/manage',async route=>{
+  if(route.request().method()==='POST'){
+   savedVersion=route.request().postDataJSON().expectedVersion;
+   return route.fulfill({status:409,json:{error:'The draft has changed.'}});
+  }
+  return route.fulfill(allowed?{json:{screens:[screen]}}:{status:403,json:{error:'Access denied'}});
+ });
+ await page.goto('/display-operations-review');
+ const headline=page.getByLabel('Headline',{exact:true});
+ await headline.fill('Fictional local edit');
+ ++screen.draftVersion;
+ async function focusAndRefresh(){
+  await Promise.all([
+   page.waitForResponse(res=>res.url().endsWith('/api/display/manage')),
+   page.evaluate(()=>window.dispatchEvent(new Event('focus'))),
+  ]);
+ }
+ await focusAndRefresh();
+ await expect(headline).toHaveValue('Fictional local edit');
+ await page.getByRole('button',{name:'Save draft',exact:true}).click();
+ await expect.poll(()=>savedVersion).toBe(screen.draftVersion-1);
+ allowed=false;
+ await focusAndRefresh();
+ await expect(headline).toHaveCount(0);
+ await expect(page.getByText('Display management is not available for this account.')).toBeVisible();
+});

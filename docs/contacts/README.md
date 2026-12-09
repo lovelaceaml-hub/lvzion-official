@@ -1,8 +1,6 @@
 # Contacts — official LV Zion module
 
-**October 24, 2026 decision (applied October 24):** migration `20261024170000_open_access_group_placement.sql` opens Contacts to every signed-in member. Each member gets a **private workspace of their own records** and can create contacts in it; every query stays `owner_member_id = the signed-in member`, so nobody (including leaders and the owner) reads another member's contacts or notes. Sharing, export and messaging stay disabled. Production still needs `LVZ_CONTACTS_OWNER_PILOT=true` for the page and API. The owner-only description below predates the migration; where it says only the owner can use Contacts, the private per-member workspace above now applies.
-
-**Current supported scope:** a **private, owner-only** Contacts application integrated with **[lvz.app/modules/contacts](https://lvz.app/modules/contacts)**. It uses the regular verified LV Zion sign-in and appears in Apps only for an individually authorized member. It is **not** a public contact directory or the fully launched multi-member Shared Contact Tracker.
+Every signed-in member with an enabled account can use their own private Contacts workspace at [lvz.app/modules/contacts](https://lvz.app/modules/contacts) when the module is approved and `LVZ_CONTACTS_OWNER_PILOT=true` is enabled. The October 24 migration opened ordinary access to approved apps. Contacts queries still enforce record ownership, including for leaders and the bootstrap owner.
 
 **Contacts R5 feature-release evidence (historical artifact):** Vercel `dpl_35kWj2cAcYYNjHq2fhc5XpAcofrv`, application commit `87c5a8573ca01f7216f2c78df1da5b827b7380d2`, **READY**, October 14, 2026. The newer READY production deployment `dpl_FFquRhvQkTW1xv1gRVz1SuKBg66S` (source `de5dcdede5fc740873fddfa36467d9d47f318fd6`) retains the Contacts UI; check [the current handoff](../HANDOFF.md) for any later deployment. GitHub documentation commits do not automatically redeploy.
 
@@ -20,9 +18,9 @@
 
 ## Access and data boundaries
 
-The hosted migration `20261014224708_contacts_private_owner_pilot_v1` created six `contacts_private` tables with row-level security enabled and forced. They are not directly readable/writable by browser roles. The five authenticated RPC entry points check the verified account, live session, explicit Contacts module grant and owner of each contact.
+The hosted migration `20261014224708_contacts_private_owner_pilot_v1` created six `contacts_private` tables with row-level security enabled and forced. They are not directly readable/writable by browser roles. The five authenticated RPC entry points check account and session eligibility, module access and the owner of each contact.
 
-Only the **verified bootstrap owner** received the initial Contacts module grant. An Unassigned owner does not need a fabricated group or unit. Membership in a church group, department or technical/leadership role alone does **not** grant Contacts access. No real contacts were imported in the release; the read-only verification on October 14 showed **0 records, 1 active Contacts module grant, 6 private tables and 5 public RPCs**.
+At the initial owner pilot on October 14, read-only verification showed **0 records, 1 active Contacts module grant, 6 private tables and 5 public RPCs**.
 
 **Not active:** sharing/reassignment to another member, unit/group visibility, leader oversight, bulk import, export, member account creation, merging, external calls/messages, automatic follow-up reminders or notification pushes. These require separate documented privacy and workflow decisions.
 

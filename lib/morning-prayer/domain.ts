@@ -1,3 +1,5 @@
+import {validDate} from '../las-vegas-time.ts';
+export {validDate} from '../las-vegas-time.ts';
 /** Framework-independent policy. Demo actors are not authentication; the SQL candidate derives its actor from the verified session. */
 export const CAPABILITIES = ['view_schedule', 'join_gathering', 'volunteer_host', 'review_requests', 'manage_schedule', 'view_materials', 'edit_materials', 'publish_materials'] as const;
 export type Capability = typeof CAPABILITIES[number];
@@ -14,7 +16,6 @@ export class PrayerError extends Error { readonly code: string; constructor(code
 const fail = (code: string): never => { throw new PrayerError(code); };
 export function can(actor: Actor, capability: Capability, seriesId: string): boolean { return actor.active && actor.moduleAccess && actor.grants.some(g => g.seriesId === seriesId && g.capability === capability); }
 function requireCap(actor: Actor, capability: Capability, seriesId: string): void { if (!can(actor, capability, seriesId)) fail('NOT_AUTHORIZED'); }
-export function validDate(value: string): boolean { return /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)) && new Date(value + 'T12:00:00Z').toISOString().slice(0,10) === value; }
 export function instant(value: string): number { if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value) || !validDate(value.slice(0,10)) || !Number.isFinite(Date.parse(value))) fail('INVALID_TIME'); return Date.parse(value); }
 export function localDate(value: string, timezone: string): string { instant(value); try { const parts = new Intl.DateTimeFormat('en-US', { timeZone: timezone, year:'numeric', month:'2-digit', day:'2-digit' }).formatToParts(new Date(value)); return ['year','month','day'].map(k => parts.find(p => p.type === k)!.value).join('-'); } catch { return fail('INVALID_TIMEZONE'); } }
 export function validateOccurrence(o: Occurrence): void { if (!validDate(o.date) || !validDate(o.originalDate) || instant(o.endsAt) <= instant(o.startsAt) || localDate(o.startsAt, o.timezone) !== o.date) fail('INVALID_TIME'); }

@@ -12,6 +12,9 @@ test('station PIN check and signed sessions', () => {
   const now = Date.UTC(2026, 11, 6, 22);
   const token = s.issueStationToken('Lobby 1', now);
   assert.equal(s.readStationToken(token, now), 'Lobby 1');
+  for (const name of ['受付'.repeat(20), '🎵'.repeat(40), 'a' + '🎵'.repeat(39)]) {
+    assert.equal(s.readStationToken(s.issueStationToken(name + 'x', now), now), name);
+  }
   assert.equal(s.readStationToken(token, now + (s.QR_SESSION_SECONDS + 1) * 1000), null, 'expires');
   assert.equal(s.readStationToken(token.slice(0, -2) + 'AA', now), null, 'tampered signature');
   assert.equal(s.readStationToken(token.replace('.TG9iYnkgMQ.', '.TG9iYnkgMg.'), now), null, 'tampered station name');

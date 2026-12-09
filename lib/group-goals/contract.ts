@@ -2,7 +2,8 @@
  * Group Goals request/response contract. The server parses every command with parseCommand before the
  * database rechecks identity, placement, leadership and versions. Browser types are a convenience only.
  */
-export const ZONE='America/Los_Angeles';
+import {validDate} from '../las-vegas-time.ts';
+export {zone as ZONE, vegasToday as vegasDay} from '../las-vegas-time.ts';
 
 export const METRICS=[
  {key:'preaching_times',label:'Times preaching',short:'Times out',unit:'times'},
@@ -48,6 +49,14 @@ export class ContractError extends Error{}
 const fail=(message='Check the details and try again.'):never=>{throw new ContractError(message);};
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 type Json=Record<string,unknown>;
+
+/** Both Group Goals RPCs return the saved row ID on first execution and receipt replay. */
+export function isSavedReceipt(value:unknown):boolean{
+ if(!value||typeof value!=='object')return false;
+ const receipt=value as Json;
+ return receipt.ok===true&&typeof receipt.id==='string'&&UUID.test(receipt.id);
+}
+
 function object(value:unknown):Json{if(!value||typeof value!=='object'||Array.isArray(value))fail();return value as Json;}
 function keys(value:Json,list:string[]){
  for(const key of Object.keys(value))if(!list.includes(key))fail();
@@ -71,9 +80,7 @@ function words(value:unknown,max:number,lines:boolean,required:boolean):string|n
  return trimmed;
 }
 export function dayKey(value:unknown):string{
- if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))fail('Choose a valid date.');
- const d=new Date(value+'T12:00:00Z');
- if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==value)fail('Choose a valid date.');
+ if(typeof value!=='string'||!validDate(value))fail('Choose a valid date.');
  return value as string;
 }
 const optionalDay=(value:unknown)=>value===null?null:dayKey(value);
@@ -134,9 +141,6 @@ export function commandFailure(error:{message?:string;code?:string}|null|undefin
 }
 
 // ---- Display helpers (pure, shared by the page and tests) ----
-export function vegasDay(at=new Date()):string{
- return new Intl.DateTimeFormat('en-CA',{timeZone:ZONE,year:'numeric',month:'2-digit',day:'2-digit'}).format(at);
-}
 export function dayLabel(day:string,withWeekday=true):string{
  return new Intl.DateTimeFormat('en-US',{timeZone:'UTC',...(withWeekday?{weekday:'short'}:{}),month:'short',day:'numeric'}).format(new Date(dayKey(day)+'T12:00:00Z'));
 }

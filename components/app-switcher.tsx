@@ -38,11 +38,10 @@ export default function AppSwitcher({open,onClose}:{open:boolean;onClose:()=>voi
  const shown=(modules??[]).filter(m=>!term||m.name.toLowerCase().includes(term));
  return <dialog ref={dialog} className="ui-sheet lvz-switcher" aria-label="Apps" onClose={onClose}>
   <div className="ui-sheet-body">
-   <header className="lvz-switcher-heading"><div><p className="ui-eyebrow">Your community toolkit</p><h2>Apps</h2></div><button type="button" aria-label="Close apps" onClick={()=>onClose()}><X size={21}/></button></header>
-   <p className="ui-hint">Only applications assigned to your LV Zion account appear here.</p>
+   <header className="lvz-switcher-heading"><h2>Apps</h2><button type="button" aria-label="Close apps" onClick={()=>onClose()}><X size={21}/></button></header>
    {error&&<p role="alert" className="ui-notice" data-tone="warning">{error}</p>}
    {!error&&modules===null&&<p role="status" className="ui-hint">Loading your apps…</p>}
-   {!error&&modules?.length===0&&<div className="ui-glass"><div className="ui-empty-state"><span className="ui-empty-icon" aria-hidden="true"><Grid2X2/></span><strong>No apps yet</strong><p>No applications have been assigned to your account yet.</p></div></div>}
+   {!error&&modules?.length===0&&<div className="ui-glass"><div className="ui-empty-state"><span className="ui-empty-icon" aria-hidden="true"><Grid2X2/></span><strong>No apps yet</strong><p>No apps are currently available for this account.</p></div></div>}
    {!error&&modules&&modules.length>0&&<>
     <label className="ui-search"><Search size={20}/><span className="ui-visually-hidden">Find an app</span><input type="search" placeholder="Find an app" value={query} onChange={e=>setQuery(e.target.value)} autoComplete="off"/></label>
     {shown.length?<ul className="lvz-app-grid">{shown.map(module=><li className="ui-glass lvz-app-tile" key={module.id}>

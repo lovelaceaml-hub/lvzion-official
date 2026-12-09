@@ -9,7 +9,7 @@ import {commandFailure,ContractError,isHubOp,parseCommand,parseHubCommand} from 
 export const member={ava:101,ben:102,eira:105,gina:107,isla:109} as const;
 export const mid=(n:number)=>'44444444-4444-4444-8444-'+String(n).padStart(12,'0');
 
-export async function openGroupGoals(page:Page,{as}:{as:number}){
+export async function openGroupGoals(page:Page,{as,commandReply}:{as:number;commandReply?:(receipt:unknown)=>unknown}){
  const db=new PGlite();
  const migrations=(await readdir('supabase/migrations')).filter(p=>p.endsWith('.sql')&&p!=='20261014224708_contacts_private_owner_pilot_v1.sql'&&!/worship_duty_(live_activation|live_setup|operations)/.test(p)).sort();
  for(const path of ['supabase/tests/bootstrap.sql',...migrations.map(p=>'supabase/migrations/'+p),'supabase/seed/fictional_members.sql'])await db.exec(await readFile(path,'utf8'));
@@ -40,7 +40,10 @@ export async function openGroupGoals(page:Page,{as}:{as:number}){
   let command,hub=false;
   try{const input=route.request().postDataJSON();hub=isHubOp(input.op);command=hub?parseHubCommand(input):parseCommand(input);}
   catch(error){await route.fulfill({status:400,json:{code:'INVALID',error:error instanceof ContractError?error.message:'Invalid request.'}});return;}
-  try{await route.fulfill({json:await call(hub?'select public.group_hub_command($1::jsonb) as value':'select public.group_goals_command($1::jsonb) as value',[JSON.stringify(command)])});}
+  try{
+   const receipt=await call(hub?'select public.group_hub_command($1::jsonb) as value':'select public.group_goals_command($1::jsonb) as value',[JSON.stringify(command)]);
+   await route.fulfill({json:commandReply?commandReply(receipt):receipt});
+  }
   catch(error){await route.fulfill(fail(error));}
  });
  async function refresh(){

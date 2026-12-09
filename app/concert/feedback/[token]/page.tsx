@@ -1,4 +1,5 @@
 import {feedbackTicket} from '../../../../lib/concert/feedback-token';
+import {feedbackRating} from '../../../../lib/concert/feedback-options';
 import {object} from '../../../../lib/concert/domain';
 import {call} from '../../../../lib/concert/routes';
 import {authAdminClient} from '../../../../lib/server/supabase';
@@ -21,10 +22,9 @@ async function load(token: string) {
     futureUpdates: response.futureUpdates === true} : null};
 }
 
-export default async function Page({params, searchParams}: {params: Promise<{token: string}>; searchParams: Promise<{rating?: string}>}) {
+export default async function Page({params, searchParams}: {params: Promise<{token: string}>; searchParams: Promise<{rating?: string | string[]}>}) {
   const [{token}, query] = await Promise.all([params, searchParams]);
   const view = await load(token).catch(() => undefined);
-  const rating = Number(query.rating);
   return <main className="cc-fb-page">
     <article className="cc-fb-card" aria-labelledby="cc-fb-heading">
       <img className="cc-fb-hero" src="/concert/event-artwork.webp" width="1280" height="720"
@@ -32,7 +32,7 @@ export default async function Page({params, searchParams}: {params: Promise<{tok
       <h1 id="cc-fb-heading" className="cc-fb-ribbon">Thank you for joining us</h1>
       <div className="cc-fb-body">
         {view ? <FeedbackForm token={token} name={view.name} saved={view.saved}
-          initialRating={Number.isInteger(rating) && rating >= 1 && rating <= 5 ? rating : undefined}/>
+          initialRating={feedbackRating(query.rating)}/>
           : <p className="cc-fb-note">{view === null
             ? 'This survey link is not valid. Please open the link in your thank-you email.'
             : 'The survey is temporarily unavailable. Please try again in a moment.'}</p>}

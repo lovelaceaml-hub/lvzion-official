@@ -30,7 +30,7 @@ function routeDetails(path:string):{title:string;icon:IconName}{
  if(path==='/appearance')return{title:'Appearance',icon:'contrast'};
  const style=moduleStyleFor(path);
  if(style)return{title:style.title,icon:style.icon};
- if(path.startsWith('/modules/'))return{title:path.split('/')[2].split('-').map(s=>s[0].toUpperCase()+s.slice(1)).join(' '),icon:'apps'};
+ if(path.startsWith('/modules/'))return{title:path.split('/')[2].split('-').filter(Boolean).map(s=>s[0].toUpperCase()+s.slice(1)).join(' ')||'Apps',icon:'apps'};
  if(path==='/install')return{title:'Install LV Zion',icon:'apps'};
  return{title:'LV Zion',icon:'home'};
 }
@@ -52,10 +52,23 @@ export default function AppFrame({children}:{children:ReactNode}){
  const moduleKey=controls?.module===undefined?moduleStyleFor(path)?.key:controls.module;
  useEffect(()=>{
   if(!memberRoute){setName('');setSession('unknown');return;}
-  const controller=new AbortController();
-  const refresh=async()=>{try{const r=await fetch('/api/members/avatar',{cache:'no-store',signal:controller.signal});const data=r.ok?await r.json():null;if(controller.signal.aborted)return;setName(typeof data?.initials==='string'?data.initials:'');setSession(r.ok?'member':r.status===401?'signed-out':'unknown');}catch{if(!controller.signal.aborted)setName('');}};
+  let active:AbortController|undefined;
+  async function refresh(){
+   active?.abort();
+   const controller=new AbortController();
+   active=controller;
+   try{
+    const response=await fetch('/api/members/avatar',{cache:'no-store',signal:controller.signal});
+    const data=response.ok?await response.json():null;
+    if(controller.signal.aborted)return;
+    setName(typeof data?.initials==='string'?data.initials:'');
+    setSession(response.ok?'member':response.status===401?'signed-out':'unknown');
+   }catch{
+    if(!controller.signal.aborted)setName('');
+   }
+  }
   void refresh();window.addEventListener('focus',refresh);
-  return()=>{controller.abort();window.removeEventListener('focus',refresh);};
+  return()=>{active?.abort();window.removeEventListener('focus',refresh);};
  },[memberRoute,path]);
  useEffect(()=>{setApps(false);setMore(false);},[path]);
  useEffect(()=>{if(more)menu.current?.showModal();else menu.current?.close();},[more]);

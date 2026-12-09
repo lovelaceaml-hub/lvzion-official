@@ -34,7 +34,7 @@ async function deliver(kind: OutreachKind, event: PublicEvent, email: string, pa
   } else if (kind === 'second_nudge') {
     const invitations = links(payload.invitations, namedInviteUrl);
     if (!invitations.length) return false;
-    await sendConcertEmail(email, secondNudgeSubject(), secondNudgeText(event, name, invitations), {html: secondNudgeHtml(event, name, invitations)});
+    await sendConcertEmail(email, secondNudgeSubject(event), secondNudgeText(event, name, invitations), {html: secondNudgeHtml(event, name, invitations)});
   } else {
     const url = feedbackUrl(identifier(payload.ticket));
     await sendConcertEmail(email, thankYouSubject(), thankYouText(event, name, url), {html: thankYouHtml(event, name, url)});

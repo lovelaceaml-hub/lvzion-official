@@ -40,12 +40,13 @@ export function parseOperatingHours(raw:unknown):OperatingHours {
 export function standardOperatingHours():OperatingHours {
  return weekday.map((_,day)=>({day,enabled:true,start:420,end:1380}));
 }
+const operatingClock=new Intl.DateTimeFormat('en-US',{
+  timeZone:CHURCH_TIME_ZONE,weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'
+ });
 export function withinOperatingHours(hours:OperatingHours,epochMs:number):boolean {
  if(!Number.isFinite(epochMs))return false;
  if(hours.length===0)return true;
- const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{
-  timeZone:CHURCH_TIME_ZONE,weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'
- }).formatToParts(epochMs).map(part=>[part.type,part.value]));
+ const p=Object.fromEntries(operatingClock.formatToParts(epochMs).map(part=>[part.type,part.value]));
  const day=weekday.indexOf(p.weekday),minute=Number(p.hour)*60+Number(p.minute);
  const entry=hours.find(value=>value.day===day);
  return Boolean(entry?.enabled&&minute>=entry.start&&minute<entry.end);
@@ -81,7 +82,7 @@ export function parseDisplaySnapshotR2(raw:unknown):DisplaySnapshotR2 {
   overrideUntil:overrideUntil as string|null,rooms:parseDisplayRooms(raw.rooms),mothersLove:parseDisplayMothersLove(raw.mothersLove)};
 }
 export function overrideForDisplay(snapshot:DisplaySnapshotR2,nowMs:number):DisplaySlide|null {
- if(!withinOperatingHours(snapshot.operatingHours,nowMs)||!snapshot.overrideSlideId||!snapshot.overrideUntil||
+ if(!snapshot.overrideSlideId||!snapshot.overrideUntil||!withinOperatingHours(snapshot.operatingHours,nowMs)||
     nowMs>=Date.parse(snapshot.overrideUntil))return null;
  return snapshot.slides.find(s=>s.id===snapshot.overrideSlideId&&slideEligible(s,nowMs))??null;
 }

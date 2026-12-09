@@ -1,6 +1,6 @@
 # Using Contacts in LV Zion Official
 
-**Web app:** [lvz.app/modules/contacts](https://lvz.app/modules/contacts). Sign in with your normal LV Zion Official account. The initial Contacts module is available only to the account with its explicit owner grant; general signup and church membership do not create access.
+**Web app:** [lvz.app/modules/contacts](https://lvz.app/modules/contacts). Sign in with your normal LV Zion Official account. When the module is enabled, signing in with an eligible member account opens your private Contacts workspace.
 
 ## Find a record
 
@@ -38,12 +38,12 @@ An **archived** record retains history; the archive action is available after a 
 
 ## Switch apps and protect access
 
-The **Apps** button at the top right opens a list of only the apps currently authorized for your account. Tapping **LV Zion** at the top left returns home. Do not share the account or use another member's credentials. Contact records are separate from the member directory.
+The **Apps** button in the main navigation opens a list of only the apps currently authorized for your account. Tapping **LV Zion** at the top left returns home. Do not share the account or use another member's credentials. Contact records are separate from the member directory.
 
 If a save reports a network issue, review the record before submitting a new, different action. The current form's unchanged retry is designed to preserve its request ID; if you change the information or reload, review the latest record version before saving. A 401 requires signing in again, a 403 indicates unavailable authorization, and a 409 indicates a conflict that needs a fresh review. In all cases, avoid repeatedly entering the same contact without checking for an existing record.
 
 ## Not yet supported
 
-Contacts is currently **owner-only**. You cannot share confidential contact records with coworkers, unit/group leaders, departments or other members; there is no export, messaging, automated reminder, merge, full database-wide search or detailed cross-contact task calendar.
+Your contact records are private to your account. You cannot share them with coworkers, unit/group leaders, departments or other members; there is no export, messaging, automated reminder, merge, full database-wide search or detailed cross-contact task calendar.
 
 **Production owner acceptance is outstanding:** the owner has not yet completed an independently witnessed authenticated save-and-reload of a legitimate contact in the live browser. This guide describes implemented functionality, not an assertion that that particular acceptance check has passed. See [Contacts verification](VERIFICATION.md).

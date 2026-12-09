@@ -8,7 +8,7 @@ import {NoticeContext,newRequestId,type Notice,type Send,type WeekControl} from 
 import {ClipboardList} from '../../../components/home-icons';
 import {EmptyState,PageHeading} from '../../../components/ui-kit';
 import '../../../components/gospel-planning/gospel-planning.css';
-import {GROUP_SCOPED,dayLabel,mondayOf,vegasDay,type Action,type Workspace} from '../../../lib/gospel-planning/contract';
+import {GROUP_SCOPED,isCommandReceipt,dayLabel,mondayOf,vegasDay,type Action,type Workspace} from '../../../lib/gospel-planning/contract';
 import {useSwipeTabs} from '../../../lib/use-swipe-tabs';
 
 type Tab='preaching'|'group'|'manage';
@@ -30,19 +30,21 @@ export default function GospelPlanning(){
  // '' means the member's own group; otherwise a group they lead by appointment.
  const [group,setGroup]=useState('');
  const sequence=useRef(0);
-
+ const pending=useRef<{fingerprint:string;requestId:string}|null>(null);
+ const submitting=useRef(false);
 
  const load=useCallback(async(target:string)=>{
   const id=++sequence.current;
   try{
    const response=await fetch('/api/gospel-planning?week='+encodeURIComponent(target)+(group?'&group='+encodeURIComponent(group):''),{cache:'no-store'});
-   const result=await response.json().catch(()=>({error:'The server response could not be read. Please refresh.'}));
+   const result=await response.json().catch(()=>null);
    if(id!==sequence.current)return;
    if(!response.ok){
     // Access changed or ended: drop everything already on screen.
     if(response.status===401||response.status===403)setData(null);
-    setError(new RequestError(result.error??'Gospel Planning is unavailable.',response.status));return;
+    setError(new RequestError(result?.error??'Gospel Planning is unavailable.',response.status));return;
    }
+   if(!result?.me || typeof result.week!=='string')throw new Error('Invalid workspace');
    setData(result as Workspace);setError(null);
   }catch{if(id===sequence.current)setError(new RequestError('Could not reach the server. Check your connection and try again.',0));}
  },[group]);
@@ -50,20 +52,28 @@ export default function GospelPlanning(){
  useEffect(()=>{if(!week)return;void load(week);const refresh=()=>{void load(week);};window.addEventListener('focus',refresh);return()=>window.removeEventListener('focus',refresh);},[week,load]);
 
  const send:Send=useCallback(async(action,payload)=>{
-  setBusy(true);setNotice(null);
+  if(!data||submitting.current)return false;
+  const fields=group&&GROUP_SCOPED.includes(action)?{...payload,groupId:group}:payload;
+  const fingerprint=JSON.stringify([data.me.id,data.me.groupId,week,action,fields]);
+  if(pending.current?.fingerprint!==fingerprint)pending.current={fingerprint,requestId:newRequestId()};
+  submitting.current=true;setBusy(true);setNotice(null);
   try{
    const response=await fetch('/api/gospel-planning/command',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({action,requestId:newRequestId(),payload:group&&GROUP_SCOPED.includes(action)?{...payload,groupId:group}:payload})});
-   const result=await response.json().catch(()=>({}));
+    body:JSON.stringify({action,requestId:pending.current.requestId,payload:fields})});
+   const result=await response.json().catch(()=>null);
    if(!response.ok){
-    setNotice({tone:response.status===409?'warning':'danger',text:result.error??'This could not be saved.'});
+    if(response.status>=400&&response.status<500)pending.current=null;
+    if(response.status===401||response.status===403){sequence.current++;setData(null);}
+    setNotice({tone:response.status===409?'warning':'danger',text:result?.error??'This could not be saved.'});
     if(response.status===409||response.status===401||response.status===403)await load(week);
     return false;
    }
+   if(!isCommandReceipt(result))throw new Error('Missing command receipt');
+   pending.current=null;
    setNotice({tone:'success',text:saved[action]??'Saved.'});await load(week);return true;
-  }catch{setNotice({tone:'danger',text:'Could not reach the server. Refresh to check whether your change was saved.'});return false;}
-  finally{setBusy(false);}
- },[load,week,group]);
+  }catch{setNotice({tone:'danger',text:'The save could not be confirmed. Retry the unchanged form or refresh to check.'});return false;}
+  finally{submitting.current=false;setBusy(false);}
+ },[load,week,group,data]);
 
  const tabs=useMemo<Tab[]>(()=>data?.me.manager?['preaching','group','manage']:['preaching','group'],[data?.me.manager]);
  const current=tabs.includes(tab)?tab:'preaching';
@@ -81,6 +91,7 @@ export default function GospelPlanning(){
     action={<div className="gp-actions">
      {error&&error.status!==401&&error.status!==403&&<button type="button" className="ui-button" onClick={()=>{void load(week);}}>Try again</button>}
      {error?.status===401&&<a className="ui-button" href="/sign-in">Sign in</a>}
+     {error&&group&&<button type="button" className="ui-button ui-button-secondary" onClick={()=>{setError(null);setNotice(null);setGroup('');}}>Return to my group</button>}
      <a className="ui-button ui-button-secondary" href="/members">Return to LV Zion Home</a>
     </div>}>
     <span role="status" className="gp-loading-status" data-tone={error?'warning':undefined}>{error?.message??'Opening your group and preaching plans…'}</span>
@@ -93,7 +104,10 @@ export default function GospelPlanning(){
  const heading=current==='preaching'?{eyebrow:dayLabel(data.today,'long'),title:'My preaching',lede:placement}
   :current==='group'?{eyebrow:'Your group',title:me.placed?me.groupName??'My group':'My group',lede:me.placed?[me.unitName??(me.inGroup?'No unit':null),me.groupLeader?'Group leader':me.unitLeader?'Unit leader':'Member'].filter(Boolean).join(' · '):'My Group opens after placement.'}
   :{eyebrow:'Authorized management',title:'Places and roles',lede:'Approved meeting places and Gospel roles for every group.'};
- const control:WeekControl={week,today:data.today,onWeek:setWeek};
+ const control:WeekControl={week:data.week,today:data.today,onWeek:next=>{
+  if(submitting.current||next===week)return;
+  sequence.current++;setData(null);setNotice(null);setWeek(next);
+ }};
 
  return <NoticeContext.Provider value={notice}>
   <main className="ui-main gp-app" data-gp-week={data.week} data-gp-viewer={data.me.id}>
@@ -102,11 +116,11 @@ export default function GospelPlanning(){
    <div className="ui-tabs gp-tabs" role="tablist" aria-label="Gospel Planning sections">
     {tabs.map(t=><button key={t} type="button" role="tab" id={'gp-tab-'+t} aria-controls="gp-panel" aria-selected={current===t} className="ui-tab" onClick={()=>setTab(t)}>{tabLabel[t]}</button>)}
    </div>
-   {current!=='manage'&&(data.groups?.length??0)>1&&<label className="ui-glass gp-group-choice"><span>Group</span><select className="ui-input" value={group||data.me.groupId||''} onChange={e=>{setGroup(e.target.value===data.me.ownGroupId?'':e.target.value);}}>
+   {current!=='manage'&&(data.groups?.length??0)>1&&<label className="ui-glass gp-group-choice"><span>Group</span><select className="ui-input" value={group||data.me.groupId||''} disabled={busy} onChange={e=>{sequence.current++;setData(null);setNotice(null);setGroup(e.target.value===data.me.ownGroupId?'':e.target.value);}}>
     {data.groups.map(g=><option key={g.id} value={g.id}>{g.name}{g.own?' (my group)':g.leader?' (I lead)':''}</option>)}</select></label>}
    {notice&&<p role="status" className="ui-notice" data-tone={notice.tone}>{notice.text}</p>}
    {error&&<p role="alert" className="ui-notice" data-tone="warning">{error.message} The screen shows the last loaded version.</p>}
-   <div id="gp-panel" role="tabpanel" aria-labelledby={'gp-tab-'+current} {...swipe}>
+   <div key={JSON.stringify([data.me.id,data.me.groupId,data.week])} id="gp-panel" role="tabpanel" aria-labelledby={'gp-tab-'+current} {...swipe}>
     {current==='preaching'&&<Preaching data={data} send={send} busy={busy} control={control}/>}
     {current==='group'&&<Group data={data} send={send} busy={busy} control={control}/>}
     {current==='manage'&&<Manage data={data} send={send} busy={busy}/>}

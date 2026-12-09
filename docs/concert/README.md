@@ -72,7 +72,7 @@ The attendance spreadsheet sync went live on November 29, 2026 in Vercel deploym
 
 ## Scheduled guest messages and the experience survey
 
-A Vercel Cron job (`vercel.json`, 17:00 UTC, 9 AM in Las Vegas in December) calls `/api/concert/outreach` with `CRON_SECRET`. It sends each message once per inbox on its Pacific day, with a next-day catch-up except for the second inviter nudge.
+A Vercel Cron job (`vercel.json`, 17:00 UTC, 9 AM in Las Vegas in December) calls `/api/concert/outreach` with `CRON_SECRET`. It queues one message of each kind per eligible inbox on its Pacific day, with a next-day catch-up except for the second inviter nudge.
 
 | Message | Day | Goes to |
 | --- | --- | --- |
@@ -82,5 +82,7 @@ A Vercel Cron job (`vercel.json`, 17:00 UTC, 9 AM in Las Vegas in December) call
 | Thank-you and survey | Day after (Dec 7) | Everyone whose party checked in, members and guests |
 
 A message that fails to send waits for the next daily run rather than being retried at once, so a brief mail outage on the scheduled day is picked up by the catch-up run (at most three attempts per inbox). A reminder sent on the concert day itself, by the catch-up run or to someone who registered after the Dec 5 run, says “today” instead of “tomorrow”.
+
+Each run has a time budget. To confirm delivery, check the mail provider’s delivery record for the intended inbox. If the provider accepts a message and the worker stops before recording the acknowledgment, a retry can deliver a second copy.
 
 The survey at `/concert/feedback/<token>` asks for a 1–5 rating, what touched them most, an optional comment and whether they want to hear about future events. Answers appear on the sheet’s Feedback tab; the email column is filled only for people who said yes. Message rows live in `app_private.concert_outreach` and answers in `app_private.concert_feedback`.

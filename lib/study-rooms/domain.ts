@@ -1,3 +1,5 @@
+import {validDate} from '../las-vegas-time.ts';
+export {vegasToday as vegasDay} from '../las-vegas-time.ts';
 /** Shared presentation validation. PostgreSQL remains authoritative for live bookings. */
 export type Kind='room'|'whiteboard'|'tv';
 export type Purpose='contact'|'new-member'|'other';
@@ -22,16 +24,10 @@ export function validReason(value:unknown):value is string{return typeof value==
 export function isPlainObject(value:unknown):value is Record<string,unknown>{return !!value&&typeof value==='object'&&!Array.isArray(value);}
 
 export function dayKey(value:string):string{
- if(!/^\d{4}-\d{2}-\d{2}$/.test(value))throw Error('Choose a valid date.');
- const d=new Date(value+'T12:00:00Z');
- if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==value)throw Error('Choose a valid date.');
+ if(!validDate(value))throw Error('Choose a valid date.');
  return value;
 }
 export function addDay(day:string,n:number):string{const d=new Date(dayKey(day)+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);}
-export function vegasDay(now=new Date()):string{
- const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now).map(x=>[x.type,x.value]));
- return `${p.year}-${p.month}-${p.day}`;
-}
 export function clock(min:number):string{return `${(Math.floor(min/60)+11)%12+1}:${String(min%60).padStart(2,'0')} ${min>=720?'PM':'AM'}`;}
 export function overlap(a:number,b:number,c:number,d:number):boolean{return a<d&&c<b;}
 /** First whole slot boundary at or after now; early release frees time from here. */

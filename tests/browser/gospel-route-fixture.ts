@@ -27,7 +27,12 @@ function setup(places:boolean){
  commit;`;
 }
 
-export async function openGospel(page:Page,{as,places=true}:{as:number;places?:boolean}){
+type FixtureOptions={
+ as:number;
+ places?:boolean;
+ afterCommit?:(requestId:string,receipt:unknown)=>{status?:number;json:unknown};
+};
+export async function openGospel(page:Page,{as,places=true,afterCommit}:FixtureOptions){
  const db=new PGlite();
  const migrations=(await readdir('supabase/migrations')).filter(p=>p.endsWith('.sql')&&p!=='20261014224708_contacts_private_owner_pilot_v1.sql'&&!/worship_duty_(live_activation|live_setup|operations)/.test(p)).sort();
  for(const path of ['supabase/tests/bootstrap.sql',...migrations.map(p=>'supabase/migrations/'+p),'supabase/seed/fictional_members.sql'])await db.exec(await readFile(path,'utf8'));
@@ -41,8 +46,9 @@ export async function openGospel(page:Page,{as,places=true}:{as:number;places?:b
  const fail=(error:unknown)=>{const failure=commandFailure({message:(error as Error).message});return {status:failure.status,json:failure};};
  await page.route('**/api/gospel-planning?**',async route=>{
   try{
-   const week=weekKey(new URL(route.request().url()).searchParams.get('week'));
-   await route.fulfill({json:await call('select public.gospel_planning_workspace($1::date) as value',[week])});
+   const params=new URL(route.request().url()).searchParams;
+   const week=weekKey(params.get('week'));
+   await route.fulfill({json:await call('select public.gospel_planning_workspace($1::date,$2::uuid) as value',[week,params.get('group')])});
   }catch(error){
    const f=fail(error);
    await route.fulfill(f.status===403?{status:403,json:{code:'FORBIDDEN',error:'Groups & Gospel Planning is not available for this account or group.'}}:f);
@@ -52,7 +58,10 @@ export async function openGospel(page:Page,{as,places=true}:{as:number;places?:b
   let command;
   try{command=parseCommand(route.request().postDataJSON());}
   catch(error){await route.fulfill({status:400,json:{code:'INVALID',error:error instanceof ContractError?error.message:'Invalid request.'}});return;}
-  try{await route.fulfill({json:await call('select public.gospel_planning_command($1,$2::jsonb,$3::uuid) as value',[command.action,JSON.stringify(command.payload),command.requestId])});}
+  try{
+   const receipt=await call('select public.gospel_planning_command($1,$2::jsonb,$3::uuid) as value',[command.action,JSON.stringify(command.payload),command.requestId]);
+   await route.fulfill(afterCommit?.(command.requestId,receipt)??{json:receipt});
+  }
   catch(error){await route.fulfill(fail(error));}
  });
  // A focus event makes the page reload its workspace; wait until that read has been answered and painted.

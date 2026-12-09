@@ -18,10 +18,11 @@ export async function GET(request:NextRequest){
   const {data,error}=paired&&!paired.error&&paired.data?paired:await admin.rpc('display_public_snapshot');
   if(error||!data)return reply({paired:false});
   const snapshot=parseDisplaySnapshotR2(data);
-  // Room bookings are read only when a published slide shows them.
-  if(snapshot.slides.some(s=>s.kind==='rooms'))snapshot.rooms=await todaysRooms();
-  if(snapshot.slides.some(s=>s.kind==='mothers-love'))snapshot.mothersLove=await latestMothersLove();
-  return reply(snapshot);
+  const [rooms,mothersLove]=await Promise.all([
+   snapshot.slides.some(s=>s.kind==='rooms')?todaysRooms():null,
+   snapshot.slides.some(s=>s.kind==='mothers-love')?latestMothersLove():null,
+  ]);
+  return reply({...snapshot,rooms,mothersLove});
  }catch{return reply({paired:false});}
 }
 export async function POST(request:NextRequest){

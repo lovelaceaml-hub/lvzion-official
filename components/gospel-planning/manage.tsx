@@ -55,10 +55,10 @@ export default function Manage({data,send,busy}:{data:Workspace;send:Send;busy:b
      if(groupId&&(capability==='oversee'||groupId!==member?.groupId))payload.groupId=groupId;
      if(capability==='schedule'&&unitId)payload.unitId=unitId;
      if(await send('capability.grant',payload)){setMemberId('');setUnitId('');setGroupId('');}}}>
-     <label className="ui-field">Member<select className="ui-input" required value={memberId} onChange={e=>{setMemberId(e.target.value);setUnitId('');}}>
+     <label className="ui-field">Member<select className="ui-input" required value={memberId} onChange={e=>{setMemberId(e.target.value);setGroupId('');setUnitId('');}}>
       <option value="">Choose a member with access</option>
       {m.members.map(x=><option key={x.id} value={x.id}>{x.name}{x.group?' · '+x.group:' · not placed'}{x.groupLeader?' · group leader':''}</option>)}</select></label>
-     <label className="ui-field">Role<select className="ui-input" value={capability} onChange={e=>setCapability(e.target.value as Capability)}>
+     <label className="ui-field">Role<select className="ui-input" value={capability} onChange={e=>{setCapability(e.target.value as Capability);setGroupId('');setUnitId('');}}>
       {(['schedule','publish','oversee'] as const).map(c=><option key={c} value={c}>{roleLabel[c]}</option>)}</select></label>
      <p className="gp-fine gp-field-note">{roleHelp[capability]}</p>
      {capability!=='oversee'&&member?.groupId&&<label className="ui-field">Group<select className="ui-input" value={groupId} onChange={e=>{setGroupId(e.target.value);setUnitId('');}}>
