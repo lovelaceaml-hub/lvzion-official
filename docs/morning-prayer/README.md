@@ -46,7 +46,7 @@ Not included, each needing its own approval: Google Sheet sync, GroupMe, Signal 
 
 - Screens: `app/modules/work-mission-prayer/page.tsx`, `components/morning-prayer/` (`MorningPrayerLive.tsx` shell, one file per tab, `MorningPrayerOperations.tsx` panels, `shared.ts`).
 - API: `app/api/morning-prayer/` (`route.ts` read, plus `command`, `batch`, `setup`, `meeting`, `join`, `access`). Signed out returns 401; responses are private and no-store.
-- Rules: `lib/morning-prayer/domain.ts`, `server.ts`, `time.ts` (one Las Vegas conversion; skipped and repeated daylight-saving times are rejected).
+- Rules: `lib/morning-prayer/domain.ts` (request-shape checks for commands; the database derives the actor and enforces every permission), `server.ts` (shared private responses) and `time.ts` (one Las Vegas conversion; skipped and repeated daylight-saving times are rejected).
 - Database: schema `mpg_private`. Migrations `20261014224129_morning_prayer_live_core`, `20261014231657_morning_prayer_operations_r4`, `20261015004856_morning_prayer_completion_r5`, `20261015010421_morning_prayer_setup_lock_guard`, and the member defaults in `20261024170000_open_access_group_placement`. Hosted versions differ; see the [ledger](../HOSTED-MIGRATION-LEDGER.json). Writes use series locks, version checks and request IDs, and every change is audited.
 - [schema-review.sql](schema-review.sql) is the October 14 R2 review schema, not the production schema. `tests/morning-prayer-database.test.ts` still loads it.
 
@@ -63,7 +63,7 @@ The races test starts a disposable local PostgreSQL 16 cluster with two real con
 
 ## Release history
 
-- 2026-10-14: R2 fictional model and review schema; R3 live core; R4 operations and the Vault meeting broker.
+- 2026-10-14: R2 fictional model and review schema (its in-memory preview engine was removed in December 2026); R3 live core; R4 operations and the Vault meeting broker.
 - 2026-10-15: R5 completion (draft corrections, read projections, revoke-while-waiting guard), PR #40, deployment `dpl_8Jj8U36EVYvWaFRtvd2xBQxi8xKs`.
 - 2026-10-14 to 18: R6 simpler interface, PRs #42 and #43; R7 code split; R8 Day Sheet screens.
 - 2026-10-24: open access for members and Liquid Opal screens.
