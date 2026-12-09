@@ -63,8 +63,7 @@ export default function DisplayPlayer(){
    try{if(document.fullscreenElement)await document.exitFullscreen();}catch{}
    setIsFull(false);return;
   }
-  let full=false;
-  try{if(document.documentElement.requestFullscreen){await document.documentElement.requestFullscreen({navigationUI:'hide'});full=true;}}catch{}
+  try{if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen({navigationUI:'hide'});}catch{}
   // Turn phones and tablets to landscape; where that is not possible, rotate the display on screen.
   let locked=false;
   try{const o=screen.orientation as ScreenOrientation&{lock?:(o:string)=>Promise<void>};if(o?.lock){await o.lock('landscape');locked=true;}}catch{}

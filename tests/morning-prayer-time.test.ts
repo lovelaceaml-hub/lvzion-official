@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {vegasInstant,vegasToday,scheduleCandidates} from '../lib/morning-prayer/time.ts';
+import {vegasInstant,scheduleCandidates} from '../lib/morning-prayer/time.ts';
 test('Vegas clock uses correct PDT and PST offsets',()=>{
  assert.equal(vegasInstant('2026-10-20','07:00'),'2026-10-20T14:00:00.000Z');
  assert.equal(vegasInstant('2026-11-03','07:00'),'2026-11-03T15:00:00.000Z');

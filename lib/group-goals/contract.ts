@@ -141,10 +141,6 @@ export function dayLabel(day:string,withWeekday=true):string{
  return new Intl.DateTimeFormat('en-US',{timeZone:'UTC',...(withWeekday?{weekday:'short'}:{}),month:'short',day:'numeric'}).format(new Date(dayKey(day)+'T12:00:00Z'));
 }
 export function hours(minutes:number):string{const h=Math.round(minutes/6)/10;return Number.isInteger(h)?String(h):h.toFixed(1);}
-export function metricValue(t:Totals,metric:Metric):number{
- switch(metric){case 'preaching_times':return t.preachingTimes;case 'preaching_hours':return Math.round(t.preachingMinutes/6)/10;
-  case 'people_preached':return t.peoplePreached;case 'studies':return t.studies;default:return t.fruits;}
-}
 export const metricInfo=(metric:Metric)=>METRICS.find(m=>m.key===metric)!;
 export function periodLabel(goal:Pick<Goal,'period'|'periodStart'|'periodEnd'>):string{
  if(goal.period==='week')return 'This week';

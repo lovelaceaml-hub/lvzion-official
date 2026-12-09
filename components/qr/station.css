@@ -96,27 +96,6 @@
 @keyframes qr-check { from { transform: scale(.4); opacity: 0; } }
 
 /* Side panel when nothing is typed: counts, recent arrivals or a short how-to. */
-.qr-overview { display: grid; align-content: start; gap: .7rem; min-height: 0; overflow-y: auto; }
-.qr-overview h2 { margin: .2rem 0 0; font: 700 .8rem/1.2 Arial, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--qr-muted); }
-.qr-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
-.qr-tiles div { display: grid; justify-items: center; gap: .2rem; padding: .7rem .4rem; border-radius: 16px; background: #fff; border: 1px solid var(--qr-line); }
-.qr-tiles div:first-child { background: #eaf5ee; border-color: #cfe7d8; }
-.qr-tiles strong { font: 700 clamp(1.5rem, 3.4vw, 2.1rem)/1 Georgia, serif; }
-.qr-tiles div:first-child strong { color: #1f7a4a; }
-.qr-tiles span { font-size: .8rem; color: var(--qr-muted); }
-.qr-recent { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
-.qr-recent li { display: flex; align-items: center; gap: .7rem; padding: .5rem .7rem; border-radius: 14px; background: #fff; border: 1px solid var(--qr-line); animation: qr-pop .25s ease-out; }
-.qr-recent .qr-done { width: 2rem; height: 2rem; font-size: .95rem !important; flex: none; }
-.qr-recent li > div { display: grid; min-width: 0; }
-.qr-recent strong { font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.qr-recent span { color: var(--qr-muted); font-size: .82rem; }
-.qr-steps { list-style: none; counter-reset: step; margin: 0; padding: 0; display: grid; gap: .5rem; }
-.qr-steps li { counter-increment: step; display: grid; grid-template-columns: 2.2rem 1fr; column-gap: .7rem; align-items: center; padding: .7rem .8rem;
-  border-radius: 16px; background: linear-gradient(135deg, #fff, #fff8ea); border: 1px solid var(--qr-line); }
-.qr-steps li::before { content: counter(step); grid-row: span 2; display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: 50%;
-  background: var(--qr-navy); color: #ffe183; font: 700 1rem/1 Georgia, serif; }
-.qr-steps strong { font-size: 1rem; }
-.qr-steps span { color: var(--qr-muted); font-size: .88rem; line-height: 1.35; }
 
 /* Walk-in form: the public guest form's fields in a tablet sheet. */
 .qr-sheet-backdrop { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 1rem; background: #0c1730a6; }
