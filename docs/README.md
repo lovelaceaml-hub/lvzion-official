@@ -5,14 +5,14 @@ Start with [lvz.app](https://lvz.app), `AGENTS.md` and the [current handoff](HAN
 ## Current guides
 
 - [Current handoff and deployed source](HANDOFF.md)
-- [Fresh-start correction and verification — October 16, 2026](FRESH-START-2026-10-16.md)
+- [Fresh-start correction and verification — October 16, 2026](study-rooms/README.md#fresh-start-correction-october-16-2026)
 - [Member and organization guide](USER-MANUAL.md)
-- [Release and privacy controls](RELEASE-GATES.md)
+- [Release and privacy controls](PLATFORM.md)
 - [Hosted migration ledger](HOSTED-MIGRATION-LEDGER.json)
 - [Organization workflow](ORGANIZATION-WORKFLOW.md)
 - [Product decisions](PRODUCT-DECISIONS.md)
 - [Day Sheet design contract](design/LVZ-DESIGN-CONTRACT.md)
-- [Authentication and domain setup](DOMAIN-SETUP.md)
+- [Authentication and domain setup](PLATFORM.md)
 
 ## Module guides
 
@@ -30,4 +30,4 @@ Start with [lvz.app](https://lvz.app), `AGENTS.md` and the [current handoff](HAN
 
 Milestone-specific test counts, schema reviews and screenshots describe the version named in that record. They are not current product requirements and must not override AGENTS.md, the current handoff or the October 16 fresh-start correction. Documentation commits alone do not redeploy runtime code.
 
-Authentication and organization evidence remains in [actual-app setup](ACTUAL-APP-SETUP.md) and module-specific release records. Review SQL files are references, never instructions to replay completed migrations or widen permissions. Fixtures and screenshots containing fictional data must never be used as live schedules or member records.
+Authentication and organization evidence remains in [actual-app setup](PLATFORM.md) and module-specific release records. Review SQL files are references, never instructions to replay completed migrations or widen permissions. Fixtures and screenshots containing fictional data must never be used as live schedules or member records.

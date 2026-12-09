@@ -27,11 +27,11 @@ Since Anthony's October 24, 2026 decision, every approved app is open to every s
 ## Documentation
 
 - [Current handoff](docs/HANDOFF.md) and [documentation index](docs/README.md)
-- [Fresh-start correction and verification](docs/FRESH-START-2026-10-16.md)
-- [Release and security controls](docs/RELEASE-GATES.md)
+- [Fresh-start correction and verification](docs/study-rooms/README.md#fresh-start-correction-october-16-2026)
+- [Release and security controls](docs/PLATFORM.md)
 - [Database migration ledger](docs/HOSTED-MIGRATION-LEDGER.json)
 - [Design contract](docs/design/LVZ-DESIGN-CONTRACT.md)
-- [Authentication and setup evidence](docs/ACTUAL-APP-SETUP.md)
+- [Authentication and setup evidence](docs/PLATFORM.md)
 - [Contacts confidentiality and verification](docs/contacts/README.md)
 
 Current instructions take precedence over milestone-specific historical installation records. Documentation commits do not themselves redeploy application code; release records distinguish repository and deployed source.

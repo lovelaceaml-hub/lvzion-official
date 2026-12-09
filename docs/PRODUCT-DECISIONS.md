@@ -48,4 +48,4 @@ Fixtures belong only in disposable tests. Production screens read authorized app
 
 Test cross-group privacy, scoped leadership, department/technical separation, transfer timing, duplicate-free enrollment, suspension, audit retention and all anonymous denial paths. Check phone navigation, accessible dialogs, center Apps behavior and explicit empty states. Validate live source and aliases separately from repository commits. Physical-device and genuine hosted-member acceptance must not be inferred from synthetic fixtures.
 
-Current guidance: [handoff](HANDOFF.md), [release controls](RELEASE-GATES.md), [member guide](USER-MANUAL.md), [Study Rooms](study-rooms/README.md), [design contract](design/LVZ-DESIGN-CONTRACT.md), [database ledger](HOSTED-MIGRATION-LEDGER.json).
+Current guidance: [handoff](HANDOFF.md), [release controls](PLATFORM.md), [member guide](USER-MANUAL.md), [Study Rooms](study-rooms/README.md), [design contract](design/LVZ-DESIGN-CONTRACT.md), [database ledger](HOSTED-MIGRATION-LEDGER.json).

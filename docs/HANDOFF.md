@@ -124,7 +124,7 @@ Booking uses the existing explicitly authorized audience only; no grants were br
 
 Production build: 382 tests, 198 additional PostgreSQL permission assertions, TypeScript and Next.js build passed. Nine deployed-browser checks passed: empty calendar behavior, intercepted save payload, final-interval removal, reservation dialog, local pause, manager visibility, responsive widths and four real anonymous API denials. The browser fixtures are synthetic; this is not a claim of a real signed-in owner booking or physical-device acceptance.
 
-Read [Study Rooms operations](study-rooms/README.md) and [the correction record](FRESH-START-2026-10-16.md). Do not reintroduce unapproved defaults.
+Read [Study Rooms operations](study-rooms/README.md) and [the correction record](study-rooms/README.md#fresh-start-correction-october-16-2026). Do not reintroduce unapproved defaults.
 
 ## Preserved platform behavior
 
@@ -142,7 +142,7 @@ Work Mission uses owner-supplied dates, hosts, materials and meeting links. Sche
 
 ## Development and recovery
 
-Follow [release controls](RELEASE-GATES.md). Reconcile the [hosted ledger](HOSTED-MIGRATION-LEDGER.json), including the October 16 correction, before applying SQL. Do not replay applied migrations or use a blind database push. Never use fictional fixtures against production; the fixture seed now explicitly refuses hosted Auth schemas.
+Follow [release controls](PLATFORM.md). Reconcile the [hosted ledger](HOSTED-MIGRATION-LEDGER.json), including the October 16 correction, before applying SQL. Do not replay applied migrations or use a blind database push. Never use fictional fixtures against production; the fixture seed now explicitly refuses hosted Auth schemas.
 
 Keep secrets in provider stores or personal Keychain. Preserve all existing authorization boundaries. Test the changed workflow and its denial paths, then verify exact deployed source and aliases. Choose a schema-compatible verified deployment for recovery; do not delete history, restore unapproved defaults or widen permissions as a rollback shortcut.
 
