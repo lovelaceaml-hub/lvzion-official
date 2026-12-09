@@ -44,8 +44,7 @@ export function issueStationToken(station: string, now = Date.now()) {
 /** Returns the station name for a valid, unexpired token, otherwise null. */
 export function readStationToken(token: string | undefined | null, now = Date.now()) {
   if (!token || !stationConfigured()) return null;
-  // A cleaned name is at most 40 UTF-16 units, so at most 120 UTF-8 bytes, 160 base64url characters.
-  const match = /^v1\.(\d{10})\.([A-Za-z0-9_-]{1,160})\.([A-Za-z0-9_-]{43})$/.exec(token);
+  const match = /^v1\.(\d{10})\.([A-Za-z0-9_-]{1,80})\.([A-Za-z0-9_-]{43})$/.exec(token);
   if (!match || Number(match[1]) <= Math.floor(now / 1000)) return null;
   const payload = match[1] + '.' + match[2];
   if (!same(sign(payload), match[3])) return null;

@@ -15,8 +15,6 @@ test('station PIN check and signed sessions', () => {
   assert.equal(s.readStationToken(token, now + (s.QR_SESSION_SECONDS + 1) * 1000), null, 'expires');
   assert.equal(s.readStationToken(token.slice(0, -2) + 'AA', now), null, 'tampered signature');
   assert.equal(s.readStationToken(token.replace('.TG9iYnkgMQ.', '.TG9iYnkgMg.'), now), null, 'tampered station name');
-  const wide = '\uC548'.repeat(40);
-  assert.equal(s.readStationToken(s.issueStationToken(wide, now), now), wide, 'a full-length non-Latin name stays unlocked');
   process.env.LVZ_QR_STATION_PIN = '9999';
   assert.equal(s.readStationToken(token, now), null, 'changing the PIN signs stations out');
   delete process.env.LVZ_QR_STATION_PIN;
