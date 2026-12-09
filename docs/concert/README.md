@@ -10,6 +10,7 @@
 - The attendance sheet sync has been live since 2026-11-29, the lobby check-in stations since 2026-11-30 ([QR stations](../qr/README.md)).
 - The event date has passed. Whether the day-after thank-you and survey went out, and how many people answered, has not been checked in this record.
 - `LVZ_CONCERT_TOKEN_SECRET` signs tickets: never rotate it while issued tickets may still be scanned.
+- No participation score (Anthony's choice at the first release, 2026-11-12).
 
 ## Invitation and registration
 

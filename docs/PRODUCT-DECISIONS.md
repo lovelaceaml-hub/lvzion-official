@@ -1,51 +1,61 @@
-# LV Zion Official product decisions
+# Product decisions
 
-Consolidated October 16, 2026. These are owner-approved product requirements, not a claim that every proposed feature is already implemented. The current handoff and module guides report implementation status.
+Anthony's standing product decisions for LV Zion Official, newest rules first within each topic. AGENTS.md holds the ones every change must follow and wins if this page ever disagrees. Module-specific choices are in each module guide.
 
-## Authoritative fresh start
+## Scope
 
-LV Zion Official is a self-contained application at https://lvz.app. It uses its own authentication, member records, module permissions, calendars and configuration. Only explicitly approved requirements apply. A reference design approves appearance or interaction, not data, scheduling policy or operational dependencies.
+- **Fresh start (2026-10-16).** LV Zion Official is a self-contained app at https://lvz.app with its own sign-in, members, permissions, calendars and data. Only explicitly approved requirements apply. A design reference approves appearance or interaction, never data, schedules or dependencies. Production schedules, events, assignments and materials start empty and are entered deliberately; empty calendars are valid. Fictional content never appears as production fallback. Preserve existing accounts, grants and intentionally entered records; remove only positively identified unintended defaults and log the correction.
+- **Approved outside sources (2026-11-13).** Only Church Display may read outside data: the public study-room lobby feed and the Mother's Love TV with its newest-recognition feed (details in AGENTS.md and the [Church Display guide](continuous-display/README.md)).
+- Prefer included plans; no purchases, paid overages, roster imports or widened grants without Anthony's approval. External security review was waived on 2026-10-14; tests and access controls were not.
 
-Production schedules, events, assignments and materials start empty and are entered deliberately for this application. Empty calendars are valid. Do not infer times from conversation history, numbered prototype tiles or test fixtures. Fictional activities must never appear as production fallback content. Preserve existing accounts, grants and intentionally entered records. Superseded milestone proposals do not override this boundary.
+## Access and organization (2026-10-24)
 
-## Mobile experience
+These replace the earlier "module access only by explicit grant" rule, the Study Rooms leader-access rules (2026-10-16) and "leadership follows the leader's own placement".
 
-The approved direction is phone-first, with a personalized My Week default and a role-restricted Manage overview. Today, Week and Calendar views prioritize the next actual activity. Activity detail uses an accessible bottom sheet with appropriate actions.
+- Every approved app is open to every signed-in member (confirmed account, enabled account link), including Unassigned members, for ordinary use. Managing needs an explicit `manager` grant. Each app's own privacy rules still apply.
+- The bootstrap owner manages every approved app, including future ones, with no grant rows.
+- Placement is Age category, then Group, then an optional Unit. Leadership is independent of placement.
+- Details and authority table: [Organization workflow](ORGANIZATION-WORKFLOW.md).
 
-The main navigation includes Home, a prominent raised center Apps button and Notifications. Profile is available from the header. Every module keeps its header compact and a center Apps launcher in contextual bottom navigation. Each app opens at its own landing screen and shows only authorized management controls. Home controls return to the member dashboard.
+Still in force from the original design (2026-10-14):
 
-The Apps sheet shows only server-authorized modules. The approved favorites direction supports up to eight compact user-selected favorites with pin/reorder behavior synchronized with Home. Notifications group Needs Action above Recent; detailed previews and optional push require separate review of confidential content. This document is not authorization to publish private notification data.
+- Organizational, department and technical authority are independent; none implies another, and none implies app management.
+- A member has one current primary placement and may belong to several departments. Member records are separate from sign-in accounts.
+- The ordinary directory shows names only, within the member's own group. Other members' contact details are never exposed.
+- Moves to another group need the receiving group's acceptance unless done by organization authority. Placement, appointment and audit history are kept; suspended members lose access without losing history. Appointments last until ended.
+- Never hard-code organization names into authorization logic.
 
-Retain the approved Day Sheet design contract, restrained motion, accessible target sizes and distinct module accents. Initial setup should be short and skippable. Launch in English with localization-ready architecture. No universal search is required. Only approved nonsensitive offline views may be read-only.
+## Sign-in and signup
 
-## People and governance
+- Self-service signup is on. Members register with separate first and last names, a personal email and a password; confirmed accounts start Unassigned until a leader verifies identity and membership independently and places them. Names alone never establish identity.
+- Password minimum is six characters (maximum 128), the same for signup, invitations and recovery. The owner chooses his own password; no invented credentials or shared email identities.
+- Sign-in accepts an email or an invitation username without revealing whether an account exists.
+- Existing unlinked member records are invited, never duplicated.
 
-The hierarchy is Age Category → Group → Unit → Member. The approved categories are Adult Male, Adult Female, Young Adult Male and Young Adult Female. Each initially has two owner-requested groups, each with two units; administrators can rename the placeholders. Never hard-code organization labels into authorization logic.
+## Look and navigation
 
-A member has one active primary group/unit placement and may belong to multiple departments. Membership records are distinct from sign-in accounts. The ordinary directory is names-only and limited to the member's own group. Other members' private contact details are not exposed.
+- **One design language (2026-10-24).** Every app uses Liquid Opal on one shared frame, each with its own palette, plus a System, Light or Dark appearance choice. This replaced the Day Sheet direction, the glass layers, Soft Panels and the 24 device themes. Rules: [design contract](design/LVZ-DESIGN-CONTRACT.md).
+- **Compact headers and a center Apps launcher (2026-10-16, AGENTS.md).** Every page keeps the compact header and the dock with the prominent round Apps button in the center. The Apps list shows only what the server authorizes.
+- Phone first. Home shows the member's week, notifications and up to eight favorite apps; Profile is in the header and More.
+- Launch in English with room for translation later. No universal search. Offline use is limited to a neutral offline page.
 
-Organizational, department and technical authority are independent. Unit and group leaders act only within their assigned scopes; broader pastoral authority must be explicit. Department management applies only to assigned departments/functions. Technical administration does not imply ministry-data or organizational decision authority.
+## Data and safety
 
-Cross-group moves require a request and receiving acceptance unless a separately authorized member administrator performs a direct transfer. Departure removes the previous group-related access; unrelated department rights continue until separately changed. Placement, appointment and audit history remain intact. Appointments continue until manually ended; inactive/suspended members lose applicable access without deletion of their history.
+- PostgreSQL row level security and trusted server checks decide access; never hidden navigation, client role switches or identity sent by the browser.
+- Consequential changes are transactional, idempotent and audited with actor, time, reason and safe before and after details.
+- Fixtures live only in disposable tests. No secrets, personal records or service keys in Git, browser bundles or public settings.
+- Prefer efficient queries and incremental updates; avoid polling all data every few seconds.
 
-## Identity and signup
+## Testing and release
 
-Members may register themselves using separate first and last names, personal email and password. Confirmed accounts begin Unassigned to category, group and unit. Email confirmation enables only the account's own pending profile. An authorized administrator independently verifies identity and membership before placement. Names alone never establish identity.
+- **Full suites need Anthony's explicit approval (2026-10-17).** Run focused checks for each change; see [PLATFORM.md](PLATFORM.md#checks).
+- Releases are deliberate: automatic Git deployments stay off. Report synthetic checks, real signed-in transactions and physical-device checks separately.
 
-Verified invitations remain available for existing unlinked records without duplication. The approved password minimum is six characters, consistently enforced across signup, invitation activation and recovery. The owner chooses their password; no fabricated credentials or shared email identities are allowed.
+## Module decisions
 
-Username-or-email sign-in remains an approved requirement; secure username resolution and recovery must not reveal account existence. Current implemented behavior must be reported honestly rather than inferred from a login field.
-
-## Data and authorization invariants
-
-Use PostgreSQL RLS and trusted server authorization. Never rely on hidden navigation, client role switches or caller-provided identity. Membership changes, transfers, invitations and consequential administration are transactional and audited with actor, time, reason and safe before/after metadata.
-
-Keep private contacts restricted, enforce one primary placement, and link an Auth identity to the appropriate durable member record. Preserve history and deny access on suspension. No real roster import, bulk invitations, permanent deletion or purchase is authorized merely by this design record. Any later import needs explicit scope, duplicate review and recovery planning.
-
-Fixtures belong only in disposable tests. Production screens read authorized application records, never fictional schedules. No secrets, personal records or service-role credentials may appear in Git, client bundles or public environment variables. Use efficient queries, incremental changes and realtime only where useful; avoid full-data polling every few seconds.
-
-## Acceptance and current references
-
-Test cross-group privacy, scoped leadership, department/technical separation, transfer timing, duplicate-free enrollment, suspension, audit retention and all anonymous denial paths. Check phone navigation, accessible dialogs, center Apps behavior and explicit empty states. Validate live source and aliases separately from repository commits. Physical-device and genuine hosted-member acceptance must not be inferred from synthetic fixtures.
-
-Current guidance: [handoff](HANDOFF.md), [release controls](PLATFORM.md), [member guide](USER-MANUAL.md), [Study Rooms](study-rooms/README.md), [design contract](design/LVZ-DESIGN-CONTRACT.md), [database ledger](HOSTED-MIGRATION-LEDGER.json).
+| Date | Decision | Where |
+|---|---|---|
+| 2026-10-31 | Guidance Teachers: coordinators assign, four slots per service, white and lavender | [Guidance Teachers](guidance-teachers/README.md#approved-design-decisions) |
+| 2026-11-12 | Healing Concert: no participation score | [Concert](concert/README.md) |
+| 2026-11-21 | Healing Concert registration keeps the original leaf sweep, varied only a little; no generated images; playable examples before publishing | AGENTS.md, [Concert](concert/README.md) |
+| 2026-12-02 | Our Group: Bible study student names are visible to the whole group | [Our Group](group-goals/README.md) |
