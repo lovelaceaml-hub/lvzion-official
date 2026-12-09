@@ -35,6 +35,26 @@ node --experimental-strip-types --test tests/contacts-*.test.ts
 npm run build
 ```
 
+Read-only hosted readback returns counts only. Never SELECT names, phones or notes for release evidence. Run these only against project `otecqlkqirncotytbfns`:
+
+```sql
+select count(*) as contacts_records from contacts_private.records;
+select count(*) as contacts_grants
+from app_private.module_access_grants g
+join app_private.app_modules m on m.id=g.module_id
+where m.module_key='contacts' and g.ended_at is null;
+select count(*) as rls_and_force_rls_tables
+from pg_class c join pg_namespace n on n.oid=c.relnamespace
+where n.nspname='contacts_private' and c.relkind='r'
+  and c.relrowsecurity and c.relforcerowsecurity;
+select count(*) as anonymous_callable_contacts_rpcs
+from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+where n.nspname='public' and p.proname like 'contacts_%'
+  and has_function_privilege('anon',p.oid,'EXECUTE');
+```
+
+Counts alone do not prove there is no authorization gap; the private SQL tests and signed-in checks are still needed. Since 2026-10-24 ordinary use comes from the open-access rule, so the grant count shows explicit grants (managers and any older viewer grants), not who can use Contacts.
+
 Release evidence from 2026-10-14 (owner-only launch, deployment `dpl_2qdE7XJTTJjvG2V6p8sXkQqTG6VZ`, and the R5 workspace, `dpl_35kWj2cAcYYNjHq2fhc5XpAcofrv`) is in Git history. Never yet verified: an owner or member saving and reloading a real contact on lvz.app, and a physical-phone check.
 
 ## Turning it off

@@ -8,6 +8,7 @@ The church TV inside LV Zion Official. Managers prepare slides, approve the exac
 
 - One screen, Lobby Display. Last recorded publication: v3 on 2026-11-13 (window 2026-11-13 to 2027-02-10): the Shake Nevada video (60 s), The Words of Mother's Love (2 minutes), flyers that each stop on their own end date, and the Study rooms board (20 s). Files are in the private `display-media` bucket.
 - The open link lvz.app/display plays it without pairing. No TV has been paired, and no physical TV check has been done.
+- Content so far was added by an agent at Anthony's request: files uploaded to `display-media` with the lvz.app Supabase secret key, which is saved as a network secret on the "lvzion-official" cloud environment (never in Git), then saved, approved and published through the database under the owner's account, with the same checks and audit rows as the app.
 - Last display release: migrations through `20261115150000_display_rotation.sql`; the media and rooms release was deployment `dpl_82tboxaBzGMdaCX2WSXfiDQad2iZ` (PR #83).
 
 ## What a manager can do

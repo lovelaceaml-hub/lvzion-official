@@ -6,7 +6,7 @@ Anthony's standing product decisions for LV Zion Official, newest rules first wi
 
 - **Fresh start (2026-10-16).** LV Zion Official is a self-contained app at https://lvz.app with its own sign-in, members, permissions, calendars and data. Only explicitly approved requirements apply. A design reference approves appearance or interaction, never data, schedules or dependencies. Production schedules, events, assignments and materials start empty and are entered deliberately; empty calendars are valid. Fictional content never appears as production fallback. Preserve existing accounts, grants and intentionally entered records; remove only positively identified unintended defaults and log the correction.
 - **Approved outside sources (2026-11-13).** Only Church Display may read outside data: the public study-room lobby feed and the Mother's Love TV with its newest-recognition feed (details in AGENTS.md and the [Church Display guide](continuous-display/README.md)).
-- Prefer included plans; no purchases, paid overages, roster imports or widened grants without Anthony's approval. External security review was waived on 2026-10-14; tests and access controls were not.
+- Prefer included plans; no purchases, paid overages, roster imports, bulk invitations, permanent deletion or widened grants without Anthony's approval. A roster import also needs explicit scope, a duplicate review and a recovery plan. External security review was waived on 2026-10-14; tests and access controls were not.
 
 ## Access and organization (2026-10-24)
 
@@ -23,6 +23,7 @@ Still in force from the original design (2026-10-14):
 - A member has one current primary placement and may belong to several departments. Member records are separate from sign-in accounts.
 - The ordinary directory shows names only, within the member's own group. Other members' contact details are never exposed.
 - Moves to another group need the receiving group's acceptance unless done by organization authority. Placement, appointment and audit history are kept; suspended members lose access without losing history. Appointments last until ended.
+- Leaving a group removes the access that came from that group; unrelated department rights continue until changed separately.
 - Never hard-code organization names into authorization logic.
 
 ## Sign-in and signup
@@ -36,7 +37,8 @@ Still in force from the original design (2026-10-14):
 
 - **One design language (2026-10-24).** Every app uses Liquid Opal on one shared frame, each with its own palette, plus a System, Light or Dark appearance choice. This replaced the Day Sheet direction, the glass layers, Soft Panels and the 24 device themes. Rules: [design contract](design/LVZ-DESIGN-CONTRACT.md).
 - **Compact headers and a center Apps launcher (2026-10-16, AGENTS.md).** Every page keeps the compact header and the dock with the prominent round Apps button in the center. The Apps list shows only what the server authorizes.
-- Phone first. Home shows the member's week, notifications and up to eight favorite apps; Profile is in the header and More.
+- Phone first. Home shows the member's week, notifications and up to eight favorite apps; Profile is in the header and More. Activity detail opens in an accessible bottom sheet. Initial setup is short and skippable.
+- Notifications stay generic: the database stores no notice body or private email, and members mark only their own notices read. Detailed previews and optional push need a separate confidentiality review first.
 - Launch in English with room for translation later. No universal search. Offline use is limited to a neutral offline page.
 
 ## Data and safety
@@ -57,5 +59,8 @@ Still in force from the original design (2026-10-14):
 |---|---|---|
 | 2026-10-31 | Guidance Teachers: coordinators assign, four slots per service, white and lavender | [Guidance Teachers](guidance-teachers/README.md#approved-design-decisions) |
 | 2026-11-12 | Healing Concert: no participation score | [Concert](concert/README.md) |
+| 2026-11-13 | Church Display: lvz.app/display plays the published playlist without pairing and can go full screen ("just have the link able to show this and be able to be full screen mode") | [Church Display](continuous-display/README.md#the-tv) |
+| 2026-11-13 | Church Display: videos play with sound (after one tap where the browser requires it) and full screen turns to landscape ("Sound needs to play and full screen needs to auto landscape.") | [Church Display](continuous-display/README.md#the-tv) |
+| 2026-11-15 | Church Display: "Take turns" slides rotate, two per loop, for the 11 concert promos ("All 11 but in a rotation") | [Church Display](continuous-display/README.md#what-a-manager-can-do) |
 | 2026-11-21 | Healing Concert registration keeps the original leaf sweep, varied only a little; no generated images; playable examples before publishing | AGENTS.md, [Concert](concert/README.md) |
 | 2026-12-02 | Our Group: Bible study student names are visible to the whole group | [Our Group](group-goals/README.md) |

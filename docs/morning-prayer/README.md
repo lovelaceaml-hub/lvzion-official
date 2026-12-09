@@ -19,7 +19,7 @@ Since Anthony's 2026-10-24 open-access decision, every signed-in member can view
 - **Overview:** the next gathering in large figures with its date, host and whether the date is confirmed. **Join the gathering** appears only inside the joining window of a verified gathering. Upcoming dates and the month's PWP follow.
 - **Schedule:** month calendar; a date opens its details (begins, ends, host, meeting, reading for this gathering) with **Request to host this date** for eligible hosts.
 - **Materials:** published PWP weeks and daily readings, with their source labels.
-- **Me:** your hosting dates and requests: **Confirm hosting**, **Request a change**, **Withdraw**. A pending change keeps the current host until it is approved.
+- **Me:** your hosting dates over the next 62 days and your requests: **Confirm hosting**, **Request a change**, **Withdraw**. A pending change keeps the current host until it is approved.
 - Times show in Las Vegas time. The page refreshes every 30 seconds and when it regains focus; a denied read clears the private workspace. Cross-group host names show as "Assigned host" unless the viewer may see them.
 
 ## Managing
@@ -31,6 +31,7 @@ Manage has Schedule, Materials and People sections.
 - **Meeting link:** set the joining window (0 to 30 minutes before start), then **Save verified Zoom link** for one verified gathering. The link is stored encrypted in Supabase Vault, never listed again, never in schedules, history or logs, and returned only by the join call to a permitted member inside the window. **Revoke access** removes it.
 - **Materials:** create a daily reading or PWP week (month and week) as a draft with title, summary and source; **Review draft** shows the full wording before **Publish**. Corrections ("Material to revise", "Create reviewable correction") make a new immutable version; publishing is a separate permission.
 - **People:** pick a member and an access level; **Customize access** sets individual capabilities. Leadership titles grant nothing here.
+- After every change the page refreshes before saying **Saved.** If the server accepted a change but the refresh failed, it says "Change accepted. Refresh to confirm the result." instead of claiming success.
 
 | Access level | Capabilities |
 |---|---|
@@ -72,4 +73,4 @@ Detailed receipts for each release are in Git history.
 
 ## Turning it off
 
-Revoke meeting links and capabilities in Manage, or mark the module draft, and redeploy an earlier build if needed. Keep the private tables, versions and audit history; never drop them or replay foundation migrations as a rollback.
+Revoke meeting links and capabilities in Manage, or mark the module draft, and redeploy an earlier build if needed. Keep the private tables, versions and audit history; never drop them or replay foundation migrations as a rollback. Do not undo the installed private-function guards (`morning_prayer_setup_lock_guard` and the read guards from R5).

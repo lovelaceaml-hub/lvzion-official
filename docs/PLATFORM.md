@@ -18,7 +18,7 @@ The app is self-contained (AGENTS.md, Anthony 2026-10-16): its own routes, data 
 - Automatic Git deployments are off (`vercel.json`). Deploy deliberately after validation, then check the production deployment, its source commit and both aliases. No previews unless asked for.
 - `vercel.json` also schedules one cron job: `/api/concert/outreach` daily at 17:00 UTC, authorized by `CRON_SECRET`.
 - Schema: hosted and repository migration versions differ. Before any SQL, read the [migration ledger](HOSTED-MIGRATION-LEDGER.json), apply only pending, tested migrations, then record them there. Never replay applied `CREATE` statements, never run a blind `db push`.
-- Rollback: redeploy a verified earlier build that matches the current schema, or switch a module off with its flag. Keep member, account, grant and audit history; never drop tables or restore unapproved defaults as a shortcut. Recheck sign-in, signup and the affected routes afterwards.
+- Rollback: redeploy a verified earlier build that matches the current schema, or switch a module off with its flag. Keep member, account, grant and audit history; never drop tables or restore unapproved defaults as a shortcut. To pause enrollment, use the app's enrollment controls and the production signup and email switches; never erase enrolled members or audit data. Recheck sign-in, signup and the affected routes afterwards.
 - Report synthetic checks, real signed-in hosted transactions and physical-device checks separately. A passing build is not a physical-device or real-member check.
 - No purchases, paid overages, roster imports or widened grants without Anthony's approval. External security review was waived by Anthony on 2026-10-14; tests and access controls were not.
 
@@ -26,9 +26,9 @@ The app is self-contained (AGENTS.md, Anthony 2026-10-16): its own routes, data 
 
 - The front door is sign-in (username or email plus password). Self-service signup is on: it needs a confirmed email and creates exactly one member who is **Unassigned** (no age category, group or unit). Authorized leaders then place the member (group, optional unit) or decline the signup; history is kept.
 - Signup asks for first and last name separately, and a password of 6 to 128 characters (Anthony's minimum, used for signup, invitations and recovery). Existing names are never split automatically.
-- Each signup uses a single-use, email-bound ticket that expires after five minutes; the Supabase "Before User Created" hook rejects signups without one. Rate buckets and bot protection guard the form. The confirmation email rate is 30 per hour; do not raise it silently.
+- Each signup uses a single-use, email-bound ticket that expires after five minutes; the Supabase "Before User Created" hook rejects signups without one. Rate buckets and bot protection guard the form; bot protection is BotID Basic only, with paid deep analysis off. The confirmation email rate is 30 per hour; do not raise it silently.
 - Confirmation tokens stay in the URL fragment and need a deliberate POST, so a page load or an email scanner cannot confirm an account. The confirmation template is the `mailer_templates_confirmation_content` setting (`scripts/configure-signup-email.mjs` sets it; local tests use the same template).
-- Auth email goes through Resend from `auth.lvz.app` on the free plan with overages off; concert mail can use `events@lvz.app`. There is no receiving mailbox for @lvz.app.
+- Auth email goes through Resend from `auth.lvz.app` on the free plan with overages off; concert mail can use `events@lvz.app`. There is no receiving mailbox for @lvz.app. Verify DNS, SMTP/TLS and delivery before changing email readiness.
 - The owner: one privately designated person confirmed their own email and chose their password. A singleton bootstrap receipt (`scripts/bootstrap-foundation.mjs`, an operator tool with no web endpoint) prevents a second owner. The owner may stay Unassigned. Never put the owner's identity in Git.
 - Since 2026-10-24 every signed-in member with an enabled account can open every approved app; see [Organization workflow](ORGANIZATION-WORKFLOW.md) for placement and leadership.
 

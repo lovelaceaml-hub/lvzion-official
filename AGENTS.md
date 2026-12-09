@@ -33,7 +33,7 @@ Start with README.md, docs/README.md and docs/HANDOFF.md, then docs/PLATFORM.md 
 
 For Work Mission changes, use docs/morning-prayer/README.md. Real dates, materials, links and grants are owner-sourced. Choose the relevant focused checks, including `npm run test:morning-prayer:browser` and `npm run test:morning-prayer:races` when they cover the change. The races test uses local PostgreSQL binaries.
 
-For Study Rooms, use docs/study-rooms/README.md.
+For Study Rooms, use docs/study-rooms/README.md. Historical installation receipts are evidence of past tests rather than current scheduling requirements.
 
 For concert invitation, registration, and ticket work, follow [the concert guide](docs/concert/README.md) and its focused check instructions. Treat the current concert release and device checks in that guide as the handoff for this feature.
 
