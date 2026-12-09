@@ -148,9 +148,6 @@ export function databaseError(code?:string):ConcertError{
 export function formatDate(date:string,options:Intl.DateTimeFormatOptions={weekday:'long',month:'long',day:'numeric',year:'numeric'}):string{return new Intl.DateTimeFormat('en-US',{...options,timeZone:'UTC'}).format(new Date(dateValue(date)+'T12:00:00Z'));}
 export function formatTime(time:string):string{return new Intl.DateTimeFormat('en-US',{timeZone:'UTC',hour:'numeric',minute:'2-digit'}).format(new Date('2000-01-01T'+clockValue(time)+':00Z'));}
 export function formatStamp(iso:string):string{return new Intl.DateTimeFormat('en-US',{timeZone:TIME_ZONE,hour:'numeric',minute:'2-digit'}).format(new Date(iso));}
-export function whenLine(e:Pick<PublicEvent,'date'|'startTime'|'doorsTime'>):string{
- return formatDate(e.date)+' · '+(e.doorsTime?'Doors '+formatTime(e.doorsTime)+' · ':'')+'Starts '+formatTime(e.startTime);
-}
 export function seatsLeft(e:Pick<ConcertEvent,'capacity'|'seatsTaken'>):number|null{return e.capacity===null?null:Math.max(0,e.capacity-e.seatsTaken);}
 /** CSV with formula-injection protection for spreadsheet apps. */
 export function attendanceCsv(a:Attendance):string{
