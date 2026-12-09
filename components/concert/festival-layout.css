@@ -38,7 +38,6 @@ dialog.cc-dialog.cc-concert-stage[data-presentation][data-corner-help][open] {
   & .cc-reg-form .ui-input { box-sizing: border-box; width: 100%; min-height: 44px; padding-block: .3rem; }
   & .cc-party-size :is(button,select), & .cc-vip-toggle { min-height: 44px; }
   & .cc-party-size { grid-template-columns: 44px minmax(44px,1fr) 44px; }
-  & .cc-vip-fields { min-width: 0; }
   & .cc-reg-results { margin: 0; padding: 0; }
   & .cc-hint, & .cc-error, & .cc-note { margin-block: 0; overflow-wrap: anywhere; }
   & [hidden] { display: none; }
@@ -142,7 +141,6 @@ html:has(dialog.cc-festival-stage[open]), body:has(dialog.cc-festival-stage[open
     grid-template-columns: minmax(6rem, .72fr) minmax(0, 1.28fr);
     align-items: center; column-gap: .4rem;
   }
-  dialog.cc-dialog.cc-concert-stage[data-corner-help][open] .cc-reg-row { grid-template-columns: minmax(0,1fr); }
 }
 
 /* Keep the sheet header in place while a long invitation batch scrolls. */
