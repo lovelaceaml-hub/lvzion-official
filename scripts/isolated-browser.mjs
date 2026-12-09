@@ -45,7 +45,7 @@ export async function runBrowserFixture({route, component, suite, spec, port}) {
           timeout: 120000,
           reuseExistingServer: false,
         },
-        reporter: [['list']],
+        reporter: process.env.GITHUB_ACTIONS ? [['list'], ['github']] : [['list']],
       });
     `);
     const args = [join(root, 'node_modules/@playwright/test/cli.js'), 'test', '--config', join(dir, 'playwright.config.mjs'), spec];

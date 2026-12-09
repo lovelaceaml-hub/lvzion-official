@@ -334,7 +334,7 @@ test('a revoked group appointment closes its fields and offers the member’s ow
   await gp.sql(`insert into public.church_groups(id,age_category_id,name) values('${group}','11111111-1111-4111-8111-000000000001','Fictional third group');
    insert into app_private.role_assignments(member_id,role_key,group_id,appointed_at) values('44444444-4444-4444-8444-000000000109','group_leader','${group}',now()-interval '1 day')`);
   await gp.as(member.isla);
-  await page.getByLabel('Group',{exact:true}).selectOption(group);
+  await page.getByRole('combobox',{name:'Group',exact:true}).selectOption(group);
   await page.getByRole('tab',{name:'My Group'}).click();
   const draft=page.getByRole('dialog',{name:'Week draft'});
   await page.getByRole('button',{name:'Start draft'}).click();
