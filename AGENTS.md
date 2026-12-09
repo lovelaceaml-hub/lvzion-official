@@ -2,7 +2,7 @@
 
 Shared defaults: `~/.claude/INSTRUCTIONS.md`
 
-## Authoritative product scope — October 16, 2026
+## Authoritative product scope (October 16, 2026)
 
 LV Zion Official is a fresh-start standalone application across every module, superseding conflicting historical documents, handoffs, tests, and implementation assumptions.
 
@@ -18,9 +18,9 @@ LV Zion Official is a fresh-start standalone application across every module, su
 
 Anthony approved exceptions to the no-other-app boundary. First: the Church Display TV may read the public study-room lobby feed at https://lvrooms.web.app/api/lobby-schedule, read only, server side, to show today's bookings as room and time. Who booked a room never reaches the TV or the browser. No other link, import, sync or dependency on another app is approved beyond the two sources here; if a feed is down, the rooms slide shows a neutral "not available" line and nothing else changes. Second approved source (Anthony, 2026-11-13: "real mother's love. and when a new submission happens it auto shows that even if on another screen display"): a Mother's Love slide plays the public TV at https://mothers-love.vercel.app/display during its turn, and the server reads https://mothers-love.vercel.app/api/display/color-polish only for the newest recognition's id and time, to jump to that slide when one is published. Display pictures and videos live in the private `display-media` bucket on this app's own Supabase project. See docs/continuous-display/README.md.
 
-## Access and placement decisions — October 24, 2026
+## Access and placement decisions (October 24, 2026)
 
-Anthony's 2026-10-24 decisions supersede the earlier "module access only by explicit grant" rule and the rule that leadership follows the leader's own placement. Migration `20261024170000_open_access_group_placement.sql` implements them (draft PR, pending hosted database application).
+Anthony's 2026-10-24 decisions supersede the earlier "module access only by explicit grant" rule and the rule that leadership follows the leader's own placement. Migration `20261024170000_open_access_group_placement.sql` implements them; it was applied to the hosted database on October 24, 2026.
 
 - **Open apps.** Every approved app is open to every signed-in member: a confirmed account with an enabled account link, including Unassigned (intake) members. They get ordinary use ("viewer") access. Managing uses an explicit `manager` grant. Each module's own privacy rules apply: members see their own private records (contacts, bookings, duties) and what their group or role allows. Use `app_private.module_allowed` for use and `app_private.module_manager` for management in every module, including new ones.
 - **Owner everywhere.** The bootstrap owner (`bootstrap_receipts` plus a current member/technical/department administrator appointment) is manager on every approved app, including future ones, with no grant rows.
@@ -29,11 +29,11 @@ Anthony's 2026-10-24 decisions supersede the earlier "module access only by expl
 
 ## Read first
 
-Start with README.md, docs/README.md and docs/HANDOFF.md, then read the setup, release, module or operational guidance relevant to the requested change. The scope above takes precedence over older installation receipts. For Contacts, use the contacts guidance; for Organization, use docs/ORGANIZATION-WORKFLOW.md; member-facing content is in docs/USER-MANUAL.md. Reconcile hosted schema changes with docs/HOSTED-MIGRATION-LEDGER.json before applying SQL. Check current GitHub or production state when the requested change touches it, and preserve concurrent development.
+Start with README.md, docs/README.md and docs/HANDOFF.md, then docs/PLATFORM.md for setup, release and checks, and the guide for the module you are changing. The scope above takes precedence over older installation receipts. For Contacts, use docs/contacts/README.md; for Organization, use docs/ORGANIZATION-WORKFLOW.md; member-facing content is in docs/USER-MANUAL.md. Reconcile hosted schema changes with docs/HOSTED-MIGRATION-LEDGER.json before applying SQL. Check current GitHub or production state when the requested change touches it, and preserve concurrent development.
 
 For Work Mission changes, use docs/morning-prayer/README.md. Real dates, materials, links and grants are owner-sourced. Choose the relevant focused checks, including `npm run test:morning-prayer:browser` and `npm run test:morning-prayer:races` when they cover the change. The races test uses local PostgreSQL binaries.
 
-For Study Rooms, use docs/study-rooms/README.md. Historical installation receipts are evidence of past tests rather than current scheduling requirements.
+For Study Rooms, use docs/study-rooms/README.md.
 
 For concert invitation, registration, and ticket work, follow [the concert guide](docs/concert/README.md) and its focused check instructions. Treat the current concert release and device checks in that guide as the handoff for this feature.
 
@@ -41,7 +41,7 @@ For Healing Concert registration (Anthony, 2026-11-21), keep the original leaf s
 
 ## Verification
 
-Use Node 24. For application code changes, run the checks relevant to the change, typically `npm ci --ignore-scripts` when dependencies need installation and `npm run build`; run `npm run test:browser` for affected browser flows. Browser tests use a loopback-only server with activation disabled. For local Auth signup changes, use the documented integration scripts with a new disposable directory, fictional identities and ephemeral test credentials, kept local and out of Git, with local SMTP receiving fictional test addresses only.
+Use Node 24. For application code changes, run the checks relevant to the change, typically `npm ci --ignore-scripts` when dependencies need installation and `npm run build`; run the affected browser specs (`npm run test:browser -- tests/browser/<file>.spec.ts`). A full suite needs Anthony's explicit approval for that run. Browser tests use a loopback-only server with activation disabled. For local Auth signup changes, use the integration scripts documented in docs/PLATFORM.md with a new disposable directory, fictional identities and ephemeral test credentials, kept local and out of Git, with local SMTP receiving fictional test addresses only.
 
 ## Release and security conventions
 
