@@ -55,7 +55,7 @@ The same day the owner-supplied organization was imported (not in Git): 18 group
 
 ## Design repair: one base, a style per app (released October 24, 2026)
 
-Anthony's October 24 decision replaces the competing Day Sheet, glass and 24-theme layers with one shared base (Atlas Layered Tabs) and an Atlas style per app, plus a System, Light or Dark appearance choice. Branch `claude/lvz-repair-design-31a05d` also fixes the signed-out frame, header Home link, duplicate wordmarks and several module states. Read the [design contract](design/LVZ-DESIGN-CONTRACT.md) and the [audit](audit/2026-10-24/README.md). Merged in #67 and released October 24; the Liquid Opal release below has since replaced its visual layer.
+Anthony's October 24 decision replaces the competing Day Sheet, glass and 24-theme layers with one shared base (Atlas Layered Tabs) and an Atlas style per app, plus a System, Light or Dark appearance choice. Branch `claude/lvz-repair-design-31a05d` also fixes the signed-out frame, header Home link, duplicate wordmarks and several module states. Read the [design contract](design/LVZ-DESIGN-CONTRACT.md) and the [design contract](design/LVZ-DESIGN-CONTRACT.md). Merged in #67 and released October 24; the Liquid Opal release below has since replaced its visual layer.
 
 ## Groups & Gospel Planning — October 24, 2026
 
@@ -70,7 +70,7 @@ Every app now uses the Liquid Opal design language (Anthony's Study Rooms Atlas 
 Anthony approved and released four changes, deployed from clean checkouts with the Vercel CLI (automatic Git deploys stay off):
 
 - **Security (#69):** Next.js 16.4.3 and nodemailer 10.2.1 close critical Next.js advisories (remote code execution, Server Actions denial of service) and the nodemailer address-parsing advisories.
-- **Design and function repair (#67):** one shared base (Atlas Layered Tabs) and an Atlas style per app; Appearance is System, Light or Dark; signed-out pages no longer show the member dock on sign-in and sign-up; clearer access and empty states; a Page not found page. [Audit](audit/2026-10-24/README.md), [design contract](design/LVZ-DESIGN-CONTRACT.md).
+- **Design and function repair (#67):** one shared base (Atlas Layered Tabs) and an Atlas style per app; Appearance is System, Light or Dark; signed-out pages no longer show the member dock on sign-in and sign-up; clearer access and empty states; a Page not found page. [Design contract](design/LVZ-DESIGN-CONTRACT.md), [design contract](design/LVZ-DESIGN-CONTRACT.md).
 - **Worship Duty (#48):** live for the owner only (`LVZ_WORSHIP_DUTY_ENABLED=true`). Its database objects were already applied on October 15 and verified identical; nothing was reapplied. See the [Worship Duty guide](worship-duty/README.md).
 - **Groups & Gospel Planning (#68):** migration `20261024150000_gospel_planning_core` applied; module registered as **draft with no grants**. Later that day the open-access migration (#71) approved it and opened it to signed-in members; places and roles are still to be added. See [Gospel Planning](gospel-planning/README.md).
 
@@ -78,7 +78,7 @@ Verified live, signed out: sign-in, sign-up, Appearance, Study Rooms and Gospel 
 
 ## Device appearance — released October 19, 2026
 
-**More → Appearance** now offers 24 optional device themes on the [real app](https://lvz.app/appearance). **Current app design** restores the existing module defaults, including Study Rooms’ Lavender Softform. Source `0197e83f1ee5fd28ceaaea3cc339b1a9ab800580`, deployment `dpl_HVSBqrSGcvVaTQupPhwaAkU7FDVk`, READY with both production aliases verified. Type checking, 9 selected unit checks, 13 selected browser checks, optimized compilation and 7 compiled-app browser checks passed. Live theme persistence/reset and anonymous denials were verified; no full suite or real hosted booking was run. See [scope and verification](design/APPEARANCE.md) and the [release receipt](design/APPEARANCE-RELEASE.json).
+**More → Appearance** now offers 24 optional device themes on the [real app](https://lvz.app/appearance). **Current app design** restores the existing module defaults, including Study Rooms’ Lavender Softform. Source `0197e83f1ee5fd28ceaaea3cc339b1a9ab800580`, deployment `dpl_HVSBqrSGcvVaTQupPhwaAkU7FDVk`, READY with both production aliases verified. Type checking, 9 selected unit checks, 13 selected browser checks, optimized compilation and 7 compiled-app browser checks passed. Live theme persistence/reset and anonymous denials were verified; no full suite or real hosted booking was run. See the [design contract](design/LVZ-DESIGN-CONTRACT.md#appearance-light-dark-system).
 
 ## Current Study Rooms design — Lavender Softform
 
