@@ -25,10 +25,10 @@ Start with [lvz.app](https://lvz.app), `AGENTS.md` and the [current handoff](HAN
 | Groups & Gospel Planning | [Status and approvals](gospel-planning/README.md) | Live and approved for signed-in members since migration `20261024170000_open_access_group_placement` (October 24); places and Gospel roles still to be set up. |
 | Our Group (Group Goals) | [Guide and release steps](group-goals/README.md) | Live December 2, 2026 (PR #111, both migrations applied). |
 | Continuous Display | [Guide](continuous-display/README.md) | Reviewed publications, explicit device pairing and separate physical-TV acceptance. |
-| Work Mission Prayer | [Completion](morning-prayer/COMPLETION-R5.md), [interface guide](morning-prayer/SIMPLER-R6.md) | Owner-supplied dates/materials/links; explicit host/member access and controlled distribution. |
+| Work Mission Prayer | [Guide](morning-prayer/README.md) | Owner-supplied dates/materials/links; explicit host/member access and controlled distribution. |
 
 ## Evidence and historical milestones
 
 Milestone-specific test counts, schema reviews and screenshots describe the version named in that record. They are not current product requirements and must not override AGENTS.md, the current handoff or the October 16 fresh-start correction. Documentation commits alone do not redeploy runtime code.
 
-Authentication and organization evidence remains in [actual-app setup](ACTUAL-APP-SETUP.md), [organization run index](runs/organization-workflow/INDEX.md), [signup run index](runs/self-service-signup/INDEX.md) and module-specific release records. Review SQL files are references, never instructions to replay completed migrations or widen permissions. Fixtures and screenshots containing fictional data must never be used as live schedules or member records.
+Authentication and organization evidence remains in [actual-app setup](ACTUAL-APP-SETUP.md) and module-specific release records. Review SQL files are references, never instructions to replay completed migrations or widen permissions. Fixtures and screenshots containing fictional data must never be used as live schedules or member records.

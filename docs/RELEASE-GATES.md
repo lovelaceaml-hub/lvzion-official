@@ -30,7 +30,7 @@ Sharing, reassignment, confidential oversight, exports and outgoing communicatio
 
 Display content is published only after authorized review, and screens are explicitly paired. Physical TV playback acceptance must be reported separately from browser testing.
 
-Work Mission uses owner-supplied dates, hosts, materials and meeting credentials. Do not seed real occurrences or infer schedules. Member/join permissions and outbound distribution remain explicitly controlled. Preserve installed compatible schema changes and [completion evidence](morning-prayer/COMPLETION-R5.md).
+Work Mission uses owner-supplied dates, hosts, materials and meeting credentials. Do not seed real occurrences or infer schedules. Member/join permissions and outbound distribution remain explicitly controlled. Preserve installed compatible schema changes; see the [Work Mission guide](morning-prayer/README.md).
 
 ## Recovery
 

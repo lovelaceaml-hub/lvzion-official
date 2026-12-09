@@ -105,7 +105,7 @@ In [Morning Prayer](https://lvz.app/modules/work-mission-prayer), open Manage to
 
 Use Material to revise to correct the latest unpublished draft or a published reading/PWP. Changes create a new version; source confirmation resets when wording changes. A publisher must review and publish the replacement. Me lists your future hosting dates across the selected calendar month. Access revocation does not erase assignment or audit history.
 
-Real dates, permitted meeting links, host eligibility and member/coordinator access must be chosen by the accountable owner. The release sends no external messages. [Operational evidence and remaining setup](morning-prayer/COMPLETION-R5.md).
+Real dates, permitted meeting links, host eligibility and member/coordinator access must be chosen by the accountable owner. The release sends no external messages. [Work Mission guide](morning-prayer/README.md).
 
 ## Simpler Morning Prayer management
 

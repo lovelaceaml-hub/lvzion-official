@@ -31,7 +31,7 @@ Anthony's 2026-10-24 decisions supersede the earlier "module access only by expl
 
 Start with README.md, docs/README.md and docs/HANDOFF.md, then read the setup, release, module or operational guidance relevant to the requested change. The scope above takes precedence over older installation receipts. For Contacts, use the contacts guidance; for Organization, use docs/ORGANIZATION-WORKFLOW.md; member-facing content is in docs/USER-MANUAL.md. Reconcile hosted schema changes with docs/HOSTED-MIGRATION-LEDGER.json before applying SQL. Check current GitHub or production state when the requested change touches it, and preserve concurrent development.
 
-For Work Mission changes, use docs/morning-prayer/SIMPLER-R6.md and docs/morning-prayer/COMPLETION-R5.md. Real dates, materials, links and grants are owner-sourced. Choose the relevant focused checks, including `npm run test:morning-prayer:browser` and `npm run test:morning-prayer:races` when they cover the change. The races test uses local PostgreSQL binaries.
+For Work Mission changes, use docs/morning-prayer/README.md. Real dates, materials, links and grants are owner-sourced. Choose the relevant focused checks, including `npm run test:morning-prayer:browser` and `npm run test:morning-prayer:races` when they cover the change. The races test uses local PostgreSQL binaries.
 
 For Study Rooms, use docs/study-rooms/README.md. Historical installation receipts are evidence of past tests rather than current scheduling requirements.
 
