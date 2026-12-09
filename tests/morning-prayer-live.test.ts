@@ -13,8 +13,9 @@ test('actual Morning Prayer GET API is private and server-session scoped',async(
  assert.doesNotMatch(source,/authAdminClient|service_role|firebase/);
 });
 test('mutations require origin, membership and server RPC authorization',async()=>{
+ assert.match(await readFile('lib/morning-prayer/server.ts','utf8'),/request\.headers\.get\('origin'\)!==new URL\(request\.url\)\.origin/);
  for(const path of ['app/api/morning-prayer/command/route.ts','app/api/morning-prayer/setup/route.ts']){
- const source=await readFile(path,'utf8');assert.match(source,/request\.headers\.get\('origin'\)/);
+ const source=await readFile(path,'utf8');assert.match(source,/guardedJSON\(request/);
  assert.match(source,/requireMember/);assert.match(source,/client\.rpc\('mpg_live_/);
  assert.doesNotMatch(source,/NEXT_PUBLIC_|authAdminClient|service_role/);
  }
