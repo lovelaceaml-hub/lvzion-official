@@ -1,55 +1,48 @@
 # LV Zion Official
 
-A self-contained, phone-first Next.js application at [lvz.app](https://lvz.app), using its own Supabase database, authentication, records and scheduling.
+A self-contained, phone-first Next.js app for Las Vegas Zion at [lvz.app](https://lvz.app), with its own Supabase database, sign-in, members and schedules.
 
-## Product boundary
+**Quick links:** [Live app](https://lvz.app) · [Create an account](https://lvz.app/sign-up) · [Handoff (current status)](docs/HANDOFF.md) · [Documentation index](docs/README.md) · [Member guide](docs/USER-MANUAL.md) · [Platform, release and checks](docs/PLATFORM.md) · [Agent rules](AGENTS.md)
 
-Build only explicitly approved requirements for this application. Schedules and events start empty and are created deliberately within LV Zion Official. Design references do not supply data, recurring times or operational dependencies. Empty calendars are valid. Preserve existing accounts, permissions and intentionally entered records.
+## Apps
 
-The authoritative development instructions are in [AGENTS.md](AGENTS.md). Compact module headers and a prominent center Apps launcher remain required. Production release is deliberate; automatic Git deployment and unrequested previews remain disabled.
+Every approved app is open to every signed-in member, including new Unassigned members; managing an app needs a manager grant, and the owner manages all of them (Anthony, 2026-10-24).
 
-## Current application
+| App | Live | Guide |
+|---|---|---|
+| [Study Rooms](https://lvz.app/modules/study-rooms) | 2026-10-14 | [guide](docs/study-rooms/README.md) |
+| [Contacts](https://lvz.app/modules/contacts) | 2026-10-14 | [guide](docs/contacts/README.md) |
+| [Work Mission · Morning Prayer](https://lvz.app/modules/work-mission-prayer) | 2026-10-14 | [guide](docs/morning-prayer/README.md) |
+| [Church Display](https://lvz.app/modules/continuous-display) (TV at [/display](https://lvz.app/display)) | 2026-10-14 | [guide](docs/continuous-display/README.md) |
+| [Worship Duty](https://lvz.app/modules/worship-duty) | 2026-10-24 | [guide](docs/worship-duty/README.md) |
+| [Groups & Gospel Planning](https://lvz.app/modules/gospel-planning) | 2026-10-24 | [guide](docs/gospel-planning/README.md) |
+| [Guidance Teachers](https://lvz.app/modules/guidance-teachers) | 2026-10-31 | [guide](docs/guidance-teachers/README.md) |
+| [Event Invitation and Registration](https://lvz.app/modules/concert) (public [invitation](https://lvz.app/concert/rsvp)) | 2026-11-12 | [guide](docs/concert/README.md) |
+| [Our Group](https://lvz.app/modules/group-goals) | 2026-12-02 | [guide](docs/group-goals/README.md) |
+| [Lobby check-in stations](https://lvz.app/qr) | 2026-11-30 | [guide](docs/qr/README.md) |
 
-Confirmed-email signup creates an Unassigned member profile. Age category, group and unit stay unset until an authorized leader verifies membership and assigns placement. Unassigned members see only their own records. Organization, department and technical authority remain independent; a leadership title does not confer module access.
-
-The organization workflow provides four owner-requested age categories, two groups per category and two units per group, with placement history and auditing. No roster was imported. See the [member guide](docs/USER-MANUAL.md) and [organization workflow](docs/ORGANIZATION-WORKFLOW.md).
-
-| Module | Operational boundary |
-|---|---|
-| [Study Rooms](https://lvz.app/modules/study-rooms) | Booking enabled for the existing authorized audience. Weekly and special-date restrictions start empty. Inventory, reservation history, concurrency and privacy controls retained. [Current guide](docs/study-rooms/README.md). |
-| [Contacts](https://lvz.app/modules/contacts) | A private workspace for each signed-in member once the October 24 migration is applied (owner-only before). Sharing, export and outbound messaging remain disabled. [Guide](docs/contacts/README.md). |
-| [Continuous Display](https://lvz.app/modules/continuous-display) | Authorized management, reviewed publication and explicitly paired devices. Physical TV acceptance remains separate. [Guide](docs/continuous-display/README.md). |
-| [Work Mission Prayer](https://lvz.app/modules/work-mission-prayer) | Explicit scheduling, host/material management and protected meeting access. No invented dates, meeting credentials or lesson content. Distribution remains separately controlled. [Guide](docs/morning-prayer/README.md). |
-| [Event Invitation and Registration](https://lvz.app/modules/concert) | [Open the December concert invitation](https://lvz.app/concert/rsvp). The animated invitation guides members and guests through registration, invitations and QR tickets. Door staff scan tickets to record attendance. [Concert guide](docs/concert/README.md). |
-
-Since Anthony's October 24, 2026 decision, every approved app is open to every signed-in member (including Unassigned members) for ordinary use; managing needs an explicit manager grant, and the owner manages every app. Members can be placed in a group without a unit, and leaders can lead groups or units outside their own placement. See the [handoff](docs/HANDOFF.md#access-and-placement-decisions--october-24-2026-applied). Migration `20261024170000_open_access_group_placement.sql` was applied to the hosted database on October 24, 2026.
-
-## Documentation
-
-- [Current handoff](docs/HANDOFF.md) and [documentation index](docs/README.md)
-- [Fresh-start correction and verification](docs/study-rooms/README.md#fresh-start-correction-october-16-2026)
-- [Release and security controls](docs/PLATFORM.md)
-- [Database migration ledger](docs/HOSTED-MIGRATION-LEDGER.json)
-- [Design contract](docs/design/LVZ-DESIGN-CONTRACT.md)
-- [Authentication and setup evidence](docs/PLATFORM.md)
-- [Contacts confidentiality and verification](docs/contacts/README.md)
-
-Current instructions take precedence over milestone-specific historical installation records. Documentation commits do not themselves redeploy application code; release records distinguish repository and deployed source.
+New accounts start Unassigned to age category, group and unit until a leader places them ([organization workflow](docs/ORGANIZATION-WORKFLOW.md)).
 
 ## Development
 
-Worship Duty ([route](https://lvz.app/modules/worship-duty)) has been live since October 24, 2026. See the [Worship Duty guide](docs/worship-duty/README.md).
-
-Project connectors: `.mcp.json` gives every Claude Code session in this folder a Supabase connector locked to this app's database (`supabase-lvz`) and a Vercel connector locked to this project (`vercel-lvz`). Both sign in through the provider (no keys in the repository). `.claude/settings.json` lets agents read without asking and always asks before database changes, deployments or environment changes.
-
-Use Node 24 and the exact dependency lockfile.
+Use Node 24, the committed lockfile and `npm_config_cache=/tmp/npm-cache`.
 
 ```sh
 npm ci --ignore-scripts
-npm run build
-npm run test:browser
+npm run build                                               # type check, then the Next.js build (no tests)
+node --experimental-strip-types --test tests/<file>.test.ts # one unit or database test file
+npx playwright test tests/browser/<file>.spec.ts            # one browser spec on a loopback server
 ```
 
-Build checks types, application behavior and disposable PostgreSQL permissions. Browser fixtures must never become production fallback data. Fictional development routes redirect in production. AGENTS.md contains isolated Auth/SMTP integration commands.
+Run the focused checks for your change. A full suite (`npm test`, `npm run test:db`, all of `npm run test:browser`) needs Anthony's explicit approval for that run. The local Auth integration stack, roster rehearsal and every setting name are in [PLATFORM.md](docs/PLATFORM.md#checks).
 
-Use only the approved production project and https://lvz.app origin. Keep credentials in Keychain or provider stores, never Git. Preserve confirmed-email signup, signup abuse protection, strict server authorization, private records and auditing. Apply only pending tested schema changes; never blindly replay the hosted ledger.
+The fictional preview routes (`/member-preview`, `/roster-preview`, `/enrollment-preview`, `/experience-preview`, `/display-operations-review`) drive the browser tests; in production they redirect to sign-in or return not found.
+
+Project connectors: `.mcp.json` gives Claude Code sessions in this folder a Supabase connector locked to this app's database (`supabase-lvz`) and a Vercel connector locked to this project (`vercel-lvz`). Both sign in through the provider, with no keys in the repository. `.claude/settings.json` lets agents read without asking and asks before running SQL, applying migrations, deploying or changing project settings.
+
+## Rules that matter most
+
+- Release deliberately: automatic Git deployments are off. Target only https://lvz.app and Supabase project `otecqlkqirncotytbfns`.
+- Read the [migration ledger](docs/HOSTED-MIGRATION-LEDGER.json) before any SQL; apply only pending, tested migrations and record them.
+- Keep secrets, member records and private emails out of Git, logs and screenshots. Fixtures never become production data.
+- Full detail: [AGENTS.md](AGENTS.md), [PLATFORM.md](docs/PLATFORM.md).

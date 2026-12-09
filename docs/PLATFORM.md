@@ -39,7 +39,7 @@ The app is self-contained (AGENTS.md, Anthony 2026-10-16): its own routes, data 
 - Apps are rows in `app_private.app_modules`, draft until approved. Use `app_private.module_allowed` for use and `app_private.module_manager` for management in every module, including new ones; the owner is manager everywhere through `app_private.is_owner()`.
 - Home (`/members`) shows the member's week (calendar and activities from approved apps), notifications and up to eight favorite apps. `/modules/<key>` checks access before rendering.
 - One shared frame (`components/app-frame.tsx`) draws the header and the dock for every page; modules never draw their own. Design rules: [design contract](design/LVZ-DESIGN-CONTRACT.md).
-- Fictional preview routes (`/member-preview`, `/roster-preview`, `/enrollment-preview`, `/experience-preview`, `/display-operations-review`) use in-memory examples only and are what the browser tests drive. Never treat their content as real.
+- Fictional preview routes (`/member-preview`, `/roster-preview`, `/enrollment-preview`, `/experience-preview`, `/display-operations-review`) use in-memory examples only and are what the browser tests drive. In production the first four redirect to sign-in (`proxy.ts`) and the display review returns not found. Never treat their content as real.
 
 ## Install and offline
 
