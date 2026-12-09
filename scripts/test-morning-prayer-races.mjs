@@ -20,7 +20,7 @@ const caps=['view_schedule','join_gathering','volunteer_host','review_requests',
 const execAsync=query=>{
  const p=spawn(join(bin,'psql'),[...args,'-c',query],{stdio:['ignore','pipe','pipe']});
  let output='';p.stdout.on('data',x=>{output+=x;});p.stderr.on('data',x=>{output+=x;});
- return new Promise((resolve,reject)=>{p.on('error',reject);p.on('exit',code=>resolve({code,output}));});
+ return new Promise((resolve,reject)=>{p.on('error',reject);p.on('close',code=>resolve({code,output}));});
 };
 async function sleeping(){
  for(let i=0;i<60;i++){

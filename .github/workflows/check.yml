@@ -18,3 +18,10 @@ jobs:
       - run: npm run test:db
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser -- --workers=2
+      - run: node scripts/test-app-frame-browser.mjs
+      - run: npm run test:morning-prayer:browser
+      - name: Test simultaneous database writes and permission changes
+        run: |
+          export LVZ_POSTGRES_BIN="$(pg_config --bindir)"
+          node scripts/test-morning-prayer-races.mjs
+          node scripts/gospel-planning/test-races.mjs
