@@ -1,14 +1,17 @@
 # Groups & Gospel Planning
 
-**October 24, 2026 update (applied):** migration `20261024170000_open_access_group_placement.sql` approves the module (recorded against the bootstrap owner) and opens it to every signed-in member. The owner manages it with no grant row. Group-only members take part in their group; unit-scoped Member Updates do not apply to them. Leaders can open any group they lead by appointment (group switcher, optional `groupId` on group actions) even when placed elsewhere; in their own group they act per their own roles there.
+[Open the app](https://lvz.app/modules/gospel-planning)
 
-Updated October 25, 2026. Status: **deployed on https://lvz.app, approved and open to signed-in members.** Migration `20261024150000_gospel_planning_core` was applied on October 24, 2026, and the open-access migration applied the same day approved the module. No places or Gospel roles are configured yet. Steps 2, 3 and 5 of the release list below are done; step 4 (first setup) and step 6 (signed-in live checks) remain.
+## Current state
 
-This supersedes the R1 fictional preview and R2 review SQL in draft PR #11 (`feature/gospel-planning-r1`). That branch was not merged; its useful parts were rebuilt on current `main`.
+- Live on lvz.app. Migration `20261024150000_gospel_planning_core` was applied on 2026-10-24, and the open-access migration `20261024170000` the same day approved the module and opened it to every signed-in member. The owner manages it with no grant row.
+- Group-only members take part in their group; unit-scoped Member Updates do not apply to them. Leaders can open any group they lead by appointment (group switcher, optional `groupId` on group actions) even when placed elsewhere.
+- No meeting places or Gospel roles were configured at the last check (2026-10-25). Still to do: first setup (below) and signed-in live checks.
+- Draft PR #11 (`feature/gospel-planning-r1`, fictional preview and review SQL) was never merged; its useful parts were rebuilt in #68.
 
 ## What it does
 
-One app at `/modules/gospel-planning` with two tabs. Swipe or use the bottom navigation (Preaching, center Apps launcher, My Group, More).
+One app at `/modules/gospel-planning`. Dock: Preaching (left), the center Apps button, My Group (right); More holds Manage Gospel Planning for module managers. A sideways swipe also changes tab.
 
 **My Preaching** (every member with access)
 - Next: the next session and anything waiting on you (answer it, or record the result).
@@ -29,7 +32,9 @@ One app at `/modules/gospel-planning` with two tabs. Swipe or use the bottom nav
 
 Not in this release (by design): rankings or scores, cross-group or cross-age matching, automatic suggestions, automated texting or notifications, room reservations.
 
-## Permission model (proposed defaults, labeled for approval)
+## Permission model
+
+The defaults the module was built and released with:
 
 | Who | Can |
 | --- | --- |
@@ -52,22 +57,9 @@ Leadership comes from the existing member appointments. Every request rechecks t
 
 ### Design: Liquid Opal, sky palette
 
-Since October 24, 2026 every app shares one design language, Liquid Opal (the Atlas Study Rooms screen), and only the palette changes per app. Gospel Planning wears the sky-blue palette (blue `#1863a3` actions with an indigo gradient partner) on the shared material: gradient-tinted ground, frosted glass cards, pill segmented controls, round date chips and the floating dock. It has no Atlas screens of its own, so My Preaching follows `main-week`, My Group follows `organization-members` and Manage follows `mission-manage`. The palette is registered in `lib/module-styles.ts` (key `gospel-planning`) with its light and dark token blocks in `styles/lvz-tokens.css`. Module CSS uses tokens only. Side-by-side captures: `docs/design/atlas-build/gospel-*.jpg`.
+Since October 24, 2026 every app shares one design language, Liquid Opal (the Atlas Study Rooms screen), and only the palette changes per app. Gospel Planning wears the sky-blue palette (blue `#1863a3` actions with an indigo gradient partner) on the shared material: gradient-tinted ground, frosted glass cards, pill segmented controls, round date chips and the floating dock. It has no Atlas screens of its own, so My Preaching follows `main-week`, My Group follows `organization-members` and Manage follows `mission-manage`. The palette is registered in `lib/module-styles.ts` (key `gospel-planning`) with its light and dark token blocks in `styles/lvz-tokens.css`. Module CSS uses tokens only. Side-by-side captures: [Atlas build](../design/atlas-build/README.md) (`gospel-*.jpg`).
 
-## Verification (October 24, 2026, local only)
-
-| Check | Result |
-| --- | --- |
-| `npm run typecheck` | Passed |
-| `npm run build` (typecheck plus compile since #56; no test suite) | Passed on main `8606dad` (Next.js 16.4.3, design repair merged). |
-| `tests/gospel-planning.test.ts` (unit: contract, statuses, dates, theme, route guards) | 11 passed |
-| `tests/gospel-planning-database.test.ts` (PGlite, all migrations + fictional seed + `supabase/tests/gospel_planning.sql`) | 116 SQL assertions passed |
-| `scripts/gospel-planning/test-races.mjs` (real PostgreSQL 16, two connections, local disposable cluster) | 9 passed: overlapping acceptances, answer vs change, stale publish, double report, revoked access, ended leadership, simultaneous first saves, lock-guarded commitments, private tables |
-| `tests/browser/gospel-planning.spec.ts` (Playwright, phone size, real module route; API calls run the real SQL in an in-process database) | 9 passed |
-
-Not run: the full repository suite (`npm test`, `npm run test:db`, all browser tests), per the standing rule that full suites need Anthony's explicit approval. No hosted database, real sign-in or physical phone was used. Browser runs used the locally installed Chromium 1194 because Playwright 1.64's own browser is not installed on this Mac.
-
-Run again:
+## Checks
 
 ```bash
 node --experimental-strip-types --test tests/gospel-planning.test.ts tests/gospel-planning-database.test.ts
@@ -75,15 +67,12 @@ node scripts/gospel-planning/test-races.mjs
 npm run build && npx playwright test tests/browser/gospel-planning.spec.ts
 ```
 
-Screenshots: [phone, member preaching](screenshots/gospel-member-preaching-phone.png), [phone, leader week](screenshots/gospel-leader-week-phone.png), [phone, member group](screenshots/gospel-member-group-phone.png), [phone, manage](screenshots/gospel-manage-phone.png), [desktop, group](screenshots/gospel-group-desktop.png).
+The database test runs every migration plus the fictional seed and `supabase/tests/gospel_planning.sql` in PGlite (116 assertions on 2026-10-24). The races script uses a local disposable PostgreSQL 16 cluster with two connections (9 cases: overlapping acceptances, answer vs change, stale publish, double report, revoked access, ended leadership, simultaneous first saves, lock-guarded commitments, private tables). The browser spec runs the real SQL in an in-process database (9 cases). No hosted database, real sign-in or physical phone has been used.
 
-## Ready for release: what Anthony must approve
+## First setup (owner, in the app)
 
-1. **Policy defaults** above (who publishes sessions and plans, unit leaders reading the group draft, members not writing Member Updates, two or three partners per session, availability up to four weeks ahead). Change any before release.
-2. **Merge** this pull request.
-3. **Hosted migration** `20261024150000_gospel_planning_core` on Supabase `otecqlkqirncotytbfns`: reconcile `docs/HOSTED-MIGRATION-LEDGER.json`, apply only this migration, read back that the module is still draft with zero grants, places and roles. No new database extension is needed.
-4. **First setup** (in order): approve the module (status approved); grant yourself the manager permission; grant access to the first leaders and members; in Manage, add the approved meeting places, assign Publisher to each group leader who should publish, and Overseer for each group. Nothing works for members until places exist and leaders are appointed in Organization.
-5. **Deploy** to https://lvz.app (automatic deploys stay off).
-6. **Live checks**: signed-out API returns 401; a real leader saves and publishes a draft; a real member saves availability, a session goes Proposed → Awaiting partner → Confirmed; one shared result; a member in another group sees none of it; one check on a physical iPhone.
+1. In Organization, make sure group leaders (and unit leaders) are appointed.
+2. In Manage, add the approved meeting places, assign Publisher to each group leader who should publish, Scheduler where needed, and an Overseer for each group.
+3. Live checks: signed-out API returns 401; a real leader saves and publishes a draft; a real member saves availability; a session goes Proposed, Awaiting partner, Confirmed; one shared result; a member in another group sees none of it; one physical phone check.
 
-Before activation, the review handoff also lists open questions: confidential history for Member Updates and requests after a leader changes, cross-group sessions, report fields beyond completed/not held, and confirmation cadence.
+Open policy questions from the review: confidential history of Member Updates and overseer requests after a leader changes, cross-group sessions, report fields beyond completed or not held, and how often to ask for reconfirmation.
