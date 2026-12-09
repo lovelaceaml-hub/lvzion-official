@@ -134,7 +134,7 @@ The organization was replaced on October 24 by the owner-supplied import: Brothe
 
 ## Other module boundaries
 
-Since the October 24 open-access migration, every signed-in member has a private workspace of their own Contacts records (the page and API also need `LVZ_CONTACTS_OWNER_PILOT=true` in Production). Preserve forced RLS, author-only notes, do-not-contact and audit controls. Sharing, export and communications remain separately controlled. [Owner guide](contacts/USER-GUIDE.md), [operations](contacts/OPERATIONS.md), [verification](contacts/VERIFICATION.md).
+Since the October 24 open-access migration, every signed-in member has a private workspace of their own Contacts records (the page and API also need `LVZ_CONTACTS_OWNER_PILOT=true` in Production). Preserve forced RLS, author-only notes, do-not-contact and audit controls. Sharing, export and communications remain separately controlled. [Contacts guide](contacts/README.md).
 
 Continuous Display uses approved publications and explicitly paired devices. Do not confuse a browser test with physical TV acceptance. [Operations](continuous-display/OPERATIONS-R2.md).
 

@@ -97,7 +97,7 @@ Under **My Contacts**, add a name, optional phone and preferred method. You can 
 
 On a contact, add author-only notes, schedule/complete/reschedule/cancel one active next step, mark do-not-contact, close, archive or restore without erasing the restriction. Possible duplicates are suggestions, never automatic merges. Follow-Ups displays generic activity counts, not a full named task calendar; dates use Las Vegas time. Contacts does not send email, SMS, Signal messages or calls.
 
-The [Contacts user guide](contacts/USER-GUIDE.md) covers controls, errors and sharing/export limits. [Privacy status](contacts/README.md) and [verification](contacts/VERIFICATION.md) distinguish the implemented owner workspace from features not yet enabled.
+The [Contacts guide](contacts/README.md) covers controls, privacy and the features not yet enabled.
 
 ## Work Mission corrections and schedule exceptions
 
