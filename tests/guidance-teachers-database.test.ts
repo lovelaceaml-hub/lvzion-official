@@ -39,8 +39,7 @@ test('Guidance Teachers database: permissions, four slots, receipts, conflicts a
   }
   await db.exec("select set_config('request.jwt.claim.sub','',false),set_config('request.jwt.claims','',false)");
   for(const p of ['20261014224708_contacts_private_owner_pilot_v1.sql','20261024160200_worship_duty_live_activation.sql','20261024160300_worship_duty_live_setup.sql','20261024160400_worship_duty_operations.sql',boundary])await run('supabase/migrations/'+p);
-  const migration=(await readdir('supabase/migrations')).find(p=>p.endsWith('_guidance_teachers.sql'));
-  await run(migration?'supabase/migrations/'+migration:'docs/guidance-teachers/schema.sql');
+  await run('supabase/migrations/20261031155741_guidance_teachers.sql');
   const count=await db.query<{n:number}>('select count(*)::int n from app_private.guidance_services');assert.equal(count.rows[0].n,0);checks++;
   const date=new Date(Date.now()+30*86400000).toISOString().slice(0,10);
   await db.exec('set role anon');await expect(()=>read(date),'42501');
