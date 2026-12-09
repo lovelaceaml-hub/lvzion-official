@@ -18,6 +18,6 @@ export default defineConfig({
     env: {LVZ_MEMBER_SYSTEM_ENABLED: 'false', LVZ_SELF_SERVICE_SIGNUP_ENABLED: 'false'},
     timeout: 120_000,
   },
-  reporter: [['list']],
+  reporter: process.env.GITHUB_ACTIONS ? [['list'], ['github']] : [['list']],
   projects: [{name: 'phone-chromium', use: {browserName: 'chromium'}}],
 });
