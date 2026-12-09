@@ -137,7 +137,6 @@ export function answerPulse(control: HTMLElement | null) {
       {id:'concert-answer', duration:135, easing:'ease-out'},
     );
   }
-  control.closest('dialog')?.dispatchEvent(new CustomEvent('concert-heart', {detail:control}));
   for (const previous of control.getAnimations()) {
     if (previous.id === 'concert-answer') previous.cancel();
   }

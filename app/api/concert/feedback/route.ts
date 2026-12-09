@@ -1,4 +1,4 @@
-import {feedbackTicket} from '../../../../lib/concert/outreach';
+import {feedbackTicket} from '../../../../lib/concert/feedback-token';
 import {ConcertError, object} from '../../../../lib/concert/domain';
 import {call, failure, json} from '../../../../lib/concert/routes';
 import {scheduleConcertSheetSync} from '../../../../lib/concert/sheet-sync';

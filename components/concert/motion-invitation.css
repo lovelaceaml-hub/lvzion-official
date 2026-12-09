@@ -9,7 +9,7 @@
 .app-frame:has(.app-frame-nav) .ml-invitation { --dock:96px; }
 .ml-stage {
   position:relative; isolation:isolate; overflow:clip; min-height:100dvh; box-sizing:border-box;
-  display:grid; grid-template-rows:auto 1fr auto; gap:clamp(.25rem,1dvh,.85rem);
+  display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto 1fr auto; gap:clamp(.25rem,1dvh,.85rem);
   padding:max(.5rem,env(safe-area-inset-top)) max(var(--gutter),env(safe-area-inset-right)) calc(.7rem + var(--dock) + env(safe-area-inset-bottom)) max(var(--gutter),env(safe-area-inset-left));
 }
 .ml-architecture,.ml-lights { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }

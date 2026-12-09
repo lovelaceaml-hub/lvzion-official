@@ -1,4 +1,4 @@
-import {feedbackTicket} from '../../../../lib/concert/outreach';
+import {feedbackTicket} from '../../../../lib/concert/feedback-token';
 import {object} from '../../../../lib/concert/domain';
 import {call} from '../../../../lib/concert/routes';
 import {authAdminClient} from '../../../../lib/server/supabase';

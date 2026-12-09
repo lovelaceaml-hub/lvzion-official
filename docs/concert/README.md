@@ -72,11 +72,12 @@ The attendance spreadsheet sync went live on November 29, 2026 in Vercel deploym
 
 ## Scheduled guest messages and the experience survey
 
-A Vercel Cron job (`vercel.json`, 17:00 UTC, 9 AM Pacific) calls `/api/concert/outreach` with `CRON_SECRET`. It sends each message once per inbox on its Pacific day, with the next day as a catch-up:
+A Vercel Cron job (`vercel.json`, 17:00 UTC, 9 AM in Las Vegas in December) calls `/api/concert/outreach` with `CRON_SECRET`. It sends each message once per inbox on its Pacific day, with a next-day catch-up except for the second inviter nudge.
 
 | Message | Day | Goes to |
 | --- | --- | --- |
 | Inviter nudge | 4 days before (Dec 2) | Each member with personal invitations that have not registered, listing each guest’s invitation link |
+| Second inviter nudge | 2 days before (Dec 4 only) | Inviters whose outstanding guests still have no matching active registration by name or email |
 | Reminder | Day before (Dec 5) | Every registration inbox, with a ticket link for each person |
 | Thank-you and survey | Day after (Dec 7) | Everyone whose party checked in, members and guests |
 

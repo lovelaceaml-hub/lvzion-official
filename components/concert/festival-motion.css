@@ -3,12 +3,11 @@
   animation: none;
 
   & .cc-program-fan img.cc-registration-poster,
-  & :is(.cc-heart-signature, .cc-poster-heart, .cc-program-sparks),
+  & :is(.cc-heart-signature, .cc-program-sparks),
   & .cc-registration[data-festival],
   & .cc-registration[data-festival] :is(.cc-vip-fields, .ui-field, .cc-error, .cc-choice, .cc-festival-party-gesture),
   & .cc-registration[data-festival] [data-gesture] img,
   & .cc-registration[data-festival] .cc-ticket-finish path { animation: none; }
-  & .cc-heart-flight { display: none; }
   & .cc-registration[data-festival] h3::after { content: none; }
   & button[data-confirm-attendance] { animation: none; }
 }

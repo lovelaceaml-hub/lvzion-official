@@ -29,15 +29,11 @@
   box-shadow:inset 0 0 0 3px #fff5e78c,0 18px 65px #08071480;
   animation:cc-unfold .38s cubic-bezier(.16,.84,.3,1) both;
 }
-.cc-heart-flight { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:5; }
 .cc-heart-signature { width:clamp(2.6rem,11vw,3.6rem); height:2.35rem; flex:none; overflow:visible; }
 .cc-dialog-heading .cc-heart-signature + h2 { margin-right:auto; }
-.cc-heart-thread { filter:drop-shadow(0 0 1px #ce835b); }
 @media(prefers-reduced-motion:no-preference) {
-  .cc-concert-stage[open] .cc-heart-thread { animation:cc-heart-orbit 4.8s linear infinite; }
   .cc-concert-stage[data-opening] .cc-heart-signature { animation:cc-heart-settles 1400ms ease-out both; }
 }
-@keyframes cc-heart-orbit { to { stroke-dashoffset:-100; } }
 @keyframes cc-heart-settles { from { opacity:.55; transform:scale(.87); } 83% { opacity:1; transform:scale(1.07); } to { transform:none; } }
 .cc-concert-stage:has(div:not([hidden]) > [data-step="guest"]) { --stage-glow:#95b9ea; }
 .cc-concert-stage:has(div:not([hidden]) > :is([data-step="invite"],[data-step="sender"],[data-step="tickets"])) { --stage-glow:#efbd77; }
@@ -234,16 +230,10 @@
 .cc-concert-stage .cc-vip-toggle input { accent-color:#aa3451; }
 .cc-dialog.cc-concert-stage[open] .cc-registration :is(.cc-reg-link,.cc-party-size button) { color:#293b5d; background:#fff9f1; }
 
-.cc-poster-heart {
-  position:absolute; inset:0; width:100%; height:100%; z-index:3; pointer-events:none; overflow:visible;
-}
-.cc-heart-filament { stroke:#ba677e; opacity:.61; }
 .cc-dialog.cc-concert-stage[open] .cc-dialog-heading h2 { font-size:clamp(.79rem,3vw,.92rem); color:#20395b; text-shadow:none; }
 @media(prefers-reduced-motion:no-preference) {
-  .cc-concert-stage[data-opening] .cc-poster-heart { animation:cc-heart-develops 1180ms ease-in-out both; }
   .cc-dialog.cc-concert-stage[data-opening][open] { animation:cc-window-lift 540ms cubic-bezier(.22,.75,.2,1) both; }
 }
-@keyframes cc-heart-develops { 0%,15% { opacity:.12; } 76% { opacity:1; } to { opacity:1; } }
 @keyframes cc-window-lift { from { opacity:.55; transform:translate3d(0,15px,0); } to { opacity:1; transform:none; } }
 
 /* The silhouette is the native dialog's own hit-test boundary. */
@@ -253,17 +243,6 @@
   background:radial-gradient(ellipse at 50% 0,#fff5daaa,transparent 41%),
     linear-gradient(156deg,#cce9f5 2%,#edf6fa 21%,#fff5e6 49%,#ffeadd 78%,#edd6df);
 }
-.cc-invitation-frame { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:8; overflow:visible; }
-.cc-invitation-frame use { vector-effect:non-scaling-stroke; }
-.cc-edge-light { stroke-linecap:round; stroke-dasharray:.35 .7 2.8 96.15; }
-.cc-edge-rose { stroke-dashoffset:9; filter:drop-shadow(0 0 1.5px #de6184); }
-.cc-edge-gold { stroke-dashoffset:-41; filter:drop-shadow(0 0 1.5px #d29831); }
-@media(prefers-reduced-motion:no-preference) {
-  .cc-concert-stage[open] .cc-edge-rose { animation:cc-rose-lap 7s linear infinite; }
-  .cc-concert-stage[open] .cc-edge-gold { animation:cc-gold-lap 7s linear infinite; }
-}
-@keyframes cc-rose-lap { to {stroke-dashoffset:109} }
-@keyframes cc-gold-lap { to {stroke-dashoffset:-141} }
 .cc-dialog.cc-concert-stage[open][data-presentation] .cc-dialog-inner {
   padding:clamp(22px,5.3dvh,46px) max(6%,1.05rem) .4rem;
 }
@@ -373,7 +352,7 @@
 .cc-dialog[open][data-presentation]:has(.cc-dialog-inner > div:not([hidden]) .cc-ticket-view .cc-qr) {
   width:min(96vw,29rem); max-height:calc(100dvh - .5rem); margin:auto; padding:0;
   border:1px solid #c9a679; border-radius:1rem; clip-path:none; background:#fff6e9;
-  & :is(.cc-invitation-frame,.cc-heart-flight,.cc-poster-stage,.cc-host-signature,.cc-heart-signature) { display:none; }
+  & :is(.cc-poster-stage,.cc-host-signature,.cc-heart-signature) { display:none; }
   & .cc-dialog-inner { display:block; flex:1 1 auto; margin:0; padding:.4rem .65rem 0; background:transparent; }
   & .cc-dialog-heading { min-height:32px; margin:0; padding:0; }
   & .cc-dialog-heading h2 { font-size:.78rem; }
@@ -546,4 +525,3 @@
 .cc-dialog.cc-concert-stage[open] .cc-program-fan img.cc-registration-poster {
   border-color:#fff9dc; border-radius:.4rem;
 }
-.cc-dialog.cc-concert-stage[open] .cc-poster-heart { opacity:.5; }

@@ -1,5 +1,5 @@
 import {test,expect,type Page} from '@playwright/test';
-import {vegasToday,vegasInstant} from '../../lib/morning-prayer/time';
+import {vegasInstant} from '../../lib/morning-prayer/time';
 const caps=['view_schedule','join_gathering','volunteer_host','review_requests','manage_schedule','view_materials','edit_materials','publish_materials'];
 const id=(n:number)=>'44444444-4444-4444-8444-'+String(n).padStart(12,'0');
 const nextDate=()=>new Date(Date.now()+86400000).toISOString().slice(0,10);
@@ -207,6 +207,8 @@ test('month text fallback keeps partial entries editable and loads only complete
  await useMonthTextFallback(page);
  await setup(page);await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'More',exact:true}).click();await page.getByRole('dialog',{name:'More options'}).getByRole('button',{name:'Manage',exact:true}).click();
  const month=page.getByLabel('Month',{exact:true});
+ const newYear = Number((await month.inputValue()).slice(0, 4)) + 1;
+ const nextJanuary = newYear + '-01';
  const reads:string[]=[];
  page.on('request',request=>{if(request.url().includes('/api/morning-prayer?'))reads.push(request.url());});
  await expect(month).toHaveAttribute('type','text');
@@ -217,9 +219,9 @@ test('month text fallback keeps partial entries editable and loads only complete
  await month.fill('2026-99');
  await expect(month).toHaveValue('2026-99');
  expect(reads).toHaveLength(0);
- await month.fill('2026-12');
- await expect.poll(()=>reads.some(url=>url.includes('from=2026-12-01&to=2026-12-31'))).toBe(true);
- await expect(page.getByLabel('Month',{exact:true})).toHaveValue('2026-12');
+ await month.fill(nextJanuary);
+ await expect.poll(()=>reads.some(url=>url.includes('from='+nextJanuary+'-01&to='+nextJanuary+'-31'))).toBe(true);
+ await expect(month).toHaveValue(nextJanuary);
  await expect(page.locator('main [role=alert]')).toHaveCount(0);
 });
 test('PWP text fallback rejects an invalid month before creating a draft',async({page})=>{
