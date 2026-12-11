@@ -19,7 +19,8 @@ export const ASSISTANT_SAVED='lvz:assistant-saved';
 export const WORSHIP_CHANGED='lvz:worship-changed';
 /** A "What's new" item was chosen while the Worship Duty workspace is on screen. */
 export const WORSHIP_GOTO='lvz:worship-goto';
-export function openAssistant(chatId?:string){window.dispatchEvent(new CustomEvent(ASSISTANT_OPEN,{detail:{chatId}}));}
+/** Open the assistant on a chat, a new chat, or a new chat that asks `ask` straight away. */
+export function openAssistant(chatId?:string,ask?:string){window.dispatchEvent(new CustomEvent(ASSISTANT_OPEN,{detail:{chatId,ask}}));}
 
 const seenKey=(memberId:string)=>'lvz:wd-seen:'+memberId;
 function readSeen(memberId:string):Seen|null{try{return parseSeen(window.localStorage.getItem(seenKey(memberId)));}catch{return null;}}
@@ -34,7 +35,7 @@ export default function AssistantHost({context}:{context:string}){
  useEffect(()=>{
   void load();
   const reload=()=>void load();
-  const show=(e:Event)=>{setRequest({chatId:(e as CustomEvent<{chatId?:string}>).detail?.chatId,n:Date.now()});setOpen(true);};
+  const show=(e:Event)=>{const d=(e as CustomEvent<{chatId?:string;ask?:string}>).detail;setRequest({chatId:d?.chatId,ask:d?.ask,n:Date.now()});setOpen(true);};
   window.addEventListener(WORSHIP_CHANGED,reload);window.addEventListener('focus',reload);window.addEventListener(ASSISTANT_OPEN,show);
   return()=>{window.removeEventListener(WORSHIP_CHANGED,reload);window.removeEventListener('focus',reload);window.removeEventListener(ASSISTANT_OPEN,show);};
  },[load]);

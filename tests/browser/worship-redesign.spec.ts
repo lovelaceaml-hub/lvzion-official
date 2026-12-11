@@ -140,3 +140,73 @@ test('assistant: neutral state when it is not turned on',async({page})=>{
  await sheep(page).click();
  await expect(assistant(page).getByRole('heading',{name:'Little Assistant is not turned on yet'})).toBeVisible();
 });
+
+test.describe('Manage board',()=>{
+ const manage=async(page:Page)=>{await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Manage',exact:true}).click();await expect(page.getByRole('heading',{name:'Usher Sisters',level:2}).last()).toBeVisible();};
+ const steps=(page:Page)=>page.getByRole('list',{name:'Usher Sisters duties by service'});
+ test('rows open and close to show their actions',async({page})=>{
+  await openWorship(page,'manager');await manage(page);
+  const row=steps(page).getByRole('button',{name:/^Usher Front, .*: Empty$/}).first();
+  await expect(row).toHaveAttribute('aria-expanded','false');
+  await row.click();
+  await expect(row).toHaveAttribute('aria-expanded','true');
+  await expect(steps(page).getByRole('button',{name:'Assign'})).toBeVisible();
+  await expect(steps(page).getByRole('button',{name:'Ask Little'})).toBeVisible();
+  await row.click();
+  await expect(row).toHaveAttribute('aria-expanded','false');
+  await expect(steps(page).getByRole('button',{name:'Assign'})).toHaveCount(0);
+ });
+ test('search and filter chips narrow the duties',async({page})=>{
+  await openWorship(page,'manager');await manage(page);
+  const lines=steps(page).locator('.wd-step-line');
+  const all=await lines.count();
+  await page.getByRole('button',{name:'+ Empty only'}).click();
+  await expect(lines).not.toHaveCount(all);
+  for(const label of await lines.allTextContents())expect(label).toContain('Empty');
+  await page.getByRole('button',{name:/Empty only/}).click();
+  await page.getByRole('button',{name:'+ Asked off'}).click();
+  for(const label of await lines.allTextContents())expect(label).not.toContain('Empty');
+  await page.getByRole('button',{name:'Clear'}).click();
+  await page.getByLabel('Search duties or names').fill('front');
+  await expect(lines.first()).toContainText('Usher Front');
+  for(const label of await lines.allTextContents())expect(label).toContain('Usher Front');
+  await page.getByLabel('Search duties or names').fill('nothing like this');
+  await expect(page.getByText('No duties match these filters.')).toBeVisible();
+ });
+ test('actions run the checked commands: decline a request, remove after a confirm, assign, ask Little',async({page})=>{
+  const mock=await openWorship(page,'manager');await manage(page);
+  await steps(page).getByRole('button',{name:/^Usher Door, .*asked off$/}).first().click();
+  await steps(page).getByRole('button',{name:'Decline'}).click();
+  await expect.poll(()=>mock.commands.at(-1)).toMatchObject({op:'resolve',decision:'decline'});
+  await steps(page).getByRole('button',{name:/^Usher Back, .*marked off$/}).first().click();
+  await steps(page).getByRole('button',{name:'Remove'}).click();
+  await expect(steps(page).getByRole('group',{name:/^Remove /})).toBeVisible();
+  await steps(page).getByRole('button',{name:'Yes, remove'}).click();
+  await expect.poll(()=>mock.commands.at(-1)).toMatchObject({op:'assign',dutyId:'usher_back',memberId:null});
+  await steps(page).getByRole('button',{name:/^Usher Front, .*: Empty$/}).first().click();
+  await steps(page).getByRole('button',{name:'Assign'}).click();
+  await steps(page).getByLabel('Member for Usher Front').selectOption({label:'Fictional Member C'});
+  await steps(page).getByRole('button',{name:'Save Usher Front'}).click();
+  await expect.poll(()=>mock.commands.at(-1)).toMatchObject({op:'assign',dutyId:'usher_front',memberId:'11111111-1111-4111-8111-000000000003'});
+  await steps(page).getByRole('button',{name:'Ask Little'}).first().click();
+  await expect(page.getByRole('dialog',{name:'Little Assistant'})).toBeVisible();
+  await expect.poll(()=>mock.asks.at(-1)).toMatch(/^Who can serve Usher Front on /);
+ });
+ test('members without a department never see Manage',async({page})=>{
+  await openWorship(page,'white');
+  await expect(page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Manage',exact:true})).toHaveCount(0);
+  await expect(page.locator('.wd-board')).toHaveCount(0);
+ });
+ test('computer: stat cards, a quiet table with row actions and the week list',async({page})=>{
+  await page.setViewportSize({width:1440,height:900});
+  await openWorship(page,'manager');
+  await page.getByRole('navigation',{name:'Worship workspace sections'}).getByRole('button',{name:'Manage'}).click();
+  await expect(page.getByLabel('This department at a glance')).toContainText('Change requests');
+  const table=page.getByRole('table');
+  await expect(table.getByRole('columnheader',{name:'Status'})).toBeVisible();
+  await expect(steps(page)).toBeHidden();
+  await table.getByRole('button',{name:/^Actions for Usher Front/}).first().click();
+  await expect(table.getByRole('button',{name:'Assign'})).toBeVisible();
+  await expect(page.getByRole('navigation',{name:'On this page'})).toBeVisible();
+ });
+});

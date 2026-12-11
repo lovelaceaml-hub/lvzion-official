@@ -22,6 +22,8 @@ for(const scheme of ['light','dark'] as const){
    await dock.locator('xpath=..').locator('.app-frame-nav').screenshot({path:`${dir}/bottom-bar-${scheme}.png`,animations:'disabled'});
    await dock.getByRole('button',{name:'Schedule',exact:true}).click();await settle(page);await shot(page,`tab-schedule-${scheme}`);
    await dock.getByRole('button',{name:'Manage',exact:true}).click();await settle(page);await shot(page,`tab-manage-${scheme}`);
+   await page.locator('#wd-board').scrollIntoViewIfNeeded();await page.evaluate(()=>document.getElementById('wd-board')?.scrollIntoView({block:'start'}));
+   await page.getByRole('list',{name:'Usher Sisters duties by service'}).getByRole('button',{name:/asked off$/}).first().click();await settle(page);await shot(page,`manage-steps-${scheme}`);
    await dock.getByRole('button',{name:'More',exact:true}).click();
    await page.getByRole('dialog',{name:'More options'}).getByRole('button',{name:'Presider'}).click();await settle(page);await shot(page,`tab-presider-${scheme}`);
   });
@@ -90,5 +92,10 @@ test.describe('desktop',()=>{
   await page.getByRole('navigation',{name:'Worship workspace sections'}).getByRole('button',{name:'Schedule'}).click();
   await page.waitForTimeout(800);
   await page.screenshot({path:`${dir}/desktop-schedule-${scheme}.png`,animations:'disabled'});
+  await page.getByRole('navigation',{name:'Worship workspace sections'}).getByRole('button',{name:'Manage'}).click();await page.waitForTimeout(1500);
+  await page.screenshot({path:`${dir}/desktop-manage-home-${scheme}.png`,animations:'disabled'});
+  await page.evaluate(()=>document.getElementById('wd-board')?.scrollIntoView({block:'start'}));
+  await page.getByRole('table').getByRole('button',{name:/^Actions for Usher Door/}).first().click();await page.waitForTimeout(800);
+  await page.screenshot({path:`${dir}/desktop-manage-table-${scheme}.png`,animations:'disabled'});
  });
 });

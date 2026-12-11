@@ -20,9 +20,10 @@ import {useSwipeTabs} from '../../lib/use-swipe-tabs';
 import {useUnsavedPlan} from './use-unsaved-plan';
 import MonthlyPlanner from './monthly-planner';
 import Picker from '../picker';
+import ManageBoard from './manage-board';
 import {ASSISTANT_SAVED,WORSHIP_CHANGED,WORSHIP_GOTO} from '../assistant/host';
 import type {AlertItem} from '../../lib/worship-duty/alerts';
-import {Callout,DateBox,MonthGrid,STATUS,STATUS_TONE,Strip,eyebrowDate,longDate} from './parts';
+import {DateBox,MonthGrid,STATUS,STATUS_TONE,Strip,eyebrowDate,longDate} from './parts';
 import './worship-duty.css';
 const label=(s:ServiceView)=>serviceLabel(s.startsAt);
 type Tab='schedule'|'mine'|'presider'|'manage';
@@ -85,7 +86,6 @@ export default function ConnectedWorkspace({canSetup=false,transport}:{canSetup?
  const swipe=useSwipeTabs(tabs,safeTab,changeTab);
  const reload=()=>{if(permitNavigation()){setMessage('');void load(true);}};
  const openService=(id:string)=>{setDetail(id);setMessage('');window.scrollTo?.({top:0});};
- const pendingRequests=data?.requests.filter(r=>r.status==='pending'&&data.manageDepartments.includes(departmentOf(r.dutyId)))??[];
  const tabAction=(key:Tab):FrameAction=>({label:TAB_NAMES[key],icon:TAB_ICONS[key],onClick:()=>changeTab(key),active:safeTab===key,disabled:!data||pending||loading});
  const openSetup=()=>{if(permitNavigation())window.location.assign('/modules/worship-duty/setup');};
  // Icon dock: Schedule and My Duties, the center Apps launcher, then Manage or Presider (or Home); the rest is under More.
@@ -150,24 +150,11 @@ export default function ConnectedWorkspace({canSetup=false,transport}:{canSetup?
       </Glass>
       {service&&service.canPlan&&<ProgramEditor key={`${service.id}:${service.version}:${data.programs.find(p=>p.serviceId===service.id)?.version??0}`} service={service} program={data.programs.find(p=>p.serviceId===service.id)} api={api} act={act} onError={error} onDirty={markDirty} now={data.now}/>}
      </div>}
-     {safeTab==='manage'&&<div className="wd-layout">
-      <div className="wd-col-main">
-       {pendingRequests.length>0&&<div className="wd-waiting"><Callout icon={<UsersRound size={24}/>} title={`${pendingRequests.length} change ${pendingRequests.length===1?'request':'requests'} waiting`}>Members stay assigned until you answer. <a className="ui-link" href="#wd-requests">Review requests</a></Callout></div>}
-       <MonthlyPlanner key={data.now} data={data} api={api} act={act} onError={error} onDirty={markDirty}/>
-       <section aria-labelledby="wd-edit-title">
-        <SectionHeader id="wd-edit-title" title="Edit one service"/>
-        <Glass className="wd-edit">
-         {serviceSelect(data.services)}
-         {service&&(isClosed(service,data.now)?<p className="ui-notice" data-tone="warning">This service is closed to ordinary edits.</p>:<ul className="ui-list">{CATALOG.filter(d=>data.manageDepartments.includes(d.department)&&hasDuty(service,d.id)).map(d=><CandidateEditor key={`${service.id}:${d.id}:${service.version}`} service={service} dutyId={d.id} api={api} act={act} onError={error}/>)}</ul>)}
-        </Glass>
-       </section>
-      </div>
-      <aside className="wd-col-side" aria-label="Needs your attention">
-       <SectionHeader id="wd-requests" title={<>Requests waiting{pendingRequests.length>0&&<span className="ui-count">{pendingRequests.length}</span>}</>}/>
-       {!pendingRequests.length?<Callout icon={<Check size={24}/>} title="No change requests are waiting">Requests from members you schedule appear here.</Callout>
-        :<Glass tight><ul className="ui-list">{pendingRequests.map(r=>{const s=data.services.find(s=>s.id===r.serviceId);return s?<RequestEditor key={`${r.id}:${s.version}`} request={r} service={s} act={act} api={api} onError={error}/>:<li className="ui-row" key={r.id}>A request is outside the displayed service window. It has not been changed.</li>;})}</ul></Glass>}
-      </aside>
-     </div>}
+     {safeTab==='manage'&&<>
+      <ManageBoard key={data.now} data={data} act={act} onPlan={()=>document.getElementById('wd-planner')?.scrollIntoView?.({behavior:'smooth',block:'start'})}
+       picker={({service,dutyId,currentId,excludeId,onSave})=><CandidateForm key={`${service.id}:${dutyId}:${service.version}`} service={service} dutyId={dutyId} api={api} onError={error} currentId={currentId} excludeId={excludeId} onSave={onSave}/>}/>
+      <section id="wd-planner" className="wd-planner-section" aria-label="Plan the month"><MonthlyPlanner key={data.now} data={data} api={api} act={act} onError={error} onDirty={markDirty}/></section>
+     </>}
     </>}
    </fieldset>}
   </main>
@@ -257,13 +244,6 @@ function useCandidates(api:WorshipTransport,service:ServiceView,dutyId:Duty,onEr
  const [options,setOptions]=useState<CandidateList|null>(null);
  useEffect(()=>{let cancelled=false;setOptions(null);api.candidates(service.id,dutyId).then(next=>{if(cancelled)return;if(next.version!==service.version){onError(new WorshipError('The service changed while loading members. Reload before saving.',409,'stale'));return;}setOptions(next);}).catch(e=>{if(!cancelled)onError(e);});return()=>{cancelled=true;};},[api,service.id,service.version,dutyId,onError]);return options;
 }
-function CandidateEditor({service,dutyId,api,act,onError}:{service:ServiceView;dutyId:Duty;api:WorshipTransport;act:Act;onError:(e:unknown)=>void}){
- const current=service.assignments.find(a=>a.dutyId===dutyId),[open,setOpen]=useState(false);
- return <li className="wd-editor"><div className="ui-row"><IconBox><UsersRound size={22}/></IconBox><div className="ui-row-body"><strong>{title(dutyId)}</strong><small>{current?.name??'Not filled'}</small></div>{!open&&<button type="button" className="ui-button ui-button-quiet" onClick={()=>setOpen(true)}>Edit<span className="ui-visually-hidden"> {title(dutyId)}</span></button>}</div>
-  {current?.availabilityConflict&&<p className="ui-notice" data-tone="warning">The assigned member marked this time unavailable.</p>}
-  {open&&<CandidateForm service={service} dutyId={dutyId} api={api} onError={onError} currentId={current?.memberId??''} onSave={id=>act({op:'assign',serviceId:service.id,dutyId,memberId:id||null,expectedVersion:service.version})}/>}
- </li>;
-}
 function CandidateForm({service,dutyId,api,onError,currentId='',excludeId,onSave}:{service:ServiceView;dutyId:Duty;api:WorshipTransport;onError:(e:unknown)=>void;currentId?:string;excludeId?:string;onSave:(id:string)=>Promise<boolean>}){
  const options=useCandidates(api,service,dutyId,onError),[value,setValue]=useState(currentId);
  const chosen=options?.candidates.find(c=>c.id===value),valid=!value||!!chosen?.eligible,suggestion=firstSuggestion(options?.candidates,excludeId);
@@ -275,18 +255,6 @@ function CandidateForm({service,dutyId,api,onError,currentId='',excludeId,onSave
   <div className="wd-actions"><button type="button" className="ui-button" disabled={!options||!valid} onClick={()=>void onSave(value)}>Save {title(dutyId)}</button>{dutyId!=='opening_prayer'&&<button type="button" className="ui-button ui-button-secondary" disabled={!suggestion} onClick={()=>setValue(suggestion?.id??'')}>Suggest eligible member</button>}</div>
   <p className="ui-hint">Suggestions are not saved until you confirm. Existing assignments are not moved automatically.</p>
  </div>;
-}
-function RequestEditor({request,service,act,api,onError}:{request:RequestView;service:ServiceView;act:Act;api:WorshipTransport;onError:(e:unknown)=>void}){
- const [replacement,setReplacement]=useState(false);
- const resolve=(decision:'open'|'decline'|'close'|'replace',memberId?:string)=>act({op:'resolve',requestId:request.id,decision,expectedVersion:service.version,...(memberId?{memberId}:{})});
- return <li className="wd-editor"><div className="ui-row"><DateBox startsAt={service.startsAt}/><div className="ui-row-body"><strong>{title(request.dutyId)}</strong><small>{service.worship} · {serviceClock(service.startsAt)}</small><small>{request.stale?'This request no longer matches an editable assignment.':'The member remains assigned until the request is approved.'}</small></div></div>
-  <div className="wd-actions">{request.stale?<button type="button" className="ui-button ui-button-secondary" onClick={()=>void resolve('close')}>Close stale request</button>:<>
-   {!replacement&&<button type="button" className="ui-button ui-button-secondary" onClick={()=>setReplacement(true)}>Choose replacement</button>}
-   <button type="button" className="ui-button ui-button-secondary" onClick={()=>void resolve('open')}>Approve and leave open</button>
-   <button type="button" className="ui-button ui-button-quiet" onClick={()=>void resolve('decline')}>Decline request</button>
-  </>}</div>
-  {!request.stale&&replacement&&<CandidateForm service={service} dutyId={request.dutyId} api={api} onError={onError} excludeId={service.assignments.find(a=>a.dutyId===request.dutyId)?.memberId??undefined} onSave={id=>id?resolve('replace',id):resolve('open')}/>}
- </li>;
 }
 
 /** Atlas worship-presider: a readiness list from the plan itself, then the song plan in glass cards. */

@@ -5,14 +5,19 @@ import {MEMBER,fixture,type Scenario} from './worship-fixture';
 
 /** Fictional app list for the drawer and the Apps sheet. */
 const APPS:[number,string,string][]=[[1,'Worship Duty','/modules/worship-duty'],[2,'Study Rooms','/modules/study-rooms'],[3,'Contacts','/modules/contacts'],[4,'Morning Prayer','/modules/work-mission-prayer'],[5,'Our Group','/modules/group-goals'],[6,'Gospel Planning','/modules/gospel-planning'],[7,'Church Display','/modules/continuous-display']];
-export type Mock={asks:string[];confirms:{proposalId:string;answer:string}[];workspaceLoads:number;remaining:number;disabled:boolean};
+export type Mock={commands:Record<string,unknown>[];asks:string[];confirms:{proposalId:string;answer:string}[];workspaceLoads:number;remaining:number;disabled:boolean};
 export type Options={remaining?:number;disabled?:boolean;limitOnAsk?:boolean};
 
 export async function openWorship(page:Page,scenario:Scenario,options:Options={}):Promise<Mock>{
  const f=fixture(scenario);
- const mock:Mock={asks:[],confirms:[],workspaceLoads:0,remaining:options.remaining??30,disabled:!!options.disabled};
+ const mock:Mock={commands:[],asks:[],confirms:[],workspaceLoads:0,remaining:options.remaining??30,disabled:!!options.disabled};
  await page.addInitScript(([key,seen])=>{try{localStorage.setItem(key,seen);}catch{}},['lvz:wd-seen:'+MEMBER,JSON.stringify(f.seen)]);
- await page.route(/\/api\/worship-duty(\?.*)?$/,async route=>{mock.workspaceLoads++;await route.fulfill({json:f.workspace});});
+ await page.route(/\/api\/worship-duty(\?.*)?$/,async route=>{
+  const req=route.request();
+  if(req.method()==='POST'){mock.commands.push(req.postDataJSON());return route.fulfill({json:{ok:true}});}
+  if(new URL(req.url()).searchParams.get('kind')==='candidates'){const q=new URL(req.url()).searchParams;return route.fulfill({json:{kind:'candidates',serviceId:q.get('serviceId'),dutyId:q.get('dutyId'),version:1,hasMore:false,candidates:[{id:'11111111-1111-4111-8111-000000000003',name:'Fictional Member C',eligible:true,reason:'available',manualOnly:false,paired:false}]}});}
+  mock.workspaceLoads++;await route.fulfill({json:f.workspace});
+ });
  await page.route(/\/api\/members\/avatar/,route=>route.fulfill({json:{initials:'FA'}}));
  await page.route(/\/api\/members\/experience/,route=>route.fulfill({json:{modules:APPS.map(([n,name,route])=>({id:'66666666-6666-4666-8666-'+String(n).padStart(12,'0'),name,shortName:name.slice(0,12),description:'',accent:'#111113',status:'approved',route,canManage:false})),activities:[],notifications:[],favorites:[],favoriteVersion:0}}));
  const now=Date.now(),iso=(ago:number)=>new Date(now-ago).toISOString();

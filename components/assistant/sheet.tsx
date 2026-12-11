@@ -57,7 +57,7 @@ function WordHeading({text}:{text:string}){
 }
 
 /** request: open a given chat (chatId) or a new one; n changes on every request. context: the app the member is in, shown as a chip. */
-export type AssistantRequest={chatId?:string;n:number};
+export type AssistantRequest={chatId?:string;ask?:string;n:number};
 export type AssistantProps={open:boolean;onClose:()=>void;alerts:Alerts;transport:AssistantTransport;canPreside:boolean;onSaved:()=>void;onGoTo:(item:AlertItem)=>void;request?:AssistantRequest|null;context?:string};
 type Recognition={lang:string;interimResults:boolean;onresult:((e:{results:ArrayLike<ArrayLike<{transcript:string}>>})=>void)|null;onend:(()=>void)|null;start:()=>void;stop:()=>void};
 const speech=()=>{if(typeof window==='undefined')return null;const w=window as unknown as Record<string,unknown>;return (w.SpeechRecognition??w.webkitSpeechRecognition) as (new()=>Recognition)|undefined??null;};
@@ -83,7 +83,8 @@ export function AssistantSheet({open,onClose,alerts,transport,canPreside,onSaved
  useEffect(()=>{
   if(!request||request.n===lastRequest.current)return;
   lastRequest.current=request.n;
-  if(request.chatId)void openChat({id:request.chatId,title:'',updatedAt:''});else if(lines.length)newChat();
+  if(request.chatId)void openChat({id:request.chatId,title:'',updatedAt:''});
+  else{if(lines.length)newChat();if(request.ask)void ask(request.ask,true);}
  // openChat and newChat only use state setters and the transport, so the request alone drives this.
  },[request]);
  useEffect(()=>{const el=scroller.current;if(el)el.scrollTop=el.scrollHeight;},[lines,thinking]);
@@ -95,14 +96,14 @@ export function AssistantSheet({open,onClose,alerts,transport,canPreside,onSaved
   if(err.code==='session'){setBlocked('session');return;}
   setLines(l=>[...l,{id:nextId(),role:'note',text:err.message,at:new Date().toISOString()}]);
  };
- async function ask(text:string){
+ async function ask(text:string,fresh=false){
   const message=text.trim().slice(0,500);
   if(!message||thinking||busy||limitReached||blocked)return;
   setDraft('');setTopics(false);
   setLines(l=>[...l.map(x=>x.proposal?.status==='pending'?{...x,proposal:{...x.proposal,status:'expired' as const}}:x),{id:nextId(),role:'member',text:message,at:new Date().toISOString()}]);
   setThinking(true);
   try{
-   const r=await transport.ask(message,chatId,typeof window==='undefined'?undefined:window.location.pathname);
+   const r=await transport.ask(message,fresh?undefined:chatId,typeof window==='undefined'?undefined:window.location.pathname);
    setChatId(r.chatId);setRemaining(r.remaining);
    setLines(l=>[...l,{id:nextId(),role:'assistant',text:r.reply,at:new Date().toISOString(),proposal:r.proposal,fresh:true}]);
   }catch(e){fail(e);}
