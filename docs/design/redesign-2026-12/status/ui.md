@@ -67,3 +67,10 @@ Newest entry on top.
 
 **Questions for the coordinator**
 - None.
+
+## 2026-12-11 release pass (coordinator)
+
+**Done**
+- Picker popover now uses fixed coordinates from its button, so a scrolling row (the Manage filter chips) can no longer clip "Any service", and it opens upward when there is no room below. Checked at 375px in the local app.
+- The resting sheep over list rows is kept as designed: it tucks away on scroll, and every page keeps enough bottom space to scroll the last row clear of it (covered by "the last content scrolls clear of the bottom bar and the sheep button").
+- Anthony approved the full suite, merge and release on 2026-12-11 ("Finish this entire thing thoroughly ... push pull save merge commit deploy").
