@@ -236,9 +236,11 @@ test('the last content scrolls clear of the bottom bar and the sheep button',asy
   await nav.getByRole('button',{name:tab,exact:true}).click();
   await page.waitForTimeout(400);
   await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
-  await page.waitForTimeout(300);
+  // The sheep tucks away while scrolling; measure once it is back at rest.
+  await expect(sheep(page)).not.toHaveAttribute('data-tucked','true',{timeout:3000});await page.waitForTimeout(450);
   const gap=await page.evaluate(()=>{
-   const blockers=[document.querySelector('.app-frame-nav'),document.querySelector('.wd-sheep-button')].map(e=>e!.getBoundingClientRect().top);
+   // Only blockers in the lower half count (on computers the tabs sit in the header).
+   const blockers=[document.querySelector('.app-frame-nav'),document.querySelector('.wd-sheep-button')].map(e=>e!.getBoundingClientRect()).filter(r=>r.height&&r.top>innerHeight/2).map(r=>r.top);
    const texts=[...document.querySelectorAll<HTMLElement>('.app-frame-content *')].filter(e=>e.offsetParent&&[...e.childNodes].some(n=>n.nodeType===3&&n.textContent!.trim()));
    const last=Math.max(...texts.map(e=>e.getBoundingClientRect().bottom));
    return Math.min(...blockers)-last;
@@ -253,4 +255,77 @@ test('the welcome screen shows one sheep, floating in the header',async({page})=
  await expect(sheet.getByRole('heading',{name:'What can I help with?'})).toBeVisible();
  await expect(sheet.locator('.wd-assist-scroll .wd-sheep-figure')).toHaveCount(0);
  expect(await sheet.locator('.wd-assist-header-sheep').evaluate(el=>getComputedStyle(el).animationName)).toBe('wd-float');
+});
+
+test.describe('computer widths',()=>{
+ test.use({viewport:{width:1440,height:900},isMobile:false,hasTouch:false});
+ test('no bottom bar: Worship Duty uses its own header pill, other pages get the frame tabs as a header pill',async({page})=>{
+  await openWorship(page,'manager');
+  await expect(page.getByRole('navigation',{name:'Worship workspace sections'})).toBeVisible();
+  await expect(page.getByRole('navigation',{name:'Main navigation'})).toBeHidden();
+  await page.goto('/appearance');
+  const nav=page.getByRole('navigation',{name:'Main navigation'});
+  await expect(nav).toBeVisible();
+  const box=(await nav.boundingBox())!;
+  expect(box.y,'tabs sit in the header').toBeLessThan(40);
+  await expect(nav.getByText('More',{exact:true})).toBeVisible();
+ });
+});
+test('phones keep the bottom bar',async({page})=>{
+ await openWorship(page,'manager');
+ const box=(await page.getByRole('navigation',{name:'Main navigation'}).boundingBox())!;
+ expect(box.y+box.height).toBeGreaterThan(page.viewportSize()!.height-4);
+});
+test('the sheep tucks away while scrolling down and returns on scroll up or at rest',async({page})=>{
+ await openWorship(page,'manager');
+ await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Manage',exact:true}).click();
+ await page.waitForTimeout(400);
+ const down=()=>page.evaluate(async()=>{for(let i=0;i<6;i++){window.scrollBy(0,40);await new Promise(r=>setTimeout(r,30));}});
+ await down();
+ await expect(sheep(page)).toHaveAttribute('data-tucked','true');
+ await page.evaluate(()=>window.scrollBy(0,-60));
+ await expect(sheep(page)).not.toHaveAttribute('data-tucked','true');
+ await down();
+ await expect(sheep(page)).toHaveAttribute('data-tucked','true');
+ await expect(sheep(page)).not.toHaveAttribute('data-tucked','true',{timeout:2000});
+});
+test('under Reduce Motion the sheep hides without sliding',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await openWorship(page,'manager');
+ await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Manage',exact:true}).click();
+ await page.evaluate(async()=>{for(let i=0;i<6;i++){window.scrollBy(0,40);await new Promise(r=>setTimeout(r,30));}});
+ await expect(sheep(page)).toHaveAttribute('data-tucked','true');
+ expect(await sheep(page).evaluate(el=>getComputedStyle(el).transitionDuration.split(',').every(d=>parseFloat(d)===0))).toBe(true);
+});
+test('pink mail sheep: a reply that arrives after closing lights it until the sheet opens',async({page})=>{
+ await openWorship(page,'white',{askDelay:1500});
+ await sheep(page).click();
+ await assistant(page).getByRole('button',{name:'Request a change'}).click();
+ await expect(assistant(page).getByLabel('Little is on it!')).toBeVisible();
+ await assistant(page).getByRole('button',{name:'Close Little Assistant'}).click();
+ await expect(sheep(page)).toHaveAttribute('data-sheep','mail',{timeout:4000});
+ await expect(page.getByRole('button',{name:'Ask Little Assistant: little has a reply for you',exact:true})).toBeVisible();
+ await expect(sheep(page).locator('img')).toHaveAttribute('src','/sheep/mail.webp');
+ await sheep(page).click();
+ await expect(assistant(page).getByText('Do you want to confirm this action?')).toBeVisible();
+ await expect(sheep(page)).toHaveAttribute('data-sheep','white');
+});
+for(const width of [375,1440])test(`“Little is on it!” shows in full in the header at ${width}px`,async({page})=>{
+ await page.setViewportSize({width,height:width>900?900:812});
+ await openWorship(page,'white',{askDelay:1500});
+ await sheep(page).click();
+ await assistant(page).getByRole('button',{name:'Request a change'}).click();
+ const status=assistant(page).locator('.wd-assist-status');
+ await expect(status).toHaveText('Little is on it!');
+ const fits=await status.evaluate(el=>{const r=el.getBoundingClientRect(),p=el.closest('.wd-assist-pill')!.getBoundingClientRect();return el.scrollWidth<=el.clientWidth+1&&r.left>=p.left&&r.right<=p.right;});
+ expect(fits).toBe(true);
+});
+test('Presider shows a skeleton, not loading text, until the songs arrive',async({page})=>{
+ await openWorship(page,'manager',{songsDelay:1500});
+ await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'More',exact:true}).click();
+ await page.getByRole('dialog',{name:'More options'}).getByRole('button',{name:'Presider'}).click();
+ await expect(page.locator('.wd-skeleton[aria-busy="true"]')).toBeVisible();
+ await expect(page.getByText('Loading authorized songs…')).toHaveCount(0);
+ await expect(page.locator('.wd-skeleton')).toHaveCount(0,{timeout:5000});
+ await expect(page.getByText('Preparation',{exact:true})).toBeVisible();
 });

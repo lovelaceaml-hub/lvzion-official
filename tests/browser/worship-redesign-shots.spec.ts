@@ -10,7 +10,8 @@ test.skip(!dir,'Set LVZ_REDESIGN_SHOTS to a folder to capture the redesign scree
 test.use({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true});
 
 const shot=(page:Page,name:string)=>page.screenshot({path:`${dir}/${name}.png`,animations:'disabled'});
-const settle=(page:Page)=>page.waitForTimeout(700);
+// The sheep tucks away while a page scrolls; every shot waits until it is back at rest.
+const settle=async(page:Page)=>{await page.waitForTimeout(700);await expect(page.locator('.wd-sheep-button')).not.toHaveAttribute('data-tucked','true',{timeout:3000});await page.waitForTimeout(400);};
 
 for(const scheme of ['light','dark'] as const){
  test.describe(scheme,()=>{
@@ -25,7 +26,8 @@ for(const scheme of ['light','dark'] as const){
    await page.locator('#wd-board').scrollIntoViewIfNeeded();await page.evaluate(()=>document.getElementById('wd-board')?.scrollIntoView({block:'start'}));
    await page.getByRole('list',{name:'Usher Sisters duties by service'}).getByRole('button',{name:/asked off$/}).first().click();await settle(page);await shot(page,`manage-steps-${scheme}`);
    await dock.getByRole('button',{name:'More',exact:true}).click();
-   await page.getByRole('dialog',{name:'More options'}).getByRole('button',{name:'Presider'}).click();await settle(page);await shot(page,`tab-presider-${scheme}`);
+   await page.getByRole('dialog',{name:'More options'}).getByRole('button',{name:'Presider'}).click();
+   await expect(page.getByText('Preparation',{exact:true})).toBeVisible();await settle(page);await shot(page,`tab-presider-${scheme}`);
   });
   test(`sheep states (${scheme})`,async({page})=>{
    for(const state of ['white','info','check','warning','x','bell','sync'] as Scenario[]){
@@ -33,15 +35,23 @@ for(const scheme of ['light','dark'] as const){
     const box=(await page.locator('.wd-sheep-button').boundingBox())!;
     await page.screenshot({path:`${dir}/sheep-${state}-${scheme}.png`,animations:'disabled',clip:{x:box.x-60,y:box.y-40,width:box.width+80,height:box.height+60}});
    }
+   // Pink mail: Little answered after the member closed the sheet.
+   await openWorship(page,'white',{askDelay:1500});
+   await page.locator('.wd-sheep-button').click();
+   await page.getByRole('dialog',{name:'Little Assistant'}).getByRole('button',{name:'Request a change'}).click();
+   await page.getByRole('button',{name:'Close Little Assistant'}).click();
+   await expect(page.locator('.wd-sheep-button')).toHaveAttribute('data-sheep','mail',{timeout:4000});await settle(page);
+   const box=(await page.locator('.wd-sheep-button').boundingBox())!;
+   await page.screenshot({path:`${dir}/sheep-mail-${scheme}.png`,animations:'disabled',clip:{x:box.x-60,y:box.y-40,width:box.width+80,height:box.height+60}});
   });
   test(`assistant (${scheme})`,async({page})=>{
-   await openWorship(page,'warning');
+   await openWorship(page,'warning',{askDelay:1500});
    await page.locator('.wd-sheep-button').click();
    const sheet=page.getByRole('dialog',{name:'Little Assistant'});
    await expect(sheet.getByRole('heading',{name:'What can I help with?'})).toBeVisible();await page.waitForTimeout(1200);
    await shot(page,`assistant-welcome-${scheme}`);
    await sheet.getByRole('button',{name:'Request a change'}).click();
-   await expect(sheet.getByLabel('Little is on it!')).toBeVisible();await shot(page,`assistant-thinking-${scheme}`);
+   await expect(sheet.getByLabel('Little is on it!')).toBeVisible();await expect(sheet.locator('.wd-assist-status')).toHaveText('Little is on it!');await page.waitForTimeout(400);await shot(page,`assistant-thinking-${scheme}`);
    await expect(sheet.getByRole('button',{name:'Yes',exact:true})).toBeVisible();await page.waitForTimeout(1500);
    await shot(page,`assistant-yesno-${scheme}`);
    await sheet.getByRole('button',{name:'Yes',exact:true}).click();await expect(sheet.getByText('Done. Your leader has your request.')).toBeVisible();await page.waitForTimeout(1200);
@@ -99,5 +109,7 @@ test.describe('desktop',()=>{
   await page.evaluate(()=>document.getElementById('wd-board')?.scrollIntoView({block:'start'}));
   await page.getByRole('table').getByRole('button',{name:/^Actions for Usher Door/}).first().click();await page.waitForTimeout(800);
   await page.screenshot({path:`${dir}/desktop-manage-table-${scheme}.png`,animations:'disabled'});
+  await page.goto('/appearance');await page.waitForTimeout(900);
+  await page.screenshot({path:`${dir}/desktop-header-pill-${scheme}.png`,animations:'disabled'});
  });
 });

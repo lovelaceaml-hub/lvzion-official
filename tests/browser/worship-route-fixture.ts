@@ -6,7 +6,7 @@ import {MEMBER,fixture,type Scenario} from './worship-fixture';
 /** Fictional app list for the drawer and the Apps sheet. */
 const APPS:[number,string,string][]=[[1,'Worship Duty','/modules/worship-duty'],[2,'Study Rooms','/modules/study-rooms'],[3,'Contacts','/modules/contacts'],[4,'Morning Prayer','/modules/work-mission-prayer'],[5,'Our Group','/modules/group-goals'],[6,'Gospel Planning','/modules/gospel-planning'],[7,'Church Display','/modules/continuous-display']];
 export type Mock={commands:Record<string,unknown>[];asks:string[];confirms:{proposalId:string;answer:string}[];workspaceLoads:number;remaining:number;disabled:boolean};
-export type Options={remaining?:number;disabled?:boolean;limitOnAsk?:boolean};
+export type Options={remaining?:number;disabled?:boolean;limitOnAsk?:boolean;songsDelay?:number;askDelay?:number};
 
 export async function openWorship(page:Page,scenario:Scenario,options:Options={}):Promise<Mock>{
  const f=fixture(scenario);
@@ -15,6 +15,11 @@ export async function openWorship(page:Page,scenario:Scenario,options:Options={}
  await page.route(/\/api\/worship-duty(\?.*)?$/,async route=>{
   const req=route.request();
   if(req.method()==='POST'){mock.commands.push(req.postDataJSON());return route.fulfill({json:{ok:true}});}
+  if(new URL(req.url()).searchParams.get('kind')==='songs'){
+   // Fictional catalog for the Presider tab; a short pause so the skeleton is visible first.
+   await new Promise(r=>setTimeout(r,options.songsDelay??300));
+   return route.fulfill({json:{kind:'songs',serviceId:new URL(req.url()).searchParams.get('serviceId'),hasMore:false,songs:[['NS 1','Sample Song One',210],['NS 2','Sample Song Two',185],['NS 3','Sample Song Three',240],['NS 4','Sample Song Four',200]].map(([code,title,seconds],i)=>({id:'77777777-7777-4777-8777-'+String(i+1).padStart(12,'0'),code,title,seconds}))}});
+  }
   if(new URL(req.url()).searchParams.get('kind')==='candidates'){const q=new URL(req.url()).searchParams;return route.fulfill({json:{kind:'candidates',serviceId:q.get('serviceId'),dutyId:q.get('dutyId'),version:1,hasMore:false,candidates:[{id:'11111111-1111-4111-8111-000000000003',name:'Fictional Member C',eligible:true,reason:'available',manualOnly:false,paired:false}]}});}
   mock.workspaceLoads++;await route.fulfill({json:f.workspace});
  });
@@ -39,7 +44,7 @@ export async function openWorship(page:Page,scenario:Scenario,options:Options={}
   if(path==='/ask'){
    if(options.limitOnAsk||mock.remaining<=0){mock.remaining=0;return route.fulfill({status:429,json:{error:'You have used today’s 30 questions.',code:'limit',remaining:0}});}
    mock.asks.push(body.message);mock.remaining--;
-   await new Promise(r=>setTimeout(r,400));
+   await new Promise(r=>setTimeout(r,options.askDelay??400));
    return route.fulfill({json:{chatId:'chat-new',reply:'I will ask your leader to find someone else for Usher Door at the morning service.\n\nDo you want to confirm this action?',proposal:{id:'p'+mock.asks.length,summary:'Ask your leader to replace you as Usher Door',changes:[{kind:'request',label:'Request a change: Usher Door, morning service',serviceId:'x',dutyId:'usher_door'}]},remaining:mock.remaining}});
   }
   if(path==='/confirm'){

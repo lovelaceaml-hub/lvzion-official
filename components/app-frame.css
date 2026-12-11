@@ -134,3 +134,20 @@ html{scroll-padding-top:calc(76px + env(safe-area-inset-top,0px));scroll-padding
 .whats-new-pop p{margin:2px 0 8px;font-size:13px;line-height:1.45;color:var(--lvz-ink-quiet)}
 .whats-new-try{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border:1px solid var(--lvz-line-input);border-radius:18px;background:none;color:var(--lvz-ink);font-size:13px;font-weight:600;text-decoration:none}
 @media(prefers-reduced-motion:reduce){.whats-new-ping:after,.whats-new-pop{animation:none}}
+
+/* Computers (fix of Dec 11, 2026): no bottom bar. The same four tabs sit in the header as one labelled pill,
+ * and a page that already has its own section pill in the header area (Worship Duty) shows only that one. */
+@media(min-width:900px){
+ .app-frame:not([data-lvz-module="concert"]){--frame-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
+ .app-frame:not([data-lvz-module="concert"])>.app-frame-nav{top:calc(var(--lvz-space-2) + env(safe-area-inset-top,0px));bottom:auto;left:0;right:0;width:fit-content;margin-inline:auto;grid-template-columns:repeat(4,auto);gap:2px;min-height:46px;padding:3px;border:1px solid var(--lvz-line);border-radius:23px;background:color-mix(in srgb,var(--lvz-surface) 88%,transparent);box-shadow:0 2px 8px rgb(0 0 0 / 5%)}
+ .app-frame:not([data-lvz-module="concert"])>.app-frame-nav>:is(a,button){display:flex;gap:8px;min-height:38px;padding:0 16px;border-radius:19px}
+ .app-frame:not([data-lvz-module="concert"])>.app-frame-nav>:is(a,button)>span{position:static;width:auto;height:auto;overflow:visible;clip:auto;clip-path:none;font-size:14px;font-weight:600}
+ .app-frame:not([data-lvz-module="concert"])>.app-frame-nav svg{width:18px;height:18px}
+ .app-frame:not([data-lvz-module="concert"]) .app-frame-pill{top:3px;height:38px;border-radius:19px}
+ .app-frame:not([data-lvz-module="concert"]):has(>.app-frame-nav) .app-frame-heading{justify-self:start}
+ .app-frame:not([data-lvz-module="concert"]):has(>.app-frame-nav) .app-frame-heading strong{max-width:calc(50vw - 300px)}
+ .app-frame:not([data-lvz-module="concert"]):has(.wd-sections)>.app-frame-nav{display:none}
+ .app-frame:not([data-lvz-module="concert"]):has(.wd-sections) .app-frame-heading{justify-self:center}
+ .app-frame:not([data-lvz-module="concert"]):has(.wd-sections) .app-frame-heading strong{max-width:none}
+ .app-frame:not([data-lvz-module="concert"])[data-header-content="true"]>.app-frame-nav{display:none}
+}
