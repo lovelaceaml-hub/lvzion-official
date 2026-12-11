@@ -25,7 +25,7 @@ Last updated: December 11, 2026.
 | `/enrollment-preview` | Fictional signup lifecycle | Yes | Yes | No |
 | `/roster-preview` | Fictional roster import rehearsal | Yes (own colors and serif title replaced) | Yes | No |
 | `/modules/[key]` | Generic module landing | Yes, shared system | No (blocked) | No |
-| `/modules/worship-duty` | Worship Duty | Yes | Via `/worship-duty-preview` | Yes (`tab-*`, `sheep-*`, `picker-*`, `desktop-*`) |
+| `/modules/worship-duty` | Worship Duty | Yes | Via `/worship-duty-preview` | Yes (`tab-*`, `sheep-*`, `picker-*`, `desktop-*`, `assistant-*`) |
 | `/modules/worship-duty/setup` | Worship Duty setup (owner) | Yes, shared system | No (blocked) | No |
 | `/worship-duty-preview` | Fictional Worship Duty (tests) | Yes | Yes | Yes |
 | `/modules/study-rooms` | Study Rooms | Yes | Yes (fixture: Schedule, Bookings, More) | No |

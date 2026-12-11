@@ -63,7 +63,7 @@ for(const scheme of ['light','dark'] as const){
    await shot(page,`picker-${scheme}`);
    await page.keyboard.press('Escape');
    await page.locator('.wd-sheep-button').click();
-   await page.getByLabel('Ask Little').fill('Can I swap with someone on Saturday?');await page.waitForTimeout(900);
+   await page.getByRole('textbox',{name:'Ask Little'}).fill('Can I swap with someone on Saturday?');await page.waitForTimeout(900);
    await shot(page,`assistant-composer-focused-${scheme}`);
   });
   test(`list page with pinned primary action (${scheme})`,async({page})=>{

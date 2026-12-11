@@ -98,7 +98,7 @@ test('assistant: welcome, question, Yes saves and No does not',async({page})=>{
  expect(mock.confirms).toEqual([{proposalId:'p1',answer:'yes'}]);
  await expect.poll(()=>mock.workspaceLoads).toBeGreaterThan(loads);
 
- await sheet.getByLabel('Ask Little').fill('Take me off Sunday too');
+ await sheet.getByRole('textbox',{name:'Ask Little'}).fill('Take me off Sunday too');
  await sheet.getByRole('button',{name:'Send message'}).click();
  await expect(sheet.getByRole('button',{name:'No',exact:true})).toBeVisible();
  await sheet.getByRole('button',{name:'No',exact:true}).click();
@@ -115,7 +115,7 @@ test('assistant: friendly state when today’s questions are used',async({page})
  await expect(sheet.getByText('1 question left today')).toBeVisible();
  await sheet.getByRole('button',{name:'When am I serving next?'}).click();
  await expect(sheet.getByText('That’s all 30 questions for today')).toBeVisible();
- await expect(sheet.getByLabel('Ask Little')).toHaveCount(0);
+ await expect(sheet.getByRole('textbox',{name:'Ask Little'})).toHaveCount(0);
 });
 
 test('assistant: history shows the last 3 days and an archive that can be reopened',async({page})=>{
