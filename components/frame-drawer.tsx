@@ -11,6 +11,7 @@ import ModuleIcon from './module-icon';
 import {parseModuleFeed,type AuthorizedModule} from '../lib/app-runtime';
 import {createAssistantTransport,type ChatSummary} from '../lib/worship-duty/assistant-client';
 import {openAssistant} from './assistant/host';
+import WhatsNew from './whats-new';
 
 const SHOWN=6;
 export default function FrameDrawer({open,onClose,search,path,initials,profileHref='/members/manage?tab=profile'}:{open:boolean;onClose:()=>void;search:boolean;path:string;initials:string;profileHref?:string}){
@@ -40,6 +41,7 @@ export default function FrameDrawer({open,onClose,search,path,initials,profileHr
   <div className="app-frame-drawer-body">
    <div className="app-frame-drawer-top">
     <strong className="app-frame-drawer-brand">LV Zion</strong>
+    <WhatsNew onAction={onClose}/>
     <a className="app-frame-drawer-avatar" href={profileHref} aria-label="My profile">{initials||<UserRound size={20}/>}</a>
    </div>
    <a className="app-frame-drawer-row" href="/members" aria-current={path==='/members'?'page':undefined}><House size={20}/><span>Home</span></a>

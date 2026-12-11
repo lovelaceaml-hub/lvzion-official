@@ -57,11 +57,13 @@ for(const scheme of ['light','dark'] as const){
    await expect(page.getByRole('dialog',{name:'Menu'}).getByRole('link',{name:'Study Rooms'})).toBeVisible();
    await expect(page.getByRole('dialog',{name:'Menu'}).getByRole('button',{name:/Usher on Saturday/})).toBeVisible();await page.waitForTimeout(700);
    await shot(page,`drawer-${scheme}`);
-   await page.keyboard.press('Escape');
+   await page.getByRole('dialog',{name:'Menu'}).getByRole('button',{name:/^What’s new/}).click();await page.waitForTimeout(500);
+   await shot(page,`whats-new-${scheme}`);
+   await page.keyboard.press('Escape');await page.keyboard.press('Escape');
    await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Manage',exact:true}).click();
-   await page.getByRole('button',{name:/Selected service/}).first().click();
-   await expect(page.getByRole('listbox',{name:'Selected service'})).toBeVisible();
-   await page.getByRole('listbox',{name:'Selected service'}).scrollIntoViewIfNeeded();await page.waitForTimeout(500);
+   await page.getByRole('button',{name:/\+ Service/}).click();
+   await expect(page.getByRole('listbox',{name:'Service'})).toBeVisible();
+   await page.getByRole('listbox',{name:'Service'}).scrollIntoViewIfNeeded();await page.waitForTimeout(500);
    await shot(page,`picker-${scheme}`);
    await page.keyboard.press('Escape');
    await page.locator('.wd-sheep-button').click();

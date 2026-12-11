@@ -210,3 +210,21 @@ test.describe('Manage board',()=>{
   await expect(page.getByRole('navigation',{name:'On this page'})).toBeVisible();
  });
 });
+
+test('What’s new bell shows an unread ping until opened, and Try it opens Little',async({page})=>{
+ await openWorship(page,'white');
+ await page.getByRole('button',{name:'Open menu'}).click();
+ const drawer=page.getByRole('dialog',{name:'Menu'});
+ await drawer.getByRole('button',{name:'What’s new, unread'}).click();
+ const pop=drawer.getByRole('region',{name:'A little update'});
+ await expect(pop.getByText('Ask Little anything')).toBeVisible();
+ await expect(drawer.getByRole('button',{name:'What’s new',exact:true})).toBeVisible();
+ await pop.getByRole('button',{name:'Try it →'}).click();
+ await expect(page.getByRole('dialog',{name:'Little Assistant'})).toBeVisible();
+});
+test('Appearance groups the other settings in one card',async({page})=>{
+ await openWorship(page,'white');
+ await page.goto('/appearance');
+ await expect(page.getByRole('heading',{name:'Account and help'})).toBeVisible();
+ await expect(page.getByRole('link',{name:/My profile/})).toHaveAttribute('href','/members/manage?tab=profile');
+});

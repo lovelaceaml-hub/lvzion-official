@@ -2,6 +2,8 @@
 import {useState,useSyncExternalStore} from 'react';
 import {appearanceChoices,type Appearance} from '../lib/appearance-preference';
 import {currentAppearance,saveAppearance,subscribeToAppearance} from '../lib/appearance';
+import {ChevronRight,Grid2X2,SquarePen,UserRound} from './home-icons';
+import {openAssistant} from './assistant/host';
 import './appearance.css';
 
 export default function AppearancePicker(){
@@ -25,6 +27,13 @@ export default function AppearancePicker(){
     </label>)}
    </fieldset>
    <p className="ui-hint appearance-status" role="status" aria-live="polite">{status}</p>
+   {/* Settings in grouped cards (December 2026 Settings board). */}
+   <h2 className="settings-label">Account and help</h2>
+   <div className="settings-card">
+    <a className="settings-row" href="/members/manage?tab=profile"><span className="settings-tile" aria-hidden="true"><UserRound size={18}/></span><span className="settings-text"><strong>My profile</strong><small>Name, contact details and placement</small></span><ChevronRight size={18}/></a>
+    <button type="button" className="settings-row" onClick={()=>openAssistant()}><span className="settings-tile" aria-hidden="true"><SquarePen size={18}/></span><span className="settings-text"><strong>Ask Little</strong><small>Questions, changes and feedback</small></span><ChevronRight size={18}/></button>
+    <a className="settings-row" href="/install"><span className="settings-tile" aria-hidden="true"><Grid2X2 size={18}/></span><span className="settings-text"><strong>Install LV Zion</strong><small>Add it to your home screen</small></span><ChevronRight size={18}/></a>
+   </div>
   </main>
  </div>;
 }

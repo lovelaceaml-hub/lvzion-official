@@ -19,7 +19,7 @@ Last updated: December 11, 2026.
 | `/reset-password` | Password recovery | Yes | Yes | `routes/reset-password-*` |
 | `/auth/continue` | Sign-in hand-off (redirect only) | n/a | n/a | n/a |
 | `/install` | Install the app | Yes | Yes | `routes/install-*` |
-| `/appearance` | Light, dark or System | Yes (neutral previews) | Yes, signed in (stand-in) | `routes/appearance-*` |
+| `/appearance` | Light, dark or System, and grouped settings cards | Yes (choice cards, grouped settings rows) | Yes, signed in (stand-in) | `routes/appearance-*` |
 | `/members` | Member home | Yes | Yes, signed in (stand-in) | `routes/members-home-*` (phone and desktop) |
 | `/members/manage` | Members app: profile, directory, organization | Yes | Yes, signed in as the owner (stand-in) | `routes/members-manage-*` (phone and desktop) |
 | `/experience-preview` | Fictional member home | Yes | Yes | `routes/experience-preview-*` |
@@ -27,7 +27,7 @@ Last updated: December 11, 2026.
 | `/enrollment-preview` | Fictional signup lifecycle | Yes | Yes | `routes/enrollment-preview-*` |
 | `/roster-preview` | Fictional roster import rehearsal | Yes (own colors and serif title replaced) | Yes | `routes/roster-preview-*` |
 | `/modules/[key]` | Module landing (opened as `/modules/group-goals`) | Yes | Yes, signed in (stand-in) | `routes/module-landing-*` |
-| `/modules/worship-duty` | Worship Duty | Yes | Yes, signed in (stand-in) and via `/worship-duty-preview` | `routes/worship-duty-*` (phone and desktop), plus `tab-*`, `sheep-*`, `picker-*`, `assistant-*`, `desktop-*` |
+| `/modules/worship-duty` | Worship Duty (Manage: overview with floating tiles and pager, step list on phones, quiet table on computers) | Yes | Yes, signed in (stand-in) and via `/worship-duty-preview` | `routes/worship-duty-*` (phone and desktop), plus `tab-*`, `manage-steps-*`, `desktop-manage-home-*`, `desktop-manage-table-*`, `sheep-*`, `picker-*`, `assistant-*`, `desktop-schedule-*` |
 | `/modules/worship-duty/setup` | Worship Duty setup (owner) | Yes | Yes, signed in as the owner (stand-in) | `routes/worship-setup-*` |
 | `/worship-duty-preview` | Fictional Worship Duty (tests) | Yes | Yes | `tab-*` |
 | `/modules/study-rooms` | Study Rooms | Yes | Yes, signed in (stand-in) and fixture (Schedule, Bookings, More) | `routes/study-rooms-*` (phone and desktop) |
@@ -45,4 +45,4 @@ Last updated: December 11, 2026.
 | `/qr` | Concert QR check-in desk | Kept | n/a | n/a |
 | Any unknown path | Page not found | Yes | Yes | `routes/not-found-*` |
 
-Everywhere a member is signed in: the drawer, the 4-tab bottom bar, the sheep button and Little Assistant (screenshots `drawer-*`, `bottom-bar-*`, `assistant-*`).
+Everywhere a member is signed in: the drawer (with the What's new bell, `whats-new-*`), the 4-tab bottom bar, the sheep button and Little Assistant (screenshots `drawer-*`, `bottom-bar-*`, `assistant-*`).

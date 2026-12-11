@@ -2,10 +2,18 @@
 
 Newest entry on top.
 
-## RESUME HERE (if this session restarts)
-- Branch `claude/lvz-redesign-sheep`, PR #125. Everything through commit 5f69d64 is pushed: whole-app redesign, Little Assistant UI, signed-in stand-in checks, 82 route screenshots, ROUTES.md.
-- In progress: Worship Duty Manage step-list (phone) and computer layout (Duties and DutiesDesktop boards); Settings grouped cards and Appearance choice cards; What's new bell popover; Manage home floating tiles and pager (PLAN.md Steps 7b and 7c). Code goes in `components/worship-duty/` (new `manage-list.tsx`) and `styles/lvz-ui.css`. Tests go in `tests/browser/worship-redesign.spec.ts`.
-- Checks: focused only (Anthony: "No, focused checks only"). Build `npm run build`; browser tests `npx playwright test <files> --trace off`; signed-in pages `node scripts/test-signed-in-pages.mjs`; screenshots `LVZ_REDESIGN_SHOTS=... npx playwright test worship-redesign-shots`, `LVZ_ROUTE_SHOTS=...` and `LVZ_SIGNED_IN_SHOTS=...`.
+## 2026-12-11 05:10 UTC
+
+**Done**
+- Worship Duty Manage, after the ManageHome, Duties and DutiesDesktop boards (PLAN.md 7b and 7c): an overview with floating department tiles and a stretching pager, a department list with status pills, and a department board. On phones it is a dated step list whose rows open to Assign / Ask Little, Approve and replace / Approve and leave open / Decline, or Swap / Remove (Remove asks first). On computers: stat cards, search and chips, a quiet table with row actions and fading lower rows, and an "On this page" week list. Every action runs the existing assign or resolve command. Members without a department never see Manage.
+- Settings: grouped cards on Appearance (choice cards plus an "Account and help" card); the More sheet is one grouped card with grey icon tiles.
+- What's new: a bell in the drawer with a blue unread ping (seen version kept on the device), and a popover of three items with "Try it" pills.
+- Tests: 7 new browser tests (expand and collapse, filters, the command each action sends, Manage hidden for members, computer table, What's new, grouped settings). All 22 redesign tests pass.
+- Screenshots: `manage-steps-*`, `desktop-manage-home-*`, `desktop-manage-table-*` and `whats-new-*`; every set retaken.
+
+**Gaps**
+- Department "Members" and "Availability" tabs (DutiesDesktop) have no data source in lvz.app for leaders yet, so the board has Duties and Requests only.
+- No lint script exists in this repository, so there is nothing to run for lint. Full suite not run (Anthony: "No, focused checks only").
 
 ## 2026-12-11 04:05 UTC
 
