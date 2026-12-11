@@ -1,10 +1,10 @@
 /**
- * Browser client for the Duty Assistant API (docs/assistant-api.md). Every
+ * Browser client for the Little Assistant API (docs/assistant-api.md). Every
  * response is checked before the chat uses it; unknown fields are ignored.
  */
 export const DAILY_QUESTIONS=30;
 export type Change={kind:string;label:string};
-export type Proposal={id:string;summary:string;changes:Change[];status:'pending'|'accepted'|'declined'|'expired'|'failed'};
+export type Proposal={id:string;summary:string;changes:Change[];status:'pending'|'running'|'accepted'|'declined'|'expired'|'failed'};
 export type Message={role:'member'|'assistant';text:string;at:string;proposal?:Proposal};
 export type ChatSummary={id:string;title:string;updatedAt:string};
 export type ChatList={recent:ChatSummary[];archived:ChatSummary[];remaining:number};
@@ -22,7 +22,7 @@ const obj=(v:unknown):Record<string,unknown>=>{if(!v||typeof v!=='object'||Array
 const str=(v:unknown,max=20000)=>{if(typeof v!=='string'||v.length>max)throw bad();return v;};
 const count=(v:unknown)=>{if(typeof v!=='number'||!Number.isInteger(v)||v<0||v>1000)throw bad();return v;};
 const bad=()=>new AssistantError('The assistant sent an answer that could not be read. Try again.',503,'unavailable');
-const STATUSES=['pending','accepted','declined','expired','failed'] as const;
+const STATUSES=['pending','running','accepted','declined','expired','failed'] as const;
 
 export function parseProposal(v:unknown):Proposal{
  const o=obj(v);const status=o.status===undefined?'pending':o.status;
@@ -41,9 +41,9 @@ export function parseAsk(v:unknown):AskResult{const o=obj(v);return{chatId:str(o
 export function parseConfirm(v:unknown):ConfirmResult{const o=obj(v);if(typeof o.saved!=='boolean')throw bad();return{reply:str(o.reply),saved:o.saved,remaining:count(o.remaining)};}
 
 const CODES:AssistantCode[]=['invalid','session','access','missing','stale','limit','disabled','unavailable'];
-const FALLBACK:Record<AssistantCode,string>={invalid:'That message could not be sent. Try rewording it.',session:'Sign in again to keep chatting.',access:'You cannot do that here.',missing:'That chat is no longer available.',stale:'That was already answered, or the schedule changed. Ask again for a fresh answer.',limit:'You have used all of today’s questions.',disabled:'Duty Assistant is not turned on yet.',unavailable:'Duty Assistant is unavailable right now. Nothing was saved.',connection:'Connection interrupted. Check the chat before trying again.'};
+const FALLBACK:Record<AssistantCode,string>={invalid:'That message could not be sent. Try rewording it.',session:'Sign in again to keep chatting.',access:'You cannot do that here.',missing:'That chat is no longer available.',stale:'That was already answered, or the schedule changed. Ask again for a fresh answer.',limit:'You have used all of today’s questions.',disabled:'Little Assistant is not turned on yet.',unavailable:'Little Assistant is unavailable right now. Nothing was saved.',connection:'Connection interrupted. Check the chat before trying again.'};
 
-export type AssistantTransport={ask:(message:string,chatId?:string)=>Promise<AskResult>;confirm:(proposalId:string,answer:'yes'|'no')=>Promise<ConfirmResult>;chats:()=>Promise<ChatList>;chat:(id:string)=>Promise<Chat>};
+export type AssistantTransport={ask:(message:string,chatId?:string,page?:string)=>Promise<AskResult>;confirm:(proposalId:string,answer:'yes'|'no')=>Promise<ConfirmResult>;chats:()=>Promise<ChatList>;chat:(id:string)=>Promise<Chat>};
 
 export function createAssistantTransport(fetcher:typeof fetch=fetch):AssistantTransport{
  async function send(path:string,body?:unknown):Promise<unknown>{
@@ -63,7 +63,8 @@ export function createAssistantTransport(fetcher:typeof fetch=fetch):AssistantTr
   return data;
  }
  return{
-  ask:async(message,chatId)=>parseAsk(await send('/ask',chatId?{chatId,message}:{message})),
+  // page: the route the member is on, so the answer can start from that screen (docs/assistant-api.md).
+  ask:async(message,chatId,page)=>parseAsk(await send('/ask',{...(chatId?{chatId}:{}),message,...(page&&/^\/[\w\-/]{0,199}$/.test(page)?{page}:{})})),
   confirm:async(proposalId,answer)=>parseConfirm(await send('/confirm',{proposalId,answer})),
   chats:async()=>parseChatList(await send('/chats')),
   chat:async id=>parseChat(await send('/chats/'+encodeURIComponent(id))),

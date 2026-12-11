@@ -1,21 +1,21 @@
-// Worship Duty redesign and Duty Assistant on the local preview route. /api/worship-duty and
+// Worship Duty redesign and Little Assistant on the local preview route. /api/worship-duty and
 // /api/assistant are answered here with fictional data (worship-fixture.ts); nothing reaches a server.
 import {test,expect,type Page} from '@playwright/test';
 import type {Scenario} from './worship-fixture';
 import {openWorship} from './worship-route-fixture';
 
 const sheep=(page:Page)=>page.locator('.wd-sheep-button');
-const assistant=(page:Page)=>page.getByRole('dialog',{name:'Duty Assistant'});
+const assistant=(page:Page)=>page.getByRole('dialog',{name:'Little Assistant'});
 
 test.describe('sheep notification button',()=>{
  const states:[Scenario,string,string][]=[
-  ['white','white','Open Duty Assistant'],
-  ['info','info','Open Duty Assistant: you have a new duty'],
-  ['check','check','Open Duty Assistant: your request was approved'],
-  ['warning','warning','Open Duty Assistant: 2 change requests waiting'],
-  ['x','x','Open Duty Assistant: a duty needs a replacement'],
-  ['bell','bell','Open Duty Assistant: you serve tomorrow'],
-  ['sync','sync','Open Duty Assistant: one of your duties changed'],
+  ['white','white','Open Little Assistant'],
+  ['info','info','Open Little Assistant: you have a new duty'],
+  ['check','check','Open Little Assistant: your request was approved'],
+  ['warning','warning','Open Little Assistant: 2 change requests waiting'],
+  ['x','x','Open Little Assistant: a duty needs a replacement'],
+  ['bell','bell','Open Little Assistant: you serve tomorrow'],
+  ['sync','sync','Open Little Assistant: one of your duties changed'],
  ];
  for(const [scenario,state,label] of states)test(`${state} sheep and its label`,async({page})=>{
   await openWorship(page,scenario);
@@ -31,7 +31,7 @@ test.describe('sheep notification button',()=>{
   await openWorship(page,'info');
   await sheep(page).click();
   await expect(assistant(page).getByText('You have a new duty')).toBeVisible();
-  await assistant(page).getByRole('button',{name:'Close Duty Assistant'}).click();
+  await assistant(page).getByRole('button',{name:'Close Little Assistant'}).click();
   await expect(sheep(page)).toHaveAttribute('data-sheep','white');
  });
 
@@ -87,7 +87,7 @@ test('assistant: welcome, question, Yes saves and No does not',async({page})=>{
  await expect(sheet.getByRole('heading',{name:'What can I help with?'})).toBeVisible();
  await expect(sheet.getByText('30 questions left today')).toBeVisible();
  await sheet.getByRole('button',{name:'Request a change'}).click();
- await expect(sheet.getByLabel('Duty Assistant is thinking')).toBeVisible();
+ await expect(sheet.getByLabel('Little Assistant is thinking')).toBeVisible();
  await expect(sheet.getByText('Checking your duties…')).toBeVisible();
  await expect(sheet.getByRole('group',{name:/Confirm: Ask your leader/})).toBeVisible();
  await expect(sheet.getByText('29 questions left today')).toBeVisible();
@@ -98,7 +98,7 @@ test('assistant: welcome, question, Yes saves and No does not',async({page})=>{
  expect(mock.confirms).toEqual([{proposalId:'p1',answer:'yes'}]);
  await expect.poll(()=>mock.workspaceLoads).toBeGreaterThan(loads);
 
- await sheet.getByLabel('Message Duty Assistant').fill('Take me off Sunday too');
+ await sheet.getByLabel('Message Little Assistant').fill('Take me off Sunday too');
  await sheet.getByRole('button',{name:'Send message'}).click();
  await expect(sheet.getByRole('button',{name:'No',exact:true})).toBeVisible();
  await sheet.getByRole('button',{name:'No',exact:true}).click();
@@ -115,7 +115,7 @@ test('assistant: friendly state when today’s questions are used',async({page})
  await expect(sheet.getByText('1 question left today')).toBeVisible();
  await sheet.getByRole('button',{name:'When am I serving next?'}).click();
  await expect(sheet.getByText('That’s all 30 questions for today')).toBeVisible();
- await expect(sheet.getByLabel('Message Duty Assistant')).toHaveCount(0);
+ await expect(sheet.getByLabel('Message Little Assistant')).toHaveCount(0);
 });
 
 test('assistant: history shows the last 3 days and an archive that can be reopened',async({page})=>{
@@ -136,5 +136,5 @@ test('assistant: history shows the last 3 days and an archive that can be reopen
 test('assistant: neutral state when it is not turned on',async({page})=>{
  await openWorship(page,'white',{disabled:true});
  await sheep(page).click();
- await expect(assistant(page).getByRole('heading',{name:'Duty Assistant is not turned on yet'})).toBeVisible();
+ await expect(assistant(page).getByRole('heading',{name:'Little Assistant is not turned on yet'})).toBeVisible();
 });

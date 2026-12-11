@@ -35,11 +35,11 @@ for(const scheme of ['light','dark'] as const){
   test(`assistant (${scheme})`,async({page})=>{
    await openWorship(page,'warning');
    await page.locator('.wd-sheep-button').click();
-   const sheet=page.getByRole('dialog',{name:'Duty Assistant'});
+   const sheet=page.getByRole('dialog',{name:'Little Assistant'});
    await expect(sheet.getByRole('heading',{name:'What can I help with?'})).toBeVisible();await page.waitForTimeout(1200);
    await shot(page,`assistant-welcome-${scheme}`);
    await sheet.getByRole('button',{name:'Request a change'}).click();
-   await expect(sheet.getByLabel('Duty Assistant is thinking')).toBeVisible();await shot(page,`assistant-thinking-${scheme}`);
+   await expect(sheet.getByLabel('Little Assistant is thinking')).toBeVisible();await shot(page,`assistant-thinking-${scheme}`);
    await expect(sheet.getByRole('button',{name:'Yes',exact:true})).toBeVisible();await page.waitForTimeout(1500);
    await shot(page,`assistant-yesno-${scheme}`);
    await sheet.getByRole('button',{name:'Yes',exact:true}).click();await expect(sheet.getByText('Done. Your leader has your request.')).toBeVisible();await page.waitForTimeout(1200);
@@ -63,7 +63,7 @@ for(const scheme of ['light','dark'] as const){
    await shot(page,`picker-${scheme}`);
    await page.keyboard.press('Escape');
    await page.locator('.wd-sheep-button').click();
-   await page.getByLabel('Message Duty Assistant').fill('Can I swap with someone on Saturday?');await page.waitForTimeout(900);
+   await page.getByLabel('Message Little Assistant').fill('Can I swap with someone on Saturday?');await page.waitForTimeout(900);
    await shot(page,`assistant-composer-focused-${scheme}`);
   });
   test(`list page with pinned primary action (${scheme})`,async({page})=>{

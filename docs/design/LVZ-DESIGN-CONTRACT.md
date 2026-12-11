@@ -1,6 +1,6 @@
 # LV Zion design contract
 
-**Current: the December 2026 redesign** (Anthony, December 10 and 11, 2026). It replaces the Liquid Opal material and the per-app palettes described further down, and the rule to keep a center Apps launcher. Rules: the "December 2026 redesign" section of [AGENTS.md](../../AGENTS.md). Details, the sheep mapping and screenshots: [redesign-2026-12/README.md](redesign-2026-12/README.md). The Concert pages keep their own look. The history below is kept for reference; where it conflicts with the redesign, the redesign wins.
+**Current: the December 2026 redesign** (Anthony, December 10 and 11, 2026). It replaces the Liquid Opal material and the per-app palettes described further down, and the rule to keep a center Apps launcher. Rules: the "December 2026 redesign" section of [AGENTS.md](../../AGENTS.md). Details, the sheep mapping and screenshots: [redesign-2026-12/LVZ-APP.md](redesign-2026-12/LVZ-APP.md). The Concert pages keep their own look. The history below is kept for reference; where it conflicts with the redesign, the redesign wins.
 
 ---
 

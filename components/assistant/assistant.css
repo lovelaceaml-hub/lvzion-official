@@ -1,5 +1,5 @@
 /*
- * Duty Assistant and the sheep button (December 2026 redesign); shown on every member page.
+ * Little Assistant and the sheep button (December 2026 redesign); shown on every member page.
  * Near-colorless tokens from the worship-duty scope in styles/lvz-tokens.css; the only
  * color is the sheep's meaning color (--sheep-color). Motion is small, CSS only, and
  * switched off under prefers-reduced-motion. Easing from the redesign plan, Step 8.
@@ -25,7 +25,7 @@
 .wd-sheep-badge{position:absolute;right:-6%;bottom:-2%;display:grid;place-items:center;width:44%;height:44%;border-radius:50%;background:#ffffff;box-shadow:0 2px 8px rgb(0 0 0 / 16%)}
 .wd-sheep-badge svg{width:62%;height:62%}
 
-/* Round sheep button: Duty Assistant opener and notification light, pinned above the dock. */
+/* Round sheep button: Little Assistant opener and notification light, pinned above the dock. */
 .wd-sheep-button{position:fixed;z-index:41;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));display:grid;transition:transform .38s var(--lvz-ease-rise,ease);place-items:center;width:66px;height:66px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .wd-sheep-button .wd-sheep-figure{position:relative;width:52px;height:52px;animation:wd-float 4s ease-in-out infinite}
 .wd-sheep-button:not([data-sheep="white"]) .wd-sheep-figure{animation:wd-bob 1.4s var(--wd-ease-out) infinite}
@@ -65,6 +65,7 @@
 .wd-assist-welcome .wd-assist-float,.wd-assist-blocked .wd-assist-float{margin-bottom:4px}
 .wd-assist-welcome-title,.wd-assist-blocked h2{margin:0 0 8px;font-size:28px;font-weight:650;letter-spacing:-.03em;line-height:1.15}
 .wd-assist-blocked p{margin:0;color:var(--lvz-ink-quiet);line-height:1.5}
+.wd-assist-tagline{margin:-6px 0 6px;color:var(--lvz-ink-quiet);font-size:15px;animation:wd-rise .5s .3s var(--wd-ease-rise) both}
 .wd-rise-word{display:inline-block;animation:wd-rise .5s var(--wd-ease-rise) both}
 .wd-assist-suggest{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
 .wd-assist-suggest li{animation:wd-rise .55s var(--wd-ease-rise) both}

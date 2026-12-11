@@ -72,7 +72,7 @@ export default function ConnectedWorkspace({canSetup=false,transport}:{canSetup?
   finally{writeLock.current=false;if(alive.current)setPending(false);}
  };
 
- // The shared Duty Assistant (components/assistant/host.tsx) reloads this view after it saves.
+ // The shared Little Assistant (components/assistant/host.tsx) reloads this view after it saves.
  useEffect(()=>{const reload=()=>void load();window.addEventListener(ASSISTANT_SAVED,reload);return()=>window.removeEventListener(ASSISTANT_SAVED,reload);},[load]);
  const service=data?.services.find(s=>s.id===selected),planServices=data?.services.filter(s=>s.canPlan)??[];
  const upcoming=data?.services.filter(s=>s.status==='published'&&!isClosed(s,data.now)&&s.assignments.some(a=>a.isMine))??[];

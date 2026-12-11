@@ -11,7 +11,7 @@ Start with [lvz.app](https://lvz.app), `AGENTS.md` and the [current handoff](HAN
 - [Hosted migration ledger](HOSTED-MIGRATION-LEDGER.json)
 - [Organization workflow](ORGANIZATION-WORKFLOW.md)
 - [Product decisions](PRODUCT-DECISIONS.md)
-- [Design contract](design/LVZ-DESIGN-CONTRACT.md) and the [December 2026 redesign](design/redesign-2026-12/README.md)
+- [Design contract](design/LVZ-DESIGN-CONTRACT.md) and the [December 2026 redesign](design/redesign-2026-12/LVZ-APP.md)
 - [Device appearance choices and focused verification](design/APPEARANCE.md)
 - [Authentication and domain setup](DOMAIN-SETUP.md)
 

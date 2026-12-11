@@ -1,12 +1,13 @@
--- Duty Assistant: private chats, messages, Yes/No proposals and the 30-per-day question limit.
--- Extends the Worship Duty schema only. Seeds nothing.
+-- Little Assistant: private chats, messages, Yes/No proposals and the 30-per-day question limit.
+-- Covers every app area the signed-in member can use. Seeds nothing.
 --
 -- Rules enforced here, not in the browser:
 --  * Every row belongs to one member; only that member's own session reaches it, through the
 --    functions below. Tables have RLS on and no API-role grants.
---  * A proposal is saved only by assistant_answer(...,'yes'), which runs worship_command as the
---    same signed-in member, so the existing Worship permission checks apply at save time.
---    'no' writes nothing to the schedule.
+--  * A proposal can be carried out only after assistant_answer(...,'yes') claims it, once. The server
+--    then runs that module's own command function with the member's own session, so each module's
+--    existing permission checks apply at save time, and records the outcome with assistant_settle.
+--    'no' writes nothing.
 --  * 30 questions per member per America/Los_Angeles day, reserved atomically.
 --  * Chats with no activity for 3 days are archived on read (never deleted).
 begin;
@@ -38,7 +39,7 @@ create table app_private.assistant_proposals(
  summary text not null check(char_length(summary) between 1 and 300),
  changes jsonb not null check(jsonb_typeof(changes)='array'),
  command jsonb not null check(jsonb_typeof(command)='object'),
- status text not null default 'pending' check(status in ('pending','accepted','declined','expired','failed')),
+ status text not null default 'pending' check(status in ('pending','running','accepted','declined','expired','failed')),
  created_at timestamptz not null default now(),
  expires_at timestamptz not null default now()+interval '24 hours',
  answered_at timestamptz,
@@ -73,9 +74,9 @@ revoke all on app_private.assistant_chats,app_private.assistant_messages,app_pri
 create function app_private.assistant_actor() returns uuid language plpgsql stable security definer set search_path='' as $$
 declare v_actor uuid:=app_private.current_member_id();
 begin
- if v_actor is null or not app_private.module_allowed(v_actor,app_private.worship_module_id()) then
-  raise exception 'Not authorized' using errcode='42501';
- end if;
+ -- Any signed-in member with a linked account. What each area shows or allows is decided by that
+ -- area's own functions, which the server calls with the member's session.
+ if v_actor is null then raise exception 'Not authorized' using errcode='42501';end if;
  return v_actor;
 end $$;
 
@@ -135,6 +136,7 @@ begin
  update app_private.assistant_chats set updated_at=now(),archived_at=null where id=p_chat;
  if p_proposal is not null and jsonb_typeof(p_proposal)='object' then
   if octet_length(p_proposal::text)>12000 or jsonb_typeof(p_proposal->'command') is distinct from 'object'
+   or jsonb_typeof(p_proposal->'command'->'area') is distinct from 'string'
    or jsonb_typeof(p_proposal->'changes') is distinct from 'array' or char_length(coalesce(p_proposal->>'summary','')) not between 1 and 300 then
    raise exception 'Invalid proposal' using errcode='22023';
   end if;
@@ -144,31 +146,33 @@ begin
  return jsonb_build_object('proposalId',v_proposal,'remaining',app_private.assistant_remaining(v_actor));
 end $$;
 
--- The member's Yes or No. Yes runs the stored command through worship_command as this member,
--- inside this transaction; a refusal marks the proposal failed and changes nothing else.
+-- The member's Yes or No. Yes claims the proposal once (status running); the server then runs the
+-- stored command with the member's own session and reports the result through assistant_settle.
 create function app_private.assistant_answer(p_proposal uuid,p_answer text) returns jsonb
 language plpgsql volatile security definer set search_path='' as $$
-declare v_actor uuid:=app_private.assistant_actor();v_row app_private.assistant_proposals;v_code text;
+declare v_actor uuid:=app_private.assistant_actor();v_row app_private.assistant_proposals;
 begin
  if p_answer is null or p_answer not in ('yes','no') then raise exception 'Invalid answer' using errcode='22023';end if;
  select * into v_row from app_private.assistant_proposals where id=p_proposal and member_id=v_actor for update;
  if not found then raise exception 'Proposal not found' using errcode='LVZ04';end if;
  if v_row.status='pending' and v_row.expires_at<=now() then
   update app_private.assistant_proposals set status='expired',answered_at=now() where id=v_row.id;
-  return jsonb_build_object('saved',false,'status','expired','remaining',app_private.assistant_remaining(v_actor));
+  return jsonb_build_object('summary',v_row.summary,'status','expired','remaining',app_private.assistant_remaining(v_actor));
  end if;
  if v_row.status<>'pending' then raise exception 'Proposal already answered' using errcode='LVZ09';end if;
- if p_answer='no' then
-  update app_private.assistant_proposals set status='declined',answered_at=now() where id=v_row.id;
-  return jsonb_build_object('saved',false,'status','declined','remaining',app_private.assistant_remaining(v_actor));
- end if;
- begin
-  perform app_private.worship_command(v_row.command);
- exception when others then
-  v_code:=sqlstate;
- end;
- update app_private.assistant_proposals set status=case when v_code is null then 'accepted' else 'failed' end,answered_at=now(),failure_code=v_code where id=v_row.id;
- return jsonb_build_object('summary',v_row.summary,'saved',v_code is null,'status',case when v_code is null then 'accepted' else 'failed' end,'code',v_code,'remaining',app_private.assistant_remaining(v_actor));
+ update app_private.assistant_proposals set status=case when p_answer='yes' then 'running' else 'declined' end,answered_at=now() where id=v_row.id;
+ return jsonb_build_object('summary',v_row.summary,'status',case when p_answer='yes' then 'running' else 'declined' end,
+  'command',v_row.command,'remaining',app_private.assistant_remaining(v_actor));
+end $$;
+
+-- Outcome of a claimed Yes: p_code null means the module accepted the command.
+create function app_private.assistant_settle(p_proposal uuid,p_code text) returns jsonb
+language plpgsql volatile security definer set search_path='' as $$
+declare v_actor uuid:=app_private.assistant_actor();v_status text:=case when p_code is null then 'accepted' else 'failed' end;
+begin
+ update app_private.assistant_proposals set status=v_status,failure_code=left(p_code,16) where id=p_proposal and member_id=v_actor and status='running';
+ if not found then raise exception 'Proposal not running' using errcode='LVZ09';end if;
+ return jsonb_build_object('status',v_status,'remaining',app_private.assistant_remaining(v_actor));
 end $$;
 
 -- Add a short assistant note to a chat (the outcome of a Yes or No), so the history keeps it.
@@ -216,6 +220,7 @@ create function public.assistant_begin(p_chat uuid,p_message text) returns jsonb
 create function public.assistant_release(p_chat uuid) returns jsonb language sql volatile security invoker set search_path='' as $$select app_private.assistant_release(p_chat)$$;
 create function public.assistant_reply(p_chat uuid,p_text text,p_proposal jsonb) returns jsonb language sql volatile security invoker set search_path='' as $$select app_private.assistant_reply(p_chat,p_text,p_proposal)$$;
 create function public.assistant_answer(p_proposal uuid,p_answer text) returns jsonb language sql volatile security invoker set search_path='' as $$select app_private.assistant_answer(p_proposal,p_answer)$$;
+create function public.assistant_settle(p_proposal uuid,p_code text) returns jsonb language sql volatile security invoker set search_path='' as $$select app_private.assistant_settle(p_proposal,p_code)$$;
 create function public.assistant_note(p_proposal uuid,p_text text) returns void language sql volatile security invoker set search_path='' as $$select app_private.assistant_note(p_proposal,p_text)$$;
 create function public.assistant_chat_list() returns jsonb language sql volatile security invoker set search_path='' as $$select app_private.assistant_chat_list()$$;
 create function public.assistant_chat_detail(p_chat uuid) returns jsonb language sql volatile security invoker set search_path='' as $$select app_private.assistant_chat_detail(p_chat)$$;
@@ -227,8 +232,8 @@ do $$declare f record;begin
 end$$;
 grant execute on function
  app_private.assistant_begin(uuid,text),app_private.assistant_release(uuid),app_private.assistant_reply(uuid,text,jsonb),
- app_private.assistant_answer(uuid,text),app_private.assistant_note(uuid,text),app_private.assistant_chat_list(),app_private.assistant_chat_detail(uuid),
+ app_private.assistant_answer(uuid,text),app_private.assistant_settle(uuid,text),app_private.assistant_note(uuid,text),app_private.assistant_chat_list(),app_private.assistant_chat_detail(uuid),
  public.assistant_begin(uuid,text),public.assistant_release(uuid),public.assistant_reply(uuid,text,jsonb),
- public.assistant_answer(uuid,text),public.assistant_note(uuid,text),public.assistant_chat_list(),public.assistant_chat_detail(uuid)
+ public.assistant_answer(uuid,text),public.assistant_settle(uuid,text),public.assistant_note(uuid,text),public.assistant_chat_list(),public.assistant_chat_detail(uuid)
  to authenticated;
 commit;

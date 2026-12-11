@@ -3,7 +3,7 @@
  * Left drawer (December 2026 redesign, after the Claude mobile app): slides in from the left while
  * the page moves right with rounded corners. Small grey section labels, plain rows, "Show more",
  * and a bottom row with a round settings button, a grey Search pill and a round black compose
- * button that starts a new Duty Assistant chat.
+ * button that starts a new Little Assistant chat.
  */
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {ChevronRight,House,Search,Settings,SquarePen,UserRound} from './home-icons';
@@ -53,7 +53,7 @@ export default function FrameDrawer({open,onClose,search,path,initials,profileHr
     </section>
     {chats!==null&&<section aria-labelledby="drawer-recents">
      <h2 className="app-frame-drawer-label" id="drawer-recents">Recents</h2>
-     {recents.length===0?<p className="app-frame-drawer-empty">{term?'No chat matches.':'Your Duty Assistant chats will show here.'}</p>:<ul>
+     {recents.length===0?<p className="app-frame-drawer-empty">{term?'No chat matches.':'Your Little Assistant chats will show here.'}</p>:<ul>
       {recents.map(c=><li key={c.id}><button type="button" className="app-frame-drawer-row app-frame-drawer-chat" onClick={()=>{onClose();openAssistant(c.id);}}><span>{c.title||'Chat'}</span><small>{new Date(c.updatedAt).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'America/Los_Angeles'})}</small></button></li>)}
      </ul>}
     </section>}
@@ -61,7 +61,7 @@ export default function FrameDrawer({open,onClose,search,path,initials,profileHr
    <div className="app-frame-drawer-bottom">
     <a className="app-frame-drawer-round" href="/appearance" aria-label="Settings and appearance"><Settings size={20}/></a>
     <label className="app-frame-drawer-search"><Search size={18}/><span className="ui-visually-hidden">Search apps and chats</span><input ref={field} type="search" placeholder="Search" value={query} onChange={e=>setQuery(e.target.value)} autoComplete="off"/></label>
-    <button type="button" className="app-frame-drawer-round app-frame-drawer-compose" aria-label="New Duty Assistant chat" onClick={()=>{onClose();openAssistant();}}><SquarePen size={20}/></button>
+    <button type="button" className="app-frame-drawer-round app-frame-drawer-compose" aria-label="New Little Assistant chat" onClick={()=>{onClose();openAssistant();}}><SquarePen size={20}/></button>
    </div>
   </div>
  </dialog>;

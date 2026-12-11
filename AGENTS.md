@@ -19,10 +19,10 @@ LV Zion Official is a fresh-start standalone application across every module, su
 Anthony's words on 2026-12-11: "Yes whole app same pr EXCEPT concert" and, on the bottom bar and Apps button, "completely new design rules." On the assistant: "everywhere, duty topic and study rooms for now. I will continue to add it more and more. the end goal is to be comprehensively knowledgable and helpful for the entire app".
 
 - One near-colorless look for every app (Concert pages and the Concert QR check-in desk keep their own). Light and dark follow the phone. Color only for meaning. Tokens in `styles/lvz-tokens.css`; shared pieces in `styles/lvz-ui.css`.
-- Frame (after the Claude mobile app sample, `docs/design/references/claude-mobile/`): round glass header buttons (menu on the left; search and Apps in one pill on the right), the page's own large bold title below; a left drawer (Home, Apps, recent assistant chats, settings, search, new chat) that slides the page right; an icon-only 4-tab bottom bar with one grey pill; no center Apps button.
+- Frame (after the Claude mobile app sample, `docs/design/redesign-2026-12/references/claude-mobile/`): round glass header buttons (menu on the left; search and Apps in one pill on the right), the page's own large bold title below; a left drawer (Home, Apps, recent Little Assistant chats, settings, search, new chat) that slides the page right; an icon-only 4-tab bottom bar with one grey pill; no center Apps button.
 - Sections are a small grey label then content; rows have no dividers; empty states are a soft grey box with one sentence; selectors use the popover picker (`components/picker.tsx`); a list page's main action is a black pill pinned above the bottom bar (`ui-primary-dock`).
-- The sheep button and Duty Assistant are on every member page. It knows Worship Duty now and Study Rooms next, and will grow to cover the whole app. Every save waits for the member's Yes.
-- Motion is small, CSS only, and off under Reduce Motion. Notes: `docs/design/redesign-2026-12/README.md`.
+- The sheep button and Little Assistant ("Your little companion in Zion.", formerly Duty Assistant) are on every member page. It knows Worship Duty now and Study Rooms next, and will grow to cover the whole app. Every save waits for the member's Yes.
+- Motion is small, CSS only, and off under Reduce Motion. Notes: `docs/design/redesign-2026-12/LVZ-APP.md`.
 
 ## Church Display: approved outside sources (Anthony, 2026-11-13)
 

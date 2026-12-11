@@ -22,7 +22,7 @@ export async function openWorship(page:Page,scenario:Scenario,options:Options={}
  };
  await page.route(/\/api\/assistant\//,async route=>{
   const url=new URL(route.request().url()),path=url.pathname.replace('/api/assistant','');
-  if(mock.disabled)return route.fulfill({status:503,json:{error:'Duty Assistant is not turned on.',code:'disabled'}});
+  if(mock.disabled)return route.fulfill({status:503,json:{error:'Little Assistant is not turned on.',code:'disabled'}});
   if(path==='/chats')return route.fulfill({json:{...chats,remaining:mock.remaining}});
   if(path==='/chats/chat-old')return route.fulfill({json:{id:'chat-old',title:'Song ideas for the feast',archived:true,messages:[
    {role:'member',text:'Can you mark Dec 24 as a day I can’t serve?',at:iso(9*86400000)},

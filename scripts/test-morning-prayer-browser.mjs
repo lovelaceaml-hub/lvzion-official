@@ -17,7 +17,7 @@ try{
  await cp(join(root,'lib/morning-prayer/time.ts'),join(dir,'lib/morning-prayer/time.ts'));
  // Shared pieces the module uses: frame, Liquid Opal kit, swipe hook, tokens and ui- classes.
  for(const path of ['components/app-header.tsx','components/app-frame.tsx','components/ui-kit.tsx','components/app-frame.css','components/app-switcher.tsx','components/app-switcher.css','lib/app-runtime.ts','lib/member-experience.ts','lib/contracts.ts','components/home-icons.tsx','components/module-icon.tsx','lib/module-styles.ts','lib/use-swipe-tabs.ts','lib/design-tokens.ts','styles/lvz-tokens.css','styles/lvz-ui.css',
-  // December 2026 redesign: the frame also carries the drawer and the Duty Assistant on every page.
+  // December 2026 redesign: the frame also carries the drawer and the Little Assistant on every page.
   'components/frame-drawer.tsx','components/assistant/host.tsx','components/assistant/sheet.tsx','components/assistant/assistant.css','components/module-icon.tsx','lib/worship-duty/alerts.ts','lib/worship-duty/assistant-client.ts','lib/worship-duty/client-transport.ts','lib/worship-duty/api-contract.ts','lib/worship-duty/domain.ts','lib/worship-duty/service-time.ts','lib/worship-duty/validate.ts'])
   await cp(join(root,path),join(dir,path));
  await symlink(join(root,'node_modules'),join(dir,'node_modules'),'dir');

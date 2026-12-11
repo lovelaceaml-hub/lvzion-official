@@ -1,6 +1,6 @@
 'use client';
 /**
- * Puts the sheep button and Duty Assistant on every member page (December 2026 redesign).
+ * Puts the sheep button and Little Assistant on every member page (December 2026 redesign).
  * The sheep's notification light reads the member's own Worship Duty workspace; pages and the
  * drawer talk to it through window events, so no page has to import it.
  */
@@ -24,7 +24,7 @@ export function openAssistant(chatId?:string){window.dispatchEvent(new CustomEve
 const seenKey=(memberId:string)=>'lvz:wd-seen:'+memberId;
 function readSeen(memberId:string):Seen|null{try{return parseSeen(window.localStorage.getItem(seenKey(memberId)));}catch{return null;}}
 function writeSeen(memberId:string,seen:Seen){try{window.localStorage.setItem(seenKey(memberId),JSON.stringify(seen));}catch{/* private mode: the sheep resets next visit */}}
-const WHITE:Alerts={state:'white',label:'Open Duty Assistant',items:[]};
+const WHITE:Alerts={state:'white',label:'Open Little Assistant',items:[]};
 
 export default function AssistantHost({context}:{context:string}){
  const worship=useMemo(()=>createHttpTransport(),[]),assistant=useMemo(()=>createAssistantTransport(),[]);

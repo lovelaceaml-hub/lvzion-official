@@ -1,44 +1,43 @@
-# December 2026 redesign on lvz.app
+# Worship Duty redesign: shared design source for lvz.app
 
-Anthony's December 10, 2026 redesign of Worship Duty, carried over from worship-duty-app (PR #73, `docs/design/redesign-2026-12/`: PLAN.md, the artboards and the sheep), then widened on December 11 to the whole app except the Concert pages, with the Claude mobile app as the sample for navigation and components (frames in `docs/design/references/claude-mobile/`).
+This folder is the single source of the design for every agent working on lvz.app. Merge branch `claude/lvz-design-refs` to get it, read this folder before touching UI, and add new design material here (not elsewhere) so everyone sees the same thing.
 
-## Every app
-- **Frame:** round glass header buttons: menu on the left, search and Apps in one pill on the right, the app name small in the middle and the page's own large bold title below. Content fades and blurs under the header.
-- **Drawer:** slides in from the left and moves the page right with rounded corners. Home, an Apps section (collapse chevron, "Show more"), Recents (Duty Assistant chats), and a bottom row with a round settings button, a grey Search pill and a round black button for a new assistant chat. The profile is at the top.
-- **Bottom bar:** four icon tabs (each app's own; More is the last) with one grey rounded pill sliding behind the active tab. No center Apps button.
-- **Pieces:** small grey section labels, rows without dividers, grey empty-state boxes with one sentence, a white popover picker with a check and "+ Add" (`components/picker.tsx`), and a black primary action pinned above the bar on list pages (`ui-primary-dock`; Contacts, Our Group goals and students).
-- **Sheep and Duty Assistant:** on every member page (`components/assistant/`). The composer is a floating pill with +, a microphone (when the browser supports dictation) and send; focused, it grows into a card with context chips (the current app, Las Vegas time) and a model chip.
-- **Kept as before:** the Concert pages and the Concert QR check-in desk, and the Church Display TV output.
-
-## Worship Duty
-- **Look:** the shared palette: canvas `#f7f7f8` / `#0e0e10`, white or `#18181b` cards, ink `#111113` / `#f2f2f3`, black primary buttons (white in dark). Color only for meaning. Light and dark follow the phone (the app's System appearance).
-- **Bottom bar:** Schedule, My Duties, Manage or Presider (or Home when the member has neither), More. Computers also get a section pill group under the title.
-- **Sheep button:** above the bar on the right on every page. It opens Duty Assistant and shows the most important waiting Worship Duty item. A "What's new" item opens the right place in Worship Duty from any page.
-- **Duty Assistant:** welcome with a floating sheep and suggestions, "What's new" items that jump to the right place, my question in a grey bubble, answers that rise in word by word, Yes (black) and No (outlined) for every save, a thinking sheep with pulsing dots, a pill composer, history (last 3 days, then Archive), questions left today (30 a day) and a friendly limit-reached card. API: [docs/assistant-api.md](../../assistant-api.md).
-- **Motion:** small, CSS only, and all of it off under Reduce Motion.
-
-## Which sheep shows (highest first)
-| Sheep | lvz.app source |
+| Path | What it is |
 |---|---|
-| Red ✕ | A duty in a department I schedule is empty within 7 days; or my change request was declined (until I open the assistant). |
-| Yellow ⚠ | Change requests waiting for me as a leader; a member on my department's duty marked that day off; presider songs not confirmed within 3 days. |
-| Orange bell | I serve today or tomorrow (Las Vegas date). |
-| Blue i | A duty was added for me since I last opened the assistant on this device. |
-| Purple sync | One of my upcoming duties was removed since I last looked. |
-| Pink mail | **Not used yet.** lvz.app has no feedback inbox and the assistant answers while it is open, so nothing can be "waiting". |
-| Green ✓ | My change request was approved (until I open the assistant). |
-| White | Nothing new. |
+| `PLAN.md` | The full approved plan: tokens, bottom bar, sheep notification priorities, assistant, motion. |
+| `WORSHIP-DUTY-README.md` | Decisions as recorded in the Worship Duty app (lovelaceaml-hub/worship-duty-app PR #73). |
+| `artboards/` | The approved design, exported Dec 10, 2026 from the "Worship Duty redesign" design project. Eight artboards plus `canvas.json` (notes and layout). |
+| `previews/` | One PNG per artboard, for quick viewing without a server. |
+| `sheep/app/*.webp` | Sheep images ready for the app: white, info, check, warning, x, bell, sync, mail. |
+| `sheep/web/*.png` | The same eight sheep as transparent PNGs. |
+| `sheep/source/*.png` | Larger cut-outs, including spare colors (black, blue, cream, lavender, mint, navy, pink). |
+| `LVZ-APP.md` | How the redesign is built in lvz.app: every app, the drawer and bar, the sheep mapping, what was not carried over, and how to retake screenshots. |
+| `screenshots/lvz/` | Phone and computer screenshots of lvz.app, light and dark, on fictional data. |
+| `references/claude-mobile/` | Frames from Anthony's Claude mobile recording: drawer, list screen, popover picker, focused composer, pinned primary button. |
 
-Not carried over: "changes still saving offline" (lvz.app saves online only), Lottie celebrations (the Yes burst is CSS), file upload from the composer (its "+" opens suggestions instead).
+## Viewing the artboards
 
-Still to do: Study Rooms questions in the assistant (server side: its context and Yes/No actions for booking and cancelling).
-
-"Seen" is remembered per member on the device (`localStorage`, key `lvz:wd-seen:<member id>`). The first visit on a device starts from what is there, so old items do not light up. Leader items (red empty duties, yellow) stay until handled.
-
-## Screenshots
-`screenshots/lvz/`: phone 390×844 at 2x, light and dark, on fictional data. Each Worship Duty tab (`tab-*`), the bottom bar (`bottom-bar-*`), every sheep state (`sheep-*`), the drawer (`drawer-*`), a list page with its pinned action (`list-goals-*`), the popover picker (`picker-*`), the assistant welcome, thinking, Yes/No, saved, focused composer, history with archive and limit reached (`assistant-*`), and a computer view (`desktop-schedule-*`). Retake with:
-
+```bash
+cd docs/design/redesign-2026-12/artboards && python3 -I -m http.server 8765
 ```
-npm run build
-LVZ_REDESIGN_SHOTS=docs/design/redesign-2026-12/screenshots/lvz npx playwright test worship-redesign-shots --trace off
-```
+
+Then open `http://localhost:8765/Main.dc.html` (or any other `.dc.html`). Opening the files directly may not run their scripts.
+
+## Rules
+
+- The design applies to the whole of lvz.app: every screen, list, form, dialog and menu. The sheep assistant is reachable from every page.
+- Light and dark follow the phone. Color is used only for meaning.
+- Nothing here is merged to main or released until Anthony says so.
+
+## Assistant name and voice (decided Dec 10, 2026)
+
+- Official product name: **Little Assistant**. Tagline: **Your little companion in Zion.**
+- The sheep mascot may be called **Little** for short, in friendly copy. Keep "Little Assistant" for titles, buttons, labels and accessible names.
+- It replaces "Duty Assistant" everywhere in lvz.app (screens, aria-labels, notifications, assistant replies, docs, tests).
+- Sample copy:
+  - Ask Little Assistant
+  - Your Little Assistant has an update.
+  - Let Little Assistant handle that.
+  - Little Assistant is working on it.
+  - Your daily briefing from Little Assistant.
+- Tone: warm, personal, plain. Not technical.

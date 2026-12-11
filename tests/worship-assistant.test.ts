@@ -1,4 +1,4 @@
-// Worship Duty redesign: which sheep the round button shows, its label, and the Duty Assistant client.
+// Worship Duty redesign: which sheep the round button shows, its label, and the Little Assistant client.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {computeAlerts,parseSeen,seenFrom,SHEEP_ORDER} from '../lib/worship-duty/alerts.ts';
@@ -10,13 +10,13 @@ const alertsFor=(scenario:Scenario)=>{const f=fixture(scenario);return computeAl
 
 test('each scenario lights its own sheep with a label that says why',()=>{
  const expected:Record<Exclude<Scenario,'manager'>,[string,RegExp]>={
-  white:['white',/^Open Duty Assistant$/],
-  info:['info',/^Open Duty Assistant: you have a new duty$/],
-  check:['check',/^Open Duty Assistant: your request was approved$/],
-  warning:['warning',/^Open Duty Assistant: 2 change requests waiting$/],
-  x:['x',/^Open Duty Assistant: a duty needs a replacement$/],
-  bell:['bell',/^Open Duty Assistant: you serve tomorrow$/],
-  sync:['sync',/^Open Duty Assistant: one of your duties changed$/],
+  white:['white',/^Open Little Assistant$/],
+  info:['info',/^Open Little Assistant: you have a new duty$/],
+  check:['check',/^Open Little Assistant: your request was approved$/],
+  warning:['warning',/^Open Little Assistant: 2 change requests waiting$/],
+  x:['x',/^Open Little Assistant: a duty needs a replacement$/],
+  bell:['bell',/^Open Little Assistant: you serve tomorrow$/],
+  sync:['sync',/^Open Little Assistant: one of your duties changed$/],
  };
  for(const [scenario,[state,label]] of Object.entries(expected)){
   const alerts=alertsFor(scenario as Scenario);

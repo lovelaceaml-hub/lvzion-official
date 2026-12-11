@@ -4,7 +4,7 @@
  * right), the app name small in the middle, the page's own large bold title below. Rows fade and
  * blur under the header. An icon-only bottom bar with one grey rounded pill behind the active tab.
  * A left drawer slides in while the page moves right with rounded corners. The sheep button and
- * Duty Assistant are on every member page (components/assistant). Concert keeps its own look.
+ * Little Assistant are on every member page (components/assistant). Concert keeps its own look.
  */
 .app-frame{--frame-top:calc(64px + env(safe-area-inset-top,0px));--frame-dock:calc(72px + env(safe-area-inset-bottom,0px));--frame-bottom:calc(168px + env(safe-area-inset-bottom,0px));--drawer-w:min(84vw,340px);padding-top:var(--frame-top);padding-bottom:var(--frame-bottom);min-height:100dvh;background:var(--lvz-backdrop);color:var(--lvz-ink)}
 

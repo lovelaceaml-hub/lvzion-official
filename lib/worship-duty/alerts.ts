@@ -1,5 +1,5 @@
 /**
- * The Duty Assistant's round sheep button doubles as the notification light.
+ * The Little Assistant's round sheep button doubles as the notification light.
  * The most important waiting item picks the sheep (red > yellow > orange > blue >
  * purple > pink > green > white). Everything is worked out from the member's own
  * Worship Duty workspace plus a small "seen" record kept on the device, so this
@@ -88,5 +88,5 @@ export function computeAlerts(data:Workspace,seen:Seen|null):Alerts{
 
  items.sort((a,b)=>SHEEP_ORDER.indexOf(a.state)-SHEEP_ORDER.indexOf(b.state));
  const top=items[0];
- return{state:top?.state??'white',label:top?`Open Duty Assistant: ${top.title.charAt(0).toLowerCase()+top.title.slice(1)}`:'Open Duty Assistant',items};
+ return{state:top?.state??'white',label:top?`Open Little Assistant: ${top.title.charAt(0).toLowerCase()+top.title.slice(1)}`:'Open Little Assistant',items};
 }
