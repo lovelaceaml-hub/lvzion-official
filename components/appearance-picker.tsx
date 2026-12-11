@@ -16,7 +16,7 @@ export default function AppearancePicker(){
  return <div className="ui-page">
   <main className="ui-main ui-narrow appearance-main">
    <h1 className="ui-title">Appearance</h1>
-   <p className="ui-lede">Choose light or dark for this device. Each app keeps its own colors in both.</p>
+   <p className="ui-lede">Choose light or dark for this device. System follows your phone.</p>
    <fieldset className="appearance-options" disabled={selected===null}><legend className="ui-visually-hidden">Appearance</legend>
     {appearanceChoices.map(choice=><label key={choice.id} className="appearance-option" data-selected={selected===choice.id}>
      <input type="radio" name="appearance" value={choice.id} checked={selected===choice.id} onChange={()=>choose(choice.id)}/>
