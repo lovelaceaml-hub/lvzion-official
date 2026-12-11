@@ -42,3 +42,20 @@ test('signed-out visitors cannot read or change group access',async({request})=>
  expect((await request.get('/api/study-rooms/access')).status()).toBe(401);
  expect((await request.post('/api/study-rooms/access',{data:{action:'enable',memberId:member(108,'').id}})).status()).toBe(401);
 });
+
+test('a rejected change stays visible after the list reloads',async({page})=>{
+ let posted=false,reads=0;
+ await page.route('**/api/study-rooms/access',async route=>{
+  if(route.request().method()==='POST'){posted=true;await route.fulfill({status:409,json:{error:'This member changed. Refresh and try again.'}});return;}
+  reads++;
+  await route.fulfill({json:{groups:[{id:'22222222-2222-4222-8222-000000000002',name:'Demo Group B',members:[member(108,'Hugo Example')]}]}});
+ });
+ await page.goto('/modules/study-rooms/members');
+ const hugo=page.getByRole('switch',{name:'Study Rooms for Hugo Example'});
+ await hugo.click();
+ await expect.poll(()=>reads).toBe(2);
+ await expect(hugo).toBeEnabled();
+ expect(posted).toBe(true);
+ await expect(page.locator('main [role=alert]')).toHaveText('This member changed. Refresh and try again.');
+ await expect(hugo).toHaveAttribute('aria-checked','false');
+});

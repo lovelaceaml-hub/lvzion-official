@@ -2,7 +2,6 @@ import {test,expect} from '@playwright/test';
 
 const now=Date.parse('2026-10-14T18:00:00-07:00');
 const date=(shift:number)=>new Date(now+shift).toISOString();
-const u=(n:string)=>n+'0000000-0000-4000-8000-000000000001';
 const intro={id:'welcome',kind:'announcement',style:'editorial',title:'Fictional welcome',
  body:'Illustrative content only.',duration:12};
 const event={id:'sample-event',kind:'event',style:'event',title:'Fictional event',

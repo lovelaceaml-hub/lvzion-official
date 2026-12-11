@@ -276,7 +276,6 @@ button.cc-festival-help:focus-visible {
   & .ui-field > span, & .cc-party-field > label { color: var(--festival-navy); }
   & .cc-reg-form .ui-input { background: #fff; color: var(--festival-navy); border-color: #95a7ae; }
   & .cc-vip-toggle input { accent-color: var(--festival-leaf); }
-  & .cc-vip-fields { background: #f3f7ee; border-color: #bfceb4; }
   & .cc-party-size button { background: #e7f1f5; color: var(--festival-navy); border: 1px solid #8da7b5; }
   & > :is(.cc-reg-link, .ui-button), & .cc-reg-results .cc-reg-link, & > .cc-reg-tools a {
     display: inline-flex;
@@ -356,7 +355,6 @@ button.cc-festival-help:focus-visible {
   }
   & :is(button, a):focus-visible { outline: 3px solid var(--lvz-focus); outline-offset: -3px; }
 }
-
 
 .cc-page.cc-concert-receipt {
   width: min(100%, 34rem);

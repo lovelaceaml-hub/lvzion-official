@@ -1,67 +1,66 @@
-# Study Rooms — current operations
+# Study Rooms
 
-Verified October 16, 2026. Study Rooms is an integrated application at [lvz.app/modules/study-rooms](https://lvz.app/modules/study-rooms), using LV Zion Official authentication, its own calendar, reservations and permissions.
+[Open Study Rooms](https://lvz.app/modules/study-rooms) · [Who can book](https://lvz.app/modules/study-rooms/members)
 
-## Current interface — Lavender Softform, October 19, 2026
+Members reserve study rooms, whiteboards and TVs inside LV Zion Official. The module uses this app's own sign-in, inventory, calendar, reservations and permissions. It has no connection to any other scheduler (the separate lvrooms.web.app reads nothing from it).
 
-The owner's latest approved design places Rooms, Whiteboards and TVs as tabs attached to the compact header, followed by the date window and a continuous half-hour grid reaching the screen bottom. A transparent selection/Reserve tray floats above the grid and the persistent five-item dock. Lavender/plum surfaces and the raised Apps rounded square follow the selected prototype. This supersedes the older visual descriptions below. See [current implementation and verification](LAVENDER-SOFTFORM-2026-10-19.md).
+## Who can do what
 
-## Current state
+| Who | Can |
+| --- | --- |
+| Every signed-in member, including Unassigned members | See availability, reserve, change, end early or cancel their own reservations, see their own history (Anthony, 2026-10-24) |
+| Group leader (by appointment, wherever they are placed) | The above, plus **Who can book** for any group they lead |
+| Reservation manager (explicit `manager` grant) and the owner | Holds, inventory, date closures, weekly service restrictions, special dates, other members' reservation details and history |
 
-- Booking is enabled for the existing explicitly authorized audience. This release does not add member or manager grants.
-- The weekly restriction calendar and special-date calendar are empty. Calendar version is 2. Four unedited installation restrictions were removed by the owner-directed correction and the change was audited. No reservations were deleted.
-- Weekly restrictions are optional. An authorized manager may save an empty array or remove the final restriction. Nothing is inferred from a weekday, conversation history or a design example.
-- At verification there were zero reservations. Inventory and existing account, member and permission records were retained.
-- Availability is computed from this application's stored reservations, explicit restrictions and closures. PostgreSQL remains authoritative. A booking pause is a local maintenance control, not an integration prerequisite.
+Other members' bookings show as booked, never with a name or purpose. Department, technical and pastoral titles give no management rights.
 
-## Open booking (owner decision, October 24, 2026)
+Before the October 24 open-access decision, access followed Anthony's 2026-10-16 rules: unit leaders, group leaders and pastoral staff booked automatically while appointed, and group leaders turned booking on or off for members of their group. That code path still exists (`study_leader_access`, `study_group_access`, migration `20261016200000_study_rooms_leader_access.sql`), but every member with an account now shows as on automatically.
 
-Every signed-in member, including Unassigned members, can book under the rules below (migration `20261024170000_open_access_group_placement.sql`). Holds, administration and other members' purpose details stay with reservation managers (explicit manager grant, or the owner). **Who can book** lists group-only members ("No unit") and shows everyone with an account as on automatically; leaders see it for any group they lead, wherever they are placed. The October 16 notes below describe the earlier, narrower audience.
+## Booking
 
-## Who can book and service times (owner decisions, October 16, 2026)
+1. Choose Rooms, Whiteboards or TVs, then a date. The date strip shows the server's booking window (four days from today) with arrows.
+2. Tap an open half-hour cell. The service day runs 10:00 AM to 11:00 PM, Las Vegas time. A red line marks the current time on today's grid.
+3. **Reserve** opens the review. Choose a purpose (Contact, New Member or Other) and its detail, add up to one room, one whiteboard and one TV, then confirm.
 
-Anthony decided on 2026-10-16:
+The server rechecks availability on every save. Changes carry the reservation's version and a request ID, so a stale or repeated save never double-books. **Bookings** lists your reservations; **More** holds history, refresh and, for managers, the management tools.
 
-- **Leaders book automatically.** Any member with an active unit leader, group leader or pastoral staff appointment can use Study Rooms while the appointment is active. Ending the appointment ends this access. Department, member administration and technical roles do not give access on their own.
-- **Group leaders choose members.** A group leader opens **Who can book in your group** (`/modules/study-rooms/members`) and turns booking on or off for active members currently placed in a group they lead. Each change records who made it and when, as a viewer grant plus an audit event. Group leaders cannot change members of other groups, leaders' automatic access or a reservation-manager grant.
-- **Service times.** The weekly restrictions are Tuesday 7:30 to 8:30 PM (Evening service) and Saturday 10:00 to 11:00 AM (Morning service), 2:30 to 3:30 PM (Afternoon service) and 7:30 to 8:30 PM (Evening service), Las Vegas time. They are production data applied once by `supabase/owner-data/20261016_study_rooms_service_times.sql`, not application defaults. Managers can still edit them in Manage.
-- **Independence.** LV Zion Official has no connection to any other application. Nothing is imported from, linked to or synchronized with another scheduler.
+## Managing
 
-Schema: `supabase/migrations/20261016200000_study_rooms_leader_access.sql` (adds `study_leader_access`, extends `module_allowed` and the Apps list for Study Rooms only, adds `study_group_access`). Tests: `tests/study-group-access-database.test.ts`, `tests/study-owner-service-times-database.test.ts`, `tests/study-group-access.test.ts`, `tests/browser/study-group-access.spec.ts`.
+- **Resources & date closures:** add, rename, enable or disable rooms, whiteboards and TVs; close a resource for a date range with a reason.
+- **Weekly service restrictions:** intervals on the half-hour grid when booking is blocked. An empty list is valid and the last interval can be removed.
+- **Special dates & service overrides:** replace the weekly restrictions for one date (or leave none). Restoring the normal schedule removes the override. Closures still apply.
+- **Holds** reserve time without a member booking.
+- A booking pause (the module's activation state) stops new reservations and holds while cancellation and early release keep working. The page then says reservations are paused.
 
-## Member workflow
+Every change needs a reason, is audited and is checked against the current version. Calendar changes never silently remove existing reservations.
 
-Choose a date and resource type, select an available time, review the resource, purpose and interval, then confirm. A reservation may combine up to one room, one whiteboard and one TV. Availability is rechecked when saved. My Reservations and History retain changes and cancellations; other members' bookings do not disclose private names or purpose details.
+## Current production data
 
-The header remains compact. The bottom bar contains Home, Schedule, **Apps in the center**, Bookings, and authorized Manage or History. The Apps launcher uses the server-filtered, member-specific module list.
+Weekly restrictions were entered once by Anthony's decision of 2026-10-16 through `supabase/owner-data/20261016_study_rooms_service_times.sql` (calendar version 3): Tuesday 7:30 to 8:30 PM; Saturday 10:00 to 11:00 AM, 2:30 to 3:30 PM and 7:30 to 8:30 PM. They are data, not application defaults, and managers can edit them. The application itself has no built-in weekday restrictions.
 
-## Manager workflow
+### Fresh-start correction, October 16, 2026
 
-Explicitly authorized managers can add and configure inventory, create closures and holds, manage weekly restrictions and replace restrictions for individual dates. Enter a reason for audited changes. Concurrent edits require a refreshed version; calendar changes never silently displace reservations. An empty special-date replacement intentionally removes weekly restrictions for that date, while resource closures still apply.
+The owner required a self-contained fresh start. Migration `20261016180000_study_rooms_fresh_calendar.sql` (hosted `20261016173939`) removed the four never-edited installation restrictions, allowed empty weekly calendars, opened booking for the existing audience and wrote one audit event. It removes those defaults only when the calendar was never edited and has no special dates or reservations, so a customized calendar is preserved. Hosted readback after the correction: 0 weekly restrictions, 0 special dates, calendar version 2, booking enabled, 0 reservations, existing grants unchanged. The service times above were entered afterwards. Do not reintroduce unapproved defaults.
 
-No weekly restrictions are preselected. Add only actual approved intervals for this application. An empty list displays **No weekly restrictions configured.**
+## How it is built
 
-## Release and verification
+- Screens: `app/modules/study-rooms/` (including `members/` for Who can book), `components/study-rooms/`. Liquid Opal material with the Lavender Softform palette (`study-rooms` in `lib/module-styles.ts`); side-by-side captures are `study-*` in the [design gallery](../design/atlas-build/README.md).
+- API: `app/api/study-rooms/` (`route.ts` for availability, plus `command`, `admin`, `operations`, `history` and `access`). Signed-out requests get 401 with private, no-store caching.
+- Rules: `lib/study-rooms/` (`domain.ts` holds the service day and purposes). PostgreSQL is authoritative.
+- Database: the `study_rooms_*` and `study_room_*` migrations from `20261014221015` to `20261016200000` in `supabase/migrations/`, plus the open-access migration `20261024170000`. Hosted versions are mapped in the [migration ledger](../HOSTED-MIGRATION-LEDGER.json).
 
-Runtime source: `dfad3817911f2ba195a21762986f54cceed46d78`.
-Production: `dpl_HxTFTX6mRCn4JAUH3Mv4mSsuj7ZC`, READY with `lvz.app` and `www.lvz.app` aliases verified.
+## Checks
 
-The production build passed 382 application/database tests, 198 additional PostgreSQL permission assertions, TypeScript and Next.js build. Fresh-start regressions check empty calendars, explicitly configured calendar preservation, unchanged anonymous function denials and prohibited runtime references. Browser regression source is `tests/browser/study-room-operations.spec.ts`.
+Focused checks for a Study Rooms change:
 
-Database correction: repository `20261016180000_study_rooms_fresh_calendar.sql`; hosted `20261016173939_study_rooms_fresh_calendar`. Readback verified an empty weekly list, version 2, booking enabled, zero bookings and one correction audit event. Anonymous command and operations execution remain denied.
+```sh
+node --experimental-strip-types --test tests/study-*.test.ts
+npm run build
+npx playwright test tests/browser/study-*.spec.ts
+```
 
-A synthetic deployed-browser check is not evidence of a real signed-in owner transaction or physical-device acceptance. See the [fresh-start release record](../FRESH-START-2026-10-16.md) for the final verification scope. Historical installation receipts are not current operating requirements.
+Browser tests use synthetic API data on the real module route with activation disabled. They do not prove a real signed-in booking or physical-phone behavior; report those separately.
 
-## Development and recovery
+## Design history
 
-Read `AGENTS.md` and [release controls](../RELEASE-GATES.md). Only explicitly approved LV Zion Official requirements govern this module. Do not populate production calendars from fixtures. The fixture seed is restricted to disposable test databases.
-
-Use incremental, tested schema changes and reconcile the [hosted ledger](../HOSTED-MIGRATION-LEDGER.json). Never replay applied installation SQL. Preserve grants, audit history and intentionally entered records. To pause booking for maintenance, use this application's booking activation state; do not delete reservations or invent scheduling policy. Validate a compatible deployment before rollback, and do not restore superseded defaults.
-
-## Soft Panels interface — October 18, 2026
-
-The owner-selected Soft Panels redesign replaces the crowded date/tab rows with a date strip, raised room columns and contextual Continue action. Glass is limited to accents. Home, Schedule, center Apps, Bookings and More remain at the bottom. History, refresh and authorized management are under More. See [design and verification](SOFT-PANELS-2026-10-18.md). Existing records and permissions are unchanged.
-
-### Updated layout reference
-
-The later October 18 reference supersedes the continuous column layout: individual rounded `+ Open` tiles, an hourly time rail, icon-labelled resource tabs and an always-visible full-width Reserve action above the Apps navigation. See [layout correction](TILE-LAYOUT-2026-10-18.md).
+Study Rooms went through several approved looks in October 2026 (Soft Panels and rounded time tiles on October 18, Lavender Softform on October 19). Liquid Opal replaced the shared visual layer on October 24 and kept the Lavender Softform colours for this module. The per-release receipts are in Git history.

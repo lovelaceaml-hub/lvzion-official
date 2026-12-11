@@ -2,7 +2,15 @@
 
 [Open the shared concert invitation](https://lvz.app/concert/rsvp) · [Open the member module](https://lvz.app/modules/concert)
 
-**The Words of Mother’s Love That Bring Peace** runs Sunday, December 6, 2026, from **4:30 to 6:00 p.m. Pacific** at World Mission Society Church of God, 6720 W Sahara Ave, Las Vegas, NV 89146. Use the flyer’s end time. Invitation copy reads “Experience the healing power of Mother’s love through heartfelt messages, uplifting music, and inspiring performances.”
+**The Words of Mother’s Love That Bring Peace** (the Healing Concert) ran Sunday, December 6, 2026, from **4:30 to 6:00 p.m. Pacific** at World Mission Society Church of God, 6720 W Sahara Ave, Las Vegas, NV 89146. Invitation copy reads “Experience the healing power of Mother’s love through heartfelt messages, uplifting music, and inspiring performances.” The program (11 songs, Anthony 2026-11-12) shows in the member module and on tickets; there is no participation score (Anthony's choice).
+
+## Current state
+
+- Live since 2026-11-12 (migration `20261112180000_healing_concert`); later releases are listed under [Release history](#release-history). The latest concert migration is `20261204053830_concert_share_from_status`; deployment IDs after 2026-12-02 were not recorded.
+- The attendance sheet sync has been live since 2026-11-29, the lobby check-in stations since 2026-11-30 ([QR stations](../qr/README.md)).
+- The event date has passed. Whether the day-after thank-you and survey went out, and how many people answered, has not been checked in this record.
+- `LVZ_CONCERT_TOKEN_SECRET` signs tickets: never rotate it while issued tickets may still be scanned.
+- No participation score (Anthony's choice at the first release, 2026-11-12).
 
 ## Invitation and registration
 
@@ -31,31 +39,24 @@ To help a member register, choose **I am a member → I am registering another m
 | Validation, tickets, email and attendance | `lib/concert/`, `app/api/concert/`, `app/modules/concert/` and `app/concert/ticket/` |
 | Hosted schema history | [Migration ledger](../HOSTED-MIGRATION-LEDGER.json) |
 
-The approved 66-second **Film 10 – Nine Colours – Revision 3** and its extracted poster are private media. The public playback route issues 15-minute signed URLs for those two assets. Keep both binaries, signed URLs, private Drive links, service credentials, attendee records and live ticket tokens outside Git. The supplied event artwork is a separate public asset. Preserve ticket signing keys so issued tickets continue to scan.
+The approved 66-second **Film 10, Nine Colours, Revision 3** and its extracted poster are private media. The public playback route issues 15-minute signed URLs for those two assets. Keep both binaries, signed URLs, private Drive links, service credentials, attendee records and live ticket tokens outside Git. The supplied event artwork is a separate public asset. Preserve ticket signing keys so issued tickets continue to scan.
 
 ### Ticket operations
 
 An open event can enforce a seat limit. The server checks capacity and registration status before issuing tickets. Managers use the guest list for manual check-in, undo, ticket recovery and attendance export. Public ticket links expose the ticket needed for the door. Inviter information and staff-only details belong in the authorized management view. See the [original November 12 operations record](https://github.com/lovelaceaml-hub/lvzion-official/blob/d1aca29/docs/concert/README.md) for the launch history.
 
-## Handoff for the next review
+## Release history
 
-Register makes two hops every ten seconds for one minute, with an accessible stop control. The original breeze, canopy fall, rising curl, crossing leaves, diagonal drift and opening fan follow distinct paths. The opening and ticket reveal retain the original sweep. Public invitations, QR tickets, invitation statuses, and concert emails share the registration palette. Ticket and email QR codes use a white scan area and link to the named attendee’s ticket.
+Detailed release checks for each step are in Git history (`docs/concert/VERIFICATION.md` before December 2026).
 
-The phone keyboard stability fix is live. The sender form, Continue and Help fit above a simulated keyboard on the public invitation. [Keyboard verification](VERIFICATION.md#iphone-keyboard-stability-follow-up)
+- 2026-11-12: first release, member RSVP, QR tickets, personal invitation links, door scanner (deployment `dpl_4kDkqdkxAN5sxMc29eg4HYMu7b4V`); program added (`dpl_3JbMGy63YUKfwSsK3zKBwEqcgFtB`).
+- 2026-11-20: individual admission tickets, one QR per attendee (`dpl_DVTAnFJ13DWRPPWteARR4p8oD5tL`).
+- November: festival, then celestial registration redesign (`dpl_G2GnCMuDSwsizqG1q6G35eeAXsRr`), hopping Register and full-screen motion (`dpl_AwrcaQJzMznqy2AbfSE7eUdGrdCN`), page-specific scenes (`dpl_AuooTFSa66S2cjB8AUgEUJmZ37Xp`), the original leaf sweep with four expressions and gold sparkle (`dpl_7jymMSmvLs8Ms5JV9NSci1ChZscS`), phone keyboard stability (#94), one-minute Register and new member fields (#95, `dpl_8rk1LC4LVvsS8QvGirBVUXJeE3hG`), bottom anchor (#96).
+- 2026-11-29: attendance sheet sync (#97, `dpl_3xDDQpkNtgrGT6FjrHRXKERrDTgg`), outreach messages and the survey; thank-you to everyone who attended.
+- 2026-11-30: lobby check-in stations; failed outreach sends retry on the next daily run.
+- 2026-12-03 to 05: Friday second nudge (#113), "I am registering another member" (#114), easier invitation sharing (#115 to #118, #120), original host confirmation email restored (#119), simpler QR check-in.
 
-The original leaf sweep and its four expression combinations are live from `dbea0dc7e5eae6d61dd4fc2a43578c80661eb7f6` in Vercel deployment `dpl_7jymMSmvLs8Ms5JV9NSci1ChZscS`. [Live invitation](https://lvz.app/concert/rsvp) · [Release checks](VERIFICATION.md#heart-expression-and-gold-sparkle-release)
-
-The earlier page-specific scenes and stationary form fields shipped from `48892292421ac9ce78849abf2268a2206fcc43aa` in Vercel deployment `dpl_AuooTFSa66S2cjB8AUgEUJmZ37Xp`. Register still hops and Help returns to the same draft. [Live invitation](https://lvz.app/concert/rsvp) · [Scene verification](VERIFICATION.md#distinct-scene-update)
-
-The hopping Register button, full-screen effects and smaller Help circle first shipped from `674ddda945d6dda538ed87753b3f2e6a40a4960d` in Vercel deployment `dpl_AwrcaQJzMznqy2AbfSE7eUdGrdCN`. [Full-screen motion checks](VERIFICATION.md#full-screen-registration-motion)
-
-The preceding celestial redesign and Next.js 16.4.5 patch shipped from `1229bb57e8df0319e2a047f9ca5a3ac7a3e9e8b7` in Vercel deployment `dpl_G2GnCMuDSwsizqG1q6G35eeAXsRr`. [Celestial redesign verification](VERIFICATION.md#celestial-registration-redesign)
-
-The earlier festival redesign shipped from `7a8911b760699d69928c8cfcf1ad02627ce661c6` on `main`. Its release checks covered the centered ribbon, greeting, guest form, return from Help and opening leaves. [Earlier release checks](VERIFICATION.md#festival-registration-redesign) · [Earlier synthetic phone walkthrough](qa/mobile-registration.mp4)
-
-**Pick up with a physical iPhone and Android phone.** Open the shared invitation in Safari and Chrome. Rotate the phone and try both the guest and invitation sender forms. Switch between name and email, dismiss the keyboard with Done, and repeat using Back while the keyboard is open. Check that the form stays steady, the focused field and actions stay reachable above the keyboard, and the poster and leaves wait until the keyboard is gone. Open Help and return to confirm the draft is still there. Repeat with Reduce Motion. Profile the first tap and question changes on-device. The largest observed transition frame in the four-times CPU slowdown test was 153 ms.
-
-Use disposable registrations and a test mailbox for submission, receipt, photo saving, calendar and door-scanning checks. Follow a named invitation directly to editable guest details, confirm a party, swipe and decode each QR, then verify the guest and host receipts. Verify self-registration and invitation creation without an email code. Record the phone, OS, browser, viewport and observed result in the verification record. Keep live smoke checks read-only.
+Still never checked on a physical phone: the keyboard behavior on iPhone and Android, VoiceOver, and the door camera. Use disposable registrations and a test mailbox for any submission, receipt or scan check, and keep live smoke checks read-only.
 
 ### Repeat the focused checks
 
@@ -68,18 +69,19 @@ node --experimental-strip-types --test tests/concert.test.ts
 npm run test:browser -- tests/browser/concert-registration.spec.ts tests/browser/concert.spec.ts --workers=2
 ```
 
-The attendance spreadsheet sync went live on November 29, 2026 in Vercel deployment `dpl_3xDDQpkNtgrGT6FjrHRXKERrDTgg` (PR #97). The receiver is the standalone Apps Script project "LV Zion Concert Attendance Sheet Receiver" under the sheet owner's account, deployed as a web app (execute as owner, access Anyone), and its `/exec` URL is stored as `LVZ_CONCERT_SHEET_WEBHOOK`. A probe with an invalid token returned `{"ok":false}`. The sheet was filled by hand from the live workbook query the same day. Confirm the first real registration or scan updates E3 on both tabs. [Google Sheets setup and verification](google-sheets/README.md)
+The attendance sheet receiver is the standalone Apps Script project "LV Zion Concert Attendance Sheet Receiver" under the sheet owner's account, deployed as a web app (execute as owner, access Anyone), and its `/exec` URL is stored as `LVZ_CONCERT_SHEET_WEBHOOK`. Each sync stamps cell F2 on every tab. [Google Sheet setup](google-sheets/README.md)
 
 ## Scheduled guest messages and the experience survey
 
-A Vercel Cron job (`vercel.json`, 17:00 UTC, 9 AM Pacific) calls `/api/concert/outreach` with `CRON_SECRET`. It sends each message once per inbox on its Pacific day, with the next day as a catch-up:
+A Vercel Cron job (`vercel.json`, 17:00 UTC, 9 AM Pacific) calls `/api/concert/outreach` with `CRON_SECRET`. It sends each message once per inbox on its Pacific day, with the next day as a catch-up (except the second nudge). The schedule is `lib/concert/outreach-schedule.ts`:
 
 | Message | Day | Goes to |
 | --- | --- | --- |
 | Inviter nudge | 4 days before (Dec 2) | Each member with personal invitations that have not registered, listing each guest’s invitation link |
+| Second nudge | 2 days before (Friday, Dec 4) only, no catch-up (Anthony, 2026-12-03) | The same inviters, listing only guests who still have not registered (a guest who registered another way, matched by name or email, is left out) |
 | Reminder | Day before (Dec 5) | Every registration inbox, with a ticket link for each person |
-| Thank-you and survey | Day after (Dec 7) | Everyone whose party checked in, members and guests |
+| Thank-you and survey | Day after (Dec 7) | Everyone whose party checked in, members and guests (Anthony, 2026-11-29) |
 
-A message that fails to send waits for the next daily run rather than being retried at once, so a brief mail outage on the scheduled day is picked up by the catch-up run (at most three attempts per inbox). A reminder sent on the concert day itself, by the catch-up run or to someone who registered after the Dec 5 run, says “today” instead of “tomorrow”.
+A message that fails to send waits for the next daily run rather than being retried at once (Anthony, 2026-11-30), so a brief mail outage on the scheduled day is picked up by the catch-up run (at most three attempts per inbox). A reminder sent on the concert day itself, by the catch-up run or to someone who registered after the Dec 5 run, says “today” instead of “tomorrow”.
 
-The survey at `/concert/feedback/<token>` asks for a 1–5 rating, what touched them most, an optional comment and whether they want to hear about future events. Answers appear on the sheet’s Feedback tab; the email column is filled only for people who said yes. Message rows live in `app_private.concert_outreach` and answers in `app_private.concert_feedback`.
+The survey at `/concert/feedback/<token>` asks for a 1 to 5 rating, what touched them most, an optional comment and whether they want to hear about future events. Answers appear on the sheet’s Feedback tab; the email column is filled only for people who said yes. Message rows live in `app_private.concert_outreach` and answers in `app_private.concert_feedback`.

@@ -41,7 +41,6 @@ test('worship PostgreSQL boundary, invariants and projections',async t=>{
   const call=async(command:Record<string,unknown>)=>(await db.query<{result:Record<string,unknown>}>('select public.worship_command($1::jsonb) result',[JSON.stringify(command)])).rows[0].result;
   type Workspace={services:{id:string;version:number;assignments:{dutyId:string;isMine:boolean;filled:boolean;name:string;memberId:string|null;availabilityConflict:boolean|null}[]}[];programs:{serviceId:string;version:number;items:unknown[]}[];requests:{id:string;status:string;stale:boolean}[];manageDepartments:string[]};
   const home=async()=>(await db.query<{result:Workspace}>('select public.worship_workspace() result')).rows[0].result;
-  const version=async(id=first)=>(await home()).services.find(s=>s.id===id)!.version;
   const deny=async(fn:()=>Promise<unknown>,code:string)=>{await assert.rejects(fn,(e:unknown)=>{assert.equal((e as {code?:string}).code,code,String(e));return true;});};
   await t.test('all 17 private tables have RLS and no API-role raw table grants',async()=>{
    const rows=(await db.query<{name:string;rls:boolean}>("select c.relname name,c.relrowsecurity rls from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='app_private' and c.relkind='r' and c.relname like 'worship_%'")).rows;

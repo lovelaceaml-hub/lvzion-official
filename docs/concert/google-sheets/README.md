@@ -1,6 +1,6 @@
 # Connect the private Google Sheet
 
-The sheet has six tabs and follows the OM workbook layout in the concert colors: a navy title bar, a cream summary band, magenta headings on row 4 and data from row 5.
+The sheet has six tabs in the concert colors: a navy title bar, a cream summary band, magenta headings on row 4 and data from row 5.
 
 | Tab | What it shows |
 | --- | --- |

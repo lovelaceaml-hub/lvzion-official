@@ -1,5 +1,5 @@
 import {test,expect,type Page} from '@playwright/test';
-import {vegasToday,vegasInstant} from '../../lib/morning-prayer/time';
+import {vegasInstant} from '../../lib/morning-prayer/time';
 const caps=['view_schedule','join_gathering','volunteer_host','review_requests','manage_schedule','view_materials','edit_materials','publish_materials'];
 const id=(n:number)=>'44444444-4444-4444-8444-'+String(n).padStart(12,'0');
 const nextDate=()=>new Date(Date.now()+86400000).toISOString().slice(0,10);

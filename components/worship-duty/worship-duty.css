@@ -127,7 +127,6 @@
 
 /* Manage (Atlas worship-manage): day chips, department pills and glass form cards. */
 .wd-layout{display:grid;grid-template-areas:"main" "side";gap:0 var(--lvz-space-10)}
-.wd-side-first{grid-template-areas:"side" "main"}
 .wd-col-main{grid-area:main;min-width:0}
 .wd-col-side{grid-area:side;min-width:0}
 .wd-col-side>.ui-section-head{margin-top:var(--lvz-space-2)}
@@ -196,7 +195,7 @@
  .wd-grid-form>.ui-button{justify-self:start}
 }
 @media (min-width:900px){
- .wd-layout,.wd-side-first{grid-template-columns:minmax(0,1fr) 340px;grid-template-areas:"main side";align-items:start}
+ .wd-layout{grid-template-columns:minmax(0,1fr) 340px;grid-template-areas:"main side";align-items:start}
  .wd-col-side{position:sticky;top:calc(var(--frame-top,var(--lvz-header-height)) + var(--lvz-space-4))}
  .wd-chips{margin-inline:0;padding-inline:0}
  .wd-waiting{display:none}

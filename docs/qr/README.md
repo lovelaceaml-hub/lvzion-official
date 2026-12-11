@@ -2,7 +2,7 @@
 
 Shared tablets at the lobby doors open **lvz.app/qr**, enter the check-in PIN, and stay unlocked for 18 hours or until someone taps **Lock**. The station works with whichever concert event is active, so the same page is reused for every event.
 
-- The PIN lives only in the production setting `LVZ_QR_STATION_PIN` (4–8 digits) and needs `LVZ_CONCERT_TOKEN_SECRET`; without both, stations stay locked. Changing the PIN signs every tablet out (Lock only clears that tablet's cookie). PIN attempts are limited to 10 for the shared lobby label and 50 per network every 15 minutes.
+- The PIN lives only in the production setting `LVZ_QR_STATION_PIN` (4 to 8 digits) and needs `LVZ_CONCERT_TOKEN_SECRET`; without both, stations stay locked. Changing the PIN signs every tablet out (Lock only clears that tablet's cookie). PIN attempts are limited to 10 for the shared lobby label and 50 per network every 15 minutes.
 - Stations together can add at most 80 walk-in attendees per hour; beyond that a manager registers people from the concert module. Walk-ins lock the event row before the capacity check.
 - An unlocked station shows the camera and the whole guest list, A to Z with letter dividers, so an usher can scroll to anyone whose ticket will not scan. Typing in the box filters the list (accents and capitals are ignored). The list and counts refresh every 20 seconds and after every check-in, in one request.
 - Every check-in (scan, list or walk-in) fills the screen for about 4 seconds: green "Welcome" with the guest's name and party, navy "Welcome back" for someone already checked in, red "Please see an usher" for a ticket that is removed, for another event or not recognized. Tap the screen (or press Escape) to close it sooner.

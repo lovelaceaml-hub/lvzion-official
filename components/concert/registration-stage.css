@@ -29,15 +29,11 @@
   box-shadow:inset 0 0 0 3px #fff5e78c,0 18px 65px #08071480;
   animation:cc-unfold .38s cubic-bezier(.16,.84,.3,1) both;
 }
-.cc-heart-flight { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:5; }
 .cc-heart-signature { width:clamp(2.6rem,11vw,3.6rem); height:2.35rem; flex:none; overflow:visible; }
 .cc-dialog-heading .cc-heart-signature + h2 { margin-right:auto; }
-.cc-heart-thread { filter:drop-shadow(0 0 1px #ce835b); }
 @media(prefers-reduced-motion:no-preference) {
-  .cc-concert-stage[open] .cc-heart-thread { animation:cc-heart-orbit 4.8s linear infinite; }
   .cc-concert-stage[data-opening] .cc-heart-signature { animation:cc-heart-settles 1400ms ease-out both; }
 }
-@keyframes cc-heart-orbit { to { stroke-dashoffset:-100; } }
 @keyframes cc-heart-settles { from { opacity:.55; transform:scale(.87); } 83% { opacity:1; transform:scale(1.07); } to { transform:none; } }
 .cc-concert-stage:has(div:not([hidden]) > [data-step="guest"]) { --stage-glow:#95b9ea; }
 .cc-concert-stage:has(div:not([hidden]) > :is([data-step="invite"],[data-step="sender"],[data-step="tickets"])) { --stage-glow:#efbd77; }
@@ -58,16 +54,6 @@
   animation:cc-followspot 6s ease-in-out infinite alternate;
 }
 .cc-poster-stage::after { left:auto; right:0; animation-direction:alternate-reverse; animation-delay:-2s; }
-.cc-score-lines { position:absolute; inset:0; z-index:-1; pointer-events:none; }
-.cc-score-lines i {
-  position:absolute; left:-16%; top:20%; width:132%; height:90%; border-top:1px solid #f7d4ac91;
-  border-radius:50%; transform:rotate(-9deg); animation:cc-score 5s ease-in-out infinite alternate;
-}
-.cc-score-lines i::after { content:""; position:absolute; top:0; left:18%; animation:cc-running-note 6s ease-in-out infinite alternate; width:4px; height:4px; border-radius:50%; background:#fff0cc; box-shadow:0 0 8px 2px #f4c1a1; }
-.cc-score-lines i:nth-child(2) { top:26%; animation-delay:-.45s; }
-.cc-score-lines i:nth-child(3) { top:32%; animation-delay:-.9s; }
-.cc-score-lines i:nth-child(4) { top:38%; animation-delay:-1.35s; }
-.cc-score-lines i:nth-child(5) { top:44%; animation-delay:-1.8s; }
 .cc-program-fan {
   position:relative; isolation:isolate; width:min(76%,17.5rem); aspect-ratio:16/9;
 }
@@ -75,17 +61,6 @@
   position:relative; z-index:2; display:block; width:100%; height:100%; max-width:100%; max-height:none;
   object-fit:contain; margin:0; border:1px solid #efd0af; border-radius:.25rem;
   box-shadow:0 2px 9px #243e7324;
-}
-.cc-program-sparks { position:absolute; inset:-8% 0; z-index:3; pointer-events:none; }
-.cc-program-sparks i {
-  position:absolute; left:calc(50% + var(--x)); top:var(--y); width:var(--size); height:var(--size);
-  border-radius:50%; color:#ffcf90; background:#fff6db; box-shadow:0 0 4px 1px currentColor,0 0 9px currentColor; opacity:.68;
-}
-.cc-program-sparks i:nth-child(3n) { color:#ffa6c0; }
-.cc-program-sparks i:nth-child(3n + 1) { color:#dbc2ff; }
-.cc-program-sparks i:nth-child(4n + 1)::after {
-  content:""; position:absolute; inset:-90%; background:currentColor;
-  clip-path:polygon(50% 0,56% 43%,100% 50%,56% 57%,50% 100%,44% 57%,0 50%,44% 43%);
 }
 .cc-dialog.cc-concert-stage[open] .cc-registration { padding:clamp(.25rem,1.9vw,.8rem); background:none; color:var(--lvz-ink); }
 .cc-concert-stage[open] .cc-registration[data-step] { animation:cc-page-in .32s cubic-bezier(.18,.75,.28,1) both; }
@@ -121,21 +96,18 @@
 }
 .cc-dialog.cc-concert-stage[open] .cc-reg-form .ui-input:focus-visible { border-color:#36608d; outline:2px solid #466d96; outline-offset:1px; }
 .cc-concert-stage .cc-party-size button:active { background:#f5dcdf; }
-.cc-concert-stage .cc-vip-fields,.cc-concert-stage .ui-field:has(input):nth-child(n+3) { animation:cc-page-in .25s ease-out; }
+.cc-concert-stage .ui-field:has(input):nth-child(n+3) { animation:cc-page-in .25s ease-out; }
 .cc-dialog.cc-concert-stage[open] .cc-dialog-footer { border-color:#c4a4ad; background:linear-gradient(110deg,#fff2e3,#f9e5df 52%,#eadce8); }
 .cc-dialog.cc-concert-stage[open] .cc-submit-slot .cc-reg-next {
   position:relative; isolation:isolate; overflow:hidden; border:1px solid #9d304a; border-radius:.65rem;
   background:linear-gradient(105deg,#b3304b,#a82e50); color:#fffaf2; font:650 1rem/1.15 Georgia,serif;
 }
 .cc-dialog.cc-concert-stage[open] .cc-dialog-help { background:#fffbf8; border-color:#9c8594; color:#263551; }
-.cc-score-lines i:nth-child(even)::after { animation-direction:alternate-reverse; background:#ffd5dd; }
 .cc-dialog.cc-concert-stage[data-keyboard][open] { top:var(--visible-top); }
-@keyframes cc-running-note { from{transform:translate3d(0,3px,0)} 50%{transform:translate3d(min(25vw,7rem),0,0)} to{transform:translate3d(min(50vw,14rem),3px,0)} }
 @keyframes cc-foil { 0%,47% {transform:translateX(-115%)} 81%,100% {transform:translateX(115%)} }
 @keyframes cc-page-in { from{opacity:.3; transform:translateY(8px)} to{opacity:1;transform:none} }
 @keyframes cc-unfold { from{opacity:.45;transform:translateY(22px) scale(.985)} to{opacity:1;transform:none} }
 @keyframes cc-followspot { from{transform:rotate(-13deg)} to{transform:rotate(14deg)} }
-@keyframes cc-score { from{transform:rotate(-11deg) translateY(-3px)} to{transform:rotate(4deg) translateY(4px)} }
 @media(max-height:610px) {
   .cc-dialog.cc-concert-stage[open] .cc-registration h3 { font-size:1.32rem; }
   .cc-dialog.cc-concert-stage[open] .cc-choice { min-height:44px; grid-template-columns:2.45rem 1fr 1.25rem; padding:.22rem .55rem; }
@@ -172,7 +144,6 @@
     border-radius:50%; background:linear-gradient(90deg,#f8c787,#edabbd 55%,transparent);
     transform-origin:left; animation:cc-question-trace 520ms ease-out both;
   }
-  .cc-concert-stage .cc-vip-fields,
   .cc-concert-stage .ui-field:has(input):nth-child(n+3) { animation:cc-answer-reveal 260ms 155ms ease-out backwards; }
   .cc-concert-stage .cc-error { animation:cc-answer-reveal 180ms ease-out; }
 }
@@ -197,8 +168,6 @@
   .cc-dialog.cc-concert-stage[data-opening] .cc-program-fan img.cc-registration-poster {
     animation:cc-poster-appear 1000ms cubic-bezier(.36,.03,.23,1) both;
   }
-  .cc-concert-stage[data-opening] .cc-program-sparks { animation:cc-spark-wake 1240ms ease-out both; }
-  .cc-concert-stage[open] .cc-program-sparks i:nth-child(3n + 1) { animation:cc-starlight 2300ms var(--delay) ease-in-out infinite alternate; }
   .cc-concert-stage[open] .cc-choice { animation:cc-choice-enters 520ms 85ms cubic-bezier(.18,.8,.26,1) backwards; }
   .cc-concert-stage[open] .cc-choice:nth-child(2) { animation-delay:155ms; }
   .cc-concert-stage[open] .cc-choice:nth-child(3) { animation-delay:205ms; }
@@ -215,15 +184,6 @@
 @keyframes cc-poster-appear {
   from { opacity:.65; } to { opacity:1; }
 }
-@keyframes cc-spark-wake {
-  0%,18% { opacity:0; transform:scaleX(.13) scaleY(.8); }
-  50% { opacity:1; } 100% { opacity:1; transform:none; }
-}
-@keyframes cc-starlight {
-  0% { opacity:.12; transform:translate(-2px,4px) scale(.5); }
-  58% { opacity:1; transform:translate(1px,0) scale(1); }
-  100% { opacity:.45; transform:translate(3px,-5px) scale(.7); }
-}
 @keyframes cc-choice-enters { from { opacity:.4; transform:perspective(550px) translateX(14px) rotateY(-17deg); } to { opacity:1; transform:none; } }
 @keyframes cc-answer-glint { 50% { color:#fff6d9; box-shadow:0 0 5px 2px #ffe6b6,0 0 18px #e6a9c5; transform:perspective(200px) rotateY(23deg); } }
 @keyframes cc-house-dims { from { opacity:0; } to { opacity:1; } }
@@ -233,17 +193,10 @@
 .cc-concert-stage .cc-field-progress progress::-webkit-progress-value { background:linear-gradient(90deg,#b82450,#bc8543); }
 .cc-concert-stage .cc-vip-toggle input { accent-color:#aa3451; }
 .cc-dialog.cc-concert-stage[open] .cc-registration :is(.cc-reg-link,.cc-party-size button) { color:#293b5d; background:#fff9f1; }
-
-.cc-poster-heart {
-  position:absolute; inset:0; width:100%; height:100%; z-index:3; pointer-events:none; overflow:visible;
-}
-.cc-heart-filament { stroke:#ba677e; opacity:.61; }
 .cc-dialog.cc-concert-stage[open] .cc-dialog-heading h2 { font-size:clamp(.79rem,3vw,.92rem); color:#20395b; text-shadow:none; }
 @media(prefers-reduced-motion:no-preference) {
-  .cc-concert-stage[data-opening] .cc-poster-heart { animation:cc-heart-develops 1180ms ease-in-out both; }
   .cc-dialog.cc-concert-stage[data-opening][open] { animation:cc-window-lift 540ms cubic-bezier(.22,.75,.2,1) both; }
 }
-@keyframes cc-heart-develops { 0%,15% { opacity:.12; } 76% { opacity:1; } to { opacity:1; } }
 @keyframes cc-window-lift { from { opacity:.55; transform:translate3d(0,15px,0); } to { opacity:1; transform:none; } }
 
 /* The silhouette is the native dialog's own hit-test boundary. */
@@ -253,17 +206,7 @@
   background:radial-gradient(ellipse at 50% 0,#fff5daaa,transparent 41%),
     linear-gradient(156deg,#cce9f5 2%,#edf6fa 21%,#fff5e6 49%,#ffeadd 78%,#edd6df);
 }
-.cc-invitation-frame { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:8; overflow:visible; }
-.cc-invitation-frame use { vector-effect:non-scaling-stroke; }
-.cc-edge-light { stroke-linecap:round; stroke-dasharray:.35 .7 2.8 96.15; }
-.cc-edge-rose { stroke-dashoffset:9; filter:drop-shadow(0 0 1.5px #de6184); }
-.cc-edge-gold { stroke-dashoffset:-41; filter:drop-shadow(0 0 1.5px #d29831); }
-@media(prefers-reduced-motion:no-preference) {
-  .cc-concert-stage[open] .cc-edge-rose { animation:cc-rose-lap 7s linear infinite; }
-  .cc-concert-stage[open] .cc-edge-gold { animation:cc-gold-lap 7s linear infinite; }
-}
-@keyframes cc-rose-lap { to {stroke-dashoffset:109} }
-@keyframes cc-gold-lap { to {stroke-dashoffset:-141} }
+
 .cc-dialog.cc-concert-stage[open][data-presentation] .cc-dialog-inner {
   padding:clamp(22px,5.3dvh,46px) max(6%,1.05rem) .4rem;
 }
@@ -346,19 +289,11 @@
 .ml-actions .cc-admission-title small { color:#fff0df; }
 .ml-actions .cc-admission-stamp { color:#ffe2ae; border-color:#e3b678; }
 .ml-actions .cc-admission-stub { border-color:#d0a06d; background:#ffd2980e; }
-.cc-admission-trails { position:absolute; inset:0; pointer-events:none; display:flex; align-items:center; justify-content:space-between; }
-.cc-admission-trails svg { width:min(17%,6rem); height:70%; fill:none; stroke:#f8cc85; stroke-width:1.1; opacity:.65; }
-.cc-admission-trails svg:last-child { transform:scaleX(-1); }
-.cc-admission-trails path { vector-effect:non-scaling-stroke; }
-.cc-admission-trails .cc-trail-star { fill:#fff1b6; stroke:none; }
 @media (prefers-reduced-motion:no-preference) {
   .ml-actions > button[data-admission]:not(:active),
   .cc-dialog.cc-concert-stage[open] button[data-confirm-attendance]:not(:disabled):not(:active) {
     animation:cc-invite-pulse 2.85s cubic-bezier(.25,.68,.32,1) infinite;
   }
-
-  .cc-admission-trails path:first-child { stroke-dasharray:30 90; animation:cc-trail-draw 3.8s ease-in-out infinite; }
-  .cc-trail-star { animation:cc-trail-bloom 3.8s ease-in-out infinite; }
 }
 @keyframes cc-invite-pulse {
   0%, 58%, 100% { transform:none; }
@@ -366,14 +301,12 @@
   36% { transform:translateY(1px) scale(.988); }
   47% { transform:translateY(-3px) scale(1.018); }
 }
-@keyframes cc-trail-draw { 0% {stroke-dashoffset:34;opacity:0} 20% {opacity:.95} 55%,100% {stroke-dashoffset:-100;opacity:0} }
-@keyframes cc-trail-bloom { 0%,28%,70%,100% {opacity:.15} 47% {opacity:1} }
 
 /* Once a QR is ready, give the poster's space to the actual admission pass. */
 .cc-dialog[open][data-presentation]:has(.cc-dialog-inner > div:not([hidden]) .cc-ticket-view .cc-qr) {
   width:min(96vw,29rem); max-height:calc(100dvh - .5rem); margin:auto; padding:0;
   border:1px solid #c9a679; border-radius:1rem; clip-path:none; background:#fff6e9;
-  & :is(.cc-invitation-frame,.cc-heart-flight,.cc-poster-stage,.cc-host-signature,.cc-heart-signature) { display:none; }
+  & :is(.cc-poster-stage,.cc-host-signature,.cc-heart-signature) { display:none; }
   & .cc-dialog-inner { display:block; flex:1 1 auto; margin:0; padding:.4rem .65rem 0; background:transparent; }
   & .cc-dialog-heading { min-height:32px; margin:0; padding:0; }
   & .cc-dialog-heading h2 { font-size:.78rem; }
@@ -392,7 +325,6 @@
   .cc-dialog[open][data-presentation]:has(.cc-dialog-inner > div:not([hidden]) .cc-ticket-view .cc-qr) {
     width:min(96vw,46rem); max-width:96vw; height:min(100dvh,21rem); max-height:100dvh;
     & .cc-ticket-view { gap:.1rem; }
-
 
     & .cc-ticket-head h4 { font-size:1rem; }
     & .cc-dialog-footer { align-self:flex-end; }
@@ -514,7 +446,6 @@
   justify-self:center; display:grid; width:1.8rem; height:1.8rem;
   border:0; border-radius:50%; background:#f97888; color:#142956;
 }
-.ml-actions .cc-admission-trails svg { width:13%; stroke:#ffd26b; }
 .ml-actions:has(> button[data-admission]):has(> .ui-button-secondary) {
   display:grid; grid-template-columns:44px minmax(0,1fr) 44px; padding-inline:0; gap:.28rem;
 }
@@ -546,4 +477,3 @@
 .cc-dialog.cc-concert-stage[open] .cc-program-fan img.cc-registration-poster {
   border-color:#fff9dc; border-radius:.4rem;
 }
-.cc-dialog.cc-concert-stage[open] .cc-poster-heart { opacity:.5; }
