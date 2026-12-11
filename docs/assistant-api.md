@@ -1,6 +1,6 @@
 # Little Assistant API
 
-**Little Assistant** ("Your little companion in Zion."; formerly "Duty Assistant") is the chat helper for **all of lvz.app**: it can read and propose changes in every app area the signed-in member can use under their existing role. This page is the contract between the server (`app/api/assistant/...`) and the chat interface. Keep it backward compatible: add fields, never rename or remove them.
+**Little Assistant** ("Always here to lend a little help."; personal name **Little**; formerly "Duty Assistant") is the chat helper for **all of lvz.app**: it can read and propose changes in every app area the signed-in member can use under their existing role. This page is the contract between the server (`app/api/assistant/...`) and the chat interface. Keep it backward compatible: add fields, never rename or remove them.
 
 All four routes:
 
@@ -117,14 +117,14 @@ Response `200`:
   "archived": [{ "id": "...", "title": "Song ideas", "updatedAt": "2026-12-02T03:10:00.000Z" }],
   "remaining": 27,
   "topics": [
-    { "title": "Change request waiting", "flag": "Needs you", "detail": "A member asked off Usher Door, Sat, Dec 12.", "ask": "Show the change request for Usher Door on Sat, Dec 12." },
-    { "title": "You serve Saturday", "flag": "", "detail": "Usher Door, 9:00 AM morning service.", "ask": "Tell me about my Usher Door duty on Sat, Dec 12." }
+    { "kind": "reminder", "title": "Change request waiting", "flag": "Needs you", "detail": "A member asked off Usher Door, Sat, Dec 12.", "ask": "Show the change request for Usher Door on Sat, Dec 12." },
+    { "kind": "reminder", "title": "You serve Saturday", "flag": "", "detail": "Usher Door, 9:00 AM morning service.", "ask": "Tell me about my Usher Door duty on Sat, Dec 12." }
   ]
 }
 ```
 
 - `recent`: chats with activity in the last 3 days, newest first.
-- `topics` (for the panel that opens from the sheep): up to 5 items from the member's own Worship Duty view: change requests waiting for their decision (`flag: "Needs you"`), their own waiting requests and their next duties. `flag` is empty when there is nothing to flag. Tapping one can send `ask` as the next question. Empty when Worship Duty is off or the member has no access. No names are included.
+- `topics` (for the panel that opens from the sheep): up to 5 items, each with a `kind` (see Naming), from the member's own Worship Duty view: change requests waiting for their decision (`flag: "Needs you"`), their own waiting requests and their next duties. `flag` is empty when there is nothing to flag. Tapping one can send `ask` as the next question. Empty when Worship Duty is off or the member has no access. No names are included.
 - `archived`: older chats, newest first (up to 100). They are kept, not deleted, and can be opened and continued.
 
 ## GET /api/assistant/chats/[id]
@@ -148,7 +148,17 @@ Response `200`:
 
 ## Naming
 
-Server-written text (replies, errors) calls it **Little Assistant**, or **Little** for short in friendly copy. Route paths and response shapes keep the `assistant` name.
+Server-written text (replies, errors) calls it **Little Assistant**, or **Little** in friendly copy. Route paths and response shapes keep the `assistant` name.
+
+Items the server offers on its own (today: `topics`) carry a `kind` so the interface shows the right label:
+
+| kind | Label |
+|---|---|
+| `reminder` | A little reminder |
+| `insight` | A little insight |
+| `update` | A little update |
+
+Waiting decisions and coming duties are `reminder`; the member's own waiting request is `update`. `insight` is reserved for proactive suggestions. While a question is being answered the interface shows "Little is on it!"; the server sends no separate status text.
 
 ## Privacy and permissions
 

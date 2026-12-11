@@ -154,7 +154,7 @@ test('topics come only from the member\'s own Worship view and are left out when
  const db=fakeDb({ws});
  const body=await(await handleAssistantRequest(new Request('https://lvz.app/api/assistant/chats'),'chats',deps(db.client,script().ai))).json();
  assert.deepEqual(body.topics.map((t:{title:string})=>t.title),['Change request waiting','You serve '+new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',weekday:'long'}).format(new Date(soon))]);
- assert.equal(body.topics[0].flag,'Needs you');assert.ok(body.topics.every((t:{ask:string})=>t.ask.length>0));
+ assert.equal(body.topics[0].flag,'Needs you');assert.deepEqual(body.topics.map((t:{kind:string})=>t.kind),['reminder','reminder']);assert.ok(body.topics.every((t:{ask:string})=>t.ask.length>0));
  assert.equal(JSON.stringify(body.topics).includes('Ana Example'),false,'no names in topics');
  const off=fakeDb({ws});
  const none=await(await handleAssistantRequest(new Request('https://lvz.app/api/assistant/chats'),'chats',deps(off.client,script().ai,new Set(['study-rooms'])))).json();
@@ -165,7 +165,7 @@ test('topics come only from the member\'s own Worship view and are left out when
 test('server text uses the Little Assistant name',async()=>{
  const s=script(text('Hi, I am Little.'));
  await handleAssistantRequest(post('ask',{message:'Who are you?'}),'ask',deps(fakeDb().client,s.ai));
- assert.match(s.seen[0].system,/^You are Little Assistant, "your little companion in Zion"/);
+ assert.match(s.seen[0].system,/^You are Little Assistant inside lvz\.app: always here to lend a little help\. Your personal name is Little/);
  assert.doesNotMatch(s.seen[0].system,/Duty Assistant/);
  const limit=await(await handleAssistantRequest(post('ask',{message:'x'}),'ask',deps(fakeDb({limit:true}).client,script().ai))).json();
  assert.match(limit.error,/Little Assistant/);
