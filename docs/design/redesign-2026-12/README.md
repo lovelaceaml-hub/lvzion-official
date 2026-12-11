@@ -27,15 +27,20 @@ Then open `http://localhost:8765/Main.dc.html` (or any other `.dc.html`). Openin
 - Light and dark follow the phone. Color is used only for meaning.
 - Nothing here is merged to main or released until Anthony says so.
 
-## Assistant name and voice (decided Dec 10, 2026)
+## Assistant name and voice (updated Dec 10, 2026; this replaces the earlier version)
 
-- Official product name: **Little Assistant**. Tagline: **Your little companion in Zion.**
-- The sheep mascot may be called **Little** for short, in friendly copy. Keep "Little Assistant" for titles, buttons, labels and accessible names.
-- It replaces "Duty Assistant" everywhere in lvz.app (screens, aria-labels, notifications, assistant replies, docs, tests).
-- Sample copy:
-  - Ask Little Assistant
-  - Your Little Assistant has an update.
-  - Let Little Assistant handle that.
-  - Little Assistant is working on it.
-  - Your daily briefing from Little Assistant.
-- Tone: warm, personal, plain. Not technical.
+- Official identity: **Little Assistant**. Tagline: **"Always here to lend a little help."**
+- Personal name: **Little**. Use it in friendly, conversational copy; use "Little Assistant" for titles, the button's accessible name, settings and docs.
+- Replaces "Duty Assistant" everywhere in lvz.app (screens, aria-labels, notifications, assistant replies, docs, tests).
+- The word "little" is a brand theme across the whole app. One label per kind of moment:
+
+| Moment | Label |
+|---|---|
+| Conversation (composer, button, menu entry) | Ask Little |
+| Background task / thinking state | Little is on it! |
+| Notifications and reminders | A little reminder |
+| Proactive suggestions | A little insight |
+| Daily briefing / what's new | A little update |
+
+- Anthony's message used "Little Helper" in two sample lines; the coordinator kept the two names he set (Little, Little Assistant) so there is no third name. Switch to "Little Helper" only if Anthony asks.
+- Tone: warm, personal, plain. Not technical. Don't overuse "little" in ordinary UI text; keep it to the moments above and the assistant's own voice.
