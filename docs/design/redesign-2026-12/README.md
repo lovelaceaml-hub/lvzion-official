@@ -26,3 +26,16 @@ Then open `http://localhost:8765/Main.dc.html` (or any other `.dc.html`). Openin
 - The design applies to the whole of lvz.app: every screen, list, form, dialog and menu. The sheep assistant is reachable from every page.
 - Light and dark follow the phone. Color is used only for meaning.
 - Nothing here is merged to main or released until Anthony says so.
+
+## Assistant name and voice (decided Dec 10, 2026)
+
+- Official product name: **Little Assistant**. Tagline: **Your little companion in Zion.**
+- The sheep mascot may be called **Little** for short, in friendly copy. Keep "Little Assistant" for titles, buttons, labels and accessible names.
+- It replaces "Duty Assistant" everywhere in lvz.app (screens, aria-labels, notifications, assistant replies, docs, tests).
+- Sample copy:
+  - Ask Little Assistant
+  - Your Little Assistant has an update.
+  - Let Little Assistant handle that.
+  - Little Assistant is working on it.
+  - Your daily briefing from Little Assistant.
+- Tone: warm, personal, plain. Not technical.
