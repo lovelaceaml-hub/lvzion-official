@@ -52,10 +52,12 @@ try{
     const wide=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);
     const frame=await page.locator('.app-frame-nav').count();
     // The last text must scroll clear of the bottom bar and the sheep button (pages with their own scroller excepted).
-    await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));await page.waitForTimeout(300);
+    // The sheep tucks away while scrolling and returns at rest; measure at rest.
+    await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));await page.waitForTimeout(1500);
     const covered=await page.evaluate(()=>{
      if(document.querySelector('.app-frame[data-viewport="true"]'))return 0;
-     const tops=['.app-frame-nav','.wd-sheep-button','.ui-primary-dock'].map(q=>document.querySelector(q)?.getBoundingClientRect().top).filter(v=>v!==undefined);
+     // Only blockers in the lower half count: on computers the tabs sit in the header, not at the bottom.
+     const tops=['.app-frame-nav','.wd-sheep-button','.ui-primary-dock'].map(q=>document.querySelector(q)?.getBoundingClientRect()).filter(r=>r&&r.height&&r.top>innerHeight/2).map(r=>r.top);
      const texts=[...document.querySelectorAll('.app-frame-content *')].filter(e=>e.offsetParent&&!e.closest('.ui-primary-dock')&&[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()));
      return texts.length&&tops.length?Math.max(0,Math.max(...texts.map(e=>e.getBoundingClientRect().bottom))-Math.min(...tops)):0;
     });

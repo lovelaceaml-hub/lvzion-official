@@ -22,9 +22,29 @@ function Sheep({state,className,size}:{state:SheepState;className?:string;size:n
  </span>;
 }
 
+/** Scrolling down tucks the sheep away so it never sits on the row being read; scrolling up or
+ * stopping for a moment brings it back. Listens to every scroller (a page may scroll inside a panel). */
+function useTuckOnScroll(){
+ const [tucked,setTucked]=useState(false);
+ useEffect(()=>{
+  const last=new WeakMap<object,number>();let rest:ReturnType<typeof setTimeout>|undefined;
+  const top=(t:EventTarget|null)=>t instanceof Element?t.scrollTop:window.scrollY;
+  const onScroll=(e:Event)=>{
+   const key=e.target instanceof Element?e.target:window,y=top(e.target),before=last.get(key)??y;last.set(key,y);
+   if(e.target instanceof Element&&e.target.closest('dialog'))return;
+   if(y-before>4&&y>24)setTucked(true);else if(before-y>4)setTucked(false);
+   clearTimeout(rest);rest=setTimeout(()=>setTucked(false),900);
+  };
+  document.addEventListener('scroll',onScroll,{capture:true,passive:true});
+  return()=>{document.removeEventListener('scroll',onScroll,{capture:true});clearTimeout(rest);};
+ },[]);
+ return tucked;
+}
+
 /** Round button above the dock. The sheep and its ring follow the most important waiting item. */
 export function SheepButton({alerts,onOpen}:{alerts:Alerts;onOpen:()=>void}){
- return <button type="button" className="wd-sheep-button" data-sheep={alerts.state} aria-label={alerts.label} title={alerts.label} aria-haspopup="dialog" onClick={onOpen} style={{'--sheep-color':SHEEP_COLOR[alerts.state]} as CSSProperties}>
+ const tucked=useTuckOnScroll();
+ return <button type="button" className="wd-sheep-button" data-sheep={alerts.state} data-tucked={tucked||undefined} aria-label={alerts.label} title={alerts.label} aria-haspopup="dialog" onClick={onOpen} style={{'--sheep-color':SHEEP_COLOR[alerts.state]} as CSSProperties}>
   <span className="wd-sheep-ring" aria-hidden="true"/>
   <span className="wd-sheep-disc" aria-hidden="true"/>
   <Sheep state={alerts.state} size={52}/>
@@ -58,11 +78,12 @@ function WordHeading({text}:{text:string}){
 
 /** request: open a given chat (chatId) or a new one; n changes on every request. context: the app the member is in, shown as a chip. */
 export type AssistantRequest={chatId?:string;ask?:string;n:number};
-export type AssistantProps={open:boolean;onClose:()=>void;alerts:Alerts;transport:AssistantTransport;canPreside:boolean;onSaved:()=>void;onGoTo:(item:AlertItem)=>void;request?:AssistantRequest|null;context?:string};
+/** onReplyWhileClosed: a reply came in after the member closed the sheet (lights the pink mail sheep). */
+export type AssistantProps={open:boolean;onClose:()=>void;onReplyWhileClosed?:()=>void;alerts:Alerts;transport:AssistantTransport;canPreside:boolean;onSaved:()=>void;onGoTo:(item:AlertItem)=>void;request?:AssistantRequest|null;context?:string};
 type Recognition={lang:string;interimResults:boolean;onresult:((e:{results:ArrayLike<ArrayLike<{transcript:string}>>})=>void)|null;onend:(()=>void)|null;start:()=>void;stop:()=>void};
 const speech=()=>{if(typeof window==='undefined')return null;const w=window as unknown as Record<string,unknown>;return (w.SpeechRecognition??w.webkitSpeechRecognition) as (new()=>Recognition)|undefined??null;};
 
-export function AssistantSheet({open,onClose,alerts,transport,canPreside,onSaved,onGoTo,request,context='LV Zion'}:AssistantProps){
+export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport,canPreside,onSaved,onGoTo,request,context='LV Zion'}:AssistantProps){
  const dialog=useRef<HTMLDialogElement>(null),scroller=useRef<HTMLDivElement>(null),input=useRef<HTMLInputElement>(null);
  const [lines,setLines]=useState<Line[]>([]),[chatId,setChatId]=useState<string|undefined>();
  const [draft,setDraft]=useState(''),[thinking,setThinking]=useState(false),[busy,setBusy]=useState('');
@@ -70,6 +91,7 @@ export function AssistantSheet({open,onClose,alerts,transport,canPreside,onSaved
  const [history,setHistory]=useState<ChatList|null>(null),[topics,setTopics]=useState(false),[historyError,setHistoryError]=useState('');
  const [focused,setFocused]=useState(false),[plus,setPlus]=useState(false),[listening,setListening]=useState(false),[canDictate,setCanDictate]=useState(false);
  const recognition=useRef<Recognition|null>(null);
+ const isOpen=useRef(open);isOpen.current=open;
  useEffect(()=>{setCanDictate(!!speech());},[]);
  const limitReached=remaining===0;
 
@@ -106,6 +128,7 @@ export function AssistantSheet({open,onClose,alerts,transport,canPreside,onSaved
    const r=await transport.ask(message,fresh?undefined:chatId,typeof window==='undefined'?undefined:window.location.pathname);
    setChatId(r.chatId);setRemaining(r.remaining);
    setLines(l=>[...l,{id:nextId(),role:'assistant',text:r.reply,at:new Date().toISOString(),proposal:r.proposal,fresh:true}]);
+   if(!isOpen.current)onReplyWhileClosed?.();
   }catch(e){fail(e);}
   finally{setThinking(false);input.current?.focus();}
  }

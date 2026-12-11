@@ -350,3 +350,13 @@
 }
 .wd-planner-section{scroll-margin-top:calc(var(--frame-top) + 8px)}
 @media(prefers-reduced-motion:reduce){.wd-home-tile,.wd-home-tile>svg,.wd-pager-dots i:after,.wd-board-actions{animation:none!important}.wd-pager-dots i,.wd-step-chevron{transition:none}}
+
+/* Song plan skeleton while the authorized songs load (replaces the loading text, Dec 11, 2026). */
+.wd-skeleton{display:grid;gap:14px;padding:18px}
+.wd-skeleton-row{display:flex;align-items:center;gap:12px}
+.wd-skeleton-dot{flex:none;width:36px;height:36px;border-radius:10px;background:var(--lvz-sunken)}
+.wd-skeleton-line{display:block;flex:1;height:14px;border-radius:7px;background:linear-gradient(90deg,var(--lvz-sunken) 30%,color-mix(in srgb,var(--lvz-sunken) 55%,var(--lvz-surface)) 50%,var(--lvz-sunken) 70%) 0 0/250% 100%;animation:wd-skeleton 1.4s linear infinite}
+.wd-skeleton-line[data-w="title"]{flex:none;width:40%;height:16px}
+.wd-skeleton-row:nth-child(odd) .wd-skeleton-line{max-width:70%}
+@keyframes wd-skeleton{from{background-position:120% 0}to{background-position:-20% 0}}
+@media(prefers-reduced-motion:reduce){.wd-skeleton-line{animation:none}}

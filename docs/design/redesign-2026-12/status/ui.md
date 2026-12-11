@@ -2,6 +2,23 @@
 
 Newest entry on top.
 
+## 2026-12-11 (coordinator polish list, five fixes)
+
+**Done**
+1. Computers no longer show the bottom bar. At 900px and wider the same four tabs sit in the header as one labelled pill; Worship Duty, which has its own section pill, shows only that one. Phones keep the bottom bar. Concert pages are untouched (the rule skips them).
+2. The sheep slides down and shrinks away while a page scrolls down, and comes back on scroll up or after about a second at rest. Under Reduce Motion it hides and reappears with no motion.
+3. "Little is on it!" shows in full: no width animation, a shimmer that never fades a letter out, and the header fade now ends below the pill. Checked at 375px and 1440px.
+4. Presider shows a song-plan skeleton instead of "Loading authorized songs…". The test fixture now answers the song catalog with fictional songs, and the screenshot is taken after they load.
+5. Pink mail sheep is live: when Little answers after the member closed the sheet, the sheep turns pink ("Little has a reply for you") until the sheet is opened. Screenshots added.
+
+**Checks (focused only)**
+- `npm run build`: passed.
+- Redesign browser tests (`tests/browser/worship-redesign.spec.ts`): 32 of 32 passed, including 8 new ones (desktop header pill and no bar, phone keeps the bar, sheep tuck and return, Reduce Motion tuck, pink mail, status label at 375 and 1440, Presider skeleton). The bottom-clearance test now measures the sheep at rest and counts only blockers in the lower half of the screen.
+- `scripts/test-signed-in-pages.mjs`: 24 of 24 (12 routes, light and dark) passed.
+- Unit tests: focused files only (duty-assistant, assistant-areas, design-tokens, worship-*): 121 of 121 passed. `npm test` runs every unit file, which counts as a full suite, so it was not run without Anthony's own approval.
+
+**Screenshots** (`screenshots/lvz/`, light and dark): new `sheep-mail-*` and `desktop-header-pill-*`; retaken `tab-presider-*`, `assistant-thinking-*` and every other redesign shot; `routes/` retaken (the computer views now show the header pill and no bottom bar).
+
 ## 2026-12-11 05:40 UTC (coordinator screenshot review)
 
 **Done**

@@ -291,7 +291,7 @@ function ProgramEditor({service,program,api,act,onError,onDirty,now}:{service:Se
   <section aria-labelledby="wd-plan-title">
    <SectionHeader id="wd-plan-title" title="Song plan" note={<span className="wd-status" data-dirty={dirty||undefined}>{statusLabel}</span>}/>
    {locked&&<p className="ui-notice" data-tone="warning">This plan is read-only. Historical records are not changed here.</p>}
-   {!catalog?<Glass className="wd-state"><EmptyState icon={<Clock3/>} title="Loading authorized songs…" role="status"/></Glass>:<>
+   {!catalog?<Glass className="wd-songs wd-skeleton" role="status" aria-busy="true" aria-label="Loading authorized songs"><span className="wd-skeleton-line" data-w="title"/>{[0,1,2,3].map(n=><span key={n} className="wd-skeleton-row"><span className="wd-skeleton-dot"/><span className="wd-skeleton-line"/></span>)}</Glass>:<>
     {catalog.hasMore&&<p className="ui-notice" data-tone="warning">Only part of the catalog is shown. Missing songs are not automatically removed.</p>}
     <fieldset className="wd-controls" disabled={locked}>
      <Glass className="wd-songs">

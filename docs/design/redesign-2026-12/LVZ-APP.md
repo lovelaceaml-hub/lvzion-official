@@ -5,7 +5,8 @@ Anthony's December 10, 2026 redesign of Worship Duty, carried over from worship-
 ## Every app
 - **Frame:** round glass header buttons: menu on the left, search and Apps in one pill on the right, the app name small in the middle and the page's own large bold title below. Content fades and blurs under the header.
 - **Drawer:** slides in from the left and moves the page right with rounded corners. Home, an Apps section (collapse chevron, "Show more"), Recents (Little Assistant chats), and a bottom row with a round settings button, a grey Search pill and a round black button for a new assistant chat. The profile is at the top.
-- **Bottom bar:** four icon tabs (each app's own; More is the last) with one grey rounded pill sliding behind the active tab. No center Apps button.
+- **Bottom bar:** four icon tabs (each app's own; More is the last) with one grey rounded pill sliding behind the active tab. No center Apps button. Phones only: on computers (900px and wider) the same tabs sit in the header as one labelled pill, and a page with its own section pill (Worship Duty) shows only that one.
+- **Sheep while scrolling:** it slides down and shrinks away while the page scrolls down, and returns on scroll up or after a short pause. Under Reduce Motion it just hides and reappears, with no slide.
 - **Pieces:** small grey section labels, rows without dividers, grey empty-state boxes with one sentence, a white popover picker with a check and "+ Add" (`components/picker.tsx`), and a black primary action pinned above the bar on list pages (`ui-primary-dock`; Contacts, Our Group goals and students).
 - **Sheep and Little Assistant ("Always here to lend a little help."; Little for short; formerly Duty Assistant):** on every member page (`components/assistant/`). The composer is a floating pill with +, a microphone (when the browser supports dictation) and send; focused, it grows into a card with context chips (the current app, Las Vegas time) and a model chip.
 - **Kept as before:** the Concert pages and the Concert QR check-in desk, and the Church Display TV output.
@@ -25,7 +26,7 @@ Anthony's December 10, 2026 redesign of Worship Duty, carried over from worship-
 | Orange bell | I serve today or tomorrow (Las Vegas date). |
 | Blue i | A duty was added for me since I last opened the assistant on this device. |
 | Purple sync | One of my upcoming duties was removed since I last looked. |
-| Pink mail | **Not used yet.** lvz.app has no feedback inbox and the assistant answers while it is open, so nothing can be "waiting". |
+| Pink mail | Little answered after the member closed the assistant ("Little has a reply for you"). Clears when the assistant opens. |
 | Green ✓ | My change request was approved (until I open the assistant). |
 | White | Nothing new. |
 
@@ -36,7 +37,7 @@ The assistant server reads and proposes changes in every app area the member can
 "Seen" is remembered per member on the device (`localStorage`, key `lvz:wd-seen:<member id>`). The first visit on a device starts from what is there, so old items do not light up. Leader items (red empty duties, yellow) stay until handled.
 
 ## Screenshots
-`screenshots/lvz/`: phone 390×844 at 2x, light and dark, on fictional data. Each Worship Duty tab (`tab-*`), the bottom bar (`bottom-bar-*`), every sheep state (`sheep-*`), the drawer (`drawer-*`), a list page with its pinned action (`list-goals-*`), the popover picker (`picker-*`), the assistant welcome, thinking, Yes/No, saved, focused composer, history with archive and limit reached (`assistant-*`), and a computer view (`desktop-schedule-*`). Retake with:
+`screenshots/lvz/`: phone 390×844 at 2x, light and dark, on fictional data. Each Worship Duty tab (`tab-*`), the bottom bar (`bottom-bar-*`), every sheep state including pink mail (`sheep-*`), the drawer (`drawer-*`), a list page with its pinned action (`list-goals-*`), the popover picker (`picker-*`), the assistant welcome, thinking, Yes/No, saved, focused composer, history with archive and limit reached (`assistant-*`), and computer views (`desktop-schedule-*`, `desktop-manage-*`, `desktop-header-pill-*`). Retake with:
 
 ```
 npm run build
