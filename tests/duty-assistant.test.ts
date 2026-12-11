@@ -162,3 +162,13 @@ test('topics come only from the member\'s own Worship view and are left out when
  const denied=await(await handleAssistantRequest(new Request('https://lvz.app/api/assistant/chats'),'chats',deps(fakeDb({denied:['worship_workspace_v2']}).client,script().ai))).json();
  assert.deepEqual(denied.topics,[]);assert.equal(denied.recent.length,1);
 });
+test('server text uses the Little Assistant name',async()=>{
+ const s=script(text('Hi, I am Little.'));
+ await handleAssistantRequest(post('ask',{message:'Who are you?'}),'ask',deps(fakeDb().client,s.ai));
+ assert.match(s.seen[0].system,/^You are Little Assistant, "your little companion in Zion"/);
+ assert.doesNotMatch(s.seen[0].system,/Duty Assistant/);
+ const limit=await(await handleAssistantRequest(post('ask',{message:'x'}),'ask',deps(fakeDb({limit:true}).client,script().ai))).json();
+ assert.match(limit.error,/Little Assistant/);
+ const down=await(await handleAssistantRequest(post('ask',{message:'x'}),'ask',deps(fakeDb().client,async()=>{throw new Error('down');}))).json();
+ assert.match(down.error,/^Little Assistant/);
+});

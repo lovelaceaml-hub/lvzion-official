@@ -1,4 +1,4 @@
-// Every part of lvz.app the Duty Assistant can read or propose changes in. Each area reuses the module's
+// Every part of lvz.app Little Assistant can read or propose changes in. Each area reuses the module's
 // own database functions and command parser, exactly as the module's own routes do, and always runs as
 // the signed-in member, so each module's existing permission checks decide what is visible and allowed.
 import {parseCommand as parseWorship} from '../worship-duty/api-contract.ts';

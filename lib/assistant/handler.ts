@@ -1,4 +1,4 @@
-// LV Zion assistant HTTP behavior (contract: docs/assistant-api.md). Dependencies are injected so tests
+// Little Assistant HTTP behavior (contract: docs/assistant-api.md). Dependencies are injected so tests
 // run without a network; the production routes supply the verified member client and the Claude call.
 import {WorshipError,validators} from '../worship-duty/validate.ts';
 import {answerQuestion,outcomeText,proposalCall,worshipTopics} from './planner.ts';
@@ -16,12 +16,12 @@ const {object,trimmed,uuid,oneOf,keys,fail}=validators('Invalid assistant reques
 
 /** Maps database refusals to the documented HTTP errors. */
 export function assistantError(code:string|undefined):WorshipError{
- if(code==='LVZ29')return new WorshipError('You have used today\u2019s 30 questions. The assistant is available again after midnight.',429,'limit');
+ if(code==='LVZ29')return new WorshipError('You have used today\u2019s 30 questions. Little Assistant is available again after midnight.',429,'limit');
  if(code==='LVZ04')return new WorshipError('That chat or suggestion was not found.',404,'missing');
  if(code==='LVZ09')return new WorshipError('That suggestion was already answered.',409,'stale');
  if(code==='42501')return new WorshipError('Your access is no longer available. Sign in again or contact your leader.',403,'access');
  if(code==='22023'||code==='22P02')return new WorshipError('Invalid assistant request.',400,'invalid');
- return new WorshipError('The assistant is temporarily unavailable. Nothing was saved.',503,'unavailable');
+ return new WorshipError('Little Assistant is resting for a moment. Nothing was saved. Please try again soon.',503,'unavailable');
 }
 async function call(client:RpcClient,name:string,args?:Record<string,unknown>){
  const {data,error}=await client.rpc(name,args);if(error)throw assistantError(error.code);return data;
@@ -46,7 +46,7 @@ async function ask(client:RpcClient,input:Record<string,unknown>,deps:AssistantD
  }catch{
   // No answer: give the question back so a failure never costs one of today's 30.
   await client.rpc('assistant_release',{p_chat:chat});
-  throw new WorshipError('The assistant could not answer right now. Nothing was saved, and this question was not counted.',503,'unavailable');
+  throw new WorshipError('Little Assistant could not answer right now. Nothing was saved, and this question was not counted.',503,'unavailable');
  }
  const saved=record(await call(client,'assistant_reply',{p_chat:chat,p_text:answer.reply,p_proposal:answer.proposal??null}));
  const p=answer.proposal;
@@ -104,7 +104,7 @@ export async function handleAssistantRequest(request:Request,route:AssistantRout
   }
   return reply(route==='chats'?await chats(client,deps):await chat(client,typeof route==='object'?route.chat:fail()));
  }catch(e){
-  const error=e instanceof WorshipError?e:new WorshipError('The assistant is temporarily unavailable. Nothing was saved.',503,'unavailable');
+  const error=e instanceof WorshipError?e:new WorshipError('Little Assistant is resting for a moment. Nothing was saved. Please try again soon.',503,'unavailable');
   return reply({error:error.message,code:error.code,...(error.code==='limit'?{remaining:0}:{})},error.status||503);
  }
 }

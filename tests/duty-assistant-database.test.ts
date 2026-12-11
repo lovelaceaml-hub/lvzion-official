@@ -9,7 +9,7 @@ const session=(n:number)=>`aaaaaaaa-aaaa-4aaa-8aaa-${String(n).padStart(12,'0')}
 const moduleId='eeeeeeee-eeee-4eee-8eee-000000000001';
 const service='dddddddd-dddd-4ddd-8ddd-000000000001';
 type Json=Record<string,unknown>;
-test('duty assistant: ownership, Yes/No gating, daily limit and archive',async t=>{
+test('Little Assistant: ownership, Yes/No gating, daily limit and archive',async t=>{
  const db=new PGlite();
  try{
   for(const path of ['supabase/tests/bootstrap.sql','supabase/migrations/20261014020617_member_system_foundation.sql','supabase/migrations/20261014043055_member_command_hardening.sql','supabase/migrations/20261014045521_member_onboarding.sql','supabase/migrations/20261014074214_module_runtime_foundation.sql','supabase/migrations/20261024160000_worship_duty_review.sql','supabase/migrations/20261211120000_duty_assistant.sql','supabase/seed/fictional_members.sql'])await db.exec(await readFile(path,'utf8'));
@@ -38,7 +38,7 @@ test('duty assistant: ownership, Yes/No gating, daily limit and archive',async t
    assert.equal(rows.length,4);assert.ok(rows.every(r=>r.rls));
    await as(101);for(const r of rows)await deny(()=>db.query(`select * from app_private.${r.name}`),'42501');
   });
-  await t.test('only signed-in members may use the assistant; Worship access is not required',async()=>{
+  await t.test('only signed-in members may use Little Assistant; Worship access is not required',async()=>{
    await as(103);const r=await rpc('public.assistant_begin(null,$1)',['When is the next prayer meeting?']);assert.equal(r.remaining,29);
    await as(103);assert.equal(((await rpc('public.assistant_chat_list()')).recent as unknown[]).length,1);
    await admin();await db.exec('set role anon');await deny(()=>rpc('public.assistant_begin(null,$1)',['hello']),'42501');

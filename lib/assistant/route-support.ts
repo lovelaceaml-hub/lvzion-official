@@ -10,8 +10,8 @@ import {assistantConfigured,claudeAi} from './claude';
 import type {AssistantDependencies,RpcClient} from './handler';
 
 async function authorize():Promise<RpcClient>{
- if(!assistantConfigured(process.env))throw new WorshipError('The assistant is not turned on yet.',503,'disabled');
- try{settings();}catch{throw new WorshipError('The assistant configuration is not ready.',503,'disabled');}
+ if(!assistantConfigured(process.env))throw new WorshipError('Little Assistant is not turned on yet.',503,'disabled');
+ try{settings();}catch{throw new WorshipError('Little Assistant is not ready yet.',503,'disabled');}
  try{return await requireMember();}catch{throw new WorshipError('Sign in to an authorized member account.',401,'session');}
 }
 /** Areas whose module has its own release switch follow it; the rest are gated by their database functions. */

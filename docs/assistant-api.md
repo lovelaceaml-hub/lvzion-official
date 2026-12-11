@@ -1,11 +1,11 @@
-# LV Zion assistant API
+# Little Assistant API
 
-The assistant (first built as the Worship Duty "Duty Assistant") is the chat helper for **all of lvz.app**: it can read and propose changes in every app area the signed-in member can use under their existing role. This page is the contract between the server (`app/api/assistant/...`) and the chat interface. Keep it backward compatible: add fields, never rename or remove them.
+**Little Assistant** ("Your little companion in Zion."; formerly "Duty Assistant") is the chat helper for **all of lvz.app**: it can read and propose changes in every app area the signed-in member can use under their existing role. This page is the contract between the server (`app/api/assistant/...`) and the chat interface. Keep it backward compatible: add fields, never rename or remove them.
 
 All four routes:
 
 - need a signed-in member (the existing lvz.app session cookie); otherwise `401`.
-- are off unless the assistant is configured (`LVZ_ASSISTANT_ENABLED=true` plus an `ANTHROPIC_API_KEY` server secret; the model is `LVZ_ASSISTANT_MODEL`, default `claude-haiku-5-5`); otherwise `503` with `code: "disabled"`.
+- are off unless Little Assistant is configured (`LVZ_ASSISTANT_ENABLED=true` plus an `ANTHROPIC_API_KEY` server secret; the model is `LVZ_ASSISTANT_MODEL`, default `claude-haiku-5-5`); otherwise `503` with `code: "disabled"`.
 - answer JSON with `Cache-Control: private, no-store`.
 - `POST` bodies must be same-origin `application/json`, at most 8 KB.
 
@@ -23,11 +23,11 @@ Every error has the same shape:
 | 404 | `missing` | Chat or proposal not found (or not theirs; the server never says which). |
 | 409 | `stale` | The proposal was already answered, expired, or the schedule changed since it was made. |
 | 429 | `limit` | Today's 30 questions are used. Body also has `remaining: 0`. |
-| 503 | `disabled` / `unavailable` | Assistant off, or the AI or database is unavailable. Nothing was saved. |
+| 503 | `disabled` / `unavailable` | Little Assistant is off, or the AI or database is unavailable. Nothing was saved. |
 
 ## App areas
 
-The assistant reads each area with that module's own database function, as the signed-in member, so it sees only what the member's own screens show. It proposes changes as that module's own command, checked by the module's own parser. On Yes, the member's own session runs that command, so the module's permission checks decide again.
+Little Assistant reads each area with that module's own database function, as the signed-in member, so it sees only what the member's own screens show. It proposes changes as that module's own command, checked by the module's own parser. On Yes, the member's own session runs that command, so the module's permission checks decide again.
 
 | area | Reads | Can propose |
 |---|---|---|
@@ -58,7 +58,7 @@ Each member may ask **30 questions per day**. The day is the church's day: it re
 
 - `message`: 1 to 500 characters.
 - `chatId`: omit to start a new chat. An archived chat may be continued; it becomes recent again.
-- `page` (optional): the route the member is on, starting with `/`, at most 200 characters (for example `/modules/study-rooms`). The assistant reads that screen's area first so answers can refer to it. It never grants access; an unknown route is simply ignored.
+- `page` (optional): the route the member is on, starting with `/`, at most 200 characters (for example `/modules/study-rooms`). Little Assistant reads that screen's area first so answers can refer to it. It never grants access; an unknown route is simply ignored.
 
 Response `200`:
 
@@ -77,7 +77,7 @@ Response `200`:
 }
 ```
 
-`proposal` is present only when the assistant wants to save something. **Nothing is saved yet.** Show Yes and No buttons and call `/confirm`. A new question in the same chat cancels any earlier unanswered proposal in that chat.
+`proposal` is present only when Little Assistant wants to save something. **Nothing is saved yet.** Show Yes and No buttons and call `/confirm`. A new question in the same chat cancels any earlier unanswered proposal in that chat.
 
 Every change has `area` (from the table above), `kind` and a human `label`. Outside Worship Duty, `kind` is `"change"` and the label says what will happen. Worship Duty changes use these kinds:
 
@@ -146,8 +146,12 @@ Response `200`:
 - `proposal.status`: `pending`, `running` (Yes given, save in progress), `accepted`, `declined`, `expired` or `failed`. Show Yes/No only for `pending`.
 - Up to the last 200 messages, oldest first.
 
+## Naming
+
+Server-written text (replies, errors) calls it **Little Assistant**, or **Little** for short in friendly copy. Route paths and response shapes keep the `assistant` name.
+
 ## Privacy and permissions
 
-- The assistant sees only what the member's own screens show, read through each module's own functions as that member. Other members' names stay hidden where the app hides them.
+- Little Assistant sees only what the member's own screens show, read through each module's own functions as that member. Other members' names stay hidden where the app hides them.
 - Chats, messages, proposals and usage rows are private to their member (row-level security), and readable only through these routes.
 - Saving always goes through the module's own command function as the signed-in member, so the database refuses anything the member could not do by hand. A stored proposal is re-checked by the module's parser before it runs.

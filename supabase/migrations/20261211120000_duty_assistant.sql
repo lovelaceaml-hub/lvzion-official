@@ -1,4 +1,4 @@
--- LV Zion assistant: private chats, messages, Yes/No proposals and the 30-per-day question limit.
+-- Little Assistant: private chats, messages, Yes/No proposals and the 30-per-day question limit.
 -- Covers every app area the signed-in member can use. Seeds nothing.
 --
 -- Rules enforced here, not in the browser:
