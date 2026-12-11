@@ -7,7 +7,7 @@
 import {Fragment,useCallback,useEffect,useRef,useState,type CSSProperties,type FormEvent} from 'react';
 import {ArrowRight,ArrowUp,Check,ChevronRight,Clock3,Mic,Plus,X} from '../home-icons';
 import {SHEEP_COLOR,type AlertItem,type Alerts,type SheepState} from '../../lib/worship-duty/alerts';
-import {AssistantError,DAILY_QUESTIONS,type AssistantTransport,type ChatList,type ChatSummary,type Proposal} from '../../lib/worship-duty/assistant-client';
+import {AssistantError,DAILY_QUESTIONS,TOPIC_LABEL,type AssistantTransport,type ChatList,type ChatSummary,type Proposal} from '../../lib/worship-duty/assistant-client';
 import './assistant.css';
 
 const SHEEP_FILE:Record<SheepState,string>={x:'x',warning:'warning',bell:'bell',info:'info',sync:'sync',mail:'mail',check:'check',white:'white'};
@@ -140,7 +140,10 @@ export function AssistantSheet({open,onClose,alerts,transport,canPreside,onSaved
   recognition.current=r;setListening(true);r.start();
  }
 
- const suggestions=suggestionsFor(typeof window==='undefined'?'':window.location.pathname,canPreside);
+ // The page path is only known in the browser; read it after mount so server and browser render the same.
+ const [path,setPath]=useState('');
+ useEffect(()=>{setPath(window.location.pathname);},[open]);
+ const suggestions=suggestionsFor(path,canPreside);
  const lastMember=lines.map(l=>l.role).lastIndexOf('member');
  const status=thinking?'Little is on it!':busy&&busy!=='chat'?'Saving…':'';
  const whatsNew=alerts.items.length>0&&<section className="wd-assist-new" aria-labelledby="wd-assist-new-title">
@@ -224,6 +227,13 @@ export function AssistantSheet({open,onClose,alerts,transport,canPreside,onSaved
      </div>
      <div className="wd-assist-topics-body">
       {whatsNew}
+      {history&&history.topics.length>0&&<section aria-labelledby="wd-assist-topics-title" className="wd-assist-new">
+       <h3 id="wd-assist-topics-title">For you</h3>
+       <ul>{history.topics.map((t,i)=><li key={i}><button type="button" disabled={!t.ask||limitReached} onClick={()=>void ask(t.ask)}>
+        <span className="wd-assist-new-text"><em className="wd-assist-flag" data-kind={t.kind}>{TOPIC_LABEL[t.kind]}{t.flag?` · ${t.flag}`:''}</em><strong>{t.title}</strong>{t.detail&&<small>{t.detail}</small>}</span>
+        <ChevronRight size={18}/>
+       </button></li>)}</ul>
+      </section>}
       <section aria-labelledby="wd-assist-recent-title">
        <h3 id="wd-assist-recent-title">Last 3 days</h3>
        {historyError?<p className="wd-assist-empty">{historyError}</p>:!history?<p className="wd-assist-empty">Loading…</p>:history.recent.length?<ul className="wd-assist-chats">{history.recent.map(c=><li key={c.id}><button type="button" onClick={()=>void openChat(c)}><span><strong>{c.title}</strong><small>{day(c.updatedAt)}, {time(c.updatedAt)}</small></span><ChevronRight size={18}/></button></li>)}</ul>:<p className="wd-assist-empty">No chats in the last 3 days.</p>}

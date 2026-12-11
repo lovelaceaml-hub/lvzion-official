@@ -23,7 +23,7 @@ export async function openWorship(page:Page,scenario:Scenario,options:Options={}
  await page.route(/\/api\/assistant\//,async route=>{
   const url=new URL(route.request().url()),path=url.pathname.replace('/api/assistant','');
   if(mock.disabled)return route.fulfill({status:503,json:{error:'Little Assistant is not turned on.',code:'disabled'}});
-  if(path==='/chats')return route.fulfill({json:{...chats,remaining:mock.remaining}});
+  if(path==='/chats')return route.fulfill({json:{...chats,remaining:mock.remaining,topics:[{kind:'reminder',title:'You serve Saturday',flag:'',detail:'Usher Door, 12:00 PM morning service.',ask:'Tell me about my Usher Door duty on Saturday.'},{kind:'update',title:'Your request is waiting',flag:'',detail:'Usher Front, Fri, Dec 11.',ask:'Where is my change request?'}]}});
   if(path==='/chats/chat-old')return route.fulfill({json:{id:'chat-old',title:'Song ideas for the feast',archived:true,messages:[
    {role:'member',text:'Can you mark Dec 24 as a day I can’t serve?',at:iso(9*86400000)},
    {role:'assistant',text:'I can mark Thursday, Dec 24 as a day you can’t serve.\n\nDo you want to confirm this action?',at:iso(9*86400000-2000),proposal:{id:'p-old',summary:'Mark Dec 24 unavailable',changes:[{kind:'availability',label:'Unavailable: Thu, Dec 24',day:'2026-12-24',unavailable:true}],status:'pending'}},

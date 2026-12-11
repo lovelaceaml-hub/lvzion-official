@@ -7,7 +7,11 @@ export type Change={kind:string;label:string};
 export type Proposal={id:string;summary:string;changes:Change[];status:'pending'|'running'|'accepted'|'declined'|'expired'|'failed'};
 export type Message={role:'member'|'assistant';text:string;at:string;proposal?:Proposal};
 export type ChatSummary={id:string;title:string;updatedAt:string};
-export type ChatList={recent:ChatSummary[];archived:ChatSummary[];remaining:number};
+export type TopicKind='reminder'|'insight'|'update';
+/** Items the server offers on its own; kind picks the label (A little reminder, insight or update). */
+export type Topic={kind:TopicKind;title:string;flag:string;detail:string;ask:string};
+export const TOPIC_LABEL:Record<TopicKind,string>={reminder:'A little reminder',insight:'A little insight',update:'A little update'};
+export type ChatList={recent:ChatSummary[];archived:ChatSummary[];remaining:number;topics:Topic[]};
 export type Chat={id:string;title:string;archived:boolean;messages:Message[]};
 export type AskResult={chatId:string;reply:string;proposal?:Proposal;remaining:number};
 export type ConfirmResult={reply:string;saved:boolean;remaining:number};
@@ -31,7 +35,8 @@ export function parseProposal(v:unknown):Proposal{
  return{id:str(o.id,100),summary:str(o.summary,500),changes,status:status as Proposal['status']};
 }
 const summaries=(v:unknown)=>{if(!Array.isArray(v))throw bad();return v.slice(0,200).map(c=>{const o=obj(c);return{id:str(o.id,100),title:str(o.title,200),updatedAt:str(o.updatedAt,40)};});};
-export function parseChatList(v:unknown):ChatList{const o=obj(v);return{recent:summaries(o.recent),archived:summaries(o.archived),remaining:count(o.remaining)};}
+const topics=(v:unknown):Topic[]=>Array.isArray(v)?v.slice(0,10).flatMap(t=>{try{const o=obj(t);const kind=(['reminder','insight','update'] as const).find(k=>k===o.kind)??'update';return[{kind,title:str(o.title,200),flag:typeof o.flag==='string'?o.flag.slice(0,40):'',detail:typeof o.detail==='string'?o.detail.slice(0,300):'',ask:typeof o.ask==='string'?o.ask.slice(0,500):''}];}catch{return[];}}):[];
+export function parseChatList(v:unknown):ChatList{const o=obj(v);return{recent:summaries(o.recent),archived:summaries(o.archived),remaining:count(o.remaining),topics:topics(o.topics)};}
 export function parseChat(v:unknown):Chat{
  const o=obj(v);if(!Array.isArray(o.messages))throw bad();
  const messages=o.messages.slice(-200).map(m=>{const x=obj(m);if(x.role!=='member'&&x.role!=='assistant')throw bad();return{role:x.role,text:str(x.text),at:str(x.at,40),...(x.proposal?{proposal:parseProposal(x.proposal)}:{})} as Message;});

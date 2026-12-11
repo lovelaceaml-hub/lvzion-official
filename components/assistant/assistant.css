@@ -160,3 +160,6 @@
 .wd-assist-input input:focus-visible{outline:none}
 .wd-assist-flag{font-style:normal;font-size:12px;font-weight:600;color:#c4661a}
 :root[data-lvz-scheme="dark"] .wd-assist-flag{color:#f5a25d}
+.wd-assist-flag[data-kind="insight"]{color:#3b7de3}
+.wd-assist-flag[data-kind="update"]{color:var(--lvz-ink-quiet)}
+:root[data-lvz-scheme="dark"] .wd-assist-flag[data-kind="insight"]{color:#7fb0ff}

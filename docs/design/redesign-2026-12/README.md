@@ -13,6 +13,7 @@ This folder is the single source of the design for every agent working on lvz.ap
 | `sheep/source/*.png` | Larger cut-outs, including spare colors (black, blue, cream, lavender, mint, navy, pink). |
 | `LVZ-APP.md` | How the redesign is built in lvz.app: every app, the drawer and bar, the sheep mapping, what was not carried over, and how to retake screenshots. |
 | `ROUTES.md` | Every lvz.app route and its redesign, check and screenshot status. |
+| `status/ui.md` | The UI session's running status for the coordinator (newest first). |
 | `screenshots/lvz/` | Phone and computer screenshots of lvz.app, light and dark, on fictional data. |
 | `references/claude-mobile/` | Frames from Anthony's Claude mobile recording: drawer, list screen, popover picker, focused composer, pinned primary button. |
 

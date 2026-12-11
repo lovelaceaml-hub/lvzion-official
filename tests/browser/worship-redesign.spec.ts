@@ -125,6 +125,8 @@ test('assistant: history shows the last 3 days and an archive that can be reopen
  await sheet.getByRole('button',{name:'History and a little update',exact:true}).click();
  const history=sheet.getByRole('region',{name:'History and a little update'});
  await expect(history.getByRole('heading',{name:'Last 3 days'})).toBeVisible();
+ await expect(history.getByRole('button',{name:/A little reminder.*You serve Saturday/})).toBeVisible();
+ await expect(history.getByRole('button',{name:/A little update.*Your request is waiting/})).toBeVisible();
  await expect(history.getByRole('button',{name:/Usher on Saturday/})).toBeVisible();
  await expect(history.getByRole('button',{name:/Song ideas/})).toBeHidden();
  await history.getByText('Archive').click();

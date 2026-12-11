@@ -72,7 +72,7 @@ test('the assistant client reads the documented answers',async()=>{
  await api.ask('And Sunday?','c1');
  assert.deepEqual(JSON.parse(calls[1].body!),{chatId:'c1',message:'And Sunday?'});
  assert.deepEqual(await api.confirm('p1','yes'),{reply:'Done.',saved:true,remaining:27});
- assert.equal((await api.chats()).recent[0].title,'Usher');
+ const list=await api.chats();assert.equal(list.recent[0].title,'Usher');assert.deepEqual(list.topics,[]);
 });
 
 test('limit, disabled and broken answers become plain errors',async()=>{
@@ -86,4 +86,9 @@ test('limit, disabled and broken answers become plain errors',async()=>{
  await assert.rejects(down.ask('Hi'),(e:AssistantError)=>e.code==='connection');
  assert.throws(()=>parseChatList({recent:[],archived:[],remaining:-1}));
  assert.equal(parseChat({id:'c',title:'t',archived:false,messages:[{role:'assistant',text:'x',at:'2026-12-11T00:00:00Z',proposal:{id:'p',summary:'s',changes:[],status:'accepted'}}]}).messages[0].proposal?.status,'accepted');
+});
+
+test('server topics keep their kind, and an unknown kind reads as an update',()=>{
+ const list=parseChatList({recent:[],archived:[],remaining:3,topics:[{kind:'reminder',title:'You serve Saturday',flag:'',detail:'Usher Door',ask:'Tell me'},{kind:'other',title:'Something',flag:'',detail:'',ask:''},{title:7}]});
+ assert.deepEqual(list.topics.map(t=>t.kind),['reminder','update']);
 });
