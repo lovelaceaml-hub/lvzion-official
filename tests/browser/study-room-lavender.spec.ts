@@ -84,7 +84,7 @@ for(const width of [320,390,1280]){
   expect(Math.abs(after.y-before.y)).toBeLessThanOrEqual(1);
   expect(Math.abs(after.height-before.height)).toBeLessThanOrEqual(1);
   expect(await scroll.evaluate(el=>el.scrollTop)).toBe(beforeTop);
-  // The tray floats clear of the planner (below it on phones, in the side rail on wide screens) and above the bottom bar.
+  // The tray floats clear of the planner (below it on phones, in the side rail on wide screens) and clear of the tabs.
   const trayBox=await box(tray),navBox=await box(nav),appsBox=await box(nav.locator(':scope > button, :scope > a').first());
   if(width>=1100)expect(trayBox.x).toBeGreaterThanOrEqual(after.x+after.width-1);
   else{
@@ -92,7 +92,9 @@ for(const width of [320,390,1280]){
    expect(trayBox.x).toBeGreaterThanOrEqual(after.x-24);
    expect(trayBox.x+trayBox.width).toBeLessThanOrEqual(after.x+after.width+24);
   }
-  expect(trayBox.y+trayBox.height).toBeLessThanOrEqual(Math.min(navBox.y,appsBox.y)+1);
+  // Computers (900px and wider) show the tabs as a header pill, so the tray stays below it and on screen.
+  if(navBox.y<height/2){expect(trayBox.y).toBeGreaterThanOrEqual(navBox.y+navBox.height-1);expect(trayBox.y+trayBox.height).toBeLessThanOrEqual(height+1);}
+  else expect(trayBox.y+trayBox.height).toBeLessThanOrEqual(Math.min(navBox.y,appsBox.y)+1);
   // The planner keeps a usable height on every supported phone.
   expect(after.height).toBeGreaterThanOrEqual(width>=1100?240:200);
   await capture(page,`opal-selected-tray-${width}`);
