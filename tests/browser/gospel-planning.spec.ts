@@ -252,7 +252,7 @@ test('revoked access clears the screen on the next refresh',async({page})=>{
  await gp.close();
 });
 
-test('tabs switch by swipe and the bottom navigation, with the center Apps launcher kept',async({page})=>{
+test('tabs switch by swipe and the bottom navigation, with Apps in the header',async({page})=>{
  const gp=await openGospel(page,{as:member.isla});
  await expect(page.locator('.app-frame-heading')).toContainText('Gospel Planning');
  const swipe=(dx:number)=>page.locator('#gp-panel').evaluate((el,dx)=>{
@@ -267,7 +267,7 @@ test('tabs switch by swipe and the bottom navigation, with the center Apps launc
  await expect(page.getByRole('tab',{name:'My Preaching'})).toHaveAttribute('aria-selected','true');
  await page.locator('.app-frame-nav').getByRole('button',{name:'My Group'}).click();
  await expect(page.getByRole('tab',{name:'My Group'})).toHaveAttribute('aria-selected','true');
- await expect(page.locator('.app-frame-nav .app-frame-apps')).toBeVisible();
+ await expect(page.getByRole('banner').getByRole('button',{name:'Open apps'})).toBeVisible();
  await expect(page.locator('.app-frame')).toHaveAttribute('data-lvz-module','gospel-planning');
  await gp.close();
 });

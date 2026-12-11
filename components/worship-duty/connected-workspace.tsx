@@ -19,10 +19,9 @@ import {EmptyState,Glass,IconBox,PageHeading,Row,SectionHeader,StatGrid,StatTile
 import {useSwipeTabs} from '../../lib/use-swipe-tabs';
 import {useUnsavedPlan} from './use-unsaved-plan';
 import MonthlyPlanner from './monthly-planner';
-import {AssistantSheet,SheepButton} from './assistant';
-import {computeAlerts,parseSeen,seenFrom,type AlertItem,type Seen} from '../../lib/worship-duty/alerts';
-import {createAssistantTransport} from '../../lib/worship-duty/assistant-client';
-import type {AssistantTransport} from '../../lib/worship-duty/assistant-client';
+import Picker from '../picker';
+import {ASSISTANT_SAVED,WORSHIP_CHANGED,WORSHIP_GOTO} from '../assistant/host';
+import type {AlertItem} from '../../lib/worship-duty/alerts';
 import {Callout,DateBox,MonthGrid,STATUS,STATUS_TONE,Strip,eyebrowDate,longDate} from './parts';
 import './worship-duty.css';
 const label=(s:ServiceView)=>serviceLabel(s.startsAt);
@@ -35,14 +34,8 @@ const LEDES:Record<Exclude<Tab,'manage'>,string>={schedule:'Your service calenda
 const WEEK=7*24*60*60*1000;
 const asError=(error:unknown)=>error instanceof WorshipError?error:new WorshipError('The workspace could not be loaded. Reload to verify your access.',503,'unavailable');
 
-const seenKey=(memberId:string)=>'lvz:wd-seen:'+memberId;
-function readSeen(memberId:string):Seen|null{try{return parseSeen(window.localStorage.getItem(seenKey(memberId)));}catch{return null;}}
-function writeSeen(memberId:string,seen:Seen){try{window.localStorage.setItem(seenKey(memberId),JSON.stringify(seen));}catch{/* private mode: the sheep simply resets next visit */}}
-
-export default function ConnectedWorkspace({canSetup=false,transport,assistant}:{canSetup?:boolean;transport?:WorshipTransport;assistant?:AssistantTransport}){
+export default function ConnectedWorkspace({canSetup=false,transport}:{canSetup?:boolean;transport?:WorshipTransport}){
  const api=useMemo(()=>transport??createHttpTransport(),[transport]);
- const assistantApi=useMemo(()=>assistant??createAssistantTransport(),[assistant]);
- const [assistantOpen,setAssistantOpen]=useState(false),[seen,setSeen]=useState<Seen|null>(null);
  const {markDirty,permitNavigation}=useUnsavedPlan();
  const [data,setData]=useState<Workspace|null>(null),[tab,setTab]=useState<Tab>('mine'),[selected,setSelected]=useState('');
  const [detail,setDetail]=useState(''),[month,setMonth]=useState(''),[day,setDay]=useState('');
@@ -72,15 +65,15 @@ export default function ConnectedWorkspace({canSetup=false,transport,assistant}:
    if(!alive.current)return false;
    const refreshed=await load();
    if(!alive.current)return false;
+   window.dispatchEvent(new Event(WORSHIP_CHANGED));
    setMessage(refreshed?'Saved.':'Save was accepted, but the refreshed schedule is unavailable. Reload; do not submit it again.');
    if(!refreshed)setReadOnly(true);return refreshed;
   }catch(e){if(alive.current){error(e);if(!accepted&&(asError(e).status===0||asError(e).status>=500))setMessage('Save status is uncertain. Reload to verify before trying again.');}return false;}
   finally{writeLock.current=false;if(alive.current)setPending(false);}
  };
- // The first visit on a device starts from what is there now, so nothing old lights the sheep.
- useEffect(()=>{if(!data)return;const stored=readSeen(data.memberId);if(stored)setSeen(stored);else{const now=seenFrom(data);writeSeen(data.memberId,now);setSeen(now);}},[data]);
- const alerts=useMemo(()=>data?computeAlerts(data,seen):{state:'white' as const,label:'Open Duty Assistant',items:[]},[data,seen]);
- const closeAssistant=()=>{setAssistantOpen(false);if(data){const now=seenFrom(data);writeSeen(data.memberId,now);setSeen(now);}};
+
+ // The shared Duty Assistant (components/assistant/host.tsx) reloads this view after it saves.
+ useEffect(()=>{const reload=()=>void load();window.addEventListener(ASSISTANT_SAVED,reload);return()=>window.removeEventListener(ASSISTANT_SAVED,reload);},[load]);
  const service=data?.services.find(s=>s.id===selected),planServices=data?.services.filter(s=>s.canPlan)??[];
  const upcoming=data?.services.filter(s=>s.status==='published'&&!isClosed(s,data.now)&&s.assignments.some(a=>a.isMine))??[];
  const canManage=!!data?.manageDepartments.length,canPreside=planServices.length>0;
@@ -102,22 +95,27 @@ export default function ConnectedWorkspace({canSetup=false,transport,assistant}:
  const more:FrameAction[]=[...tabs.filter(key=>key!=='mine'&&key!=='schedule'&&key!==fourth).map(tabAction),...(fourth?[homeAction]:[]),...(canSetup?[{label:'Setup',icon:'more' as const,onClick:openSetup}]:[]),{label:'Reload',icon:'clock',onClick:reload,disabled:loading||pending}];
  const inDock=safeTab==='schedule'||safeTab==='mine'||safeTab===fourth;
  // "What's new" items go straight to their place: leader items to Manage, songs to Presider, the rest to the service.
- const goTo=(item:AlertItem)=>{
+ const goTo=(item:Pick<AlertItem,'key'|'serviceId'>)=>{
   if(!data||!permitNavigation())return;
-  closeAssistant();setMessage('');
+  setMessage('');
   if(['empty','requests','conflicts'].includes(item.key)&&canManage){setTab('manage');setDetail('');if(item.serviceId)setSelected(item.serviceId);return;}
   if(item.key==='songs'&&canPreside){setTab('presider');setDetail('');if(item.serviceId)setSelected(item.serviceId);return;}
   if(item.serviceId&&data.services.some(s=>s.id===item.serviceId)){setTab(t=>t==='schedule'?t:'mine');openService(item.serviceId);}
  };
- const overlay=<>
-  <SheepButton alerts={alerts} onOpen={()=>setAssistantOpen(true)}/>
-  <AssistantSheet open={assistantOpen} onClose={closeAssistant} alerts={alerts} transport={assistantApi} canPreside={canPreside} onSaved={()=>void load()} onGoTo={goTo}/>
- </>;
+ const goToRef=useRef(goTo);goToRef.current=goTo;
+ useEffect(()=>{const on=(e:Event)=>goToRef.current((e as CustomEvent<AlertItem>).detail);window.addEventListener(WORSHIP_GOTO,on);return()=>window.removeEventListener(WORSHIP_GOTO,on);},[]);
+ // A "What's new" item chosen on another page arrives as ?goto=key&service=id.
+ const linked=useRef(false);
+ useEffect(()=>{
+  if(!data||linked.current)return;linked.current=true;
+  const q=new URLSearchParams(window.location.search),key=q.get('goto');
+  if(key){goToRef.current({key,serviceId:q.get('service')??undefined});window.history.replaceState(null,'',window.location.pathname);}
+ },[data]);
  const thisWeek=data?upcoming.filter(s=>Date.parse(s.startsAt)-Date.parse(data.now)<WEEK).length:0;
  const denied=!data&&issue&&(issue.status===401||issue.status===403);
- const serviceSelect=(list:ServiceView[])=><label className="ui-field">Selected service<select className="ui-input" aria-label="Selected service" value={selected} onChange={e=>{if(permitNavigation())setSelected(e.target.value);else e.currentTarget.value=selected;}}><option value="" disabled>Choose a service</option>{list.map(s=><option key={s.id} value={s.id}>{label(s)} · {s.period}</option>)}</select></label>;
- return <div className="ui-page wd-page">
-  <FrameControls title="Worship Duty" module="worship-duty" dock="icons" home={tabAction('schedule')} left={tabAction('mine')} right={fourth?tabAction(fourth):homeAction} more={more} moreActive={!!data&&!inDock} onHome={goHome} overlay={overlay}/>
+ const serviceSelect=(list:ServiceView[])=><Picker label="Selected service" value={selected} placeholder="Choose a service" options={list.map(s=>({value:s.id,label:`${label(s)} · ${s.period}`}))} onChange={v=>{if(permitNavigation())setSelected(v);}} addLabel={canSetup?'Add a service in Setup':undefined} onAdd={canSetup?openSetup:undefined}/>;
+ return <div className="ui-page wd-page" data-worship-workspace="">
+  <FrameControls title="Worship Duty" module="worship-duty" dock="icons" home={tabAction('schedule')} left={tabAction('mine')} right={fourth?tabAction(fourth):homeAction} more={more} moreActive={!!data&&!inDock} onHome={goHome}/>
   <main className="ui-main wd-main" aria-busy={loading||pending}>
    {opened?<>
     <button type="button" className="wd-back" onClick={()=>setDetail('')}><ChevronLeft size={20}/>{TAB_NAMES[safeTab]}</button>

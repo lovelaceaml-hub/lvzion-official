@@ -5,7 +5,7 @@
  * described in docs/assistant-api.md; every save waits for the member's Yes.
  */
 import {Fragment,useCallback,useEffect,useRef,useState,type CSSProperties,type FormEvent} from 'react';
-import {ArrowRight,ArrowUp,Check,ChevronRight,Clock3,X} from '../home-icons';
+import {ArrowRight,ArrowUp,Check,ChevronRight,Clock3,Mic,Plus,X} from '../home-icons';
 import {SHEEP_COLOR,type AlertItem,type Alerts,type SheepState} from '../../lib/worship-duty/alerts';
 import {AssistantError,DAILY_QUESTIONS,type AssistantTransport,type ChatList,type ChatSummary,type Proposal} from '../../lib/worship-duty/assistant-client';
 import './assistant.css';
@@ -46,14 +46,21 @@ function WordHeading({text}:{text:string}){
  return <h2 className="wd-assist-welcome-title" aria-label={text}>{text.split(' ').map((w,i)=><Fragment key={i}>{i>0&&' '}<span aria-hidden="true" className="wd-rise-word" style={{animationDelay:`${i*60}ms`}}>{w}</span></Fragment>)}</h2>;
 }
 
-export type AssistantProps={open:boolean;onClose:()=>void;alerts:Alerts;transport:AssistantTransport;canPreside:boolean;onSaved:()=>void;onGoTo:(item:AlertItem)=>void};
+/** request: open a given chat (chatId) or a new one; n changes on every request. context: the app the member is in, shown as a chip. */
+export type AssistantRequest={chatId?:string;n:number};
+export type AssistantProps={open:boolean;onClose:()=>void;alerts:Alerts;transport:AssistantTransport;canPreside:boolean;onSaved:()=>void;onGoTo:(item:AlertItem)=>void;request?:AssistantRequest|null;context?:string};
+type Recognition={lang:string;interimResults:boolean;onresult:((e:{results:ArrayLike<ArrayLike<{transcript:string}>>})=>void)|null;onend:(()=>void)|null;start:()=>void;stop:()=>void};
+const speech=()=>{if(typeof window==='undefined')return null;const w=window as unknown as Record<string,unknown>;return (w.SpeechRecognition??w.webkitSpeechRecognition) as (new()=>Recognition)|undefined??null;};
 
-export function AssistantSheet({open,onClose,alerts,transport,canPreside,onSaved,onGoTo}:AssistantProps){
+export function AssistantSheet({open,onClose,alerts,transport,canPreside,onSaved,onGoTo,request,context='LV Zion'}:AssistantProps){
  const dialog=useRef<HTMLDialogElement>(null),scroller=useRef<HTMLDivElement>(null),input=useRef<HTMLInputElement>(null);
  const [lines,setLines]=useState<Line[]>([]),[chatId,setChatId]=useState<string|undefined>();
  const [draft,setDraft]=useState(''),[thinking,setThinking]=useState(false),[busy,setBusy]=useState('');
  const [remaining,setRemaining]=useState<number|null>(null),[blocked,setBlocked]=useState<''|'disabled'|'session'>('');
  const [history,setHistory]=useState<ChatList|null>(null),[topics,setTopics]=useState(false),[historyError,setHistoryError]=useState('');
+ const [focused,setFocused]=useState(false),[plus,setPlus]=useState(false),[listening,setListening]=useState(false),[canDictate,setCanDictate]=useState(false);
+ const recognition=useRef<Recognition|null>(null);
+ useEffect(()=>{setCanDictate(!!speech());},[]);
  const limitReached=remaining===0;
 
  useEffect(()=>{const node=dialog.current;if(open&&!node?.open)node?.showModal();if(!open&&node?.open)node.close();},[open]);
@@ -62,6 +69,13 @@ export function AssistantSheet({open,onClose,alerts,transport,canPreside,onSaved
   catch(e){const err=e instanceof AssistantError?e:null;if(err?.code==='disabled')setBlocked('disabled');else if(err?.code==='session')setBlocked('session');else setHistoryError(err?.message??'History is unavailable right now.');}
  },[transport]);
  useEffect(()=>{if(open)void refreshHistory();},[open,refreshHistory]);
+ const lastRequest=useRef(0);
+ useEffect(()=>{
+  if(!request||request.n===lastRequest.current)return;
+  lastRequest.current=request.n;
+  if(request.chatId)void openChat({id:request.chatId,title:'',updatedAt:''});else if(lines.length)newChat();
+ // openChat and newChat only use state setters and the transport, so the request alone drives this.
+ },[request]);
  useEffect(()=>{const el=scroller.current;if(el)el.scrollTop=el.scrollHeight;},[lines,thinking]);
 
  const fail=(e:unknown)=>{
@@ -106,7 +120,15 @@ export function AssistantSheet({open,onClose,alerts,transport,canPreside,onSaved
   }catch(e){fail(e);}finally{setBusy('');}
  }
  function newChat(){setTopics(false);setChatId(undefined);setLines([]);setDraft('');}
- function submit(e:FormEvent){e.preventDefault();void ask(draft);}
+ function submit(e:FormEvent){e.preventDefault();setPlus(false);void ask(draft);}
+ function dictate(){
+  const Speech=speech();if(!Speech)return;
+  if(listening){recognition.current?.stop();return;}
+  const r=new Speech();r.lang='en-US';r.interimResults=false;
+  r.onresult=e=>{const text=Array.from(e.results).map(x=>x[0]?.transcript??'').join(' ').trim();if(text)setDraft(d=>(d?d+' ':'')+text);};
+  r.onend=()=>setListening(false);
+  recognition.current=r;setListening(true);r.start();
+ }
 
  const suggestions=['Request a change','When am I serving next?',...(canPreside?['Help me pick songs']:[]),'Mark a day I can’t serve'];
  const lastMember=lines.map(l=>l.role).lastIndexOf('member');
@@ -168,12 +190,17 @@ export function AssistantSheet({open,onClose,alerts,transport,canPreside,onSaved
    {!blocked&&(limitReached?<div className="wd-assist-limit" role="status">
     <Sheep state="white" size={56} className="wd-assist-float"/>
     <div><strong>That’s all {DAILY_QUESTIONS} questions for today</strong><p>They come back at midnight. Your chats stay in History, and Yes or No on a waiting answer still works.</p></div>
-   </div>:<form className="wd-assist-composer" onSubmit={submit}>
+   </div>:<form className="wd-assist-composer" onSubmit={submit} data-focused={focused||plus||!!draft||undefined} onFocus={()=>setFocused(true)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))setFocused(false);}}>
+    <div className="wd-assist-chips" aria-label="Context"><span className="wd-assist-chip">{context}</span><span className="wd-assist-chip">Las Vegas time</span></div>
     <div className="wd-assist-input">
+     <button type="button" className="wd-assist-icon" aria-label="Suggestions" aria-expanded={plus} onClick={()=>setPlus(v=>!v)}><Plus size={20}/></button>
      <label htmlFor="wd-assist-message" className="ui-visually-hidden">Message Duty Assistant</label>
      <input ref={input} id="wd-assist-message" value={draft} maxLength={500} autoComplete="off" placeholder="Message Duty Assistant" onChange={e=>setDraft(e.target.value)} disabled={thinking}/>
+     <span className="wd-assist-model" aria-hidden="true">Duty Assistant</span>
+     {canDictate&&<button type="button" className="wd-assist-icon" aria-label={listening?'Stop dictation':'Dictate'} aria-pressed={listening} onClick={dictate} data-listening={listening||undefined}><Mic size={20}/></button>}
      <button type="submit" className="wd-assist-send" aria-label="Send message" disabled={!draft.trim()||thinking||!!busy} data-ready={draft.trim()?true:undefined}><ArrowUp size={20}/></button>
     </div>
+    {plus&&<ul className="ui-picker-pop wd-assist-plus" role="listbox" aria-label="Suggestions">{suggestions.map(x=><li key={x} role="option" aria-selected="false" tabIndex={0} onClick={()=>{setPlus(false);void ask(x);}} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setPlus(false);void ask(x);}}}><span>{x}</span></li>)}</ul>}
     <p className="wd-assist-foot">Duty Assistant asks before it saves anything.{remaining!==null&&<> <span className="wd-assist-remaining">{remaining} {remaining===1?'question':'questions'} left today</span></>}</p>
    </form>)}
 

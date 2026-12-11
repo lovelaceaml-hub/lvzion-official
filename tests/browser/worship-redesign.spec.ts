@@ -55,10 +55,12 @@ test.describe('sheep notification button',()=>{
  });
 });
 
-test('icon-only tab bar with one sliding pill and accessible names',async({page})=>{
+test('icon-only 4-tab bar with one sliding pill and accessible names',async({page})=>{
  await openWorship(page,'manager');
  const dock=page.getByRole('navigation',{name:'Main navigation'});
- for(const name of ['Schedule','My Duties','Open apps','Manage','More'])await expect(dock.getByRole('button',{name,exact:true})).toBeVisible();
+ for(const name of ['Schedule','My Duties','Manage','More'])await expect(dock.getByRole('button',{name,exact:true})).toBeVisible();
+ await expect(dock.getByRole('button')).toHaveCount(4);
+ await expect(page.getByRole('banner').getByRole('button',{name:'Open apps'})).toBeVisible();
  // Names are visually hidden, not removed.
  const labelWidth=await dock.getByRole('button',{name:'Schedule',exact:true}).locator('span').evaluate(el=>el.getBoundingClientRect().width);
  expect(labelWidth).toBeLessThanOrEqual(1);

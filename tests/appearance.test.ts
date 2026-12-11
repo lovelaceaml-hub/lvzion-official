@@ -56,10 +56,14 @@ function block(selector:string){
  return (name:string)=>body.match(new RegExp('--lvz-'+name+':(#[0-9a-f]{6});'))?.[1];
 }
 const palettes:[string,string][]=[[':root','base light'],[':root[data-lvz-scheme="dark"]','base dark']];
-for(const m of moduleStyles){
+// December 2026 redesign: every app shares the base palette; only apps marked ownPalette (Concert) keep one.
+for(const m of moduleStyles.filter(m=>m.ownPalette)){
  palettes.push([`[data-lvz-module="${m.key}"]`,m.key+' light']);
  if(!m.darkByDesign)palettes.push([`:root[data-lvz-scheme="dark"] [data-lvz-module="${m.key}"]`,m.key+' dark']);
 }
+test('apps without their own palette define no colors of their own',()=>{
+ for(const m of moduleStyles.filter(m=>!m.ownPalette))assert.equal(css.includes(`[data-lvz-module="${m.key}"]{\n --lvz-ground`),false,m.key);
+});
 test('every module in the registry has a style, and every style is readable',()=>{
  for(const [selector,label] of palettes){
   const read=block(selector);

@@ -18,7 +18,7 @@ export function applyAppearance(appearance:Appearance,immersive=false){
  const scheme=immersive?'light':resolveScheme(selected,systemDark());
  if(scheme==='dark')root.dataset.lvzScheme='dark';else delete root.dataset.lvzScheme;
  const meta=document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
- if(meta)meta.content=scheme==='dark'?designTokens.darkGround:designTokens.accent;
+ if(meta)meta.content=scheme==='dark'?designTokens.darkGround:designTokens.ground;
  window.dispatchEvent(new Event(changed));
 }
 export function saveAppearance(appearance:Appearance):boolean{

@@ -1,5 +1,5 @@
 /*
- * Duty Assistant and the sheep button (Worship Duty redesign, December 2026).
+ * Duty Assistant and the sheep button (December 2026 redesign); shown on every member page.
  * Near-colorless tokens from the worship-duty scope in styles/lvz-tokens.css; the only
  * color is the sheep's meaning color (--sheep-color). Motion is small, CSS only, and
  * switched off under prefers-reduced-motion. Easing from the redesign plan, Step 8.
@@ -26,7 +26,7 @@
 .wd-sheep-badge svg{width:62%;height:62%}
 
 /* Round sheep button: Duty Assistant opener and notification light, pinned above the dock. */
-.wd-sheep-button{position:fixed;z-index:41;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(100px + env(safe-area-inset-bottom,0px));display:grid;place-items:center;width:66px;height:66px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.wd-sheep-button{position:fixed;z-index:41;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));display:grid;transition:transform .38s var(--lvz-ease-rise,ease);place-items:center;width:66px;height:66px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .wd-sheep-button .wd-sheep-figure{position:relative;width:52px;height:52px;animation:wd-float 4s ease-in-out infinite}
 .wd-sheep-button:not([data-sheep="white"]) .wd-sheep-figure{animation:wd-bob 1.4s var(--wd-ease-out) infinite}
 .wd-sheep-button .wd-sheep-badge{animation:wd-badge 2.4s ease-in-out infinite}
@@ -36,6 +36,7 @@
 .wd-sheep-button:not([data-sheep="white"]) .wd-sheep-ring{border:2px solid var(--sheep-color);animation:wd-ping 1.6s cubic-bezier(0,0,.2,1) infinite}
 .wd-sheep-button:focus-visible{outline:3px solid var(--lvz-focus);outline-offset:3px}
 .wd-sheep-button:active .wd-sheep-disc{transform:scale(.96)}
+.wd-sheep-button,.wd-assist{-webkit-tap-highlight-color:transparent}
 @media(min-width:900px){.wd-sheep-button{right:32px;bottom:32px}}
 
 /* The sheet: full screen on a phone, a panel on the right on a computer. */
@@ -111,9 +112,22 @@
 .wd-assist-wobble{animation:wd-wobble 1.2s ease-in-out infinite}
 .wd-assist-wobble-slow{animation:wd-wobble 3.2s ease-in-out infinite}
 
-.wd-assist-composer{padding:10px 14px calc(14px + env(safe-area-inset-bottom,0px))}
-.wd-assist-input{display:flex;align-items:center;gap:8px;min-height:56px;padding:6px 6px 6px 18px;border:1px solid var(--lvz-line);border-radius:28px;background:var(--lvz-surface);box-shadow:0 6px 24px rgb(0 0 0 / 6%)}
+.wd-assist-composer{position:relative;padding:10px 14px calc(14px + env(safe-area-inset-bottom,0px))}
+.wd-assist-input{display:flex;align-items:center;gap:6px;min-height:56px;padding:6px;border:1px solid var(--lvz-line);border-radius:28px;background:var(--lvz-surface);box-shadow:0 6px 24px rgb(0 0 0 / 6%);transition:border-radius .3s var(--wd-ease-rise),padding .3s var(--wd-ease-rise)}
 .wd-assist-input input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--lvz-ink);font:inherit;font-size:16px}
+.wd-assist-icon{display:grid;place-items:center;flex:none;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:none;color:var(--lvz-ink-quiet)}
+.wd-assist-icon:hover{background:var(--lvz-sunken)}
+.wd-assist-icon[data-listening]{color:#e2413b}
+.wd-assist-model{display:none}
+.wd-assist-chips{display:none;gap:6px;margin:0 4px 8px;flex-wrap:wrap}
+.wd-assist-chip{display:inline-flex;align-items:center;min-height:28px;padding:0 12px;border:1px solid var(--lvz-line);border-radius:14px;background:var(--lvz-surface);color:var(--lvz-ink-quiet);font-size:12.5px}
+/* Focused: the pill grows into a card with context chips above and a model chip inside. */
+.wd-assist-composer[data-focused] .wd-assist-chips{display:flex;animation:wd-rise .3s var(--wd-ease-rise) both}
+.wd-assist-composer[data-focused] .wd-assist-input{flex-wrap:wrap;align-items:flex-end;border-radius:24px;padding:12px 8px 8px;border-color:var(--lvz-line-input)}
+.wd-assist-composer[data-focused] .wd-assist-input input{order:-1;flex-basis:100%;min-height:44px;padding:0 10px}
+.wd-assist-composer[data-focused] .wd-assist-model{display:inline-flex;align-items:center;margin-right:auto;min-height:32px;padding:0 12px;border-radius:16px;background:var(--lvz-sunken);color:var(--lvz-ink-quiet);font-size:12.5px;font-weight:500}
+.wd-assist-plus{position:absolute;left:14px;bottom:calc(100% - 4px);top:auto;transform-origin:bottom left}
+.wd-assist-plus [role="option"]{padding:0 12px}
 .wd-assist-input:focus-within{border-color:var(--lvz-line-input)}
 .wd-assist-send{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--lvz-line);color:var(--lvz-surface)!important;transition:background .2s,transform var(--wd-dur-fast) var(--wd-ease-out)}
 .wd-assist-send[data-ready]{background:var(--lvz-ink)}
@@ -141,3 +155,4 @@
 @media(prefers-reduced-motion:reduce){
  .wd-sheep-button *,.wd-assist,.wd-assist *,.wd-assist::backdrop{animation:none!important;transition:none!important}
 }
+.wd-assist-input input:focus-visible{outline:none}

@@ -14,7 +14,7 @@ test('Contacts uses shared actions and keeps its privacy guard',async({page})=>{
  await nav.getByRole('button',{name:'More',exact:true}).click();
  await page.getByRole('dialog',{name:'More options'}).getByRole('button',{name:'Overview',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Your contacts at a glance'})).toBeVisible();
- await nav.getByRole('button',{name:'Open apps'}).click();
+ await page.getByRole('banner').getByRole('button',{name:'Open apps'}).click();
  await expect(page.getByRole('dialog',{name:'Apps',exact:true})).toContainText('No applications have been assigned');
  await page.keyboard.press('Escape');
  denied=true;

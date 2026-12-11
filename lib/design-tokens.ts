@@ -4,11 +4,11 @@
  * tests/design-tokens.test.ts keeps the two in step.
  */
 export const designTokens={
- ground:'#ecefff',
- surface:'#f8f9ff',
- ink:'#25234f',
- accent:'#6146c9',
- darkGround:'#111027',
+ ground:'#f7f7f8',
+ surface:'#ffffff',
+ ink:'#111113',
+ accent:'#111113',
+ darkGround:'#0e0e10',
 } as const;
 
 /** Swipe thresholds shared by every tabbed screen (see lib/use-swipe-tabs.ts). */

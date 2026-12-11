@@ -2,6 +2,7 @@
 // LVZ_REDESIGN_SHOTS=docs/design/redesign-2026-12/screenshots/lvz npx playwright test worship-redesign-shots --trace off
 import {test,expect,type Page} from '@playwright/test';
 import {openWorship} from './worship-route-fixture';
+import {member,openGroupGoals} from './group-goals-route-fixture';
 import type {Scenario} from './worship-fixture';
 
 const dir=process.env.LVZ_REDESIGN_SHOTS;
@@ -47,6 +48,31 @@ for(const scheme of ['light','dark'] as const){
    const history=sheet.getByRole('region',{name:'History and what’s new'});
    await history.getByText('Archive').click();await page.waitForTimeout(900);
    await shot(page,`assistant-history-archive-${scheme}`);
+  });
+  test(`drawer, picker and focused composer (${scheme})`,async({page})=>{
+   await openWorship(page,'manager');
+   await page.getByRole('button',{name:'Open menu'}).click();
+   await expect(page.getByRole('dialog',{name:'Menu'}).getByRole('link',{name:'Study Rooms'})).toBeVisible();
+   await expect(page.getByRole('dialog',{name:'Menu'}).getByRole('button',{name:/Usher on Saturday/})).toBeVisible();await page.waitForTimeout(700);
+   await shot(page,`drawer-${scheme}`);
+   await page.keyboard.press('Escape');
+   await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Manage',exact:true}).click();
+   await page.getByRole('button',{name:/Selected service/}).first().click();
+   await expect(page.getByRole('listbox',{name:'Selected service'})).toBeVisible();
+   await page.getByRole('listbox',{name:'Selected service'}).scrollIntoViewIfNeeded();await page.waitForTimeout(500);
+   await shot(page,`picker-${scheme}`);
+   await page.keyboard.press('Escape');
+   await page.locator('.wd-sheep-button').click();
+   await page.getByLabel('Message Duty Assistant').fill('Can I swap with someone on Saturday?');await page.waitForTimeout(900);
+   await shot(page,`assistant-composer-focused-${scheme}`);
+  });
+  test(`list page with pinned primary action (${scheme})`,async({page})=>{
+   const gg=await openGroupGoals(page,{as:member.isla});
+   try{
+    await page.getByRole('tab',{name:'Goals',exact:true}).click();
+    await expect(page.getByRole('button',{name:'New goal'})).toBeVisible();await page.waitForTimeout(900);
+    await shot(page,`list-goals-${scheme}`);
+   }finally{await gg.close();}
   });
   test(`assistant limit reached (${scheme})`,async({page})=>{
    await openWorship(page,'white',{remaining:0});
