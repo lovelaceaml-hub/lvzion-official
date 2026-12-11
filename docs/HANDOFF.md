@@ -32,7 +32,7 @@ The server half of **Little Assistant** ("Always here to lend a little help."; c
 ## Production
 
 - Targets: https://lvz.app, Vercel project `lvzion-official`, Supabase `otecqlkqirncotytbfns` (details in [PLATFORM.md](PLATFORM.md#targets)).
-- PR #125 was recorded as deployed December 11, 2026; no deployment ID was recorded here. Read the current production deployment and its source commit in Vercel before releasing or rolling back. The prior recorded deployment ID was `dpl_FvUYmhYhHrEi9vB5om4czCjAHtUy` from main `9b14db3` (Our Group, 2026-12-02).
+- Production runs PR #125 (main `9ca7eac`) as deployment `dpl_6h8gPVfE8AWDi2EzMJPDQTTD4u8b`, released December 11, 2026 (details and rollback point in the redesign section above). Read the current production deployment in Vercel before releasing or rolling back, since later docs-only merges are not deployed.
 - Database: the [migration ledger](HOSTED-MIGRATION-LEDGER.json) maps hosted migrations to repository files and records the pending Little Assistant migration. Its top-level `verified_on` and `metadata_reconciliation` fields date from 2026-10-24 and need a hosted read to refresh.
 - Organization (imported 2026-10-24 from the owner's sheet, not in Git): age categories Brothers/Sisters, Student Brothers, Student Sisters and Pastoral Staff; 18 groups, 3 units, 75 active members (72 placed in a group only), 17 group leaders, 2 unit leaders and 4 pastoral staff. The original placeholder groups were deactivated, not deleted. See [Organization workflow](ORGANIZATION-WORKFLOW.md).
 
@@ -42,7 +42,6 @@ The server half of **Little Assistant** ("Always here to lend a little help."; c
 - Gospel Planning first setup: meeting places and Gospel roles ([steps](gospel-planning/README.md#first-setup-owner-in-the-app)).
 - Worship Duty and Guidance Teachers: no services entered yet at the last readback.
 - Recorded as remaining in the 2026-10-24 design audit and not rechecked since: Contacts, Church Display and Work Mission redirect signed-out visitors to sign-in while Study Rooms and Home show a message in place; an unknown address shows the member dock to a signed-out visitor.
-- Record the deployment ID and source serving PR #125 once someone reads them in Vercel.
 
 ## Release history
 
