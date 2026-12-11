@@ -5,7 +5,7 @@
  * described in docs/assistant-api.md; every save waits for the member's Yes.
  */
 import {Fragment,useCallback,useEffect,useRef,useState,type CSSProperties,type FormEvent} from 'react';
-import {ArrowRight,ArrowUp,Check,ChevronRight,Clock3,Mic,Plus,X} from '../home-icons';
+import {ArrowUp,Check,ChevronRight,Clock3,CornerDownRight,Mic,Plus,X} from '../home-icons';
 import {SHEEP_COLOR,type AlertItem,type Alerts,type SheepState} from '../../lib/worship-duty/alerts';
 import {AssistantError,DAILY_QUESTIONS,TOPIC_LABEL,type AssistantTransport,type ChatList,type ChatSummary,type Proposal} from '../../lib/worship-duty/assistant-client';
 import './assistant.css';
@@ -175,7 +175,7 @@ export function AssistantSheet({open,onClose,alerts,transport,canPreside,onSaved
      <WordHeading text="What can I help with?"/>
      <p className="wd-assist-tagline">Always here to lend a little help.</p>
      {whatsNew}
-     {!limitReached&&<><h3 className="wd-assist-insight">A little insight</h3><ul className="wd-assist-suggest" aria-label="A little insight">{suggestions.map((s,i)=><li key={s} style={{animationDelay:`${300+i*60}ms`}}><button type="button" onClick={()=>void ask(s)}>{s}<ArrowRight size={18}/></button></li>)}</ul></>}
+     {!limitReached&&<><h3 className="wd-assist-insight">A little insight</h3><ul className="wd-assist-suggest" aria-label="A little insight">{suggestions.map((s,i)=><li key={s} style={{animationDelay:`${300+i*60}ms`}}><button type="button" onClick={()=>void ask(s)}>{s}<CornerDownRight size={18}/></button></li>)}</ul></>}
     </div>:<ol className="wd-assist-thread" aria-label="Conversation">
      {lines.map((line,i)=>{
       const showDay=i===0||day(lines[i-1].at)!==day(line.at);

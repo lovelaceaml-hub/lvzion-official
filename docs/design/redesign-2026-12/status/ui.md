@@ -2,6 +2,18 @@
 
 Newest entry on top.
 
+## 2026-12-11 04:05 UTC
+
+**Done**
+- Merged `claude/lvz-assistant-server` at b746d57 (release steps, per-area tests). The assistant tests pass (46).
+- Compared with the sister app's board-renders. The look matches: cards, the grey pill bar, suggestion cards, the composer, the Dot-style assistant header, "A little insight" and "Little is on it!". Changed the suggestion arrow to the boards' ↪.
+
+**Known gap (follow-up, not done here)**
+- The Worship Duty department lists (the Duties and DutiesDesktop boards: dated step list with rows that open to actions, filter chips, quiet table on computer) are a layout change to Manage that is not built in lvz.app yet. Manage uses the shared redesigned components.
+
+**Unchanged**
+- Full suite not run: Anthony answered me directly "No, focused checks only".
+
 ## 2026-12-11 03:40 UTC
 
 **Done**
