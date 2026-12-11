@@ -50,3 +50,22 @@ Newest entry on top.
 
 **Questions for the coordinator**
 - None.
+
+## 2026-12-11, browser test check for PR #125 (cloud)
+
+**What failed**
+- The Mac run listed 36 failures in 13 spec files. In the cloud I ran those 13 files (104 tests, 2 workers) on this branch and on main (c383b29), each from a fresh build.
+- Branch: 103 passed, 1 failed. Main: 103 passed, 1 failed. The other Mac failures did not reproduce on either side (most were slow-machine timeouts; the 1280px Study Rooms overflow, the toHaveCSS and the deep-equality failures also passed here).
+- Branch failure: `concert.spec.ts:121`. On the Concert manager page `getByLabel('Date')` also matched the Little Assistant's "History and a little update" buttons (the word "update" contains "date").
+- Main failure: `concert-registration.spec.ts:134` (Register button off center by 1.12px against a 1px limit). It passed on the branch and 3 of 3 repeats; a subpixel flake that exists on main, not caused by this PR.
+
+**Fixed**
+- `concert.spec.ts`: the Date field lookup is exact, so it finds only the date input. The test still checks the same setup flow.
+
+**Checks**
+- The 13 spec files: all pass on the branch after the fix (concert files repeated 3 times: 12 of 12).
+- `npm run typecheck`: passes.
+- Full browser suite and `npm test`: not run. Anthony answered "No, focused checks only" for this PR, and the relayed brief did not quote new words from him.
+
+**Question for the coordinator**
+- The sheep and Little Assistant show on the Concert manager page (`/modules/concert`). AGENTS.md says the assistant is on every member page and Concert keeps its own look. Keep it there, or hide it on Concert pages?
