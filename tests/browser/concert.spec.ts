@@ -123,7 +123,7 @@ test('manager sets up the concert; signed-out visitors are asked to sign in',asy
  const fx=await openConcert(page,{as:member.devin,event:false});
  await page.goto('/modules/concert');
  await page.getByRole('button',{name:'Set up the concert'}).click();
- await page.getByLabel('Date').fill('2030-12-06');
+ await page.getByLabel('Date',{exact:true}).fill('2030-12-06');
  await page.getByLabel('Doors open').fill('17:30');
  await page.getByLabel('Starts').fill('18:00');
  await page.getByLabel('Venue').fill('Fictional Main Hall');

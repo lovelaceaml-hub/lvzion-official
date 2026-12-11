@@ -3,7 +3,7 @@ import {openStudyRoute} from './study-route-fixture';
 
 const ground=(page:import('@playwright/test').Page)=>page.locator('.app-frame').evaluate(el=>getComputedStyle(el).getPropertyValue('--lvz-ground').trim());
 
-test('Dark survives reload and module navigation, and each app keeps its own style',async({page})=>{
+test('Dark survives reload and module navigation, and every app shares the redesign palette',async({page})=>{
  await page.emulateMedia({colorScheme:'light'});
  await page.goto('/appearance');
  await expect(page.getByRole('radio',{name:/^System\b/})).toBeChecked();
@@ -11,16 +11,16 @@ test('Dark survives reload and module navigation, and each app keeps its own sty
  await page.getByRole('radio',{name:/^Dark\b/}).check();
  await expect(page.locator('html')).toHaveAttribute('data-lvz-scheme','dark');
  await page.reload();await expect(page.getByRole('radio',{name:/^Dark\b/})).toBeChecked();
- expect(await ground(page)).toBe('#111027');
+ expect(await ground(page)).toBe('#0e0e10');
  await openStudyRoute(page);
  await expect(page.locator('.app-frame')).toHaveAttribute('data-lvz-module','study-rooms');
- expect(await ground(page)).toBe('#16111e');
+ expect(await ground(page)).toBe('#0e0e10');
  await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'More',exact:true}).click();
  await expect(page.locator('.sr-app')).toHaveAttribute('data-view','more');
  await page.getByRole('link',{name:'Appearance',exact:true}).click();
  await page.getByRole('radio',{name:/^Light\b/}).check();
  await openStudyRoute(page);
- expect(await ground(page)).toBe('#eee8fa');
+ expect(await ground(page)).toBe('#f7f7f8');
  await expect(page.locator('html')).not.toHaveAttribute('data-lvz-scheme');
 });
 test('System follows the device setting',async({page})=>{
@@ -39,7 +39,7 @@ test('a theme saved by the earlier 24-theme release keeps working',async({page})
 });
 test('the shared More menu exposes appearance without changing module actions',async({page})=>{
  await page.goto('/display-operations-review');
- const nav=page.getByRole('navigation',{name:'Main navigation'});await expect(nav.locator(':scope > button, :scope > a')).toHaveCount(5);
+ const nav=page.getByRole('navigation',{name:'Main navigation'});await expect(nav.locator(':scope > button, :scope > a')).toHaveCount(4);
  await nav.getByRole('button',{name:'More',exact:true}).click();
  const menu=page.getByRole('dialog',{name:'More options'});await expect(menu.getByRole('link',{name:'Appearance',exact:true})).toHaveAttribute('href','/appearance');
  await page.keyboard.press('Escape');await expect(nav.getByRole('button',{name:'More',exact:true})).toBeFocused();

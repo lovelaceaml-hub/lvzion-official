@@ -4,11 +4,11 @@
  * worship-duties, worship-service, worship-presider, worship-manage). Every
  * service, assignment and song comes from the authorized workspace; empty is valid.
  */
-import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
-import {CATALOG,DEPARTMENTS,departmentOf,dutyLabel as title,hasChoir,hasDuty,hasThanks} from '../../lib/worship-duty/domain';
+import {useCallback,useEffect,useMemo,useRef,useState,type CSSProperties} from 'react';
+import {DEPARTMENTS,departmentOf,dutyLabel as title,hasChoir,hasThanks} from '../../lib/worship-duty/domain';
 import type {Duty} from '../../lib/worship-duty/domain';
 import {WorshipError,firstSuggestion,isClosed} from '../../lib/worship-duty/api-contract';
-import type {CandidateList,Command,ProgramItem,ProgramView,RequestView,ServiceView,SongList,Workspace} from '../../lib/worship-duty/api-contract';
+import type {CandidateList,Command,ProgramItem,ProgramView,ServiceView,SongList,Workspace} from '../../lib/worship-duty/api-contract';
 import {createHttpTransport} from '../../lib/worship-duty/client-transport';
 import type {WorshipTransport} from '../../lib/worship-duty/client-transport';
 import {serviceClock,serviceDay,serviceLabel,vegasDate} from '../../lib/worship-duty/service-time';
@@ -19,7 +19,11 @@ import {EmptyState,Glass,IconBox,PageHeading,Row,SectionHeader,StatGrid,StatTile
 import {useSwipeTabs} from '../../lib/use-swipe-tabs';
 import {useUnsavedPlan} from './use-unsaved-plan';
 import MonthlyPlanner from './monthly-planner';
-import {Callout,DateBox,MonthGrid,STATUS,STATUS_TONE,Strip,eyebrowDate,longDate} from './parts';
+import Picker from '../picker';
+import ManageBoard from './manage-board';
+import {ASSISTANT_SAVED,WORSHIP_CHANGED,WORSHIP_GOTO} from '../assistant/host';
+import type {AlertItem} from '../../lib/worship-duty/alerts';
+import {DateBox,MonthGrid,STATUS,STATUS_TONE,Strip,eyebrowDate,longDate} from './parts';
 import './worship-duty.css';
 const label=(s:ServiceView)=>serviceLabel(s.startsAt);
 type Tab='schedule'|'mine'|'presider'|'manage';
@@ -31,8 +35,8 @@ const LEDES:Record<Exclude<Tab,'manage'>,string>={schedule:'Your service calenda
 const WEEK=7*24*60*60*1000;
 const asError=(error:unknown)=>error instanceof WorshipError?error:new WorshipError('The workspace could not be loaded. Reload to verify your access.',503,'unavailable');
 
-export default function ConnectedWorkspace({canSetup=false}:{canSetup?:boolean}){
- const api=useMemo(()=>createHttpTransport(),[]);
+export default function ConnectedWorkspace({canSetup=false,transport}:{canSetup?:boolean;transport?:WorshipTransport}){
+ const api=useMemo(()=>transport??createHttpTransport(),[transport]);
  const {markDirty,permitNavigation}=useUnsavedPlan();
  const [data,setData]=useState<Workspace|null>(null),[tab,setTab]=useState<Tab>('mine'),[selected,setSelected]=useState('');
  const [detail,setDetail]=useState(''),[month,setMonth]=useState(''),[day,setDay]=useState('');
@@ -62,11 +66,15 @@ export default function ConnectedWorkspace({canSetup=false}:{canSetup?:boolean})
    if(!alive.current)return false;
    const refreshed=await load();
    if(!alive.current)return false;
+   window.dispatchEvent(new Event(WORSHIP_CHANGED));
    setMessage(refreshed?'Saved.':'Save was accepted, but the refreshed schedule is unavailable. Reload; do not submit it again.');
    if(!refreshed)setReadOnly(true);return refreshed;
   }catch(e){if(alive.current){error(e);if(!accepted&&(asError(e).status===0||asError(e).status>=500))setMessage('Save status is uncertain. Reload to verify before trying again.');}return false;}
   finally{writeLock.current=false;if(alive.current)setPending(false);}
  };
+
+ // The shared Little Assistant (components/assistant/host.tsx) reloads this view after it saves.
+ useEffect(()=>{const reload=()=>void load();window.addEventListener(ASSISTANT_SAVED,reload);return()=>window.removeEventListener(ASSISTANT_SAVED,reload);},[load]);
  const service=data?.services.find(s=>s.id===selected),planServices=data?.services.filter(s=>s.canPlan)??[];
  const upcoming=data?.services.filter(s=>s.status==='published'&&!isClosed(s,data.now)&&s.assignments.some(a=>a.isMine))??[];
  const canManage=!!data?.manageDepartments.length,canPreside=planServices.length>0;
@@ -78,17 +86,36 @@ export default function ConnectedWorkspace({canSetup=false}:{canSetup?:boolean})
  const swipe=useSwipeTabs(tabs,safeTab,changeTab);
  const reload=()=>{if(permitNavigation()){setMessage('');void load(true);}};
  const openService=(id:string)=>{setDetail(id);setMessage('');window.scrollTo?.({top:0});};
- const pendingRequests=data?.requests.filter(r=>r.status==='pending'&&data.manageDepartments.includes(departmentOf(r.dutyId)))??[];
  const tabAction=(key:Tab):FrameAction=>({label:TAB_NAMES[key],icon:TAB_ICONS[key],onClick:()=>changeTab(key),active:safeTab===key,disabled:!data||pending||loading});
  const openSetup=()=>{if(permitNavigation())window.location.assign('/modules/worship-duty/setup');};
- // The bottom bar keeps My Duties on the left and the member's main working view on the right; everything else is under More.
- const right:Tab=canManage?'manage':canPreside?'presider':'schedule';
- const more:FrameAction[]=[...tabs.filter(key=>key!=='mine'&&key!==right).map(tabAction),...(canSetup?[{label:'Setup',icon:'more' as const,onClick:openSetup}]:[]),{label:'Reload',icon:'clock',onClick:reload,disabled:loading||pending}];
+ // Icon dock: Schedule and My Duties, the center Apps launcher, then Manage or Presider (or Home); the rest is under More.
+ const fourth:Tab|null=canManage?'manage':canPreside?'presider':null;
+ const goHome=()=>{if(permitNavigation())window.location.assign('/members');};
+ const homeAction:FrameAction={label:'Home',icon:'home',onClick:goHome};
+ const more:FrameAction[]=[...tabs.filter(key=>key!=='mine'&&key!=='schedule'&&key!==fourth).map(tabAction),...(fourth?[homeAction]:[]),...(canSetup?[{label:'Setup',icon:'more' as const,onClick:openSetup}]:[]),{label:'Reload',icon:'clock',onClick:reload,disabled:loading||pending}];
+ const inDock=safeTab==='schedule'||safeTab==='mine'||safeTab===fourth;
+ // "What's new" items go straight to their place: leader items to Manage, songs to Presider, the rest to the service.
+ const goTo=(item:Pick<AlertItem,'key'|'serviceId'>)=>{
+  if(!data||!permitNavigation())return;
+  setMessage('');
+  if(['empty','requests','conflicts'].includes(item.key)&&canManage){setTab('manage');setDetail('');if(item.serviceId)setSelected(item.serviceId);return;}
+  if(item.key==='songs'&&canPreside){setTab('presider');setDetail('');if(item.serviceId)setSelected(item.serviceId);return;}
+  if(item.serviceId&&data.services.some(s=>s.id===item.serviceId)){setTab(t=>t==='schedule'?t:'mine');openService(item.serviceId);}
+ };
+ const goToRef=useRef(goTo);goToRef.current=goTo;
+ useEffect(()=>{const on=(e:Event)=>goToRef.current((e as CustomEvent<AlertItem>).detail);window.addEventListener(WORSHIP_GOTO,on);return()=>window.removeEventListener(WORSHIP_GOTO,on);},[]);
+ // A "What's new" item chosen on another page arrives as ?goto=key&service=id.
+ const linked=useRef(false);
+ useEffect(()=>{
+  if(!data||linked.current)return;linked.current=true;
+  const q=new URLSearchParams(window.location.search),key=q.get('goto');
+  if(key){goToRef.current({key,serviceId:q.get('service')??undefined});window.history.replaceState(null,'',window.location.pathname);}
+ },[data]);
  const thisWeek=data?upcoming.filter(s=>Date.parse(s.startsAt)-Date.parse(data.now)<WEEK).length:0;
  const denied=!data&&issue&&(issue.status===401||issue.status===403);
- const serviceSelect=(list:ServiceView[])=><label className="ui-field">Selected service<select className="ui-input" aria-label="Selected service" value={selected} onChange={e=>{if(permitNavigation())setSelected(e.target.value);else e.currentTarget.value=selected;}}><option value="" disabled>Choose a service</option>{list.map(s=><option key={s.id} value={s.id}>{label(s)} · {s.period}</option>)}</select></label>;
- return <div className="ui-page wd-page">
-  <FrameControls title="Worship Duty" left={tabAction('mine')} right={tabAction(right)} more={more} onHome={()=>{if(permitNavigation())window.location.assign('/members');}}/>
+ const serviceSelect=(list:ServiceView[])=><Picker label="Selected service" value={selected} placeholder="Choose a service" options={list.map(s=>({value:s.id,label:`${label(s)} · ${s.period}`}))} onChange={v=>{if(permitNavigation())setSelected(v);}} addLabel={canSetup?'Add a service in Setup':undefined} onAdd={canSetup?openSetup:undefined}/>;
+ return <div className="ui-page wd-page" data-worship-workspace="">
+  <FrameControls title="Worship Duty" module="worship-duty" dock="icons" home={tabAction('schedule')} left={tabAction('mine')} right={fourth?tabAction(fourth):homeAction} more={more} moreActive={!!data&&!inDock} onHome={goHome}/>
   <main className="ui-main wd-main" aria-busy={loading||pending}>
    {opened?<>
     <button type="button" className="wd-back" onClick={()=>setDetail('')}><ChevronLeft size={20}/>{TAB_NAMES[safeTab]}</button>
@@ -96,7 +123,7 @@ export default function ConnectedWorkspace({canSetup=false}:{canSetup?:boolean})
    </>:denied?<PageHeading eyebrow="Prepare to serve" title="Worship Duty"/>:<PageHeading eyebrow={EYEBROWS[safeTab]} title={TAB_NAMES[safeTab]} lede={safeTab==='manage'&&data?`You schedule: ${data.manageDepartments.join(', ')}.`:safeTab==='manage'?'':LEDES[safeTab]}>
     {canSetup&&<p className="wd-heading-links"><a className="ui-text-action" href="/modules/worship-duty/setup" onClick={e=>{if(!permitNavigation())e.preventDefault();}}>Setup<ChevronRight size={16}/></a></p>}
    </PageHeading>}
-   {data&&tabs.length>1&&!opened&&<nav className="ui-tabs wd-sections" aria-label="Worship workspace sections">{tabs.map(key=><button type="button" className="ui-tab" disabled={pending||loading} key={key} aria-current={safeTab===key?'page':undefined} onClick={()=>changeTab(key)}>{TAB_NAMES[key]}</button>)}</nav>}
+   {data&&tabs.length>1&&!opened&&<nav className="ui-tabs wd-sections" aria-label="Worship workspace sections" style={{'--wd-tab-count':tabs.length,'--wd-tab-index':Math.max(0,tabs.indexOf(safeTab))} as CSSProperties}><span className="wd-sections-pill" aria-hidden="true"/>{tabs.map(key=><button type="button" className="ui-tab" disabled={pending||loading} key={key} aria-current={safeTab===key?'page':undefined} onClick={()=>changeTab(key)}>{TAB_NAMES[key]}</button>)}</nav>}
    {message&&<p className="ui-notice" data-tone={message==='Saved.'?'success':'warning'} role="status">{message}</p>}
    {denied?<Glass className="wd-state" role="alert"><EmptyState icon={<ShieldCheck/>} title={issue.status===401?'Sign in to continue':'Worship Duty is not available'} action={<a className="ui-button" href="/sign-in">Sign in</a>}>{issue.message}</EmptyState></Glass>
     :issue&&<div className="ui-notice wd-issue" data-tone="danger" role="alert"><p>{issue.message}</p><button type="button" className="ui-button ui-button-secondary" disabled={pending||loading} onClick={reload}>Reload workspace</button></div>}
@@ -123,24 +150,11 @@ export default function ConnectedWorkspace({canSetup=false}:{canSetup?:boolean})
       </Glass>
       {service&&service.canPlan&&<ProgramEditor key={`${service.id}:${service.version}:${data.programs.find(p=>p.serviceId===service.id)?.version??0}`} service={service} program={data.programs.find(p=>p.serviceId===service.id)} api={api} act={act} onError={error} onDirty={markDirty} now={data.now}/>}
      </div>}
-     {safeTab==='manage'&&<div className="wd-layout">
-      <div className="wd-col-main">
-       {pendingRequests.length>0&&<div className="wd-waiting"><Callout icon={<UsersRound size={24}/>} title={`${pendingRequests.length} change ${pendingRequests.length===1?'request':'requests'} waiting`}>Members stay assigned until you answer. <a className="ui-link" href="#wd-requests">Review requests</a></Callout></div>}
-       <MonthlyPlanner key={data.now} data={data} api={api} act={act} onError={error} onDirty={markDirty}/>
-       <section aria-labelledby="wd-edit-title">
-        <SectionHeader id="wd-edit-title" title="Edit one service"/>
-        <Glass className="wd-edit">
-         {serviceSelect(data.services)}
-         {service&&(isClosed(service,data.now)?<p className="ui-notice" data-tone="warning">This service is closed to ordinary edits.</p>:<ul className="ui-list">{CATALOG.filter(d=>data.manageDepartments.includes(d.department)&&hasDuty(service,d.id)).map(d=><CandidateEditor key={`${service.id}:${d.id}:${service.version}`} service={service} dutyId={d.id} api={api} act={act} onError={error}/>)}</ul>)}
-        </Glass>
-       </section>
-      </div>
-      <aside className="wd-col-side" aria-label="Needs your attention">
-       <SectionHeader id="wd-requests" title={<>Requests waiting{pendingRequests.length>0&&<span className="ui-count">{pendingRequests.length}</span>}</>}/>
-       {!pendingRequests.length?<Callout icon={<Check size={24}/>} title="No change requests are waiting">Requests from members you schedule appear here.</Callout>
-        :<Glass tight><ul className="ui-list">{pendingRequests.map(r=>{const s=data.services.find(s=>s.id===r.serviceId);return s?<RequestEditor key={`${r.id}:${s.version}`} request={r} service={s} act={act} api={api} onError={error}/>:<li className="ui-row" key={r.id}>A request is outside the displayed service window. It has not been changed.</li>;})}</ul></Glass>}
-      </aside>
-     </div>}
+     {safeTab==='manage'&&<>
+      <ManageBoard key={data.now} data={data} act={act} onPlan={()=>document.getElementById('wd-planner')?.scrollIntoView?.({behavior:'smooth',block:'start'})}
+       picker={({service,dutyId,currentId,excludeId,onSave})=><CandidateForm key={`${service.id}:${dutyId}:${service.version}`} service={service} dutyId={dutyId} api={api} onError={error} currentId={currentId} excludeId={excludeId} onSave={onSave}/>}/>
+      <section id="wd-planner" className="wd-planner-section" aria-label="Plan the month"><MonthlyPlanner key={data.now} data={data} api={api} act={act} onError={error} onDirty={markDirty}/></section>
+     </>}
     </>}
    </fieldset>}
   </main>
@@ -230,13 +244,6 @@ function useCandidates(api:WorshipTransport,service:ServiceView,dutyId:Duty,onEr
  const [options,setOptions]=useState<CandidateList|null>(null);
  useEffect(()=>{let cancelled=false;setOptions(null);api.candidates(service.id,dutyId).then(next=>{if(cancelled)return;if(next.version!==service.version){onError(new WorshipError('The service changed while loading members. Reload before saving.',409,'stale'));return;}setOptions(next);}).catch(e=>{if(!cancelled)onError(e);});return()=>{cancelled=true;};},[api,service.id,service.version,dutyId,onError]);return options;
 }
-function CandidateEditor({service,dutyId,api,act,onError}:{service:ServiceView;dutyId:Duty;api:WorshipTransport;act:Act;onError:(e:unknown)=>void}){
- const current=service.assignments.find(a=>a.dutyId===dutyId),[open,setOpen]=useState(false);
- return <li className="wd-editor"><div className="ui-row"><IconBox><UsersRound size={22}/></IconBox><div className="ui-row-body"><strong>{title(dutyId)}</strong><small>{current?.name??'Not filled'}</small></div>{!open&&<button type="button" className="ui-button ui-button-quiet" onClick={()=>setOpen(true)}>Edit<span className="ui-visually-hidden"> {title(dutyId)}</span></button>}</div>
-  {current?.availabilityConflict&&<p className="ui-notice" data-tone="warning">The assigned member marked this time unavailable.</p>}
-  {open&&<CandidateForm service={service} dutyId={dutyId} api={api} onError={onError} currentId={current?.memberId??''} onSave={id=>act({op:'assign',serviceId:service.id,dutyId,memberId:id||null,expectedVersion:service.version})}/>}
- </li>;
-}
 function CandidateForm({service,dutyId,api,onError,currentId='',excludeId,onSave}:{service:ServiceView;dutyId:Duty;api:WorshipTransport;onError:(e:unknown)=>void;currentId?:string;excludeId?:string;onSave:(id:string)=>Promise<boolean>}){
  const options=useCandidates(api,service,dutyId,onError),[value,setValue]=useState(currentId);
  const chosen=options?.candidates.find(c=>c.id===value),valid=!value||!!chosen?.eligible,suggestion=firstSuggestion(options?.candidates,excludeId);
@@ -248,18 +255,6 @@ function CandidateForm({service,dutyId,api,onError,currentId='',excludeId,onSave
   <div className="wd-actions"><button type="button" className="ui-button" disabled={!options||!valid} onClick={()=>void onSave(value)}>Save {title(dutyId)}</button>{dutyId!=='opening_prayer'&&<button type="button" className="ui-button ui-button-secondary" disabled={!suggestion} onClick={()=>setValue(suggestion?.id??'')}>Suggest eligible member</button>}</div>
   <p className="ui-hint">Suggestions are not saved until you confirm. Existing assignments are not moved automatically.</p>
  </div>;
-}
-function RequestEditor({request,service,act,api,onError}:{request:RequestView;service:ServiceView;act:Act;api:WorshipTransport;onError:(e:unknown)=>void}){
- const [replacement,setReplacement]=useState(false);
- const resolve=(decision:'open'|'decline'|'close'|'replace',memberId?:string)=>act({op:'resolve',requestId:request.id,decision,expectedVersion:service.version,...(memberId?{memberId}:{})});
- return <li className="wd-editor"><div className="ui-row"><DateBox startsAt={service.startsAt}/><div className="ui-row-body"><strong>{title(request.dutyId)}</strong><small>{service.worship} · {serviceClock(service.startsAt)}</small><small>{request.stale?'This request no longer matches an editable assignment.':'The member remains assigned until the request is approved.'}</small></div></div>
-  <div className="wd-actions">{request.stale?<button type="button" className="ui-button ui-button-secondary" onClick={()=>void resolve('close')}>Close stale request</button>:<>
-   {!replacement&&<button type="button" className="ui-button ui-button-secondary" onClick={()=>setReplacement(true)}>Choose replacement</button>}
-   <button type="button" className="ui-button ui-button-secondary" onClick={()=>void resolve('open')}>Approve and leave open</button>
-   <button type="button" className="ui-button ui-button-quiet" onClick={()=>void resolve('decline')}>Decline request</button>
-  </>}</div>
-  {!request.stale&&replacement&&<CandidateForm service={service} dutyId={request.dutyId} api={api} onError={onError} excludeId={service.assignments.find(a=>a.dutyId===request.dutyId)?.memberId??undefined} onSave={id=>id?resolve('replace',id):resolve('open')}/>}
- </li>;
 }
 
 /** Atlas worship-presider: a readiness list from the plan itself, then the song plan in glass cards. */
@@ -296,7 +291,7 @@ function ProgramEditor({service,program,api,act,onError,onDirty,now}:{service:Se
   <section aria-labelledby="wd-plan-title">
    <SectionHeader id="wd-plan-title" title="Song plan" note={<span className="wd-status" data-dirty={dirty||undefined}>{statusLabel}</span>}/>
    {locked&&<p className="ui-notice" data-tone="warning">This plan is read-only. Historical records are not changed here.</p>}
-   {!catalog?<Glass className="wd-state"><EmptyState icon={<Clock3/>} title="Loading authorized songs…" role="status"/></Glass>:<>
+   {!catalog?<Glass className="wd-songs wd-skeleton" role="status" aria-busy="true" aria-label="Loading authorized songs"><span className="wd-skeleton-line" data-w="title"/>{[0,1,2,3].map(n=><span key={n} className="wd-skeleton-row"><span className="wd-skeleton-dot"/><span className="wd-skeleton-line"/></span>)}</Glass>:<>
     {catalog.hasMore&&<p className="ui-notice" data-tone="warning">Only part of the catalog is shown. Missing songs are not automatically removed.</p>}
     <fieldset className="wd-controls" disabled={locked}>
      <Glass className="wd-songs">

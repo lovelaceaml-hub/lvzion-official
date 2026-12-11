@@ -265,7 +265,7 @@ export default function ContactsLiveWorkspace(){
       {!cards.length&&<div className="ui-glass ct-card">{workspace.contacts.length||workspace.nextCursor
        ?<Empty icon={<Search/>} title="No contacts match">Change the search or status, or load more contacts.</Empty>
        :<Empty icon={<UsersRound/>} title="No contacts yet">People you add appear here with their next step.</Empty>}</div>}
-      {workspace.canCreate&&<button type="button" className="ui-button ct-block ct-add" disabled={busy} onClick={()=>edit('create')}>Add contact<Plus size={22}/></button>}
+      {workspace.canCreate&&<div className="ui-primary-dock"><button type="button" className="ui-button ct-add" disabled={busy} onClick={()=>edit('create')}><Plus size={20}/>Add contact</button></div>}
       {workspace.nextCursor&&<button type="button" className="ui-button ui-button-secondary ct-block" disabled={busy} onClick={()=>void more()}>Load next 100 contacts</button>}
       <p className="ct-legend">{plural(cards.length,'contact')} shown. Search checks names loaded on this screen only, not phone numbers or notes.</p>
      </>}

@@ -1,7 +1,7 @@
 'use client';
 import {useState} from 'react';
 import {CardAction,Empty,Section,Sheet} from '../gospel-planning/shared';
-import {Target} from '../home-icons';
+import {Plus,Target} from '../home-icons';
 import {Tag} from '../ui-kit';
 import {METRICS,dayLabel,metricInfo,periodLabel,type Goal,type Metric,type Period,type Scope} from '../../lib/group-goals/contract';
 import {ProgressBar,type Props} from './shared';
@@ -31,7 +31,7 @@ export default function Goals({data,send,busy}:Props){
   ||(form.period==='custom'&&!form.endsOn)||(Boolean(form.endsOn)&&form.endsOn<form.startsOn);
 
  return <div className="gp-tab-body">
-  {scopes.length>0&&<button type="button" className="ui-button" onClick={start}>New goal</button>}
+  {scopes.length>0&&<div className="ui-primary-dock"><button type="button" className="ui-button" onClick={start}><Plus size={20}/>New goal</button></div>}
   {groups.map(([scope,title,list])=><Section key={scope} title={title}
    note={scope==='group'?'Set by the group leader.':scope==='unit'?'Set by unit leaders.':'Each member sets their own.'}>
    {list.length?<ul className="gg-goal-list">{list.map(g=><li key={g.id}>

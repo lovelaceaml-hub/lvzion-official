@@ -50,3 +50,9 @@ export const Volume2=make(<><path d="M3 9v6h4l5 4V5L7 9z"/><path d="M16 9a4 4 0 
 export const VolumeX=make(<><path d="M3 9v6h4l5 4V5L7 9z"/><path d="m16 9 6 6m0-6-6 6"/></>);
 export const Film=make(<><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/></>);
 export const FileText=make(<><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 13h6m-6 4h6"/></>);
+export const Menu=make(<path d="M4 8h16M4 16h10"/>);
+export const Mic=make(<><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></>);
+export const ChevronsUpDown=make(<path d="m7 9 5-5 5 5M7 15l5 5 5-5"/>);
+export const SquarePen=make(<><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M18.4 2.6a2 2 0 0 1 2.9 2.9L12 14.8 8 16l1.2-4z"/></>);
+export const Loader=make(<path d="M12 3a9 9 0 1 0 9 9"/>);
+export const CornerDownRight=make(<path d="M5 5v6a4 4 0 0 0 4 4h10m-4-4 4 4-4 4"/>);

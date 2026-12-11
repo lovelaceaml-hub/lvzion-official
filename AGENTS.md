@@ -12,7 +12,17 @@ LV Zion Official is a fresh-start standalone application across every module, su
 - Empty schedules and configuration are valid and render useful neutral empty states. Keep test fixtures isolated from production handlers.
 - Roll out modules based on this application's own configuration, authorization, data integrity, and verification.
 - Preserve existing accounts, permissions, member history, and intentionally entered records. Remove positively identified unintended defaults and log any production correction.
-- Retain compact module headers and a prominent center Apps launcher in module bottom navigation.
+- Design rules: see "December 2026 redesign" below. They replace the earlier rule to keep a prominent center Apps launcher in the bottom navigation.
+
+## December 2026 redesign (Anthony, 2026-12-10 and 2026-12-11)
+
+Anthony's words on 2026-12-11: "Yes whole app same pr EXCEPT concert" and, on the bottom bar and Apps button, "completely new design rules." On the assistant: "everywhere, duty topic and study rooms for now. I will continue to add it more and more. the end goal is to be comprehensively knowledgable and helpful for the entire app".
+
+- One near-colorless look for every app (Concert pages and the Concert QR check-in desk keep their own). Light and dark follow the phone. Color only for meaning. Tokens in `styles/lvz-tokens.css`; shared pieces in `styles/lvz-ui.css`.
+- Frame (after the Claude mobile app sample, `docs/design/redesign-2026-12/references/claude-mobile/`): round glass header buttons (menu on the left; search and Apps in one pill on the right), the page's own large bold title below; a left drawer (Home, Apps, recent Little Assistant chats, settings, search, new chat) that slides the page right; an icon-only 4-tab bottom bar with one grey pill; no center Apps button.
+- Sections are a small grey label then content; rows have no dividers; empty states are a soft grey box with one sentence; selectors use the popover picker (`components/picker.tsx`); a list page's main action is a black pill pinned above the bottom bar (`ui-primary-dock`).
+- The sheep button and Little Assistant ("Always here to lend a little help.", Little for short; formerly Duty Assistant) are on every member page. It knows Worship Duty now and Study Rooms next, and will grow to cover the whole app. Every save waits for the member's Yes.
+- Motion is small, CSS only, and off under Reduce Motion. Notes: `docs/design/redesign-2026-12/LVZ-APP.md`.
 
 ## Church Display: approved outside sources (Anthony, 2026-11-13)
 
@@ -55,3 +65,13 @@ Use Node 24. For application code changes, run the checks relevant to the change
 - Store production credentials in provider stores and personal credentials in Apple Passwords or macOS Keychain.
 - Prefer included plans; share an estimate if a requested change introduces new paid services.
 - Report which tests ran and which deployment was verified, noting when checks are synthetic versus real hosted member transactions.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

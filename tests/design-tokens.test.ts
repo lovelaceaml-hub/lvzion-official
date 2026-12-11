@@ -17,7 +17,7 @@ test('script tokens match the CSS token file',()=>{
 test('the manifest uses the shared base colors',async()=>{
  const {default:manifest}=await import('../app/manifest.ts');
  const m=manifest();
- assert.equal(m.theme_color,designTokens.accent);
+ assert.equal(m.theme_color,designTokens.ground,'the status bar matches the canvas');
  assert.equal(m.background_color,designTokens.ground);
 });
 
