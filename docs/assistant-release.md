@@ -1,10 +1,10 @@
 # Little Assistant: release steps for Anthony
 
-Little Assistant is the chat helper across lvz.app ("Always here to lend a little help."). The server is on branch `claude/lvz-assistant-server` and its screens are in PR #125. Nothing below has been done. Each numbered step needs your yes, and nothing is deleted at any step.
+Little Assistant is the chat helper across lvz.app ("Always here to lend a little help."). The server and its screens shipped to lvz.app with PR #125 on December 11, 2026, switched off. Steps 1 and 2 below are still to do; step 3 is a redeploy after step 2. Nothing is deleted at any step.
 
 ## Before you start
 
-- Merge PR #125, which includes the server branch, into `main`.
+- Done: PR #125 is merged into `main` and deployed (December 11, 2026).
 - An AI key: an Anthropic API key for the lvz.app project. A key with a monthly spend limit is safest. Each member can ask 30 questions a day, and it uses the low-cost Haiku model by default.
 
 ## 1. Apply the database change
@@ -59,7 +59,8 @@ Set `LVZ_ASSISTANT_ENABLED=false` in Vercel and redeploy (or restore the previou
   - the 3-day recent list and the archive
 - The migration applied cleanly to a fresh PostgreSQL 16 database after every earlier repository migration.
 - Typecheck and production build.
+- Full suite before release: `npm test` 590/590 and the full browser suite 218 passed, 0 failed.
 - Not yet done:
   - a real AI call
   - a real signed-in transaction on lvz.app
-  - the full repository test suite, which needs your approval
+

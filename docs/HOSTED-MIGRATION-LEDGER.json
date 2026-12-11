@@ -623,7 +623,7 @@
    "repository_version": "20261211120000",
    "source": "supabase/migrations/20261211120000_duty_assistant.sql",
    "status": "not applied",
-   "note": "Duty Assistant chats, messages, Yes/No proposals and daily usage. Tested only in disposable PGlite (tests/duty-assistant-database.test.ts, npm run test:db). Apply only with Anthony's approval, after the Worship Duty migrations."
+   "note": "Duty Assistant chats, messages, Yes/No proposals and daily usage. Tested only in disposable PGlite (tests/duty-assistant-database.test.ts, npm run test:db). Apply only with Anthony's approval, after the Worship Duty migrations. 2026-12-11: the code shipped with PR #125 (assistant switched off). Hosted check showed no assistant_* objects; the agent's apply_migration call was blocked by the permission check, so Anthony applies it (docs/assistant-release.md step 1)."
   }
  ],
  "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",
