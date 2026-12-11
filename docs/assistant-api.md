@@ -5,7 +5,7 @@ The Duty Assistant is the chat helper inside Worship Duty. This page is the cont
 All four routes:
 
 - need a signed-in member (the existing lvz.app session cookie); otherwise `401`.
-- are off unless Worship Duty is active (`LVZ_WORSHIP_DUTY_ENABLED`, same rule as `/api/worship-duty`) **and** the assistant is configured (`LVZ_ASSISTANT_ENABLED=true` plus an `ANTHROPIC_API_KEY` server secret); otherwise `503` with `code: "disabled"`.
+- are off unless Worship Duty is active (`LVZ_WORSHIP_DUTY_ENABLED`, same rule as `/api/worship-duty`) **and** the assistant is configured (`LVZ_ASSISTANT_ENABLED=true` plus an `ANTHROPIC_API_KEY` server secret; the model is `LVZ_ASSISTANT_MODEL`, default `claude-haiku-5-5`); otherwise `503` with `code: "disabled"`.
 - answer JSON with `Cache-Control: private, no-store`.
 - `POST` bodies must be same-origin `application/json`, at most 8 KB.
 
