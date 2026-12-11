@@ -38,47 +38,65 @@ test('duty assistant: ownership, Yes/No gating, daily limit and archive',async t
    assert.equal(rows.length,4);assert.ok(rows.every(r=>r.rls));
    await as(101);for(const r of rows)await deny(()=>db.query(`select * from app_private.${r.name}`),'42501');
   });
-  await t.test('a member without Worship access is refused',async()=>{await as(103);await deny(()=>rpc('public.assistant_begin(null,$1)',['hello']),'42501');await deny(()=>rpc('public.assistant_chat_list()'),'42501');});
+  await t.test('only signed-in members may use the assistant; Worship access is not required',async()=>{
+   await as(103);const r=await rpc('public.assistant_begin(null,$1)',['When is the next prayer meeting?']);assert.equal(r.remaining,29);
+   await as(103);assert.equal(((await rpc('public.assistant_chat_list()')).recent as unknown[]).length,1);
+   await admin();await db.exec('set role anon');await deny(()=>rpc('public.assistant_begin(null,$1)',['hello']),'42501');
+  });
   await t.test('begin creates a chat, counts the question and returns remaining',async()=>{
    await as(101);const r=await rpc('public.assistant_begin(null,$1)',['Can I be taken off usher?']);chatA=String(r.chatId);
    assert.equal(r.remaining,29);assert.equal((r.history as unknown[]).length,1);
   });
+  const proposal=async(command:Json)=>JSON.stringify({summary:'Ask your leader',changes:[],command:{area:'worship-duty',command}});
   await t.test("a member cannot read or write another member's chat or proposal",async()=>{
-   await as(101);const p=await rpc('public.assistant_reply($1,$2,$3)',[chatA,'Do you want to confirm this action?',JSON.stringify({summary:'Ask your leader',changes:[],command:{op:'request',serviceId:service,dutyId:'usher_1',expectedVersion:await version()}})]);
+   await as(101);const p=await rpc('public.assistant_reply($1,$2,$3)',[chatA,'Confirm?',await proposal({op:'request',serviceId:service,dutyId:'usher_1',expectedVersion:await version()})]);
    await as(102);
    await deny(()=>rpc('public.assistant_chat_detail($1)',[chatA]),'LVZ04');
    await deny(()=>rpc('public.assistant_begin($1,$2)',[chatA,'hi']),'LVZ04');
    await deny(()=>rpc('public.assistant_reply($1,$2,null)',[chatA,'x']),'LVZ04');
    await deny(()=>rpc('public.assistant_answer($1,$2)',[p.proposalId,'yes']),'LVZ04');
+   await deny(()=>rpc('public.assistant_settle($1,null)',[p.proposalId]),'LVZ09');
    assert.deepEqual((await rpc('public.assistant_chat_list()')).recent,[]);
    assert.equal(await requests(),0);
   });
-  await t.test('nothing is written before Yes; No writes nothing; Yes saves once',async()=>{
-   await as(101);
+  await t.test('a proposal must name its app area',async()=>{
+   await as(101);await deny(()=>rpc('public.assistant_reply($1,$2,$3)',[chatA,'x',JSON.stringify({summary:'x',changes:[],command:{op:'withdraw'}})]),'22023');
+  });
+  await t.test('nothing runs before Yes; No hands back nothing; Yes is claimed once and settled',async()=>{
    const command={op:'request',serviceId:service,dutyId:'usher_1',expectedVersion:await version()};
    await as(101);await rpc('public.assistant_begin($1,$2)',[chatA,'Please ask']);
-   const declined=await rpc('public.assistant_reply($1,$2,$3)',[chatA,'Confirm?',JSON.stringify({summary:'Ask your leader',changes:[],command})]);
+   await as(101);const declined=await rpc('public.assistant_reply($1,$2,$3)',[chatA,'Confirm?',await proposal(command)]);
    assert.equal(await requests(),0,'a pending proposal saves nothing');
+   await as(101);await deny(()=>rpc('public.assistant_settle($1,null)',[declined.proposalId]),'LVZ09');
    await as(101);const no=await rpc('public.assistant_answer($1,$2)',[declined.proposalId,'no']);
-   assert.equal(no.saved,false);assert.equal(no.status,'declined');assert.equal(await requests(),0);
+   assert.equal(no.status,'declined');assert.equal(no.command,null);assert.equal(await requests(),0);
    await as(101);await deny(()=>rpc('public.assistant_answer($1,$2)',[declined.proposalId,'yes']),'LVZ09');
-   await as(101);const pending=await rpc('public.assistant_reply($1,$2,$3)',[chatA,'Confirm?',JSON.stringify({summary:'Ask your leader',changes:[],command})]);
+   await as(101);const pending=await rpc('public.assistant_reply($1,$2,$3)',[chatA,'Confirm?',await proposal(command)]);
    await as(101);const yes=await rpc('public.assistant_answer($1,$2)',[pending.proposalId,'yes']);
-   assert.equal(yes.saved,true,JSON.stringify(yes));assert.equal(await requests(),1);
+   assert.equal(yes.status,'running');assert.deepEqual((yes.command as Json).command,command);
    await as(101);await deny(()=>rpc('public.assistant_answer($1,$2)',[pending.proposalId,'yes']),'LVZ09');
+   // The server runs the module's own command with the member's session, then settles.
+   await as(101);await rpc('public.worship_command($1::jsonb)',[JSON.stringify(command)]);
+   await as(101);assert.equal((await rpc('public.assistant_settle($1,null)',[pending.proposalId])).status,'accepted');
    assert.equal(await requests(),1);
+   await as(101);await deny(()=>rpc('public.assistant_settle($1,null)',[pending.proposalId]),'LVZ09');
+   await as(101);const detail=await rpc('public.assistant_chat_detail($1)',[chatA]);
+   const statuses=(detail.messages as {proposal?:{status:string}}[]).flatMap(m=>m.proposal?[m.proposal.status]:[]);
+   assert.ok(statuses.includes('accepted')&&statuses.includes('declined'));
   });
-  await t.test('Yes on a change the member may not make is refused by Worship rules and saves nothing',async()=>{
+  await t.test("Yes on a change the member may not make is refused by the module's rules and saves nothing",async()=>{
    await as(102);const r=await rpc('public.assistant_begin(null,$1)',['Take Usher 1 off for me']);
-   await as(102);const p=await rpc('public.assistant_reply($1,$2,$3)',[r.chatId,'Confirm?',JSON.stringify({summary:'Forged',changes:[],command:{op:'assign',serviceId:service,dutyId:'usher_1',memberId:null,expectedVersion:await version()}})]);
+   const command={op:'assign',serviceId:service,dutyId:'usher_1',memberId:null,expectedVersion:await version()};
+   await as(102);const p=await rpc('public.assistant_reply($1,$2,$3)',[r.chatId,'Confirm?',await proposal(command)]);
    const before=await version();
-   await as(102);const yes=await rpc('public.assistant_answer($1,$2)',[p.proposalId,'yes']);
-   assert.equal(yes.saved,false);assert.equal(yes.status,'failed');assert.equal(yes.code,'42501');
+   await as(102);assert.equal((await rpc('public.assistant_answer($1,$2)',[p.proposalId,'yes'])).status,'running');
+   await as(102);await deny(()=>rpc('public.worship_command($1::jsonb)',[JSON.stringify(command)]),'42501');
+   await as(102);assert.equal((await rpc('public.assistant_settle($1,$2)',[p.proposalId,'42501'])).status,'failed');
    assert.equal(await version(),before);
   });
   await t.test('a new question expires the earlier pending proposal',async()=>{
    await as(102);const r=await rpc('public.assistant_begin(null,$1)',['first']);
-   await as(102);const p=await rpc('public.assistant_reply($1,$2,$3)',[r.chatId,'Confirm?',JSON.stringify({summary:'x',changes:[],command:{op:'withdraw',requestId:service}})]);
+   await as(102);const p=await rpc('public.assistant_reply($1,$2,$3)',[r.chatId,'Confirm?',JSON.stringify({summary:'x',changes:[],command:{area:'worship-duty',command:{op:'withdraw',requestId:service}}})]);
    await as(102);await rpc('public.assistant_begin($1,$2)',[r.chatId,'second']);
    await as(102);await deny(()=>rpc('public.assistant_answer($1,$2)',[p.proposalId,'yes']),'LVZ09');
   });

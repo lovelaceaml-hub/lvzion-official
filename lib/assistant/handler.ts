@@ -1,13 +1,13 @@
-// Duty Assistant HTTP behavior (contract: docs/assistant-api.md). Dependencies are injected so tests
+// LV Zion assistant HTTP behavior (contract: docs/assistant-api.md). Dependencies are injected so tests
 // run without a network; the production routes supply the verified member client and the Claude call.
 import {WorshipError,validators} from '../worship-duty/validate.ts';
-import {parseCandidates,parseWorkspace} from '../worship-duty/api-contract.ts';
-import type {Duty} from '../worship-duty/domain.ts';
-import {OUTPUT_SCHEMA,SYSTEM_PROMPT,buildContext,interpret,outcomeText,parseModel} from './planner.ts';
-import type {Ai,HistoryItem} from './planner.ts';
+import {answerQuestion,outcomeText,proposalCall} from './planner.ts';
+import type {Ai,HistoryItem,MemberRpc} from './planner.ts';
 
 export type RpcClient={rpc:(name:string,args?:Record<string,unknown>)=>PromiseLike<{data:unknown;error:{code?:string}|null}>};
-export type AssistantDependencies={authorize:()=>Promise<RpcClient>;readBody:(request:Request)=>Promise<Record<string,unknown>>;ai:Ai;now?:()=>Date};
+export type AssistantDependencies={authorize:()=>Promise<RpcClient>;readBody:(request:Request)=>Promise<Record<string,unknown>>;ai:Ai;
+ /** App areas switched on for this deployment (each module's own release switch). */
+ areas:()=>ReadonlySet<string>;now?:()=>Date};
 export type AssistantRoute='ask'|'confirm'|'chats'|{chat:string};
 
 const reply=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json','Cache-Control':'private, no-store, max-age=0','Vary':'Cookie','X-Content-Type-Options':'nosniff'}});
@@ -15,54 +15,59 @@ const {object,trimmed,uuid,oneOf,keys,fail}=validators('Invalid assistant reques
 
 /** Maps database refusals to the documented HTTP errors. */
 export function assistantError(code:string|undefined):WorshipError{
- if(code==='LVZ29')return new WorshipError('You have used today’s 30 questions. Duty Assistant is available again after midnight.',429,'limit');
+ if(code==='LVZ29')return new WorshipError('You have used today\u2019s 30 questions. The assistant is available again after midnight.',429,'limit');
  if(code==='LVZ04')return new WorshipError('That chat or suggestion was not found.',404,'missing');
  if(code==='LVZ09')return new WorshipError('That suggestion was already answered.',409,'stale');
- if(code==='42501')return new WorshipError('Your access is no longer available. Sign in again or contact your department leader.',403,'access');
+ if(code==='42501')return new WorshipError('Your access is no longer available. Sign in again or contact your leader.',403,'access');
  if(code==='22023'||code==='22P02')return new WorshipError('Invalid assistant request.',400,'invalid');
- return new WorshipError('Duty Assistant is temporarily unavailable. Nothing was saved.',503,'unavailable');
+ return new WorshipError('The assistant is temporarily unavailable. Nothing was saved.',503,'unavailable');
 }
 async function call(client:RpcClient,name:string,args?:Record<string,unknown>){
  const {data,error}=await client.rpc(name,args);if(error)throw assistantError(error.code);return data;
 }
 const record=(v:unknown)=>(v&&typeof v==='object'&&!Array.isArray(v)?v:{}) as Record<string,unknown>;
 const remainingOf=(v:unknown)=>{const n=record(v).remaining;return typeof n==='number'&&Number.isInteger(n)&&n>=0&&n<=30?n:0;};
+const memberRpc=(client:RpcClient):MemberRpc=>async c=>{try{const {data,error}=await client.rpc(c.rpc,c.args);return{data,code:error?error.code??'XX000':null};}catch{return{data:null,code:'XX000'};}};
+/** A route inside lvz.app, e.g. /modules/worship-duty. Only used to pick which area to read first. */
+const page=(v:unknown)=>{if(v===undefined||v===null)return null;const s=trimmed(v,200);if(!/^\/[A-Za-z0-9\-._~\/?=&%#]*$/.test(s))fail();return s;};
 
 async function ask(client:RpcClient,input:Record<string,unknown>,deps:AssistantDependencies){
- keys(input,['message'],['chatId']);
+ keys(input,['message'],['chatId','page']);
  const message=trimmed(input.message,500);
  const chatId=input.chatId===undefined||input.chatId===null?null:uuid(input.chatId);
+ const currentPage=page(input.page);
  const begun=record(await call(client,'assistant_begin',{p_chat:chatId,p_message:message}));
  const chat=uuid(begun.chatId);
  const history=(Array.isArray(begun.history)?begun.history:[]).map(record).map(h=>({role:h.role==='assistant'?'assistant':'member',text:String(h.text??''),at:String(h.at??'')})) as HistoryItem[];
- let answer:{reply:string;proposal?:unknown};
+ let answer:Awaited<ReturnType<typeof answerQuestion>>;
  try{
-  const ws=parseWorkspace(await call(client,'worship_workspace_v2'));
-  const now=deps.now?.()??new Date();
-  const lookup=async(serviceId:string,dutyId:Duty)=>{const r=parseCandidates(await call(client,'worship_lookup',{p_query:{kind:'candidates',serviceId,dutyId}}));if(r.serviceId!==serviceId||r.dutyId!==dutyId)throw new Error('Mismatched lookup');return r.candidates;};
-  const raw=await deps.ai(SYSTEM_PROMPT,buildContext(ws,message,history,now),OUTPUT_SCHEMA as unknown as Record<string,unknown>);
-  answer=await interpret(parseModel(raw),ws,lookup,now);
- }catch(e){
+  answer=await answerQuestion({question:message,page:currentPage,history,enabled:deps.areas(),ai:deps.ai,rpc:memberRpc(client),now:deps.now?.()});
+ }catch{
   // No answer: give the question back so a failure never costs one of today's 30.
   await client.rpc('assistant_release',{p_chat:chat});
-  if(e instanceof WorshipError&&e.status===403)throw e;
-  throw new WorshipError('Duty Assistant could not answer right now. Nothing was saved, and this question was not counted.',503,'unavailable');
+  throw new WorshipError('The assistant could not answer right now. Nothing was saved, and this question was not counted.',503,'unavailable');
  }
  const saved=record(await call(client,'assistant_reply',{p_chat:chat,p_text:answer.reply,p_proposal:answer.proposal??null}));
- const p=answer.proposal as {summary:string;changes:unknown[]}|undefined;
+ const p=answer.proposal;
  return{chatId:chat,reply:answer.reply,...(p&&typeof saved.proposalId==='string'?{proposal:{id:saved.proposalId,summary:p.summary,changes:p.changes}}:{}),remaining:remainingOf(saved)};
 }
 
-async function confirm(client:RpcClient,input:Record<string,unknown>){
+async function confirm(client:RpcClient,input:Record<string,unknown>,deps:AssistantDependencies){
  keys(input,['proposalId','answer']);
  const proposalId=uuid(input.proposalId),answer=oneOf(input.answer,['yes','no'] as const);
- const result=record(await call(client,'assistant_answer',{p_proposal:proposalId,p_answer:answer}));
- const status=typeof result.status==='string'?result.status:'failed';
- const summary=typeof result.summary==='string'?result.summary:'the change was saved';
- const text=outcomeText(status,typeof result.code==='string'?result.code:null,summary);
+ const claimed=record(await call(client,'assistant_answer',{p_proposal:proposalId,p_answer:answer}));
+ const summary=typeof claimed.summary==='string'?claimed.summary:'the change';
+ let status=typeof claimed.status==='string'?claimed.status:'failed',code:string|null=null,remaining=remainingOf(claimed);
+ if(status==='running'){
+  // Yes: the member's own session runs the module's command, re-validated by the module's parser.
+  try{const c=proposalCall(claimed.command,deps.areas());code=(await memberRpc(client)(c)).code;}catch{code='22023';}
+  const settled=record(await call(client,'assistant_settle',{p_proposal:proposalId,p_code:code}));
+  status=String(settled.status);remaining=remainingOf(settled);
+ }
+ const text=outcomeText(status,code,summary);
  // The outcome is part of the conversation. A failure to record it does not undo the answer.
  await client.rpc('assistant_note',{p_proposal:proposalId,p_text:text});
- return{reply:text,saved:result.saved===true,remaining:remainingOf(result)};
+ return{reply:text,saved:status==='accepted',remaining};
 }
 
 const item=(v:unknown)=>{const o=record(v);return{id:uuid(o.id),title:String(o.title??''),updatedAt:new Date(String(o.updatedAt)).toISOString()};};
@@ -88,11 +93,11 @@ export async function handleAssistantRequest(request:Request,route:AssistantRout
   if(method==='POST'){
    let input:Record<string,unknown>;
    try{input=object(await deps.readBody(request));}catch{throw new WorshipError('A same-origin JSON request within the size limit is required.',400,'invalid');}
-   return reply(route==='ask'?await ask(client,input,deps):await confirm(client,input));
+   return reply(route==='ask'?await ask(client,input,deps):await confirm(client,input,deps));
   }
   return reply(route==='chats'?await chats(client):await chat(client,typeof route==='object'?route.chat:fail()));
  }catch(e){
-  const error=e instanceof WorshipError?e:new WorshipError('Duty Assistant is temporarily unavailable. Nothing was saved.',503,'unavailable');
+  const error=e instanceof WorshipError?e:new WorshipError('The assistant is temporarily unavailable. Nothing was saved.',503,'unavailable');
   return reply({error:error.message,code:error.code,...(error.code==='limit'?{remaining:0}:{})},error.status||503);
  }
 }

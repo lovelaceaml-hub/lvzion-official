@@ -1,11 +1,11 @@
-# Duty Assistant API
+# LV Zion assistant API
 
-The Duty Assistant is the chat helper inside Worship Duty. This page is the contract between the server (`app/api/assistant/...`) and the chat interface. Keep it backward compatible: add fields, never rename or remove them.
+The assistant (first built as the Worship Duty "Duty Assistant") is the chat helper for **all of lvz.app**: it can read and propose changes in every app area the signed-in member can use under their existing role. This page is the contract between the server (`app/api/assistant/...`) and the chat interface. Keep it backward compatible: add fields, never rename or remove them.
 
 All four routes:
 
 - need a signed-in member (the existing lvz.app session cookie); otherwise `401`.
-- are off unless Worship Duty is active (`LVZ_WORSHIP_DUTY_ENABLED`, same rule as `/api/worship-duty`) **and** the assistant is configured (`LVZ_ASSISTANT_ENABLED=true` plus an `ANTHROPIC_API_KEY` server secret; the model is `LVZ_ASSISTANT_MODEL`, default `claude-haiku-5-5`); otherwise `503` with `code: "disabled"`.
+- are off unless the assistant is configured (`LVZ_ASSISTANT_ENABLED=true` plus an `ANTHROPIC_API_KEY` server secret; the model is `LVZ_ASSISTANT_MODEL`, default `claude-haiku-5-5`); otherwise `503` with `code: "disabled"`.
 - answer JSON with `Cache-Control: private, no-store`.
 - `POST` bodies must be same-origin `application/json`, at most 8 KB.
 
@@ -25,6 +25,27 @@ Every error has the same shape:
 | 429 | `limit` | Today's 30 questions are used. Body also has `remaining: 0`. |
 | 503 | `disabled` / `unavailable` | Assistant off, or the AI or database is unavailable. Nothing was saved. |
 
+## App areas
+
+The assistant reads each area with that module's own database function, as the signed-in member, so it sees only what the member's own screens show. It proposes changes as that module's own command, checked by the module's own parser. On Yes, the member's own session runs that command, so the module's permission checks decide again.
+
+| area | Reads | Can propose |
+|---|---|---|
+| `apps` | Apps home and notices | (read only) |
+| `members` | Own profile, directory, departments, groups, units, managed members | Members app commands (e.g. own contact details; leader actions where their role allows) |
+| `worship-duty` | Services, duties, requests, days off | Request a change, withdraw, availability; leaders: assign or clear |
+| `study-rooms` | One day's rooms and bookings | Reserve, cancel and the other booking actions |
+| `group-goals` | Goals and progress | Log progress, goals |
+| `group-hub` | Students, care, calendar, talk | Our Group hub commands |
+| `gospel-planning` | The week's plan, sessions, updates | Gospel Planning commands |
+| `guidance-teachers` | One date's services and positions | Guidance Teachers commands |
+| `morning-prayer` | The next two weeks of prayer meetings | Work Mission Prayer commands |
+| `contacts` | Own private contacts and agenda | Contacts commands |
+| `concert` | Own event invitations and tickets | (read only) |
+| `display` | Church Display screens and playlists | (read only) |
+
+An area whose module is switched off for the deployment (Worship Duty: `LVZ_WORSHIP_DUTY_ENABLED`; Contacts: its release switch) is not offered.
+
 ## Daily limit
 
 Each member may ask **30 questions per day**. The day is the church's day: it resets at midnight **America/Los_Angeles**. Only `POST /api/assistant/ask` uses a question (a refused question does not). Confirming, listing and opening chats are free. `remaining` is the number left today after the call.
@@ -32,11 +53,12 @@ Each member may ask **30 questions per day**. The day is the church's day: it re
 ## POST /api/assistant/ask
 
 ```json
-{ "chatId": "optional uuid", "message": "Can I be taken off usher on Saturday?" }
+{ "chatId": "optional uuid", "message": "Can I be taken off usher on Saturday?", "page": "/modules/worship-duty" }
 ```
 
 - `message`: 1 to 500 characters.
 - `chatId`: omit to start a new chat. An archived chat may be continued; it becomes recent again.
+- `page` (optional): the route the member is on, starting with `/`, at most 200 characters (for example `/modules/study-rooms`). The assistant reads that screen's area first so answers can refer to it. It never grants access; an unknown route is simply ignored.
 
 Response `200`:
 
@@ -48,7 +70,7 @@ Response `200`:
     "id": "a1b2...",
     "summary": "Ask your leader to replace you as Usher Door, Sat Dec 19 Morning",
     "changes": [
-      { "kind": "request", "label": "Request a change: Usher Door, Sat Dec 19, Morning", "serviceId": "...", "dutyId": "usher_door" }
+      { "kind": "request", "area": "worship-duty", "label": "Request a change: Usher Door, Sat Dec 19, Morning", "serviceId": "...", "dutyId": "usher_door" }
     ]
   },
   "remaining": 27
@@ -57,16 +79,16 @@ Response `200`:
 
 `proposal` is present only when the assistant wants to save something. **Nothing is saved yet.** Show Yes and No buttons and call `/confirm`. A new question in the same chat cancels any earlier unanswered proposal in that chat.
 
-`changes[].kind` is one of:
+Every change has `area` (from the table above), `kind` and a human `label`. Outside Worship Duty, `kind` is `"change"` and the label says what will happen. Worship Duty changes use these kinds:
 
 | kind | What Yes does | Who may |
 |---|---|---|
 | `request` | Asks the department leader to replace the member on one of their own duties. | The member on that duty. |
 | `withdraw` | Withdraws the member's own pending change request. | That member. |
 | `availability` | Marks a day unavailable (`unavailable: true`) or available again. Fields: `day` (YYYY-MM-DD), `unavailable`. | The member, for themself. |
-| `assign` | Puts a member on a duty, or clears it (`memberId: null`). Fields: `serviceId`, `dutyId`, `memberId`, `memberName`. | A leader of that duty's department. |
+| `assign` | Puts a member on a duty, or clears it (`memberId: null`). Fields: `serviceId`, `dutyId`, `memberId`. | A leader of that duty's department. |
 
-Every change also has a human `label`. Show `summary` and the labels; ignore fields you do not use.
+Show `summary` and the labels; ignore fields you do not use. At most one proposal per question.
 
 ## POST /api/assistant/confirm
 
@@ -74,7 +96,7 @@ Every change also has a human `label`. Show `summary` and the labels; ignore fie
 { "proposalId": "a1b2...", "answer": "yes" }
 ```
 
-- `answer: "yes"` saves the change through the same Worship Duty rules the app uses (the database checks the member's permission again at save time). 
+- `answer: "yes"` saves the change through the same rules that module's own screens use (its database checks the member's permission again at save time).
 - `answer: "no"` discards it; nothing is written.
 
 Response `200`:
@@ -114,11 +136,11 @@ Response `200`:
 ```
 
 - `role`: `"member"` or `"assistant"`.
-- `proposal.status`: `pending`, `accepted`, `declined`, `expired` or `failed`. Show Yes/No only for `pending`.
+- `proposal.status`: `pending`, `running` (Yes given, save in progress), `accepted`, `declined`, `expired` or `failed`. Show Yes/No only for `pending`.
 - Up to the last 200 messages, oldest first.
 
 ## Privacy and permissions
 
-- The assistant sees only what the member's own Worship Duty view shows (the same `worship_workspace_v2` the app uses). Other members' names stay hidden where the app hides them.
+- The assistant sees only what the member's own screens show, read through each module's own functions as that member. Other members' names stay hidden where the app hides them.
 - Chats, messages, proposals and usage rows are private to their member (row-level security), and readable only through these routes.
-- Saving always goes through `worship_command` as the signed-in member, so the database refuses anything the member could not do by hand.
+- Saving always goes through the module's own command function as the signed-in member, so the database refuses anything the member could not do by hand. A stored proposal is re-checked by the module's parser before it runs.
