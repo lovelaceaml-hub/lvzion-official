@@ -53,7 +53,7 @@ export default function Students({data,send,busy}:Props){
    </li>)}</ul>:<Empty icon={hub.students.length?<Search/>:<BookOpen/>} title={hub.students.length?'No students match':'No students yet'}>
     {hub.students.length?'Change the search or stage.':'Add the people you study the Bible with so the group can support them.'}</Empty>}
   </Section>
-  {me.canLog&&<button type="button" className="ui-button gg-block" disabled={busy} onClick={start}>Add student <Plus size={20}/></button>}
+  {me.canLog&&<div className="ui-primary-dock"><button type="button" className="ui-button" disabled={busy} onClick={start}><Plus size={20}/>Add student</button></div>}
 
   <Sheet open={open!==null} title={open?.name??'Student'} onClose={()=>setOpen(null)}>
    {open&&<div className="gg-detail">

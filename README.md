@@ -6,7 +6,7 @@ A self-contained, phone-first Next.js application at [lvz.app](https://lvz.app),
 
 Build only explicitly approved requirements for this application. Schedules and events start empty and are created deliberately within LV Zion Official. Design references do not supply data, recurring times or operational dependencies. Empty calendars are valid. Preserve existing accounts, permissions and intentionally entered records.
 
-The authoritative development instructions are in [AGENTS.md](AGENTS.md). Compact module headers and a prominent center Apps launcher remain required. Production release is deliberate; automatic Git deployment and unrequested previews remain disabled.
+The authoritative development instructions are in [AGENTS.md](AGENTS.md). The December 2026 redesign rules in AGENTS.md set the current look and navigation. Production release is deliberate; automatic Git deployment and unrequested previews remain disabled.
 
 ## Current application
 
