@@ -79,17 +79,21 @@ Newest entry on top.
 
 **What failed**
 - The Mac run listed 36 failures in 13 spec files. In the cloud I ran those 13 files (104 tests, 2 workers) on this branch and on main (c383b29), each from a fresh build.
-- Branch: 103 passed, 1 failed. Main: 103 passed, 1 failed. The other Mac failures did not reproduce on either side (most were slow-machine timeouts; the 1280px Study Rooms overflow, the toHaveCSS and the deep-equality failures also passed here).
-- Branch failure: `concert.spec.ts:121`. On the Concert manager page `getByLabel('Date')` also matched the Little Assistant's "History and a little update" buttons (the word "update" contains "date").
-- Main failure: `concert-registration.spec.ts:134` (Register button off center by 1.12px against a 1px limit). It passed on the branch and 3 of 3 repeats; a subpixel flake that exists on main, not caused by this PR.
+- Before the coordinator's release-pass commits: branch 103 passed, 1 failed; main 103 passed, 1 failed. After merging them (8be65b0, b6a1a02): 4 failed at 1280px, matching the Mac list.
+- `concert.spec.ts:121`: on the Concert manager page `getByLabel('Date')` also matched the Little Assistant's "History and a little update" buttons ("update" contains "date").
+- `app-frame.spec.ts` and `study-room-layout.spec.ts` at 1280px: the new computer header pill had 38px buttons, under the 44px target.
+- `study-room-lavender.spec.ts:69` at 1280px ("776 > 9"): the check wanted the Reserve tray above the bottom bar, but on computers the tabs now sit at the top.
+- On main only: `concert-registration.spec.ts:134` (Register button 1.12px off center, limit 1px). Passed on the branch and 3 of 3 repeats: a subpixel flake on main.
+- `study-room-layout.spec.ts:38` once read 43.99997px against 44px; it passed 4 of 4 repeats on both branch and main.
 
 **Fixed**
-- `concert.spec.ts`: the Date field lookup is exact, so it finds only the date input. The test still checks the same setup flow.
+- App: the computer header pill buttons are 44px tall (pill 52px).
+- Test: the Concert Date field lookup is exact.
+- Test: on computers the tray must sit below the header pill and on screen; phones still check it sits above the bottom bar.
 
-**Checks**
-- The 13 spec files: all pass on the branch after the fix (concert files repeated 3 times: 12 of 12).
-- `npm run typecheck`: passes.
-- Full browser suite and `npm test`: not run. Anthony answered "No, focused checks only" for this PR, and the relayed brief did not quote new words from him.
+**Final checks (commit 01dee2b)**
+- Full browser suite (`npx playwright test --trace off --workers=2`, run once by a Haiku helper under Anthony's 2026-12-11 approval): 218 passed, 0 failed, 22 skipped (the Mac run also skipped 22).
+- `npm test`: 590 passed, 0 failed. `npm run typecheck`: passes.
 
 **Question for the coordinator**
 - The sheep and Little Assistant show on the Concert manager page (`/modules/concert`). AGENTS.md says the assistant is on every member page and Concert keeps its own look. Keep it there, or hide it on Concert pages?
