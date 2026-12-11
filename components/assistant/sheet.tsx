@@ -142,11 +142,11 @@ export function AssistantSheet({open,onClose,alerts,transport,canPreside,onSaved
 
  const suggestions=suggestionsFor(typeof window==='undefined'?'':window.location.pathname,canPreside);
  const lastMember=lines.map(l=>l.role).lastIndexOf('member');
- const status=thinking?'Checking your duties…':busy&&busy!=='chat'?'Saving…':'';
+ const status=thinking?'Little is on it!':busy&&busy!=='chat'?'Saving…':'';
  const whatsNew=alerts.items.length>0&&<section className="wd-assist-new" aria-labelledby="wd-assist-new-title">
-  <h3 id="wd-assist-new-title">What’s new</h3>
+  <h3 id="wd-assist-new-title">A little update</h3>
   <ul>{alerts.items.map(item=><li key={item.key}><button type="button" onClick={()=>onGoTo(item)}>
-   <span className="wd-assist-new-text"><strong>{item.title}</strong><small>{item.detail}</small></span>
+   <span className="wd-assist-new-text">{item.state==='bell'&&<em className="wd-assist-flag">A little reminder</em>}<strong>{item.title}</strong><small>{item.detail}</small></span>
    <span className="wd-assist-new-tile"><Sheep state={item.state} size={30}/></span>
   </button></li>)}</ul>
  </section>;
@@ -154,8 +154,8 @@ export function AssistantSheet({open,onClose,alerts,transport,canPreside,onSaved
  return <dialog ref={dialog} className="wd-assist" aria-label="Little Assistant" onClose={onClose} onCancel={e=>{if(topics){e.preventDefault();setTopics(false);}}}>
   <div className="wd-assist-frame" data-thinking={thinking||undefined}>
    <header className="wd-assist-header">
-    <button type="button" className="wd-assist-round" aria-label="History and what’s new" aria-expanded={topics} onClick={()=>{setTopics(true);void refreshHistory();}}><Clock3 size={20}/></button>
-    <button type="button" className="wd-assist-name" aria-label="Little Assistant: history and what’s new" onClick={()=>{setTopics(true);void refreshHistory();}}>
+    <button type="button" className="wd-assist-round" aria-label="History and a little update" aria-expanded={topics} onClick={()=>{setTopics(true);void refreshHistory();}}><Clock3 size={20}/></button>
+    <button type="button" className="wd-assist-name" aria-label="Little Assistant: history and a little update" onClick={()=>{setTopics(true);void refreshHistory();}}>
      <Sheep state="white" size={58} className="wd-assist-header-sheep"/>
      <span className="wd-assist-pill"><strong>Little Assistant</strong><span className="wd-assist-status" role="status">{status}</span></span>
     </button>
@@ -170,9 +170,9 @@ export function AssistantSheet({open,onClose,alerts,transport,canPreside,onSaved
     </div>:lines.length===0?<div className="wd-assist-welcome">
      <Sheep state="white" size={96} className="wd-assist-float"/>
      <WordHeading text="What can I help with?"/>
-     <p className="wd-assist-tagline">Your little companion in Zion.</p>
+     <p className="wd-assist-tagline">Always here to lend a little help.</p>
      {whatsNew}
-     {!limitReached&&<ul className="wd-assist-suggest" aria-label="Suggestions">{suggestions.map((s,i)=><li key={s} style={{animationDelay:`${300+i*60}ms`}}><button type="button" onClick={()=>void ask(s)}>{s}<ArrowRight size={18}/></button></li>)}</ul>}
+     {!limitReached&&<><h3 className="wd-assist-insight">A little insight</h3><ul className="wd-assist-suggest" aria-label="A little insight">{suggestions.map((s,i)=><li key={s} style={{animationDelay:`${300+i*60}ms`}}><button type="button" onClick={()=>void ask(s)}>{s}<ArrowRight size={18}/></button></li>)}</ul></>}
     </div>:<ol className="wd-assist-thread" aria-label="Conversation">
      {lines.map((line,i)=>{
       const showDay=i===0||day(lines[i-1].at)!==day(line.at);
@@ -194,7 +194,7 @@ export function AssistantSheet({open,onClose,alerts,transport,canPreside,onSaved
        </div>}
       </li>;
      })}
-     {thinking&&<li className="wd-assist-line" data-role="assistant"><div className="wd-assist-thinking" aria-label="Little Assistant is thinking"><Sheep state="white" size={20} className="wd-assist-wobble"/><span/><span/><span/></div></li>}
+     {thinking&&<li className="wd-assist-line" data-role="assistant"><div className="wd-assist-thinking" aria-label="Little is on it!"><Sheep state="white" size={20} className="wd-assist-wobble"/><span/><span/><span/></div></li>}
     </ol>}
    </div>
 
@@ -205,8 +205,8 @@ export function AssistantSheet({open,onClose,alerts,transport,canPreside,onSaved
     <div className="wd-assist-chips" aria-label="Context"><span className="wd-assist-chip">{context}</span><span className="wd-assist-chip">Las Vegas time</span></div>
     <div className="wd-assist-input">
      <button type="button" className="wd-assist-icon" aria-label="Suggestions" aria-expanded={plus} onClick={()=>setPlus(v=>!v)}><Plus size={20}/></button>
-     <label htmlFor="wd-assist-message" className="ui-visually-hidden">Message Little Assistant</label>
-     <input ref={input} id="wd-assist-message" value={draft} maxLength={500} autoComplete="off" placeholder="Message Little Assistant" onChange={e=>setDraft(e.target.value)} disabled={thinking}/>
+     <label htmlFor="wd-assist-message" className="ui-visually-hidden">Ask Little</label>
+     <input ref={input} id="wd-assist-message" value={draft} maxLength={500} autoComplete="off" placeholder="Ask Little" onChange={e=>setDraft(e.target.value)} disabled={thinking}/>
      <span className="wd-assist-model" aria-hidden="true">Little Assistant</span>
      {canDictate&&<button type="button" className="wd-assist-icon" aria-label={listening?'Stop dictation':'Dictate'} aria-pressed={listening} onClick={dictate} data-listening={listening||undefined}><Mic size={20}/></button>}
      <button type="submit" className="wd-assist-send" aria-label="Send message" disabled={!draft.trim()||thinking||!!busy} data-ready={draft.trim()?true:undefined}><ArrowUp size={20}/></button>
@@ -216,7 +216,7 @@ export function AssistantSheet({open,onClose,alerts,transport,canPreside,onSaved
    </form>)}
 
    {topics&&<div className="wd-assist-topics-scrim" onClick={e=>{if(e.target===e.currentTarget)setTopics(false);}}>
-    <section className="wd-assist-topics" aria-label="History and what’s new">
+    <section className="wd-assist-topics" aria-label="History and a little update">
      <div className="wd-assist-topics-head">
       <button type="button" className="wd-assist-round" aria-label="Close history" onClick={()=>setTopics(false)}><X size={20}/></button>
       <div className="wd-assist-topics-title"><Sheep state="white" size={56} className="wd-assist-wobble-slow"/><strong>Little Assistant</strong></div>

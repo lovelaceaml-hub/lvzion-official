@@ -88,5 +88,5 @@ export function computeAlerts(data:Workspace,seen:Seen|null):Alerts{
 
  items.sort((a,b)=>SHEEP_ORDER.indexOf(a.state)-SHEEP_ORDER.indexOf(b.state));
  const top=items[0];
- return{state:top?.state??'white',label:top?`Open Little Assistant: ${top.title.charAt(0).toLowerCase()+top.title.slice(1)}`:'Open Little Assistant',items};
+ return{state:top?.state??'white',label:top?`Ask Little Assistant: ${top.title.charAt(0).toLowerCase()+top.title.slice(1)}`:'Ask Little Assistant',items};
 }

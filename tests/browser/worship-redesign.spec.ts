@@ -9,13 +9,13 @@ const assistant=(page:Page)=>page.getByRole('dialog',{name:'Little Assistant'});
 
 test.describe('sheep notification button',()=>{
  const states:[Scenario,string,string][]=[
-  ['white','white','Open Little Assistant'],
-  ['info','info','Open Little Assistant: you have a new duty'],
-  ['check','check','Open Little Assistant: your request was approved'],
-  ['warning','warning','Open Little Assistant: 2 change requests waiting'],
-  ['x','x','Open Little Assistant: a duty needs a replacement'],
-  ['bell','bell','Open Little Assistant: you serve tomorrow'],
-  ['sync','sync','Open Little Assistant: one of your duties changed'],
+  ['white','white','Ask Little Assistant'],
+  ['info','info','Ask Little Assistant: you have a new duty'],
+  ['check','check','Ask Little Assistant: your request was approved'],
+  ['warning','warning','Ask Little Assistant: 2 change requests waiting'],
+  ['x','x','Ask Little Assistant: a duty needs a replacement'],
+  ['bell','bell','Ask Little Assistant: you serve tomorrow'],
+  ['sync','sync','Ask Little Assistant: one of your duties changed'],
  ];
  for(const [scenario,state,label] of states)test(`${state} sheep and its label`,async({page})=>{
   await openWorship(page,scenario);
@@ -87,8 +87,8 @@ test('assistant: welcome, question, Yes saves and No does not',async({page})=>{
  await expect(sheet.getByRole('heading',{name:'What can I help with?'})).toBeVisible();
  await expect(sheet.getByText('30 questions left today')).toBeVisible();
  await sheet.getByRole('button',{name:'Request a change'}).click();
- await expect(sheet.getByLabel('Little Assistant is thinking')).toBeVisible();
- await expect(sheet.getByText('Checking your duties…')).toBeVisible();
+ await expect(sheet.getByLabel('Little is on it!')).toBeVisible();
+ await expect(sheet.getByText('Little is on it!',{exact:true})).toBeVisible();
  await expect(sheet.getByRole('group',{name:/Confirm: Ask your leader/})).toBeVisible();
  await expect(sheet.getByText('29 questions left today')).toBeVisible();
  const loads=mock.workspaceLoads;
@@ -98,7 +98,7 @@ test('assistant: welcome, question, Yes saves and No does not',async({page})=>{
  expect(mock.confirms).toEqual([{proposalId:'p1',answer:'yes'}]);
  await expect.poll(()=>mock.workspaceLoads).toBeGreaterThan(loads);
 
- await sheet.getByLabel('Message Little Assistant').fill('Take me off Sunday too');
+ await sheet.getByLabel('Ask Little').fill('Take me off Sunday too');
  await sheet.getByRole('button',{name:'Send message'}).click();
  await expect(sheet.getByRole('button',{name:'No',exact:true})).toBeVisible();
  await sheet.getByRole('button',{name:'No',exact:true}).click();
@@ -115,15 +115,15 @@ test('assistant: friendly state when today’s questions are used',async({page})
  await expect(sheet.getByText('1 question left today')).toBeVisible();
  await sheet.getByRole('button',{name:'When am I serving next?'}).click();
  await expect(sheet.getByText('That’s all 30 questions for today')).toBeVisible();
- await expect(sheet.getByLabel('Message Little Assistant')).toHaveCount(0);
+ await expect(sheet.getByLabel('Ask Little')).toHaveCount(0);
 });
 
 test('assistant: history shows the last 3 days and an archive that can be reopened',async({page})=>{
  await openWorship(page,'white');
  await sheep(page).click();
  const sheet=assistant(page);
- await sheet.getByRole('button',{name:'History and what’s new',exact:true}).click();
- const history=sheet.getByRole('region',{name:'History and what’s new'});
+ await sheet.getByRole('button',{name:'History and a little update',exact:true}).click();
+ const history=sheet.getByRole('region',{name:'History and a little update'});
  await expect(history.getByRole('heading',{name:'Last 3 days'})).toBeVisible();
  await expect(history.getByRole('button',{name:/Usher on Saturday/})).toBeVisible();
  await expect(history.getByRole('button',{name:/Song ideas/})).toBeHidden();

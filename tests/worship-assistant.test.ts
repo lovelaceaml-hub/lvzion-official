@@ -10,13 +10,13 @@ const alertsFor=(scenario:Scenario)=>{const f=fixture(scenario);return computeAl
 
 test('each scenario lights its own sheep with a label that says why',()=>{
  const expected:Record<Exclude<Scenario,'manager'>,[string,RegExp]>={
-  white:['white',/^Open Little Assistant$/],
-  info:['info',/^Open Little Assistant: you have a new duty$/],
-  check:['check',/^Open Little Assistant: your request was approved$/],
-  warning:['warning',/^Open Little Assistant: 2 change requests waiting$/],
-  x:['x',/^Open Little Assistant: a duty needs a replacement$/],
-  bell:['bell',/^Open Little Assistant: you serve tomorrow$/],
-  sync:['sync',/^Open Little Assistant: one of your duties changed$/],
+  white:['white',/^Ask Little Assistant$/],
+  info:['info',/^Ask Little Assistant: you have a new duty$/],
+  check:['check',/^Ask Little Assistant: your request was approved$/],
+  warning:['warning',/^Ask Little Assistant: 2 change requests waiting$/],
+  x:['x',/^Ask Little Assistant: a duty needs a replacement$/],
+  bell:['bell',/^Ask Little Assistant: you serve tomorrow$/],
+  sync:['sync',/^Ask Little Assistant: one of your duties changed$/],
  };
  for(const [scenario,[state,label]] of Object.entries(expected)){
   const alerts=alertsFor(scenario as Scenario);

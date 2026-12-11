@@ -7,7 +7,7 @@ Anthony's December 10, 2026 redesign of Worship Duty, carried over from worship-
 - **Drawer:** slides in from the left and moves the page right with rounded corners. Home, an Apps section (collapse chevron, "Show more"), Recents (Little Assistant chats), and a bottom row with a round settings button, a grey Search pill and a round black button for a new assistant chat. The profile is at the top.
 - **Bottom bar:** four icon tabs (each app's own; More is the last) with one grey rounded pill sliding behind the active tab. No center Apps button.
 - **Pieces:** small grey section labels, rows without dividers, grey empty-state boxes with one sentence, a white popover picker with a check and "+ Add" (`components/picker.tsx`), and a black primary action pinned above the bar on list pages (`ui-primary-dock`; Contacts, Our Group goals and students).
-- **Sheep and Little Assistant ("Your little companion in Zion.", formerly Duty Assistant):** on every member page (`components/assistant/`). The composer is a floating pill with +, a microphone (when the browser supports dictation) and send; focused, it grows into a card with context chips (the current app, Las Vegas time) and a model chip.
+- **Sheep and Little Assistant ("Always here to lend a little help."; Little for short; formerly Duty Assistant):** on every member page (`components/assistant/`). The composer is a floating pill with +, a microphone (when the browser supports dictation) and send; focused, it grows into a card with context chips (the current app, Las Vegas time) and a model chip.
 - **Kept as before:** the Concert pages and the Concert QR check-in desk, and the Church Display TV output.
 
 ## Worship Duty

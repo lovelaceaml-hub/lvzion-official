@@ -39,13 +39,13 @@ for(const scheme of ['light','dark'] as const){
    await expect(sheet.getByRole('heading',{name:'What can I help with?'})).toBeVisible();await page.waitForTimeout(1200);
    await shot(page,`assistant-welcome-${scheme}`);
    await sheet.getByRole('button',{name:'Request a change'}).click();
-   await expect(sheet.getByLabel('Little Assistant is thinking')).toBeVisible();await shot(page,`assistant-thinking-${scheme}`);
+   await expect(sheet.getByLabel('Little is on it!')).toBeVisible();await shot(page,`assistant-thinking-${scheme}`);
    await expect(sheet.getByRole('button',{name:'Yes',exact:true})).toBeVisible();await page.waitForTimeout(1500);
    await shot(page,`assistant-yesno-${scheme}`);
    await sheet.getByRole('button',{name:'Yes',exact:true}).click();await expect(sheet.getByText('Done. Your leader has your request.')).toBeVisible();await page.waitForTimeout(1200);
    await shot(page,`assistant-saved-${scheme}`);
-   await sheet.getByRole('button',{name:'History and what’s new',exact:true}).click();
-   const history=sheet.getByRole('region',{name:'History and what’s new'});
+   await sheet.getByRole('button',{name:'History and a little update',exact:true}).click();
+   const history=sheet.getByRole('region',{name:'History and a little update'});
    await history.getByText('Archive').click();await page.waitForTimeout(900);
    await shot(page,`assistant-history-archive-${scheme}`);
   });
@@ -63,7 +63,7 @@ for(const scheme of ['light','dark'] as const){
    await shot(page,`picker-${scheme}`);
    await page.keyboard.press('Escape');
    await page.locator('.wd-sheep-button').click();
-   await page.getByLabel('Message Little Assistant').fill('Can I swap with someone on Saturday?');await page.waitForTimeout(900);
+   await page.getByLabel('Ask Little').fill('Can I swap with someone on Saturday?');await page.waitForTimeout(900);
    await shot(page,`assistant-composer-focused-${scheme}`);
   });
   test(`list page with pinned primary action (${scheme})`,async({page})=>{

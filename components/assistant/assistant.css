@@ -74,6 +74,7 @@
 .wd-assist-suggest svg{flex:none;color:var(--lvz-ink-quiet)}
 
 .wd-assist-new{margin:0 0 6px}
+.wd-assist-insight{margin:4px 0 0;padding:0;font-size:12.5px;font-weight:500;color:var(--lvz-ink-quiet)}
 .wd-assist-new h3,.wd-assist-topics h3{margin:0;padding:8px 0;font-size:12.5px;font-weight:500;color:var(--lvz-ink-quiet)}
 .wd-assist-new ul,.wd-assist-chats{list-style:none;margin:0;padding:0}
 .wd-assist-new button,.wd-assist-chats button{display:flex;align-items:center;gap:12px;width:100%;padding:12px 0;border:0;border-top:1px solid var(--lvz-line);background:none;text-align:left}
@@ -157,3 +158,5 @@
  .wd-sheep-button *,.wd-assist,.wd-assist *,.wd-assist::backdrop{animation:none!important;transition:none!important}
 }
 .wd-assist-input input:focus-visible{outline:none}
+.wd-assist-flag{font-style:normal;font-size:12px;font-weight:600;color:#c4661a}
+:root[data-lvz-scheme="dark"] .wd-assist-flag{color:#f5a25d}
