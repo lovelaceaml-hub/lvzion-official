@@ -9,8 +9,11 @@ const icons={home:House,calendar:CalendarDays,clock:Clock3,apps:Grid2X2,people:U
 type IconName=keyof typeof icons;
 /** short: an optional shorter visible dock label; the accessible name stays label. */
 export type FrameAction={label:string;short?:string;icon:IconName;onClick?:()=>void;href?:string;active?:boolean;disabled?:boolean};
-/** module: an Atlas style key from lib/module-styles.ts; null wears the shared base; omitted follows the route. */
-type Controls={left:FrameAction;right:FrameAction;more?:FrameAction[];onMore?:()=>void;moreActive?:boolean;onHome?:()=>void;onApps?:()=>void;name?:string;profileHref?:string;title?:string;headerContent?:ReactNode;viewport?:boolean;module?:string|null};
+/** dock: 'icons' shows an icon-only dock with one grey pill that slides behind the active item (names stay for screen readers and tooltips).
+ * home: replaces the Home slot of the dock (the header title still links Home).
+ * overlay: a floating control the module pins above the dock (Worship Duty's sheep button).
+ * module: an Atlas style key from lib/module-styles.ts; null wears the shared base; omitted follows the route. */
+type Controls={home?:FrameAction;left:FrameAction;right:FrameAction;more?:FrameAction[];onMore?:()=>void;moreActive?:boolean;onHome?:()=>void;onApps?:()=>void;name?:string;profileHref?:string;title?:string;headerContent?:ReactNode;viewport?:boolean;module?:string|null;dock?:'icons';overlay?:ReactNode};
 type Registration={path:string;controls:Controls};
 const Register=createContext<((value:Registration|null)=>void)|null>(null);
 /** Modules provide real view actions; the root owns the persistent chrome. */
@@ -40,7 +43,7 @@ export default function AppFrame({children}:{children:ReactNode}){
  const [registration,setRegistration]=useState<Registration|null>(null),[apps,setApps]=useState(false),[more,setMore]=useState(false),[name,setName]=useState('');
  // 'unknown' until the avatar check answers; only an explicit 401 means signed out.
  const [session,setSession]=useState<'unknown'|'member'|'signed-out'>('unknown');
- const menu=useRef<HTMLDialogElement>(null);
+ const menu=useRef<HTMLDialogElement>(null),nav=useRef<HTMLElement>(null),pill=useRef<HTMLSpanElement>(null);
  const controls=registration?.path===path?registration.controls:null;
  const details=routeDetails(path),Icon=icons[details.icon];
  const immersive=path==='/display'||path==='/qr';
@@ -58,13 +61,27 @@ export default function AppFrame({children}:{children:ReactNode}){
   return()=>{controller.abort();window.removeEventListener('focus',refresh);};
  },[memberRoute,path]);
  useEffect(()=>{setApps(false);setMore(false);},[path]);
+ const iconDock=controls?.dock==='icons';
+ // One pill element slides (transform) to the active dock item; it hides when nothing in the dock is current.
+ useLayoutEffect(()=>{
+  if(!iconDock)return;
+  const place=()=>{
+   const bar=nav.current,mark=pill.current;if(!bar||!mark)return;
+   const active=bar.querySelector<HTMLElement>(':scope>[aria-current="page"]');
+   if(!active){mark.dataset.hidden='true';return;}
+   delete mark.dataset.hidden;
+   mark.style.width=active.offsetWidth+'px';mark.style.transform=`translateX(${active.offsetLeft}px)`;
+  };
+  place();window.addEventListener('resize',place);
+  return()=>window.removeEventListener('resize',place);
+ });
  useEffect(()=>{if(more)menu.current?.showModal();else menu.current?.close();},[more]);
  const left=controls?.left??{label:'My Week',icon:'calendar' as const,href:'/members'};
  const right=controls?.right??{label:'Profile',icon:'user' as const,href:'/members/manage?tab=profile'};
  const avatar=controls?.name?initials(controls.name):name;
  const title=controls?.title??details.title;
- function action(item:FrameAction){const Symbol=icons[item.icon];const inner=<><Symbol size={22}/><span>{item.short??item.label}</span></>;const name=item.short&&item.short!==item.label?item.label:undefined;
-  return item.href?<a href={item.href} aria-label={name} aria-current={item.active?'page':undefined}>{inner}</a>:<button type="button" aria-label={name} disabled={item.disabled} aria-current={item.active?'page':undefined} onClick={item.onClick}>{inner}</button>;
+ function action(item:FrameAction){const Symbol=icons[item.icon];const inner=<><Symbol size={22}/><span>{item.short??item.label}</span></>;const name=item.short&&item.short!==item.label?item.label:undefined;const tip=iconDock?item.label:undefined;
+  return item.href?<a href={item.href} title={tip} aria-label={name} aria-current={item.active?'page':undefined}>{inner}</a>:<button type="button" title={tip} aria-label={name} disabled={item.disabled} aria-current={item.active?'page':undefined} onClick={item.onClick}>{inner}</button>;
  }
  function signedOutLink(){
   if(path==='/concert/rsvp'||path.startsWith('/concert/i/')||path.startsWith('/concert/invitation/')||path.startsWith('/concert/ticket/')||path.startsWith('/concert/feedback'))return null;
@@ -72,20 +89,22 @@ export default function AppFrame({children}:{children:ReactNode}){
   return <a className="app-frame-session" href="/sign-in"><LogIn size={18}/><span>Sign in</span></a>;
  }
  return <Register.Provider value={setRegistration}>
-  {immersive?children:<div className="app-frame" data-route={path} data-lvz-module={moduleKey??undefined} data-signed-out={signedOut} data-header-content={Boolean(controls?.headerContent)} data-viewport={Boolean(controls?.viewport)}>
+  {immersive?children:<div className="app-frame" data-route={path} data-lvz-module={moduleKey??undefined} data-signed-out={signedOut} data-header-content={Boolean(controls?.headerContent)} data-viewport={Boolean(controls?.viewport)} data-dock={iconDock?'icons':undefined}>
    <header className="app-frame-header" aria-label="Application header">
     <a className="app-frame-heading" href="/" aria-label={`${title}. Go to Home`}><span className="app-frame-tile" aria-hidden="true"><Icon size={24}/></span><span className="app-frame-name"><strong>{title}</strong><small aria-hidden="true">{title==='LV Zion'?'Your community':'LV Zion'}</small></span></a>
     {signedOut?signedOutLink():<a className="app-frame-avatar" href={controls?.profileHref??"/members/manage?tab=profile"} aria-label="My profile">{avatar||<UserRound size={23}/>}</a>}
     {controls?.headerContent?<div className="app-frame-header-content">{controls.headerContent}</div>:null}
    </header>
    <div className="app-frame-content">{children}</div>
-   {signedOut?null:<nav className="app-frame-nav" aria-label="Main navigation">
-    {action({label:'Home',icon:'home',onClick:controls?.onHome,href:controls?.onHome?undefined:'/members',active:path==='/members'})}
+   {signedOut?null:<nav ref={nav} className="app-frame-nav" aria-label="Main navigation">
+    {iconDock?<span ref={pill} className="app-frame-pill" aria-hidden="true" data-hidden="true"/>:null}
+    {action(controls?.home??{label:'Home',icon:'home',onClick:controls?.onHome,href:controls?.onHome?undefined:'/members',active:path==='/members'})}
     {action(left)}
     <button type="button" className="app-frame-apps" aria-label="Open apps" aria-haspopup="dialog" onClick={()=>controls?.onApps?controls.onApps():setApps(true)}><span className="app-frame-orb"><Grid2X2 size={25}/></span></button>
     {action(right)}
-    <button type="button" aria-current={controls?.moreActive?'page':undefined} aria-haspopup={controls?.onMore?undefined:'dialog'} onClick={()=>controls?.onMore?controls.onMore():setMore(true)}><MoreHorizontal size={24}/><span>More</span></button>
+    <button type="button" title={iconDock?'More':undefined} aria-current={controls?.moreActive?'page':undefined} aria-haspopup={controls?.onMore?undefined:'dialog'} onClick={()=>controls?.onMore?controls.onMore():setMore(true)}><MoreHorizontal size={24}/><span>More</span></button>
    </nav>}
+   {signedOut?null:controls?.overlay}
    {signedOut?null:<AppSwitcher open={apps} onClose={()=>setApps(false)}/>}
    {signedOut?null:<dialog ref={menu} className="ui-sheet app-frame-menu" aria-label="More options" onClose={()=>setMore(false)}><div className="ui-sheet-body">
     <div className="app-frame-menu-heading"><h2>More</h2><button type="button" aria-label="Close more options" onClick={()=>setMore(false)}><X/></button></div>

@@ -1,0 +1,71 @@
+/**
+ * Browser client for the Duty Assistant API (docs/assistant-api.md). Every
+ * response is checked before the chat uses it; unknown fields are ignored.
+ */
+export const DAILY_QUESTIONS=30;
+export type Change={kind:string;label:string};
+export type Proposal={id:string;summary:string;changes:Change[];status:'pending'|'accepted'|'declined'|'expired'|'failed'};
+export type Message={role:'member'|'assistant';text:string;at:string;proposal?:Proposal};
+export type ChatSummary={id:string;title:string;updatedAt:string};
+export type ChatList={recent:ChatSummary[];archived:ChatSummary[];remaining:number};
+export type Chat={id:string;title:string;archived:boolean;messages:Message[]};
+export type AskResult={chatId:string;reply:string;proposal?:Proposal;remaining:number};
+export type ConfirmResult={reply:string;saved:boolean;remaining:number};
+export type AssistantCode='invalid'|'session'|'access'|'missing'|'stale'|'limit'|'disabled'|'unavailable'|'connection';
+
+export class AssistantError extends Error{
+ readonly status:number;readonly code:AssistantCode;readonly remaining?:number;
+ constructor(message:string,status:number,code:AssistantCode,remaining?:number){super(message);this.status=status;this.code=code;this.remaining=remaining;}
+}
+
+const obj=(v:unknown):Record<string,unknown>=>{if(!v||typeof v!=='object'||Array.isArray(v))throw bad();return v as Record<string,unknown>;};
+const str=(v:unknown,max=20000)=>{if(typeof v!=='string'||v.length>max)throw bad();return v;};
+const count=(v:unknown)=>{if(typeof v!=='number'||!Number.isInteger(v)||v<0||v>1000)throw bad();return v;};
+const bad=()=>new AssistantError('The assistant sent an answer that could not be read. Try again.',503,'unavailable');
+const STATUSES=['pending','accepted','declined','expired','failed'] as const;
+
+export function parseProposal(v:unknown):Proposal{
+ const o=obj(v);const status=o.status===undefined?'pending':o.status;
+ if(!STATUSES.includes(status as never))throw bad();
+ const changes=Array.isArray(o.changes)?o.changes.slice(0,20).map(c=>{const x=obj(c);return{kind:str(x.kind,40),label:str(x.label,300)};}):[];
+ return{id:str(o.id,100),summary:str(o.summary,500),changes,status:status as Proposal['status']};
+}
+const summaries=(v:unknown)=>{if(!Array.isArray(v))throw bad();return v.slice(0,200).map(c=>{const o=obj(c);return{id:str(o.id,100),title:str(o.title,200),updatedAt:str(o.updatedAt,40)};});};
+export function parseChatList(v:unknown):ChatList{const o=obj(v);return{recent:summaries(o.recent),archived:summaries(o.archived),remaining:count(o.remaining)};}
+export function parseChat(v:unknown):Chat{
+ const o=obj(v);if(!Array.isArray(o.messages))throw bad();
+ const messages=o.messages.slice(-200).map(m=>{const x=obj(m);if(x.role!=='member'&&x.role!=='assistant')throw bad();return{role:x.role,text:str(x.text),at:str(x.at,40),...(x.proposal?{proposal:parseProposal(x.proposal)}:{})} as Message;});
+ return{id:str(o.id,100),title:str(o.title,200),archived:o.archived===true,messages};
+}
+export function parseAsk(v:unknown):AskResult{const o=obj(v);return{chatId:str(o.chatId,100),reply:str(o.reply),remaining:count(o.remaining),...(o.proposal?{proposal:parseProposal(o.proposal)}:{})};}
+export function parseConfirm(v:unknown):ConfirmResult{const o=obj(v);if(typeof o.saved!=='boolean')throw bad();return{reply:str(o.reply),saved:o.saved,remaining:count(o.remaining)};}
+
+const CODES:AssistantCode[]=['invalid','session','access','missing','stale','limit','disabled','unavailable'];
+const FALLBACK:Record<AssistantCode,string>={invalid:'That message could not be sent. Try rewording it.',session:'Sign in again to keep chatting.',access:'You cannot do that here.',missing:'That chat is no longer available.',stale:'That was already answered, or the schedule changed. Ask again for a fresh answer.',limit:'You have used all of today’s questions.',disabled:'Duty Assistant is not turned on yet.',unavailable:'Duty Assistant is unavailable right now. Nothing was saved.',connection:'Connection interrupted. Check the chat before trying again.'};
+
+export type AssistantTransport={ask:(message:string,chatId?:string)=>Promise<AskResult>;confirm:(proposalId:string,answer:'yes'|'no')=>Promise<ConfirmResult>;chats:()=>Promise<ChatList>;chat:(id:string)=>Promise<Chat>};
+
+export function createAssistantTransport(fetcher:typeof fetch=fetch):AssistantTransport{
+ async function send(path:string,body?:unknown):Promise<unknown>{
+  const timeout=new AbortController(),timer=setTimeout(()=>timeout.abort(),60000);
+  let response:Response;
+  try{response=await fetcher('/api/assistant'+path,{method:body?'POST':'GET',credentials:'same-origin',cache:'no-store',redirect:'error',signal:timeout.signal,headers:body?{'Content-Type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined});}
+  catch{throw new AssistantError(FALLBACK.connection,0,'connection');}
+  finally{clearTimeout(timer);}
+  let data:unknown=null;
+  try{data=await response.json();}catch{if(response.ok)throw bad();}
+  if(!response.ok){
+   const o=data&&typeof data==='object'?data as Record<string,unknown>:{};
+   const code=CODES.includes(o.code as AssistantCode)?o.code as AssistantCode:response.status===401?'session':response.status===429?'limit':'unavailable';
+   const message=typeof o.error==='string'&&o.error.length<400?o.error:FALLBACK[code];
+   throw new AssistantError(message,response.status,code,code==='limit'?0:typeof o.remaining==='number'?o.remaining:undefined);
+  }
+  return data;
+ }
+ return{
+  ask:async(message,chatId)=>parseAsk(await send('/ask',chatId?{chatId,message}:{message})),
+  confirm:async(proposalId,answer)=>parseConfirm(await send('/confirm',{proposalId,answer})),
+  chats:async()=>parseChatList(await send('/chats')),
+  chat:async id=>parseChat(await send('/chats/'+encodeURIComponent(id))),
+ };
+}

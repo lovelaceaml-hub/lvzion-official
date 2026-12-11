@@ -262,20 +262,24 @@
  --lvz-accent-2:#7cc6cf;--lvz-tint-1:#1b5a35;--lvz-tint-2:#1d4a50;
 }
 
-/* Worship Duty: sapphire blue (light) and the Midnight Sapphire night (dark). */
+/* Worship Duty: the December 2026 redesign. Near-colorless: canvas, white cards, ink,
+ * black primary buttons (white in dark). Color is kept for meaning only (the sheep,
+ * small ok/warn/danger text). The gradient partner and tints match the ink so the shared
+ * Liquid Opal gradients render flat. */
 [data-lvz-module="worship-duty"]{
- --lvz-ground:#eaf0ff;--lvz-surface:#f7f9ff;--lvz-sunken:#dde5fa;
- --lvz-ink:#0f2147;--lvz-ink-quiet:#4a5d85;--lvz-ink-faint:#8d9cc0;
- --lvz-line:#c9d5f0;--lvz-line-input:#6f82ad;
- --lvz-accent:#1f4fbf;--lvz-accent-strong:#163a8f;--lvz-accent-soft:#dbe5ff;--lvz-on-accent:#ffffff;--lvz-focus:#1f4fbf;
- --lvz-accent-2:#4338b8;--lvz-tint-1:#b8d4ff;--lvz-tint-2:#cfc8ff;
+ --lvz-ground:#f7f7f8;--lvz-surface:#ffffff;--lvz-sunken:#efeff1;
+ --lvz-ink:#111113;--lvz-ink-quiet:#6e6e73;--lvz-ink-faint:#a1a1a8;
+ --lvz-line:#e7e7ea;--lvz-line-input:#8c8c92;
+ --lvz-accent:#111113;--lvz-accent-strong:#000000;--lvz-accent-soft:#efeff1;--lvz-on-accent:#ffffff;--lvz-focus:#111113;
+ --lvz-accent-2:#111113;--lvz-tint-1:#f7f7f8;--lvz-tint-2:#f7f7f8;--lvz-glint:rgb(255 255 255 / 0%);
 }
 :root[data-lvz-scheme="dark"] [data-lvz-module="worship-duty"]{
- --lvz-ground:#061122;--lvz-surface:#0c203a;--lvz-sunken:#12294a;
- --lvz-ink:#f1f6ff;--lvz-ink-quiet:#a6bddb;--lvz-ink-faint:#5d789c;
- --lvz-line:#284c78;--lvz-line-input:#7f9cc4;
- --lvz-accent:#5c9dff;--lvz-accent-strong:#8bb9ff;--lvz-accent-soft:#16335c;--lvz-on-accent:#061122;--lvz-focus:#5c9dff;
- --lvz-accent-2:#8f8bff;--lvz-tint-1:#123d7a;--lvz-tint-2:#2c2a6e;
+ --lvz-ground:#0e0e10;--lvz-surface:#18181b;--lvz-sunken:#26262b;
+ --lvz-ink:#f2f2f3;--lvz-ink-quiet:#a1a1a8;--lvz-ink-faint:#6e6e73;
+ --lvz-line:#2a2a30;--lvz-line-input:#8c8c92;
+ --lvz-accent:#f2f2f3;--lvz-accent-strong:#ffffff;--lvz-accent-soft:#26262b;--lvz-on-accent:#111113;--lvz-focus:#f2f2f3;
+ --lvz-accent-2:#f2f2f3;--lvz-tint-1:#0e0e10;--lvz-tint-2:#0e0e10;--lvz-glint:rgb(255 255 255 / 0%);
+ --lvz-danger:#ff8a80;--lvz-danger-soft:#3a1715;--lvz-warning:#f5c46b;--lvz-warning-soft:#35290f;--lvz-success:#7fd49a;--lvz-success-soft:#14301e;
 }
 
 /* Mother's Love: rose. Ready for the module; no route yet. */
@@ -363,3 +367,13 @@
 
 /* A module scope paints its own material ground so its style starts at the frame edge. */
 [data-lvz-module]{background:var(--lvz-backdrop);background-attachment:fixed;color:var(--lvz-ink)}
+
+/* Worship Duty redesign: flat surfaces in place of glass, both schemes (after the shared light/dark material rules). */
+/* :not(#lvz-flat) lifts this above the shared light-material selector, which is more specific. */
+:root:not(#lvz-flat) [data-lvz-module="worship-duty"]{
+ --lvz-backdrop:var(--lvz-ground);
+ --lvz-glass:var(--lvz-surface);--lvz-glass-strong:var(--lvz-surface);
+ --lvz-glass-border:1px solid var(--lvz-line);
+ --lvz-glass-shadow:0 1px 2px rgb(0 0 0 / 4%);
+ --lvz-action:var(--lvz-accent);--lvz-action-shadow:none;
+}

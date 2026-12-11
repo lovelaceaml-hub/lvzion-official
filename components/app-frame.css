@@ -77,3 +77,19 @@
 html{scroll-padding-top:calc(84px + env(safe-area-inset-top,0px));scroll-padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}
 @media(forced-colors:active){.app-frame-header,.app-frame-nav{border:1px solid CanvasText}}
 @media(min-width:900px){.app-frame-header{padding-left:var(--lvz-space-8);padding-right:var(--lvz-space-8)}}
+
+/* Icon-only dock (opt-in with FrameControls dock="icons"; Worship Duty, Dec 2026 redesign):
+ * names stay for screen readers and tooltips, one grey pill slides behind the active item,
+ * and the active icon turns solid ink with a slight scale. The center Apps launcher stays. */
+.app-frame[data-dock="icons"] .app-frame-nav{min-height:68px;border:1px solid var(--lvz-line);border-radius:34px;box-shadow:0 8px 28px rgb(0 0 0 / 8%)}
+.app-frame[data-dock="icons"] .app-frame-nav>a>span,.app-frame[data-dock="icons"] .app-frame-nav>button:not(.app-frame-apps)>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+.app-frame[data-dock="icons"] .app-frame-nav>a,.app-frame[data-dock="icons"] .app-frame-nav>button{position:relative;z-index:1;min-height:52px;border-radius:26px;color:var(--lvz-ink-quiet)}
+.app-frame[data-dock="icons"] .app-frame-nav>a svg,.app-frame[data-dock="icons"] .app-frame-nav>button:not(.app-frame-apps) svg{transition:transform .3s cubic-bezier(.16,1,.3,1),color .2s}
+.app-frame[data-dock="icons"] .app-frame-nav [aria-current="page"]{color:var(--lvz-ink)}
+.app-frame[data-dock="icons"] .app-frame-nav [aria-current="page"] svg{transform:scale(1.08);stroke-width:2.4}
+.app-frame-pill{position:absolute;z-index:0;top:50%;left:0;height:52px;margin-top:-26px;border-radius:26px;background:var(--lvz-sunken);transition:transform .3s cubic-bezier(.165,.84,.44,1),width .3s cubic-bezier(.165,.84,.44,1),opacity .2s;pointer-events:none}
+.app-frame-pill[data-hidden="true"]{opacity:0}
+.app-frame[data-dock="icons"] .app-frame-nav .app-frame-apps{margin-top:-26px;color:var(--lvz-ink)}
+.app-frame[data-dock="icons"] .app-frame-orb{background:var(--lvz-ink);color:var(--lvz-surface);box-shadow:0 0 0 6px var(--lvz-ground),0 6px 16px rgb(0 0 0 / 18%)}
+.app-frame[data-dock="icons"] .app-frame-orb:after{display:none}
+@media(prefers-reduced-motion:reduce){.app-frame-pill,.app-frame[data-dock="icons"] .app-frame-nav svg{transition:none}}
