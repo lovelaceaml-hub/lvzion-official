@@ -69,7 +69,7 @@ test('duty assistant: ownership, Yes/No gating, daily limit and archive',async t
    assert.equal(await requests(),0,'a pending proposal saves nothing');
    await as(101);await deny(()=>rpc('public.assistant_settle($1,null)',[declined.proposalId]),'LVZ09');
    await as(101);const no=await rpc('public.assistant_answer($1,$2)',[declined.proposalId,'no']);
-   assert.equal(no.status,'declined');assert.equal(no.command,null);assert.equal(await requests(),0);
+   assert.equal(no.status,'declined');assert.equal(await requests(),0);
    await as(101);await deny(()=>rpc('public.assistant_answer($1,$2)',[declined.proposalId,'yes']),'LVZ09');
    await as(101);const pending=await rpc('public.assistant_reply($1,$2,$3)',[chatA,'Confirm?',await proposal(command)]);
    await as(101);const yes=await rpc('public.assistant_answer($1,$2)',[pending.proposalId,'yes']);

@@ -154,12 +154,41 @@ export function proposalCall(stored:unknown,enabled:ReadonlySet<string>):RpcCall
  return area.write(s.command);
 }
 
-/** What the member sees after answering Yes or No. */
-export function outcomeText(status:string,code:string|null|undefined,summary:string):string{
- if(status==='declined')return 'Okay, nothing was changed.';
+/** What the member sees after answering Yes or No. `sends` is true for a change that goes to someone (a request). */
+export function outcomeText(status:string,code:string|null|undefined,summary:string,sends=false):string{
+ if(status==='declined')return sends?'Okay, I did not send it.':'Okay, I did not save it.';
  if(status==='expired')return 'That suggestion has expired, so nothing was saved. Ask me again if you still want it.';
- if(status==='accepted')return `Done: ${summary}.`;
+ if(status==='accepted')return sends?'Sent. Your leader will see the request in Manage.':`Done: ${summary}.`;
  if(code==='40001'||code==='23505')return 'The information changed since I suggested this, so nothing was saved. Ask me again to see the latest.';
  if(code==='42501')return 'You do not have permission for that change, so nothing was saved.';
  return 'That change is not allowed, so nothing was saved.';
+}
+
+export type Topic={title:string;flag:string;detail:string;ask:string};
+/**
+ * Short items for the assistant's topics panel, from the member's own Worship view only:
+ * change requests waiting for a leader's decision, the member's own waiting requests and next duties.
+ */
+export function worshipTopics(ws:Workspace,now=new Date()):Topic[]{
+ const open=ws.services.filter(s=>!isClosed(s,ws.now)).sort((a,b)=>a.startsAt.localeCompare(b.startsAt));
+ const byId=new Map(ws.services.map(s=>[s.id,s]));
+ const day=(s:Workspace['services'][number])=>new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',weekday:'short',month:'short',day:'numeric'}).format(new Date(s.startsAt));
+ const time=(s:Workspace['services'][number])=>new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',hour:'numeric',minute:'2-digit'}).format(new Date(s.startsAt));
+ const weekday=(s:Workspace['services'][number])=>new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',weekday:'long'}).format(new Date(s.startsAt));
+ const topics:Topic[]=[];
+ for(const r of ws.requests.filter(r=>!r.isMine&&r.status==='pending'&&!r.stale).slice(0,3)){
+  const s=byId.get(r.serviceId);if(!s)continue;
+  topics.push({title:'Change request waiting',flag:'Needs you',detail:`A member asked off ${dutyLabel(r.dutyId)}, ${day(s)}.`,ask:`Show the change request for ${dutyLabel(r.dutyId)} on ${day(s)}.`});
+ }
+ for(const r of ws.requests.filter(r=>r.isMine&&r.status==='pending').slice(0,2)){
+  const s=byId.get(r.serviceId);if(!s)continue;
+  topics.push({title:'Your request is waiting',flag:'',detail:`${dutyLabel(r.dutyId)}, ${day(s)}. Your leader will decide.`,ask:`What is happening with my request for ${dutyLabel(r.dutyId)} on ${day(s)}?`});
+ }
+ const week=now.getTime()+7*86400000;
+ for(const s of open.filter(s=>s.assignments.some(a=>a.isMine)).slice(0,2)){
+  const duties=s.assignments.filter(a=>a.isMine).map(a=>dutyLabel(a.dutyId)).join(' and ');
+  const soon=Date.parse(s.startsAt)<=week;
+  topics.push({title:soon?`You serve ${weekday(s)}`:`Coming up: ${day(s)}`,flag:'',detail:`${duties}, ${time(s)} ${s.period.toLowerCase()} service.`,ask:`Tell me about my ${duties} duty on ${day(s)}.`});
+ }
+ return topics.slice(0,5);
 }

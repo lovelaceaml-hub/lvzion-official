@@ -102,8 +102,10 @@ Show `summary` and the labels; ignore fields you do not use. At most one proposa
 Response `200`:
 
 ```json
-{ "reply": "Done. Your leader has your request.", "saved": true, "remaining": 27 }
+{ "reply": "Sent. Your leader will see the request in Manage.", "saved": true, "remaining": 27 }
 ```
+
+`reply` is ready to show under the Yes/No card. For a Worship Duty change request it is "Sent. Your leader will see the request in Manage." (Yes) or "Okay, I did not send it." (No). For other changes it is "Done: <summary>." or "Okay, I did not save it.".
 
 `saved` is `false` for No, and also when the save was refused (for example the schedule changed); `reply` then says why. A proposal can be answered once; a second answer returns `409`. Proposals expire after 24 hours.
 
@@ -113,11 +115,16 @@ Response `200`:
 {
   "recent":   [{ "id": "...", "title": "Usher on Saturday", "updatedAt": "2026-12-11T18:02:11.000Z" }],
   "archived": [{ "id": "...", "title": "Song ideas", "updatedAt": "2026-12-02T03:10:00.000Z" }],
-  "remaining": 27
+  "remaining": 27,
+  "topics": [
+    { "title": "Change request waiting", "flag": "Needs you", "detail": "A member asked off Usher Door, Sat, Dec 12.", "ask": "Show the change request for Usher Door on Sat, Dec 12." },
+    { "title": "You serve Saturday", "flag": "", "detail": "Usher Door, 9:00 AM morning service.", "ask": "Tell me about my Usher Door duty on Sat, Dec 12." }
+  ]
 }
 ```
 
 - `recent`: chats with activity in the last 3 days, newest first.
+- `topics` (for the panel that opens from the sheep): up to 5 items from the member's own Worship Duty view: change requests waiting for their decision (`flag: "Needs you"`), their own waiting requests and their next duties. `flag` is empty when there is nothing to flag. Tapping one can send `ask` as the next question. Empty when Worship Duty is off or the member has no access. No names are included.
 - `archived`: older chats, newest first (up to 100). They are kept, not deleted, and can be opened and continued.
 
 ## GET /api/assistant/chats/[id]

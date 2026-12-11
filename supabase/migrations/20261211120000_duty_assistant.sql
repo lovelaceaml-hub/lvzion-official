@@ -146,8 +146,8 @@ begin
  return jsonb_build_object('proposalId',v_proposal,'remaining',app_private.assistant_remaining(v_actor));
 end $$;
 
--- The member's Yes or No. Yes claims the proposal once and hands back the stored command; the server
--- then runs it with the member's own session and reports the result through assistant_settle.
+-- The member's Yes or No. Yes claims the proposal once (status running); the server then runs the
+-- stored command with the member's own session and reports the result through assistant_settle.
 create function app_private.assistant_answer(p_proposal uuid,p_answer text) returns jsonb
 language plpgsql volatile security definer set search_path='' as $$
 declare v_actor uuid:=app_private.assistant_actor();v_row app_private.assistant_proposals;
@@ -162,7 +162,7 @@ begin
  if v_row.status<>'pending' then raise exception 'Proposal already answered' using errcode='LVZ09';end if;
  update app_private.assistant_proposals set status=case when p_answer='yes' then 'running' else 'declined' end,answered_at=now() where id=v_row.id;
  return jsonb_build_object('summary',v_row.summary,'status',case when p_answer='yes' then 'running' else 'declined' end,
-  'command',case when p_answer='yes' then v_row.command end,'remaining',app_private.assistant_remaining(v_actor));
+  'command',v_row.command,'remaining',app_private.assistant_remaining(v_actor));
 end $$;
 
 -- Outcome of a claimed Yes: p_code null means the module accepted the command.

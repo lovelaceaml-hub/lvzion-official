@@ -31,7 +31,7 @@ function fakeDb(opts:{ws?:Workspace;remaining?:number;limit?:boolean;denied?:str
   case 'assistant_begin':if(opts.limit)return{data:null,error:{code:'LVZ29'}};return{data:{chatId,remaining,history:[{role:'member',text:String(args?.p_message),at:new Date().toISOString()}]},error:null};
   case 'assistant_release':return{data:{remaining:remaining+1},error:null};
   case 'assistant_reply':storedProposal=args?.p_proposal;return{data:{proposalId:args?.p_proposal?proposalId:null,remaining},error:null};
-  case 'assistant_answer':return{data:args?.p_answer==='yes'?{status:'running',summary:'Book Room A',command:opts.stored??(storedProposal as {command:unknown})?.command,remaining}:{status:'declined',summary:'Book Room A',remaining},error:null};
+  case 'assistant_answer':return{data:{status:args?.p_answer==='yes'?'running':'declined',summary:'Book Room A',command:opts.stored??(storedProposal as {command:unknown})?.command,remaining},error:null};
   case 'assistant_settle':return{data:{status:args?.p_code?'failed':'accepted',remaining},error:null};
   case 'assistant_note':return{data:null,error:null};
   case 'assistant_chat_list':return{data:{recent:[{id:chatId,title:'Today',updatedAt:new Date().toISOString()}],archived:[{id:proposalId,title:'Old',updatedAt:new Date(Date.now()-5*86400000).toISOString()}],remaining},error:null};
@@ -137,4 +137,28 @@ test('wrong methods, query strings and bad input are refused before any database
   assert.equal((await handleAssistantRequest(post('ask',bad),'ask',d)).status,400,JSON.stringify(bad));
  assert.equal((await handleAssistantRequest(post('confirm',{proposalId,answer:'maybe'}),'confirm',d)).status,400);
  assert.equal(db.calls.length,0);
+});
+
+test('Yes and No outcomes read the way the Assistant design shows them',async()=>{
+ const request={area:'worship-duty',command:{op:'request',serviceId:svc,dutyId:'usher_1',expectedVersion:3}};
+ const yes=await(await handleAssistantRequest(post('confirm',{proposalId,answer:'yes'}),'confirm',deps(fakeDb({stored:request}).client,script().ai))).json();
+ assert.equal(yes.reply,'Sent. Your leader will see the request in Manage.');assert.equal(yes.saved,true);
+ const no=await(await handleAssistantRequest(post('confirm',{proposalId,answer:'no'}),'confirm',deps(fakeDb({stored:request}).client,script().ai))).json();
+ assert.equal(no.reply,'Okay, I did not send it.');assert.equal(no.saved,false);
+ const room=await(await handleAssistantRequest(post('confirm',{proposalId,answer:'no'}),'confirm',deps(fakeDb({stored:{area:'study-rooms',command:booking}}).client,script().ai))).json();
+ assert.equal(room.reply,'Okay, I did not save it.');
+});
+test('topics come only from the member\'s own Worship view and are left out when Worship is off',async()=>{
+ const ws=workspace(['Worship']);
+ ws.requests=[{id:'ffffffff-ffff-4fff-8fff-000000000001',serviceId:svc,dutyId:'presider',isMine:false,status:'pending',stale:false}];
+ const db=fakeDb({ws});
+ const body=await(await handleAssistantRequest(new Request('https://lvz.app/api/assistant/chats'),'chats',deps(db.client,script().ai))).json();
+ assert.deepEqual(body.topics.map((t:{title:string})=>t.title),['Change request waiting','You serve '+new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',weekday:'long'}).format(new Date(soon))]);
+ assert.equal(body.topics[0].flag,'Needs you');assert.ok(body.topics.every((t:{ask:string})=>t.ask.length>0));
+ assert.equal(JSON.stringify(body.topics).includes('Ana Example'),false,'no names in topics');
+ const off=fakeDb({ws});
+ const none=await(await handleAssistantRequest(new Request('https://lvz.app/api/assistant/chats'),'chats',deps(off.client,script().ai,new Set(['study-rooms'])))).json();
+ assert.deepEqual(none.topics,[]);assert.equal(off.calls.some(c=>c.name==='worship_workspace_v2'),false);
+ const denied=await(await handleAssistantRequest(new Request('https://lvz.app/api/assistant/chats'),'chats',deps(fakeDb({denied:['worship_workspace_v2']}).client,script().ai))).json();
+ assert.deepEqual(denied.topics,[]);assert.equal(denied.recent.length,1);
 });
