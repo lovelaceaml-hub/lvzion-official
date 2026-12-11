@@ -163,3 +163,5 @@
 .wd-assist-flag[data-kind="insight"]{color:#3b7de3}
 .wd-assist-flag[data-kind="update"]{color:var(--lvz-ink-quiet)}
 :root[data-lvz-scheme="dark"] .wd-assist-flag[data-kind="insight"]{color:#7fb0ff}
+/* One sheep only: the header sheep floats on the welcome screen (the Assistant board has no second sheep). */
+[data-welcome] .wd-assist-header-sheep{animation:wd-float 4s ease-in-out infinite}

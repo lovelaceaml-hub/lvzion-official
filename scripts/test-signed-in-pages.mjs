@@ -51,7 +51,16 @@ try{
     const url=new URL(page.url());
     const wide=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);
     const frame=await page.locator('.app-frame-nav').count();
-    const problems=[...errors,...(url.pathname.startsWith('/sign-in')?['redirected to sign-in']:[]),...(wide?['sideways scroll']:[]),...(frame?[]:['no member bottom bar'])];
+    // The last text must scroll clear of the bottom bar and the sheep button (pages with their own scroller excepted).
+    await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));await page.waitForTimeout(300);
+    const covered=await page.evaluate(()=>{
+     if(document.querySelector('.app-frame[data-viewport="true"]'))return 0;
+     const tops=['.app-frame-nav','.wd-sheep-button','.ui-primary-dock'].map(q=>document.querySelector(q)?.getBoundingClientRect().top).filter(v=>v!==undefined);
+     const texts=[...document.querySelectorAll('.app-frame-content *')].filter(e=>e.offsetParent&&!e.closest('.ui-primary-dock')&&[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()));
+     return texts.length&&tops.length?Math.max(0,Math.max(...texts.map(e=>e.getBoundingClientRect().bottom))-Math.min(...tops)):0;
+    });
+    await page.evaluate(()=>window.scrollTo(0,0));
+    const problems=[...errors,...(url.pathname.startsWith('/sign-in')?['redirected to sign-in']:[]),...(wide?['sideways scroll']:[]),...(frame?[]:['no member bottom bar']),...(covered>0?[`last text hidden ${Math.round(covered)}px under the bar or sheep`]:[])];
     if(shots){
      await page.screenshot({path:`${shots}/${name}-${scheme}.png`,animations:'disabled'});
      if(desktop.has(name)){await page.setViewportSize({width:1440,height:900});await page.waitForTimeout(600);await page.screenshot({path:`${shots}/${name}-desktop-${scheme}.png`,animations:'disabled'});await page.setViewportSize({width:390,height:844});}

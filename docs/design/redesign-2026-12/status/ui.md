@@ -2,6 +2,14 @@
 
 Newest entry on top.
 
+## 2026-12-11 05:40 UTC (coordinator screenshot review)
+
+**Done**
+1. Bottom clearance: pages already reserve space for the bar, the sheep and the safe area. New checks prove it. A Playwright test scrolls Schedule, My Duties and Manage to the bottom and asserts the last text ends above both the bar and the sheep. `scripts/test-signed-in-pages.mjs` now runs the same check on all 14 signed-in pages. All pass. At the top of a page (before scrolling) the floating sheep can sit over a card, as a floating button does. Every line scrolls clear of it.
+2. The welcome screen has one sheep: the header sheep, floating. The second large sheep is gone, matching the Assistant board. There is a test for it.
+3. `picker-light.png` is a valid 172 KB image (retaken at 03:13 UTC); every set is retaken again now.
+4. The assistant is already full screen on phone widths and a side sheet on computers, matching the sister app.
+
 ## 2026-12-11 05:10 UTC
 
 **Done**

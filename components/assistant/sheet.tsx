@@ -156,7 +156,7 @@ export function AssistantSheet({open,onClose,alerts,transport,canPreside,onSaved
  </section>;
 
  return <dialog ref={dialog} className="wd-assist" aria-label="Little Assistant" onClose={onClose} onCancel={e=>{if(topics){e.preventDefault();setTopics(false);}}}>
-  <div className="wd-assist-frame" data-thinking={thinking||undefined}>
+  <div className="wd-assist-frame" data-thinking={thinking||undefined} data-welcome={!blocked&&lines.length===0||undefined}>
    <header className="wd-assist-header">
     <button type="button" className="wd-assist-round" aria-label="History and a little update" aria-expanded={topics} onClick={()=>{setTopics(true);void refreshHistory();}}><Clock3 size={20}/></button>
     <button type="button" className="wd-assist-name" aria-label="Little Assistant: history and a little update" onClick={()=>{setTopics(true);void refreshHistory();}}>
@@ -172,7 +172,6 @@ export function AssistantSheet({open,onClose,alerts,transport,canPreside,onSaved
      <h2>{blocked==='disabled'?'Little Assistant is not turned on yet':'Sign in to use Little Assistant'}</h2>
      <p>{blocked==='disabled'?'Your duties and requests still work as usual in Worship Duty.':'Your session ended. Sign in again, then reopen the assistant.'}</p>
     </div>:lines.length===0?<div className="wd-assist-welcome">
-     <Sheep state="white" size={96} className="wd-assist-float"/>
      <WordHeading text="What can I help with?"/>
      <p className="wd-assist-tagline">Always here to lend a little help.</p>
      {whatsNew}

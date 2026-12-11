@@ -228,3 +228,29 @@ test('Appearance groups the other settings in one card',async({page})=>{
  await expect(page.getByRole('heading',{name:'Account and help'})).toBeVisible();
  await expect(page.getByRole('link',{name:/My profile/})).toHaveAttribute('href','/members/manage?tab=profile');
 });
+
+test('the last content scrolls clear of the bottom bar and the sheep button',async({page})=>{
+ await openWorship(page,'manager');
+ const nav=page.getByRole('navigation',{name:'Main navigation'});
+ for(const tab of ['Schedule','My Duties','Manage']){
+  await nav.getByRole('button',{name:tab,exact:true}).click();
+  await page.waitForTimeout(400);
+  await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+  await page.waitForTimeout(300);
+  const gap=await page.evaluate(()=>{
+   const blockers=[document.querySelector('.app-frame-nav'),document.querySelector('.wd-sheep-button')].map(e=>e!.getBoundingClientRect().top);
+   const texts=[...document.querySelectorAll<HTMLElement>('.app-frame-content *')].filter(e=>e.offsetParent&&[...e.childNodes].some(n=>n.nodeType===3&&n.textContent!.trim()));
+   const last=Math.max(...texts.map(e=>e.getBoundingClientRect().bottom));
+   return Math.min(...blockers)-last;
+  });
+  expect(gap,`${tab}: last text ends above the sheep and the bar`).toBeGreaterThanOrEqual(0);
+ }
+});
+test('the welcome screen shows one sheep, floating in the header',async({page})=>{
+ await openWorship(page,'white');
+ await page.locator('.wd-sheep-button').click();
+ const sheet=page.getByRole('dialog',{name:'Little Assistant'});
+ await expect(sheet.getByRole('heading',{name:'What can I help with?'})).toBeVisible();
+ await expect(sheet.locator('.wd-assist-scroll .wd-sheep-figure')).toHaveCount(0);
+ expect(await sheet.locator('.wd-assist-header-sheep').evaluate(el=>getComputedStyle(el).animationName)).toBe('wd-float');
+});
