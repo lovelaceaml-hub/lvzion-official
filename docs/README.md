@@ -11,9 +11,11 @@ Start with [AGENTS.md](../AGENTS.md) (standing rules and Anthony's dated decisio
 | [PRODUCT-DECISIONS.md](PRODUCT-DECISIONS.md) | Anthony's product decisions by topic |
 | [ORGANIZATION-WORKFLOW.md](ORGANIZATION-WORKFLOW.md) | Age categories, groups, units, placement, leadership and who may change what |
 | [USER-MANUAL.md](USER-MANUAL.md) | Member guide: signing in, getting around, each app, placing members |
-| [design/LVZ-DESIGN-CONTRACT.md](design/LVZ-DESIGN-CONTRACT.md) | Liquid Opal design rules, app palettes, frame and dock |
+| [design/LVZ-DESIGN-CONTRACT.md](design/LVZ-DESIGN-CONTRACT.md) | Design contract and earlier design history |
+| [design/redesign-2026-12/LVZ-APP.md](design/redesign-2026-12/LVZ-APP.md) | December 2026 redesign and sheep mapping |
 | [design/atlas-build/README.md](design/atlas-build/README.md) | Screenshot gallery of every rebuilt screen (fictional data) |
 | [HOSTED-MIGRATION-LEDGER.json](HOSTED-MIGRATION-LEDGER.json) | Hosted and repository migration versions; read before any SQL |
+| [assistant-api.md](assistant-api.md) and [assistant-release.md](assistant-release.md) | Little Assistant API and release steps |
 
 ## Apps
 

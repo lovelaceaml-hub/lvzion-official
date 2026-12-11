@@ -1,3 +1,9 @@
+# LV Zion design contract
+
+**Current: the December 2026 redesign** (Anthony, December 10 and 11, 2026). It replaces the Liquid Opal material and the per-app palettes described further down, and the rule to keep a center Apps launcher. Rules: the "December 2026 redesign" section of [AGENTS.md](../../AGENTS.md). Details, the sheep mapping and screenshots: [redesign-2026-12/LVZ-APP.md](redesign-2026-12/LVZ-APP.md). The Concert pages keep their own look. The history below is kept for reference; where it conflicts with the redesign, the redesign wins.
+
+---
+
 # LV Zion design contract: one design language, a palette per app
 
 Status: current contract, October 24, 2026 (evening); palette table rechecked against `styles/lvz-tokens.css` in December 2026. Supersedes the morning version of this document ("one base, a style per app"), the Day Sheet direction Anthony chose on October 14 (over Module Board and First Light), the 24-theme device picker (October 19) and the per-release glass notes. The earlier documents remain as history in Git.

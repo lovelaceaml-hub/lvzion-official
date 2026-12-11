@@ -12,11 +12,12 @@ async function capture(page:Page,name:string){
  if(process.env.LVZ_SCREENSHOT_DIR)await page.screenshot({path:`${process.env.LVZ_SCREENSHOT_DIR}/${name}.png`,fullPage:true});
 }
 
-test('compiled glass surfaces retain supported backdrop blur',async({page})=>{
+test('the frosted header retains supported backdrop blur',async({page})=>{
  await page.setViewportSize({width:390,height:844});
  await openStudyRoute(page);
  test.skip(!await page.evaluate(()=>CSS.supports('backdrop-filter','blur(6px)')),'This browser does not support the unprefixed backdrop filter.');
- for(const surface of [page.locator('.sr-reserve-dock'),page.getByRole('navigation',{name:'Main navigation'})]){
+ // December 2026 redesign: cards and the bottom bar are flat; only the header frosts what scrolls under it.
+ for(const surface of [page.getByRole('banner',{name:'Application header'})]){
   await expect(surface).toBeVisible();
   // Inspect the loaded production CSS, not source declarations: minification
   // must retain a filter recognized by this browser alongside WebKit support.
@@ -83,15 +84,17 @@ for(const width of [320,390,1280]){
   expect(Math.abs(after.y-before.y)).toBeLessThanOrEqual(1);
   expect(Math.abs(after.height-before.height)).toBeLessThanOrEqual(1);
   expect(await scroll.evaluate(el=>el.scrollTop)).toBe(beforeTop);
-  // The tray floats clear of the planner (below it on phones, in the side rail on wide screens) and above the dock.
-  const trayBox=await box(tray),navBox=await box(nav),appsBox=await box(nav.getByRole('button',{name:'Open apps'}));
+  // The tray floats clear of the planner (below it on phones, in the side rail on wide screens) and clear of the tabs.
+  const trayBox=await box(tray),navBox=await box(nav),appsBox=await box(nav.locator(':scope > button, :scope > a').first());
   if(width>=1100)expect(trayBox.x).toBeGreaterThanOrEqual(after.x+after.width-1);
   else{
    expect(trayBox.y).toBeGreaterThanOrEqual(after.y+after.height-1);
    expect(trayBox.x).toBeGreaterThanOrEqual(after.x-24);
    expect(trayBox.x+trayBox.width).toBeLessThanOrEqual(after.x+after.width+24);
   }
-  expect(trayBox.y+trayBox.height).toBeLessThanOrEqual(Math.min(navBox.y,appsBox.y)+1);
+  // Computers (900px and wider) show the tabs as a header pill, so the tray stays below it and on screen.
+  if(navBox.y<height/2){expect(trayBox.y).toBeGreaterThanOrEqual(navBox.y+navBox.height-1);expect(trayBox.y+trayBox.height).toBeLessThanOrEqual(height+1);}
+  else expect(trayBox.y+trayBox.height).toBeLessThanOrEqual(Math.min(navBox.y,appsBox.y)+1);
   // The planner keeps a usable height on every supported phone.
   expect(after.height).toBeGreaterThanOrEqual(width>=1100?240:200);
   await capture(page,`opal-selected-tray-${width}`);

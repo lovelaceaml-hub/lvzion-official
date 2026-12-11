@@ -1,6 +1,6 @@
 # LV Zion Official: handoff
 
-Status as of December 9, 2026. [AGENTS.md](../AGENTS.md) holds the standing rules and Anthony's dated decisions; this page says what is live, what has never been checked and where to start. Hosting, release steps, settings and checks are in [PLATFORM.md](PLATFORM.md).
+Status as of December 11, 2026. [AGENTS.md](../AGENTS.md) holds the standing rules and Anthony's dated decisions; this page says what is live, what has never been checked and where to start. Hosting, release steps, settings and checks are in [PLATFORM.md](PLATFORM.md).
 
 ## Live apps
 
@@ -21,12 +21,19 @@ Every approved app is open to every signed-in member, including Unassigned membe
 
 No physical phone check has been recorded for any app.
 
+## December 2026 redesign and sheep assistant · December 11, 2026 (released)
+
+Anthony's December 10 Worship Duty redesign, widened on December 11 to the whole app except the Concert pages ("Yes whole app same pr EXCEPT concert"), with "completely new design rules" after the Claude mobile app sample. Branch `claude/lvz-redesign-sheep`, PR #125 (combined with the server below). What changed for every app: one near-colorless palette in light and dark (per-app palettes removed; Concert keeps its own), round glass header buttons with search and Apps, a left drawer (Home, Apps, recent Little Assistant chats, settings, search, new chat) that slides the page right, an icon-only 4-tab bottom bar with one grey pill (no center Apps button), small grey section labels, rows without dividers, grey empty-state boxes, a popover picker, a black primary action pinned above the bar on list pages, and the sheep button with Little Assistant on every member page. Notes and the sheep mapping: [design/redesign-2026-12/LVZ-APP.md](design/redesign-2026-12/LVZ-APP.md). Tests: `tests/worship-assistant.test.ts`, `tests/worship-assistant-wiring.test.ts`, `tests/browser/worship-redesign.spec.ts` (fictional `/worship-duty-preview` route; production redirects to sign-in), plus existing frame and module tests updated for the new frame. The assistant is now Little Assistant and covers every app area on the server side (Study Rooms included). Released December 11, 2026 at Anthony's request ("push pull save merge commit deploy"): PR #125 merged into `main` and deployed to production. Checks before release: `npm test` 590/590, `npm run test:db` 199 assertions, typecheck, production build, full browser suite 218 passed, 0 failed, 22 skipped (cloud) and the affected specs again on the Mac. Little Assistant is switched off in production until its migration and key are in place (see below). No signed-in hosted transaction or phone check yet.
+
+## Little Assistant server · December 11, 2026 (code released, switched off)
+
+The server half of **Little Assistant** ("Always here to lend a little help."; called Little for short; formerly Duty Assistant, the sheep helper), ported from worship-duty-app PR #73 onto lvz.app's own Supabase data and roles. Branch `claude/lvz-assistant-server`; the interface is built in a separate session and ships in one combined PR. Contract: [docs/assistant-api.md](assistant-api.md). Per Anthony's later direction it covers the whole app: it reads every area the member can use (Worship Duty, Members, Study Rooms, Our Group, Gospel Planning, Guidance Teachers, Work Mission Prayer, Contacts, and read-only Apps, Concert and Display) through each module's own database functions as the member, and proposes that module's own commands, which run with the member's session only after they tap Yes. It accepts an optional `page` so answers can use the current screen, allows 30 questions per member per Los Angeles day, and keeps the last 3 days of chats as recent with older ones archived. The code shipped with PR #125, but migration `20261211120000_duty_assistant` is not applied: the coordinator's attempt on December 11 was stopped by the agent permission check, so it needs Anthony (Supabase SQL editor, or allow the agent's migration tool). With `LVZ_ASSISTANT_ENABLED` unset every assistant route answers "not turned on yet" before touching the database, so the release is safe without it. To turn it on: apply the migration, set `ANTHROPIC_API_KEY` and `LVZ_ASSISTANT_ENABLED=true` in Vercel (optional `LVZ_ASSISTANT_MODEL`, default `claude-haiku-5-5`). Focused checks only (assistant unit tests including Study Rooms permission and Yes/No, PGlite tests, Worship tests, `npm run test:db`, typecheck, build); no real model call and no hosted transaction yet. Release steps for Anthony: [docs/assistant-release.md](assistant-release.md). Status for the coordinator: [docs/design/redesign-2026-12/status/server.md](design/redesign-2026-12/status/server.md).
+
 ## Production
 
 - Targets: https://lvz.app, Vercel project `lvzion-official`, Supabase `otecqlkqirncotytbfns` (details in [PLATFORM.md](PLATFORM.md#targets)).
-- Latest recorded production deployment: `dpl_FvUYmhYhHrEi9vB5om4czCjAHtUy`, from main `9b14db3` (Our Group, 2026-12-02).
-- `main` has moved on to `9f0953b` (2026-12-05): concert PRs #113 to #120 on 2026-12-03, standardized agent instructions on 2026-12-04 and a simpler QR check-in on 2026-12-05. Their migrations are applied and in the ledger, but no deployment ID was recorded for them. Read the current production deployment and its source commit in Vercel before releasing or rolling back.
-- Database: the [migration ledger](HOSTED-MIGRATION-LEDGER.json) maps all 59 hosted migrations to repository files; none is pending. Its top-level `verified_on` and `metadata_reconciliation` fields date from 2026-10-24 and need a hosted read to refresh.
+- PR #125 was recorded as deployed December 11, 2026; no deployment ID was recorded here. Read the current production deployment and its source commit in Vercel before releasing or rolling back. The prior recorded deployment ID was `dpl_FvUYmhYhHrEi9vB5om4czCjAHtUy` from main `9b14db3` (Our Group, 2026-12-02).
+- Database: the [migration ledger](HOSTED-MIGRATION-LEDGER.json) maps hosted migrations to repository files and records the pending Little Assistant migration. Its top-level `verified_on` and `metadata_reconciliation` fields date from 2026-10-24 and need a hosted read to refresh.
 - Organization (imported 2026-10-24 from the owner's sheet, not in Git): age categories Brothers/Sisters, Student Brothers, Student Sisters and Pastoral Staff; 18 groups, 3 units, 75 active members (72 placed in a group only), 17 group leaders, 2 unit leaders and 4 pastoral staff. The original placeholder groups were deactivated, not deleted. See [Organization workflow](ORGANIZATION-WORKFLOW.md).
 
 ## Open items
@@ -35,12 +42,13 @@ No physical phone check has been recorded for any app.
 - Gospel Planning first setup: meeting places and Gospel roles ([steps](gospel-planning/README.md#first-setup-owner-in-the-app)).
 - Worship Duty and Guidance Teachers: no services entered yet at the last readback.
 - Recorded as remaining in the 2026-10-24 design audit and not rechecked since: Contacts, Church Display and Work Mission redirect signed-out visitors to sign-in while Study Rooms and Home show a message in place; an unknown address shows the member dock to a signed-out visitor.
-- Record the deployment that serves `9f0953b` (or later) once someone reads it in Vercel.
+- Record the deployment ID and source serving PR #125 once someone reads them in Vercel.
 
 ## Release history
 
 Newest first. Each module guide has its own detail.
 
+- 2026-12-11: whole-app redesign and Little Assistant code (#125); assistant remains switched off pending its migration and key.
 - 2026-12-03 to 05: concert second nudge, assisted member registration, easier invitation sharing, original host email restored (#113 to #120); simpler QR check-in. Deployment not recorded.
 - 2026-12-02: Our Group (#111), deployment `dpl_FvUYmhYhHrEi9vB5om4czCjAHtUy`.
 - 2026-11-29 to 12-01: concert attendance sheet sync, outreach emails and survey, lobby check-in stations, group leader on invitations, remember-me on registration (#97 to #110).

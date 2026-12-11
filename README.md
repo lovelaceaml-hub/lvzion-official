@@ -8,6 +8,8 @@ A self-contained, phone-first Next.js app for Las Vegas Zion at [lvz.app](https:
 
 Every approved app is open to every signed-in member, including new Unassigned members; managing an app needs a manager grant, and the owner manages all of them (Anthony, 2026-10-24).
 
+The [December 2026 redesign](docs/design/redesign-2026-12/LVZ-APP.md) describes the released look. Production release is deliberate; automatic Git deployment and unrequested previews remain disabled.
+
 | App | Live | Guide |
 |---|---|---|
 | [Study Rooms](https://lvz.app/modules/study-rooms) | 2026-10-14 | [guide](docs/study-rooms/README.md) |

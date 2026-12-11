@@ -69,7 +69,7 @@ test('selecting an open 30-minute cell prepares a reservation without saving it'
  await page.keyboard.press('Escape');
  await expect(dialog).not.toBeVisible();
 });
-test('center Apps button opens only authorized modules without leaving Study Rooms',async({page})=>{
+test('the header Apps button opens only authorized modules without leaving Study Rooms',async({page})=>{
  await page.setViewportSize({width:390,height:780});
  await page.route('**/api/members/experience',route=>route.fulfill({json:{
   modules:[{id:'92000000-0000-4000-8000-000000000001',name:'Study Room Reservation',shortName:'SR',description:'Only assigned modules',accent:'#1f5c4d',status:'approved',route:'/modules/study-rooms',canManage:false}],
@@ -78,9 +78,8 @@ test('center Apps button opens only authorized modules without leaving Study Roo
  await openStudyRoute(page);
  const nav=page.getByRole('navigation',{name:'Main navigation'});
  const actions=nav.locator(':scope > button, :scope > a');
- await expect(actions).toHaveCount(5);
- await expect(actions.nth(2)).toHaveAttribute('aria-label','Open apps');
- await nav.getByRole('button',{name:'Open apps'}).click();
+ await expect(actions).toHaveCount(4);
+ await page.getByRole('banner').getByRole('button',{name:'Open apps'}).click();
  const dialog=page.getByRole('dialog',{name:'Apps'});
  await expect(dialog).toBeVisible();
  await expect(dialog.getByRole('link',{name:'Study Room Reservation'})).toHaveAttribute('href','/modules/study-rooms');

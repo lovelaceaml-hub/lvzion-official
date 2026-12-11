@@ -23,10 +23,12 @@ try{
  await page.getByRole('heading',{name:'My Duties',exact:true}).waitFor();check('real Unassigned owner opens Worship through existing Apps',true);
  const nav=page.getByRole('navigation',{name:'Main navigation'});
  await nav.getByRole('button',{name:'Manage'}).waitFor();
- check('shared frame shows Home, My Duties, Apps, Manage and More',await nav.getByRole('button',{name:'My Duties'}).isVisible()&&await nav.getByRole('button',{name:'Manage'}).isVisible()&&await nav.getByRole('button',{name:'Open apps'}).isVisible()&&await nav.getByRole('button',{name:'Home'}).isVisible()&&await nav.getByRole('button',{name:'More'}).isVisible());
+ check('icon dock shows Schedule, My Duties, Apps, Manage and More',await nav.getByRole('button',{name:'Schedule'}).isVisible()&&await nav.getByRole('button',{name:'My Duties'}).isVisible()&&await nav.getByRole('button',{name:'Manage'}).isVisible()&&await nav.getByRole('button',{name:'Open apps'}).isVisible()&&await nav.getByRole('button',{name:'More'}).isVisible());
+ // Phones carry the sections in the icon dock (Presider sits under More); computers also show the section pills.
+ const goSection=async name=>{const b=nav.getByRole('button',{name,exact:true});if(await b.isVisible())return b.click();await nav.getByRole('button',{name:'More',exact:true}).click();await page.getByRole('dialog',{name:'More options'}).getByRole('button',{name,exact:true}).click();};
  const palette=e=>({module:e.dataset.lvzModule,ground:getComputedStyle(e).getPropertyValue('--lvz-ground').trim().toLowerCase(),accent:getComputedStyle(e).getPropertyValue('--lvz-accent').trim().toLowerCase(),title:e.querySelector('.app-frame-heading')?.textContent});
  const light=await page.locator('.app-frame').evaluate(palette);
- check('shared registry applies the Liquid Opal sapphire palette to Worship',light.module==='worship-duty'&&light.ground==='#eaf0ff'&&light.title==='Worship Duty');
+ check('shared registry applies the near-colorless redesign palette to Worship',light.module==='worship-duty'&&light.ground==='#f7f7f8'&&light.title==='Worship Duty');
  await nav.getByRole('button',{name:'Manage'}).click();await page.getByRole('heading',{name:'Manage',exact:true}).waitFor();check('bottom bar switches the Worship section',true);
  await nav.getByRole('button',{name:'My Duties'}).click();await page.getByRole('heading',{name:'My Duties',exact:true}).waitFor();
 
@@ -38,7 +40,7 @@ try{
  await page.reload();await setupTabs.getByRole('button',{name:'Songs'}).click();await page.getByText(songCode+' | Fictional browser song',{exact:true}).waitFor();check('owner catalog save persists across an authenticated page reload',true);
  await setupTabs.getByRole('button',{name:'Services'}).click();await page.getByRole('heading',{name:'Create service'}).waitFor();await capture(page,'setup');
 
- await page.goto(base+'/modules/worship-duty');await sections.getByRole('button',{name:'Manage'}).waitFor();await sections.getByRole('button',{name:'Manage'}).click();await page.getByRole('heading',{name:'Monthly planner'}).waitFor();
+ await page.goto(base+'/modules/worship-duty');await nav.getByRole('button',{name:'Manage'}).waitFor();await goSection('Manage');await page.getByRole('heading',{name:'Monthly planner'}).waitFor();
  await page.getByLabel('Month',{exact:true}).fill(serviceMonth);await page.getByLabel('Planner service',{exact:true}).waitFor();
  check('list planner offers the fixture service in its month',await page.getByLabel('Planner service',{exact:true}).locator(`option[value="${f.serviceId}"]`).count()===1);
  await page.getByRole('button',{name:'Show calendar'}).click();const grid=page.getByRole('group',{name:/^Services in /});await grid.waitFor();
@@ -52,14 +54,14 @@ try{
  for(const width of [320,390,430,768,1280]){await page.setViewportSize({width,height:900});check('planner has no horizontal overflow at '+width,await noOverflow(page));}
  await page.setViewportSize({width:390,height:844});
 
- await sections.getByRole('button',{name:'Presider'}).click();await page.getByLabel('Glory song').waitFor();await page.getByLabel('Glory song').selectOption({label:songCode+' · Fictional browser song'});
- page.once('dialog',d=>d.dismiss());await sections.getByRole('button',{name:'Manage'}).click();check('cancelled navigation retains the unsaved real service song plan',await page.getByRole('heading',{name:'Presider',exact:true}).isVisible());
+ await goSection('Presider');await page.getByLabel('Glory song').waitFor();await page.getByLabel('Glory song').selectOption({label:songCode+' · Fictional browser song'});
+ page.once('dialog',d=>d.dismiss());await goSection('Manage');check('cancelled navigation retains the unsaved real service song plan',await page.getByRole('heading',{name:'Presider',exact:true}).isVisible());
  await page.getByRole('button',{name:'Add preparation song'}).click();await page.getByRole('button',{name:'Add preparation song'}).click();
  await page.getByLabel('Preparation song 1').selectOption({label:songCode+' · Fictional browser song'});await page.getByLabel('Preparation song 2').selectOption({label:'FIXTURE-01 · Fictional approved song'});
  const browserSong=await page.getByLabel('Glory song').inputValue(),fixtureSong=await page.getByLabel('Preparation song 2').inputValue();
  await page.getByRole('button',{name:'Move song 2 up'}).click();check('reordering moves the chosen preparation song first',await page.getByLabel('Preparation song 1').inputValue()===fixtureSong&&await page.getByLabel('Preparation song 2').inputValue()===browserSong);
  await page.getByRole('button',{name:'Save plan',exact:true}).click();await page.getByText('Saved.',{exact:true}).waitFor();
- await page.reload();await sections.getByRole('button',{name:'Presider'}).click();await page.getByLabel('Glory song').waitFor();
+ await page.reload();await goSection('Presider');await page.getByLabel('Glory song').waitFor();
  check('song plan persists for the exact service',await page.getByLabel('Glory song').inputValue()===browserSong);
  check('preparation order persists after reload',await page.getByLabel('Preparation song 1').inputValue()===fixtureSong&&await page.getByLabel('Preparation song 2').inputValue()===browserSong);
  await page.getByRole('button',{name:'Confirm plan',exact:true}).click();await page.getByText('Saved.',{exact:true}).waitFor();check('presider confirms the plan',await page.getByText('Confirmed',{exact:true}).isVisible());
@@ -78,7 +80,7 @@ try{
  const night=await browser.newContext({viewport:{width:390,height:844},colorScheme:'dark'});await login(night,'test-101@example.invalid',normal.password);
  const dark=await night.newPage();await dark.goto(base+'/modules/worship-duty');await dark.getByRole('heading',{name:'My Duties',exact:true}).waitFor();
  check('Dark scheme resolves on the Worship page',await dark.evaluate(()=>document.documentElement.dataset.lvzScheme==='dark'));
- const darkPalette=await dark.locator('.app-frame').evaluate(palette);check('Dark mode uses the midnight sapphire companion',darkPalette.ground==='#061122'&&darkPalette.accent!==light.accent&&darkPalette.module==='worship-duty');
+ const darkPalette=await dark.locator('.app-frame').evaluate(palette);check('Dark mode uses the near-black redesign companion',darkPalette.ground==='#0e0e10'&&darkPalette.accent!==light.accent&&darkPalette.module==='worship-duty');
  check('Dark mode duty card stays readable',await dark.locator('.wd-cards').getByText('Usher #2',{exact:true}).waitFor({timeout:10000}).then(()=>true,()=>false));
  await capture(dark,'my-duties-dark');await night.close();
  await owner.close();await outsider.close();await member.close();await leader.close();console.log(`PASS: ${passes} real local browser checks.`);

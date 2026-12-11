@@ -63,7 +63,8 @@ test('member roster preview links to home and honors profile/directory deep link
  await page.goto('/member-preview');
  await page.getByRole('link',{name:/next-generation Home/}).click();
  await expect(page).toHaveURL(/experience-preview/);
- await page.getByRole('link',{name:'My profile'}).click();
+ await page.getByRole('button',{name:'Open menu'}).click();
+ await page.getByRole('dialog',{name:'Menu'}).getByRole('link',{name:'My profile'}).click();
  await expect(page).toHaveURL(/tab=profile/);
  await expect(page.getByRole('heading',{name:'My profile'})).toBeVisible();
 });

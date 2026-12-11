@@ -6,18 +6,22 @@ for(const width of [320,390,1280])test(`shared frame stays visible and opens aut
  await page.route('**/api/members/experience',r=>r.fulfill({json:{modules:[],activities:[],notifications:[],favorites:[],favoriteVersion:0}}));
  await openStudyRoute(page,{nowMinute:855});
  const nav=page.getByRole('navigation',{name:'Main navigation'}),header=page.getByRole('banner',{name:'Application header'});
- await expect(header).toContainText('Study Rooms');await expect(header.getByRole('link',{name:'My profile'})).toHaveText('FE');
+ await expect(header).toContainText('Study Rooms');
+ // December 2026 redesign: menu (drawer) on the left, search and apps on the right; the profile lives in the drawer.
+ await header.getByRole('button',{name:'Open menu'}).click();
+ const drawer=page.getByRole('dialog',{name:'Menu'});
+ await expect(drawer.getByRole('link',{name:'My profile'})).toHaveText('FE');
+ await page.keyboard.press('Escape');await expect(drawer).toBeHidden();
  await expect(nav.getByRole('button',{name:'Schedule',exact:true})).toHaveAttribute('aria-current','page');
  await nav.getByRole('button',{name:'Bookings',exact:true}).click();
  await expect(nav.getByRole('button',{name:'Bookings',exact:true})).toHaveAttribute('aria-current','page');
  await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
  for(const el of [nav,header]){const b=await el.boundingBox();expect(b!.y).toBeGreaterThanOrEqual(0);expect(b!.y+b!.height).toBeLessThanOrEqual(844);}
  const actions=nav.locator(':scope > button, :scope > a');
- await expect(actions).toHaveCount(5);
- await expect(actions.nth(2)).toHaveAttribute('aria-label','Open apps');
+ await expect(actions).toHaveCount(4);
  expect(await actions.evaluateAll(items=>items.every(el=>el.getBoundingClientRect().height>=44))).toBe(true);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
- await nav.getByRole('button',{name:'Open apps'}).click();
+ await header.getByRole('button',{name:'Open apps'}).click();
  await expect(page.getByRole('dialog',{name:'Apps',exact:true})).toContainText('No applications have been assigned');
  await page.keyboard.press('Escape');await expect(page.getByRole('dialog',{name:'Apps',exact:true})).toBeHidden();
  await nav.getByRole('button',{name:'Schedule',exact:true}).click();
@@ -45,17 +49,17 @@ test('pill resource control sits above the dates in the content and respects red
  const dates=await days.evaluateAll(items=>items.map(el=>({day:el.getAttribute('data-date')!,special:el.getAttribute('data-special')})));
  for(const date of dates)expect(date.special).toBe(String([2,6].includes(new Date(date.day+'T12:00:00Z').getUTCDay())));
  const headerElement=page.getByRole('banner',{name:'Application header'});
- // Liquid Opal: the header stays compact; the resource pill control belongs to the planner content.
+ // The header stays compact; the resource pill control belongs to the planner content.
  await expect(page.locator('.sr-resource-tabs')).toHaveCount(1);
  await expect(headerElement.locator('.app-frame-header-content')).toHaveCount(0);
  const dateBox=await page.locator('.sr-date-window').boundingBox(),resourceBox=await page.locator('.sr-resource-tabs').boundingBox();
  expect(resourceBox!.y+resourceBox!.height).toBeLessThanOrEqual(dateBox!.y+1);expect(resourceBox!.height).toBeLessThanOrEqual(60);
  const header=await headerElement.boundingBox();expect(header!.x).toBe(0);expect(header!.width).toBe(320);
- expect(resourceBox!.y).toBeGreaterThanOrEqual(header!.y+header!.height-1);
- const orb=await page.locator('.app-frame-apps .app-frame-orb').boundingBox();expect(orb!.width).toBe(orb!.height);
+ // Rows may fade under the header's soft lower edge, but never under its buttons.
+ const buttons=await headerElement.getByRole('button',{name:'Open menu'}).boundingBox();
+ expect(resourceBox!.y).toBeGreaterThanOrEqual(buttons!.y+buttons!.height);
  await page.emulateMedia({reducedMotion:'reduce'});
- expect(await page.locator('.app-frame-apps').evaluate(el=>getComputedStyle(el,'::after').animationName)).toBe('none');
- expect(await page.locator('.app-frame-apps .app-frame-orb').evaluate(el=>getComputedStyle(el,'::after').animationName)).toBe('none');
+ expect(await page.locator('.app-frame-pill').evaluate(el=>getComputedStyle(el).transitionDuration)).toBe('0s');
  expect(await days.first().evaluate(el=>getComputedStyle(el,'::after').animationName)).toBe('none');
 });
 test('four-date groups advance through longer authorized booking windows',async({page})=>{
