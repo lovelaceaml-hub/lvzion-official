@@ -43,7 +43,8 @@ export default function GroupAccess(){
   try{
    setData(await call({method:'POST',body:JSON.stringify({action:m.enabled?'disable':'enable',memberId:m.id})}));
    setMessage(m.enabled?`${m.name} can no longer book study rooms.`:`${m.name} can now book study rooms.`);
-  }catch(e){setError((e as Error).message);await load();}
+  // Reload first: a successful reload clears errors, and the failed change must stay visible.
+  }catch(e){const failure=(e as Error).message;await load();setError(failure);}
   finally{setBusy('');}
  }
 

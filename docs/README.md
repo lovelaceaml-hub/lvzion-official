@@ -1,34 +1,45 @@
 # LV Zion Official documentation
 
-Start with [lvz.app](https://lvz.app), `AGENTS.md` and the [current handoff](HANDOFF.md). All modules are part of one self-contained application. Schedules, materials, assignments and configuration are deliberately created for this system; empty calendars are valid.
+Start with [AGENTS.md](../AGENTS.md) (standing rules and Anthony's dated decisions), then the [handoff](HANDOFF.md) (what is live and what is open).
 
-## Current guides
+## Whole app
 
-- [Current handoff and deployed source](HANDOFF.md)
-- [Fresh-start correction and verification — October 16, 2026](FRESH-START-2026-10-16.md)
-- [Member and organization guide](USER-MANUAL.md)
-- [Release and privacy controls](RELEASE-GATES.md)
-- [Hosted migration ledger](HOSTED-MIGRATION-LEDGER.json)
-- [Organization workflow](ORGANIZATION-WORKFLOW.md)
-- [Product decisions](PRODUCT-DECISIONS.md)
-- [Design contract](design/LVZ-DESIGN-CONTRACT.md) and the [December 2026 redesign](design/redesign-2026-12/LVZ-APP.md)
-- [Device appearance choices and focused verification](design/APPEARANCE.md)
-- [Authentication and domain setup](DOMAIN-SETUP.md)
+| Document | What it covers |
+|---|---|
+| [HANDOFF.md](HANDOFF.md) | Current status, live apps, open items, release history |
+| [PLATFORM.md](PLATFORM.md) | Hosting targets, releasing, sign-in and signup, settings, checks, security advisor notes |
+| [PRODUCT-DECISIONS.md](PRODUCT-DECISIONS.md) | Anthony's product decisions by topic |
+| [ORGANIZATION-WORKFLOW.md](ORGANIZATION-WORKFLOW.md) | Age categories, groups, units, placement, leadership and who may change what |
+| [USER-MANUAL.md](USER-MANUAL.md) | Member guide: signing in, getting around, each app, placing members |
+| [design/LVZ-DESIGN-CONTRACT.md](design/LVZ-DESIGN-CONTRACT.md) | Design contract and earlier design history |
+| [design/redesign-2026-12/LVZ-APP.md](design/redesign-2026-12/LVZ-APP.md) | December 2026 redesign and sheep mapping |
+| [design/atlas-build/README.md](design/atlas-build/README.md) | Screenshot gallery of every rebuilt screen (fictional data) |
+| [HOSTED-MIGRATION-LEDGER.json](HOSTED-MIGRATION-LEDGER.json) | Hosted and repository migration versions; read before any SQL |
+| [assistant-api.md](assistant-api.md) and [assistant-release.md](assistant-release.md) | Little Assistant API and release steps |
 
-## Module guides
+## Apps
 
-| Module | Guides | Boundary |
-|---|---|---|
-| Event Invitation and Registration | [Concert guide](concert/README.md), [motion and release checks](concert/VERIFICATION.md) | Animated public RSVP, ticket help, named invitations, private film playback and staff check-in. |
-| Study Rooms | [Current operations](study-rooms/README.md) | Open to every signed-in member after the October 24 migration; booking enabled; optional, explicitly configured restrictions; private history and conflict protection. |
-| Contacts | [Scope](contacts/README.md), [owner guide](contacts/USER-GUIDE.md), [operations](contacts/OPERATIONS.md), [verification](contacts/VERIFICATION.md) | Each signed-in member has a private Contacts workspace when enabled. Sharing, export and communications remain separately controlled. |
-| Groups & Gospel Planning | [Status and approvals](gospel-planning/README.md) | Live and approved for signed-in members since migration `20261024170000_open_access_group_placement` (October 24); places and Gospel roles still to be set up. |
-| Our Group (Group Goals) | [Guide and release steps](group-goals/README.md) | Live December 2, 2026 (PR #111, both migrations applied). |
-| Continuous Display | [Operations](continuous-display/OPERATIONS-R2.md) | Reviewed publications, explicit device pairing and separate physical-TV acceptance. |
-| Work Mission Prayer | [Completion](morning-prayer/COMPLETION-R5.md), [interface guide](morning-prayer/SIMPLER-R6.md) | Owner-supplied dates/materials/links; explicit host/member access and controlled distribution. |
+| App | Guide |
+|---|---|
+| Study Rooms | [study-rooms/README.md](study-rooms/README.md) |
+| Contacts | [contacts/README.md](contacts/README.md) |
+| Work Mission · Morning Prayer | [morning-prayer/README.md](morning-prayer/README.md) |
+| Church Display | [continuous-display/README.md](continuous-display/README.md) |
+| Worship Duty | [worship-duty/README.md](worship-duty/README.md) |
+| Groups & Gospel Planning | [gospel-planning/README.md](gospel-planning/README.md) |
+| Guidance Teachers | [guidance-teachers/README.md](guidance-teachers/README.md) |
+| Event Invitation and Registration (concert) | [concert/README.md](concert/README.md), [Google Sheet receiver](concert/google-sheets/README.md) |
+| Our Group | [group-goals/README.md](group-goals/README.md) |
+| Lobby check-in stations | [qr/README.md](qr/README.md) |
 
-## Evidence and historical milestones
+## Reference files kept beside the guides
 
-Milestone-specific test counts, schema reviews and screenshots describe the version named in that record. They are not current product requirements and must not override AGENTS.md, the current handoff or the October 16 fresh-start correction. Documentation commits alone do not redeploy runtime code.
+These are read by tests or scripts, or record a one-time owner step. They are never instructions to replay SQL against the hosted database.
 
-Authentication and organization evidence remains in [actual-app setup](ACTUAL-APP-SETUP.md), [organization run index](runs/organization-workflow/INDEX.md), [signup run index](runs/self-service-signup/INDEX.md) and module-specific release records. Review SQL files are references, never instructions to replay completed migrations or widen permissions. Fixtures and screenshots containing fictional data must never be used as live schedules or member records.
+- `contacts/owner-pilot-schema.sql`: loaded by `tests/contacts-http.test.ts`.
+- `continuous-display/live-schema-review.sql`: loaded by the Church Display database tests.
+- `continuous-display/live-activation.sql`: the owner-only script that registered Church Display and created the Lobby Display screen.
+- `morning-prayer/schema-review.sql`: the R2 review schema loaded by `tests/morning-prayer-database.test.ts`.
+- `concert/google-sheets/Code.gs`: the Apps Script attendance sheet receiver, also loaded by `tests/concert-sheet-receiver.test.ts`.
+
+Older release receipts, step plans, screenshots and evidence files were removed in December 2026. Git history keeps them.

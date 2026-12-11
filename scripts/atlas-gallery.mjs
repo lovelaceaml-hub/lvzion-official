@@ -11,7 +11,7 @@ import {join,resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import {pathToFileURL} from 'node:url';
 
-const shots=resolve(process.argv[2]||'docs/audit/atlas-shots');
+const shots=resolve(process.argv[2]||'test-results/design-sweep');
 const out=resolve(process.argv[3]||'docs/design/atlas-build');
 const filter=process.argv[4]||'';
 const atlas=resolve(process.env.LVZ_ATLAS_DIR||join(process.env.HOME||'','.codex/.chatgpt-projects/g-p-6ab5d4a7ab28819189d64c4be4891daa/output/LVZ_Theme_Atlas_2026-10-19'));

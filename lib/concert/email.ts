@@ -1,8 +1,7 @@
-/** Ticket email text and HTML. Pure functions so they can be tested without sending mail. */
+/** Concert email HTML. Pure functions so they can be tested without sending mail. */
 import {formatDate, formatTime, type PublicEvent} from './domain.ts';
 import {concertCalendar, concertDisplayTitle, concertTimeLabel, concertVenueLines, isPeaceConcert, PEACE_CONCERT_TITLE_LINES} from './branding.ts';
 
-export type TicketMail = {name: string; partySize: number; event: PublicEvent; ticketUrl: string};
 const mailPaper = '#fffdf9';
 const mailInk = '#10275b';
 const mailLine = '#b8c5da';
@@ -12,26 +11,6 @@ const mailSky = '#d7e5f7';
 const mailLove = '#b72e50';
 
 const escape = (s: string) => s.replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]!));
-
-export function ticketSubject({event}: TicketMail) {
-  return 'Your ticket: ' + concertDisplayTitle(event);
-}
-
-export function ticketText({name, partySize, event, ticketUrl}: TicketMail) {
-  const when = concertTimeLabel(event);
-  return [
-    `Hi ${name},`, '',
-    `You are registered for ${concertDisplayTitle(event)}.`,
-    formatDate(event.date),
-    event.doorsTime ? `Doors open ${formatTime(event.doorsTime)}. ${when}.` : `${when}.`,
-    ...concertVenueLines(event.venue),
-    `Party of ${partySize}`, '',
-    'Show the QR code in this email at the door, or open your ticket here:',
-    ticketUrl, '',
-    'Save this email so your ticket is easy to find on the day.', '',
-    'LV Zion',
-  ].join('\n');
-}
 
 type EmailTicket = {name: string; url: string; qrCid: string; partySize?: number};
 
@@ -103,10 +82,6 @@ ${actionLink(host.statusUrl,'View my invitation statuses')}</td></tr>` : ''}
 ${tickets.map(ticket => ticketRow(ticket, tickets.length > 1, event)).join('')}
 ${eventFacts(event)}
 ${calendar ? '<tr><td align="center" style="padding:16px">Add to calendar · <a href="https://lvz.app'+calendar.apple+'">Apple Calendar</a> · <a href="'+escape(calendar.google)+'">Google Calendar</a></td></tr>' : ''}`);
-}
-
-export function ticketHtml({name, partySize, event, ticketUrl}: TicketMail, qrCid: string) {
-  return ticketGroupHtml(event, [{name, partySize, url:ticketUrl, qrCid}]);
 }
 
 export function invitationHtml({event, name, sender, url}: {event: PublicEvent; name: string; sender: string; url: string}) {

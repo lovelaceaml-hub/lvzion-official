@@ -1,7 +1,7 @@
 import {memberDetails} from '../lib/concert/registration.ts';
 import test from 'node:test';import assert from 'node:assert/strict';
-import {attendanceCsv,parseProgram,parseProgramEntries,parseGuestRsvp,parseMemberCommand,parseScan,tokenFromScan,whenLine,databaseError} from '../lib/concert/domain.ts';
-import {hostReceiptHtml,invitationHtml,ticketGroupHtml,ticketHtml,ticketText,ticketSubject} from '../lib/concert/email.ts';
+import {attendanceCsv,parseProgram,parseProgramEntries,parseGuestRsvp,parseMemberCommand,parseScan,tokenFromScan,databaseError} from '../lib/concert/domain.ts';
+import {hostReceiptHtml,invitationHtml,ticketGroupHtml} from '../lib/concert/email.ts';
 import {concertDetails,concertDisplayTitle,concertTimeLabel,PEACE_CONCERT_ITINERARY,PEACE_CONCERT_TITLE} from '../lib/concert/branding.ts';
 const token='A'.repeat(21)+'b-_'+'9'.repeat(19);
 
@@ -49,13 +49,10 @@ test('scan results are checked before display',()=>{
 });
 
 test('ticket email carries the link, details and escapes names',()=>{
- const m={name:'Gail <b>Guest</b>',partySize:2,ticketUrl:'https://lvz.app/concert/ticket/'+token,event:{title:'Healing Concert',date:'2026-12-06',startTime:'18:00',doorsTime:'17:30',venue:'Main Hall',details:'',program:[]}};
- assert.equal(ticketSubject(m),'Your ticket: Healing Concert');
- const text=ticketText(m);
- assert.match(text,/Sunday, December 6, 2026/);assert.match(text,/Doors open 5:30 PM\. Starts 6:00 PM\./);assert.ok(text.includes(m.ticketUrl));assert.match(text,/Party of 2/);
- const html=ticketHtml(m,'ticket-qr');
+ const event={title:'Healing Concert',date:'2026-12-06',startTime:'18:00',doorsTime:'17:30',venue:'Main Hall',details:'',program:[]};
+ const html=ticketGroupHtml(event,[{name:'Gail <b>Guest</b>',url:'https://lvz.app/concert/ticket/'+token,qrCid:'ticket-qr'}]);
+ assert.match(html,/Sunday, December 6, 2026/);assert.match(html,/Starts 6:00 PM · Doors open 5:30 PM/);
  assert.ok(html.includes('cid:ticket-qr'));assert.ok(html.includes('Gail &lt;b&gt;Guest&lt;/b&gt;'));assert.ok(!html.includes('<b>Guest'));
- assert.equal(whenLine(m.event),'Sunday, December 6, 2026 · Doors 5:30 PM · Starts 6:00 PM');
 });
 
 test('attendance CSV neutralizes spreadsheet formulas',()=>{
@@ -65,13 +62,12 @@ test('attendance CSV neutralizes spreadsheet formulas',()=>{
 
 test('December concert uses the flyer title and time while preserving other event schedules',()=>{
  const event={title:'The Words of Mother’s Love Healing Concert',date:'2026-12-06',startTime:'16:30',doorsTime:null,venue:'Fictional Hall, 100 Example Ave, Las Vegas, NV 89146',details:'',program:[]};
- const mail={name:'Gail Guest',partySize:2,event,ticketUrl:'https://lvz.app/concert/ticket/'+token};
+ const mail={name:'Gail Guest',ticketUrl:'https://lvz.app/concert/ticket/'+token};
  assert.equal(concertDisplayTitle(event),PEACE_CONCERT_TITLE);
  assert.equal(concertTimeLabel(event),'4:30–6:00 PM Pacific');
  assert.equal(concertDisplayTitle({...event,date:'2027-12-06'}),event.title);
  assert.equal(concertTimeLabel({...event,startTime:'14:00'}),'Starts 2:00 PM');
- assert.ok(ticketSubject(mail).includes(PEACE_CONCERT_TITLE));
- assert.match(ticketHtml(mail,'ticket-qr'),/4:30–6:00 PM.*Fictional Hall<br>100 Example Ave/s);
+ assert.match(ticketGroupHtml(event,[{name:mail.name,url:mail.ticketUrl,qrCid:'ticket-qr'}]),/4:30\u20136:00 PM.*Fictional Hall<br>100 Example Ave/s);
  const group=ticketGroupHtml(event,[{name:'Gail Guest',url:mail.ticketUrl,qrCid:'first'},{name:'Guest <Two>',url:mail.ticketUrl+'?guest=2',qrCid:'second'}]);
  assert.match(group,/Mother’s Love.*That Bring Peace/s);
  assert.match(group,/cid:first.*cid:second/s);

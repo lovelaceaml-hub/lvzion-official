@@ -12,7 +12,6 @@ export type Send=<O extends AnyOp>(op:O,input:AnyInput<O>,quiet?:boolean)=>Promi
 export type Tab='overview'|'progress'|'goals'|'students'|'care'|'calendar'|'talk';
 export type Props={data:FullWorkspace;send:Send;busy:boolean;go?:(tab:Tab)=>void};
 /** Name of a group member from the loaded list. */
-export const nameOf=(data:FullWorkspace,id:string|null)=>id?data.members.find(m=>m.id===id)?.name??null:null;
 
 export function ProgressBar({progress,target,label}:{progress:number;target:number;label:string}){
  const pct=percent(progress,target),done=progress>=target;

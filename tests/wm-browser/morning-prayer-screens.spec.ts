@@ -2,7 +2,7 @@
 // node scripts/test-morning-prayer-browser.mjs morning-prayer-screens.spec.ts
 import {test,expect,type Page} from '@playwright/test';
 import {vegasToday,vegasInstant} from '../../lib/morning-prayer/time';
-const out=process.env.LVZ_WM_SHOTS||'docs/design/work-mission-day-sheet';
+const out=process.env.LVZ_WM_SHOTS||'test-results/work-mission-day-sheet';
 const caps=['view_schedule','join_gathering','volunteer_host','review_requests','manage_schedule','view_materials','edit_materials','publish_materials'];
 const id=(n:number)=>'44444444-4444-4444-8444-'+String(n).padStart(12,'0');
 const day=(offset:number)=>{const d=new Date(vegasToday()+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+offset);return d.toISOString().slice(0,10);};

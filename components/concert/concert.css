@@ -154,12 +154,6 @@
 .cc-info-nav [aria-pressed="true"] { background: var(--lvz-accent-soft); border-color: var(--lvz-accent); }
 .cc-info-pager .ui-button { padding-inline: .5rem; }
 .cc-dialog .cc-program { padding: .75rem; box-shadow: none; }
-.cc-invited-by {
-  margin: 0;
-  text-align: center;
-  color: var(--lvz-ink-quiet);
-  font-size: var(--lvz-text-sm);
-}
 
 .cc-form { display: flex; flex-direction: column; gap: var(--lvz-space-3); }
 .cc-form .ui-field { margin: 0; }
@@ -258,7 +252,6 @@
   border-radius: var(--lvz-radius-md);
   background: var(--lvz-sunken);
 }
-.cc-program-row .cc-wide { grid-column: 1 / -1; }
 .cc-program-row .cc-row-tools { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--lvz-space-1); justify-content: flex-end; }
 .cc-program-row .ui-button,
 .cc-row-actions .ui-button { min-height: var(--lvz-tap); padding-inline: var(--lvz-space-3); font-size: var(--lvz-text-sm); }
@@ -362,9 +355,8 @@
   background: var(--lvz-surface);
 }
 .cc-register-scroll:focus-visible { outline: 2px solid var(--lvz-focus); outline-offset: -2px; }
-.cc-register-scroll > .cc-poster, .cc-register-scroll > .cc-hero { border: 0; border-radius: 0; box-shadow: none; }
+.cc-register-scroll > .cc-hero { border: 0; border-radius: 0; box-shadow: none; }
 .cc-register-scroll .cc-event-facts { padding-inline: max(1rem, env(safe-area-inset-left, 0px)) max(1rem, env(safe-area-inset-right, 0px)); }
-.cc-register-scroll .cc-invited-by { padding: .4rem 1rem .55rem; }
 .cc-event-directions { color: inherit; text-decoration: none; }
 .cc-event-directions > span:last-child {
   margin-top: .2rem; color: var(--lvz-accent-strong); text-decoration: underline; text-underline-offset: .15em;
@@ -372,14 +364,6 @@
 .cc-register-description {
   margin: 0; padding: 0 1rem .75rem; color: var(--lvz-ink-quiet); font-size: var(--lvz-text-sm);
   line-height: 1.4; white-space: pre-line;
-}
-.cc-poster { overflow: hidden; background: var(--lvz-surface); border: 1px solid var(--lvz-border); border-radius: 18px; }
-.cc-page .cc-promo-title {
-  padding: .7rem 1rem .75rem;
-  padding-inline: max(1rem, env(safe-area-inset-left, 0px)) max(1rem, env(safe-area-inset-right, 0px));
-  background: color-mix(in srgb, var(--lvz-surface) 92%, var(--cc-poster-rose));
-  color: var(--lvz-ink); font-size: clamp(1.18rem, 5.5vw, 1.72rem);
-  font-weight: 780; letter-spacing: -.025em; text-align: center;
 }
 
 .cc-register-actions {
@@ -405,7 +389,6 @@
 .cc-register-primary > .cc-warning { margin: 0; font-size: .8rem; }
 .cc-register-actions > .ui-button { flex: 1; min-width: 0; min-height: 44px; padding-inline: .3rem; text-align: center; font-size: .84rem; line-height: 1.18; }
 @media (max-height: 620px) {
-  .cc-register-scroll .cc-promo-title { padding-block: .55rem; }
   .cc-register-scroll .cc-event-facts { gap: .4rem; padding-block: .55rem; }
   .cc-register-scroll .cc-event-fact { line-height: 1.36; }
 }
@@ -420,21 +403,6 @@
 }
 
 /* Inline promo controls sit over the picture, keeping the event details and Register in view. */
-.cc-promo { position: relative; aspect-ratio: 16 / 9; background: #0d1e37; }
-.cc-promo-video { display: block; width: 100%; height: 100%; object-fit: contain; }
-.cc-promo-sound {
-  position: absolute; inset: 0; display: block; width: 100%; border: 0; padding: 0;
-  background: transparent; cursor: pointer;
-}
-.cc-promo-badge, .cc-promo-playback {
-  position: absolute; inset-block-end: .55rem; display: inline-flex; align-items: center; justify-content: center;
-  gap: .4rem; min-height: 44px; padding: .35rem .65rem; border: 1px solid #ffffff90;
-  border-radius: 11px; background: #10213b; color: #fff; font: 700 .84rem/1.2 system-ui, sans-serif;
-}
-.cc-promo-badge { inset-inline-start: .55rem; }
-.cc-promo-playback { inset-inline-end: .55rem; width: 44px; padding: 0; cursor: pointer; }
-.cc-promo :is(button:focus-visible) { outline: 3px solid #fff; outline-offset: -4px; }
-.cc-promo-sound:hover .cc-promo-badge, .cc-promo-playback:hover { background: #27496d; }
 
 /* Registration uses distinct surfaces for questions, choices, fields and navigation. */
 .cc-dialog[data-presentation="registration"], .cc-registration {
@@ -475,7 +443,6 @@
 .cc-registration .ui-field > span { color: var(--lvz-ink); font-weight: 680; }
 .cc-reg-form .ui-input { min-height: 44px; font-size: max(1rem, var(--lvz-text-md)); }
 .cc-registration .ui-input { border: 1px solid var(--cc-reg-outline); border-radius: 10px; }
-.cc-reg-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
 .cc-choice {
   display: grid; grid-template-columns: 38px minmax(0, 1fr) 18px; align-items: center; gap: .7rem;
   min-height: 58px; padding: .45rem .65rem; border: 1px solid #376083;
@@ -494,13 +461,7 @@
   border: 1px solid #81233a; border-radius: 11px; background: #93263f; color: #fff; box-shadow: none;
 }
 .cc-registration .ui-button:not(.ui-button-secondary):hover:not(:disabled) { background: #782034; }
-.cc-reg-checks, .cc-reg-tools { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
-.cc-reg-checks label {
-  display: flex; align-items: center; gap: .4rem; min-height: 44px; padding-inline: .55rem;
-  border: 1px solid var(--cc-reg-outline); border-radius: 10px; font-weight: 650; cursor: pointer;
-}
-.cc-reg-checks label:has(input:checked) { background: #e6f2f9; border-color: #376083; color: #172d47; }
-.cc-reg-checks input { width: 1.1rem; height: 1.1rem; accent-color: #264c71; }
+.cc-reg-tools { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
 .cc-reg-link { border: 0; background: transparent; color: inherit; text-decoration: underline; font: inherit; cursor: pointer; min-height: 44px; text-align: start; }
 .cc-registration .cc-reg-link {
   display: inline-flex; align-items: center; justify-content: center; gap: .4rem; width: fit-content;
@@ -519,7 +480,7 @@
 .cc-vip-badge { display: inline-block; margin-inline-start: .45rem; padding: .15rem .45rem; border-radius: 9px; background: #ffe7ac; color: #473200; font-size: .78rem; font-weight: 800; }
 
 /* The paper and envelope form one continuous surface behind the public invitation. */
-.cc-register-landing[data-stationery], .cc-invitation-card {
+.cc-register-landing[data-stationery] {
   color-scheme: light;
   background: #f9ecdd url('/concert/invitation-stationery.webp') center / 100% 100% no-repeat;
   color: #191d3c;
@@ -535,35 +496,6 @@
 .cc-register-landing[data-stationery]:has(.cc-register-actions-floating) .cc-register-scroll {
   padding-bottom: calc(54px + var(--cc-register-bottom));
 }
-.cc-invitation-card { display: grid; gap: .5rem; padding: 2.5rem 7% 1rem; }
-.cc-register-scroll > .cc-invitation-card { flex: none; padding: 0; background: transparent; overflow: visible; }
-.cc-invitation-head { text-align: center; }
-.cc-invitation-greeting {
-  margin: 0 auto .35rem; padding-inline-start: 7%; color: #30253c;
-  font: italic 600 clamp(.92rem, 4vw, 1.25rem)/1.15 Georgia, serif; overflow-wrap: anywhere;
-}
-.cc-invitation-greeting::before, .cc-invitation-greeting::after {
-  content: ''; display: inline-block; vertical-align: middle; margin-inline: .5rem; width: 1.6rem; height: 1px; background: #b58c4c;
-}
-.cc-invitation-overline { margin: .2rem 0 .4rem; font: bold .65rem Georgia, serif; letter-spacing: .42em; text-transform: uppercase; }
-.cc-page .cc-invitation-title { font: bold clamp(1.7rem, 9vw, 2.9rem)/.99 Georgia, serif; color: #191d3c; letter-spacing: -.045em; }
-.cc-invitation-title span { display: block; }
-.cc-invitation-title .cc-hero-title-intro { font-size: 1em; font-weight: inherit; }
-.cc-invitation-title .cc-hero-title-love { font: italic bold 1.31em/1 Georgia, serif; color: #ad3445; }
-.cc-invitation-title .cc-hero-title-peace { font-size: 1em; font-style: italic; }
-.cc-invitation-skyline {
-  height: clamp(38px, 10dvh, 100px); margin-inline: -4%;
-  background: url('/concert/invitation-skyline.webp') center / 100% 100% no-repeat;
-  mask-image: linear-gradient(transparent, black 10%, black 90%, transparent);
-}
-.cc-invitation-card .cc-promo { width: 100%; height: clamp(94px, 21dvh, 225px); border-radius: .7rem; overflow: hidden; }
-.cc-invitation-card .cc-event-facts { padding: .3rem 2%; gap: .35rem; }
-.cc-invitation-card .cc-event-fact { color: #352c34; font: 1rem/1.2 Georgia, serif; }
-.cc-invitation-card .cc-event-fact strong { color: #211e31; }
-.cc-invitation-card .cc-event-fact svg { color: #936024; }
-.cc-invitation-card .cc-event-fact + .cc-event-fact { border-top: 1px solid #c8ab84; padding-top: .35rem; }
-.cc-invitation-card .cc-event-directions span:last-child { color: #674b3b; }
-.cc-invitation-card .cc-event-directions span:last-child:not(:nth-child(2)) { font-size: .8em; }
 .cc-register-landing[data-stationery] .cc-register-description {
   flex: none; padding: 0; text-align: center; color: #564435; font: italic .88rem/1.23 Georgia, serif;
 }
@@ -598,19 +530,11 @@
 .cc-ticket-calendar { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; }
 @media (max-height: 710px) {
   .cc-register-landing[data-stationery] .cc-register-scroll { padding-top: 5.6dvh; gap: .2rem; }
-  .cc-invitation-card { gap: .2rem; }
-  .cc-page .cc-invitation-title { font-size: clamp(1.44rem, 6.9vw, 2rem); }
-  .cc-invitation-skyline { height: 6.7dvh; }
-  .cc-invitation-card .cc-promo { height: 17.5dvh; }
-  .cc-invitation-card .cc-event-fact { font-size: .85rem; }
   .cc-register-landing[data-stationery] .cc-register-description { font-size: .77rem; }
 }
-.cc-invitation-card .cc-event-fact:first-child > span > * { display: inline; }
-.cc-invitation-card .cc-event-directions span:last-child { margin: 0; font-size: 1em; }
 @media (max-height: 610px) {
   .cc-register-landing[data-stationery] { --cc-register-bottom: max(3.8dvh, env(safe-area-inset-bottom)); }
   .cc-register-landing[data-stationery] .cc-register-scroll { padding-top: 4.8dvh; }
-  .cc-invitation-card .cc-promo { height: 16.8dvh; }
 }
 @media (max-width: 760px), (max-height: 710px) {
   .app-frame:has(.cc-register-landing[data-stationery]) > .app-frame-header {
@@ -622,23 +546,15 @@
 }
 
 .cc-dialog[data-keyboard][open] { position:fixed; top:var(--visible-top); bottom:auto; margin-block:0; max-height:var(--visible-height); }
-.cc-dialog .cc-header-seal { width:30px; height:30px; margin-inline-start:auto; }
 .cc-reg-form .ui-input { scroll-margin-block:1rem; }
 .cc-dialog-footer { align-items:center; gap:.45rem; flex-wrap:wrap; }
 .cc-dialog-footer .cc-dialog-help { margin-inline-start:auto; }
 .cc-submit-slot:not(:empty) { flex:1 1 8rem; }
 .cc-submit-slot .cc-reg-next { width:100%; min-height:44px; border-radius:2rem; background:#833c53; color:#fff; }
 .cc-vip-toggle { min-height:44px; display:flex; gap:.6rem; align-items:center; }
-.cc-vip-fields { min-width:0; display:grid; gap:.5rem; padding:.6rem; border:1px solid #c4a48c; border-radius:.6rem; }
 .cc-ticket[data-peace-concert] { position:relative; border:3px double #c6a373; background:#fff8eb; color:#38293c; border-radius:1rem; isolation:isolate; }
 .cc-ticket[data-peace-concert] .cc-ticket-head { background:#fff8eb; color:#38293c; }
-.cc-ticket-finish { pointer-events:none; position:absolute; inset:0; border-radius:inherit; z-index:1; }
-.cc-ticket-finish img { position:absolute; top:0; left:50%; width:30px; height:30px; transform:translate(-50%,4px); }
 .cc-ticket[data-peace-concert] .cc-ticket-head { padding-top:38px; }
-.cc-ticket-finish svg { width:100%; height:100%; overflow:visible; }
-.cc-ticket-finish path { fill:none; stroke:#d68b98; stroke-width:2; stroke-linecap:round; vector-effect:non-scaling-stroke; stroke-dasharray:.045 1.1; opacity:0; animation:cc-ticket-trace 1.35s ease-in-out; }
-.cc-ticket-finish path+path { stroke:#cea257; }
-@keyframes cc-ticket-trace { 0%{stroke-dashoffset:.045;opacity:0} 12%{opacity:1} 92%{opacity:1} 100%{stroke-dashoffset:-1;opacity:0} }
 .cc-reg-results .cc-ticket { width:100%; padding:0; text-align:center; }
 .cc-reg-results li:has(.cc-ticket) { display:block; }
 .cc-reg-results .cc-ticket h4 { margin:.25rem auto; font:600 1.25rem/1.1 Georgia,serif; color:#492c43; }
@@ -657,13 +573,7 @@
   color:var(--lvz-ink);
   font-size:.82rem;
 }
-@media (prefers-reduced-motion:reduce) { .cc-ticket-finish path { animation:none; } }
 
-.cc-type-heart, .cc-ticket-heart {
-  display:inline-grid; place-items:center; width:1.8rem; height:1.8rem;
-  border:3px double #ceaa76; border-radius:50%; color:#7a4560; background:#ffe6bd; font:1rem/1 Georgia,serif;
-}
-.cc-ticket-finish .cc-ticket-heart { position:absolute; top:4px; left:50%; transform:translateX(-50%); }
 .cc-party-field > label { color:var(--lvz-ink); font-weight:680; }
 .cc-party-size { display:grid; grid-template-columns:46px minmax(4rem,1fr) 46px; gap:.35rem; }
 .cc-party-size button { min-height:44px; border:1px solid var(--cc-reg-outline); border-radius:.6rem; background:var(--lvz-surface); color:var(--lvz-ink); font:1.4rem/1 system-ui; cursor:pointer; }
@@ -696,7 +606,6 @@
 :is(.cc-wallet,.cc-ticket-view) .cc-ticket .cc-ticket-head :is(h1,h4) span { display:inline; font:inherit; color:inherit; }
 :is(.cc-wallet,.cc-ticket-view) .cc-ticket[data-peace-concert] .cc-ticket-head .cc-hero-title-peace { color:#fff0d5; }
 :is(.cc-wallet,.cc-ticket-view) .cc-ticket .cc-ticket-head .cc-hero-title-love { color:#ffe0ab; font-style:italic; }
-:is(.cc-wallet,.cc-ticket-view) .cc-ticket-finish .cc-ticket-heart { top:.35rem; left:.45rem; transform:none; width:1.25rem; height:1.25rem; font-size:.7rem; }
 :is(.cc-wallet,.cc-ticket-view) .cc-ticket-body { padding:.6rem; gap:.35rem; }
 :is(.cc-wallet,.cc-ticket-view) .cc-ticket .cc-qr {
   width:clamp(9.5rem,26dvh,15.5rem); aspect-ratio:1; height:auto; padding:0; background:white;
@@ -712,13 +621,8 @@
 :is(.cc-wallet,.cc-ticket-view) .cc-ticket-facts strong { color:#382437; }
 :is(.cc-wallet,.cc-ticket-view) .cc-ticket-facts p:first-child :is(strong,span) { display:inline; }
 :is(.cc-wallet,.cc-ticket-view) .cc-ticket-facts svg { color:#875634; width:15px; height:15px; }
-.cc-wallet .cc-reg-tools,.cc-ticket-view .cc-reg-tools,.cc-wallet-secondary {
+.cc-wallet .cc-reg-tools,.cc-ticket-view .cc-reg-tools {
   display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:.45rem;
-}
-.cc-wallet-secondary { gap:.25rem 1rem; }
-.cc-wallet-secondary > :is(a,button.ui-button),.cc-ticket-view .cc-pass-open {
-  display:inline-grid; place-items:center; min-height:44px; padding:0 .3rem;
-  border:0; background:transparent; box-shadow:none; color:#64384c; font:650 .82rem/1.15 system-ui,sans-serif; text-decoration:underline;
 }
 .cc-wallet .cc-landing-actions { gap:0; }
 .cc-wallet .cc-reg-tools > :is(a,button),.cc-ticket-view .cc-reg-tools > :is(.ui-button,button) {
@@ -728,7 +632,6 @@
 .cc-wallet .cc-reg-tools a.ui-button,.cc-ticket-view .cc-reg-tools a.ui-button { background:#57273f; color:#ffe7ac; }
 .cc-wallet .cc-reg-tools [role=status]:empty { display:none; }
 .cc-ticket-view { display:grid; gap:.4rem; min-width:0; }
-.cc-ticket-view .cc-reg-tools > .cc-pass-open { flex:none; }
 @media (max-height:700px) {
   :is(.cc-wallet,.cc-ticket-view) .cc-ticket .cc-ticket-body:has(.cc-qr) {
     display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"name qr" "hint qr";
@@ -844,7 +747,6 @@
   background: transparent;
 }
 .cc-pass-emblem { flex: none; object-fit: contain; }
-.cc-ticket[data-peace-concert] .cc-ticket-finish { display: none; }
 :is(.cc-wallet,.cc-ticket-view) .cc-ticket[data-peace-concert] .cc-ticket-person strong,
 :is(.cc-wallet,.cc-ticket-view) .cc-ticket[data-peace-concert] .cc-ticket-facts :is(p, strong, svg),
 :is(.cc-wallet,.cc-ticket-view) .cc-ticket[data-peace-concert] .cc-ticket-instruction { color: #253e63; }

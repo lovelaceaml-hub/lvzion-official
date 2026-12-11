@@ -105,7 +105,6 @@
   10.4%, 28.8% { opacity: .35; }
 }
 
-
 .ml-actions > .cc-stop-register {
   inset-inline-start: max(2px, env(safe-area-inset-left));
   inset-inline-end: auto;

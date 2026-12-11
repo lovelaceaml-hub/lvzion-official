@@ -1,11 +1,11 @@
 # Our Group (route: Group Goals)
 
-Requested by Anthony on December 2, 2026. Status: **live on https://lvz.app since December 2, 2026** (Apps, Our Group).
+Requested by Anthony on December 2, 2026. Status: **live on https://lvz.app since December 2, 2026** (Apps, Our Group). Never yet verified: a real signed-in group using it, and a physical phone.
 Released from main `9b14db3` (PR #111): migrations `20261202180000_group_goals` and `20261202190000_group_hub` applied and read back on December 2, 2026; production deployment `dpl_FvUYmhYhHrEi9vB5om4czCjAHtUy`.
 
 ## What it does
 
-One app at `/modules/group-goals` (Apps, Group Goals) for a group and its units to set goals, log progress,
+One app at `/modules/group-goals` (Apps, Our Group) for a group and its units to set goals, log progress,
 encourage each other and talk. It starts empty: no goals, entries or messages are seeded.
 
 **Overview** (opens first, laid out like Contacts)
@@ -101,16 +101,8 @@ node --experimental-strip-types --test tests/group-goals.test.ts tests/group-goa
 npm run build && npx playwright test tests/browser/group-goals.spec.ts tests/browser/group-hub.spec.ts --trace off
 ```
 
-## Release (needs Anthony's approval)
+## Release
 
-1. Merge the pull request.
-2. Apply `20261202180000_group_goals.sql`, then `20261202190000_group_hub.sql`, to Supabase project `otecqlkqirncotytbfns`, then read back: module `group-goals`
-   approved and named Our Group, twelve `gg_` tables with row level security, zero rows, public wrappers executable by `authenticated` only.
-   Record it in `docs/HOSTED-MIGRATION-LEDGER.json`.
-3. Deploy lvz.app deliberately (automatic Git deployments stay off) and check the signed-out API returns 401.
-4. Anthony opens Apps, Group Goals on his phone and confirms his group and both units appear.
-
-Group and unit leaders come from the existing appointments in Members; make sure Anthony's group leader and unit leader
-appointments are current before step 4.
+Done on 2026-12-02: PR #111 merged, both migrations applied and read back (module `group-goals` approved and named Our Group, twelve `gg_` tables with row level security, public wrappers executable by `authenticated` only), recorded in the [ledger](../HOSTED-MIGRATION-LEDGER.json), and deployed. Group and unit leaders come from the appointments in Members, so keep those current.
 
 Screenshots (fictional data): [leader overview](screenshots/our-group-overview-leader.png), [leader calendar](screenshots/our-group-calendar-leader.png), [leader care](screenshots/our-group-care-leader.png), [member progress](screenshots/group-goals-progress-member.png), [leader talk](screenshots/group-goals-talk-leader.png), [leader goals](screenshots/group-goals-goals-leader.png).

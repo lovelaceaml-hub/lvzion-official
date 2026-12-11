@@ -16,6 +16,10 @@ export function authAdminClient() {
  if (!c.secret || !c.rateSecret || c.rateSecret.length<32) throw new Error('Trusted authentication configuration required.');
  return createClient(c.url,c.secret,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
 }
+/** Signed-in member client, or null when the caller must sign in. Authority is checked in the database. */
+export async function memberClient() {
+ try {return await requireMember();} catch {return null;}
+}
 export async function requireMember() {
  const client=await userClient();
  const {data,error}=await client.auth.getUser();

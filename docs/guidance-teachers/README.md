@@ -1,7 +1,14 @@
 # Guidance Teachers
 
-Released October 31, 2026 as a separate app in LV Zion, not a replacement for Worship Duty.
-Route: `/modules/guidance-teachers`. Shared identity and persistent app frame; independent services, assignments, permissions and audit history. No new hosting or database project.
+[Open the app](https://lvz.app/modules/guidance-teachers)
+
+Released 2026-10-31 as a separate app in LV Zion, not a replacement for Worship Duty: shared sign-in and app frame, its own services, assignments, permissions and audit history.
+
+## Current state
+
+- Live since 2026-10-31: deployment `dpl_FYf8yWy8KubKWWUP629zveGWQREA` (commit `0f1405d`), migration `20261031155741_guidance_teachers` applied the same day (see the [ledger](../HOSTED-MIGRATION-LEDGER.json)). Do not replay it.
+- Readback at release: module approved, owner can manage, four private tables with row level security and no direct API access, three public `SECURITY INVOKER` wrappers for `authenticated` only, zero services, slots, audit rows and new grants. The calendar starts empty.
+- Never yet verified: a real signed-in assignment on lvz.app and a phone check. Start at Apps, Guidance Teachers, Manage, Add service, then assign two teachers in each sanctuary.
 
 ## Approved design decisions
 
@@ -16,11 +23,11 @@ Route: `/modules/guidance-teachers`. Shared identity and persistent app frame; i
 9. Tap a slot, search members, select and confirm the assignment.
 10. A date selector at the top chooses the services to display.
 
-Every service has exactly four slots: Main Sanctuary 1–2 and Small Sanctuary 1–2. Both locations appear inside the same service card. Service times and real assignments are not inferred from prototype examples. The live calendar starts empty.
+Every service has exactly four slots: Main Sanctuary 1 and 2 and Small Sanctuary 1 and 2. Both locations appear inside the same service card. Service times and real assignments are not inferred from prototype examples. The live calendar starts empty.
 
 ## Use
 
-Open LV Zion → Apps → Guidance Teachers. Schedule is the default view. My duties filters the selected date; the full schedule is one tap away. The existing application owner and deliberately granted module managers see Manage. Manage adds a named service with its date/start/end time; tapping a slot opens the member picker. Assigned slots can be replaced or cleared. Future service details can be edited or cancelled. Past services are read-only; cancellation retains history. Times are explicitly Las Vegas local time.
+Open Apps, Guidance Teachers. Schedule is the default view (dock left). The dock's right button is Manage for managers and My duties for everyone else; More holds Refresh schedule (and My duties for managers). My duties filters the selected date; the full schedule is one tap away. The palette is white with lavender accents (`styles/guidance-teachers-tokens.css`, used by `components/guidance-teachers/guidance-teachers.css`). Manage adds a named service with its date/start/end time; tapping a slot opens the member picker. Assigned slots can be replaced or cleared. Future service details can be edited or cancelled. Past services are read-only; cancellation retains history. Times are explicitly Las Vegas local time.
 
 The app tile follows the shared signed-in-member Apps registry. Schedule names are stricter: only a module manager or a member assigned to at least one non-cancelled Guidance Teachers service receives the schedule. Other signed-in members see a neutral access notice, not names. Candidate search is manager-only and returns active members' names, IDs and availability only. It never returns contact details or organizational placement. Coordinators require a current explicit `manager` grant on this module; other-app management does not confer it. The existing bootstrap owner manages through the central owner-everywhere rule. No new coordinator grants are seeded.
 
@@ -41,4 +48,6 @@ npm run build
 
 The domain/HTTP checks cover Las Vegas dates/DST, strict contracts, four slots, unauthorized requests, origin failure, stale writes and fail-closed responses. The PGlite test applies the actual member foundation with fictional local identities and verifies permissions, duplicate/overlap checks, receipt replay, cancellation/history, activity sync and private-table access. It never contacts production.
 
-The tested SQL is recorded as `supabase/migrations/20261031155741_guidance_teachers.sql`, matching the hosted migration version. It has already been applied; do not replay it. See [release evidence and limitations](RELEASE-2026-10-31.md). Synthetic tests do not prove a real signed-in hosted member transaction.
+The PGlite test loads `supabase/migrations/20261031155741_guidance_teachers.sql` directly. Synthetic tests do not prove a real signed-in hosted member transaction.
+
+The Supabase advisor reports "RLS enabled, no policy" on the four private tables. That is intended deny-by-default storage reached only through the checked functions; do not add permissive policies to silence it.

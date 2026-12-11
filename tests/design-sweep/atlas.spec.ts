@@ -16,7 +16,7 @@ import worship from './atlas-screens/worship';
 import display from './atlas-screens/display';
 import gospel from './atlas-screens/gospel';
 
-const out=process.env.LVZ_SWEEP_OUT||'docs/audit/atlas-shots';
+const out=process.env.LVZ_SWEEP_OUT||'test-results/design-sweep';
 const harness=process.env.LVZ_SWEEP_HARNESS||'';
 const screens:AtlasScreen[]=[...home,...study,...contacts,...mission,...members,...worship,...display,...gospel];
 

@@ -1,0 +1,90 @@
+# Platform: setup, release and checks
+
+How LV Zion Official is hosted, released, signed into and tested. Module details live in each module's guide (see the [documentation index](README.md)); owner decisions are in [PRODUCT-DECISIONS.md](PRODUCT-DECISIONS.md).
+
+## Targets
+
+| What | Value |
+|---|---|
+| Website | https://lvz.app (`www.lvz.app` redirects to it). Domain, DNS and TLS were set up on 2026-10-14; do not register the domain again. |
+| Vercel | team `lvzion`, project `lvzion-official` (`prj_4icc6S1jw8OVKWD9AOI1oiB5fwYe`) |
+| Supabase | project `otecqlkqirncotytbfns` (Las Vegas Zion) |
+| Code | `lovelaceaml-hub/lvzion-official`, Next.js 16 on Node 24 |
+
+The app is self-contained (AGENTS.md, Anthony 2026-10-16): its own routes, data and schedules, starting empty. Older LV Zion apps and their databases are separate and untouched; the only approved outside reads are the two Church Display sources in AGENTS.md.
+
+## Releasing
+
+- Automatic Git deployments are off (`vercel.json`). Deploy deliberately after validation, then check the production deployment, its source commit and both aliases. No previews unless asked for.
+- `vercel.json` also schedules one cron job: `/api/concert/outreach` daily at 17:00 UTC, authorized by `CRON_SECRET`.
+- Schema: hosted and repository migration versions differ. Before any SQL, read the [migration ledger](HOSTED-MIGRATION-LEDGER.json), apply only pending, tested migrations, then record them there. Never replay applied `CREATE` statements, never run a blind `db push`.
+- Rollback: redeploy a verified earlier build that matches the current schema, or switch a module off with its flag. Keep member, account, grant and audit history; never drop tables or restore unapproved defaults as a shortcut. To pause enrollment, use the app's enrollment controls and the production signup and email switches; never erase enrolled members or audit data. Recheck sign-in, signup and the affected routes afterwards.
+- Report synthetic checks, real signed-in hosted transactions and physical-device checks separately. A passing build is not a physical-device or real-member check.
+- No purchases, paid overages, roster imports or widened grants without Anthony's approval. External security review was waived by Anthony on 2026-10-14; tests and access controls were not.
+
+## Accounts and sign-in
+
+- The front door is sign-in (username or email plus password). Self-service signup is on: it needs a confirmed email and creates exactly one member who is **Unassigned** (no age category, group or unit). Authorized leaders then place the member (group, optional unit) or decline the signup; history is kept.
+- Signup asks for first and last name separately, and a password of 6 to 128 characters (Anthony's minimum, used for signup, invitations and recovery). Existing names are never split automatically.
+- Each signup uses a single-use, email-bound ticket that expires after five minutes; the Supabase "Before User Created" hook rejects signups without one. Rate buckets and bot protection guard the form; bot protection is BotID Basic only, with paid deep analysis off. The confirmation email rate is 30 per hour; do not raise it silently.
+- Confirmation tokens stay in the URL fragment and need a deliberate POST, so a page load or an email scanner cannot confirm an account. The confirmation template is the `mailer_templates_confirmation_content` setting (`scripts/configure-signup-email.mjs` sets it; local tests use the same template).
+- Auth email goes through Resend from `auth.lvz.app` on the free plan with overages off; concert mail can use `events@lvz.app`. There is no receiving mailbox for @lvz.app. Verify DNS, SMTP/TLS and delivery before changing email readiness.
+- The owner: one privately designated person confirmed their own email and chose their password. A singleton bootstrap receipt (`scripts/bootstrap-foundation.mjs`, an operator tool with no web endpoint) prevents a second owner. The owner may stay Unassigned. Never put the owner's identity in Git.
+- Since 2026-10-24 every signed-in member with an enabled account can open every approved app; see [Organization workflow](ORGANIZATION-WORKFLOW.md) for placement and leadership.
+
+## Members, apps and the frame
+
+- Members are durable person records separate from Auth accounts. Organizational, department, technical and module roles are separate; none implies another. Consequential changes go through audited, idempotent database commands that take the actor from the verified session, never from the browser.
+- Private tables live in `app_private` and other private schemas with row level security and no browser table grants; public wrappers are `SECURITY INVOKER`. Do not expose `app_private` through the API.
+- Apps are rows in `app_private.app_modules`, draft until approved. Use `app_private.module_allowed` for use and `app_private.module_manager` for management in every module, including new ones; the owner is manager everywhere through `app_private.is_owner()`.
+- Home (`/members`) shows the member's week (calendar and activities from approved apps), notifications and up to eight favorite apps. `/modules/<key>` checks access before rendering.
+- One shared frame (`components/app-frame.tsx`) draws the header and the dock for every page; modules never draw their own. Design rules: [design contract](design/LVZ-DESIGN-CONTRACT.md).
+- Fictional preview routes (`/member-preview`, `/roster-preview`, `/enrollment-preview`, `/experience-preview`, `/display-operations-review`) use in-memory examples only and are what the browser tests drive. In production the first four redirect to sign-in (`proxy.ts`) and the display review returns not found. Never treat their content as real.
+
+## Install and offline
+
+`/install` explains adding the app to a phone's home screen; the manifest and icons are generic. The service worker is opt-in from that page and caches only `/offline.html` and three icons. Member pages, API and Auth responses are never cached and are sent private, no-store.
+
+## Settings
+
+Names only; values live in Vercel and Supabase, never in Git. `.env.example` lists the local ones.
+
+| Setting | Purpose |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` | Database connection (the secret key is server only) |
+| `LVZ_MEMBER_SYSTEM_ENABLED`, `LVZ_PRODUCTION_ACTIVATED`, `LVZ_DATABASE_ENV`, `LVZ_APP_ORIGIN`, `LVZ_SUPABASE_EXPECTED_REF` | Production activation: all must match lvz.app and the project above, on Vercel production (`lib/runtime-config.ts`) |
+| `LVZ_SELF_SERVICE_SIGNUP_ENABLED`, `LVZ_SIGNUP_DELIVERY_VERIFIED`, `LVZ_SIGNUP_CAPTCHA_VERIFIED`, `NEXT_PUBLIC_LVZ_HCAPTCHA_SITE_KEY`, `LVZ_BOT_PROTECTION_ENABLED`, `LVZ_RATE_LIMIT_SECRET` | Signup and abuse protection |
+| `LVZ_EMAIL_DELIVERY_ENABLED`, `LVZ_SMTP_HOST`, `LVZ_SMTP_PORT`, `LVZ_SMTP_FROM`, `LVZ_SMTP_USER`, `LVZ_SMTP_PASSWORD`, `LVZ_TEST_EMAIL_ALLOWLIST` | Mail |
+| `LVZ_CONTACTS_OWNER_PILOT` | Contacts on in production |
+| `LVZ_WORSHIP_DUTY_ENABLED` | Worship Duty on in production |
+| `LVZ_CONCERT_TOKEN_SECRET`, `LVZ_CONCERT_SETUP_PIN`, `LVZ_CONCERT_SMTP_PASSWORD`, `LVZ_CONCERT_SHEET_WEBHOOK`, `LVZ_CONCERT_ATTENDANCE_SHEET`, `LVZ_CONCERT_PROMO_URL`, `LVZ_CONCERT_PROMO_POSTER_URL`, `CRON_SECRET` | Concert tickets, account setup, mail, sheet sync, film and the outreach cron |
+| `LVZ_QR_STATION_PIN` | Lobby check-in stations (also needs the concert token secret) |
+
+## Checks
+
+Use Node 24 and `npm_config_cache=/tmp/npm-cache`. Run the focused checks for the change; a full suite (`npm test`, `npm run test:db`, all of `npm run test:browser`) needs Anthony's explicit approval for that run (rule of 2026-10-17).
+
+| Command | What it runs |
+|---|---|
+| `npm ci --ignore-scripts` | Install from the lockfile |
+| `npm run build` | Type check, then the Next.js production build. It runs no tests. |
+| `node --experimental-strip-types --test tests/<file>.test.ts` | One unit or PGlite database test file |
+| `npx playwright test tests/browser/<file>.spec.ts` | One browser spec; Playwright starts its own loopback server on port 3017 (`LVZ_BROWSER_TEST_PORT`) with the member system and signup switched off |
+| `npm run test:morning-prayer:browser`, `npm run test:morning-prayer:races` | Work Mission harness and two-connection PostgreSQL races |
+
+Real local Auth stack (local Supabase Auth, PostgREST, PostgreSQL and a mail sink that only accepts `example.invalid`). It needs a non-root Linux x64 or Mac arm64 machine, `initdb`, `pg_ctl`, `createdb`, `psql`, `python3` and curl on PATH, free ports 3000, 3001, 54321, 55436, 9999 and 1025, a fresh `/tmp/lvz-integration` and a production build (`npx next build`). It refuses hosted targets.
+
+```sh
+node tests/integration/start-stack.mjs                      # add LVZ_SIGNUP_INTEGRATION=true for signup tests
+LVZ_INTEGRATION_DIR=/tmp/lvz-integration node scripts/test-auth-integration.mjs
+LVZ_INTEGRATION_DIR=/tmp/lvz-integration node scripts/test-signup-integration.mjs
+node tests/integration/stop-stack.mjs
+```
+
+The signup hook test also needs `LVZ_SIGNUP_HOOK_INTEGRATION=true` when starting the stack. The suites change their fixtures, so start a fresh stack for each run. Keep `/tmp/lvz-integration` private and out of Git. Worship Duty has its own stack; see its guide.
+
+Roster rehearsal (never imports anything; never commit a real roster): `node --experimental-strip-types scripts/roster-preflight.mjs roster.csv authorized-context.json`. Exit 0 means ready for review, 2 means rows need review, 1 means invalid input.
+
+## Known security advisor findings
+
+The Supabase advisor reports "RLS enabled, no policy" on private tables (intended: they are reached only through checked functions), warnings for `authenticated` `SECURITY DEFINER` functions in enrollment and Church Display (each checks the member and permission), and leaked-password protection turned off. These are recorded, not suppressed. Do not open table access or remove checks to quiet the advisor.

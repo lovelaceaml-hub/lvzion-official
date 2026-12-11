@@ -1,37 +1,62 @@
-# Contacts — official LV Zion module
+# Contacts
 
-Every signed-in member with an enabled account can use their own private Contacts workspace at [lvz.app/modules/contacts](https://lvz.app/modules/contacts) when the module is approved and `LVZ_CONTACTS_OWNER_PILOT=true` is enabled. The October 24 migration opened ordinary access to approved apps. Contacts queries still enforce record ownership, including for leaders and the bootstrap owner.
+[Open Contacts](https://lvz.app/modules/contacts)
 
-**Contacts R5 feature-release evidence (historical artifact):** Vercel `dpl_35kWj2cAcYYNjHq2fhc5XpAcofrv`, application commit `87c5a8573ca01f7216f2c78df1da5b827b7380d2`, **READY**, October 14, 2026. The newer READY production deployment `dpl_FFquRhvQkTW1xv1gRVz1SuKBg66S` (source `de5dcdede5fc740873fddfa36467d9d47f318fd6`) retains the Contacts UI; check [the current handoff](../HANDOFF.md) for any later deployment. GitHub documentation commits do not automatically redeploy.
+A private outreach notebook inside LV Zion Official. Since Anthony's 2026-10-24 decision every signed-in member, including Unassigned members, has a private workspace of their own contacts. Every query is limited to records the signed-in member owns: nobody else, including leaders and the owner, can read another member's contacts or notes. It is not a member directory and it sends no messages.
 
-## What works today
+## What works
 
-- Add a personal outreach contact with name, optional phone number, and a preferred communication method; edit the contact's **name and preferred method** after creation. **Editing or clearing an existing phone number is not yet implemented.**
-- See your own accessible records with Open/New/Active/Paused/Closed/Archived/All filters. Search matches only **names already loaded into the authorized browser session**. More pages must be loaded to include further contacts; this is not global search.
-- See counts of *loaded* private contacts on Overview. Counts may be incomplete until every page is loaded.
-- Record **author-only interaction notes**. Existing notes cannot be rewritten; append-only corrections are not yet enabled in the live module.
-- Schedule a next action, complete it, reschedule or cancel it; retain previous actions in record history. One active next action per contact.
-- Review **generic** authorized follow-up activity counts. The Follow-Ups tab is **not** a complete, date-grouped task worklist and does not reveal contact details through the shared activity projection.
-- Mark do-not-contact, close, archive and restore contacts; restoring does **not** clear a do-not-contact request.
-- Check **possible duplicate candidates among individually accessible records**, without automatic merging or sharing.
-- Open the real shared Apps selector, populated only from the member's authorized modules.
+- **Contacts** (dock): add a contact with a name, an optional phone and a preferred way to reach them (Text, Phone, Email or Not confirmed). Name and preferred method can be edited later; a saved phone cannot yet be changed. Filter by Open, Closed, Archived or All; New, Active and Paused are reached from Overview. Search checks only names already loaded; **Load next 100 contacts** loads more.
+- **Private notes** on a contact are visible to their author only and cannot be rewritten.
+- **Next step:** one active follow-up per contact. Schedule, mark done, reschedule or cancel; history is kept. Dates show in Las Vegas time.
+- **Follow-ups** (dock) shows your assigned follow-ups. **More** holds Overview (counts of the loaded contacts) and Reload.
+- **Do not contact** closes the record and blocks further follow-ups; the app cannot clear it. Closed records can be archived; **Restore as closed** brings one back without reopening outreach or clearing do-not-contact. There is no delete.
+- **Possible duplicates** suggests similar records you own; nothing is merged automatically.
+- Our Group can link a Bible study student to one of the teacher's own contacts ("Open in Contacts"); the contact details stay here.
 
-## Access and data boundaries
+Not available: sharing or reassigning contacts, leader oversight, export, import, merge, server-wide search, editing a saved phone, note corrections, and any email, SMS, Signal or call. Each needs its own approved privacy decision first.
 
-The hosted migration `20261014224708_contacts_private_owner_pilot_v1` created six `contacts_private` tables with row-level security enabled and forced. They are not directly readable/writable by browser roles. The five authenticated RPC entry points check account and session eligibility, module access and the owner of each contact.
+## Access and switches
 
-At the initial owner pilot on October 14, read-only verification showed **0 records, 1 active Contacts module grant, 6 private tables and 5 public RPCs**.
+- The page and API run only in Production with `LVZ_CONTACTS_OWNER_PILOT=true` (`contactsReleaseEnabled()` in `lib/server/contacts.ts`), on top of the normal production settings. Without it the module is off.
+- Use access comes from the open-access rule (`app_private.module_allowed`). The original release on 2026-10-14 was owner-only with one explicit grant; migration `20261024170000_open_access_group_placement.sql` widened it to a private workspace per member.
+- The database checks the verified session, the member and the record owner on every call. Do not bypass row level security or use a service key to make an error go away.
 
-**Not active:** sharing/reassignment to another member, unit/group visibility, leader oversight, bulk import, export, member account creation, merging, external calls/messages, automatic follow-up reminders or notification pushes. These require separate documented privacy and workflow decisions.
+## How it is built
 
-## Documentation
+- Screen: `app/modules/contacts/page.tsx`, `components/contacts/live-workspace.tsx` (teal Liquid Opal palette, key `contacts`).
+- API: `app/api/contacts/[[...path]]/route.ts` → `lib/contacts/http-service.ts`; POST only, same origin, size-limited JSON, private no-store responses. Signed out returns 401, cross-origin 403.
+- Database: migration `20261014224708_contacts_private_owner_pilot_v1.sql` creates schema `contacts_private` (six tables, row level security enabled and forced, no browser table grants) and five authenticated RPCs. Changes carry an expected version and a request ID and are audited. [owner-pilot-schema.sql](owner-pilot-schema.sql) is a copy of that migration that `tests/contacts-http.test.ts` reads.
 
-- [How to use Contacts](USER-GUIDE.md)
-- [Operations, access configuration and rollback](OPERATIONS.md)
-- [Executed tests and outstanding checks](VERIFICATION.md)
-- [R4 initial owner-only production release (historical)](LIVE-OWNER-RELEASE.md)
-- [R5 expanded live owner workspace and release evidence](OWNER-EXPERIENCE-R5.md)
-- [Supabase hosted/repository migration ledger](../HOSTED-MIGRATION-LEDGER.json)
-- [Overall LV Zion documentation](../README.md)
+## Checks
 
-**Still unverified:** an authenticated owner-browser create/save/reload on the real production session, complete physical-device/accessibility acceptance, and the expanded multi-member permission model. These must not be represented as completed because isolated tests passed.
+```sh
+node --experimental-strip-types --test tests/contacts-*.test.ts
+npm run build
+```
+
+Read-only hosted readback returns counts only. Never SELECT names, phones or notes for release evidence. Run these only against project `otecqlkqirncotytbfns`:
+
+```sql
+select count(*) as contacts_records from contacts_private.records;
+select count(*) as contacts_grants
+from app_private.module_access_grants g
+join app_private.app_modules m on m.id=g.module_id
+where m.module_key='contacts' and g.ended_at is null;
+select count(*) as rls_and_force_rls_tables
+from pg_class c join pg_namespace n on n.oid=c.relnamespace
+where n.nspname='contacts_private' and c.relkind='r'
+  and c.relrowsecurity and c.relforcerowsecurity;
+select count(*) as anonymous_callable_contacts_rpcs
+from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+where n.nspname='public' and p.proname like 'contacts_%'
+  and has_function_privilege('anon',p.oid,'EXECUTE');
+```
+
+Counts alone do not prove there is no authorization gap; the private SQL tests and signed-in checks are still needed. Since 2026-10-24 ordinary use comes from the open-access rule, so the grant count shows explicit grants (managers and any older viewer grants), not who can use Contacts.
+
+Release evidence from 2026-10-14 (owner-only launch, deployment `dpl_2qdE7XJTTJjvG2V6p8sXkQqTG6VZ`, and the R5 workspace, `dpl_35kWj2cAcYYNjHq2fhc5XpAcofrv`) is in Git history. Never yet verified: an owner or member saving and reloading a real contact on lvz.app, and a physical-phone check.
+
+## Turning it off
+
+Fastest: set `LVZ_CONTACTS_OWNER_PILOT=false` in Vercel Production and redeploy, or mark the module draft. Keep the tables, notes and audit history; never drop them as a rollback.

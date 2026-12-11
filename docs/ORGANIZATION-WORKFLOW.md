@@ -1,56 +1,48 @@
-# Organization and member placement completion
+# Organization and member placement
 
-Status: all three steps complete. No active organization implementation remains. Current module boundaries and later documentation checks are in the [handoff](HANDOFF.md) and [documentation audit](DOCUMENTATION-AUDIT.md).
+How members are organized and who may change what. Step-by-step screens are in the [member guide](USER-MANUAL.md#for-leaders-placing-members); the rules below are enforced in the database (`app_private` command functions), not only in the page.
 
-## October 24, 2026: group-only placement and placement-independent leadership
+## Current organization
 
-Anthony's decisions (migration `20261024170000_open_access_group_placement.sql`, draft, not applied):
+Imported on 2026-10-24 from the owner's sheet and leader screenshots in one transaction (not in Git; recorded as `organization_import` in the [ledger](HOSTED-MIGRATION-LEDGER.json)):
 
-- Placement is **Age category → Group → (optional) Unit**. The shared placement picker posts `groupId` and adds `unitId` only when a unit is chosen; "No unit (group only)" is offered where the viewer may place members in the group itself (organization authority or that group's leader). Unit leaders cannot create, place or see group-only members.
-- **Leadership is independent of placement.** A member keeps one primary placement and may lead other groups or units. Appointments name any active group or unit; the leadership form lists every active member and every group and unit, starting from the member's own. Example (fictional): a member placed in Adult group A, unit A2, can be unit leader of A2 and group leader of a Student group at the same time. Their own directory follows their placement.
-- Transfers can target a group without a unit; receiving-group acceptance is unchanged.
+- Age categories: Brothers/Sisters, Student Brothers, Student Sisters, Pastoral Staff.
+- 18 groups, each named for its leader, and 3 units.
+- 75 active members, 72 of them placed in a group without a unit; 17 group leaders, 2 unit leaders, 4 pastoral staff.
+- The original placeholder structure (four categories, two groups each, two units per group, created 2026-10-14) was deactivated, not deleted, so its audit history remains.
 
-## Scope and authority
+## Rules (Anthony, 2026-10-24)
 
-Anthony requested four named age categories, two empty placeholder groups in each, then two empty placeholder units in each group, and authorized autonomous completion of the organization and member-assignment workflow in the actual app. No preview is authorized. Full replacement is the established release mode.
+- **Placement is Age category, then Group, then an optional Unit.** A member has one current primary placement (`public.member_placements`, `unit_id` may be empty). When a unit is given it must belong to the group.
+- **Leadership is independent of placement.** A `group_leader` or `unit_leader` appointment (`app_private.role_assignments`) gives authority over the group or unit it names, wherever the leader is placed. A member can be placed in one group, lead a unit there and also lead another group. Their own directory and My Group views still follow their placement.
+- **Unit-scoped features apply to unit-placed members only** (for example Gospel Planning Member Updates). Group-only members take part at group level.
+- **Every approved app is open to every signed-in member**, including Unassigned members; see AGENTS.md.
 
-The starting repository was clean at 9f3911d66a12224fb710d217b278f1adcef8bbdb. No pre-existing changed or untracked non-ignored files were present. Existing ignored secrets and disposable integration evidence are untouched. The private Git remote and disabled automatic Git deployments were verified. Work is scoped to organization and placement controls, their tests and documentation. No schema, RLS or authorization expansion is required.
+Migration `20261024170000_open_access_group_placement.sql` implements these rules; it was applied to the hosted database on 2026-10-24 (hosted version `20261024170000`).
 
-## Step 1: Establish the actual hierarchy
+## Who may do what
 
-Acceptance: four user-named age categories, eight groups and sixteen units, each under its correct parent. No automatic member placements or appointments.
+| Authority | Comes from | May |
+|---|---|---|
+| Organization authority | a `pastoral_staff` or `member_administrator` appointment | everything below for every group; create, rename and archive categories, groups and units; appoint and end group and unit leaders, pastoral staff and member administrators; move members between groups directly |
+| Group leader | `group_leader` appointment for that group | see and place members of that group, including group-only members; move members inside the group; request transfers out; accept or reject transfers into the group |
+| Unit leader | `unit_leader` appointment for that unit | see and place members of that unit only; never group-only members |
+| Department administrator / manager | `department_administrator`, `department_manager` | departments and department membership only |
+| Technical administrator | `technical_admin` | technical settings only; appoints other technical administrators |
 
-The structure was created through the existing signed-in, authorized application commands. Read-only verification confirmed two named placeholder units per group, zero member placements in every group, and sixteen audited unit creations. The earlier category/group creations have twelve audit entries. Names repeat only beneath different parents.
+Nobody can change their own appointments. Organizational, department, technical and app roles are separate; none grants another, and a leadership title gives no app management rights (that takes an app `manager` grant). The bootstrap owner is manager of every app through `app_private.is_owner()`.
 
-## Step 2: Complete management and placement controls
+## Workflows
 
-Acceptance: a visible hierarchy; contextual creation, rename and protected archival; unambiguous placement choices for signup verification, existing-member creation and moves; placement-scoped leadership; own-record and technical-only access boundaries retained. Failed creates must support safe unchanged retries.
+- **New signups** start Unassigned (status `intake`). A leader who manages the destination verifies identity and membership independently, then places the member in a group with an optional unit, or declines. A confirmed email never proves membership. Names alone never establish identity.
+- **Existing members without a login** get an invitation at their verified personal email; they choose their own password. Never create a duplicate record for someone who already signed up.
+- **Moves inside a group** are immediate for whoever manages the destination. **Moves to another group** are immediate only with organization authority; otherwise they are a transfer request that a leader of the receiving group (not the requester) or organization authority accepts. A newer move cancels pending requests.
+- **Appointments** last until someone with the right authority ends them; moving the member does not end them.
+- **Suspending** a member disables their account link without deleting history.
+- Every command takes the actor from the verified session, checks authority in PostgreSQL, uses a request receipt so a retry never doubles a change, and writes an audit event with the reason. Archiving is refused while an entry still has children, placements or appointments.
 
-The existing visual language is retained. This is a functional correction of the flat hierarchy and ambiguous menus, with no new design system or hosted preview. Contextual forms bind the parent to the open branch. A shared placement picker clears dependent choices and displays the entire destination path. The server remains the authority for every command and permission. Existing database guards protect occupied entries and retain audit/history.
+## Data
 
-## Step 3: Verify and release
+Tables: `public.age_categories`, `public.church_groups`, `public.church_units`, `public.members`, `public.member_placements`, `public.departments`, `public.department_memberships`; private: `app_private.role_assignments`, `transfer_requests`, `invitations`, `self_service_enrollments`, `account_links`, `command_receipts`, `audit_events`. The ordinary directory shows names only, limited to the member's own group; private contact details are never shown to other members.
 
-Acceptance: required build and phone-browser suites pass, repeated-name and stale-choice regressions pass, the private diff is reviewed, documentation is current, and actual production serves the verified commit. The real signed-in owner sees 4/8/16 and can select the complete placement without changing any member as a test.
-
-Rollback: the previous actual deployment dpl_HPHS62hL45xLa65yELUNNLt2gzRK remains compatible. Website rollback must preserve the user-requested hierarchy and audit records. No backend rollback or destructive cleanup is needed.
-
-## Build log
-
-- Confirmed the private repository, clean baseline, actual deployment boundary and existing authorized organization commands.
-- Created and verified all sixteen empty placeholder units through the actual app. No hosted test members or test invitations were created.
-- Replaced ambiguous flat organization controls with a hierarchy, contextual parent-bound create forms, rename and protected archival.
-- Added shared dependent placement choices for verification, member creation and moves, plus full-path transfer labels and member-placement-based leadership scopes.
-- Added stable retry receipts for uncertain organization and member commands. No new dependencies, permissions, database schema or service credentials were added.
-- Earlier integrated checks passed 244 application tests and 182 disposable PostgreSQL assertions. All 75 browser checks passed, including ten organization/placement regressions. One label association was corrected after the first browser run exposed a strict-label test failure; the final complete browser run passed.
-- Controller review covered scope, permissions, stale selections, repeated names, retry receipts, responsive layout, labels, documented commands and secret handling. External security review remains waived. Production release and signed-in verification are the remaining release checks.
-
-- Integrated the concurrently merged app updates from main at 2eabebe. Both signup and organization style additions were retained. The combined build exposed three Study Room test fixtures loading the identity-bound Contacts migration without its required owner fixture. Those generic fixture loaders now follow the existing core-loader exclusion; the dedicated Contacts verified-owner suite still applies and tests the exact migration. No production migration or application behavior was changed by this test integration repair.
-
-- The same database fixture correction also landed upstream in main at 9d30a20; the final change keeps that upstream version. Existing browser checks for removed preview pages were migrated to /modules/study-rooms using synthetic transport and the real UI. No preview route or product permission toggle was added. The final combined suite passed 244 application tests, 198 core SQL assertions and all 77 browser checks. The local browser server now binds only to loopback.
-
-- Preserved the newly merged signup first/last-name details beside the shared placement picker. The final release build passed 244 application tests and 198 core SQL assertions; all 77 browser tests passed. The signup alert check now selects the actual error rather than the empty framework route announcer. Hosted migration metadata confirms the signup-name schema is already applied.
-
-- Completed actual release: PR #24 merged at ce41310e3ef932af58d51e7c4c66af985146c23f. Vercel dpl_URciYVcPXdq5cJTURF9DpfAaSFZU became READY and served lvz.app. The subsequent READY production source 87c5a8573ca01f7216f2c78df1da5b827b7380d2 was checked by Git ancestry and retains this release. Live native-browser verification confirmed 4/8/16, the nested Adult Male groups/units and the full Adult Female / Group 2 / Unit 2 placement path. The selection was cleared without an assignment. Read-only hosted verification confirmed zero current member placements and sixteen audited unit creations. Public pages returned 200 and anonymous private API access returned 401/no-store.
-- Final evidence: local preflight passed 244 application tests, 198 core SQL assertions and 77 browser checks. Vercel built the merged production source including other concurrently approved modules. Phone layout was checked in Chromium; the live desktop screenshot contains no contact details. The user guide and private backup are complete. Temporary browser test services exited and the temporary proof tab was closed. There is no remaining setup action for Anthony.
-
-- Documentation follow-up on October 14, 2026: refreshed current guides, labeled earlier milestone records, indexed all documents and reconciled all 16 observed hosted migration versions. Read-only hosted hierarchy remains 4/8/16 with zero placements. No application code, access grant, deployment or hosted setting was changed. See [Documentation audit](DOCUMENTATION-AUDIT.md) for scope and validation.
+A roster import needs Anthony's explicit approval, a duplicate review and a recovery plan. Rehearse it with `scripts/roster-preflight.mjs` ([Platform checks](PLATFORM.md#checks)); never commit a real roster.

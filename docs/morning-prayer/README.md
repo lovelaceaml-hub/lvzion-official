@@ -1,66 +1,76 @@
-> Simpler interface refinement: [R6](SIMPLER-R6.md). R5 below records the installed operational foundations.
+# Work Mission · Morning Prayer
 
-> Current actual-app implementation: [Completion R5](COMPLETION-R5.md). Historical R2 material below remains reference only.
+[Open the app](https://lvz.app/modules/work-mission-prayer)
 
-# Morning Prayer — corrected legacy-app workstream R2
+Scheduling and hosting for the Las Vegas Work Mission morning prayer gatherings, inside LV Zion Official. It replaces the workflow of the retired `lovelaceaml-hub/morning-prayer-app` (lv-wm-prayer.web.app), which was read as a reference only and never changed or imported.
 
-> Historical R2 development record. Current actual-app setup is in [LIVE-SETUP](LIVE-SETUP.md), with the verified hosted snapshot in the [handoff](../HANDOFF.md). Preview links and unapplied-schema statements below describe the older milestone only.
+## Current state
 
-## Scope correction and boundaries
+- Live since 2026-10-14 (R3 to R6), restyled in Liquid Opal on 2026-10-24 (#73). One series, "Las Vegas Work Mission · Morning Prayer", in America/Los_Angeles.
+- The schedule starts empty. Real dates, hosts, materials, meeting links and grants are entered by the owner; nothing is inferred from the old app. Empty schedules are valid and show a neutral empty state.
+- Last hosted readback (2026-10-18): 15 private tables with row level security, one owner grant, zero occurrences, zero publications, zero meeting links. Not rechecked since.
+- Never yet verified: a real owner save, a member joining a real meeting, and a physical phone.
 
-This module is based on `lovelaceaml-hub/morning-prayer-app`, the older **Morning Prayer Gathering — Las Vegas Work Mission** application at `lv-wm-prayer.web.app`. The user explicitly corrected the earlier recap direction and asked to continue. The Zoom recap prototype PR #7 stays on hold, unmerged, outside this branch. No recap generator, Gmail ingestion, educational graphics, attendance/PWP completion tracking, prayer journals, rankings or distribution is introduced here.
+## What members see
 
-Base: member foundation PR #2, `feature/member-system-secure-r1` at `5a0d435dc7dbf18401d0a77af89543bf9d9d9c4b`. Branch: `feature/morning-prayer-legacy-r2`. Other PRs, original Firebase apps, source Sheets, GroupMe jobs, public domain and hosted database remain unchanged.
+Since Anthony's 2026-10-24 open-access decision, every signed-in member can view the schedule, read published materials and join a verified gathering. Hosting, reviewing and management still need an explicit capability for the series; the owner holds every capability.
 
-## Reference audit — October 14, 2026
+- **Dock:** Schedule (left), Me (right); More holds Overview, Materials (with read access) and Manage (with a management capability). From 900px wide the same sections show as tabs under the title, and a sideways swipe changes section (the calendar ignores swipes).
+- **Overview:** the next gathering in large figures with its date, host and whether the date is confirmed. **Join the gathering** appears only inside the joining window of a verified gathering. Upcoming dates and the month's PWP follow.
+- **Schedule:** month calendar; a date opens its details (begins, ends, host, meeting, reading for this gathering) with **Request to host this date** for eligible hosts.
+- **Materials:** published PWP weeks and daily readings, with their source labels.
+- **Me:** your hosting dates over the next 62 days and your requests: **Confirm hosting**, **Request a change**, **Withdraw**. A pending change keeps the current host until it is approved.
+- Times show in Las Vegas time. The page refreshes every 30 seconds and when it regains focus; a denied read clears the private workspace. Cross-group host names show as "Assigned host" unless the viewer may see them.
 
-Pinned legacy commit: `57962d65e38c93c22f173f1872160c2839da224b`. Read-only inspection of README, manifest, USER-GUIDE, IMPLEMENTATION, Daybreak design README and relevant `app.js` hosting/volunteer sections. The reference uses Home / Schedule / Me / Manage, daily readings, monthly/weekly PWP, single/multi-date volunteer requests, own host-change requests and coordinator decisions. Pending changes keep the incumbent assigned; approval releases a host or assigns an applicant. Legacy app-approved overrides take precedence over Sheet refresh until reconciled.
+## Managing
 
-The old name/PIN, anonymous Firebase writes, attendance and public roster patterns are not authorization for the new platform. Current member identities, Age Category → Group → Unit placement and independent department/technical authority come from the foundation. Cross-group host names stay `Assigned host` for ordinary members; explicit scoped coordinators can resolve hosts for their actual duties. This conservative visibility policy awaits accountable-owner review.
+Manage has Schedule, Materials and People sections.
 
-Companion `wm-groupme-prayer-post` is separate from the app. Its README documents paused posting and schedule sync, not freshly verified runtime status. No old repo changes, hosting release, Firestore write, scheduler inspection/change, token, source URL or old member records are copied.
+- **Dates:** add one date (Live gathering, Pray Daily app day or Cancelled), or preview weekdays between a first and last date (up to 62 dates, at most 180 days ahead, no background job). New dates are **Unverified** until **Confirm date**. Reschedule, app day, cancel and **Restore as unverified gathering** keep the same occurrence and its history; rescheduling clears meeting verification and host confirmation.
+- **Hosts:** approve or decline hosting requests (no self-approval; approval rechecks eligibility and supersedes competing requests), or **Assign host** from eligible members.
+- **Meeting link:** set the joining window (0 to 30 minutes before start), then **Save verified Zoom link** for one verified gathering. The link is stored encrypted in Supabase Vault, never listed again, never in schedules, history or logs, and returned only by the join call to a permitted member inside the window. **Revoke access** removes it.
+- **Materials:** create a daily reading or PWP week (month and week) as a draft with title, summary and source; **Review draft** shows the full wording before **Publish**. Corrections ("Material to revise", "Create reviewable correction") make a new immutable version; publishing is a separate permission.
+- **People:** pick a member and an access level; **Customize access** sets individual capabilities. Leadership titles grant nothing here.
+- After every change the page refreshes before saying **Saved.** If the server accepted a change but the refresh failed, it says "Change accepted. Refresh to confirm the result." instead of claiming success.
 
-Hosted Supabase `otecqlkqirncotytbfns` read-only check: only three foundation migrations (20261014051733, 20261014051804, 20261014051924), no mpg_private or wm_private schema. Preserve the migration-ledger mapping; do not blindly replay repository migration versions.
+| Access level | Capabilities |
+|---|---|
+| Member | view schedule, join meetings, read materials |
+| Host | Member plus volunteer to host (hosting also needs a separate eligibility decision) |
+| Coordinator | Member plus review host requests and manage schedule |
+| Reading editor | view schedule, read materials, edit materials |
+| Publisher | view schedule, read materials, publish materials |
 
-## Fictional preview
+Not included, each needing its own approval: Google Sheet sync, GroupMe, Signal or email posting, Gmail ingestion, attendance or PWP completion tracking, prayer journals, rankings, AI-written lessons and recordings.
 
-The preview screen component was removed in [R7](REFACTOR-R7.md); this section is kept as history.
+## How it is built
 
-Route `/morning-prayer-preview`; canonical inactive module landing `/modules/work-mission-prayer`. Only in-memory fictional fixtures. Reload resets changes. Persona controls are demonstrations, not authentication. No arbitrary personal details are collected.
+- Screens: `app/modules/work-mission-prayer/page.tsx`, `components/morning-prayer/` (`MorningPrayerLive.tsx` shell, one file per tab, `MorningPrayerOperations.tsx` panels, `shared.ts`).
+- API: `app/api/morning-prayer/` (`route.ts` read, plus `command`, `batch`, `setup`, `meeting`, `join`, `access`). Signed out returns 401; responses are private and no-store.
+- Rules: `lib/morning-prayer/domain.ts` (request-shape checks for commands; the database derives the actor and enforces every permission), `server.ts` (shared private responses) and `time.ts` (one Las Vegas conversion; skipped and repeated daylight-saving times are rejected).
+- Database: schema `mpg_private`. Migrations `20261014224129_morning_prayer_live_core`, `20261014231657_morning_prayer_operations_r4`, `20261015004856_morning_prayer_completion_r5`, `20261015010421_morning_prayer_setup_lock_guard`, and the member defaults in `20261024170000_open_access_group_placement`. Hosted versions differ; see the [ledger](../HOSTED-MIGRATION-LEDGER.json). Writes use series locks, version checks and request IDs, and every change is audited.
+- [schema-review.sql](schema-review.sql) is the October 14 R2 review schema, not the production schema. `tests/morning-prayer-database.test.ts` still loads it.
 
-Home prioritizes the next occurrence and conditionally simulates joining. PWP month/week content and reading dialogs use explicitly fictional placeholders. Schedule offers a weekday calendar, per-date details and multi-date volunteering. Me shows own hosting and request status, not attendance. Manage separates request review, occurrence/host administration and material editing/publication.
+## Checks
 
-Requests are transactional: a multi-date batch succeeds entirely or not at all; retries are actor-scoped and exact; stale versions cannot overwrite newer changes. Host change leaves the incumbent until approval. Approval rechecks eligibility and occurrence version, and supersedes competing requests. Explicit coordinator assignments and moved dates require host confirmation. Rescheduling preserves identity/history and invalidates meeting-access verification. Cancellation/app days remove live joining without deleting history.
+```sh
+node --experimental-strip-types --test tests/morning-prayer*.test.ts
+npm run test:morning-prayer:browser
+npm run test:morning-prayer:races
+npm run build
+```
 
-The ten-minute join window, example weekday pattern, 30-minute duration, manually assigned-host confirmation and request supersession policy are **proposed fictional defaults**, not approved current configuration. Actual timezone, recurrence/exceptions, host eligibility, window, link policy and affected-host handling require owner verification before real use.
+The races test starts a disposable local PostgreSQL 16 cluster with two real connections (`LVZ_POSTGRES_BIN` points at its binaries). On a Mac, PostgreSQL 16 needs `LC_ALL=en_US.UTF-8` set. Browser cases use fictional responses. The screenshot spec (`node scripts/test-morning-prayer-browser.mjs morning-prayer-screens.spec.ts`) writes to `LVZ_WM_SHOTS`; point it at a temporary folder.
 
-## Explicit permission matrix
+## Release history
 
-All capabilities require active verified membership, approved generic module access and an explicit series-scoped grant. No technical, organizational or department title automatically confers these capabilities.
+- 2026-10-14: R2 fictional model and review schema (its in-memory preview engine was removed in December 2026); R3 live core; R4 operations and the Vault meeting broker.
+- 2026-10-15: R5 completion (draft corrections, read projections, revoke-while-waiting guard), PR #40, deployment `dpl_8Jj8U36EVYvWaFRtvd2xBQxi8xKs`.
+- 2026-10-14 to 18: R6 simpler interface, PRs #42 and #43; R7 code split; R8 Day Sheet screens.
+- 2026-10-24: open access for members and Liquid Opal screens.
 
-| Capability | Purpose | Not implied |
-|---|---|---|
-| view_schedule | Safe schedule and own requests; own change/withdraw/confirm | Joining, other requests, management |
-| join_gathering | Verified access within configured window | Attendance recording, source recordings |
-| volunteer_host | Submit requests, with separately checked host eligibility | Immediate assignment or approval |
-| review_requests | Review assigned-series requests, limited private reasons and candidate names | General schedule or PWP editing |
-| manage_schedule | Assign eligible hosts, verify/move/cancel occurrences | Request approval or source publishing |
-| view_materials | Current published readings and PWP | Drafting or publication |
-| edit_materials | Source-checked draft revisions | Publication or schedule changes |
-| publish_materials | Publish checked revisions | Editing or hosting decisions |
+Detailed receipts for each release are in Git history.
 
-No grant-administration UI or bootstrap administrator is provided. Real granting/revocation ownership must be approved separately.
+## Turning it off
 
-## Database and production boundaries
-
-`schema-review.sql` is an **UNAPPLIED review candidate**, not an automatic migration. Fourteen private RLS tables, direct-table denial, fixed public invoker RPCs with private verified-session operations, series-level locks, compare-and-swap versions, atomic request batches, immutable history/material versions, safe projections and private access/source references. Material replacement records current/previous version IDs in the audit, never credentials or arbitrary source text.
-
-`/api/morning-prayer` requires a member session and otherwise returns 401; authenticated live operations are still disabled (503). It does not read or log submitted data. The fictional frontend is NOT wired to hosted RPCs. The SQL proposal needs complete hosted/session/API, contention, role-revocation, asset broker, retention and deployment review before activation. Read projections do not yet implement complete editor draft/catalog/eligibility administration.
-
-The sync planner is pure comparison: no fetch, credentials, name matching, automatic new date creation, Sheet writes or silent override replacement. Source mismatches, unmapped hosts and changed revisions require review. Recording/PWP official-site links in the preview simulate actions only. No live provider, scheduled job, email/message, new paid account or production deployment.
-
-## Review gates still open
-
-Named accountable owner and grants; current time zone and authoritative occurrence schedule; permitted host rules; holiday/app-day handling; approved PWP/readings sources and publishing authority; cross-group host visibility; reasons/retention/deletion; canonical source-of-truth and reconciliation; verified meeting access and joining window; no offline sensitive-cache policy; independently reviewed RLS/authentication, two-connection races and actual mobile devices; explicit pilot/cutover approval.
-
-Technical references, not lesson sources: Supabase RLS guide, PostgreSQL explicit locking documentation, Next.js data-security guide. Existing dependencies and lockfile remain unchanged. No GitHub Actions workflow was added or dispatched.
+Revoke meeting links and capabilities in Manage, or mark the module draft, and redeploy an earlier build if needed. Keep the private tables, versions and audit history; never drop them or replay foundation migrations as a rollback. Do not undo the installed private-function guards (`morning_prayer_setup_lock_guard` and the read guards from R5).

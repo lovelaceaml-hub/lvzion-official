@@ -1,7 +1,7 @@
 // Design sweep: screenshots and layout metrics for every screen at 390px and 1280px.
 // Fictional fixtures only, loopback servers only, activation disabled. Not a test suite.
 // Uses the installed Google Chrome (or LVZ_CHROMIUM_PATH). Requires a prior compile (`node node_modules/next/dist/bin/next build --webpack`).
-// Usage: node scripts/design-sweep.mjs docs/audit/2026-10-24/before [grep]
+// Usage: node scripts/design-sweep.mjs [out-dir, default test-results/design-sweep (gitignored, cleared by root Playwright runs)] [grep]
 // LVZ_SWEEP_PORT picks the main port (harness uses the next one) so parallel sweeps do not collide;
 // LVZ_SWEEP_SPEC=atlas runs the Atlas side-by-side captures (tests/design-sweep/atlas.spec.ts) instead.
 import {mkdtemp,mkdir,cp,writeFile,symlink,rm} from 'node:fs/promises';
@@ -9,7 +9,7 @@ import {spawn} from 'node:child_process';
 import {join,resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import {createWriteStream,existsSync} from 'node:fs';
-const root=process.cwd(),out=resolve(process.argv[2]||'docs/audit/sweep'),grep=process.argv[3];
+const root=process.cwd(),out=resolve(process.argv[2]||'test-results/design-sweep'),grep=process.argv[3];
 const mainPort=Number(process.env.LVZ_SWEEP_PORT||3027),harnessPort=mainPort+1;
 const spec=process.env.LVZ_SWEEP_SPEC==='atlas'?'atlas.spec.ts':'sweep.spec.ts';
 const dir=await mkdtemp(join(tmpdir(),'lvz-design-sweep-'));
