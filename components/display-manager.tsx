@@ -90,31 +90,51 @@ export default function DisplayManager(){
  const [endOffset,setEndOffset]=useState<ChurchOffset>(offsetForChurchTime(new Date(Date.now()+7*86400000).toISOString()));
  const [pairCode,setPairCode]=useState('');
  const editing=useRef(false);
+ const draftSource=useRef<{screenId:string;version:number}|null>(null);
+ const read=useRef<AbortController|null>(null);
  const update=(fn:(items:DisplaySlide[])=>DisplaySlide[])=>{setSlides(before=>fn(before));setDirty(true);editing.current=true;};
  const change=(index:number,patch:Partial<DisplaySlide>)=>update(before=>before.map((slide,i)=>i===index?{...slide,...patch}:slide));
  const replace=(index:number,next:DisplaySlide)=>update(before=>before.map((slide,i)=>i===index?next:slide));
  const editWindow=<T,>(set:(value:T)=>void)=>(value:T)=>{set(value);editing.current=true;setDirty(true);};
  async function load(){
+  read.current?.abort();
+  const controller=new AbortController();
+  read.current=controller;
   try{
-   const r=await fetch('/api/display/manage',{cache:'no-store',credentials:'same-origin'});
-   if(!r.ok){setScreen(null);setAllScreens([]);setSlides([]);setPairCode('');setStatus(r.status===401?'Sign in to manage the church display.':'Display management is not available for this account.','warning');return;}
-   const payload=await r.json() as{screens?:DisplayScreenR2[]};
-   setAllScreens(payload.screens??[]);
-   const next=(payload.screens??[]).find(candidate=>candidate.id===preferredScreen.current)??payload.screens?.[0];
-   if(next)preferredScreen.current=next.id;if(!next){setScreen(null);setSlides([]);setPairCode('');setStatus('','info');return;}
-   setScreen(next);
-   if(!editing.current){
+   const response=await fetch('/api/display/manage',{cache:'no-store',credentials:'same-origin',signal:controller.signal});
+   const payload=response.ok?await response.json() as {screens?:DisplayScreenR2[]}:null;
+   if(controller.signal.aborted)return false;
+   const screens=payload?.screens??[];
+   const next=screens.find(candidate=>candidate.id===preferredScreen.current)??screens[0];
+   setAllScreens(screens);setScreen(next??null);
+   if(!next){
+    draftSource.current=null;preferredScreen.current=null;editing.current=false;
+    setDirty(false);setSlides([]);setPairCode('');
+    setStatus(response.ok?'':response.status===401?'Sign in to manage the church display.':'Display management is not available for this account.','warning');
+    return false;
+   }
+   preferredScreen.current=next.id;
+   if(!editing.current||draftSource.current?.screenId!==next.id){
+    if(draftSource.current?.screenId!==next.id)setPairCode('');
+    draftSource.current={screenId:next.id,version:next.draftVersion};editing.current=false;
     setSlides(next.items||[]);setSelected(0);setDirty(false);
     const start=next.startsAt||new Date().toISOString();
     const end=next.endsAt||new Date(Date.now()+7*86400000).toISOString();
     setStartWall(churchLocal(start));setEndWall(churchLocal(end));
     setStartOffset(offsetForChurchTime(start));setEndOffset(offsetForChurchTime(end));
    }
-   setStatus('');
-  }catch{setStatus('The display manager could not connect. Check your network and reload.');}
-  finally{setLoaded(true);}
+   setStatus('');return true;
+  }catch{
+   if(!controller.signal.aborted)setStatus('The display manager could not connect. Check your network and reload.');
+   return false;
+  }
+  finally{if(!controller.signal.aborted)setLoaded(true);}
  }
- useEffect(()=>{void load();const focus=()=>{if(!editing.current)void load();};window.addEventListener('focus',focus);return()=>window.removeEventListener('focus',focus);},[]);
+ useEffect(()=>{
+  const refresh=()=>{void load();};
+  refresh();window.addEventListener('focus',refresh);
+  return()=>{read.current?.abort();window.removeEventListener('focus',refresh);};
+ },[]);
  async function command(action:string,extra:Record<string,unknown>={}){
   if(!screen||busy)return;
   setBusy(true);setStatus('');
@@ -130,12 +150,12 @@ export default function DisplayManager(){
     notice='A new disabled screen has been created. Configure and approve it before pairing.';
    }
    if(['save','approve','publish','createScreen'].includes(action)){editing.current=false;setDirty(false);}
-   await load();setStatus(notice,'success');
+   if(await load())setStatus(notice,'success');
   }catch(e){setStatus(e instanceof Error?e.message:'Could not complete the change.');}
   finally{setBusy(false);}
  }
  async function save(){
-  if(!screen)return;
+  if(!screen||draftSource.current?.screenId!==screen.id)return;
   try{
    const content=parseDisplaySlides(slides);
    const startsAt=churchTimeToUtc(startWall,startOffset);
@@ -144,7 +164,7 @@ export default function DisplayManager(){
    for(const slide of content)if(slide.startsAt&&slide.endsAt&&
     (Date.parse(slide.startsAt)<Date.parse(startsAt)||Date.parse(slide.endsAt)>Date.parse(endsAt)))
     throw Error('A slide-specific window must stay within the overall approved publication window.');
-   await command('save',{expectedVersion:screen.draftVersion,slides:content,startsAt,endsAt});
+   await command('save',{expectedVersion:draftSource.current.version,slides:content,startsAt,endsAt});
   }catch(e){setStatus(e instanceof Error?e.message:'Check the content before saving.');}
  }
  const active=slides[selected]??null;
@@ -163,7 +183,7 @@ export default function DisplayManager(){
  const fields=(index:number,s:DisplaySlide)=> <div className="cd-fields">
   <label className="ui-field">Content type<select className="ui-input" value={s.kind} onChange={e=>replace(index,convertSlide(s,e.target.value as DisplayKind))}>{kinds.map(k=><option key={k} value={k}>{KIND_LABELS[k]}</option>)}</select></label>
   {isTextKind(s.kind)&&<label className="ui-field">Presentation style<select className="ui-input" value={s.style} onChange={e=>change(index,{style:e.target.value as DisplayStyle})}>{styles.map(v=><option key={v} value={v}>{capital(v)}</option>)}</select></label>}
-  {(s.kind==='image'||s.kind==='video')&&screen&&<div className="cd-span"><DisplayMediaPicker key={s.id} slide={s} screenId={screen.id} busy={busy}
+  {(s.kind==='image'||s.kind==='video')&&screen&&<div className="cd-span"><DisplayMediaPicker key={screen.id+':'+s.kind+':'+s.id} slide={s} screenId={screen.id} busy={busy}
    onUploaded={(media,seconds)=>change(index,{media,...(seconds?{duration:Math.min(DISPLAY_DURATION[s.kind].max,Math.max(DISPLAY_DURATION[s.kind].min,seconds))}:{})})}
    onStatus={(text,nextTone)=>setStatus(text,nextTone)}/></div>}
   {(s.kind==='image'||s.kind==='video')&&<label className="ui-field">Fit on screen<select className="ui-input" value={s.fit??'contain'} onChange={e=>change(index,{fit:e.target.value as DisplayFit})}><option value="contain">Show the whole {s.kind==='video'?'video':'picture'}</option><option value="cover">Fill the screen (edges may be trimmed)</option></select></label>}

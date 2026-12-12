@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useEffectEvent,useRef,useState} from 'react';
 import type{FormEvent}from'react';
 import type{DisplayRooms,DisplaySlide}from'../lib/continuous-display/live-contract';
 import type{DisplaySnapshotR2}from'../lib/continuous-display/operations';
@@ -7,6 +7,9 @@ import {activeDisplaySlides,churchLocal,rotationView}from '../lib/continuous-dis
 import {parseDisplaySnapshotR2,overrideForDisplay,withinOperatingHours,type DisplayMotionMode}from '../lib/continuous-display/operations';
 import DisplayVisual from './display-visual';
 type Verified={packet:DisplaySnapshotR2;serverEpoch:number;verifiedAt:number};
+function remainingLease(verified:Verified){
+ return Date.parse(verified.packet.leaseUntil)-verified.serverEpoch-(performance.now()-verified.verifiedAt);
+}
 type ScreenMode='loading'|'unpaired'|'paired';
 export default function DisplayPlayer(){
  const [mode,setMode]=useState<ScreenMode>('loading');
@@ -41,11 +44,19 @@ export default function DisplayPlayer(){
  const portrait=()=>window.innerHeight>window.innerWidth;
  const [controls,setControls]=useState(true);
  const hideControls=useRef<ReturnType<typeof setTimeout>|null>(null);
- const wakeLock=useRef<{release:()=>Promise<void>}|null>(null);
+ const wakeLock=useRef<WakeLockSentinel|null>(null);
+ const requestingWakeLock=useRef(false);
  const showControls=()=>{setControls(true);if(hideControls.current)clearTimeout(hideControls.current);hideControls.current=setTimeout(()=>setControls(false),4000);};
  const keepAwake=async()=>{
-  try{const nav=navigator as Navigator&{wakeLock?:{request:(t:'screen')=>Promise<{release:()=>Promise<void>}>}};
-   if(nav.wakeLock&&!wakeLock.current&&!document.hidden)wakeLock.current=await nav.wakeLock.request('screen');}catch{}
+  if(document.hidden||!navigator.wakeLock||requestingWakeLock.current||(wakeLock.current&&!wakeLock.current.released))return;
+  requestingWakeLock.current=true;
+  try{
+   const lock=await navigator.wakeLock.request('screen');
+   if(alive.current)wakeLock.current=lock;
+   else await lock.release();
+  }catch{
+   // Screen wake locks are optional and can be denied by the device.
+  }finally{requestingWakeLock.current=false;}
  };
  // Any tap counts as permission for sound, so later videos play with sound.
  const enableSound=()=>{
@@ -63,8 +74,7 @@ export default function DisplayPlayer(){
    try{if(document.fullscreenElement)await document.exitFullscreen();}catch{}
    setIsFull(false);return;
   }
-  let full=false;
-  try{if(document.documentElement.requestFullscreen){await document.documentElement.requestFullscreen({navigationUI:'hide'});full=true;}}catch{}
+  try{if(document.documentElement.requestFullscreen){await document.documentElement.requestFullscreen({navigationUI:'hide'});}}catch{}
   // Turn phones and tablets to landscape; where that is not possible, rotate the display on screen.
   let locked=false;
   try{const o=screen.orientation as ScreenOrientation&{lock?:(o:string)=>Promise<void>};if(o?.lock){await o.lock('landscape');locked=true;}}catch{}
@@ -74,8 +84,14 @@ export default function DisplayPlayer(){
   setIsFull(true);
   void keepAwake();
  };
+ const onFullscreenKey=useEffectEvent((event:KeyboardEvent)=>{
+  if(event.key.toLowerCase()!=='f'||event.repeat||event.altKey||event.ctrlKey||event.metaKey||
+     (event.target instanceof Element&&event.target.closest('input,textarea,select,[contenteditable]')))return;
+  event.preventDefault();
+  void toggleFullscreen();
+ });
  const current=useRef<Verified|null>(null),pending=useRef<Verified|null>(null);
- const shown=useRef<string|null>(null),shownAt=useRef(0),generation=useRef(0);
+ const shown=useRef<string|null>(null),shownAt=useRef(0);
  const alive=useRef(false);
  const overrideActive=useRef(false);
  const requestSequence=useRef(0);
@@ -84,12 +100,14 @@ export default function DisplayPlayer(){
  const blank=()=>{shown.current=null;overrideActive.current=false;setSlide(null);};
  const apply=(verified:Verified)=>{
   setMotionMode(verified.packet.motionMode);setRooms(verified.packet.rooms);noteMothersLove(verified.packet);
-  current.current=verified;pending.current=null;shown.current=null;shownAt.current=performance.now();generation.current++;
+  current.current=verified;pending.current=null;shown.current=null;shownAt.current=performance.now();
   overrideActive.current=false;setMode('paired');setSlide(null);
  };
  const refresh=async()=>{
   if(!alive.current)return;
   const sequence=++requestSequence.current;
+  // Count fetch and optional feed time against the lease, including while the response is in transit.
+  const requestedAt=performance.now();
   inFlight.current?.abort();
   const controller=new AbortController();inFlight.current=controller;
   const timeout=setTimeout(()=>controller.abort(),7000);
@@ -103,13 +121,13 @@ export default function DisplayPlayer(){
     current.current=null;pending.current=null;blank();setMode('unpaired');return;
    }
    const packet=parseDisplaySnapshotR2(raw);
-   const checked={packet,serverEpoch:Date.parse(packet.serverTime),verifiedAt:performance.now()};
-   if(!current.current||packet.version===0&&current.current.packet.version===0)apply(checked);
+   const checked={packet,serverEpoch:Date.parse(packet.serverTime),verifiedAt:requestedAt};
+   if(!current.current||packet.screen!==current.current.packet.screen||packet.version===0)apply(checked);
    else if(packet.version!==current.current.packet.version){
-    // Only a specifically authorized active override can interrupt the regular safe-transition handoff.
-    if(packet.overrideSlideId)apply(checked);
+    // An active publication normally changes at the next slide boundary.
+    if(!shown.current||!packet.slides.length||packet.overrideSlideId)apply(checked);
     else pending.current=checked;
-   }else {current.current={...checked};setMotionMode(checked.packet.motionMode);setRooms(checked.packet.rooms);noteMothersLove(checked.packet);}
+   }else {pending.current=null;current.current=checked;setMotionMode(checked.packet.motionMode);setRooms(checked.packet.rooms);noteMothersLove(checked.packet);}
    setMode('paired');setError('');
   }catch{
    if(!alive.current||sequence!==requestSequence.current)return;
@@ -128,21 +146,19 @@ export default function DisplayPlayer(){
   // A phone turned to landscape by hand no longer needs the on-screen rotation.
   const onResize=()=>{if(!portrait())setRotated(false);};
   window.addEventListener('resize',onResize);
-  const onKey=(e:KeyboardEvent)=>{if(e.key==='f'||e.key==='F')void toggleFullscreen();};
+  const onKey=(event:KeyboardEvent)=>onFullscreenKey(event);
   document.addEventListener('fullscreenchange',onFull);document.addEventListener('keydown',onKey);
   void refresh();
   const poll=setInterval(()=>{if(alive.current)void refresh();},12000);
   const advance=setInterval(()=>{
    const v=current.current;if(!v)return;
    const now=v.serverEpoch+(performance.now()-v.verifiedAt);
-   const isExpired=now>=Date.parse(v.packet.leaseUntil);
+   if(pending.current&&remainingLease(pending.current)<=0)pending.current=null;
    const clock=churchLocal(new Date(now).toISOString()).slice(11,16);setNowClock(c=>c===clock?c:clock);
-   if(isExpired){
-    if(pending.current){
-     const pv=pending.current,pNow=pv.serverEpoch+(performance.now()-pv.verifiedAt);
-     if(pNow<Date.parse(pv.packet.leaseUntil)){apply(pv);return;}
-    }
-    current.current=null;blank();return;
+   if(remainingLease(v)<=0){
+    if(pending.current)apply(pending.current);
+    else {current.current=null;blank();}
+    return;
    }
    // Operating periods and per-slide expiry are evaluated from the verified server clock.
    if(!withinOperatingHours(v.packet.operatingHours,now)){blank();return;}
@@ -169,14 +185,14 @@ export default function DisplayPlayer(){
    // A video moves on when it finishes, or at its set time if that comes first.
    const finished=!!existing&&existing.kind==='video'&&mediaEnded.current===existing.id;
    if(!existing||finished||performance.now()-shownAt.current>=duration){
-    if(pending.current&&performance.now()-pending.current.verifiedAt<=30000){apply(pending.current);return;}
+    if(pending.current){apply(pending.current);return;}
     let next=items[index<0?0:(index+1)%items.length];
     // Wrapping round to the start: take-turns groups move on to their next slides.
     if(index>=0&&index+1>=items.length){loopCount.current++;items=rotationView(allItems,loopCount.current);next=items[0];}
     show(next);
    }
   },250);
-  const onVisibility=()=>{if(!document.hidden){wakeLock.current=null;void keepAwake();void refresh();}};
+  const onVisibility=()=>{if(!document.hidden){void keepAwake();void refresh();}};
   const onOnline=()=>{void refresh();};
   window.addEventListener('online',onOnline);document.addEventListener('visibilitychange',onVisibility);
   return()=>{alive.current=false;requestSequence.current++;inFlight.current?.abort();

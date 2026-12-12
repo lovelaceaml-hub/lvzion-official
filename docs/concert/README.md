@@ -84,4 +84,6 @@ A Vercel Cron job (`vercel.json`, 17:00 UTC, 9 AM Pacific) calls `/api/concert/o
 
 A message that fails to send waits for the next daily run rather than being retried at once (Anthony, 2026-11-30), so a brief mail outage on the scheduled day is picked up by the catch-up run (at most three attempts per inbox). A reminder sent on the concert day itself, by the catch-up run or to someone who registered after the Dec 5 run, says “today” instead of “tomorrow”.
 
+Each run has a time budget. To confirm delivery, check the mail provider’s delivery record for the intended inbox. If the provider accepts a message and the worker stops before recording the acknowledgment, a retry can deliver a second copy.
+
 The survey at `/concert/feedback/<token>` asks for a 1 to 5 rating, what touched them most, an optional comment and whether they want to hear about future events. Answers appear on the sheet’s Feedback tab; the email column is filled only for people who said yes. Message rows live in `app_private.concert_outreach` and answers in `app_private.concert_feedback`.

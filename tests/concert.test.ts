@@ -34,7 +34,9 @@ test('member commands reject extra fields and bad event times',()=>{
  const event={op:'create',title:'Healing Concert',date:'2026-12-06',startTime:'18:00',doorsTime:'17:30',venue:'Main Hall',details:'',capacity:null,rsvpOpen:true};
  assert.equal(parseMemberCommand(event).op,'create');
  assert.throws(()=>parseMemberCommand({...event,doorsTime:'18:30'}),/Doors/);
- assert.throws(()=>parseMemberCommand({...event,date:'2026-02-30'}),/valid date/);
+ for (const date of ['2026-02-30','2026-13-01','2026-12-00']) {
+   assert.throws(()=>parseMemberCommand({...event,date}),{name:'ConcertError',status:400});
+ }
  assert.throws(()=>parseMemberCommand({...event,capacity:0}),/Capacity/);
  assert.throws(()=>parseMemberCommand({op:'checkin',ticketId:'not-a-uuid'}),/identifier/);
 });

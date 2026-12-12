@@ -92,6 +92,15 @@ export const ACTIONS=['availability.save','session.create','session.revise','ses
  'location.add','location.retire','capability.grant','capability.end'] as const;
 export type Action=typeof ACTIONS[number];
 export type Command={action:Action;requestId:string;payload:Json};
+/** The SQL command returns this receipt for both first saves and replays. */
+export function isCommandReceipt(value: unknown): boolean {
+ if(!value || typeof value!=='object')return false;
+ const receipt=value as Record<string,unknown>;
+ return typeof receipt.id==='string' && UUID.test(receipt.id)
+  && typeof receipt.version==='number' && Number.isSafeInteger(receipt.version) && receipt.version>0
+  && typeof receipt.replayed==='boolean';
+}
+
 /** Actions that act on one group. They may name a group the member leads; the database checks the appointment. */
 export const GROUP_SCOPED:readonly Action[]=['session.create','plan.save','plan.publish','update.create','request.create'];
 function group(p:Json,payload:Json):Json{if(p.groupId!==undefined&&p.groupId!==null)payload.groupId=uuid(p.groupId);return payload;}

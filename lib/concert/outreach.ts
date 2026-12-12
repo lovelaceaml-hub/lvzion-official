@@ -1,6 +1,5 @@
 import 'server-only';
-import {createHmac, timingSafeEqual} from 'node:crypto';
-import {settings} from '../server/config';
+import {feedbackUrl} from './feedback-token';
 import {sendConcertEmail} from '../server/mail';
 import {authAdminClient} from '../server/supabase';
 import {identifier, object, type PublicEvent} from './domain';
@@ -11,28 +10,6 @@ import {call} from './routes';
 import {ticketTokenFor, ticketUrl} from './server';
 import {loadSharedEvent} from './shared-event';
 import {daysUntil, dueKinds, type OutreachKind} from './outreach-schedule';
-
-export {dueKinds, OUTREACH_SCHEDULE} from './outreach-schedule';
-
-function secret() {
-  const value = process.env.LVZ_CONCERT_TOKEN_SECRET;
-  if (!value || value.length < 32) throw new Error('Concert token secret unavailable');
-  return value;
-}
-const feedbackMac = (ticketId: string) => createHmac('sha256', secret()).update('concert-feedback:v1:' + ticketId).digest('base64url');
-
-export const feedbackToken = (ticketId: string) => ticketId + '.' + feedbackMac(ticketId);
-export const feedbackUrl = (ticketId: string) => settings().origin + '/concert/feedback/' + feedbackToken(ticketId);
-
-/** Returns the ticket id for a valid feedback token, or null. */
-export function feedbackTicket(token: unknown) {
-  if (typeof token !== 'string') return null;
-  const match = /^([0-9a-f-]{36})\.([\w-]{43})$/i.exec(token);
-  if (!match) return null;
-  const expected = Buffer.from(feedbackMac(match[1].toLowerCase()));
-  const supplied = Buffer.from(match[2]);
-  return expected.length === supplied.length && timingSafeEqual(expected, supplied) ? match[1].toLowerCase() : null;
-}
 
 function links(value: unknown, url: (id: string) => string) {
   if (!Array.isArray(value)) return [];
@@ -57,7 +34,7 @@ async function deliver(kind: OutreachKind, event: PublicEvent, email: string, pa
   } else if (kind === 'second_nudge') {
     const invitations = links(payload.invitations, namedInviteUrl);
     if (!invitations.length) return false;
-    await sendConcertEmail(email, secondNudgeSubject(), secondNudgeText(event, name, invitations), {html: secondNudgeHtml(event, name, invitations)});
+    await sendConcertEmail(email, secondNudgeSubject(event), secondNudgeText(event, name, invitations), {html: secondNudgeHtml(event, name, invitations)});
   } else {
     const url = feedbackUrl(identifier(payload.ticket));
     await sendConcertEmail(email, thankYouSubject(), thankYouText(event, name, url), {html: thankYouHtml(event, name, url)});

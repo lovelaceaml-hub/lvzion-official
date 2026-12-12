@@ -254,13 +254,15 @@ test('leaf sweeps travel from different edges, mirror Back and respect reduced m
     };
   });
   expect(coverage).toEqual({fillsScreen:true, active:true, acceptsInput:false, shapes:['expression', 'heart', 'leaf', 'star']});
-  await expect(sky).toHaveAttribute('aria-hidden', 'true');
-  await expectLeafSweep(dialog, 'open', 'breeze');
-  await expectAccent(sky, 'greeting', ['rose', 'blush'], 3);
-  await expect(scene.locator('.cc-leaf-flight')).toHaveCount(10);
-  await expect(scene).toHaveCSS('pointer-events', 'none');
-  await expect(scene.locator('.cc-leaf-flight').first()).toHaveCSS('animation-duration', '0.44s');
-  await expect(scene.locator('.cc-leaf-flight').last()).toHaveCSS('animation-duration', '0.93s');
+  await Promise.all([
+    expect(sky).toHaveAttribute('aria-hidden', 'true'),
+    expectLeafSweep(dialog, 'open', 'breeze'),
+    expectAccent(sky, 'greeting', ['rose', 'blush'], 3),
+    expect(scene.locator('.cc-leaf-flight')).toHaveCount(10),
+    expect(scene).toHaveCSS('pointer-events', 'none'),
+    expect(scene.locator('.cc-leaf-flight').first()).toHaveCSS('animation-duration', '0.44s'),
+    expect(scene.locator('.cc-leaf-flight').last()).toHaveCSS('animation-duration', '0.93s'),
+  ]);
   await expect(scene).toHaveCount(0);
   await expect(sky).toHaveCount(0);
 
@@ -348,15 +350,21 @@ test('adaptive form paging alternates the leaves and preserves focus and field p
   for (const input of await inputs.all()) {
     await input.fill(await input.getAttribute('type') === 'email' ? 'visitor@example.invalid' : 'Fictional Visitor');
   }
-  await dialog.getByRole('button', {name:'Next', exact:true}).click();
+  // Observe the new page's short-lived field animation as the pager advances.
+  await Promise.all([
+    page.waitForFunction(() => {
+      const dialog = document.querySelector('dialog[open]:has(.cc-festival-leaves[data-sweep="updraft"])');
+      const field = dialog?.querySelector('.cc-reg-form:not([hidden]) [data-form-unit]:not([hidden])');
+      return field?.getAnimations().some(animation => animation.id === 'festival-step');
+    }),
+    dialog.getByRole('button', {name:'Next', exact:true}).click(),
+  ]);
   await expectLeafSweep(dialog, 'forward', 'updraft');
   const position = form.locator('.cc-page-nav span');
   await expect(position).toBeFocused();
   await expect(position).toHaveCSS('transform', 'none');
   const firstField = form.locator('[data-form-unit]:visible').first();
   await expect(firstField).toHaveCSS('transform', 'none');
-  expect(await firstField.evaluate(unit =>
-    unit.getAnimations().some(animation => animation.id === 'festival-step'))).toBe(true);
   await form.getByRole('button', {name:'Previous page'}).click();
   await expectLeafSweep(dialog, 'back', 'diagonal');
   await expect(position).toBeFocused();

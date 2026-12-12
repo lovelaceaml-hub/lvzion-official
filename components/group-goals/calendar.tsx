@@ -1,9 +1,9 @@
 'use client';
-import {useEffect,useState} from 'react';
+import {useState} from 'react';
 import {CardAction,DateBlock,Empty,Section,Sheet} from '../gospel-planning/shared';
 import {CalendarDays,Check,MapPin,Plus} from '../home-icons';
 import {Segmented,Tag} from '../ui-kit';
-import {EVENT_KINDS,dayLabel,timeLabel,type Attendance,type EventKind,type GroupEvent,type Rsvp,type Service} from '../../lib/group-goals/contract';
+import {EVENT_KINDS,dayLabel,timeLabel,type Attendance,type EventKind,type GroupEvent,type Rsvp} from '../../lib/group-goals/contract';
 import type {Props} from './shared';
 
 type Form={eventId:string|null;expectedVersion:number|null;unitId:string;kind:EventKind;title:string;date:string;startTime:string;endTime:string;place:string;details:string};
@@ -12,13 +12,11 @@ const STATUS:[Attendance,string][]=[['present','Here'],['absent','Absent'],['exc
 
 export default function Calendar({data,send,busy}:Props){
  const hub=data.hub,me=data.me;
- const [form,setForm]=useState<Form|null>(null),[roster,setRoster]=useState<Service|null>(null),[newService,setNewService]=useState<{date:string;title:string}|null>(null);
- useEffect(()=>{setForm(null);setRoster(null);setNewService(null);},[me.groupId,me.unitId]);
- // A form belongs to the group it was opened in: if the group changes (a move or the group switcher), close it unsaved.
+ const [form,setForm]=useState<Form|null>(null),[rosterId,setRosterId]=useState<string|null>(null),[newService,setNewService]=useState<{date:string;title:string}|null>(null);
  const upcoming=hub.events.filter(e=>e.date>=data.today),recent=hub.events.filter(e=>e.date<data.today).reverse();
  const chatUnits=data.units.filter(u=>u.canChat);
  const leads=(unitId:string|null)=>me.groupLeader||Boolean(unitId&&data.units.find(u=>u.id===unitId)?.leader);
- const rosterNow=roster?hub.services.find(s=>s.id===roster.id)??roster:null;
+ const rosterNow=hub.services.find(s=>s.id===rosterId);
 
  function start(){setForm({eventId:null,expectedVersion:null,unitId:'',kind:'preaching',title:'',date:data.today,startTime:'',endTime:'',place:'',details:''});}
  function edit(e:GroupEvent){setForm({eventId:e.id,expectedVersion:e.version,unitId:e.unitId??'',kind:e.kind,title:e.title,date:e.date,startTime:e.startTime??'',endTime:e.endTime??'',place:e.place??'',details:e.details??''});}
@@ -63,7 +61,7 @@ export default function Calendar({data,send,busy}:Props){
     </div>
     <div className="gp-actions">
      {s.date===data.today&&me.inGroup&&s.mine!=='present'&&<CardAction onClick={()=>{if(me.groupId)void send('attendance.mark',{serviceId:s.id,memberId:me.id,status:'present'});}}><Check size={18}/> I&apos;m here</CardAction>}
-     {(me.groupLeader||data.units.some(u=>u.leader))&&<CardAction onClick={()=>setRoster(s)}>Take attendance</CardAction>}
+     {(me.groupLeader||data.units.some(u=>u.leader))&&<CardAction onClick={()=>setRosterId(s.id)}>Take attendance</CardAction>}
      {hub.canManageServices&&<CardAction onClick={()=>{if(window.confirm('Remove '+s.title+'?'))void send('service.cancel',{serviceId:s.id});}}>Remove</CardAction>}
     </div>
    </li>)}</ul>:<Empty icon={<Check/>} title="No services recorded">{hub.canManageServices?'Add a service to start taking attendance.':'Your group leader adds services here.'}</Empty>}
@@ -77,7 +75,7 @@ export default function Calendar({data,send,busy}:Props){
    </form>}
   </Sheet>
 
-  <Sheet open={rosterNow!==null} title="Take attendance" onClose={()=>setRoster(null)}>
+  <Sheet open={!!rosterNow} title="Take attendance" onClose={()=>setRosterId(null)}>
    {rosterNow&&<div className="gg-detail">
     <p className="ui-hint">{rosterNow.title} · {dayLabel(rosterNow.date)}. Tap again to clear.</p>
     <ul className="ui-list">{data.members.filter(m=>leads(m.unitId)).map(m=>{const mark=rosterNow.roster.find(r=>r.memberId===m.id)?.status??'';

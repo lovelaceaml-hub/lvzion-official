@@ -52,7 +52,11 @@ try{
  check('old password no longer signs in',(await post(recovery,'/api/auth/sign-in',{identifier:'isla_example',password:newPassword})).status===401);
  check('new password signs in',(await post(recovery,'/api/auth/sign-in',{identifier:'isla_example',password:reset})).status===200);
  check('technical account sign-in succeeds',(await login(tech,104)).status===200);
- w=await workspace(tech);check('technical account directory excludes member names',w.data.onboarding.accounts.length===9&&w.data.onboarding.accounts.every(x=>!('name'in x))&&w.data.managedMembers.length===0);
+ w=await workspace(tech);
+ const linkedMembers=execFileSync('psql',['-X','-h','/tmp','-p','55436','lvz_auth','-Atc','select member_id from app_private.account_links order by member_id'],{encoding:'utf8'}).trim().split('\n');
+ const technicalRows=w.data.onboarding.accounts;
+ assert.deepEqual(technicalRows.map(row=>row.memberId).sort(),linkedMembers);
+ check('technical account directory excludes member names',technicalRows.every(row=>Object.keys(row).every(key=>['memberId','username','enabled'].includes(key)))&&w.data.managedMembers.length===0);
  check('technical account suspension succeeds',(await command(tech,'account.access',{memberId:mid(109),enabled:'false'})).status===200);
  check('technical suspension revokes existing session',(await workspace(recovery)).status===401);
  check('pastoral reactivation cannot bypass technical suspension',(await command(pastor,'member.status',{memberId:mid(109),status:'active'})).status===200&&(await post(recovery,'/api/auth/sign-in',{identifier:'isla_example',password:reset})).status===401);

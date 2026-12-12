@@ -31,20 +31,22 @@ export function pinMatches(candidate: unknown) {
 }
 
 export function cleanStationName(value: unknown) {
-  const text = typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 40) : '';
+  const cleaned = typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f]/g, '').trim() : '';
+  const text = Array.from(cleaned).slice(0, 40).join('');
   return text.length >= 2 ? text : 'Lobby station';
 }
 
 export function issueStationToken(station: string, now = Date.now()) {
   const expiry = Math.floor(now / 1000) + QR_SESSION_SECONDS;
-  const payload = expiry + '.' + Buffer.from(station).toString('base64url');
+  const payload = expiry + '.' + Buffer.from(cleanStationName(station)).toString('base64url');
   return 'v1.' + payload + '.' + sign(payload);
 }
 
 /** Returns the station name for a valid, unexpired token, otherwise null. */
 export function readStationToken(token: string | undefined | null, now = Date.now()) {
   if (!token || !stationConfigured()) return null;
-  const match = /^v1\.(\d{10})\.([A-Za-z0-9_-]{1,80})\.([A-Za-z0-9_-]{43})$/.exec(token);
+  // Forty Unicode code points occupy at most 160 UTF-8 bytes (214 base64url characters).
+  const match = /^v1\.(\d{10})\.([A-Za-z0-9_-]{1,214})\.([A-Za-z0-9_-]{43})$/.exec(token);
   if (!match || Number(match[1]) <= Math.floor(now / 1000)) return null;
   const payload = match[1] + '.' + match[2];
   if (!same(sign(payload), match[3])) return null;

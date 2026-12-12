@@ -149,3 +149,34 @@ test('take-turns slides: each loop plays the next two of the group',async({page}
  }
  expect(seen).toEqual(['intro','promo-1','promo-2','intro','promo-3','promo-1']);
 });
+
+test('the next verified publication plays immediately from a blank screen and withdrawal blanks it again',async({page})=>{
+ let version=1;
+ const now=new Date('2026-11-14T12:00:00-08:00');
+ await page.clock.install({time:now});
+ await page.route('**/api/display/device',route=>route.fulfill({json:{
+  paired:true,screen:'Lobby',version,serverTime:now.toISOString(),leaseUntil:new Date(+now+30000).toISOString(),
+  slides:version===2?[{id:'test',kind:'announcement',style:'editorial',title:'Published',body:'Fictional slide.',duration:60}]:[],
+ }}));
+ await page.goto('/display');
+ await expect(page.getByRole('heading',{name:'Welcome.'})).toBeVisible();
+ async function changeVersion(next:number){
+  version=next;
+  await Promise.all([
+   page.waitForResponse(response=>response.url().endsWith('/api/display/device')),
+   page.evaluate(()=>window.dispatchEvent(new Event('online'))),
+  ]);
+ }
+ await changeVersion(2);
+ await expect(page.getByRole('heading',{name:'Published'})).toBeVisible();
+ await changeVersion(0);
+ await expect(page.getByRole('heading',{name:'Welcome.'})).toBeVisible();
+});
+
+test('typing the fullscreen shortcut in a pairing code leaves the form in place',async({page})=>{
+ await page.goto('/display?pair=1');
+ const input=page.getByRole('textbox',{name:'Pairing code'});
+ await input.press('f');
+ await expect(input).toHaveValue('F');
+ expect(await page.evaluate(()=>Boolean(document.fullscreenElement))).toBe(false);
+});

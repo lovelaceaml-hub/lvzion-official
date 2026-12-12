@@ -2,8 +2,7 @@
 node_modules/
 .next/
 .vercel/
-.env
-.env.*
+.env*
 !.env.example
 *.log
 .DS_Store
@@ -21,5 +20,3 @@ supabase/.branches/
 # Private concert media belongs on the access-controlled media host.
 /public/concert/*.mp4
 /public/concert/promo-cover.webp
-.vercel
-.env*

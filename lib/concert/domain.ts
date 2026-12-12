@@ -1,5 +1,6 @@
 /** Healing Concert: shared parsing and formatting. Dates and times are Las Vegas civil time. */
-export const TIME_ZONE='America/Los_Angeles';
+import {validDate, zone as TIME_ZONE} from '../las-vegas-time.ts';
+export {TIME_ZONE};
 export const MAX_PARTY=10;
 export type ProgramItem={position:number;title:string;performers:string|null};
 export type ProgramEntry={songNumber:string|null;title:string;duration:string|null;performers:string|null};
@@ -23,7 +24,13 @@ function fields(p:Record<string,unknown>,keys:string[],optional:string[]=[]){if(
 function text(v:unknown,max:number):string{if(typeof v!=='string'||v.length>max)throw new ConcertError('Invalid text.');return v;}
 function nullableText(v:unknown,max:number):string|null{return v===null||v===undefined?null:text(v,max);}
 export function identifier(v:unknown):string{const s=text(v,36);if(!uuid.test(s))throw new ConcertError('Invalid identifier.');return s;}
-export function dateValue(v:unknown):string{const s=text(v,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(s)||new Date(s+'T12:00:00Z').toISOString().slice(0,10)!==s)throw new ConcertError('Choose a valid date.');return s;}
+export function dateValue(value: unknown): string {
+  const date = text(value, 10);
+  if (!validDate(date)) {
+    throw new ConcertError('Choose a valid date.');
+  }
+  return date;
+}
 export function clockValue(v:unknown):string{const s=text(v,5);if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(s))throw new ConcertError('Choose a valid time.');return s;}
 export function nameValue(v:unknown):string{const s=text(v,120).trim().replace(/\s+/g,' ');if(s.length<2||control.test(s))throw new ConcertError('Enter your full name.');return s;}
 export function emailValue(v:unknown):string{const s=text(v,254).trim().toLowerCase();if(!emailPattern.test(s))throw new ConcertError('Enter a valid email address.');return s;}

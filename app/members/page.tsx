@@ -1,34 +1,23 @@
 'use client';
-import {useEffect,useState}from'react';
 import UnassignedMember from '../../components/unassigned-member';
 import MemberHome from '../../components/member-home';
 import type{Workspace}from'../../lib/contracts';
 import AuthShell from '../../components/auth-shell';
-import{emptyModuleFeed,parseModuleFeed}from'../../lib/app-runtime';
-import type{ModuleFeed}from'../../lib/app-runtime';
 import {postJson} from '../../lib/post-json';
+import {useMemberFeed,useMemberWorkspace} from '../../lib/use-member-workspace';
+
 export default function Members(){
- const [data,setData]=useState<Workspace|null>(null),[error,setError]=useState('');
- const [experience,setExperience]=useState<ModuleFeed>(emptyModuleFeed);
- useEffect(()=>{
-  const controller=new AbortController();
-  const refresh=async()=>{try{const r=await fetch('/api/members',{cache:'no-store',signal:controller.signal});
-   const payload=await r.json();if(!r.ok){setData(null);throw new Error(payload.error??'Member workspace unavailable.');}
-   setData(payload);setError('');
-   const modules=await fetch('/api/members/experience',{cache:'no-store',signal:controller.signal});
-   if(modules.ok){
-    try{setExperience(parseModuleFeed(await modules.json()));}catch{setExperience(emptyModuleFeed());}
-   }else setExperience(emptyModuleFeed());
-  }catch(e){if(!controller.signal.aborted){setData(null);setError(e instanceof Error?e.message:'Member workspace unavailable.');}}};
-  void refresh();const onFocus=()=>{void refresh();};
-  window.addEventListener('focus',onFocus);
-  return()=>{controller.abort();window.removeEventListener('focus',onFocus);};
- },[]);
+ const {data,error}=useMemberWorkspace();
  if(!data)return <AuthShell mark={false} eyebrow="Your community" title="My Week">
   <p role="status" className="ui-notice">{error||'Loading your authorized member space…'}</p>
   {error&&<a className="ui-button ui-button-block lvz-auth-action" href="/sign-in">Sign in</a>}
  </AuthShell>;
  if(data.self.status==='intake'&&!data.permissions.organization)return <UnassignedMember data={data}/>;
+ return <HomeWithFeed key={data.self.id} data={data}/>;
+}
+
+function HomeWithFeed({data}:{data:Workspace}){
+ const [experience,setExperience]=useMemberFeed(data);
  return <MemberHome workspace={data} manageHref="/members/manage" experience={experience}
  onFavoriteUpdate={async(moduleIds,expectedVersion)=>{
   const response=await postJson('/api/members/experience/favorites',{moduleIds,expectedVersion});

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {feedbackRating} from '../lib/concert/feedback-options.ts';
 import {dueKinds} from '../lib/concert/outreach-schedule.ts';
 import {nudgeHtml, nudgeSubject, secondNudgeHtml, secondNudgeSubject, secondNudgeText, reminderHtml, reminderSubject, reminderText, thankYouHtml, thankYouText} from '../lib/concert/email.ts';
 
@@ -47,7 +48,10 @@ test('outreach emails escape names and carry their links', () => {
 
 test('second nudge names the coming day and lists each guest link', () => {
   const guests = [{name: 'Jo', url: 'https://lvz.app/concert/invitation/z'}, {name: '<Lee>', url: 'https://lvz.app/concert/invitation/y'}];
-  assert.equal(secondNudgeSubject(), 'Sunday is almost here: your guests can still register');
+  const friday = {...event, date: '2027-01-08'};
+  assert.match(secondNudgeSubject(friday), /^Friday is almost here/);
+  assert.match(nudgeHtml(friday, 'Sam', guests), /register for Friday/);
+  assert.equal(secondNudgeSubject(event), 'Sunday is almost here: your guests can still register');
   const text = secondNudgeText(event, 'Sam', guests);
   assert.match(text, /is this Sunday, Dec 6, at 4:30 PM\. These guests you invited haven’t registered yet:/);
   assert.match(text, /Jo: https:\/\/lvz\.app\/concert\/invitation\/z/);
@@ -57,4 +61,14 @@ test('second nudge names the coming day and lists each guest link', () => {
   assert.match(html, />&lt;Lee&gt;</);
   assert.match(html, /invitation\/y/);
   assert.match(secondNudgeText(event, 'Sam', guests.slice(0, 1)), /This guest you invited hasn’t registered yet/);
+});
+
+test('survey rating accepts one star value from an email link or a submitted form', () => {
+  for (const rating of [1, 2, 3, 4, 5]) {
+    assert.equal(feedbackRating(rating), rating);
+    assert.equal(feedbackRating(String(rating)), rating);
+  }
+  for (const invalid of [null, undefined, '', true, [1], ['5'], 0, 6, 1.5]) {
+    assert.equal(feedbackRating(invalid), undefined);
+  }
 });

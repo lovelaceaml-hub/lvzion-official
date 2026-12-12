@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useState} from 'react';
+import {useState} from 'react';
 import {CardAction,Empty,Section,Sheet} from '../gospel-planning/shared';
 import {Pencil,Plus,Target} from '../home-icons';
 import {Hero,Row,Segmented,initialsOf,IconBox} from '../ui-kit';
@@ -14,8 +14,6 @@ export default function Progress({data,send,busy}:Props){
  const [span,setSpan]=useState<'week'|'month'>('week');
  const [form,setForm]=useState<Form|null>(null);
  const me=data.me;
- // A form belongs to the placement it was opened in: if the group or unit changes, close it unsaved.
- useEffect(()=>{setForm(null);},[me.groupId,me.unitId]);
  const mine=data.goals.filter(g=>g.scope==='personal'&&g.memberId===me.id&&g.status==='active');
  const shared=data.goals.filter(g=>g.scope!=='personal'&&g.status==='active');
  const range=span==='week'?dayLabel(data.weekStart,false)+' to '+dayLabel(data.weekEnd,false):new Intl.DateTimeFormat('en-US',{timeZone:'UTC',month:'long',year:'numeric'}).format(new Date(data.monthStart+'T12:00:00Z'));

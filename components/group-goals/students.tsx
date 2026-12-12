@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useState} from 'react';
+import {useState} from 'react';
 import {CardAction,Empty,Section,Sheet} from '../gospel-planning/shared';
 import {BookOpen,Plus,Search} from '../home-icons';
 import {IconBox,Row,SearchField,StatGrid,StatTile,Tag,initialsOf} from '../ui-kit';
@@ -13,9 +13,8 @@ const OPEN:Stage[]=['met','studying','preparing','caring'];
 export default function Students({data,send,busy}:Props){
  const hub=data.hub,me=data.me;
  const [filter,setFilter]=useState<Filter>('open'),[mineOnly,setMineOnly]=useState(false),[search,setSearch]=useState('');
- const [open,setOpen]=useState<Student|null>(null),[form,setForm]=useState<Form|null>(null);
- // A form belongs to the placement it was opened in: if the group or unit changes, close it unsaved.
- useEffect(()=>{setForm(null);setOpen(null);},[me.groupId,me.unitId]);
+ const [studentId,setStudentId]=useState<string|null>(null),[form,setForm]=useState<Form|null>(null);
+ const open=hub.students.find(s=>s.id===studentId);
  const count=(f:Filter)=>hub.students.filter(s=>f==='all'||(f==='open'?OPEN.includes(s.stage):s.stage===f)).length;
  const list=hub.students.filter(s=>(filter==='all'||(filter==='open'?OPEN.includes(s.stage):s.stage===filter))&&(!mineOnly||s.mine)
   &&(!search.trim()||s.name.toLowerCase().includes(search.trim().toLowerCase())||s.teacherName.toLowerCase().includes(search.trim().toLowerCase())));
@@ -23,7 +22,7 @@ export default function Students({data,send,busy}:Props){
  const segments:[Filter,string][]=[['open','Open'],['studying','Studying'],['preparing','Preparing'],['baptized','Baptized'],['all','All']];
 
  function start(){setForm({studentId:null,expectedVersion:null,contactId:'',name:'',stage:'studying',lessons:'0',nextStep:'',nextOn:'',note:''});}
- function edit(s:Student){setOpen(null);setForm({studentId:s.id,expectedVersion:s.version,contactId:'',name:s.name,stage:s.stage,lessons:String(s.lessons),nextStep:s.nextStep??'',nextOn:s.nextOn??'',note:s.note??''});}
+ function edit(s:Student){setStudentId(null);setForm({studentId:s.id,expectedVersion:s.version,contactId:'',name:s.name,stage:s.stage,lessons:String(s.lessons),nextStep:s.nextStep??'',nextOn:s.nextOn??'',note:s.note??''});}
  const editing=form?.studentId?hub.students.find(s=>s.id===form.studentId):null;
  async function save(){
   if(!form)return;
@@ -47,15 +46,15 @@ export default function Students({data,send,busy}:Props){
   <label className="gp-check"><input type="checkbox" checked={mineOnly} onChange={e=>setMineOnly(e.target.checked)}/> Only my students</label>
   <Section title="Bible study students" note="Everyone in the group can see these names and stages.">
    {list.length?<ul className="ui-list">{list.map(s=><li key={s.id}>
-    <Row onClick={()=>setOpen(s)} lead={<IconBox round>{initialsOf(s.name)}</IconBox>} title={s.name}
+    <Row onClick={()=>setStudentId(s.id)} lead={<IconBox round>{initialsOf(s.name)}</IconBox>} title={s.name}
      detail={[s.mine?'Your student':s.teacherName,s.lessons?s.lessons+(s.lessons===1?' lesson':' lessons'):null,s.nextStep&&(s.nextStep+(s.nextOn?' · '+dayLabel(s.nextOn):''))].filter(Boolean).join(' · ')}
-     end={<Tag tone={s.stage==='baptized'?'success':s.stage==='paused'?undefined:undefined}>{stageLabel(s.stage)}</Tag>}/>
+     end={<Tag tone={s.stage==='baptized'?'success':undefined}>{stageLabel(s.stage)}</Tag>}/>
    </li>)}</ul>:<Empty icon={hub.students.length?<Search/>:<BookOpen/>} title={hub.students.length?'No students match':'No students yet'}>
     {hub.students.length?'Change the search or stage.':'Add the people you study the Bible with so the group can support them.'}</Empty>}
   </Section>
   {me.canLog&&<div className="ui-primary-dock"><button type="button" className="ui-button" disabled={busy} onClick={start}><Plus size={20}/>Add student</button></div>}
 
-  <Sheet open={open!==null} title={open?.name??'Student'} onClose={()=>setOpen(null)}>
+  <Sheet open={!!open} title={open?.name??'Student'} onClose={()=>setStudentId(null)}>
    {open&&<div className="gg-detail">
     <Tag tone={open.stage==='baptized'?'success':undefined}>{stageLabel(open.stage)}</Tag>
     <dl className="ui-pairs">
@@ -67,7 +66,7 @@ export default function Students({data,send,busy}:Props){
     </dl>
     {open.contactLinked&&<a className="ui-button ui-button-secondary" href="/modules/contacts">Open in Contacts</a>}
     {open.canEdit&&<div className="gp-actions"><CardAction onClick={()=>edit(open)}>Edit</CardAction>
-     <CardAction onClick={()=>{if(window.confirm('Remove '+open.name+' from the list? Their history is kept.'))void send('student.archive',{studentId:open.id,expectedVersion:open.version}).then(ok=>{if(ok)setOpen(null);});}}>Remove from list</CardAction></div>}
+     <CardAction onClick={()=>{if(window.confirm('Remove '+open.name+' from the list? Their history is kept.'))void send('student.archive',{studentId:open.id,expectedVersion:open.version}).then(ok=>{if(ok)setStudentId(null);});}}>Remove from list</CardAction></div>}
    </div>}
   </Sheet>
 

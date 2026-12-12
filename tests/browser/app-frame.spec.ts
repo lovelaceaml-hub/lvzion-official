@@ -22,7 +22,7 @@ for(const width of [320,390,1280])test(`shared frame stays visible and opens aut
  expect(await actions.evaluateAll(items=>items.every(el=>el.getBoundingClientRect().height>=44))).toBe(true);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await header.getByRole('button',{name:'Open apps'}).click();
- await expect(page.getByRole('dialog',{name:'Apps',exact:true})).toContainText('No applications have been assigned');
+ await expect(page.getByRole('dialog',{name:'Apps',exact:true})).toContainText('No apps are currently available');
  await page.keyboard.press('Escape');await expect(page.getByRole('dialog',{name:'Apps',exact:true})).toBeHidden();
  await nav.getByRole('button',{name:'Schedule',exact:true}).click();
  await page.evaluate(()=>window.scrollTo(0,0));
@@ -75,4 +75,32 @@ test('four-date groups advance through longer authorized booking windows',async(
  await page.getByRole('button',{name:'Next day',exact:true}).click();
  await expect(page.locator('.sr-day')).toHaveCount(1);
  await expect(page.getByRole('button',{name:'Next day',exact:true})).toBeDisabled();
+});
+
+test('a late avatar response cannot restore the member header after a newer sign-out',async({page})=>{
+ await page.addInitScript(()=>{
+  const fetch=window.fetch.bind(window);
+  let first=true;
+  window.fetch=async(input,options)=>{
+   if(input!=='/api/members/avatar')return fetch(input,options);
+   if(!first)return new Response(null,{status:401});
+   first=false;
+   document.documentElement.dataset.avatarPending='true';
+   // Return the older answer even after cancellation to exercise the response-order guard.
+   return new Promise<Response>(resolve=>window.addEventListener('finish-old-avatar',()=>{
+    resolve(Response.json({initials:'OLD'}));
+   },{once:true}));
+  };
+ });
+ await page.goto('/appearance');
+ await expect(page.locator('html')).toHaveAttribute('data-avatar-pending','true');
+ await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+ const banner=page.getByRole('banner');
+ await expect(banner.getByRole('link',{name:'Sign in'})).toBeVisible();
+ await page.evaluate(async()=>{
+  window.dispatchEvent(new Event('finish-old-avatar'));
+  await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
+ });
+ await expect(banner.getByRole('link',{name:'Sign in'})).toBeVisible();
+ await expect(banner.getByRole('link',{name:'My profile'})).toHaveCount(0);
 });

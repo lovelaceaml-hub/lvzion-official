@@ -1,3 +1,4 @@
+import {validDate} from '../las-vegas-time.ts';
 import {DEPARTMENTS,DUTY_IDS,PERIODS} from './domain.ts';
 import type {Duty,Department,Period} from './domain.ts';
 import {WorshipError,validators} from './validate.ts';
@@ -26,7 +27,11 @@ export type Command=
 const {fail,object,text,bool,list,integer,oneOf,uuid,instant,keys}=validators('Invalid Worship Duty data.');
 const nullableId=(v:unknown):string|null=>v===null?null:uuid(v);
 const duty=(v:unknown):Duty=>oneOf(v,DUTY_IDS);
-const date=(v:unknown):string=>{const s=text(v,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(s)||!Number.isFinite(Date.parse(s+'T12:00:00Z'))||new Date(s+'T12:00:00Z').toISOString().slice(0,10)!==s)fail();return s;};
+const date=(v:unknown):string=>{
+ const value=text(v,10);
+ if(!validDate(value))fail();
+ return value;
+};
 function unique<T>(items:T[],key:(x:T)=>string):T[]{if(new Set(items.map(key)).size!==items.length)fail();return items;}
 export function parseItems(v:unknown):ProgramItem[]{return unique(list(v,23).map(raw=>{const i=object(raw);keys(i,['section','position','songId']);const section=oneOf(i.section,['preparation','glory','thanks','choir'] as const),position=integer(i.position,20);if(position<1||(section!=='preparation'&&position!==1))fail();return{section,position,songId:uuid(i.songId)};}),i=>`${i.section}:${i.position}`);}
 export function parseCommand(raw:unknown):Command{

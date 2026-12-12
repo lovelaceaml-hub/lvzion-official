@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useState} from 'react';
+import {useState} from 'react';
 import {CardAction,Empty,Section,Sheet} from '../gospel-planning/shared';
 import {Plus,Target} from '../home-icons';
 import {Tag} from '../ui-kit';
@@ -11,8 +11,6 @@ type Form={goalId:string|null;expectedVersion:number|null;scope:Scope;unitId:str
 export default function Goals({data,send,busy}:Props){
  const [form,setForm]=useState<Form|null>(null);
  const me=data.me;
- // A form belongs to the group it was opened in: if the group changes (a move or the group switcher), close it unsaved.
- useEffect(()=>{setForm(null);},[me.groupId,me.unitId]);
  const ledUnits=data.units.filter(u=>u.canSetGoals);
  const scopes:[Scope,string][]=[...(me.groupLeader?[['group','Whole group'] as [Scope,string]]:[]),...(ledUnits.length?[['unit','A unit'] as [Scope,string]]:[]),...(me.inGroup?[['personal','Just me'] as [Scope,string]]:[])];
  const groups:[Scope,string,Goal[]][]=[

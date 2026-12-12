@@ -19,8 +19,7 @@ import LeadershipForm from './leadership-form';
 import {placementPath} from '../lib/organization';
 import {canManage,formatDay,localDay,weekDays} from '../lib/member-experience';
 import type {MemberActivity} from '../lib/member-experience';
-import {emptyModuleFeed,parseModuleFeed} from '../lib/app-runtime';
-import type {ModuleFeed} from '../lib/app-runtime';
+import {useMemberFeed} from '../lib/use-member-workspace';
 import {postJson} from '../lib/post-json';
 import {DateStrip,EmptyState,Glass,IconBox,PageHeading,QuickGrid,Row,SearchField,SectionHeader,Segmented,Tag,TextAction,initialsOf} from './ui-kit';
 import {CalendarDays,ChevronRight,ClipboardList,Contrast,FileText,MapPin,ShieldCheck,Sun,UsersRound} from './home-icons';
@@ -47,10 +46,11 @@ const viewCopy:Record<View,{title:string;lede:string}>={
 };
 
 export default function MemberWorkspace({data:w,execute,demo=false,invite}:Props){
- const [tab,setTab]=useState<Tab>('week');const [selected,setSelected]=useState<Person|null>(null);const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');
+ const [tab,setTab]=useState<Tab>('week');const [selectedId,setSelectedId]=useState<string|null>(null);const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');
  const [search,setSearch]=useState('');const [memberSearch,setMemberSearch]=useState('');const [circle,setCircle]=useState<Circle>('group');
  const [view,setView]=useState<View|null>(null);const [contactsOpen,setContactsOpen]=useState(false);
- const [feed,setFeed]=useState<ModuleFeed>(emptyModuleFeed);
+ const selected=w.managedMembers.find(person=>person.id===selectedId);
+ const [feed]=useMemberFeed(demo?null:w);
  const today=useMemo(()=>localDay(),[]);const [day,setDay]=useState(today);
  const commandRetry=useRef<{body:string;id:string}|null>(null);
  const manage=canManage(w);const perms=w.permissions;
@@ -58,11 +58,7 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite}:Props
  useEffect(()=>{const params=new URLSearchParams(window.location.search);const requested=params.get('tab');const area=params.get('view');
   if(requested&&['week','people','manage','profile'].includes(requested))setTab(requested as Tab);else if(manage&&window.location.pathname==='/members/manage')setTab('manage');
   if(area&&['members','placement','departments','access'].includes(area))setView(area as View);},[manage]);
- // The week shows the same authorized module activities as Home; previews have none.
- useEffect(()=>{if(demo)return;const controller=new AbortController();
-  fetch('/api/members/experience',{cache:'no-store',signal:controller.signal}).then(async r=>{if(r.ok)setFeed(parseModuleFeed(await r.json()));}).catch(()=>{});
-  return()=>controller.abort();},[demo]);
- async function send(action:Action,payload:Record<string,string>){const body=JSON.stringify({action,payload});if(commandRetry.current?.body!==body)commandRetry.current={body,id:crypto.randomUUID()};setBusy(true);setMessage('');try{await execute({action,payload,requestId:commandRetry.current.id});commandRetry.current=null;setMessage(demo?'Fictional change saved for this session.':'Change saved.');setSelected(null);}catch(e){setMessage(e instanceof Error?e.message:'Change failed.');}finally{setBusy(false);}}
+ async function send(action:Action,payload:Record<string,string>){const body=JSON.stringify({action,payload});if(commandRetry.current?.body!==body)commandRetry.current={body,id:crypto.randomUUID()};setBusy(true);setMessage('');try{await execute({action,payload,requestId:commandRetry.current.id});commandRetry.current=null;setMessage(demo?'Fictional change saved for this session.':'Change saved.');setSelectedId(null);}catch(e){setMessage(e instanceof Error?e.message:'Change failed.');}finally{setBusy(false);}}
  function submit(e:React.FormEvent<HTMLFormElement>,action:Action,extra:Record<string,string>={}){e.preventDefault();void send(action,{...Object.fromEntries(new FormData(e.currentTarget).entries()) as Record<string,string>,...extra});}
  const placement=shortPlace(w,w.self.unitId,w.self.groupId);const groupName=w.groups.find(g=>g.id===w.self.groupId)?.name;
  const candidates=[...new Map([...w.directory,...w.managedMembers,...w.departments.flatMap(d=>d.members)].map(m=>[m.id,m])).values()];
@@ -90,7 +86,7 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite}:Props
  const query=search.trim().toLowerCase();const matches=(name:string)=>name.toLowerCase().includes(query);
  const managedById=new Map(w.managedMembers.map(m=>[m.id,m]));
  const personRow=(p:Person,detail?:ReactNode,end?:ReactNode)=>{const editable=managedById.get(p.id);
-  return <li key={p.id}><Row lead={<IconBox>{initialsOf(p.name)}</IconBox>} title={p.name} detail={detail??(editable?.unitId?w.units.find(u=>u.id===editable.unitId)?.name:undefined)} end={p.id===w.self.id?<Tag>You</Tag>:end} onClick={editable?()=>setSelected(editable):undefined}/></li>;};
+  return <li key={p.id}><Row lead={<IconBox>{initialsOf(p.name)}</IconBox>} title={p.name} detail={detail??(editable?.unitId?w.units.find(u=>u.id===editable.unitId)?.name:undefined)} end={p.id===w.self.id?<Tag>You</Tag>:end} onClick={editable?()=>setSelectedId(editable.id):undefined}/></li>;};
 
  const statusTag=(p:Person)=>p.status==='inactive'?<Tag>Inactive</Tag>:p.status==='intake'?<Tag tone="warning">Unassigned</Tag>:null;
  const audit=<Glass className="member-card member-audit" aria-labelledby="member-audit-title">
@@ -144,7 +140,7 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite}:Props
    {perms.memberManagement&&<section className="member-card member-directory" aria-labelledby="members-managed-title">
     <SectionHeader id="members-managed-title" title="Members you manage" note={`${w.managedMembers.length} authorized`}/>
     <SearchField label="Find a member" placeholder="Find a member" value={memberSearch} onChange={e=>setMemberSearch(e.target.value)}/>
-    <div className="ui-glass ui-glass-tight"><ul className="ui-list name-list">{w.managedMembers.filter(p=>p.name.toLowerCase().includes(memberSearch.trim().toLowerCase())).map(p=><li key={p.id}><Row className="member-row" lead={<IconBox>{initialsOf(p.name)}</IconBox>} title={p.name} detail={shortPlace(w,p.unitId,p.groupId)} end={statusTag(p)} onClick={()=>setSelected(p)}/></li>)}</ul>
+    <div className="ui-glass ui-glass-tight"><ul className="ui-list name-list">{w.managedMembers.filter(p=>p.name.toLowerCase().includes(memberSearch.trim().toLowerCase())).map(p=><li key={p.id}><Row className="member-row" lead={<IconBox>{initialsOf(p.name)}</IconBox>} title={p.name} detail={shortPlace(w,p.unitId,p.groupId)} end={statusTag(p)} onClick={()=>setSelectedId(p.id)}/></li>)}</ul>
      {!w.managedMembers.length&&<EmptyState icon={<UsersRound/>} title="No members in your scope">Members you are authorized to manage appear here.</EmptyState>}
      <details className="member-disclosure"><summary>{demo?'Add a fictional member':'Add a member record'}</summary><form onSubmit={e=>submit(e,'member.create')}><label>Name<input name="name" required minLength={2} maxLength={120}/></label><PlacementPicker data={w} manageableOnly unitLabel="Primary unit"/><Reason/><button disabled={busy||!(w.units.some(u=>u.canManage)||w.groups.some(g=>g.canManage))}>Create member record</button><p className="fine-print">Creates a person and primary placement, not a login account.</p></form></details>
     </div>
@@ -192,8 +188,8 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite}:Props
   {!demo&&<button type="button" className="ui-button ui-button-secondary ui-button-block member-cta" onClick={async()=>{const r=await postJson('/api/auth/sign-out',{});if(r.ok)location.assign('/sign-in');else setMessage('Sign-out failed. Please try again.');}}>Sign out</button>}
  </div>}
 
- {selected&&<dialog ref={dialog} onCancel={()=>setSelected(null)} aria-label="Manage member" className="ui-sheet member-dialog" data-no-swipe><div className="ui-sheet-body">
-  <div className="member-dialog-head"><IconBox>{initialsOf(selected.name)}</IconBox><div><h2>{selected.name}</h2><p>{placementPath(w,selected.groupId,selected.unitId)}</p></div><button type="button" className="ui-button ui-button-secondary" onClick={()=>setSelected(null)} aria-label="Close member editor">Close</button></div>
+ {selected&&<dialog ref={dialog} onCancel={()=>setSelectedId(null)} aria-label="Manage member" className="ui-sheet member-dialog" data-no-swipe><div className="ui-sheet-body">
+  <div className="member-dialog-head"><IconBox>{initialsOf(selected.name)}</IconBox><div><h2>{selected.name}</h2><p>{placementPath(w,selected.groupId,selected.unitId)}</p></div><button type="button" className="ui-button ui-button-secondary" onClick={()=>setSelectedId(null)} aria-label="Close member editor">Close</button></div>
   <div className="ui-glass"><form onSubmit={e=>submit(e,'member.rename',{memberId:selected.id})}><label>Official display name<input name="name" defaultValue={selected.name} required minLength={2} maxLength={120}/></label><Reason/><button disabled={busy}>Save name</button></form></div>
   {selected.status!=='intake'&&<details className="member-disclosure ui-glass"><summary>Change primary placement</summary><form onSubmit={e=>{e.preventDefault();const p=Object.fromEntries(new FormData(e.currentTarget).entries()) as Record<string,string>;const destGroup=w.units.find(u=>u.id===p.unitId)?.parentId??p.groupId;void send(destGroup!==selected.groupId&&!perms.organization?'transfer.request':'member.move',{...p,memberId:selected.id});}}><PlacementPicker data={w} excludeUnitId={selected.unitId} unitLabel="Destination unit"/><Reason/><button disabled={busy}>Submit placement change</button><p className="fine-print">Cross-group moves need receiving-group acceptance unless a separately authorized administrator transfers directly.</p></form></details>}
   {perms.organization&&selected.status!=='intake'&&selected.id!==w.self.id&&<details className="member-disclosure ui-glass"><summary>Change active status</summary><form onSubmit={e=>submit(e,'member.status',{memberId:selected.id,status:selected.status==='active'?'inactive':'active'})}><Reason/><button disabled={busy}>{selected.status==='active'?'Make inactive':'Reactivate'}</button><p className="fine-print">History is retained. Suspended sessions do not regain access after reactivation; a fresh sign-in is required.</p></form></details>}

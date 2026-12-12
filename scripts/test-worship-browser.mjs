@@ -19,7 +19,7 @@ try{
  const owner=await browser.newContext({viewport:{width:390,height:844}});await login(owner,f.email,f.password);const page=await owner.newPage();
  const sections=page.getByRole('navigation',{name:'Worship workspace sections'}),setupTabs=page.getByRole('navigation',{name:'Setup sections'});
  await page.goto(base+'/members');await page.getByRole('button',{name:'Open apps',exact:true}).waitFor();await page.waitForLoadState('networkidle');await page.getByRole('button',{name:'Open apps',exact:true}).click();
- await page.locator('dialog[open] button.lvz-app-row-main').filter({hasText:'Worship Duty'}).click();
+ await page.getByRole('dialog',{name:'Applications'}).getByRole('button',{name:/^Worship Duty\b/}).click();
  await page.getByRole('heading',{name:'My Duties',exact:true}).waitFor();check('real Unassigned owner opens Worship through existing Apps',true);
  const nav=page.getByRole('navigation',{name:'Main navigation'});
  await nav.getByRole('button',{name:'Manage'}).waitFor();

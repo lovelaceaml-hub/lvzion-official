@@ -80,3 +80,26 @@ test('take-turns groups play the next two each loop and every member comes aroun
  assert.throws(()=>parseDisplaySlides(Array.from({length:33},(_,i)=>s('slide-'+i))),/32/);
  assert.throws(()=>parseDisplaySlides([{...s('x-1'),rotate:false}]),/take-turns/);
 });
+
+test('TVs share one rooms read and show unavailable after a failed refresh',async t=>{
+ // Select the same server-only entry point Next uses without modifying the client import guard.
+ const {registerHooks}=await import('node:module');
+ const hook=registerHooks({resolve(specifier,context,resolve){
+  return resolve(specifier,specifier==='server-only'?{...context,conditions:[...context.conditions,'react-server']}:context);
+ }});
+ t.after(()=>hook.deregister());
+ const {todaysRooms}=await import('../lib/server/rooms-feed.ts');
+ const now=Date.parse('2026-11-14T18:00:00Z');
+ const feed={config:{resources:{room:{units:[{id:'one',name:'Room 1'}]}}},
+  bookings:[{date:'2026-11-14',room:'one',start:'10:00',end:'11:00'}]};
+ const read=t.mock.method(globalThis,'fetch',async()=>Response.json(feed));
+ const [first,second]=await Promise.all([todaysRooms(now),todaysRooms(now+1)]);
+ assert.equal(first?.bookings.length,1);
+ assert.deepEqual(first,second);assert.equal(read.mock.callCount(),1);
+ read.mock.mockImplementation(async()=>new Response(null,{status:503}));
+ assert.equal(await todaysRooms(now+60000),null);
+ assert.equal(await todaysRooms(now+61000),null);
+ assert.equal(read.mock.callCount(),2);
+ read.mock.mockImplementation(async()=>Response.json(feed));
+ assert.deepEqual(await todaysRooms(now+120000),first);
+});

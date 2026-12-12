@@ -27,7 +27,7 @@ const mondayOf=day=>{const d=new Date(day+'T12:00:00Z');d.setUTCDate(d.getUTCDat
 const execAsync=query=>{
  const p=spawn(join(bin,'psql'),[...args,'-c',query],{stdio:['ignore','pipe','pipe'],env});
  let output='';p.stdout.on('data',x=>{output+=x;});p.stderr.on('data',x=>{output+=x;});
- return new Promise((resolve,reject)=>{p.on('error',reject);p.on('exit',code=>resolve({code,output}));});
+ return new Promise((resolve,reject)=>{p.on('error',reject);p.on('close',code=>resolve({code,output}));});
 };
 async function until(query,label){
  for(let i=0;i<80;i++){if(sql(query)==='1')return;await new Promise(r=>setTimeout(r,50));}

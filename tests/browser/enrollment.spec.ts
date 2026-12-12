@@ -89,3 +89,33 @@ test('fragment-based email confirmation can be refreshed before pressing Confirm
  await expect(page.getByRole('button',{name:'Confirm and continue'})).toBeEnabled();
  expect(posts).toHaveLength(0);
 });
+
+for (const path of ['/members', '/members/manage']) {
+ test('a late member workspace read cannot restore a revoked session on '+path, async ({page}) => {
+  let phase: 'initial' | 'hold' | 'deny' = 'initial';
+  let held = false;
+  let release!: () => void;
+  let completed = false;
+  const hold = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/api/members', async route => {
+   const phaseAtStart = phase;
+   if (phaseAtStart === 'hold') { held = true; await hold; }
+   try {
+    await route.fulfill(phaseAtStart === 'deny'
+     ? {status: 401, json: {error: 'Synthetic session ended.'}}
+     : {json: unassignedPreview()});
+   } finally { if (phaseAtStart === 'hold') completed = true; }
+  });
+  await page.goto(path);
+  await expect(page.getByRole('heading', {name: 'My placement'})).toBeVisible();
+  phase = 'hold';
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect.poll(() => held).toBe(true);
+  phase = 'deny';
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(page.getByRole('status')).toContainText('Synthetic session ended.');
+  release();
+  await expect.poll(() => completed).toBe(true);
+  await expect(page.getByRole('heading', {name: 'My placement'})).toHaveCount(0);
+ });
+}

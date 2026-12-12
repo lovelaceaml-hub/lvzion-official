@@ -5,10 +5,10 @@
  * service, assignment and song comes from the authorized workspace; empty is valid.
  */
 import {useCallback,useEffect,useMemo,useRef,useState,type CSSProperties} from 'react';
-import {CATALOG,DEPARTMENTS,departmentOf,dutyLabel as title,hasChoir,hasDuty,hasThanks} from '../../lib/worship-duty/domain';
+import {DEPARTMENTS,departmentOf,dutyLabel as title,hasChoir,hasThanks} from '../../lib/worship-duty/domain';
 import type {Duty} from '../../lib/worship-duty/domain';
 import {WorshipError,firstSuggestion,isClosed} from '../../lib/worship-duty/api-contract';
-import type {CandidateList,Command,ProgramItem,ProgramView,RequestView,ServiceView,SongList,Workspace} from '../../lib/worship-duty/api-contract';
+import type {CandidateList,Command,ProgramItem,ProgramView,ServiceView,SongList,Workspace} from '../../lib/worship-duty/api-contract';
 import {createHttpTransport} from '../../lib/worship-duty/client-transport';
 import type {WorshipTransport} from '../../lib/worship-duty/client-transport';
 import {serviceClock,serviceDay,serviceLabel,vegasDate} from '../../lib/worship-duty/service-time';

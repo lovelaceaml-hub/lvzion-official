@@ -18,13 +18,15 @@ type Props={data:Workspace;api:WorshipTransport;act:(c:Command)=>Promise<boolean
 const noon=(date:string)=>new Date(date+'T12:00:00Z');
 export default function MonthlyPlanner({data,api,act,onError,onDirty}:Props){
  const [month,setMonth]=useState(serviceLocalTime(data.now).slice(0,7)),[calendar,setCalendar]=useState(false),[selected,setSelected]=useState(''),[duty,setDuty]=useState<Duty>('presider'),[options,setOptions]=useState<CandidateList|null>(null),[choice,setChoice]=useState(''),[changes,setChanges]=useState<BatchChange[]>([]),[review,setReview]=useState(false),[names,setNames]=useState<Record<string,string>>({}),[day,setDay]=useState('');
- const services=data.services.filter(s=>serviceLocalTime(s.startsAt).startsWith(month));
+ const services=data.services.filter(s=>serviceLocalTime(s.startsAt).slice(0,7)===month);
  const s=services.find(s=>s.id===selected),duties=CATALOG.filter(d=>data.manageDepartments.includes(d.department)&&(!s||hasDuty(s,d.id)));
  const activeDuty=duties.some(d=>d.id===duty)?duty:duties[0]?.id;
+ const stagedChoice=changes.find(c=>c.serviceId===s?.id&&c.dutyId===activeDuty);
+ const selectedMember=stagedChoice ? stagedChoice.memberId : s?.assignments.find(a=>a.dutyId===activeDuty)?.memberId;
+ useEffect(()=>{setChoice(selectedMember??'');},[s?.id,activeDuty,selectedMember]);
  useEffect(()=>{onDirty(changes.length>0);return()=>onDirty(false);},[changes.length,onDirty]);
  useEffect(()=>{
   let done=false;setOptions(null);if(!s||!activeDuty||isClosed(s,data.now))return;
-  setChoice(changes.find(c=>c.serviceId===s.id&&c.dutyId===activeDuty)?.memberId??s.assignments.find(a=>a.dutyId===activeDuty)?.memberId??'');
   api.candidates(s.id,activeDuty).then(o=>{if(done)return;if(o.version!==s.version)throw new WorshipError('The schedule changed. Reload before planning.',409,'stale');setOptions(o);setNames(old=>({...old,...Object.fromEntries(o.candidates.map(c=>[c.id,c.name]))}));}).catch(e=>{if(!done)onError(e);});
   return()=>{done=true;};
  },[api,s?.id,s?.version,activeDuty,data.now,onError]);
@@ -61,7 +63,7 @@ export default function MonthlyPlanner({data,api,act,onError,onDirty}:Props){
     <p className="ui-hint">Saved assignment: {s.assignments.find(a=>a.dutyId===activeDuty)?.name??'Not filled'}</p>
     <label className="ui-field">Proposed member<select className="ui-input" aria-label="Proposed member" disabled={!options} value={choice} onChange={e=>setChoice(e.target.value)}><option value="">Leave open</option>{choice&&!options?.candidates.some(c=>c.id===choice)&&<option value={choice}>Current assignment</option>}{options?.candidates.map(c=><option key={c.id} value={c.id}>{c.name}{!c.eligible?' (current conflict or unavailable)':c.manualOnly?' (manual only)':''}</option>)}</select></label>
     {options?.hasMore&&<p className="ui-notice" data-tone="warning">Candidate list is incomplete. Omitted members are not confirmed ineligible.</p>}
-    <div className="wd-actions"><button type="button" className="ui-button ui-button-secondary" disabled={!options||changes.length>=40} onClick={stage}>Stage assignment</button>{activeDuty!=='opening_prayer'&&<button type="button" className="ui-button ui-button-quiet" disabled={!suggestion} onClick={()=>setChoice(suggestion?.id??'')}>Suggest eligible member</button>}</div>
+    <div className="wd-actions"><button type="button" className="ui-button ui-button-secondary" disabled={!options||(changes.length>=40&&!stagedChoice)} onClick={stage}>Stage assignment</button>{activeDuty!=='opening_prayer'&&<button type="button" className="ui-button ui-button-quiet" disabled={!suggestion} onClick={()=>setChoice(suggestion?.id??'')}>Suggest eligible member</button>}</div>
    </>}
   </Glass>}
   {open>0&&<Callout icon={<UsersRound size={24}/>} title={`${open} open ${open===1?'assignment':'assignments'}`}>Duties you schedule for this service that are not filled yet, counting staged changes.</Callout>}

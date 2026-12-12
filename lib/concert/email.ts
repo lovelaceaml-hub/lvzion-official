@@ -118,6 +118,7 @@ const serif = "Georgia,'Times New Roman',serif";
 const sans = 'Arial,Helvetica,sans-serif';
 const asset = (path: string) => 'https://lvz.app/concert/' + path;
 
+const eventWeekday = (event: PublicEvent) => formatDate(event.date, {weekday: 'long'});
 const shortDate = (event: PublicEvent) => formatDate(event.date, {weekday: 'short', month: 'short', day: 'numeric'});
 const streetLine = (event: PublicEvent) => {
   const lines = concertVenueLines(event.venue);
@@ -200,7 +201,7 @@ export function nudgeText(event: PublicEvent, name: string, invitations: Outreac
 }
 export function nudgeHtml(event: PublicEvent, name: string, invitations: OutreachLink[]) {
   const one = invitations.length === 1;
-  return outreachFrame({event, ribbon: 'Your invitations', preheader: `${invitations.length} of your guests can still register for Sunday.`,
+  return outreachFrame({event, ribbon: 'Your invitations', preheader: `${invitations.length} of your guests can still register for ${eventWeekday(event)}.`,
     greeting: `Dear ${escape(name)},`, title: one ? 'a seat is waiting for your guest.' : 'seats are waiting for your guests.',
     body: para(`${one ? 'This guest' : 'These guests'} you invited ${one ? 'hasn’t' : 'haven’t'} registered yet. A personal note from you with ${one ? 'the' : 'their'} link can make all the difference.`) +
       heartDivider + personRows(one ? 'Your guest' : 'Your guests', invitations, 'Invitation link') +
@@ -208,8 +209,8 @@ export function nudgeHtml(event: PublicEvent, name: string, invitations: Outreac
 }
 
 /** Second nudge (Anthony, 2026-12-03): goes out two days before the concert. */
-export function secondNudgeSubject() {
-  return 'Sunday is almost here: your guests can still register';
+export function secondNudgeSubject(event: PublicEvent) {
+  return `${eventWeekday(event)} is almost here: your guests can still register`;
 }
 const comingDay = (event: PublicEvent) => `this ${formatDate(event.date, {weekday: 'long', month: 'short', day: 'numeric'})}, at ${formatTime(event.startTime)}`;
 export function secondNudgeText(event: PublicEvent, name: string, invitations: OutreachLink[]) {
@@ -221,7 +222,7 @@ export function secondNudgeText(event: PublicEvent, name: string, invitations: O
 }
 export function secondNudgeHtml(event: PublicEvent, name: string, invitations: OutreachLink[]) {
   const one = invitations.length === 1;
-  return outreachFrame({event, ribbon: 'Your invitations', preheader: `${one ? 'Your guest' : 'Your guests'} can still register for ${formatDate(event.date, {weekday: 'long'})}.`,
+  return outreachFrame({event, ribbon: 'Your invitations', preheader: `${one ? 'Your guest' : 'Your guests'} can still register for ${eventWeekday(event)}.`,
     greeting: `Dear ${escape(name)},`, title: `${escape(concertDisplayTitle(event))} is ${escape(comingDay(event))}.`,
     body: para(`${one ? 'This guest' : 'These guests'} you invited ${one ? 'hasn’t' : 'haven’t'} registered yet. A quick text or call from you today with ${one ? 'the' : 'their'} link is the best way to save ${one ? 'a' : 'their'} seat.`) +
       heartDivider + personRows(one ? 'Your guest' : 'Your guests', invitations, 'Invitation link') +

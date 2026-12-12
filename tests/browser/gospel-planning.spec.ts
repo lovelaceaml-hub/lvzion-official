@@ -301,3 +301,50 @@ test('protected endpoints refuse anonymous requests',async({request})=>{
  const write=await request.post('/api/gospel-planning/command',{data:{action:'availability.save',requestId:'51000000-0000-4000-8000-000000000001',payload:{expected:0,ranges:[]}}});
  expect(write.status()).toBe(401);
 });
+
+test('retrying an unchanged place after an uncertain response reuses the command receipt',async({page})=>{
+ const ids:string[]=[];
+ const receipts:unknown[]=[];
+ const gp=await openGospel(page,{as:member.hugo,afterCommit:(id,receipt)=>{
+  ids.push(id);
+  receipts.push(receipt);
+  if(ids.length===1)return {status:503,json:{error:'Could not confirm the save.'}};
+  if(ids.length===2)return {json:{ok:true}};
+  return {json:receipt};
+ }});
+ try{
+  await page.getByRole('tab',{name:'Manage'}).click();
+  await page.getByLabel('New place').fill('Fictional Town Square');
+  const add=page.getByRole('button',{name:'Add place'});
+  await add.click();
+  await expect(saved(page)).toContainText('Could not confirm the save.');
+  await add.click();
+  await expect(saved(page)).toContainText('The save could not be confirmed.');
+  await add.click();
+  await expect(saved(page)).toContainText('Place added.');
+  expect(ids).toEqual([ids[0],ids[0],ids[0]]);
+  expect(receipts).toMatchObject([{replayed:false},{replayed:true},{replayed:true}]);
+ }finally{await gp.close();}
+});
+
+test('a revoked group appointment closes its fields and offers the member’s own group',async({page})=>{
+ const gp=await openGospel(page,{as:member.isla});
+ const group='22222222-2222-4222-8222-000000000003';
+ try{
+  await gp.sql(`insert into public.church_groups(id,age_category_id,name) values('${group}','11111111-1111-4111-8111-000000000001','Fictional third group');
+   insert into app_private.role_assignments(member_id,role_key,group_id,appointed_at) values('44444444-4444-4444-8444-000000000109','group_leader','${group}',now()-interval '1 day')`);
+  await gp.as(member.isla);
+  await page.getByRole('combobox',{name:'Group',exact:true}).selectOption(group);
+  await page.getByRole('tab',{name:'My Group'}).click();
+  const draft=page.getByRole('dialog',{name:'Week draft'});
+  await page.getByRole('button',{name:'Start draft'}).click();
+  await draft.getByLabel('Gospel Plan').fill('Fictional removed group draft');
+  await gp.sql(`update app_private.role_assignments set ended_at=now() where group_id='${group}'`);
+  await gp.as(member.isla);
+  await expect(draft).toHaveCount(0);
+  await page.getByRole('button',{name:'Return to my group'}).click();
+  await expect(page.getByRole('heading',{name:'Demo Group A'})).toBeVisible();
+  await page.getByRole('button',{name:'Start draft'}).click();
+  await expect(draft.getByLabel('Gospel Plan')).toHaveValue('');
+ }finally{await gp.close();}
+});

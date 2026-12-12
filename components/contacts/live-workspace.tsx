@@ -115,8 +115,12 @@ export default function ContactsLiveWorkspace(){
   // The follow-up count on the summary tiles. A failure here leaves the count unknown;
   // the Follow-ups view reports its own errors when opened.
   try{const items=await send<AgendaItem[]>('agenda',{});if(epoch.current===version)setAgenda(items);}
-  catch{if(epoch.current===version)setAgenda(null);}
- },[send,track]);
+  catch(e){
+   if(epoch.current!==version)return;
+   setAgenda(null);
+   if(e instanceof RequestFailure&&(e.status===401||e.status===403))failure(e);
+  }
+ },[send,track,failure]);
  useEffect(()=>{
   void load();
   const visibility=()=>{if(document.hidden)clearPrivate();else void load();};
@@ -128,7 +132,7 @@ export default function ContactsLiveWorkspace(){
  useEffect(()=>{if(detail||form){paneHeading.current?.focus({preventScroll:true});if(window.matchMedia('(max-width: 899px)').matches)window.scrollTo({top:0});}},[detail?.id,form,section]);
 
  async function open(id:string,preserveNotice=false){
-  const version=++epoch.current;setDetail(null);setDuplicates(null);setError('');if(!preserveNotice)setNotice('');setForm(null);pending.current=null;
+  const version=++epoch.current;setDetail(null);setDuplicates(null);setDuplicatesLoading(false);setError('');if(!preserveNotice)setNotice('');setForm(null);pending.current=null;
   await track(version,()=>send<ContactDetail>('detail',{id}),setDetail);
  }
  function openRecord(id:string){setSection('record');void open(id);}
@@ -205,7 +209,7 @@ export default function ContactsLiveWorkspace(){
  return <div className="ui-page ct-page">
   <FrameControls left={{label:'Contacts',icon:'people',onClick:()=>selectTab('mine'),active:view==='mine'&&!paneOpen,disabled:!workspace}} right={{label:'Follow-ups',icon:'clock',onClick:()=>selectTab('followup'),active:view==='followup'&&!paneOpen,disabled:!workspace}} more={[{label:'Overview',icon:'info',onClick:()=>selectTab('overview'),disabled:!workspace},{label:'Reload',icon:'clock',onClick:()=>void load(),disabled:busy}]}/>
   <main className="ui-main ct-main">
-   {error&&<div className="ui-notice ct-notice" data-tone="danger" role="alert"><p>{!workspace&&failureStatus===403?'Contacts has not been assigned to your account.':error}</p><div className="ct-notice-actions"><button type="button" className="ui-button ui-button-secondary" onClick={()=>{pending.current=null;void load();}} disabled={busy}>Reload and review</button>{!workspace&&failureStatus===401&&<a className="ui-link" href="/sign-in">Sign in</a>}</div></div>}
+   {error&&<div className="ui-notice ct-notice" data-tone="danger" role="alert"><p>{!workspace&&failureStatus===403?'Contacts is unavailable for your account.':error}</p><div className="ct-notice-actions"><button type="button" className="ui-button ui-button-secondary" onClick={()=>{pending.current=null;void load();}} disabled={busy}>Reload and review</button>{!workspace&&failureStatus===401&&<a className="ui-link" href="/sign-in">Sign in</a>}</div></div>}
    {notice&&<p className="ui-notice" data-tone="success" role="status">{notice}</p>}
    {busy&&<p className="ct-loading" role="status">Loading your contacts…</p>}
    {!workspace&&!busy&&!error&&<><Heading eyebrow="Your private workspace" title="Contacts"/><Empty icon={<UsersRound/>} title="Sign in to use Contacts.">Your contacts are private to you.</Empty></>}
