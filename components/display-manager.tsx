@@ -195,7 +195,7 @@ export default function DisplayManager(){
   <label className="cd-check cd-span"><input type="checkbox" checked={s.rotate===true} onChange={e=>change(index,{rotate:e.target.checked?true:undefined})}/>
    Take turns with the slides next to it that also take turns ({ROTATE_PER_LOOP} play each time around)</label>
   {s.kind==='mothers-love'&&<p className="ui-hint cd-span">Plays the live Mother's Love TV for this long, with its song. When a new recognition is published, the TV switches to it right away and shows the new recognition.</p>}
-  {s.kind==='rooms'&&<p className="ui-hint cd-span">Shows today’s study-room bookings from lvrooms.web.app: the room and the time only, never who booked. Finished bookings drop off through the day.</p>}
+  {s.kind==='rooms'&&<p className="ui-hint cd-span">Shows today’s study-room bookings: the room and the time only, never who booked. Finished bookings drop off through the day.</p>}
   {(s.kind==='schedule'||s.kind==='event')&&<label className="ui-field">Date<input className="ui-input" type="date" value={s.date||''} onChange={e=>change(index,{date:e.target.value})}/></label>}
   {s.kind==='event'&&<><label className="ui-field">Event time<input className="ui-input" value={s.time||''} maxLength={72} onChange={e=>change(index,{time:e.target.value})}/></label><label className="ui-field">Location<input className="ui-input" value={s.location||''} maxLength={72} onChange={e=>change(index,{location:e.target.value})}/></label></>}
   {s.kind==='schedule'&&<fieldset className="cd-span cd-fieldset"><legend>Activities, up to three</legend>{(s.rows??[]).map((r,i)=><div className="cd-row-fields" key={i}>

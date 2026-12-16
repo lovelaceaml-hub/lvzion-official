@@ -26,7 +26,7 @@ Every approved app is open to every signed-in member. You see your own private r
 
 ### Study Rooms
 
-Reserve rooms, whiteboards and TVs. Choose Rooms, Whiteboards or TVs and a date (today and the next three days), tap an open half-hour between 10:00 AM and 11:00 PM, then **Reserve**. Pick a purpose (Contact, New Member or Other) and add up to one room, one whiteboard and one TV. **Bookings** lists your reservations, where you can change, end early or cancel them. Other members' bookings show only as booked. If the page says reservations are paused, booking is closed for maintenance. Group leaders also see **Who can book** for groups they lead. [Study Rooms guide](study-rooms/README.md)
+Reserve rooms, whiteboards and TVs. Choose Rooms, Whiteboards or TVs and a date (today and the next three days), tap an open half-hour between 10:00 AM and 11:00 PM, then **Reserve**. Pick a purpose (Contact, New Member or Other) and add up to one room, one whiteboard and one TV. **Bookings** lists your reservations, where you can change, end early or cancel them. A free time that just began can still be reserved for 20 minutes. Other members' bookings show only as Reserved. If the page says reservations are paused, booking is closed for maintenance. Group leaders also see **Who can book** for groups they lead. [Study Rooms guide](study-rooms/README.md)
 
 ### Contacts
 

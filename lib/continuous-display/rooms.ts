@@ -1,5 +1,5 @@
 import {vegasToday} from '../las-vegas-time.ts';
-import {isRecord,type DisplayRooms} from './live-contract.ts';
+import {isRecord,parseDisplayRooms,type DisplayRooms} from './live-contract.ts';
 /**
  * Projects the study-room lobby feed to what a church TV may show: today's room bookings as a room
  * label and a start and end time. Who booked a room never leaves this function.
@@ -25,4 +25,10 @@ export function projectRooms(feed:unknown,today:string):DisplayRooms{
  });
  bookings.sort((a,b)=>a.start.localeCompare(b.start)||a.room.localeCompare(b.room,'en',{numeric:true}));
  return{date:today,bookings:bookings.slice(0,60)};
+}
+/** This app's own bookings, already room and time only in the database. Anything else is refused. */
+export function ownRooms(value:unknown,today:string):DisplayRooms{
+ const rooms=parseDisplayRooms(value);
+ if(!rooms||rooms.date!==today)throw Error('Unexpected room bookings.');
+ return rooms;
 }

@@ -25,3 +25,4 @@ jobs:
           export LVZ_POSTGRES_BIN="$(pg_config --bindir)"
           node scripts/test-morning-prayer-races.mjs
           node scripts/gospel-planning/test-races.mjs
+          node scripts/study-rooms/test-races.mjs

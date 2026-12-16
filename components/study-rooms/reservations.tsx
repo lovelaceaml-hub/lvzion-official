@@ -132,14 +132,14 @@ export default function Reservations({schedule:s,changeDay,submit,refresh,loadDa
     const openSlot=validRange(s,r.id,time,time+s.step);
     const chosen=selectedSlot?.day===s.day&&selectedSlot.id===r.id&&selectedSlot.time===time;
     if(block)return <td key={r.id} className="sr-block"><span>{block.label}</span></td>;
-    if(booking)return <td key={r.id} className="sr-reserved" data-mine={booking.mine&&!booking.hold}><span><b>{booking.hold?'Unavailable':booking.mine?'Yours':'Booked'}</b></span></td>;
+    if(booking)return <td key={r.id} className="sr-reserved" data-mine={booking.mine&&!booking.hold}><span><b>{booking.hold?'Unavailable':booking.mine?'Yours':'Reserved'}</b></span></td>;
     return <td key={r.id} className={chosen?'sr-slot-selected':undefined}><button type="button" aria-pressed={chosen} data-available={openSlot&&!closed} disabled={!openSlot||closed} aria-label={`${r.name}, ${clock(time)}, ${closed?'booking closed':openSlot?'available':'past'}`} onClick={()=>setSelectedSlot({id:r.id,time,day:s.day})}>{openSlot&&!closed?(chosen?<Check size={20}/>:<Plus size={20}/>):null}</button></td>;
    })}</tr>)}</tbody>
   </table>
   {s.day===s.today&&nowTop!==null&&<div className="sr-now-marker" role="img" style={{top:nowTop}} aria-label={`Current time ${clock(s.nowMinute)}, Las Vegas`}><span>{clock(s.nowMinute).replace(/ [AP]M$/,'')}</span></div>}
   </div></div>
   <ul className="ui-legend sr-legend" aria-label="Legend">
-   <li><Plus size={14}/>Available</li><li><Check size={14}/>Selected</li><li><i className="sr-legend-booked" aria-hidden="true"/>Booked</li>
+   <li><Plus size={14}/>Available</li><li><Check size={14}/>Selected</li><li><i className="sr-legend-booked" aria-hidden="true"/>Reserved</li>
   </ul>
  </>;
 
@@ -172,6 +172,7 @@ export default function Reservations({schedule:s,changeDay,submit,refresh,loadDa
     <p className="sr-booking-time">{timeRange(b.start,b.end)} · {duration(b.end-b.start)}</p>
     <p className="sr-meta"><span className="ui-tag sr-state" data-state={b.state} data-tone={stateTone(b)}>{stateLabel(b)}</span>{b.version&&<span className="sr-revision">Revision {b.version}</span>}</p>
     {b.purpose&&<p>{purposeLabel(b.purpose)}{b.detail?' · '+b.detail:''}</p>}
+    {b.hold&&b.detail&&<p>Reason · {b.detail}</p>}
     {b.originalEnd&&b.originalEnd!==b.end&&<p>Originally until {clock(b.originalEnd)}. Remaining slots released.</p>}
    </div>
    <div className="sr-action-row">

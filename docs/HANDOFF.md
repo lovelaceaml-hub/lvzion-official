@@ -44,6 +44,7 @@ Anthony asked for iPhone Home Screen widgets for his next worship duty, today's 
 
 ## Open items
 
+- Study Rooms is being made ready to replace the old booking page: [what is left before the switch](study-rooms/README.md#getting-ready-to-replace-the-old-booking-page). Migration `20261216200000_study_rooms_ready.sql` is pending and the Church Display still reads the old page's feed until `LVZ_ROOMS_TV_SOURCE=lvz`.
 - Signed-in checks on lvz.app for every app (column above) and a physical phone pass; a paired TV for Church Display.
 - Gospel Planning first setup: meeting places and Gospel roles ([steps](gospel-planning/README.md#first-setup-owner-in-the-app)).
 - Worship Duty and Guidance Teachers: no services entered yet at the last readback.

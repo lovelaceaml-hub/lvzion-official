@@ -6,7 +6,7 @@ export type Purpose='contact'|'new-member'|'other';
 export type Resource={id:string;name:string;kind:Kind;active?:boolean;version?:number};
 export type Block={start:number;end:number;label:string;resourceId?:string|null};
 export type Booking={id:string;resourceId:string;resourceIds?:string[];resourceNames?:string[];createdAt?:string;cancelledAt?:string;cancelReason?:string;day:string;start:number;end:number;state:'confirmed'|'cancelled'|'ended';version?:number;originalEnd?:number;mine:boolean;label:string;purpose?:Purpose;detail?:string;hold:boolean};
-export type Schedule={day:string;today:string;nowMinute:number;open:number;close:number;step:number;horizon:number;resources:Resource[];bookings:Booking[];blocks:Block[];canManage:boolean;bookingsOpen?:boolean};
+export type Schedule={day:string;today:string;nowMinute:number;open:number;close:number;step:number;horizon:number;resources:Resource[];bookings:Booking[];blocks:Block[];canManage:boolean;bookingsOpen?:boolean;/** Minutes a free slot stays open after it begins; absent means none. */startGrace?:number};
 export type BookingCommand={requestId:string;action:'reserve'|'cancel'|'hold'|'reschedule'|'end_early';resourceId?:string;resourceIds?:string[];day?:string;start?:number;end?:number;purpose?:Purpose;detail?:string;bookingId?:string;reason?:string;expectedVersion?:number};
 
 export const purposes=[{id:'contact',label:'Contact',detail:'Contact name'},{id:'new-member',label:'New Member',detail:'Member name'},{id:'other',label:'Other',detail:'Purpose'}] as const;
@@ -44,7 +44,7 @@ export function validRange(s:Schedule,selection:string|string[],start:number,end
  if(!ids.length||ids.length>3||kinds.some(k=>!k)||new Set(kinds).size!==ids.length)return false;
  const inWindow=s.day>=s.today&&s.day<addDay(s.today,s.horizon);
  const onGrid=Number.isInteger(start)&&Number.isInteger(end)&&start>=s.open&&end<=s.close&&start<end&&start%s.step===0&&end%s.step===0;
- const notPast=!(s.day===s.today&&start<s.nowMinute);
+ const notPast=!(s.day===s.today&&start+(s.startGrace??0)<s.nowMinute);
  const blocked=s.blocks.some(b=>(!b.resourceId||ids.includes(b.resourceId))&&overlap(start,end,b.start,b.end));
  const taken=s.bookings.some(b=>b.id!==excludeId&&(b.state==='confirmed'||b.state==='ended')&&bookingResources(b).some(id=>ids.includes(id))&&b.day===s.day&&overlap(start,end,b.start,b.end));
  return inWindow&&onGrid&&notPast&&!blocked&&!taken;
