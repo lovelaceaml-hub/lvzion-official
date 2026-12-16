@@ -23,7 +23,7 @@ export default function ConcertRsvpPage({entry, event, open, full, invitedBy, pe
   const over = concertIsOver(event.date);
   const canRegister = open && !full && !over;
   const action = over
-    ? <div className="cc-after-event" role="status"><p className="cc-warning">{afterConcert.heading}</p><p>{afterConcert.body(formatDate(event.date))}</p></div>
+    ? <div className="cc-after-event" role="status"><p className="cc-after-event-title">{afterConcert.heading}</p><p>{afterConcert.body(formatDate(event.date))}</p></div>
     : !canRegister
     ? <p className="cc-warning" role="status">{open ? 'The concert is full' : 'Registration is closed'}</p>
     : eventId ? <Registration event={event} hostToken={'invite' in entry ? entry.invite : undefined} eventId={eventId} personal={personal} invitedBy={invitedBy} showPoster={peace}/>
