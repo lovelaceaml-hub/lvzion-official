@@ -16,11 +16,12 @@ The change is migration `supabase/migrations/20261211120000_duty_assistant.sql`.
    select relname from pg_class where relname like 'assistant_%';
    ```
 2. Apply the migration (the agent can do this with the Supabase tool after your yes, or paste the file into the SQL editor and run it once).
-3. Read back. Expect 4 tables, all `t`:
+   Right after it, apply `supabase/migrations/20261216120000_assistant_release_cap.sql` (PR #131). It caps give-backs at 3 a day so a member cannot reset the 30-a-day limit by calling the give-back directly. It needs the tables from the first migration, so it must come second.
+3. Read back. Expect 4 tables, all `t`, and the cap column (`select column_name from information_schema.columns where table_schema='app_private' and table_name='assistant_daily_usage' and column_name='released';` returns one row):
    ```sql
    select relname, relrowsecurity from pg_class where relname like 'assistant_%' and relkind='r' order by 1;
    ```
-4. Record it in `docs/HOSTED-MIGRATION-LEDGER.json` (move it from `unapplied_repository_migrations` into `entries` with the hosted version and date).
+4. Record both in `docs/HOSTED-MIGRATION-LEDGER.json` (move them from `unapplied_repository_migrations` into `entries` with the hosted version and date).
 
 ## 2. Add the settings in Vercel (project `lvzion-official`, Production)
 
