@@ -54,7 +54,7 @@ export default function MyWeek({week:w}:{week:MyWeekState}){
  const next=w.isThisWeek&&!urgent?nextItem(w.items,w.today,w.now):undefined;
  const today=w.items.filter(i=>i.day===w.day);
  const listed=(w.open??[]).filter(o=>o!==urgent),shown=all?listed:listed.slice(0,SHOWN);
- const waiting=(w.open??[]).filter(o=>!o.offered).length;
+ const waiting=listed.filter(o=>!o.offered).length;
  const left=(w.people??[]).filter(f=>!w.done.includes(f.id)).length;
  const label=w.isThisWeek?'This week':weekRange(w.days);
 

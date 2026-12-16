@@ -3,6 +3,7 @@
 :where(.my-week :is(h2,p,ul)){margin:0}
 :where(.my-week ul){padding:0;list-style:none}
 .my-week .ui-section-head{margin:var(--lvz-space-5) 0 var(--lvz-space-2)}
+.mw-main>.ui-section-head:first-child{margin-top:0}
 .mw-grid{display:grid;gap:var(--lvz-space-1);min-width:0}
 .mw-grid>*{min-width:0}
 .my-week :is(.mw-item,.mw-person,.mw-lead):focus{outline:none}

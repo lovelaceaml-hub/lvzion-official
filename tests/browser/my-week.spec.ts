@@ -121,7 +121,9 @@ test.describe('pictures',()=>{
     await page.getByRole('button',{name:'I can’t make it to Usher Door'}).click();await page.getByRole('button',{name:'Travel'}).click();
     if(state==='asked-off'){await page.getByRole('button',{name:'Send to my leader'}).click();await expect(page.getByText(/^Asked off/)).toBeVisible();}
    }
-   await page.screenshot({path:folder+'/'+[state,size,scheme].join('-')+'.png',fullPage:state!=='cant-make-it'});
+   // Grow the window to the page so the bottom bar sits at the end instead of across the middle.
+   if(state!=='cant-make-it')await page.setViewportSize({width,height:Math.max(height,await page.evaluate(()=>document.documentElement.scrollHeight))});
+   await page.screenshot({style:'nextjs-portal{display:none}',path:folder+'/'+[state,size,scheme].join('-')+'.png'});
    await context.close();
   });
 });
