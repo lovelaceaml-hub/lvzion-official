@@ -172,6 +172,10 @@
 }
 .cc-note { background: var(--lvz-success-soft); color: var(--lvz-success); }
 .cc-warning { background: var(--lvz-warning-soft); color: var(--lvz-warning); }
+/* After the concert: a thank-you, not a warning. */
+.cc-after-event { flex-basis: 100%; display: grid; gap: .35rem; text-align: center; text-wrap: pretty; }
+.cc-after-event p { margin: 0; }
+.cc-after-event-title { font-size: 1.15rem; font-weight: 700; }
 .cc-error { background: var(--lvz-danger-soft); color: var(--lvz-danger); }
 .cc-public-head,
 .cc-invite { display: grid; gap: var(--lvz-space-3); }

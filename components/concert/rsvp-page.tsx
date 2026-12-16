@@ -5,6 +5,8 @@ import GuestRsvp from './guest-rsvp';
 import MotionInvitation from './motion-invitation';
 import {concertPromoMedia} from '../../lib/concert/promo-media';
 import Registration from './registration';
+import {afterConcert, concertIsOver} from '../../lib/concert/after-event';
+import {formatDate} from '../../lib/concert/domain';
 
 export default function ConcertRsvpPage({entry, event, open, full, invitedBy, personal, hostEventId}: {
   entry: RsvpEntry;
@@ -18,14 +20,17 @@ export default function ConcertRsvpPage({entry, event, open, full, invitedBy, pe
   const eventId = 'eventId' in entry ? entry.eventId : hostEventId;
   const directions = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(event.venue);
   const description = concertDetails(event.details).description;
-  const canRegister = open && !full;
-  const action = !canRegister
+  const over = concertIsOver(event.date);
+  const canRegister = open && !full && !over;
+  const action = over
+    ? <div className="cc-after-event" role="status"><p className="cc-after-event-title">{afterConcert.heading}</p><p>{afterConcert.body(formatDate(event.date))}</p></div>
+    : !canRegister
     ? <p className="cc-warning" role="status">{open ? 'The concert is full' : 'Registration is closed'}</p>
     : eventId ? <Registration event={event} hostToken={'invite' in entry ? entry.invite : undefined} eventId={eventId} personal={personal} invitedBy={invitedBy} showPoster={peace}/>
       : <GuestRsvp entry={entry} invitedBy={invitedBy} showPoster={peace}/>;
-  const recovery = !canRegister && eventId ? <Registration event={event} hostToken={'invite' in entry ? entry.invite : undefined} eventId={eventId} recoveryOnly showPoster={peace}/> : undefined;
+  const recovery = !canRegister && !over && eventId ? <Registration event={event} hostToken={'invite' in entry ? entry.invite : undefined} eventId={eventId} recoveryOnly showPoster={peace}/> : undefined;
   if (peace) {
-    return <main className="cc-page"><MotionInvitation event={event} media={concertPromoMedia()} action={action}
+    return <main className="cc-page"><MotionInvitation event={event} media={concertPromoMedia()} action={action} over={over}
       extra={recovery}/></main>;
   }
   return <main className="ui-main cc-page cc-public cc-attendee cc-register-landing">
