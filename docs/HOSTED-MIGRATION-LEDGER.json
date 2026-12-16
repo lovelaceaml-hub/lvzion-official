@@ -649,6 +649,13 @@
    "source": "supabase/migrations/20261216200000_study_rooms_ready.sql",
    "status": "not applied",
    "note": "Study Rooms 20-minute start grace, Reserved labels for everyone but managers, study_rooms_tv_today() for the server only and study_room_settings() for the owner only. Patches three Study Rooms functions in place and stops if any differs from the reviewed text. Tested in disposable PGlite and PostgreSQL 16 only. Apply only with Anthony's approval."
+   },
+   {
+   "name": "my_week_cover",
+   "repository_version": "20261216213000",
+   "source": "supabase/migrations/20261216213000_my_week_cover.sql",
+   "status": "not applied",
+   "note": "My Week: two private tables (cover requests and offers) and read/command functions, plus contacts_week_r1. Additive; independent of the assistant migrations. Tested only in disposable PGlite (tests/my-week-database.test.ts, npm run test:db). Apply only with Anthony's approval."
   }
  ],
  "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",

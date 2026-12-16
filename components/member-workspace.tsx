@@ -3,9 +3,9 @@
  * Member workspace in the Liquid Opal material (Atlas main-week, organization-members,
  * organization-placement, organization-departments, organization-access and main-profile).
  * Tabs: My Week, My Group, Manage (leaders only) and Profile. Manage is split into the
- * Atlas areas the signed-in person is authorized for. Content is real data or an empty state.
+ * Atlas areas the signed-in person is authorized for. My Week is the same screen as the Home Week view. Content is real data or an empty state.
  */
-import {useEffect,useMemo,useRef,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import type {ReactNode} from 'react';
 import type {Action,Command,Person,Workspace} from '../lib/contracts';
 import './members.css';
@@ -17,12 +17,13 @@ import OrganizationPanel from './organization-panel';
 import PlacementPicker from './placement-picker';
 import LeadershipForm from './leadership-form';
 import {placementPath} from '../lib/organization';
-import {canManage,formatDay,localDay,weekDays} from '../lib/member-experience';
-import type {MemberActivity} from '../lib/member-experience';
+import {canManage} from '../lib/member-experience';
+import MyWeek,{weekRange} from './my-week';
+import {useMyWeek} from '../lib/my-week/use-my-week';
 import {useMemberFeed} from '../lib/use-member-workspace';
 import {postJson} from '../lib/post-json';
-import {DateStrip,EmptyState,Glass,IconBox,PageHeading,QuickGrid,Row,SearchField,SectionHeader,Segmented,Tag,TextAction,initialsOf} from './ui-kit';
-import {CalendarDays,ChevronRight,ClipboardList,Contrast,FileText,MapPin,ShieldCheck,Sun,UsersRound} from './home-icons';
+import {EmptyState,Glass,IconBox,PageHeading,QuickGrid,Row,SearchField,SectionHeader,Segmented,Tag,initialsOf} from './ui-kit';
+import {ChevronRight,ClipboardList,Contrast,FileText,MapPin,ShieldCheck,UsersRound} from './home-icons';
 
 type Props={data:Workspace;execute:(command:Command)=>Promise<void>;demo?:boolean;invite?:(p:InvitationInput)=>Promise<void>};
 type Tab='week'|'people'|'manage'|'profile';
@@ -31,8 +32,6 @@ type Circle='group'|'departments'|'unassigned';
 
 const roleName=(role:string)=>role.replaceAll('_',' ');
 const plural=(n:number,one:string,many:string)=>n+' '+(n===1?one:many);
-function displayTime(time:string){const [h,m]=time.split(':').map(Number);return {clock:((h+11)%12+1)+':'+String(m).padStart(2,'0'),half:h>=12?'PM':'AM'};}
-const longDay=(day:string)=>formatDay(day,{weekday:'long',month:'long',day:'numeric'});
 /** "Group · Unit" for a placement, as on Home; the full path stays in forms and the editor. */
 function shortPlace(w:Workspace,unitId?:string|null,groupId?:string|null){
  const unit=w.units.find(u=>u.id===unitId),group=w.groups.find(g=>g.id===(unit?.parentId??groupId));
@@ -51,13 +50,14 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite}:Props
  const [view,setView]=useState<View|null>(null);const [contactsOpen,setContactsOpen]=useState(false);
  const selected=w.managedMembers.find(person=>person.id===selectedId);
  const [feed]=useMemberFeed(demo?null:w);
- const today=useMemo(()=>localDay(),[]);const [day,setDay]=useState(today);
+ const [opened,setOpened]=useState(false); // the address decides the first tab, so My Week waits for it
+ const week=useMyWeek({activities:feed.activities,modules:feed.modules,enabled:opened&&tab==='week',demo});
  const commandRetry=useRef<{body:string;id:string}|null>(null);
  const manage=canManage(w);const perms=w.permissions;
  const dialog=useRef<HTMLDialogElement>(null);useEffect(()=>{if(selected)dialog.current?.showModal();},[selected]);
  useEffect(()=>{const params=new URLSearchParams(window.location.search);const requested=params.get('tab');const area=params.get('view');
   if(requested&&['week','people','manage','profile'].includes(requested))setTab(requested as Tab);else if(manage&&window.location.pathname==='/members/manage')setTab('manage');
-  if(area&&['members','placement','departments','access'].includes(area))setView(area as View);},[manage]);
+  if(area&&['members','placement','departments','access'].includes(area))setView(area as View);setOpened(true);},[manage]);
  async function send(action:Action,payload:Record<string,string>){const body=JSON.stringify({action,payload});if(commandRetry.current?.body!==body)commandRetry.current={body,id:crypto.randomUUID()};setBusy(true);setMessage('');try{await execute({action,payload,requestId:commandRetry.current.id});commandRetry.current=null;setMessage(demo?'Fictional change saved for this session.':'Change saved.');setSelectedId(null);}catch(e){setMessage(e instanceof Error?e.message:'Change failed.');}finally{setBusy(false);}}
  function submit(e:React.FormEvent<HTMLFormElement>,action:Action,extra:Record<string,string>={}){e.preventDefault();void send(action,{...Object.fromEntries(new FormData(e.currentTarget).entries()) as Record<string,string>,...extra});}
  const placement=shortPlace(w,w.self.unitId,w.self.groupId);const groupName=w.groups.find(g=>g.id===w.self.groupId)?.name;
@@ -75,12 +75,6 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite}:Props
  const swipe=useSwipeTabs(tabKeys,tab,go);
  const openPlacement=()=>{setTab('manage');setView('placement');setMessage('');window.scrollTo({top:0});};
 
- // My Week: this week's days and the selected day's authorized activities.
- const days=weekDays(today);
- const activities=useMemo(()=>feed.activities.slice().sort((a,b)=>(a.date+a.startTime).localeCompare(b.date+b.startTime)),[feed.activities]);
- const dayItems=activities.filter(a=>a.date===day);const weekCount=activities.filter(a=>days.includes(a.date)).length;
- const routeFor=(a:MemberActivity)=>feed.modules.find(m=>m.id===a.moduleId)?.route;
-
  // My Group: directory, departments and (for organization leaders) unassigned signups.
  const circles=([['group','My group'],...(w.departments.length?[['departments','Departments']]:[]),...(perms.organization?[['unassigned','Unassigned']]:[])] as [Circle,string][]);
  const query=search.trim().toLowerCase();const matches=(name:string)=>name.toLowerCase().includes(query);
@@ -95,7 +89,7 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite}:Props
    :<p className="member-quiet">No changes recorded in your authorized view.</p>}
  </Glass>;
 
- const heading=tab==='week'?{eyebrow:longDay(today),title:`Hello, ${w.self.name.split(' ')[0]}.`,lede:placement}
+ const heading=tab==='week'?{eyebrow:weekRange(week.days),title:'My Week',lede:week.summary}
   :tab==='people'?{eyebrow:'Your community',title:'Member directory',lede:groupName?`Names only · ${groupName}`:'Names only. Contact details stay private.'}
   :tab==='manage'?{eyebrow:'Your responsibilities',...viewCopy[area]}
   :{eyebrow:'Your account',title:'My profile',lede:'Your details and your place in the community.'};
@@ -107,20 +101,7 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite}:Props
  <nav className="member-tabs ui-segmented" aria-label="Member navigation">{([['week','My Week'],['people','My Group'],...(manage?[['manage','Manage']]:[]),['profile','Profile']] as [Tab,string][]).map(([key,label])=><button type="button" key={key} aria-current={tab===key?'page':undefined} onClick={()=>go(key)}>{label}</button>)}</nav>
  {message&&<p role="status" className="ui-notice member-message">{message}</p>}
 
- {tab==='week'&&<div className="member-view">
-  <DateStrip label="Days this week" days={days.map(d=>{const count=activities.filter(a=>a.date===d).length;
-   return {key:d,top:formatDay(d,{weekday:'short'}),day:Number(d.slice(-2)),bottom:count?<i className="member-dot" aria-hidden="true"/>:d===today?'Today':formatDay(d,{month:'short'}),
-    label:'Select '+longDay(d)+(count?', '+plural(count,'activity','activities'):''),selected:d===day,onClick:()=>setDay(d)};})}/>
-  <SectionHeader title={longDay(day)} action={day===today?<TextAction href="/members">Calendar</TextAction>:<TextAction onClick={()=>setDay(today)}>Today</TextAction>}/>
-  <Glass className="member-agenda">
-   {dayItems.length?<ol className="ui-timeline">{dayItems.map(a=>{const t=displayTime(a.startTime),route=routeFor(a);const inner=<>
-    <span className="ui-timeline-time">{t.clock}<small>{t.half}</small></span><span className="ui-timeline-mark" aria-hidden="true"/>
-    <span className="ui-timeline-body"><strong>{a.title}</strong><small>{[a.context,a.location].filter(Boolean).join(' · ')}</small></span></>;
-    return <li key={a.id}>{route?<a className="ui-timeline-row" href={route}>{inner}</a>:<div className="ui-timeline-row">{inner}</div>}</li>;})}</ol>
-   :<EmptyState icon={<CalendarDays/>} title={day===today?'Nothing scheduled today':'Nothing scheduled'}>Activities from the apps you are assigned to appear here.</EmptyState>}
-  </Glass>
-  <Glass tight className="member-note"><Row lead={<IconBox round><Sun size={22}/></IconBox>} title={weekCount?'This week':'Space for what matters'} detail={weekCount?plural(weekCount,'activity is','activities are')+' scheduled this week.':'Nothing is scheduled for you this week.'}/></Glass>
- </div>}
+ {tab==='week'&&<div className="member-view"><MyWeek week={week}/></div>}
 
  {tab==='people'&&<div className="member-view">
   <SearchField label="Find a name" placeholder="Search your group" value={search} onChange={e=>setSearch(e.target.value)}/>

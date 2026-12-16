@@ -54,3 +54,4 @@ export const ChevronsUpDown=make(<path d="m7 9 5-5 5 5M7 15l5 5 5-5"/>);
 export const SquarePen=make(<><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M18.4 2.6a2 2 0 0 1 2.9 2.9L12 14.8 8 16l1.2-4z"/></>);
 export const Loader=make(<path d="M12 3a9 9 0 1 0 9 9"/>);
 export const CornerDownRight=make(<path d="M5 5v6a4 4 0 0 0 4 4h10m-4-4 4 4-4 4"/>);
+export const Phone=make(<path d="M5 4h3.5l1.5 4-2 1.3a11 11 0 0 0 5.7 5.7l1.3-2 4 1.5V18a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2Z"/>);

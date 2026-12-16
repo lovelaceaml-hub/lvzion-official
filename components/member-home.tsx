@@ -10,15 +10,17 @@ import ModuleIcon from './module-icon';
 import {
  actionNotices,activitiesForPreview,addCalendarDays,canManage,
  cleanFavorites,conceptModules,formatDay,greeting,localDay,localTime,monthCells,
- nowIndex,reorderFavorite,toggleFavorite,weekDays
+ nowIndex,reorderFavorite,toggleFavorite
 } from '../lib/member-experience';
 import type{MemberActivity,ModuleEntry}from'../lib/member-experience';
 import type{ModuleFeed,ModuleNotice}from'../lib/app-runtime';
 import {useSwipeTabs} from '../lib/use-swipe-tabs';
-import {DateStrip,EmptyState,Hero,IconBox,PageHeading,Row,SearchField,SectionHeader,Segmented,StatGrid,StatTile,Tag,TextAction} from './ui-kit';
+import {EmptyState,Hero,IconBox,PageHeading,Row,SearchField,SectionHeader,Segmented,StatGrid,StatTile,Tag,TextAction} from './ui-kit';
 import './app-switcher.css';
 import './member-home.css';
 import {FrameControls} from './app-frame';
+import MyWeek,{weekRange} from './my-week';
+import {useMyWeek} from '../lib/my-week/use-my-week';
 
 type Props={
  workspace:Workspace;demo?:boolean;manageHref:string;experience?:ModuleFeed;
@@ -63,7 +65,6 @@ export default function MemberHome({workspace:w,demo=false,manageHref,experience
  const appSheet=useRef<HTMLDialogElement>(null);
  const activitySheet=useRef<HTMLDialogElement>(null);
  const moduleSheet=useRef<HTMLDialogElement>(null);
- const weekStrip=useRef<HTMLDivElement>(null);
  useEffect(()=>{
   const day=localDay();setToday(day);setAnchor(day);setSelectedDay(day);
   const tick=()=>setNow(localTime());tick();
@@ -100,8 +101,7 @@ export default function MemberHome({workspace:w,demo=false,manageHref,experience
  const nowAt=listDay===today&&now?nowIndex(activities,now):-1;
  // The next activity: one still running today, or the first one after it.
  const next=allActivities.find(a=>a.date>today||(a.date===today&&(!now||a.endTime>now)))??null;
- const week=weekDays(anchor);
- const weekRest=allActivities.filter(a=>week.includes(a.date)&&a.date!==selectedDay).length;
+ const myWeek=useMyWeek({activities:allActivities,modules:apps,enabled:section==='home'&&period==='week',demo});
  const route=(tab:string)=>manageHref+'?tab='+tab;
  const firstName=w.self.firstName??w.self.name.split(' ')[0];
  function choosePeriod(key:Period){
@@ -109,12 +109,6 @@ export default function MemberHome({workspace:w,demo=false,manageHref,experience
   if(key!=='today'){setAnchor(today);setSelectedDay(today);}
  }
  const swipe=useSwipeTabs(periods,period,choosePeriod);
- // Keep the selected day chip in view when the strip scrolls on narrow phones.
- useEffect(()=>{
-  const strip=weekStrip.current?.querySelector<HTMLElement>('.ui-daystrip');
-  const chip=strip?.querySelector<HTMLElement>('[aria-pressed="true"]');
-  if(strip&&chip)strip.scrollLeft=chip.offsetLeft-strip.offsetLeft-(strip.clientWidth-chip.offsetWidth)/2;
- },[period,selectedDay,anchor]);
  function resetHome(){setSection('home');setPeriod('today');window.scrollTo({top:0,behavior:'instant'});}
  function closeActivity(){activitySheet.current?.close();setSelectedEvent(null);}
  function closeModule(){moduleSheet.current?.close();setSelectedApp(null);}
@@ -139,7 +133,6 @@ export default function MemberHome({workspace:w,demo=false,manageHref,experience
   window.location.assign(notice.route);
  }
  function switchSection(view:Section){setSection(view);window.scrollTo({top:0,behavior:'instant'});}
- function moveWeek(offset:number){setAnchor(addCalendarDays(anchor,offset));setSelectedDay(addCalendarDays(selectedDay,offset));}
  function dateCell(date:string,inMonth:boolean){
   const hasActivity=allActivities.some(a=>a.date===date);
   return <button type="button" className={'lvz-day '+(inMonth?'':'lvz-outside ')+(selectedDay===date?'lvz-day-active ':'')+(date===today?'lvz-day-today':'')}
@@ -195,10 +188,11 @@ export default function MemberHome({workspace:w,demo=false,manageHref,experience
    more={userManages?[{label:'Manage',icon:'people',onClick:()=>switchSection('manage')}]:[]}/>
   {demo&&<div className="lvz-demo-banner"><Info size={16}/><span>Fictional content only. No official activities or apps are connected.</span></div>}
   <main className="lvz-body">
-  {section==='home'&&<div className="lvz-home-grid">
+  {section==='home'&&<div className={period==='week'?undefined:'lvz-home-grid'}>
    <div className="lvz-home-main">
-    <PageHeading eyebrow={formatDay(today,{weekday:'long',month:'long',day:'numeric'})} title={<>{greeting(now||'09:00')}, {firstName}.</>}
-     lede={group==='Unassigned'&&unit==='Unassigned'?'Your day, your apps and your group in one place.':group+' · '+unit}/>
+    {period==='week'?<PageHeading eyebrow={weekRange(myWeek.days)} title="My Week" lede={myWeek.summary}/>
+     :<PageHeading eyebrow={formatDay(today,{weekday:'long',month:'long',day:'numeric'})} title={<>{greeting(now||'09:00')}, {firstName}.</>}
+     lede={group==='Unassigned'&&unit==='Unassigned'?'Your day, your apps and your group in one place.':group+' · '+unit}/>}
     {userManages&&<div className="ui-glass ui-glass-tight lvz-manage-entry">
      <Row onClick={()=>switchSection('manage')} lead={<IconBox><ShieldCheck size={22}/></IconBox>} title="Manage"
       detail={notices.length?plural(notices.length,'item needs','items need')+' your review':'Nothing waiting for your review'}
@@ -218,28 +212,7 @@ export default function MemberHome({workspace:w,demo=false,manageHref,experience
       <SectionHeader title="Today at a glance" id="lvz-period-title" note={formatDay(today,{month:'short',day:'numeric'})}/>
       {agenda(emptyDay(today))}
      </>}
-     {period==='week'&&<>
-      <SectionHeader title="This week" id="lvz-period-title" action={<div className="lvz-week-nav">
-       <button type="button" className="lvz-round-button" aria-label="Previous week" onClick={()=>moveWeek(-7)}><ChevronLeft size={20}/></button>
-       <span>{formatDay(week[0])+' to '+formatDay(week[6])}</span>
-       <button type="button" className="lvz-round-button" aria-label="Next week" onClick={()=>moveWeek(7)}><ChevronRight size={20}/></button>
-      </div>}/>
-      <div className="lvz-week" data-no-swipe ref={weekStrip}>
-       <DateStrip label="Days this week" days={week.map(day=>{
-        const count=allActivities.filter(e=>e.date===day).length;
-        return {key:day,top:formatDay(day,{weekday:'short'}),day:Number(day.slice(-2)),
-         bottom:count?<i className="lvz-dot" aria-hidden="true"/>:day===today?'Today':formatDay(day,{month:'short'}),
-         label:'Select '+longDay(day)+(count?', '+plural(count,'activity','activities'):''),
-         selected:day===selectedDay,onClick:()=>setSelectedDay(day)};
-       })}/>
-      </div>
-      <SectionHeader level={3} title={longDay(selectedDay)} action={backToToday}/>
-      {agenda(emptyDay(selectedDay))}
-      <div className="ui-glass ui-glass-tight lvz-week-note">
-       <Row lead={<IconBox round><Sun size={22}/></IconBox>} title={weekRest?'More this week':'Space for what matters'}
-        detail={weekRest?plural(weekRest,'more activity is','more activities are')+' scheduled this week.':'Nothing else is scheduled this week.'}/>
-      </div>
-     </>}
+     {period==='week'&&<MyWeek week={myWeek}/>}
      {period==='calendar'&&<>
       <SectionHeader title="Calendar" id="lvz-period-title" note={formatDay(anchor,{month:'long',year:'numeric'})}/>
       <div className="ui-glass lvz-month-box" data-no-swipe>
@@ -253,7 +226,7 @@ export default function MemberHome({workspace:w,demo=false,manageHref,experience
      </>}
     </section>
    </div>
-   <aside className="lvz-home-side" aria-label="Your community">
+   {period!=='week'&&<aside className="lvz-home-side" aria-label="Your community">
     <div className="ui-glass lvz-rail">
      <p className="ui-eyebrow">Your community, at a glance</p>
      <span className="lvz-rail-art" aria-hidden="true"><UsersRound/></span>
@@ -266,7 +239,7 @@ export default function MemberHome({workspace:w,demo=false,manageHref,experience
        detail={(next.date===today?'Today':formatDay(next.date,{weekday:'short',month:'short',day:'numeric'}))+' · '+displayTime(next.startTime)}/></li>}
      </ul>
     </div>
-   </aside>
+   </aside>}
   </div>}
   {section==='manage'&&userManages&&<section className="lvz-management">
    <button type="button" className="lvz-back-link" aria-label="Back to Home" onClick={resetHome}><ChevronLeft size={18}/> Home</button>

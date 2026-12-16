@@ -1,0 +1,129 @@
+// My Week with fictional data (my-week-fixture.ts): an ordinary week, asking off, covering, an empty week and failures.
+import {expect,test,type Page} from '@playwright/test';
+import {readFile} from 'node:fs/promises';
+import {openMyWeek} from './my-week-fixture';
+import {openWorship} from './worship-route-fixture';
+import {OTHER,rid,sid} from './worship-fixture';
+const day=(page:Page,name:string)=>page.getByRole('group',{name:'Days this week'}).getByRole('button',{name:new RegExp('Select '+name)});
+const side=(page:Page)=>page.getByRole('complementary',{name:'More this week'});
+
+test('an ordinary week shows each app once and what is next',async({page})=>{
+ await openMyWeek(page);
+ await expect(page.getByText('December 14 to 20')).toBeVisible();
+ await expect(page.getByText('3 duties, 2 room bookings, 1 morning prayer. Las Vegas time.')).toBeVisible();
+ await expect(page.getByRole('region',{name:'Usher Door'})).toContainText('Today');
+ await expect(day(page,'Tuesday, December 15')).toHaveAttribute('aria-pressed','true');
+ await expect(page.getByText('Worship Duty, 7:30 PM to 9:30 PM')).toHaveCount(1);
+ await day(page,'Saturday, December 19').click();
+ await expect(page.getByText('3 items')).toBeVisible();
+ await expect(page.getByRole('link',{name:'Change or cancel Room 4'})).toHaveAttribute('href','/modules/study-rooms');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+test('I can\'t make it sends one request that also offers the duty for cover, and can be undone',async({page})=>{
+ const {sent}=await openMyWeek(page);
+ await page.getByRole('button',{name:'I can’t make it to Usher Door'}).click();
+ const sheet=page.getByRole('dialog',{name:'Can’t make it?'});
+ await expect(sheet).toContainText('You stay on the duty until your leader says yes.');
+ await sheet.getByRole('button',{name:'Keep my duty'}).click();expect(sent).toHaveLength(0);
+ await page.getByRole('button',{name:'I can’t make it to Usher Door'}).click();
+ await sheet.getByRole('button',{name:'Travel'}).click();
+ await sheet.getByRole('button',{name:'Send to my leader'}).click();
+ await expect(page.getByText('Asked off (Travel). Your leader will find cover')).toBeVisible();
+ await expect(page.getByRole('status').filter({hasText:'Sent to your leader'})).toBeVisible();
+ expect(sent).toHaveLength(1);expect(sent[0]).toMatchObject({url:'/api/worship-duty/cover',body:{op:'ask',dutyId:'usher_door',expectedVersion:1,cover:true,reason:'travel'}});
+ await page.getByRole('button',{name:'Undo, I can make it'}).click();
+ await expect(page.getByRole('button',{name:'I can’t make it to Usher Door'})).toBeVisible();
+ expect(sent[1].body).toMatchObject({op:'withdraw'});
+});
+test('a duty that needs cover today leads the page; an offer waits for the leader and can be taken back',async({page})=>{
+ const {sent}=await openMyWeek(page,{variant:'cover'});
+ const lead=page.getByRole('region',{name:'Lobby Desk #1'});
+ await expect(lead).toContainText('Needs cover tonight');await expect(lead).toContainText('Someone can’t make it.');
+ await expect(page.getByText('Assigned member')).toHaveCount(0);
+ await lead.getByRole('button',{name:'I can cover Lobby Desk #1 on Tuesday'}).click();
+ await expect(lead).toHaveCount(0);await expect(side(page).getByText('You offered. Waiting for the leader')).toBeVisible();
+ expect(sent[0].body).toMatchObject({op:'offer',dutyId:'lobby_1'});
+ await side(page).getByRole('button',{name:'Take back my offer'}).click();
+ await expect(page.getByRole('region',{name:'Lobby Desk #1'})).toBeVisible();
+});
+test('hosting can be confirmed or handed back through Morning Prayer',async({page})=>{
+ const {sent}=await openMyWeek(page);
+ await day(page,'Thursday, December 17').click();
+ await page.getByRole('button',{name:'Confirm I’m hosting'}).click();
+ await expect(page.getByText('Confirmed',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'I can’t make it to Host morning prayer'}).click();
+ const sheet=page.getByRole('dialog',{name:'Can’t make it?'});await expect(sheet).toContainText('You stay the host until they answer.');
+ await sheet.getByRole('button',{name:'Work',exact:true}).click();await sheet.getByRole('button',{name:'Send to the coordinator'}).click();
+ await expect(page.getByText('Change requested. Waiting for a coordinator')).toBeVisible();
+ expect(sent.map(s=>(s.body.action as {type:string}).type)).toEqual(['confirm_host','request_change']);
+ expect(sent[1].body).toMatchObject({expectedVersion:8,action:{note:'Work'}});
+});
+test('follow-ups are marked done only after a second tap',async({page})=>{
+ const {sent}=await openMyWeek(page);
+ await expect(side(page).getByText('3 left')).toBeVisible();await expect(side(page).getByText('Overdue')).toBeVisible();await expect(side(page).getByText('By Thursday')).toBeVisible();
+ await expect(side(page).getByRole('link',{name:'Call Jordan'})).toHaveAttribute('href','tel:7025550143');
+ await side(page).getByRole('button',{name:'Mark Jordan Pike as followed up'}).click();expect(sent).toHaveLength(0);
+ await side(page).getByRole('button',{name:'Yes, done'}).click();
+ await expect(side(page).getByText('2 left')).toBeVisible();await expect(side(page).getByText('Followed up',{exact:true})).toBeVisible();
+ expect(sent[0].body).toMatchObject({operation:'complete',version:3});
+});
+test('the calendar button saves this week as a file',async({page})=>{
+ await openMyWeek(page);
+ const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Add to my calendar'}).click()]);
+ expect(download.suggestedFilename()).toBe('my-week-2026-12-14.ics');
+ const text=await readFile(await download.path(),'utf8');
+ expect(text.match(/BEGIN:VEVENT/g)).toHaveLength(6);expect(text).toContain('DTSTART:20261216T033000Z');expect(text).not.toContain('Jordan');
+});
+test('an empty week stays calm and other weeks open with the arrows',async({page})=>{
+ await openMyWeek(page,{variant:'empty'});
+ await expect(page.getByText('Nothing is scheduled for you. Las Vegas time.')).toBeVisible();await expect(page.getByText('A quiet week')).toBeVisible();
+ await expect(page.getByRole('button',{name:'Add to my calendar'})).toHaveCount(0);
+ await page.getByRole('button',{name:'Next week'}).click();await expect(page.getByText('December 21 to 27').first()).toBeVisible();
+ await page.getByRole('button',{name:'Back to this week'}).click();await expect(page.getByText('December 14 to 20')).toBeVisible();
+});
+test('before the migration, asking off still reaches the leader and the new sections stay hidden',async({page})=>{
+ const {sent}=await openMyWeek(page,{migrated:false});
+ await expect(page.getByRole('heading',{name:'Open duties that need cover'})).toHaveCount(0);await expect(page.getByRole('heading',{name:'People to follow up with'})).toHaveCount(0);await expect(page.getByRole('alert').filter({hasText:'could not load'})).toHaveCount(0);
+ await page.getByRole('button',{name:'I can’t make it to Usher Door'}).click();
+ const sheet=page.getByRole('dialog',{name:'Can’t make it?'});await expect(sheet.getByRole('button',{name:'Travel'})).toHaveCount(0);
+ await sheet.getByRole('button',{name:'Send to my leader'}).click();
+ await expect(page.getByText('Change requested. Waiting for your leader')).toBeVisible();expect(sent[0]).toMatchObject({url:'/api/worship-duty',body:{op:'request'}});
+});
+test('a part that fails is named instead of looking empty',async({page})=>{
+ await openMyWeek(page,{fail:['prayer']});
+ await expect(page.getByText('Morning Prayer could not load, so something may be missing here.')).toBeVisible();
+ await expect(page.getByRole('button',{name:'Try again'})).toBeVisible();
+});
+test('the My Week tab of the member workspace shows the same week',async({page})=>{
+ await openMyWeek(page,{path:'/members/manage?tab=week'});
+ await expect(page.getByRole('region',{name:'Usher Door'})).toContainText('Next up');
+ await expect(page.getByRole('heading',{name:'Open duties that need cover'})).toBeVisible();
+});
+
+test('the leader sees the reason and can choose the person who offered',async({page})=>{
+ await page.route(/\/api\/worship-duty\/cover$/,r=>r.fulfill({json:{notes:[{requestId:rid(2),reason:'travel'}],offers:[{serviceId:sid(1),dutyId:'usher_front',memberId:OTHER,name:'Fictional Member C'}]}}));
+ const mock=await openWorship(page,'warning');
+ await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Manage'}).click();
+ await page.getByRole('button',{name:/^Requests/}).click();
+ await expect(page.getByText('asked off (Travel). They stay on this duty until you answer.')).toBeVisible();
+ await page.getByRole('button',{name:'Choose Fictional Member C'}).click();
+ await expect.poll(()=>mock.commands).toEqual([{op:'resolve',requestId:rid(2),decision:'replace',memberId:OTHER,expectedVersion:1}]);
+});
+
+// Pictures for review: LVZ_MY_WEEK_SHOTS=<folder> npx playwright test my-week --trace off
+test.describe('pictures',()=>{
+ const folder=process.env.LVZ_MY_WEEK_SHOTS;test.skip(!folder,'Set LVZ_MY_WEEK_SHOTS to save pictures.');
+ for(const scheme of ['light','dark'] as const)for(const [size,width,height] of [['phone',390,844],['desktop',1280,900]] as const)for(const state of ['ordinary','cover','empty','cant-make-it','asked-off'] as const)
+  test([state,size,scheme].join('-'),async({browser,baseURL})=>{
+   const context=await browser.newContext({baseURL,viewport:{width,height},deviceScaleFactor:2,colorScheme:scheme,reducedMotion:'reduce',isMobile:size==='phone',hasTouch:size==='phone'}),page=await context.newPage();
+   await openMyWeek(page,{variant:state==='cover'||state==='empty'?state:'ordinary'});
+   if(state==='cant-make-it'||state==='asked-off'){
+    await page.getByRole('button',{name:'I can’t make it to Usher Door'}).click();await page.getByRole('button',{name:'Travel'}).click();
+    if(state==='asked-off'){await page.getByRole('button',{name:'Send to my leader'}).click();await expect(page.getByText(/^Asked off/)).toBeVisible();}
+   }
+   // Grow the window to the page so the bottom bar sits at the end instead of across the middle.
+   if(state!=='cant-make-it')await page.setViewportSize({width,height:Math.max(height,await page.evaluate(()=>document.documentElement.scrollHeight))});
+   await page.screenshot({style:'nextjs-portal{display:none}',path:folder+'/'+[state,size,scheme].join('-')+'.png'});
+   await context.close();
+  });
+});
