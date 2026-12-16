@@ -158,6 +158,8 @@ test('display management preserves the draft revision on refresh and clears edit
  await expect(headline).toHaveValue('Fictional local edit');
  await page.getByRole('button',{name:'Save draft',exact:true}).click();
  await expect.poll(()=>savedVersion).toBe(screen.draftVersion-1);
+ // The refused save's own message must land first, or it can replace the access message checked below.
+ await expect(page.getByText('The draft has changed.')).toBeVisible();
  allowed=false;
  await focusAndRefresh();
  await expect(headline).toHaveCount(0);
