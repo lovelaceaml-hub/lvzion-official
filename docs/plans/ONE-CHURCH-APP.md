@@ -6,7 +6,7 @@ Written 2026-12-15. Study Rooms comes first; the other three follow one at a tim
 ## In short
 
 - Members book study rooms today at **lvrooms.web.app** (a separate Firebase app). lvz.app already has a working Study Rooms module at [lvz.app/modules/study-rooms](https://lvz.app/modules/study-rooms), switched on for every member, but it is a separate calendar that nothing feeds.
-- Bookings only reach 4 days ahead (today plus 3). So the move does not need a big data import: lvrooms can stop taking bookings for days after the switch date, members book those days in lvz.app, and after 4 days nothing in lvrooms is in the future. Importing upcoming bookings is possible too (mapping below), but it needs Anthony's yes as an exception to lvz.app's "no import from other apps" rule (AGENTS.md).
+- Bookings only reach 4 days ahead (today plus 3). So the move does not need a big data import: lvrooms stops taking bookings for the switch date and later, lvz.app takes bookings only for those days, so no day is ever open in both, and after 4 days nothing in lvrooms is in the future. Importing upcoming bookings is possible too (mapping below), but it needs Anthony's yes as an exception to lvz.app's "no import from other apps" rule (AGENTS.md).
 - Before the switch, lvz.app needs a few things members rely on in lvrooms (list below). The biggest change for members is signing in: lvrooms needs no account; lvz.app does.
 - lvrooms stays in place, read only, for 30 days, so we can go back.
 
@@ -40,6 +40,7 @@ In lvz.app (each its own pull request, with tests):
 | 4 | 20-minute grace, if kept (decision 3) | lvrooms lets you book the 10:00 slot until 10:20; lvz.app refuses any start already past | same command, plus `lib/study-rooms/domain.ts` |
 | 5 | Whiteboard notes (Large, Vertical) | lvrooms shows them; `app_private.study_resources` has no note column | simplest: put it in the name, for example "Board 4 (Vertical)" |
 | 6 | Manager grants for the people who use lvrooms Admin today | lvrooms Admin is one shared PIN; lvz.app needs a named `manager` grant per person | `app_private.module_access_grants` (`permission = 'manager'`) through the existing Who can book and admin screens |
+| 7 | A "first bookable day" setting, checked by the server | lvz.app takes bookings from today through today plus 3, and its double-booking check sees only its own calendar. Without this, a day before the switch could be booked in both apps for the same room | a nullable date next to `bookings_open` in `app_private.study_booking_activation`, enforced in `app_private.study_room_command` for new bookings, reschedules and manager holds (new migration); the screen shows earlier days as "Book at lvrooms until (date)" |
 
 Already the same in both, no work needed: 4-day booking window, 10:00 AM to 11:00 PM on half-hour steps, Rooms 1 to 4, Boards 1 to 5, TVs 1 to 3, the weekly service times (Tuesday 7:30 to 8:30 PM; Saturday 10 to 11 AM, 2:30 to 3:30 PM, 7:30 to 8:30 PM), purposes Contact, New Member, Other and Admin holds, End early, cancel, one booking covering a room plus board plus TV. Little Assistant already covers Study Rooms.
 
@@ -110,14 +111,14 @@ Pick a switch day (T) that is not a Tuesday or Saturday and not a feast week. A 
 
 | When | Step |
 |---|---|
-| T minus 21 days | Anthony decides the list below. Build items 1 to 6 merged and deployed to lvz.app; lvrooms "last bookable day" change merged but not active |
-| T minus 14 | Announce at church and in GroupMe. Members create lvz.app accounts; leaders help those without email. Managers get their grants and try a booking and a hold |
-| T minus 7 | Read-only checks: lvz.app Study Rooms booking count, preaching `rooms_reservations` count, lvrooms upcoming bookings. Export lvrooms Firestore (`bookings`, `privateBookingNotes`) to the church backup |
-| T minus 4 | Turn on lvrooms' last bookable day = T minus 1. From now, days T and later can only be booked in lvz.app. Banner on lvrooms points there |
+| T minus 21 days | Anthony decides the list below. Build items 1 to 7 merged and deployed to lvz.app; lvrooms "last bookable day" change merged but not active. **Set lvz.app's first bookable day to T** before anyone is sent there, and check that the server refuses T minus 1 |
+| T minus 14 | Announce at church and in GroupMe. Members create lvz.app accounts; leaders help those without email. Managers get their grants and practise in the fictional-data preview; real bookings start with day T |
+| T minus 7 | Clear the overlap: list any lvz.app bookings dated before T (made before the first bookable day was set). A manager checks each with the member, re-enters it in lvrooms if the room is free there, then cancels it in lvz.app. None may be left by T minus 4. Read-only checks: lvz.app Study Rooms booking count, preaching `rooms_reservations` count, lvrooms upcoming bookings. Export lvrooms Firestore (`bookings`, `privateBookingNotes`) to the church backup |
+| T minus 4 | Turn on lvrooms' last bookable day = T minus 1. From now, days before T can only be booked in lvrooms, and days T and later only in lvz.app (day T opens there on T minus 3). Banner on lvrooms points there |
 | T | lvrooms member page becomes "We moved" with the lvz.app link; its Admin stays for managers. Church Display rooms slide reads lvz.app. preaching `/rooms` off or linked. Check a real booking, a hold, a cancel and the TV slide |
 | T plus 30 | If all is well: keep lvrooms hosting as a redirect, keep the Firestore export in the backup. Deleting the Firebase data is a separate later yes from Anthony |
 
-If Anthony chooses the import instead: freeze lvrooms on T minus 1 (banner, no new bookings), export, import, compare counts per day and per room, managers spot-check, then do step T.
+If Anthony chooses the import instead: keep lvz.app's first bookable day at T until the import is checked, freeze lvrooms on T minus 1 (banner, no new bookings), export, import, compare counts per day and per room, managers spot-check, then do step T.
 
 ## What members will notice
 
@@ -133,7 +134,7 @@ If Anthony chooses the import instead: freeze lvrooms on T minus 1 (banner, no n
 
 lvrooms is never deleted or changed beyond the "last bookable day" setting and the "We moved" page, so going back is quick:
 
-1. Pause booking in lvz.app (Managing, booking pause: `app_private.study_booking_activation.bookings_open = false`). Cancel and End early keep working there.
+1. Pause booking in lvz.app (Managing, booking pause: `app_private.study_booking_activation.bookings_open = false`) before lvrooms opens again, so both never take bookings at once. Cancel and End early keep working there.
 2. Re-release the previous lvrooms hosting and remove the last bookable day (its release workflow, the same way it ships today).
 3. A manager re-enters in lvrooms Admin the lvz.app bookings for the next 4 days (the manager list in lvz.app shows them; expect only a few).
 4. Point the Church Display rooms slide back at the lvrooms feed (keep that code path behind a setting until T plus 30).
