@@ -124,6 +124,6 @@ export function simulate(s:Schedule,raw:unknown):Schedule{
  }
  if(p.action==='hold'&&!s.canManage)throw Error('Reservation-manager permission required.');
  if(p.day!==s.day||!validRange(s,ids,p.start!,p.end!))throw Error('That time is no longer available. Choose another.');
- next.bookings.push({id:crypto.randomUUID(),resourceId:ids[0],resourceIds:ids,day:s.day,start:p.start!,end:p.end!,version:1,state:'confirmed',mine:true,label:p.action==='hold'?'Unavailable':'You · fictional member',hold:p.action==='hold',...(p.action==='reserve'?{purpose:p.purpose,detail:p.detail?.trim()}:{})});
+ next.bookings.push({id:crypto.randomUUID(),resourceId:ids[0],resourceIds:ids,day:s.day,start:p.start!,end:p.end!,version:1,state:'confirmed',mine:true,label:p.action==='hold'?'Unavailable':'You · fictional member',hold:p.action==='hold',...(p.action==='reserve'?{purpose:p.purpose,detail:p.detail?.trim()}:{detail:p.reason?.trim()})});
  return next;
 }

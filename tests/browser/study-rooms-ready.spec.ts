@@ -20,13 +20,13 @@ test('a free room that just began can still be reserved during the grace, and ot
 });
 test('a clash keeps the form open, says what happened and shows the taken time',async({page})=>{
  await openStudyRoute(page);
- await page.route('**/api/study-rooms/command',r=>r.fulfill({status:409,json:{code:'UNAVAILABLE',error:'One or more resources are unavailable, or the booking rules changed. Refresh and review all selected resources.'}}));
+ await page.route('**/api/study-rooms/command',r=>r.fulfill({status:409,json:{code:'UNAVAILABLE',error:'That time was just taken or is no longer open. Go back and choose another time.'}}));
  await page.getByRole('button',{name:'Room 1, 10:00 AM, available'}).click();
  await page.getByRole('button',{name:'Reserve',exact:true}).click();
  await page.getByLabel('Contact name').fill('Fictional contact');
  await page.getByRole('button',{name:'Review reservation'}).click();
  await page.getByRole('button',{name:'Confirm reservation'}).click();
- await expect(page.getByRole('dialog').getByRole('alert')).toContainText('unavailable');
+ await expect(page.getByRole('dialog').getByRole('alert')).toContainText('just taken');
  await expect(page.getByRole('button',{name:'Back to edit'})).toBeEnabled();
 });
 test('the owner pauses booking and names a manager; a manager without owner rights sees no owner settings',async({page})=>{
@@ -59,4 +59,16 @@ test('the owner pauses booking and names a manager; a manager without owner righ
  owner=false;await page.reload();await openManagement(page);
  await expect(page.getByRole('heading',{name:'Manage resources'})).toBeVisible();
  await expect(page.getByRole('switch')).toHaveCount(0);
+});
+test('a manager’s hold shows its reason to managers',async({page})=>{
+ await openStudyRoute(page,{manager:true});
+ await openManagement(page);
+ await page.getByRole('button',{name:'Place a hold'}).click();
+ await page.getByLabel('Hold reason').fill('Reserved for Example family');
+ await page.getByLabel('Start',{exact:true}).selectOption('840');
+ await page.getByLabel('End',{exact:true}).selectOption('900');
+ await page.getByRole('button',{name:'Review reservation'}).click();
+ await page.getByRole('button',{name:'Confirm reservation'}).click();
+ await openManagement(page);
+ await expect(page.getByText('Reason · Reserved for Example family')).toBeVisible();
 });
