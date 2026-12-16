@@ -610,6 +610,17 @@
    "verified_on": "2026-12-01",
    "applied_via": "Supabase MCP apply_migration (Anthony approved 2026-12-01)",
    "verification": "Replaces concert_sheet_workbook only: group_leader falls back to the inviting member's sender_group_leader. Hosted readback: 37 attendees, 26 with a group leader including 6 invited guests; anon and authenticated cannot execute."
+  },
+  {
+   "name": "announcements",
+   "hosted_version": "20261216070752",
+   "repository_version": "20261216140000",
+   "source": "supabase/migrations/20261216140000_announcements.sql",
+   "source_blob_sha": "d48ff3e96b415c71ddae56343ab0de3aa3c55a44",
+   "status": "applied",
+   "verified_on": "2026-12-16",
+   "applied_via": "Supabase MCP apply_migration without the outer begin/commit (Anthony approved 2026-12-16: Apply, merge and deploy)",
+   "verification": "Hosted readback: app_private.announcements exists with RLS on and 0 rows; announcements module row approved with an approver; authenticated can execute announcements_workspace; anon cannot execute announcements_command or public_announcements; service_role can execute public_announcements."
   }
  ],
  "normalization": {
@@ -624,6 +635,13 @@
    "source": "supabase/migrations/20261211120000_duty_assistant.sql",
    "status": "not applied",
    "note": "Duty Assistant chats, messages, Yes/No proposals and daily usage. Tested only in disposable PGlite (tests/duty-assistant-database.test.ts, npm run test:db). Apply only with Anthony's approval, after the Worship Duty migrations. 2026-12-11: the code shipped with PR #125 (assistant switched off). Hosted check showed no assistant_* objects; the agent's apply_migration call was blocked by the permission check, so Anthony applies it (docs/assistant-release.md step 1)."
+  },
+  {
+   "name": "assistant_release_cap",
+   "repository_version": "20261216120000",
+   "source": "supabase/migrations/20261216120000_assistant_release_cap.sql",
+   "status": "not applied",
+   "note": "Caps Little Assistant give-backs at 3 per member per Las Vegas day (PR #131). Depends on duty_assistant: apply it immediately after duty_assistant, in the same sitting. 2026-12-15 hosted check: no assistant_* tables or functions exist, so it cannot be applied before duty_assistant and the bypass it closes does not exist live yet."
   }
  ],
  "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",

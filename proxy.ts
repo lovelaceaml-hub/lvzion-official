@@ -1,7 +1,12 @@
 import {NextResponse} from 'next/server';
 import type {NextRequest} from 'next/server';
-export function proxy(request:NextRequest){
- if(process.env.VERCEL_ENV==='production')return NextResponse.redirect(new URL('/sign-in',request.url));
- return NextResponse.next();
+import {isPreviewRoute,refreshSession} from './lib/session-refresh.ts';
+export async function proxy(request:NextRequest){
+ if(isPreviewRoute(request.nextUrl.pathname)){
+  if(process.env.VERCEL_ENV==='production')return NextResponse.redirect(new URL('/sign-in',request.url));
+  return NextResponse.next();
+ }
+ return refreshSession(request,init=>NextResponse.next(init));
 }
-export const config={matcher:['/experience-preview/:path*','/worship-duty-preview/:path*','/member-preview/:path*','/enrollment-preview/:path*','/roster-preview/:path*']};
+// Every page and API route; static files, images and the service worker are skipped.
+export const config={matcher:['/((?!_next/static|_next/image|favicon\\.ico|sw\\.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|css|js|map|txt|xml|json|webmanifest|woff2?|mp4|mp3|ics)$).*)']};

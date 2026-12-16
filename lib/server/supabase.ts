@@ -3,11 +3,12 @@ import { createServerClient } from '@supabase/ssr';
 import { createClient } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
 import { settings } from './config';
+import { saveSessionCookies, sessionCookieOptions } from '../session-refresh.ts';
 export async function userClient() {
- const c=settings(); const jar=await cookies();
+ const c=settings(); const jar=await cookies(); const options=sessionCookieOptions(c.secureCookies);
  return createServerClient(c.url,c.key,{
-  cookieOptions:{httpOnly:true,secure:c.secureCookies,sameSite:'lax',path:'/'},
-  cookies:{getAll:()=>jar.getAll(),setAll:(items)=>{for(const {name,value,options} of items) jar.set(name,value,{...options,httpOnly:true,secure:c.secureCookies,sameSite:'lax',path:'/'});}}
+  cookieOptions:options,
+  cookies:{getAll:()=>jar.getAll(),setAll:(items)=>saveSessionCookies(jar,items,options)}
  });
 }
 // Privileged identity/delivery operations only. Member administration always uses the caller session.

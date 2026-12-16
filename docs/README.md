@@ -30,6 +30,7 @@ Start with [AGENTS.md](../AGENTS.md) (standing rules and Anthony's dated decisio
 | Guidance Teachers | [guidance-teachers/README.md](guidance-teachers/README.md) |
 | Event Invitation and Registration (concert) | [concert/README.md](concert/README.md), [Google Sheet receiver](concert/google-sheets/README.md) |
 | Our Group | [group-goals/README.md](group-goals/README.md) |
+| Announcements | [announcements/README.md](announcements/README.md) |
 | Lobby check-in stations | [qr/README.md](qr/README.md) |
 
 ## Reference files kept beside the guides

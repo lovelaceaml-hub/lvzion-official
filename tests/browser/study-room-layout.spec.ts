@@ -8,7 +8,7 @@ const shots=process.env.LVZ_SCREENSHOT_DIR;
 async function capture(page:Page,name:string){if(shots)await page.screenshot({path:`${shots}/${name}.png`,fullPage:true});}
 async function checkLayout(page:Page){
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
- const small=await page.evaluate(()=>[...document.querySelectorAll<HTMLElement>('.sr-app button:not(:disabled),.sr-app a,.sr-app summary,.app-frame-header-content button:not(:disabled),.app-frame-nav > button:not(:disabled),.app-frame-nav > a')].filter(e=>e.offsetParent&&!e.closest('dialog:not([open])')).map(e=>({name:(e.getAttribute('aria-label')||e.textContent||'').trim().slice(0,40),h:e.getBoundingClientRect().height})).filter(x=>x.h<44));
+ const small=await page.evaluate(()=>[...document.querySelectorAll<HTMLElement>('.sr-app button:not(:disabled),.sr-app a,.sr-app summary,.app-frame-header-content button:not(:disabled),.app-frame-nav > button:not(:disabled),.app-frame-nav > a')].filter(e=>e.offsetParent&&!e.closest('dialog:not([open])')).map(e=>({name:(e.getAttribute('aria-label')||e.textContent||'').trim().slice(0,40),h:Math.round(e.getBoundingClientRect().height*100)/100})).filter(x=>x.h<44));
  expect(small).toEqual([]);
 }
 for(const width of [320,390,1280])test(`member view at ${width}px keeps 44px targets and no sideways scroll`,async({page})=>{

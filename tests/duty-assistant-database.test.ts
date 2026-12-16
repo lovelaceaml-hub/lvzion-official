@@ -12,7 +12,7 @@ type Json=Record<string,unknown>;
 test('Little Assistant: ownership, Yes/No gating, daily limit and archive',async t=>{
  const db=new PGlite();
  try{
-  for(const path of ['supabase/tests/bootstrap.sql','supabase/migrations/20261014020617_member_system_foundation.sql','supabase/migrations/20261014043055_member_command_hardening.sql','supabase/migrations/20261014045521_member_onboarding.sql','supabase/migrations/20261014074214_module_runtime_foundation.sql','supabase/migrations/20261024160000_worship_duty_review.sql','supabase/migrations/20261211120000_duty_assistant.sql','supabase/seed/fictional_members.sql'])await db.exec(await readFile(path,'utf8'));
+  for(const path of ['supabase/tests/bootstrap.sql','supabase/migrations/20261014020617_member_system_foundation.sql','supabase/migrations/20261014043055_member_command_hardening.sql','supabase/migrations/20261014045521_member_onboarding.sql','supabase/migrations/20261014074214_module_runtime_foundation.sql','supabase/migrations/20261024160000_worship_duty_review.sql','supabase/migrations/20261211120000_duty_assistant.sql','supabase/migrations/20261216120000_assistant_release_cap.sql','supabase/seed/fictional_members.sql'])await db.exec(await readFile(path,'utf8'));
   await db.exec(`
    insert into auth.users(id,email,email_confirmed_at) select ('99999999-9999-4999-8999-'||lpad(n::text,12,'0'))::uuid,'demo-'||n||'@example.invalid',now() from generate_series(101,103) n;
    insert into auth.sessions(id,user_id,created_at) select ('aaaaaaaa-aaaa-4aaa-8aaa-'||lpad(n::text,12,'0'))::uuid,('99999999-9999-4999-8999-'||lpad(n::text,12,'0'))::uuid,now()-interval '1 hour' from generate_series(101,103) n;
@@ -113,6 +113,10 @@ test('Little Assistant: ownership, Yes/No gating, daily limit and archive',async
    await as(102);const next=await rpc('public.assistant_begin(null,$1)',['new day']);assert.equal(next.remaining,29);
    // A released question (AI unavailable) is given back.
    await as(102);const released=await rpc('public.assistant_release($1)',[next.chatId]);assert.equal(released.remaining,30);
+   // Give-backs are capped at 3 a day, so calling release directly cannot reset the limit.
+   for(let i=0;i<5;i++){await as(102);await rpc('public.assistant_begin($1,$2)',[next.chatId,'r'+i]);}
+   let after:Json={};for(let i=0;i<5;i++){await as(102);after=await rpc('public.assistant_release($1)',[next.chatId]);}
+   assert.equal(after.remaining,27);
   });
   await t.test('chats older than 3 days move to the archive and stay readable',async()=>{
    await as(101);const old=await rpc('public.assistant_begin(null,$1)',['old chat']);

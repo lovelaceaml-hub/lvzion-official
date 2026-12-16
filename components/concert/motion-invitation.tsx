@@ -5,6 +5,7 @@ import {vegasInstant} from '../../lib/morning-prayer/time';
 import {Clock3, Heart, MapPin} from '../home-icons';
 import {concertTimeLabel, concertVenueLines} from '../../lib/concert/branding';
 import {formatDate, type PublicEvent} from '../../lib/concert/domain';
+import {afterConcert} from '../../lib/concert/after-event';
 import ConcertLights from './concert-lights';
 import './motion-invitation.css';
 
@@ -34,8 +35,8 @@ function ConcertCountdown({startsAt}: {startsAt: string}) {
   </div>;
 }
 
-export default function MotionInvitation({event, media, action, note, extra}: {
-  event: PublicEvent; media: PromoMedia; action: ReactNode; note?: string; extra?: ReactNode;
+export default function MotionInvitation({event, media, action, note, extra, over = false}: {
+  event: PublicEvent; media: PromoMedia; action: ReactNode; note?: string; extra?: ReactNode; over?: boolean;
 }) {
   const startsAt = vegasInstant(event.date, event.startTime);
   const [venue, ...address] = concertVenueLines(event.venue);
@@ -45,7 +46,7 @@ export default function MotionInvitation({event, media, action, note, extra}: {
       <div className="ml-architecture" aria-hidden="true"/>
       <header className="ml-header">
         <a href="/" aria-label="Mother’s Love and Peace Day. Go to LV Zion home"><Heart size={23}/><span>Mother’s Love<small>And Peace Day</small></span></a>
-        <ConcertCountdown startsAt={startsAt}/>
+        {over ? <div className="ml-countdown"><time dateTime={startsAt}>{afterConcert.banner}</time></div> : <ConcertCountdown startsAt={startsAt}/>}
       </header>
       <div className="ml-grid">
         <div className="ml-title"><ConcertLights startsAt={startsAt}/><div className="ml-lettering"><p className="ml-eyebrow">Healing Concert</p>
