@@ -54,7 +54,9 @@ select pg_temp.denied($q$select public.study_room_command(jsonb_build_object('re
 select pg_temp.denied('select public.study_room_settings(null)','42501','an ordinary member cannot read owner settings');
 
 -- 4. Owner settings.
-reset role;select pg_temp.login(104);set local role authenticated;
+reset role;
+select pg_temp.pass((select strpos(d,'pg_advisory_xact_lock(741085)') between 1 and strpos(d,'g.bookings_open') from (select pg_get_functiondef('app_private.study_room_command(jsonb)'::regprocedure) d) x),'a booking waits for the shared lock before it reads the pause');
+select pg_temp.login(104);set local role authenticated;
 select pg_temp.pass(public.study_room_settings(null)->>'bookingsOpen'='true' and public.study_room_settings(null)->'managers'='[]'::jsonb,'owner reads the settings; nobody else manages yet');
 select pg_temp.pass(not exists(select 1 from jsonb_array_elements(public.study_room_settings(null)->'candidates') c where c->>'id' in ('44444444-4444-4444-8444-000000000104','44444444-4444-4444-8444-000000000105')),'the owner and members without an account are not offered');
 select pg_temp.pass(public.study_room_settings('{"action":"manager.add","memberId":"44444444-4444-4444-8444-000000000101"}')->'managers'->0->>'id'='44444444-4444-4444-8444-000000000101','owner names a manager');

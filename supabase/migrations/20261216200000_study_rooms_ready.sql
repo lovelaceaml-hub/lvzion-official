@@ -30,6 +30,9 @@ begin
    'now_at:=clock_timestamp()','now_at:=app_private.study_clock()'),
   ('app_private.study_room_command_r2(jsonb)'::regprocedure,
    'd+make_interval(mins=>s)<local_time','d+make_interval(mins=>s+app_private.study_start_grace())<local_time'),
+  -- Wait for the booking lock before reading the pause, so nothing is booked after a pause is saved.
+  ('app_private.study_room_command(jsonb)'::regprocedure,
+   E'begin\n if not coalesce((select g.bookings_open',E'begin\n perform pg_advisory_xact_lock(741085);\n if not coalesce((select g.bookings_open'),
   ('app_private.study_room_schedule_r2(date)'::regprocedure,
    'when mgr or exists(select 1 from public.member_placements mine join public.member_placements other on other.group_id=mine.group_id where mine.member_id=a and other.member_id=b.member_id and mine.ended_at is null and other.ended_at is null) then m.display_name',
    'when mgr then m.display_name')

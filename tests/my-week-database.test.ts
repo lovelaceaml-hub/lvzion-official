@@ -106,6 +106,16 @@ test('asking off, covering and the leader view follow one set of rules',async t=
    await as(101);await command({op:'ask',serviceId:service,dutyId:'usher_1',expectedVersion:0,cover:true});
    await as(109);assert.equal((await week()).open.find(o=>o.dutyId==='usher_1')!.offered,false);
   });
+  await t.test('a service months away can be offered for as soon as it is listed',async()=>{
+   const far='dddddddd-dddd-4ddd-8ddd-000000000009';
+   await admin();await db.query("insert into app_private.worship_services(id,worship_type,period,begins_at,ends_at,status) values($1,'Third Day','Evening',now()+interval '200 days',now()+interval '200 days 2 hours','published')",[far]);
+   const farWeek=()=>one<Week>("select public.worship_cover_week(d,d) v from (select ((now()+interval '200 days') at time zone 'America/Los_Angeles')::date d) x");
+   await as(109);assert.ok((await farWeek()).open.some(o=>o.serviceId===far&&o.dutyId==='usher_2'));
+   await command({op:'offer',serviceId:far,dutyId:'usher_2'});assert.equal((await farWeek()).open.find(o=>o.dutyId==='usher_2')!.offered,true);
+   await as(102);assert.ok((await leader()).offers.some(o=>o.serviceId===far&&o.memberId===member(109)));
+   await as(109);await command({op:'take_back',serviceId:far,dutyId:'usher_2'});
+   await admin();await db.query("update app_private.worship_services set status='draft' where id=$1",[far]);
+  });
   await t.test('a day off hides open duties and drops an earlier offer',async()=>{
    await as(109);await command({op:'offer',serviceId:service,dutyId:'usher_1'});
    const day=await one<string>("select to_char((now()+interval '3 days') at time zone 'America/Los_Angeles','YYYY-MM-DD') v");

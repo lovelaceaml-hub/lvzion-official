@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useState} from 'react';
 import type {StudyPerson,StudySettings,StudySettingsCommand} from '../../lib/study-rooms/settings';
+import Picker from '../picker';
 import {IconBox,initialsOf} from '../ui-kit';
 import './group-access.css';
 
@@ -56,7 +57,7 @@ export function OwnerSettings({onSaved}:{onSaved:()=>void}){
     <button type="button" className="ui-button ui-button-quiet" disabled={busy} onClick={()=>remove(m)} aria-label={(removing===m.id?'Confirm removing ':'Remove ')+m.name}>{removing===m.id?'Confirm':'Remove'}</button>
    </li>)}</ul>}
    <form className="sr-config-form" onSubmit={e=>{e.preventDefault();const m=data.candidates.find(c=>c.id===person);if(m)void save({action:'manager.add',memberId:m.id},`${m.name} now manages Study Rooms.`);}}>
-    <label className="ui-field">Add a manager<select className="ui-input" aria-label="Add a manager" value={person} required onChange={e=>setPerson(e.target.value)}><option value="" disabled>Choose a member</option>{data.candidates.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
+    <Picker label="Add a manager" value={person} placeholder="Choose a member" options={data.candidates.map(m=>({value:m.id,label:m.name}))} onChange={setPerson} disabled={busy}/>
     <button className="ui-button ui-button-secondary" disabled={busy||!person}>Make manager</button>
    </form>
   </div>

@@ -91,7 +91,7 @@ begin
    where r.status='pending' and n.reason is not null and app_private.worship_can_manage(v_actor,r.duty_id)),'[]'::jsonb),
   'offers',coalesce((select jsonb_agg(jsonb_build_object('serviceId',o.service_id,'dutyId',o.duty_id,'memberId',m.id,'name',m.display_name) order by o.offered_at,o.id)
    from app_private.worship_cover_offers o join public.members m on m.id=o.member_id
-   join app_private.worship_cover_cells(now(),now()+interval '90 days') c on c.service_id=o.service_id and c.duty_id=o.duty_id
+   join app_private.worship_cover_cells(now(),'infinity') c on c.service_id=o.service_id and c.duty_id=o.duty_id
     and c.assignment_version=o.assignment_version and c.request_id is not distinct from o.request_id
    where o.withdrawn_at is null and app_private.worship_can_manage(v_actor,o.duty_id)
     and app_private.worship_can_cover(o.member_id,o.service_id,o.duty_id)),'[]'::jsonb));
@@ -129,7 +129,8 @@ begin
   return jsonb_build_object('ok',true);
  elsif v_op='offer' then
   if not app_private.worship_can_cover(v_actor,v_service,v_duty) then raise exception 'Not able to cover this duty' using errcode='23514';end if;
-  select * into v_cell from app_private.worship_cover_cells(now(),now()+interval '90 days') c where c.service_id=v_service and c.duty_id=v_duty and c.holder_id is distinct from v_actor;
+  -- No date limit, like the week page: any opening a member can see can be offered for.
+  select * into v_cell from app_private.worship_cover_cells(now(),'infinity') c where c.service_id=v_service and c.duty_id=v_duty and c.holder_id is distinct from v_actor;
   if not found then raise exception 'Duty no longer needs cover' using errcode='40001';end if;
   insert into app_private.worship_cover_offers(service_id,duty_id,member_id,request_id,assignment_version)
    values(v_service,v_duty,v_actor,v_cell.request_id,v_cell.assignment_version)

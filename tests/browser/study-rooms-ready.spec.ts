@@ -48,7 +48,8 @@ test('the owner pauses booking and names a manager; a manager without owner righ
  await pause.click();
  await expect(pause).toHaveAttribute('aria-checked','false');
  await expect(page.getByText('Cancel and End early still work.')).toBeVisible();
- await page.getByLabel('Add a manager').selectOption({label:'Ava Example'});
+ await page.getByRole('button',{name:/^Add a manager/}).click();
+ await page.getByRole('option',{name:'Ava Example'}).click();
  await page.getByRole('button',{name:'Make manager'}).click();
  await expect(page.getByText('Ava Example now manages Study Rooms.')).toBeVisible();
  await page.getByRole('button',{name:'Remove Ava Example'}).click();
