@@ -610,6 +610,17 @@
    "verified_on": "2026-12-01",
    "applied_via": "Supabase MCP apply_migration (Anthony approved 2026-12-01)",
    "verification": "Replaces concert_sheet_workbook only: group_leader falls back to the inviting member's sender_group_leader. Hosted readback: 37 attendees, 26 with a group leader including 6 invited guests; anon and authenticated cannot execute."
+  },
+  {
+   "name": "announcements",
+   "hosted_version": "20261216070752",
+   "repository_version": "20261216140000",
+   "source": "supabase/migrations/20261216140000_announcements.sql",
+   "source_blob_sha": "d48ff3e96b415c71ddae56343ab0de3aa3c55a44",
+   "status": "applied",
+   "verified_on": "2026-12-16",
+   "applied_via": "Supabase MCP apply_migration without the outer begin/commit (Anthony approved 2026-12-16: Apply, merge and deploy)",
+   "verification": "Hosted readback: app_private.announcements exists with RLS on and 0 rows; announcements module row approved with an approver; authenticated can execute announcements_workspace; anon cannot execute announcements_command or public_announcements; service_role can execute public_announcements."
   }
  ],
  "normalization": {
@@ -631,13 +642,6 @@
    "source": "supabase/migrations/20261216120000_assistant_release_cap.sql",
    "status": "not applied",
    "note": "Caps Little Assistant give-backs at 3 per member per Las Vegas day (PR #131). Depends on duty_assistant: apply it immediately after duty_assistant, in the same sitting. 2026-12-15 hosted check: no assistant_* tables or functions exist, so it cannot be applied before duty_assistant and the bypass it closes does not exist live yet."
-  },
-  {
-   "name": "announcements",
-   "repository_version": "20261216140000",
-   "source": "supabase/migrations/20261216140000_announcements.sql",
-   "status": "not applied",
-   "note": "Announcements app and the public phone widget feed (Anthony's iPhone widgets request, 2026-12-16). Independent of the assistant migrations. Creates app_private.announcements and announcement_receipts (empty, RLS on), the approved announcements module row, announcements_workspace and announcements_command for signed-in members, and public_announcements for the server's trusted key only. Apply with Anthony's approval before releasing the code that calls it."
   }
  ],
  "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",
