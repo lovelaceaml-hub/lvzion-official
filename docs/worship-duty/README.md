@@ -35,6 +35,16 @@ Technical, group, unit and department titles are not interchangeable and grant n
 
 Not built, each needing its own approval: automatic fill, recurring service generation, song history analytics, push, email or calendar delivery, and configurable extra duty pairs.
 
+## Asking off and covering (My Week)
+
+Built December 2026, waiting for release. Migration `20261216213000_my_week_cover` is **not applied**; until it is, My Week hides the cover section and "I can't make it" sends the ordinary change request.
+
+- **I can't make it** (My Week) runs the existing `request` command and, in the same step, records an optional reason and opens the duty for cover. The member stays assigned until the leader answers. The plain **Request change** here is unchanged and is not offered to anyone.
+- **Open duties that need cover** lists empty duties and duties opened for cover, only for members who are qualified, in the department, available and not already on a duty that cannot be paired (`app_private.worship_can_cover`, the one place to change that rule). The list never says who asked off or why (a member of the same group can still see the assigned name in the service schedule, as before).
+- **I can cover** is an offer, not an assignment. The duty's leader sees it in Manage with **Choose (name)**, which uses the existing `resolve` or `assign` command and all its checks.
+- Leaders get the generic "Update available" line in Home, Updates. Nothing sends email, text or push.
+- Code: `components/my-week.tsx`, `lib/my-week/`, `lib/worship-duty/cover-contract.ts`, `cover-handler.ts`, `app/api/worship-duty/cover/route.ts`. Tests: `tests/my-week.test.ts`, `tests/my-week-database.test.ts`, `tests/browser/my-week.spec.ts`.
+
 ## Duty rules
 
 Eight departments, 27 duties, with stable keys (`lib/worship-duty/domain.ts`):

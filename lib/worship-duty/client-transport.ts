@@ -1,7 +1,9 @@
 import {WorshipError,parseWorkspace,parseCandidates,parseSongs,parseCommand,parseLookup} from './api-contract.ts';
 import type {Workspace,CandidateList,SongList,Command} from './api-contract.ts';
 import type {Duty} from './domain.ts';
-export type WorshipTransport={workspace:()=>Promise<Workspace>;candidates:(serviceId:string,dutyId:Duty)=>Promise<CandidateList>;songs:(serviceId:string,search?:string)=>Promise<SongList>;command:(command:Command)=>Promise<void>};
+import {parseLeaderCover} from './cover-contract.ts';
+import type {LeaderCover} from './cover-contract.ts';
+export type WorshipTransport={workspace:()=>Promise<Workspace>;candidates:(serviceId:string,dutyId:Duty)=>Promise<CandidateList>;songs:(serviceId:string,search?:string)=>Promise<SongList>;command:(command:Command)=>Promise<void>;leaderCover?:()=>Promise<LeaderCover>};
 
 export function createHttpTransport(fetcher:typeof fetch=fetch):WorshipTransport{
  async function send(path:string,command?:Command):Promise<unknown>{
@@ -20,6 +22,7 @@ export function createHttpTransport(fetcher:typeof fetch=fetch):WorshipTransport
   workspace:async()=>parseWorkspace(await send('')),
   candidates:async(serviceId,dutyId)=>{parseLookup({kind:'candidates',serviceId,dutyId});const r=parseCandidates(await send('?'+new URLSearchParams({kind:'candidates',serviceId,dutyId})));if(r.serviceId!==serviceId||r.dutyId!==dutyId)throw new WorshipError('Assignment options changed. Reload.',409,'stale');return r;},
   songs:async(serviceId,search='')=>{parseLookup({kind:'songs',serviceId,search});const r=parseSongs(await send('?'+new URLSearchParams({kind:'songs',serviceId,search})));if(r.serviceId!==serviceId)throw new WorshipError('The service changed. Reload.',409,'stale');return r;},
-  command:async command=>{const r=await send('',command);if(!r||typeof r!=='object'||!('ok' in r)||r.ok!==true)throw new WorshipError('Save status is unknown. Reload to verify.',503,'unavailable');}
+  command:async command=>{const r=await send('',command);if(!r||typeof r!=='object'||!('ok' in r)||r.ok!==true)throw new WorshipError('Save status is unknown. Reload to verify.',503,'unavailable');},
+  leaderCover:async()=>parseLeaderCover(await send('/cover'))
  };
 }
