@@ -6,8 +6,8 @@ import {EmptyState,Tag} from '../ui-kit';
 import {isLink,parseWorkspace,type Item,type Workspace} from '../../lib/announcements/contract';
 import './announcements.css';
 
-type Form={title:string;body:string;link:string;public:boolean;endsOn:string};
-const blank:Form={title:'',body:'',link:'',public:true,endsOn:''};
+type Form={title:string;body:string;link:string;public:boolean;endsOn:string;requestId:string};
+const blank=():Form=>({title:'',body:'',link:'',public:true,endsOn:'',requestId:crypto.randomUUID()});
 async function readJSON(response:Response){
  let data:unknown;try{data=await response.json();}catch{throw Error('The server response could not be read. Refresh and try again.');}
  if(!response.ok){const p=data as {error?:unknown};throw Error(typeof p?.error==='string'?p.error:'The request could not be completed.');}
@@ -41,7 +41,7 @@ export default function AnnouncementsWorkspace(){
  }
  async function save(){
   if(!form)return;setFormError('');
-  try{if(await send({op:'post',title:form.title,body:form.body||null,link:form.link||null,public:form.public,endsOn:form.endsOn||null}))setForm(null);}
+  try{if(await send({op:'post',requestId:form.requestId,title:form.title,body:form.body||null,link:form.link||null,public:form.public,endsOn:form.endsOn||null}))setForm(null);}
   catch(e){setFormError(e instanceof Error?e.message:'The announcement could not be posted.');}
  }
  async function remove(item:Item){
@@ -49,6 +49,7 @@ export default function AnnouncementsWorkspace(){
   try{await send({op:'remove',id:item.id});}catch(e){setError(e instanceof Error?e.message:'The announcement could not be removed.');}
  }
  const controls=useMemo(()=>({left:{label:'Announcements',icon:'bell' as const,active:true},right:{label:'Refresh',icon:'clock' as const,disabled:busy,onClick:()=>void load()}}),[busy,load]);
+ const edit=(patch:Partial<Form>)=>setForm(f=>f&&{...f,...patch,requestId:crypto.randomUUID()});
  const linkBad=Boolean(form?.link.trim())&&!isLink(form!.link.trim());
  const invalid=!form||!form.title.trim()||form.title.trim().length>120||form.body.length>1000||linkBad||(Boolean(form.endsOn)&&Boolean(data?.today)&&form.endsOn<data!.today);
 
@@ -69,18 +70,18 @@ export default function AnnouncementsWorkspace(){
     </div>
    </li>)}</ul></>
    :<EmptyState icon={<Bell/>} title="No announcements">{data.canPost?'Post one and every member sees it here.':'New announcements will show here.'}</EmptyState>)}
-  {data?.canPost&&<div className="ui-primary-dock"><button type="button" className="ui-button" disabled={busy} onClick={()=>{setFormError('');setForm(blank);}}><Plus size={20}/>New announcement</button></div>}
+  {data?.canPost&&<div className="ui-primary-dock"><button type="button" className="ui-button" disabled={busy} onClick={()=>{setFormError('');setForm(blank());}}><Plus size={20}/>New announcement</button></div>}
 
   <dialog ref={sheet} className="ui-sheet an-sheet" aria-label="New announcement" onClose={()=>{if(!busy)setForm(null);}}>
    {form&&<div className="ui-sheet-body">
     <header className="an-sheet-head"><h2>New announcement</h2><button type="button" className="an-close" aria-label="Close new announcement" disabled={busy} onClick={()=>setForm(null)}><X size={20}/></button></header>
     {formError&&<p className="ui-notice" data-tone="danger" role="alert">{formError}</p>}
     <form onSubmit={e=>{e.preventDefault();if(!invalid)void save();}}>
-     <label className="ui-field">Title<input className="ui-input" required maxLength={120} value={form.title} onChange={e=>setForm({...form,title:e.target.value})}/></label>
-     <label className="ui-field">Message (optional)<textarea className="ui-input" rows={4} maxLength={1000} value={form.body} onChange={e=>setForm({...form,body:e.target.value})}/></label>
-     <label className="ui-field">Link (optional)<input className="ui-input" type="url" inputMode="url" placeholder="https://" maxLength={500} value={form.link} onChange={e=>setForm({...form,link:e.target.value})}/>{linkBad&&<span className="ui-hint">Use a link that starts with https://</span>}</label>
-     <label className="ui-field">Last day (optional)<input className="ui-input" type="date" min={data?.today} value={form.endsOn} onChange={e=>setForm({...form,endsOn:e.target.value})}/></label>
-     <label className="an-check"><input type="checkbox" checked={form.public} onChange={e=>setForm({...form,public:e.target.checked})}/><span><strong>Show on phone widgets</strong><small>Anyone with the widget feed address can read it. Leave this off for members-only news.</small></span></label>
+     <label className="ui-field">Title<input className="ui-input" required maxLength={120} value={form.title} onChange={e=>edit({title:e.target.value})}/></label>
+     <label className="ui-field">Message (optional)<textarea className="ui-input" rows={4} maxLength={1000} value={form.body} onChange={e=>edit({body:e.target.value})}/></label>
+     <label className="ui-field">Link (optional)<input className="ui-input" type="url" inputMode="url" placeholder="https://" maxLength={500} value={form.link} onChange={e=>edit({link:e.target.value})}/>{linkBad&&<span className="ui-hint">Use a link that starts with https://</span>}</label>
+     <label className="ui-field">Last day (optional)<input className="ui-input" type="date" min={data?.today} value={form.endsOn} onChange={e=>edit({endsOn:e.target.value})}/></label>
+     <label className="an-check"><input type="checkbox" checked={form.public} onChange={e=>edit({public:e.target.checked})}/><span><strong>Show on phone widgets</strong><small>Anyone with the widget feed address can read it. Leave this off for members-only news.</small></span></label>
      <button type="submit" className="ui-button ui-button-block" disabled={busy||invalid}>{busy?'Posting…':'Post announcement'}</button>
     </form>
    </div>}
