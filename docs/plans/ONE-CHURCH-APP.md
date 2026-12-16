@@ -46,7 +46,7 @@ Already the same in both, no work needed: 4-day booking window, 10:00 AM to 11:0
 
 In lvrooms (repo `study-room-scheduler`, one small pull request):
 
-- A "last bookable day" setting in `functions/lib/config.js` so members cannot book on or after the switch date, plus a banner "From (date), book study rooms at lvz.app" with a link. Today it has no pause or read-only switch.
+- A "last bookable day" setting in `functions/lib/config.js` so members cannot book on or after the switch date, while Admin still can (the way back needs it), plus a banner "From (date), book study rooms at lvz.app" with a link. Today it has no pause or read-only switch.
 - At the switch: the member page shows a "We moved" page with the link. Admin and the existing data stay.
 
 In the preaching app: nothing to build. At the switch, turn its `/rooms` board and `/rooms/tv` off (`STUDY_ROOMS_ENABLED`) or point them at lvz.app (decision 7).
@@ -135,8 +135,8 @@ If Anthony chooses the import instead: keep lvz.app's first bookable day at T un
 lvrooms is never deleted or changed beyond the "last bookable day" setting and the "We moved" page, so going back is quick:
 
 1. Pause booking in lvz.app (Managing, booking pause: `app_private.study_booking_activation.bookings_open = false`) before lvrooms opens again, so both never take bookings at once. Cancel and End early keep working there.
-2. Re-release the previous lvrooms hosting and remove the last bookable day (its release workflow, the same way it ships today).
-3. A manager re-enters in lvrooms Admin the lvz.app bookings for the next 4 days (the manager list in lvz.app shows them; expect only a few).
+2. While the lvrooms member page still says "We moved", a manager re-enters in lvrooms Admin the lvz.app bookings for the next 4 days (the manager list in lvz.app shows them; expect only a few) and checks that the two lists match. Admin must be able to book past the last bookable day for this.
+3. Only then re-release the previous lvrooms hosting and remove the last bookable day (its release workflow, the same way it ships today), so no member can take a time that is already booked.
 4. Point the Church Display rooms slide back at the lvrooms feed (keep that code path behind a setting until T plus 30).
 5. Tell members in GroupMe.
 
