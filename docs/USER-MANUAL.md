@@ -56,6 +56,10 @@ The schedule of Guidance Teachers for each service: two teachers in the Main San
 
 For your group and its units. **Overview** shows your next steps and the group at a glance; **Talk** has the group board and your unit's chat. **More** holds Progress, Goals, Students (everyone's Bible study students, visible to the group), Care (prayer requests and care needs) and Calendar (events to answer Going, Maybe or No, and attendance). **Log activity** records your preaching and Bible studies. Group leaders set group goals and pin announcements, unit leaders set unit goals, and anyone can set a personal goal. Numbers are listed by name, never ranked. [Our Group guide](group-goals/README.md)
 
+### Announcements
+
+Church notices for every member, newest first. Each can have a message, a link and a last day, after which it disappears. Managers post with **New announcement** and take one down with **Remove**. **Show on phone widgets** (on by default) also lets the announcement appear on the iPhone Home Screen widget; anyone with the widget feed address can read those, so turn it off for members-only news.
+
 ### Event Invitation and Registration
 
 Used for church events such as the Healing Concert of December 6, 2026. On the public invitation, choose **I am a member.** or **I am a guest.** Members register themselves, invite guests (each invitation has a share link) or, with **I am registering another member**, register someone else. Guests enter who invited them and each attendee's name. Each attendee gets a QR ticket on screen and by email: swipe between attendees, use **Save image** or **Save all**, and **Tickets & help** to have them sent again. Door staff scan tickets or check people in from the guest list and the lobby stations. [Concert guide](concert/README.md)

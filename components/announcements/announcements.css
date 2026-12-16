@@ -1,0 +1,19 @@
+/* Announcements: the December 2026 redesign pieces (section label, rows without dividers, grey empty box). */
+.an-page{display:flex;flex-direction:column;min-width:0}
+.an-page :is(h2,p){margin:0}
+.an-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--lvz-space-5)}
+.an-item{display:flex;flex-direction:column;gap:var(--lvz-space-2);min-width:0}
+.an-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--lvz-space-3)}
+.an-head strong{font-size:var(--lvz-text-md);color:var(--lvz-ink);overflow-wrap:anywhere}
+.an-head span,.an-meta>span{font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet);white-space:nowrap}
+.an-body{color:var(--lvz-ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.an-link{align-self:flex-start}
+.an-meta{display:flex;flex-wrap:wrap;align-items:center;gap:var(--lvz-space-2)}
+.an-remove{min-height:32px;margin-left:auto}
+.an-sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--lvz-space-4)}
+.an-sheet-head h2{margin:0;font-size:var(--lvz-text-lg)}
+.an-close{display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:var(--lvz-radius-round);background:var(--lvz-glass-strong);color:var(--lvz-ink);cursor:pointer}
+.an-check{display:flex;gap:var(--lvz-space-3);align-items:flex-start;margin:0 0 var(--lvz-space-5);font-size:var(--lvz-text-sm)}
+.an-check input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--lvz-ink)}
+.an-check span{display:flex;flex-direction:column;gap:2px}
+.an-check small{color:var(--lvz-ink-quiet)}
