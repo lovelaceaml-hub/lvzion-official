@@ -1,10 +1,11 @@
 'use client';
 import {useRef,useState} from 'react';
-import {addDay,clock,startOptions,endOptions,purposes,bookingResources,validRange,startMinutes,endMinutes,nextSlot,resourceNames} from '../../lib/study-rooms/domain';
+import {addDay,clock,startOptions,endOptions,purposes,bookingResources,validRange,startMinutes,endMinutes,nextSlot,notOpenYet,resourceNames} from '../../lib/study-rooms/domain';
 import type {Booking,Schedule,BookingCommand,Purpose} from '../../lib/study-rooms/domain';
 import type {AdminCommand,AdminData} from '../../lib/study-rooms/admin';
 import {ResourceExtras} from './resource-extras';
 import {useReceiptSave} from './use-receipt-save';
+import {longDay} from './parts';
 
 const range=(start:number,end:number)=>clock(start)+' to '+clock(end);
 
@@ -16,9 +17,11 @@ export function BookingChanges({booking:b,schedule:s,submit,loadDay,changeDay}:{
  const selection=[resource,...extras];
  const dialog=useRef<HTMLDialogElement>(null),id=useRef(''),expected=useRef(1),fetchId=useRef(0);
  const future=b.day>s.today||(b.day===s.today&&b.start>s.nowMinute),running=b.day===s.today&&b.start<s.nowMinute&&nextSlot(s.nowMinute)<b.end;
+ // The earliest and latest day the server accepts; with no day left inside the window there is nothing to move to.
+ const firstDay=s.firstDay&&s.firstDay>s.today?s.firstDay:s.today,lastDay=addDay(s.today,3);
  if(b.state!=='confirmed'||b.hold||(!b.mine&&!s.canManage))return null;
 
- function open(next:'reschedule'|'end_early'){expected.current=b.version??1;setMode(next);setData(s);setDay(b.day);setResource(b.resourceId);setExtras(bookingResources(b).filter(id=>id!==b.resourceId));setStart(b.start);setEnd(b.end);setPurpose(b.purpose??'other');setDetail(b.detail??'');setReview(false);setReason('');setError('');id.current=crypto.randomUUID();dialog.current?.showModal();}
+ function open(next:'reschedule'|'end_early'){expected.current=b.version??1;setMode(next);setData(s);setDay(b.day);setResource(b.resourceId);setExtras(bookingResources(b).filter(id=>id!==b.resourceId));setStart(b.start);setEnd(b.end);setPurpose(b.purpose??'other');setDetail(b.detail??'');setReview(false);setReason('');setError('');id.current=crypto.randomUUID();dialog.current?.showModal();if(next==='reschedule'&&notOpenYet(s,b.day))void selectDate(firstDay);}
  function close(){fetchId.current++;dialog.current?.close();}
  async function selectDate(next:string){
   if(!next)return;
@@ -38,7 +41,7 @@ export function BookingChanges({booking:b,schedule:s,submit,loadDay,changeDay}:{
  }
 
  return <>
-  {future&&s.bookingsOpen!==false&&<button type="button" className="ui-button ui-button-quiet" onClick={()=>open('reschedule')}>Edit / reschedule</button>}
+  {future&&s.bookingsOpen!==false&&firstDay<=lastDay&&<button type="button" className="ui-button ui-button-quiet" onClick={()=>open('reschedule')}>Edit / reschedule</button>}
   {running&&<button type="button" className="ui-button ui-button-quiet" onClick={()=>open('end_early')}>End early</button>}
   {message&&<p role="status" className="sr-inline-status">{message}</p>}
   <dialog ref={dialog} className="ui-sheet sr-dialog" aria-label="Change reservation" onCancel={e=>{if(busy)e.preventDefault();}}><div className="ui-sheet-body">
@@ -48,7 +51,8 @@ export function BookingChanges({booking:b,schedule:s,submit,loadDay,changeDay}:{
    {error&&<p role="alert" className="ui-notice sr-error" data-tone="danger">{error}</p>}
    {!review?<form onSubmit={e=>{e.preventDefault();setReview(true);}}>
     {mode==='reschedule'&&<>
-     <label className="ui-field">New date<input className="ui-input" aria-label="New date" type="date" value={day} min={s.today} max={addDay(s.today,3)} required onChange={e=>{void selectDate(e.target.value);}}/></label>
+     <label className="ui-field">New date<input className="ui-input" aria-label="New date" type="date" value={day} min={firstDay} max={lastDay} required onChange={e=>{void selectDate(e.target.value);}}/></label>
+     {s.firstDay&&<p className="ui-hint">Booking here starts {longDay(s.firstDay)}. An earlier day cannot be chosen.</p>}
      <label className="ui-field">New resource<select className="ui-input" aria-label="New resource" value={resource} onChange={e=>{setResource(e.target.value);setExtras(extras.filter(id=>data.resources.find(r=>r.id===id)?.kind!==data.resources.find(r=>r.id===e.target.value)?.kind));setStart(-1);setEnd(-1);}}>{data.resources.filter(r=>r.active!==false).map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
      <ResourceExtras resources={data.resources} primary={resource} value={extras} onChange={ids=>{setExtras(ids);setStart(-1);setEnd(-1);}}/>
      <div className="sr-two">

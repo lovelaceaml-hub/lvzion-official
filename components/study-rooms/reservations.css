@@ -257,5 +257,10 @@
 @media(prefers-reduced-transparency:reduce){.sr-reserve-dock,.sr-scroll thead th,.sr-scroll tbody th{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--lvz-surface)}}
 @media(forced-colors:active){.sr-scroll td.sr-slot-selected>button,.sr-day[aria-pressed="true"],.sr-resource-tabs>[aria-pressed="true"]{outline:2px solid Highlight}}
 
-/* Owner settings: two cards with a gap between them. */
+/* Before booking starts here the notice explains it, so the tray gives its height to the timetable. */
+@media(max-width:1099px){.sr-app[data-early="true"] .sr-reserve-dock{height:60px;padding-block:var(--lvz-space-1)}}
+/* The shortest phones have no room left for a timetable row; nothing in it can be booked on these days. */
+@media(max-height:600px) and (max-width:899px){.sr-app[data-early="true"] .sr-planner{display:none}}
+
+/* Owner settings: cards with a gap between them. */
 .sr-owner>.ui-glass+.ui-glass{margin-top:var(--lvz-space-4)}

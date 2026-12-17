@@ -21,7 +21,7 @@ export async function POST(request:Request){
  const {data,error}=await client.rpc('study_room_settings',{p_command:command});
  if(error){
   const status=error.code==='42501'?403:error.code==='22023'?400:503;
-  return reply({error:status===403?OWNER_REQUIRED:status===400?'That member cannot be changed. Refresh and try again.':'Unable to save. Please try again.'},status);
+  return reply({error:status===403?OWNER_REQUIRED:status===400?(command.action==='firstDay.set'?'Choose a day after today and within one year.':'That change could not be saved. Refresh and try again.'):'Unable to save. Please try again.'},status);
  }
  return reply(data);
 }

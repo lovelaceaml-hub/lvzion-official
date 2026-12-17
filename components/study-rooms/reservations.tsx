@@ -5,7 +5,7 @@ import {FrameControls} from '../app-frame';
 import {ArrowRight,CalendarDays,Check,ChevronLeft,Clock3,Contrast,FileText,Plus,Settings,ShieldCheck,X} from '../home-icons';
 import {EmptyState,IconBox,PageHeading,Row,SectionHeader} from '../ui-kit';
 import {useSwipeTabs} from '../../lib/use-swipe-tabs';
-import {addDay,clock,startOptions,endOptions,purposes,validRange,bookingResources,kindLabels,purposeLabel,resourceNames} from '../../lib/study-rooms/domain';
+import {addDay,clock,notOpenYet,startOptions,endOptions,purposes,validRange,bookingResources,kindLabels,purposeLabel,resourceNames} from '../../lib/study-rooms/domain';
 import type {Booking,Schedule,Kind,Purpose,BookingCommand} from '../../lib/study-rooms/domain';
 import './reservations.css';
 import {BookingChanges,ResourceManagement} from './changes';
@@ -39,7 +39,7 @@ export default function Reservations({schedule:s,changeDay,submit,refresh,loadDa
  useEffect(()=>{if(view==='managed'&&!s.canManage)setView('mine');},[s.canManage,view]);
  useEffect(()=>{setSelectedSlot(null);},[s.day,kind]);
 
- const closed=s.bookingsOpen===false;
+ const closed=s.bookingsOpen===false,early=notOpenYet(s);
  const tabs:View[]=s.canManage?['schedule','mine','more','managed','history']:['schedule','mine','more','history'];
  const swipe=useSwipeTabs(tabs,view,setView);
  const resources=s.resources.filter(r=>r.kind===kind&&r.active!==false),times=Array.from({length:(s.close-s.open)/s.step},(_,i)=>s.open+i*s.step);
@@ -91,7 +91,7 @@ export default function Reservations({schedule:s,changeDay,submit,refresh,loadDa
   return ()=>observer.disconnect();
  },[view,kind,s.day,s.today,s.nowMinute,s.open,s.close,s.step,resources.length]);
 
- function open(id?:string,time?:number,makeHold=false){if(closed)return;setExtras([]);setResource(id??resources[0]?.id??'');setStart(time??null);setEnd(time===undefined?null:time+s.step);setDetail('');setPurpose('contact');setStep(0);setHold(makeHold);setError('');requestId.current=crypto.randomUUID();dialog.current?.showModal();}
+ function open(id?:string,time?:number,makeHold=false){if(closed||early)return;setExtras([]);setResource(id??resources[0]?.id??'');setStart(time??null);setEnd(time===undefined?null:time+s.step);setDetail('');setPurpose('contact');setStep(0);setHold(makeHold);setError('');requestId.current=crypto.randomUUID();dialog.current?.showModal();}
  function revise(){setStep(0);requestId.current=crypto.randomUUID();setError('');}
  async function confirm(){
   if(start===null||end===null)return;
@@ -135,29 +135,30 @@ export default function Reservations({schedule:s,changeDay,submit,refresh,loadDa
     const chosen=selectedSlot?.day===s.day&&selectedSlot.id===r.id&&selectedSlot.time===time;
     if(block)return <td key={r.id} className="sr-block"><span>{block.label}</span></td>;
     if(booking)return <td key={r.id} className="sr-reserved" data-mine={booking.mine&&!booking.hold}><span><b>{booking.hold?'Unavailable':booking.mine?'Yours':'Reserved'}</b></span></td>;
-    return <td key={r.id} className={chosen?'sr-slot-selected':undefined}><button type="button" aria-pressed={chosen} data-available={openSlot&&!closed} disabled={!openSlot||closed} aria-label={`${r.name}, ${clock(time)}, ${closed?'booking closed':openSlot?'available':'past'}`} onClick={()=>setSelectedSlot({id:r.id,time,day:s.day})}>{openSlot&&!closed?(chosen?<Check size={20}/>:<Plus size={20}/>):null}</button></td>;
+    return <td key={r.id} className={chosen?'sr-slot-selected':undefined}><button type="button" aria-pressed={chosen} data-available={openSlot&&!closed} disabled={!openSlot||closed} aria-label={`${r.name}, ${clock(time)}, ${closed?'booking closed':early?'not open yet':openSlot?'available':'past'}`} onClick={()=>setSelectedSlot({id:r.id,time,day:s.day})}>{openSlot&&!closed?(chosen?<Check size={20}/>:<Plus size={20}/>):null}</button></td>;
    })}</tr>)}</tbody>
   </table>
   {s.day===s.today&&nowTop!==null&&<div className="sr-now-marker" role="img" style={{top:nowTop}} aria-label={`Current time ${clock(s.nowMinute)}, Las Vegas`}><span>{clock(s.nowMinute).replace(/ [AP]M$/,'')}</span></div>}
   </div></div>
-  <ul className="ui-legend sr-legend" aria-label="Legend">
+  {!early&&<ul className="ui-legend sr-legend" aria-label="Legend">
    <li><Plus size={14}/>Available</li><li><Check size={14}/>Selected</li><li><i className="sr-legend-booked" aria-hidden="true"/>Reserved</li>
-  </ul>
+  </ul>}
  </>;
 
  const tray=<aside className="sr-reserve-dock" aria-label="Reservation action">
   {showSelection&&<div className="sr-selection-summary" role="status"><small>Selected</small><strong>{selectedResource?.name??'Resource'} · {shortRange(selectedSlot!.time,selectedSlot!.time+s.step)}</strong></div>}
-  {!selectedSlot&&!closed&&<p className="sr-reserve-prompt"><small>Selected</small><strong>Choose an open time</strong></p>}
+  {!selectedSlot&&!closed&&!early&&<p className="sr-reserve-prompt"><small>Selected</small><strong>Choose an open time</strong></p>}
+  {early&&!closed&&<p className="sr-reserve-prompt"><strong>Not open yet</strong></p>}
   {closed&&<p className="sr-reserve-prompt"><small>Bookings paused</small><strong>Reservations are paused</strong></p>}
-  {selectedSlot&&!selectedAvailable&&!closed&&<p role="status" className="ui-hint">That time is no longer available. Choose another open time.</p>}
-  <button type="button" className="ui-button" aria-label={closed?'Bookings paused':undefined} disabled={busy||closed||Boolean(selectedSlot&&!selectedAvailable)} onClick={()=>open(selectedSlot?.id,selectedSlot?.time)}>{closed?'Paused':'Reserve'}<ArrowRight size={18}/></button>
+  {selectedSlot&&!selectedAvailable&&!closed&&!early&&<p role="status" className="ui-hint">That time is no longer available. Choose another open time.</p>}
+  <button type="button" className="ui-button" aria-label={closed?'Bookings paused':undefined} disabled={busy||closed||early||Boolean(selectedSlot&&!selectedAvailable)} onClick={()=>open(selectedSlot?.id,selectedSlot?.time)}>{closed?'Paused':'Reserve'}<ArrowRight size={18}/></button>
  </aside>;
 
  const rail=<aside className="ui-glass sr-rail" aria-label="Selected resource">
   <span className="ui-eyebrow">{showSelection?'Selected resource':kinds.find(([id])=>id===kind)?.[1]}</span>
   <span className="sr-rail-art" aria-hidden="true"><KindIcon kind={showSelection?selectedResource?.kind:kind} size={64}/></span>
-  <h2>{showSelection?selectedResource?.name:'Choose an open time'}</h2>
-  <p>{showSelection?`${kindLabels[selectedResource?.kind??kind]} · reserved in 30-minute steps.`:`${resources.length} ${resources.length===1?'resource':'resources'} on this date. Select a tile to start a reservation.`}</p>
+  <h2>{showSelection?selectedResource?.name:early?'Not open yet':'Choose an open time'}</h2>
+  <p>{showSelection?`${kindLabels[selectedResource?.kind??kind]} · reserved in 30-minute steps.`:`${resources.length} ${resources.length===1?'resource':'resources'} on this date. ${early?`Booking here starts ${longDay(s.firstDay!)}.`:'Select a tile to start a reservation.'}`}</p>
   <div className="sr-rail-divider"/>
   <Row lead={<IconBox><Clock3 size={18}/></IconBox>} title={showSelection?shortRange(selectedSlot!.time,selectedSlot!.time+s.step):'Las Vegas time'} detail={longDay(s.day)}/>
  </aside>;
@@ -194,13 +195,14 @@ export default function Reservations({schedule:s,changeDay,submit,refresh,loadDa
   :view==='managed'?<PageHeading eyebrow="Authorized management" title="Manage bookings" lede="Oversee reservations, resources and the service calendar."/>
   :view==='more'?<PageHeading eyebrow="Study Rooms" title="More" lede="History, management and settings."/>:null;
 
- return <div className="ui-page sr-app" data-view={view} data-selection={Boolean(showSelection&&view==='schedule')}>
+ return <div className="ui-page sr-app" data-view={view} data-selection={Boolean(showSelection&&view==='schedule')} data-early={early&&!closed}>
   <FrameControls left={{label:'Schedule',icon:'calendar',onClick:()=>setView('schedule'),active:view==='schedule'}} right={{label:'Bookings',icon:'clock',onClick:()=>setView('mine'),active:view==='mine'}} onMore={()=>setView('more')} moreActive={['more','managed','history'].includes(view)} viewport={view==='schedule'}/>
   <main className="ui-main sr-main">
    <div className="sr-layout">
     <section className="sr-primary-column" aria-label="Reservations">
      {heading}
      {closed&&<p role="status" className="ui-notice sr-gate" data-tone="warning"><strong>Bookings are paused.</strong> Availability and reservations are managed within LV Zion Official.</p>}
+     {s.firstDay&&!closed&&(view!=='schedule'||early)&&<p role="status" className="ui-notice sr-gate" data-tone="warning"><strong>Booking here starts {longDay(s.firstDay)}.</strong> For earlier days, use <a className="ui-link" href="https://lvrooms.web.app">lvrooms.web.app</a>.</p>}
      {message&&<p role="status" className="ui-notice sr-success" data-tone="success">{message}</p>}
      {view==='schedule'&&status}
      {view==='managed'&&viewTabs}
@@ -235,7 +237,8 @@ export default function Reservations({schedule:s,changeDay,submit,refresh,loadDa
      <section className="ui-glass sr-section">
       <h2>Manage resources</h2>
       <p className="ui-hint">Place a resource hold or cancel an authorized booking. Neither action deletes its history.</p>
-      <button type="button" className="ui-button" disabled={closed} onClick={()=>open(undefined,undefined,true)}>Place a hold</button>
+      {early&&!closed&&<p className="ui-hint">Holds can be placed from {longDay(s.firstDay!)}. Choose that day or later first.</p>}
+      <button type="button" className="ui-button" disabled={closed||early} onClick={()=>open(undefined,undefined,true)}>Place a hold</button>
      </section>
      {admin&&<ResourceInventory resources={admin.resources} onView={viewAvailability}/>}
      {admin&&<ResourceManagement data={admin} today={s.today} save={saveAdmin}/>}
