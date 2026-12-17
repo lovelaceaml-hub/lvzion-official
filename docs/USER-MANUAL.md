@@ -15,6 +15,7 @@ A new account starts **Unassigned** (no age category, group or unit) until a lea
 ## Getting around
 
 - **Home** shows your week, your notifications and your favorite apps (up to eight). Its dock has **Calendar** on the left and **Notifications** on the right.
+- **My Week** (Home, then **Week**) shows your duties, room bookings and morning prayer turns for seven days, with what is next at the top. **I can't make it** tells your leader and shows the duty to trained teammates as needing cover. Only the leaders of that duty see your reason, and you stay on the duty until your leader answers. **Open duties that need cover** lists only duties you are trained and free for: **I can cover** sends an offer and the leader decides. **People to follow up with** are your own follow-ups from Contacts. **Add to my calendar** saves the shown week as a calendar file; it does not update by itself.
 - Every page has the same bottom dock: a left and a right button for that app, the round **Apps** button in the center and **More**.
 - **Apps** lists every app you can open, with **Find an app** to search. On Home it can also show just your **Favorites**.
 - **More** holds that app's other sections, plus **My profile**, **Appearance** (System, Light or Dark) and **Install app** (add LV Zion to your phone's home screen).
@@ -26,7 +27,7 @@ Every approved app is open to every signed-in member. You see your own private r
 
 ### Study Rooms
 
-Reserve rooms, whiteboards and TVs. Choose Rooms, Whiteboards or TVs and a date (today and the next three days), tap an open half-hour between 10:00 AM and 11:00 PM, then **Reserve**. Pick a purpose (Contact, New Member or Other) and add up to one room, one whiteboard and one TV. **Bookings** lists your reservations, where you can change, end early or cancel them. Other members' bookings show only as booked. If the page says reservations are paused, booking is closed for maintenance. Group leaders also see **Who can book** for groups they lead. [Study Rooms guide](study-rooms/README.md)
+Reserve rooms, whiteboards and TVs. Choose Rooms, Whiteboards or TVs and a date (today and the next three days), tap an open half-hour between 10:00 AM and 11:00 PM, then **Reserve**. Pick a purpose (Contact, New Member or Other) and add up to one room, one whiteboard and one TV. **Bookings** lists your reservations, where you can change, end early or cancel them. A free time that just began can still be reserved for 20 minutes. Other members' bookings show only as Reserved. If the page says reservations are paused, booking is closed for maintenance. Group leaders also see **Who can book** for groups they lead. [Study Rooms guide](study-rooms/README.md)
 
 ### Contacts
 

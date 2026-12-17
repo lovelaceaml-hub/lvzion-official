@@ -43,6 +43,8 @@ export default function Reservations({schedule:s,changeDay,submit,refresh,loadDa
  const tabs:View[]=s.canManage?['schedule','mine','more','managed','history']:['schedule','mine','more','history'];
  const swipe=useSwipeTabs(tabs,view,setView);
  const resources=s.resources.filter(r=>r.kind===kind&&r.active!==false),times=Array.from({length:(s.close-s.open)/s.step},(_,i)=>s.open+i*s.step);
+ // A column is as wide as the longest word in its names, so a note such as (Vertical) never breaks.
+ const column=Math.max(58,...resources.flatMap(r=>r.name.split(/\s+/).map(word=>word.length*9)));
  const visible=s.bookings.filter(b=>b.day===s.day&&(b.state==='confirmed'||b.state==='ended'));
  const listed=s.bookings.filter(b=>b.day===s.day&&(b.mine||(view==='managed'&&s.canManage)));
  const selection=[resource,...extras];
@@ -124,7 +126,7 @@ export default function Reservations({schedule:s,changeDay,submit,refresh,loadDa
  </div>;
 
  const planner=<>
-  <div ref={scheduleScroll} className="sr-scroll" tabIndex={0} data-no-swipe aria-label="Full-day resource schedule; scroll horizontally for more resources"><div ref={scheduleCanvas} className="sr-grid-canvas" style={{minWidth:Math.max(260,52+resources.length*58)}}><table>
+  <div ref={scheduleScroll} className="sr-scroll" tabIndex={0} data-no-swipe aria-label="Full-day resource schedule; scroll horizontally for more resources"><div ref={scheduleCanvas} className="sr-grid-canvas" style={{minWidth:Math.max(260,52+resources.length*column)}}><table>
    <thead><tr><th scope="col">Time</th>{resources.map(r=><th key={r.id} scope="col">{r.name}</th>)}</tr></thead>
    <tbody>{times.map(time=><tr key={time} data-minute={time}><th scope="row" aria-label={clock(time)} className={time%60===0||time===s.open?'sr-hour':'sr-half-hour'} data-now={nowTop!==null&&time===nowRow?'true':undefined}><span aria-hidden="true">{clock(time).replace(/ [AP]M$/,'')}</span></th>{resources.map(r=>{
     const block=s.blocks.find(b=>(!b.resourceId||b.resourceId===r.id)&&time>=b.start&&time<b.end);
@@ -132,14 +134,14 @@ export default function Reservations({schedule:s,changeDay,submit,refresh,loadDa
     const openSlot=validRange(s,r.id,time,time+s.step);
     const chosen=selectedSlot?.day===s.day&&selectedSlot.id===r.id&&selectedSlot.time===time;
     if(block)return <td key={r.id} className="sr-block"><span>{block.label}</span></td>;
-    if(booking)return <td key={r.id} className="sr-reserved" data-mine={booking.mine&&!booking.hold}><span><b>{booking.hold?'Unavailable':booking.mine?'Yours':'Booked'}</b></span></td>;
+    if(booking)return <td key={r.id} className="sr-reserved" data-mine={booking.mine&&!booking.hold}><span><b>{booking.hold?'Unavailable':booking.mine?'Yours':'Reserved'}</b></span></td>;
     return <td key={r.id} className={chosen?'sr-slot-selected':undefined}><button type="button" aria-pressed={chosen} data-available={openSlot&&!closed} disabled={!openSlot||closed} aria-label={`${r.name}, ${clock(time)}, ${closed?'booking closed':openSlot?'available':'past'}`} onClick={()=>setSelectedSlot({id:r.id,time,day:s.day})}>{openSlot&&!closed?(chosen?<Check size={20}/>:<Plus size={20}/>):null}</button></td>;
    })}</tr>)}</tbody>
   </table>
   {s.day===s.today&&nowTop!==null&&<div className="sr-now-marker" role="img" style={{top:nowTop}} aria-label={`Current time ${clock(s.nowMinute)}, Las Vegas`}><span>{clock(s.nowMinute).replace(/ [AP]M$/,'')}</span></div>}
   </div></div>
   <ul className="ui-legend sr-legend" aria-label="Legend">
-   <li><Plus size={14}/>Available</li><li><Check size={14}/>Selected</li><li><i className="sr-legend-booked" aria-hidden="true"/>Booked</li>
+   <li><Plus size={14}/>Available</li><li><Check size={14}/>Selected</li><li><i className="sr-legend-booked" aria-hidden="true"/>Reserved</li>
   </ul>
  </>;
 
@@ -172,6 +174,7 @@ export default function Reservations({schedule:s,changeDay,submit,refresh,loadDa
     <p className="sr-booking-time">{timeRange(b.start,b.end)} · {duration(b.end-b.start)}</p>
     <p className="sr-meta"><span className="ui-tag sr-state" data-state={b.state} data-tone={stateTone(b)}>{stateLabel(b)}</span>{b.version&&<span className="sr-revision">Revision {b.version}</span>}</p>
     {b.purpose&&<p>{purposeLabel(b.purpose)}{b.detail?' · '+b.detail:''}</p>}
+    {b.hold&&b.detail&&<p>Reason · {b.detail}</p>}
     {b.originalEnd&&b.originalEnd!==b.end&&<p>Originally until {clock(b.originalEnd)}. Remaining slots released.</p>}
    </div>
    <div className="sr-action-row">

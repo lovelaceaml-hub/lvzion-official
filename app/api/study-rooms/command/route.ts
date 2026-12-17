@@ -13,7 +13,7 @@ export async function POST(request:Request){
   const stale=error.code==='40001',denied=error.code==='42501';
   return reply({
    code:stale?'STALE_VERSION':denied?'FORBIDDEN':'UNAVAILABLE',
-   error:stale?'This reservation changed on another screen. Close the form and reopen the refreshed reservation.':denied?'Reservation access required.':'One or more resources are unavailable, or the booking rules changed. Refresh and review all selected resources.'
+   error:stale?'This reservation changed on another screen. Close the form and reopen the refreshed reservation.':denied?'Reservation access required.':'That time was just taken or is no longer open. Go back and choose another time.'
   },denied?403:409);
  }
  return reply(data);

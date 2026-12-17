@@ -58,19 +58,6 @@
 .member-disclosure.ui-glass-tight{padding:var(--lvz-space-1) var(--lvz-space-4)}
 .member-disclosure.ui-glass-tight[open]{padding-bottom:var(--lvz-space-4)}
 
-/* My Week: day chips, the day's timeline and a quiet note. */
-.member-view .ui-daystrip{gap:6px}
-.member-view .ui-day{min-height:76px;padding-inline:0}
-.member-dot{display:block;width:6px;height:6px;margin:5px auto 0;border-radius:50%;background:currentColor}
-.member-agenda{padding:var(--lvz-space-5) var(--lvz-space-4) var(--lvz-space-2)}
-.member-agenda .ui-timeline-row{grid-template-columns:62px 18px minmax(0,1fr);border-radius:var(--lvz-radius-md)}
-.member-agenda a.ui-timeline-row:hover strong{color:var(--lvz-accent)}
-.member-agenda .ui-timeline-time{display:flex;flex-direction:column;align-items:flex-end;line-height:1.2}
-.member-agenda .ui-timeline-time small{font-size:var(--lvz-text-xs);font-weight:var(--lvz-weight-regular);color:var(--lvz-ink-quiet)}
-.member-agenda .ui-timeline-body strong{font-size:var(--lvz-text-md)}
-.member-agenda .ui-empty-state{padding:var(--lvz-space-3) var(--lvz-space-2) var(--lvz-space-5)}
-.member-note .ui-row{border-bottom:0}
-
 /* Directory rows and the circles (departments) view. */
 .members-app .ui-row .ui-tag{flex:none}
 .members-app .ui-list .ui-icon-box{text-transform:uppercase}

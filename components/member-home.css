@@ -53,22 +53,8 @@
 .lvz-now span{text-align:right}
 .lvz-now i{display:block;height:2px;border-radius:var(--lvz-radius-round);background:var(--lvz-time-marker)}
 
-/* Week: round arrows around a strip of round date chips. */
-.lvz-week{min-width:0;margin:0 0 var(--lvz-space-2)}
-.lvz-week .ui-daystrip{gap:var(--lvz-space-2);overflow-x:auto;scrollbar-width:none;padding:var(--lvz-space-1) 2px var(--lvz-space-3)}
-@media(max-width:899px){.lvz-week{margin:0 calc(-1 * var(--lvz-gutter)) var(--lvz-space-2)}.lvz-week .ui-daystrip{padding:var(--lvz-space-1) var(--lvz-gutter) var(--lvz-space-3)}}
-.lvz-week .ui-daystrip::-webkit-scrollbar{display:none}
-.lvz-week .ui-day{flex:1 0 60px;min-height:78px;border-radius:var(--lvz-radius-xl)}
-.lvz-week .ui-day>strong{font-size:var(--lvz-text-xl)}
-.lvz-week .ui-day>small{display:grid;place-items:center}
-.lvz-dot{display:block;width:6px;height:6px;border-radius:50%;background:var(--lvz-accent)}
-.ui-day[aria-pressed="true"] .lvz-dot{background:var(--lvz-on-accent)}
 .lvz-round-button{flex:none;display:grid;place-items:center;width:var(--lvz-tap);height:var(--lvz-tap);padding:0;border:var(--lvz-glass-border);border-radius:50%;background:var(--lvz-glass-strong);box-shadow:var(--lvz-glass-shadow);color:var(--lvz-accent)}
 .lvz-round-button:hover{background:var(--lvz-accent-soft)}
-.lvz-week-nav{display:flex;align-items:center;gap:var(--lvz-space-2);font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet);white-space:nowrap}
-.lvz-week-note{margin-top:var(--lvz-space-3)}
-.lvz-week-note .ui-row{min-height:72px}
-
 
 /* Month: round day cells in a glass card; the selected day is the filled chip. */
 .lvz-month-box{padding:var(--lvz-space-4) var(--lvz-space-3)}

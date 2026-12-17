@@ -5,11 +5,13 @@
  * a dated step list on phones (rows open to their actions) and a quiet table with an "On this page" week list
  * on computers. Every action runs an existing Worship Duty command, which the database checks again.
  */
-import {useMemo,useState,type ReactNode} from 'react';
+import {useEffect,useMemo,useState,type ReactNode} from 'react';
 import {CATALOG,dutyLabel as title,hasDuty} from '../../lib/worship-duty/domain';
 import type {Department,Duty} from '../../lib/worship-duty/domain';
 import {isClosed} from '../../lib/worship-duty/api-contract';
 import type {Command,RequestView,ServiceView,Workspace} from '../../lib/worship-duty/api-contract';
+import {reasonLabel} from '../../lib/worship-duty/cover-contract';
+import type {CoverOffer,LeaderCover} from '../../lib/worship-duty/cover-contract';
 import {serviceClock,vegasDate} from '../../lib/worship-duty/service-time';
 import {ChevronLeft,ChevronRight,DoorOpen,Heart,Info,MapPin,MessageCircle,Monitor,MoreHorizontal,Music,Search,UsersRound,X} from '../home-icons';
 import Picker from '../picker';
@@ -48,17 +50,26 @@ export function departmentRows(data:Workspace,department:Department):Row[]{
  return rows;
 }
 
+const NO_COVER:LeaderCover={notes:[],offers:[]};
+const offersFor=(cover:LeaderCover,row:Row):CoverOffer[]=>cover.offers.filter(o=>o.serviceId===row.service.id&&o.dutyId===row.dutyId);
+
 /** The actions under an opened row. */
-function Actions({row,act,picker}:{row:Row;act:Act;picker:PickerSlot}){
+function Actions({row,act,picker,cover}:{row:Row;act:Act;picker:PickerSlot;cover:LeaderCover}){
  const [mode,setMode]=useState<''|'pick'|'remove'>('');
  const {service,dutyId,request}=row;
  const resolve=(decision:'open'|'decline'|'close'|'replace',memberId?:string)=>act({op:'resolve',requestId:request!.id,decision,expectedVersion:service.version,...(memberId?{memberId}:{})});
  const assign=(memberId:string|null)=>act({op:'assign',serviceId:service.id,dutyId,memberId,expectedVersion:service.version});
+ const reason=cover.notes.find(n=>n.requestId===request?.id)?.reason;
+ const offers=row.status==='empty'||(row.status==='asked'&&!request?.stale)?offersFor(cover,row):[];
  if(row.closed)return <div className="wd-board-actions"><p className="wd-board-note">This service is closed to ordinary edits.</p></div>;
  return <div className="wd-board-actions">
-  {row.status==='asked'&&<p className="wd-board-note">{request?.stale?'This request no longer matches the assignment.':`${row.name||'The member'} asked off. They stay on this duty until you answer.`}</p>}
+  {row.status==='asked'&&<p className="wd-board-note">{request?.stale?'This request no longer matches the assignment.':`${row.name||'The member'} asked off${reason?` (${reasonLabel(reason)})`:''}. They stay on this duty until you answer.`}</p>}
   {row.status==='double'&&<p className="wd-board-note">{row.name} marked this day as one they can’t serve.</p>}
   {row.status==='empty'&&<p className="wd-board-note">No one is on this duty yet.</p>}
+  {offers.map(o=><div key={o.memberId} className="wd-board-buttons" role="group" aria-label={`${o.name} offered to cover ${title(dutyId)}`}>
+   <span className="wd-board-note">{o.name} offered to cover.</span>
+   <button type="button" className="ui-button" onClick={()=>void (row.status==='asked'?resolve('replace',o.memberId):assign(o.memberId))}>Choose {o.name}</button>
+  </div>)}
   {mode==='remove'?<div className="wd-board-buttons" role="group" aria-label={`Remove ${row.name} from ${title(dutyId)}`}>
    <span className="wd-board-note">Remove {row.name} from {title(dutyId)}?</span>
    <button type="button" className="ui-button" onClick={()=>void assign(null)}>Yes, remove</button>
@@ -90,7 +101,10 @@ function Who({row}:{row:Row}){
  return <span className="wd-board-who">{(row.status==='asked'||row.status==='double')&&<i className="wd-dot" data-tone="warning" aria-hidden="true"/>}{row.name}</span>;
 }
 
-export default function ManageBoard({data,act,picker,onPlan}:{data:Workspace;act:Act;picker:PickerSlot;onPlan:()=>void}){
+export default function ManageBoard({data,act,picker,onPlan,loadCover}:{data:Workspace;act:Act;picker:PickerSlot;onPlan:()=>void;loadCover?:()=>Promise<LeaderCover>}){
+ // Reasons and offers to cover are extra help for the leader; the board works without them.
+ const [cover,setCover]=useState<LeaderCover>(NO_COVER);
+ useEffect(()=>{let live=true;loadCover?.().then(next=>{if(live)setCover(next);}).catch(()=>{});return()=>{live=false;};},[loadCover]);
  const departments=data.manageDepartments;
  const summaries=useMemo(()=>departments.map(d=>{const rows=departmentRows(data,d);return{department:d,rows,empty:rows.filter(r=>r.status==='empty'&&!r.closed).length,asked:rows.filter(r=>r.status==='asked').length,double:rows.filter(r=>r.status==='double').length,services:new Set(rows.map(r=>r.service.id)).size};}),[data,departments]);
  // The department that needs attention first leads the overview.
@@ -113,6 +127,7 @@ export default function ManageBoard({data,act,picker,onPlan}:{data:Workspace;act
  const anchors=new Set<string>();const anchorFor=(r:Row)=>{const k=weekOf(r.service.startsAt).key;if(anchors.has(k))return undefined;anchors.add(k);return `wd-week-${k}`;};
  const filled=current.rows.filter(r=>r.status!=='empty').length;
  const firstAsked=current.rows.find(r=>r.status==='asked');
+ const firstOffer=current.rows.find(r=>r.status==='empty'&&!r.closed&&offersFor(cover,r).length);
  const serviceOptions=[...new Map(current.rows.map(r=>[r.service.id,r.service])).values()].map(s=>({value:s.id,label:`${short(s.startsAt)} · ${s.period}`}));
  const memberOptions=[...new Set(current.rows.map(r=>r.name).filter(Boolean))].sort().map(n=>({value:n,label:n}));
  const sentence=(s:typeof current)=>{const parts=[s.empty?`${s.empty} empty ${s.empty===1?'duty':'duties'}`:'',s.asked?`${s.asked} change ${s.asked===1?'request':'requests'}`:'',s.double?`${s.double} marked off`:''].filter(Boolean);return parts.length?parts.length===1?parts[0]+'.':parts.slice(0,-1).join(', ')+' and '+parts.at(-1)+'.':'Everything is filled.';};
@@ -161,7 +176,7 @@ export default function ManageBoard({data,act,picker,onPlan}:{data:Workspace;act
     <button type="button" aria-current={view==='requests'?'page':undefined} onClick={()=>setView('requests')}>Requests{current.asked>0&&<span className="ui-count">{current.asked}</span>}</button>
    </nav>
    {view==='requests'?<div className="wd-board-requests">{current.rows.filter(r=>r.status==='asked').length===0?<p className="ui-empty-state">No change requests are waiting.</p>
-    :<ul className="wd-step-box">{current.rows.filter(r=>r.status==='asked').map(r=><li key={r.key} className="wd-step-row" data-open="true"><div className="wd-step-line"><span>{title(r.dutyId)} · {short(r.service.startsAt)}, {r.service.period}</span><Who row={r}/></div><Actions row={r} act={act} picker={picker}/></li>)}</ul>}</div>
+    :<ul className="wd-step-box">{current.rows.filter(r=>r.status==='asked').map(r=><li key={r.key} className="wd-step-row" data-open="true"><div className="wd-step-line"><span>{title(r.dutyId)} · {short(r.service.startsAt)}, {r.service.period}</span><Who row={r}/></div><Actions row={r} act={act} picker={picker} cover={cover}/></li>)}</ul>}</div>
    :<>
     <dl className="wd-stats" aria-label="This department at a glance">
      <div><dt>Filled</dt><dd>{filled} of {current.rows.length}</dd></div>
@@ -179,6 +194,7 @@ export default function ManageBoard({data,act,picker,onPlan}:{data:Workspace;act
      </div>
     </div>
     {firstAsked&&!askedOnly&&<p className="wd-callout"><Info size={18}/><span>{firstAsked.name||'A member'} asked off {title(firstAsked.dutyId)} on {short(firstAsked.service.startsAt)}. Open the duty to answer.</span></p>}
+    {firstOffer&&<p className="wd-callout"><Info size={18}/><span>{offersFor(cover,firstOffer)[0].name} offered to cover {title(firstOffer.dutyId)} on {short(firstOffer.service.startsAt)}. Open the duty to answer.</span></p>}
     {rows.length===0?<p className="ui-empty-state">{anyFilter?'No duties match these filters.':'No services are coming up for this department.'}</p>:<div className="wd-board-grid">
      {/* Phone: dated step list with bordered rows that open to their actions. */}
      <ol className="wd-steps" aria-label={`${current.department} duties by service`}>
@@ -190,7 +206,7 @@ export default function ManageBoard({data,act,picker,onPlan}:{data:Workspace;act
          <button type="button" className="wd-step-line" aria-expanded={isOpen} aria-label={`${title(r.dutyId)}, ${short(s.startsAt)} ${s.period}: ${r.status==='empty'?'Empty':r.name+(r.status==='asked'?', asked off':r.status==='double'?', marked off':'')}`} onClick={()=>setOpen(isOpen?'':r.key)}>
           <ChevronRight size={16} className="wd-step-chevron"/><span>{title(r.dutyId)}</span><Who row={r}/>
          </button>
-         {isOpen&&<Actions row={r} act={act} picker={picker}/>}
+         {isOpen&&<Actions row={r} act={act} picker={picker} cover={cover}/>}
         </li>;})}</ul>
        </div>
       </li>)}
@@ -203,7 +219,7 @@ export default function ManageBoard({data,act,picker,onPlan}:{data:Workspace;act
         <td>{short(r.service.startsAt)} · {r.service.period}</td><td>{title(r.dutyId)}</td><td>{r.name||<span className="wd-muted">No one yet</span>}</td>
         <td><span className="wd-status"><i className="wd-dot" data-tone={r.status==='asked'||r.status==='double'?'warning':r.status==='empty'?'muted':'ok'} aria-hidden="true"/>{STATUS[r.status]}</span></td>
         <td><button type="button" className="wd-more" aria-expanded={isOpen} aria-label={`Actions for ${title(r.dutyId)}, ${short(r.service.startsAt)} ${r.service.period}`} onClick={()=>setOpen(isOpen?'':r.key)}><MoreHorizontal size={18}/></button></td>
-       </tr>,isOpen&&<tr key={r.key+':actions'} className="wd-table-actions"><td colSpan={5}><Actions row={r} act={act} picker={picker}/></td></tr>];})}</tbody>
+       </tr>,isOpen&&<tr key={r.key+':actions'} className="wd-table-actions"><td colSpan={5}><Actions row={r} act={act} picker={picker} cover={cover}/></td></tr>];})}</tbody>
       </table>
      </div>
      {weeks.length>1&&<nav className="wd-onpage" aria-label="On this page"><p>On this page</p><ul>{weeks.map((w,i)=><li key={w.key}><a href={`#wd-week-${w.key}`} aria-current={i===0?'true':undefined}>{w.label}</a></li>)}</ul></nav>}

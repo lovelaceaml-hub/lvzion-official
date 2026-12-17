@@ -4,6 +4,7 @@ import Reservations from '../../../components/study-rooms/reservations';
 import '../../../components/study-rooms/reservations.css';
 import {PageHeading} from '../../../components/ui-kit';
 import {StudyOperationsManager} from '../../../components/study-rooms/operations';
+import {OwnerSettings} from '../../../components/study-rooms/owner-settings';
 import {dayKey,vegasDay} from '../../../lib/study-rooms/domain';
 import type {Schedule,BookingCommand} from '../../../lib/study-rooms/domain';
 import type {AdminCommand,AdminData} from '../../../lib/study-rooms/admin';
@@ -122,6 +123,6 @@ export default function StudyRooms(){
  </>;
  return <Reservations status={status} schedule={data} changeDay={setDay} refresh={()=>{void load(day);}} loadDay={loadDay} loadHistory={loadHistory}
    admin={admin} saveAdmin={c=>post('/api/study-rooms/admin',c)} submit={c=>post('/api/study-rooms/command',c)}
-   operations={data.canManage&&operations?<StudyOperationsManager data={operations} today={data.today} save={c=>post('/api/study-rooms/operations',c)}/>:null}/>;
+   operations={data.canManage&&operations?<><OwnerSettings onSaved={()=>{broadcastStudyChange();void load(day);}}/><StudyOperationsManager data={operations} today={data.today} save={c=>post('/api/study-rooms/operations',c)}/></>:null}/>;
 }
 

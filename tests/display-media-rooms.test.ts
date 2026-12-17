@@ -102,4 +102,15 @@ test('TVs share one rooms read and show unavailable after a failed refresh',asyn
  assert.equal(read.mock.callCount(),2);
  read.mock.mockImplementation(async()=>Response.json(feed));
  assert.deepEqual(await todaysRooms(now+120000),first);
+ // The switch: this app's own bookings, and never a quiet fallback to the other calendar.
+ t.after(()=>{delete process.env.LVZ_ROOMS_TV_SOURCE;});
+ process.env.LVZ_ROOMS_TV_SOURCE='lvz';
+ const calls=read.mock.callCount(),own={date:'2026-11-14',bookings:[{room:'Room 2',start:'11:00',end:'12:00'}]};
+ assert.deepEqual(await todaysRooms(now+121000,async()=>own),own);
+ assert.equal(await todaysRooms(now+182000,async()=>{throw Error('down');}),null);
+ assert.equal(await todaysRooms(now+243000,async()=>({...own,bookings:[{...own.bookings[0],name:'Private Person'}]})),null);
+ assert.equal(await todaysRooms(now+304000,async()=>({...own,date:'2026-11-13'})),null);
+ assert.equal(read.mock.callCount(),calls);
+ delete process.env.LVZ_ROOMS_TV_SOURCE;
+ assert.deepEqual(await todaysRooms(now+305000),first);
 });

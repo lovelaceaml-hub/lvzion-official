@@ -256,3 +256,6 @@
 }
 @media(prefers-reduced-transparency:reduce){.sr-reserve-dock,.sr-scroll thead th,.sr-scroll tbody th{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--lvz-surface)}}
 @media(forced-colors:active){.sr-scroll td.sr-slot-selected>button,.sr-day[aria-pressed="true"],.sr-resource-tabs>[aria-pressed="true"]{outline:2px solid Highlight}}
+
+/* Owner settings: two cards with a gap between them. */
+.sr-owner>.ui-glass+.ui-glass{margin-top:var(--lvz-space-4)}

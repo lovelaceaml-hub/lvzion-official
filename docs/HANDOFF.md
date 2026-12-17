@@ -34,6 +34,10 @@ The server half of **Little Assistant** ("Always here to lend a little help."; c
 
 Anthony asked for iPhone Home Screen widgets for his next worship duty, today's study room bookings and lvz.app announcements. lvz.app had no announcements, so this adds the Announcements app (managers post, every member reads) and a public read-only feed at `/api/announcements/feed` for the widget, with only announcements marked **Show on phone widgets**. Released with Anthony's yes in chat ("Apply, merge and deploy"): migration `20261216140000_announcements` applied to the hosted database (ledger updated), PR #135 merged, and production deployment `dpl_FgNFtkAuf7bKzsfy2oBb5YAG93j9` built from branch commit `92e0931` (main `a08030a` plus PR #135 only). Checked after release: lvz.app and www.lvz.app moved; the feed answers 200 with `{"version":1,"items":[]}`; `/modules/announcements` and `/` send signed-out visitors to sign-in; `/api/announcements` 401 signed out. Not checked: signed-in screens or a real post. Rollback: `dpl_61zTeSwtLf4TfM2ASBQtZgjDN3Wp` (the new tables and functions are unused by it). The Church Announcements iPhone widget reads the feed and shows nothing until a manager posts with **Show on phone widgets** on. Guide: [announcements/README.md](announcements/README.md). The duty and rooms widgets need nothing from lvz.app (they read the duty app's calendar feed and the lvrooms lobby feed).
 
+## My Week · December 16, 2026 (built, not released)
+
+The accepted My Week design in the Home **Week** view and the **My Week** tab of the member workspace (no tab added). Duties, rooms and morning prayer turns for a week, "I can't make it", open duties for trained members, own follow-ups and a calendar file. Details: [worship-duty/README.md](worship-duty/README.md#asking-off-and-covering-my-week). **Before release:** Anthony's yes, then apply `20261216213000_my_week_cover` and record it in the ledger. The code is safe without the migration (the new sections stay hidden). Never yet checked: a signed-in hosted member, adding the calendar file on a real phone.
+
 ## Production
 
 - Targets: https://lvz.app, Vercel project `lvzion-official`, Supabase `otecqlkqirncotytbfns` (details in [PLATFORM.md](PLATFORM.md#targets)).
@@ -44,6 +48,7 @@ Anthony asked for iPhone Home Screen widgets for his next worship duty, today's 
 
 ## Open items
 
+- Study Rooms is being made ready to replace the old booking page: [what is left before the switch](study-rooms/README.md#getting-ready-to-replace-the-old-booking-page). Migration `20261216200000_study_rooms_ready.sql` is pending and the Church Display still reads the old page's feed until `LVZ_ROOMS_TV_SOURCE=lvz`.
 - Signed-in checks on lvz.app for every app (column above) and a physical phone pass; a paired TV for Church Display.
 - Gospel Planning first setup: meeting places and Gospel roles ([steps](gospel-planning/README.md#first-setup-owner-in-the-app)).
 - Worship Duty and Guidance Teachers: no services entered yet at the last readback.
