@@ -16,6 +16,7 @@ import '../../../components/gospel-planning/gospel-planning.css';
 import '../../../components/group-goals/group-goals.css';
 import {dayLabel,isSavedReceipt,type AnyOp,type FullWorkspace} from '../../../lib/group-goals/contract';
 import {useSwipeTabs} from '../../../lib/use-swipe-tabs';
+import {signInTo} from '../../../lib/sign-in-return';
 
 const TABS:Tab[]=['overview','progress','goals','students','care','calendar','talk'];
 const tabLabel:Record<Tab,string>={overview:'Overview',progress:'Progress',goals:'Goals',students:'Students',care:'Care',calendar:'Calendar',talk:'Talk'};
@@ -108,7 +109,7 @@ function GroupWorkspace({group,setGroup,tab,setTab}:{
    <EmptyState icon={<Target/>} title={error?'Not available right now':'Opening your group'}
     action={<div className="gp-actions">
      {error&&error.status!==401&&error.status!==403&&<button type="button" className="ui-button" onClick={()=>{void load();}}>Try again</button>}
-     {error?.status===401&&<a className="ui-button" href="/sign-in">Sign in</a>}
+     {error?.status===401&&<a className="ui-button" href={signInTo('group-goals')}>Sign in</a>}
      {error&&group&&<button type="button" className="ui-button ui-button-secondary" onClick={()=>setGroup('')}>Return to my group</button>}
      <a className="ui-button ui-button-secondary" href="/members">Return to LV Zion Home</a>
     </div>}>

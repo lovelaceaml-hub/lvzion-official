@@ -12,6 +12,7 @@ import type {StudyOperationCommand,StudyOperationsData} from '../../../lib/study
 import type {HistoryPage,HistoryQuery} from '../../../lib/study-rooms/history';
 import {broadcastStudyChange,subscribeStudyRefresh} from '../../../lib/study-rooms/freshness';
 import {createAccessEpoch,refreshBookingDay,SupersededRead} from '../../../lib/study-rooms/read-guard';
+import {signInTo} from '../../../lib/sign-in-return';
 
 class RequestError extends Error{constructor(message:string,readonly status:number){super(message);}}
 async function readJSON<T>(path:string,options?:RequestInit):Promise<T>{
@@ -108,7 +109,7 @@ export default function StudyRooms(){
     <p role="status" className={error?'ui-notice':'ui-lede'} data-tone={error?(signedOut?'warning':'danger'):undefined}>{error||'Loading Study Rooms…'}</p>
     {error&&<p className="ui-hint">{signedOut?'Sign in to reserve a study room.':'Study Rooms is not available for this account right now.'}</p>}
     {error&&<div className="sr-shell-actions">
-     {signedOut&&<a className="ui-button" href="/sign-in">Sign in</a>}
+     {signedOut&&<a className="ui-button" href={signInTo('study-rooms')}>Sign in</a>}
      {day&&<button type="button" className={signedOut?'ui-button ui-button-secondary':'ui-button'} onClick={()=>{void load(day);}}>Try again</button>}
      <a className="ui-link sr-home-link" href="/members">Return to Home</a>
     </div>}

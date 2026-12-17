@@ -12,6 +12,7 @@ import ConcertDialog from './concert-dialog';
 import ConcertInfo from './concert-info';
 import TicketWallet from './ticket-wallet';
 import './concert.css';
+import {signInTo} from '../../lib/sign-in-return';
 
 type View='ticket'|'invite'|'guests'|'settings';
 type Data=Workspace&{email:string};
@@ -257,7 +258,7 @@ export default function ConcertWorkspace({media,shared}:{media:PromoMedia;shared
   {!signedOut && <FrameControls title="Event Invitation and Registration" left={left} right={right} more={more}/>}
   {signedOut && shared && isPeaceConcert(shared.event) ? <MotionInvitation event={shared.event} media={media}
    action={<FeaturedRegistration event={shared.event} eventId={shared.eventId} open={shared.open} full={shared.full}/>}
-   extra={<a className="ml-member-access" href="/sign-in?continue=concert">Member sign-in</a>}/> : signedOut?<EmptyState icon={<Music size={28}/>} title="Event Invitation and Registration" action={<div className="cc-actions"><a className="ui-button" href="/concert/rsvp">Open event registration</a><a className="ui-button ui-button-secondary" href="/sign-in?continue=concert">Sign in</a></div>}>{error}</EmptyState>
+   extra={<a className="ml-member-access" href={signInTo('concert')}>Member sign-in</a>}/> : signedOut?<EmptyState icon={<Music size={28}/>} title="Event Invitation and Registration" action={<div className="cc-actions"><a className="ui-button" href="/concert/rsvp">Open event registration</a><a className="ui-button ui-button-secondary" href={signInTo('concert')}>Sign in</a></div>}>{error}</EmptyState>
    :error?<p className="cc-error" role="alert">{error}</p>:null}
   {!data&&!error?<p className="cc-hint" role="status">Loading…</p>:null}
   {notice&&view==='ticket'?<p className="cc-note" role="status">{notice}</p>:null}

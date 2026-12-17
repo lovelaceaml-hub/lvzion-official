@@ -7,6 +7,7 @@ import AssistantHost from './assistant/host';
 import {Bell,CalendarDays,ClipboardList,Clock3,Contrast,Grid2X2,Heart,House,Info,LogIn,Menu,Monitor,Music,DoorOpen,UsersRound,UserRound,MoreHorizontal,Search,Sun,Target,MessageCircle,X} from './home-icons';
 import {moduleStyleFor} from '../lib/module-styles';
 import './app-frame.css';
+import {signInFrom} from '../lib/sign-in-return';
 const icons={home:House,calendar:CalendarDays,clock:Clock3,apps:Grid2X2,people:UsersRound,user:UserRound,display:Monitor,room:DoorOpen,bell:Bell,info:Info,more:MoreHorizontal,sun:Sun,contrast:Contrast,heart:Heart,music:Music,clipboard:ClipboardList,target:Target,chat:MessageCircle};
 type IconName=keyof typeof icons;
 /** short: an optional shorter visible dock label; the accessible name stays label. */
@@ -101,7 +102,7 @@ export default function AppFrame({children}:{children:ReactNode}){
  function signedOutLink(){
   if(path==='/concert/rsvp'||path.startsWith('/concert/i/')||path.startsWith('/concert/invitation/')||path.startsWith('/concert/ticket/')||path.startsWith('/concert/feedback'))return null;
   if(path==='/sign-in')return <a className="app-frame-session" href="/sign-up">Create account</a>;
-  return <a className="app-frame-session" href="/sign-in"><LogIn size={18}/><span>Sign in</span></a>;
+  return <a className="app-frame-session" href={signInFrom(path)}><LogIn size={18}/><span>Sign in</span></a>;
  }
  const openApps=()=>controls?.onApps?controls.onApps():setApps(true);
  return <Register.Provider value={setRegistration}>
