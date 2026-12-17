@@ -103,7 +103,8 @@
  .sr-day>i{top:var(--lvz-space-3);left:auto;right:var(--lvz-space-5);margin:0}
 }
 @media(min-width:1100px){
- .sr-app[data-view="schedule"] .sr-main{max-width:var(--lvz-content-max)}
+ /* The tabs are in the header here, so the timetable can use the space a phone keeps for its bottom bar. */
+ .sr-app[data-view="schedule"] .sr-main{max-width:var(--lvz-content-max);padding-bottom:var(--lvz-space-8)}
  .sr-app[data-view="schedule"] .sr-layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:minmax(0,1fr) auto;column-gap:var(--lvz-space-6)}
  .sr-app[data-view="schedule"] .sr-primary-column{grid-column:1;grid-row:1 / span 2}
  .sr-rail{grid-column:2;grid-row:1;display:flex;flex-direction:column;align-items:flex-start;gap:var(--lvz-space-3);min-height:0;overflow:auto;padding:var(--lvz-space-6)}
@@ -115,6 +116,10 @@
  .sr-rail .ui-row{border:0;min-height:0;padding:0}
  .sr-app[data-view="schedule"] .sr-layout>.sr-reserve-dock{grid-column:2;grid-row:2;height:auto;flex-direction:column;align-items:stretch;gap:var(--lvz-space-3);padding:var(--lvz-space-5)}
  .sr-app[data-view="schedule"] .sr-layout>.sr-reserve-dock>.ui-button{width:100%}
+}
+/* Until the page has a side margin wide enough for the assistant button, the Reserve card stays above it. */
+@media(min-width:1100px) and (max-width:1259px){
+ .sr-app[data-view="schedule"] .sr-layout>.sr-reserve-dock{margin-bottom:calc(66px + var(--lvz-space-3))}
 }
 
 /* ---- Reservation cards (Atlas study-bookings) ---- */
