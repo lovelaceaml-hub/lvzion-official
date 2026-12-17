@@ -57,6 +57,7 @@ Use Node 24. For application code changes, run the checks relevant to the change
 
 - Target the production application at https://lvz.app. A request to publish a preview or release includes that step and its normal validation.
 - Automatic Git deployments are disabled in `vercel.json`; release deliberately after validation.
+- Merging and records (Anthony, 2026-12-16: "You should automatically work and merge what is ready on your own. You need to conintinously update, record, save, instructions, guideline, info, all documentation, github, local, everything needs to be always updated and matched"): merge a pull request yourself once its checks pass and it needs nothing from him, and keep `docs/HANDOFF.md`, the migration ledger, module guides and project notes matching what is live after every change. A production release or a hosted migration still waits for his yes for that release.
 - Self-service signup is enabled. New accounts start Unassigned to age category, group, and unit; authorized leaders assign placement (a group, with an optional unit).
 - Target Supabase project `otecqlkqirncotytbfns` and validate the `https://lvz.app` origin.
 - Apply pending, tested schema migrations and reconcile `docs/HOSTED-MIGRATION-LEDGER.json` rather than replaying applied `CREATE` statements.
