@@ -24,6 +24,14 @@ Anthony's words on 2026-12-11: "Yes whole app same pr EXCEPT concert" and, on th
 - The sheep button and Little Assistant ("Always here to lend a little help.", Little for short; formerly Duty Assistant) are on every member page. It knows Worship Duty now and Study Rooms next, and will grow to cover the whole app. Every save waits for the member's Yes.
 - Motion is small, CSS only, and off under Reduce Motion. Notes: `docs/design/redesign-2026-12/LVZ-APP.md`.
 
+## Four apps joining LV Zion Official (Anthony, 2026-12-16)
+
+Anthony's words: "I want to add preaching companion, morning prayer gathering, bible study contact tracker, and words of mothers love - all to the lv zion official app."
+
+- This approves bringing in the features of those four apps, as an exception to the fresh-start scope above. The result must be native to this app, with no runtime dependency on the old apps once each switch is complete.
+- It does not by itself approve importing real records, applying migrations, deploying, or changing an old app. Each needs Anthony's yes when it is ready.
+- Start with [docs/transfer/README.md](docs/transfer/README.md): where each app goes, the order, shared rules and open decisions.
+
 ## Church Display: approved outside sources (Anthony, 2026-11-13)
 
 Anthony approved exceptions to the no-other-app boundary. First: the Church Display TV may read the public study-room lobby feed at https://lvrooms.web.app/api/lobby-schedule, read only, server side, to show today's bookings as room and time. Who booked a room never reaches the TV or the browser. No other link, import, sync or dependency on another app is approved beyond the two sources here; if a feed is down, the rooms slide shows a neutral "not available" line and nothing else changes. Second approved source (Anthony, 2026-11-13: "real mother's love. and when a new submission happens it auto shows that even if on another screen display"): a Mother's Love slide plays the public TV at https://mothers-love.vercel.app/display during its turn, and the server reads https://mothers-love.vercel.app/api/display/color-polish only for the newest recognition's id and time, to jump to that slide when one is published. Display pictures and videos live in the private `display-media` bucket on this app's own Supabase project. See docs/continuous-display/README.md.

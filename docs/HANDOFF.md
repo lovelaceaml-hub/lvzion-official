@@ -49,6 +49,9 @@ The accepted My Week design in the Home **Week** view and the **My Week** tab of
 
 ## Open items
 
+- Four apps are joining LVZ (Anthony, 2026-12-16): prepared, nothing built or moved yet. [Order, guides and decisions](transfer/README.md).
+- The LVZ database is not in the `church-data-backup` source list (checked 2026-12-16); only Supabase's own plan backups would cover it. Add it before importing any real records.
+- Work Mission · Morning Prayer: in the code, members without an explicit grant do not see Join or Materials ([step 1](transfer/MORNING-PRAYER.md#build-order)). Not checked on the live site.
 - Study Rooms is being made ready to replace the old booking page: [what is left before the switch](study-rooms/README.md#getting-ready-to-replace-the-old-booking-page). Its migration is applied. The Church Display still reads the old page's feed until `LVZ_ROOMS_TV_SOURCE=lvz`.
 - Signed-in checks on lvz.app for every app (column above) and a physical phone pass; a paired TV for Church Display.
 - Gospel Planning first setup: meeting places and Gospel roles ([steps](gospel-planning/README.md#first-setup-owner-in-the-app)).
