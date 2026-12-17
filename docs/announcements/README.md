@@ -24,4 +24,5 @@ Migration `20261216140000_announcements.sql`: tables `app_private.announcements`
 
 - `node --experimental-strip-types --test tests/announcements.test.ts` (contract and feed shape)
 - `node --experimental-strip-types --test tests/announcements-database.test.ts` (PGlite on the real migrations: read, post, remove, expiry, public feed, refusals)
+- `node scripts/test-app-frame-browser.mjs list-pages.spec.ts` (heading, margins and the pinned button at phone and desktop size, for a manager and a member, with and without announcements)
 - `npm run test:db`
