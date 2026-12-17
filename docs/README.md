@@ -8,6 +8,7 @@ Start with [AGENTS.md](../AGENTS.md) (standing rules and Anthony's dated decisio
 |---|---|
 | [HANDOFF.md](HANDOFF.md) | Current status, live apps, open items, release history |
 | [PLATFORM.md](PLATFORM.md) | Hosting targets, releasing, sign-in and signup, settings, checks, security advisor notes |
+| [transfer/README.md](transfer/README.md) | Bringing in Preaching Companion, Morning Prayer, the Bible Study Contact Tracker and Mother's Love: order, guides, decisions |
 | [PRODUCT-DECISIONS.md](PRODUCT-DECISIONS.md) | Anthony's product decisions by topic |
 | [ORGANIZATION-WORKFLOW.md](ORGANIZATION-WORKFLOW.md) | Age categories, groups, units, placement, leadership and who may change what |
 | [USER-MANUAL.md](USER-MANUAL.md) | Member guide: signing in, getting around, each app, placing members |
