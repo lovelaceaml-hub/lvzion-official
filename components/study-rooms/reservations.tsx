@@ -202,7 +202,7 @@ export default function Reservations({schedule:s,changeDay,submit,refresh,loadDa
     <section className="sr-primary-column" aria-label="Reservations">
      {heading}
      {closed&&<p role="status" className="ui-notice sr-gate" data-tone="warning"><strong>Bookings are paused.</strong> Availability and reservations are managed within LV Zion Official.</p>}
-     {s.firstDay&&!closed&&(view!=='schedule'||early)&&<p role="status" className="ui-notice sr-gate" data-tone="warning"><strong>Booking here starts {longDay(s.firstDay)}.</strong> For earlier days, use <a className="ui-link" href="https://lvrooms.web.app">lvrooms.web.app</a>.</p>}
+     {s.firstDay&&!closed&&(view!=='schedule'||early)&&<p role="status" className="ui-notice sr-gate" data-tone="warning"><strong>Booking here starts {longDay(s.firstDay)}.</strong></p>}
      {message&&<p role="status" className="ui-notice sr-success" data-tone="success">{message}</p>}
      {view==='schedule'&&status}
      {view==='managed'&&viewTabs}
