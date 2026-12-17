@@ -2,7 +2,7 @@
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {FrameControls} from '../app-frame';
 import {Bell,Plus,X} from '../home-icons';
-import {EmptyState,Tag} from '../ui-kit';
+import {EmptyState,PageHeading,Tag} from '../ui-kit';
 import {isLink,parseWorkspace,type Item,type Workspace} from '../../lib/announcements/contract';
 import './announcements.css';
 
@@ -53,23 +53,26 @@ export default function AnnouncementsWorkspace(){
  const linkBad=Boolean(form?.link.trim())&&!isLink(form!.link.trim());
  const invalid=!form||!form.title.trim()||form.title.trim().length>120||form.body.length>1000||linkBad||(Boolean(form.endsOn)&&Boolean(data?.today)&&form.endsOn<data!.today);
 
- return <div className="an-page">
+ return <div className="ui-page an-page">
   <FrameControls title="Announcements" module="announcements" {...controls}/>
-  {error&&<p className="ui-notice" data-tone="danger" role="alert">{error}</p>}
-  {!data&&!error&&<p className="ui-hint" role="status">Loading announcements…</p>}
-  {data&&(data.items.length?<>
-   <h2 className="ui-section-title">Current</h2>
-   <ul className="an-list">{data.items.map(item=><li key={item.id} className="an-item">
-    <div className="an-head"><strong>{item.title}</strong><span>{posted(item.createdAt)}</span></div>
-    {item.body&&<p className="an-body">{item.body}</p>}
-    {item.link&&<a className="ui-link an-link" href={item.link} target="_blank" rel="noopener noreferrer">Open link</a>}
-    <div className="an-meta">
-     {item.endsOn&&<span>Until {day(item.endsOn)}</span>}
-     {data.canPost&&(item.public?<Tag>On phone widgets</Tag>:<Tag>Members only</Tag>)}
-     {item.canRemove&&<button type="button" className="ui-button ui-button-quiet an-remove" disabled={busy} onClick={()=>void remove(item)}>Remove</button>}
-    </div>
-   </li>)}</ul></>
-   :<EmptyState icon={<Bell/>} title="No announcements">{data.canPost?'Post one and every member sees it here.':'New announcements will show here.'}</EmptyState>)}
+  <main className="ui-main ui-narrow">
+   <PageHeading eyebrow="For every member" title="Announcements" lede="Church notices, newest first."/>
+   {error&&<p className="ui-notice" data-tone="danger" role="alert">{error}</p>}
+   {!data&&!error&&<p className="ui-hint" role="status">Loading announcements…</p>}
+   {data&&(data.items.length?<>
+    <h2 className="ui-section-title">Current</h2>
+    <ul className="an-list">{data.items.map(item=><li key={item.id} className="an-item">
+     <div className="an-head"><strong>{item.title}</strong><span>{posted(item.createdAt)}</span></div>
+     {item.body&&<p className="an-body">{item.body}</p>}
+     {item.link&&<a className="ui-link an-link" href={item.link} target="_blank" rel="noopener noreferrer">Open link</a>}
+     <div className="an-meta">
+      {item.endsOn&&<span>Until {day(item.endsOn)}</span>}
+      {data.canPost&&(item.public?<Tag>On phone widgets</Tag>:<Tag>Members only</Tag>)}
+      {item.canRemove&&<button type="button" className="ui-button ui-button-quiet an-remove" disabled={busy} onClick={()=>void remove(item)}>Remove</button>}
+     </div>
+    </li>)}</ul></>
+    :<EmptyState icon={<Bell/>} title="No announcements">{data.canPost?'Post one and every member sees it here.':'New announcements will show here.'}</EmptyState>)}
+  </main>
   {data?.canPost&&<div className="ui-primary-dock"><button type="button" className="ui-button" disabled={busy} onClick={()=>{setFormError('');setForm(blank());}}><Plus size={20}/>New announcement</button></div>}
 
   <dialog ref={sheet} className="ui-sheet an-sheet" aria-label="New announcement" onClose={()=>{if(!busy)setForm(null);}}>

@@ -28,6 +28,7 @@ test('an agenda denial clears a workspace loaded just before access ended',async
  await page.route('**/api/contacts/workspace',r=>r.fulfill({json:{memberId:'fictional-owner',contacts:[],nextCursor:null}}));
  await page.route('**/api/contacts/agenda',r=>r.fulfill({status:403,json:{error:'Access ended'}}));
  await page.goto('/modules/contacts');
- await expect(page.getByRole('alert')).toBeVisible();
+ // Next.js keeps its own empty alert for page changes, so name the Contacts one.
+ await expect(page.getByRole('alert').filter({hasText:'Contacts'})).toBeVisible();
  await expect(page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Contacts',exact:true})).toBeDisabled();
 });
