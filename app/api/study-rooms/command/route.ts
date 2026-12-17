@@ -13,7 +13,7 @@ export async function POST(request:Request){
   const stale=error.code==='40001',denied=error.code==='42501',early=error.code==='22023'&&error.message===STARTS_LATER;
   return reply({
    code:stale?'STALE_VERSION':denied?'FORBIDDEN':early?'NOT_OPEN_YET':'UNAVAILABLE',
-   error:stale?'This reservation changed on another screen. Close the form and reopen the refreshed reservation.':denied?'Reservation access required.':early?'Booking here has not started for that day. Choose a later day.':'That time was just taken or is no longer open. Go back and choose another time.'
+   error:stale?'This reservation changed on another screen. Close the form and reopen the refreshed reservation.':denied?'Reservation access required.':early?'Booking here has not started for that day. Choose a later day, or keep using the current booking page for that day.':'That time was just taken or is no longer open. Go back and choose another time.'
   },denied?403:409);
  }
  return reply(data);

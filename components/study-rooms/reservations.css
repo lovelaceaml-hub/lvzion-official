@@ -259,6 +259,7 @@
 
 /* Before booking starts here the notice explains it, so the tray gives its height to the timetable. */
 @media(max-width:1099px){.sr-app[data-early="true"] .sr-reserve-dock{height:60px;padding-block:var(--lvz-space-1)}}
+@media(max-width:899px){.sr-app[data-early="true"] .sr-main .sr-gate{margin-bottom:var(--lvz-space-2);padding:var(--lvz-space-2) var(--lvz-space-3);line-height:1.3}}
 /* The shortest phones have no room left for a timetable row; nothing in it can be booked on these days. */
 @media(max-height:600px) and (max-width:899px){.sr-app[data-early="true"] .sr-planner{display:none}}
 

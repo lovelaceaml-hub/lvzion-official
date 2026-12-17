@@ -11,7 +11,7 @@ const notice='Booking here starts';
 
 test('earlier days read not open yet; the first day books as usual',async({page})=>{
  const first=addDay(today,2),route=await openStudyRoute(page,{nowMinute:700,firstDay:first});
- await expect(page.getByRole('status').filter({hasText:notice})).toHaveText(`Booking here starts ${longDay(first)}.`);
+ await expect(page.getByRole('status').filter({hasText:notice})).toHaveText(`Booking here starts ${longDay(first)}. For earlier days, keep using the current booking page.`);
  await expect(page.getByRole('status').filter({hasText:notice}).getByRole('link')).toHaveCount(0);
  await expect(page.getByRole('button',{name:'Room 1, 10:00 AM, not open yet'})).toBeDisabled();
  await expect(page.getByRole('button',{name:'Room 1, 5:00 PM, not open yet'})).toBeDisabled();
@@ -46,7 +46,7 @@ test('a save the server refuses as too early says so and shows the day as not op
  await page.getByRole('button',{name:'Reserve',exact:true}).click();
  await page.getByLabel('Contact name').fill('Fictional contact');
  await page.getByRole('button',{name:'Review reservation'}).click();
- await page.route('**/api/study-rooms/command',async r=>{await route.setFirstDay(addDay(today,1));await r.fulfill({status:409,json:{code:'NOT_OPEN_YET',error:'Booking here has not started for that day. Choose a later day.'}});});
+ await page.route('**/api/study-rooms/command',async r=>{await route.setFirstDay(addDay(today,1));await r.fulfill({status:409,json:{code:'NOT_OPEN_YET',error:'Booking here has not started for that day. Choose a later day, or keep using the current booking page for that day.'}});});
  await page.getByRole('button',{name:'Confirm reservation'}).click();
  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('has not started for that day');
  await page.getByRole('button',{name:'Close reservation'}).click();
