@@ -643,6 +643,17 @@
    "verified_on": "2026-12-16",
    "applied_via": "Supabase MCP apply_migration without the outer begin/commit (Anthony approved both on 2026-12-16)",
    "verification": "Hosted readback: function bodies match this repository (md5); both cover tables exist with RLS on, no browser grants and 0 rows; anon cannot execute any of the functions; contacts_week_r1 exists for signed-in members."
+  },
+  {
+   "name": "study_rooms_first_day",
+   "hosted_version": "20261217015441",
+   "repository_version": "20261217010000",
+   "source": "supabase/migrations/20261217010000_study_rooms_first_day.sql",
+   "source_blob_sha": "c8f3464f4a4b4ca5350e0a592d76a3fba7254207",
+   "status": "applied",
+   "verified_on": "2026-12-17",
+   "applied_via": "Supabase MCP apply_migration without the outer begin/commit (Anthony approved the PR #146 release on 2026-12-17)",
+   "verification": "Hosted readback: first_book_day column exists and is empty, study_first_day() returns null, study_room_command_open_impl carries the first-day check, booking still open, grace and bookings unchanged; study_first_day has no browser grant."
   }
  ],
  "normalization": {
@@ -664,13 +675,6 @@
    "source": "supabase/migrations/20261216120000_assistant_release_cap.sql",
    "status": "not applied",
    "note": "Caps Little Assistant give-backs at 3 per member per Las Vegas day (PR #131). Depends on duty_assistant: apply it immediately after duty_assistant, in the same sitting. 2026-12-15 hosted check: no assistant_* tables or functions exist, so it cannot be applied before duty_assistant and the bypass it closes does not exist live yet."
-  },
-  {
-   "name": "study_rooms_first_day",
-   "repository_version": "20261217010000",
-   "source": "supabase/migrations/20261217010000_study_rooms_first_day.sql",
-   "status": "not applied",
-   "note": "Study Rooms first bookable day (PR 133 plan, item 7). Needs study_rooms_ready (applied). Additive and off by default: no booking, grant or calendar change, and nothing changes for members until the owner sets a day. It patches app_private.study_room_command_open_impl in place and stops if that function is not the reviewed version. Tested only in disposable PGlite (tests/study-rooms-first-day-database.test.ts). Either order with the app deployment is safe; set the day only after both are live."
   }
  ],
  "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",
