@@ -37,11 +37,11 @@ Every change needs a reason, is audited and is checked against the current versi
 
 ## Getting ready to replace the old booking page
 
-Plan: one church app (PR 133). Nothing switches by itself: members keep booking at the old address until Anthony picks a date. Migration `20261216200000_study_rooms_ready.sql` is written and tested but **not applied** to the hosted database. Without it the app works as before: no grace, and no owner settings card.
+Plan: one church app (PR 133). Nothing switches by itself: members keep booking at the old address until Anthony picks a date. Migration `20261216200000_study_rooms_ready.sql` was applied and the app released on December 16, 2026: the 20-minute grace, Reserved labels and the owner settings card are live.
 
 Before the switch:
 
-1. Apply the migration (with Anthony's approval), record it in the ledger, then release the app.
+1. Build a server-checked first bookable day, so lvz.app and the old page never both take bookings for the same day (PR 133, item 7). Not built yet.
 2. The owner names the managers under Manage bookings, Study Rooms settings. Nobody shares a PIN.
 3. Rename the boards under Resources & date closures if the notes are wanted: Board 1 to 3 "(Large)", Board 4 and 5 "(Vertical)".
 4. Members need an lvz.app account. Anyone can sign up at lvz.app. Until then a manager can place a hold for someone, with the name in the reason.
@@ -62,7 +62,7 @@ The owner required a self-contained fresh start. Migration `20261016180000_study
 - Screens: `app/modules/study-rooms/` (including `members/` for Who can book), `components/study-rooms/`. Liquid Opal material with the Lavender Softform palette (`study-rooms` in `lib/module-styles.ts`); side-by-side captures are `study-*` in the [design gallery](../design/atlas-build/README.md).
 - API: `app/api/study-rooms/` (`route.ts` for availability, plus `command`, `admin`, `operations`, `history`, `access` and the owner's `settings`). Signed-out requests get 401 with private, no-store caching.
 - Rules: `lib/study-rooms/` (`domain.ts` holds the service day and purposes). PostgreSQL is authoritative.
-- Database: the `study_rooms_*` and `study_room_*` migrations from `20261014221015` to `20261016200000` in `supabase/migrations/`, plus the open-access migration `20261024170000` and the unapplied `20261216200000_study_rooms_ready.sql` (grace, Reserved labels, the TV read `study_rooms_tv_today()` for the server only, and `study_room_settings()` for the owner only). No double booking is enforced three ways: one lock for every change, a check in the booking function, and the primary key of `study_slots` (one resource, one day, one half-hour). Hosted versions are mapped in the [migration ledger](../HOSTED-MIGRATION-LEDGER.json).
+- Database: the `study_rooms_*` and `study_room_*` migrations from `20261014221015` to `20261016200000` in `supabase/migrations/`, plus the open-access migration `20261024170000` and `20261216200000_study_rooms_ready.sql` (grace, Reserved labels, the TV read `study_rooms_tv_today()` for the server only, and `study_room_settings()` for the owner only). No double booking is enforced three ways: one lock for every change, a check in the booking function, and the primary key of `study_slots` (one resource, one day, one half-hour). Hosted versions are mapped in the [migration ledger](../HOSTED-MIGRATION-LEDGER.json).
 
 ## Checks
 

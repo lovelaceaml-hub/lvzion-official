@@ -10,14 +10,14 @@ import {handleContactsRequest} from '../../lib/contacts/http-service';
 /** Tuesday, December 15, 2026, 10:00 AM in Las Vegas. */
 export const NOW='2026-12-15T18:00:00.000Z';
 export type Variant='ordinary'|'cover'|'empty';
-export type Options={variant?:Variant;actor?:number;migrated?:boolean;fail?:('worship'|'prayer')[];path?:string};
+export type Options={variant?:Variant;actor?:number;migrated?:boolean;fail?:('worship'|'prayer')[];path?:string;twice?:boolean};
 const uid=(n:number)=>'30000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const modules=[['Study Rooms','/modules/study-rooms'],['Worship Duty','/modules/worship-duty'],['Contacts','/modules/contacts'],['Morning Prayer','/modules/work-mission-prayer']].map(([name,route],i)=>({id:uid(i+1),name,shortName:name.slice(0,12),description:'Fictional example.',accent:'#111113',status:'approved',route,canManage:false}));
 type Cell={dutyId:string;mine:boolean;filled:boolean};
 type Service={id:string;worship:string;period:string;startsAt:string;endsAt:string;version:number;cells:Cell[]};
 export type Sent={url:string;body:Record<string,unknown>};
 
-export async function openMyWeek(page:Page,{variant='ordinary',actor=107,migrated=true,fail=[],path='/members'}:Options={}){
+export async function openMyWeek(page:Page,{variant='ordinary',actor=107,migrated=true,fail=[],path='/members',twice=false}:Options={}){
  const full=variant!=='empty',me=id(4,actor),sent:Sent[]=[];
  const mine=(dutyId:string):Cell=>({dutyId,mine:true,filled:true}),open=(dutyId:string):Cell=>({dutyId,mine:false,filled:false}),other=(dutyId:string):Cell=>({dutyId,mine:false,filled:true});
  const services:Service[]=[
@@ -32,6 +32,8 @@ export async function openMyWeek(page:Page,{variant='ordinary',actor=107,migrate
  let people=full?[{id:uid(61),contact_id:uid(62),version:3,name:'Jordan Pike',phone:'702-555-0143',action:'Visited last Sabbath, asked about Bible study',due:'2026-12-14T18:00:00+00:00'},
   {id:uid(63),contact_id:uid(64),version:1,name:'Lena Moretti',phone:'702-555-0167',action:'Call back about the Passover booklet',due:'2026-12-16T01:00:00+00:00'},
   {id:uid(65),contact_id:uid(66),version:2,name:'Theo Grant',phone:null,action:'Check in after his move',due:'2026-12-17T20:00:00+00:00'}]:[];
+ // The same person twice: every completion moves their one record version on, as the database does.
+ if(twice)people=[people[0],{...people[0],id:uid(67),action:'Send the Sabbath times',due:'2026-12-16T18:00:00+00:00'},...people.slice(1)];
  const ok=(data:unknown)=>({data,error:null}),no=(code:string)=>({data:null,error:{code}});
  const ask=(c:Record<string,unknown>,extra:{reason?:string|null;cover?:boolean}={})=>{requests.push({id:uid(++requestNumber),serviceId:String(c.serviceId),dutyId:String(c.dutyId),status:'pending',reason:extra.reason??null,cover:extra.cover??false});return ok({});};
  const rpc=async(name:string,args?:Record<string,unknown>)=>{
@@ -50,7 +52,11 @@ export async function openMyWeek(page:Page,{variant='ordinary',actor=107,migrate
     const key=String(command.serviceId)+String(command.dutyId);if(command.op==='offer')offers.add(key);else offers.delete(key);return ok({ok:true});
    }
    case 'contacts_week_r1':return migrated?ok(people):no('PGRST202');
-   case 'contacts_command_r3':people=people.filter(f=>f.contact_id!==args!.p_id);return ok({id:args!.p_id,version:Number(args!.p_version)+1});
+   case 'contacts_command_r3':{
+    const target=(args!.p_data as {target:string}).target,version=Number(args!.p_version)+1;
+    if(people.find(f=>f.id===target)?.version!==args!.p_version)return no('40001');
+    people=people.filter(f=>f.id!==target).map(f=>f.contact_id===args!.p_id?{...f,version}:f);return ok({id:args!.p_id,version});
+   }
    default:return no('XX000');
   }
  };

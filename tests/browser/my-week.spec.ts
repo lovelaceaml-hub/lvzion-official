@@ -67,6 +67,16 @@ test('follow-ups are marked done only after a second tap',async({page})=>{
  await expect(side(page).getByText('2 left')).toBeVisible();await expect(side(page).getByText('Followed up',{exact:true})).toBeVisible();
  expect(sent[0].body).toMatchObject({operation:'complete',version:3});
 });
+test('two follow-ups for one person can be finished one after the other',async({page})=>{
+ const {sent}=await openMyWeek(page,{twice:true});
+ for(const left of ['3 left','2 left']){
+  await side(page).getByRole('button',{name:'Mark Jordan Pike as followed up'}).first().click();
+  await side(page).getByRole('button',{name:'Yes, done'}).click();
+  await expect(side(page).getByText(left)).toBeVisible();
+ }
+ expect(sent.map(s=>s.body.version)).toEqual([3,4]);
+ await expect(page.getByText('This just changed.')).toHaveCount(0);
+});
 test('the calendar button saves this week as a file',async({page})=>{
  await openMyWeek(page);
  const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Add to my calendar'}).click()]);

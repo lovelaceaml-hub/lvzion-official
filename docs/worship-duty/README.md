@@ -37,7 +37,7 @@ Not built, each needing its own approval: automatic fill, recurring service gene
 
 ## Asking off and covering (My Week)
 
-Built December 2026, waiting for release. Migration `20261216213000_my_week_cover` is **not applied**; until it is, My Week hides the cover section and "I can't make it" sends the ordinary change request.
+Released December 16, 2026 with migration `20261216213000_my_week_cover`. Without that migration My Week hides the cover section and "I can't make it" sends the ordinary change request.
 
 - **I can't make it** (My Week) runs the existing `request` command and, in the same step, records an optional reason and opens the duty for cover. The member stays assigned until the leader answers. The plain **Request change** here is unchanged and is not offered to anyone.
 - **Open duties that need cover** lists empty duties and duties opened for cover, only for members who are qualified, in the department, available and not already on a duty that cannot be paired (`app_private.worship_can_cover`, the one place to change that rule). The list never says who asked off or why (a member of the same group can still see the assigned name in the service schedule, as before).
