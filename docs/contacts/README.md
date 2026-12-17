@@ -10,7 +10,7 @@ A private outreach notebook inside LV Zion Official. Since Anthony's 2026-10-24 
 - **Private notes** on a contact are visible to their author only and cannot be rewritten.
 - **Next step:** one active follow-up per contact. Schedule, mark done, reschedule or cancel; history is kept. Dates show in Las Vegas time.
 - **Follow-ups** (dock) shows your assigned follow-ups. **More** holds Overview (counts of the loaded contacts) and Reload.
-- **My Week** (Home, Week) lists your own follow-ups that are overdue or due that week, with the name, next step and a call button, and can mark one done. It reads `contacts_week_r1` (migration `20261216213000_my_week_cover`, not applied yet) with the same owner-only rule.
+- **My Week** (Home, Week) lists your own follow-ups that are overdue or due that week, with the name, next step and a call button, and can mark one done. It reads `contacts_week_r1` (migration `20261216213000_my_week_cover`) with the same owner-only rule.
 - **Do not contact** closes the record and blocks further follow-ups; the app cannot clear it. Closed records can be archived; **Restore as closed** brings one back without reopening outreach or clearing do-not-contact. There is no delete.
 - **Possible duplicates** suggests similar records you own; nothing is merged automatically.
 - Our Group can link a Bible study student to one of the teacher's own contacts ("Open in Contacts"); the contact details stay here.

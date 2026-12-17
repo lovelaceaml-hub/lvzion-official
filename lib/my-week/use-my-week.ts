@@ -31,11 +31,11 @@ async function read<T>(url:string,parse:(raw:unknown)=>T,signal:AbortSignal,post
   return response.status===403||response.status===404||raw?.code==='disabled'?off:failed;
  }catch{return failed;}
 }
-async function save(url:string,payload:unknown){
+async function save(url:string,payload:unknown):Promise<unknown>{
  let response:Response;
  try{response=await fetch(url,{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});}
  catch{throw new SaveError('The connection dropped. Check below whether it saved before trying again.',true);}
- if(response.ok)return;
+ if(response.ok)return response.json().catch(()=>null);
  if(response.status===401)throw new SaveError('Please sign in again to make changes.',false);
  if(response.status===409)throw new SaveError('This just changed. Your week has been reloaded.',true);
  if(response.status===403||response.status===422||response.status===400)throw new SaveError('This cannot be changed here right now. Open the app or ask your leader.',true);
@@ -81,7 +81,7 @@ export function useMyWeek({activities,modules,enabled,demo=false}:{activities:re
  },[active,load]);
 
  /** One save at a time. The page shows what the server answers next, never a guess. */
- const act=useCallback(async(work:()=>Promise<void>,saved:string,reload=true):Promise<boolean>=>{
+ const act=useCallback(async(work:()=>Promise<unknown>,saved:string,reload=true):Promise<boolean>=>{
   if(saving.current)return false;
   saving.current=true;setBusy(true);setMessage(null);
   try{await work();if(reload)await load();window.dispatchEvent(new Event(WORSHIP_CHANGED));setMessage({text:saved,problem:false});return true;}
@@ -106,7 +106,13 @@ export function useMyWeek({activities,modules,enabled,demo=false}:{activities:re
   takeBack:(o:OpenItem)=>act(()=>save('/api/worship-duty/cover',{op:'take_back',serviceId:o.serviceId,dutyId:o.dutyId}),'Offer taken back.'),
   followedUp:(f:WeekFollowUp)=>{
    const requestId=retry.current.get(f.id)??crypto.randomUUID();retry.current.set(f.id,requestId);
-   return act(async()=>{await save('/api/contacts/command',{id:f.contactId,version:f.version,requestId,operation:'complete',data:{target:f.id}});retry.current.delete(f.id);setDone(list=>[...list,f.id]);},'Marked as followed up.',false);
+   return act(async()=>{
+    const receipt=await save('/api/contacts/command',{id:f.contactId,version:f.version,requestId,operation:'complete',data:{target:f.id}}) as {version?:number}|null;
+    // The save moved this person's record on, so their other follow-ups here need its new version.
+    const version=receipt?.version;
+    if(version)setParts(p=>p.people.state==='ready'?{...p,people:{...p.people,value:p.people.value.map(x=>x.contactId===f.contactId?{...x,version}:x)}}:p);
+    retry.current.delete(f.id);setDone(list=>[...list,f.id]);
+   },'Marked as followed up.',false);
   },
  };
  const items=useMemo(()=>buildWeek({days,activities,modules,worship:parts.worship.value,cover:parts.cover.value,prayer:parts.prayer.value}),[days,activities,modules,parts]);
