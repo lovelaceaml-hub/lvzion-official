@@ -25,6 +25,7 @@ The app is self-contained (AGENTS.md, Anthony 2026-10-16): its own routes, data 
 ## Accounts and sign-in
 
 - The front door is sign-in (username or email plus password). Self-service signup is on: it needs a confirmed email and creates exactly one member who is **Unassigned** (no age category, group or unit). Authorized leaders then place the member (group, optional unit) or decline the signup; history is kept.
+- After signing in, a member returns to the app they were opening, or lands on Home. `lib/sign-in-return.ts` holds the fixed list of this app's own apps; sign-in accepts a name from that list (`/sign-in?continue=study-rooms`), never an address. A new app with its own page is added to that list.
 - Signup asks for first and last name separately, and a password of 6 to 128 characters (Anthony's minimum, used for signup, invitations and recovery). Existing names are never split automatically.
 - Each signup uses a single-use, email-bound ticket that expires after five minutes; the Supabase "Before User Created" hook rejects signups without one. Rate buckets and bot protection guard the form; bot protection is BotID Basic only, with paid deep analysis off. The confirmation email rate is 30 per hour; do not raise it silently.
 - Confirmation tokens stay in the URL fragment and need a deliberate POST, so a page load or an email scanner cannot confirm an account. The confirmation template is the `mailer_templates_confirmation_content` setting (`scripts/configure-signup-email.mjs` sets it; local tests use the same template).

@@ -8,6 +8,7 @@ import {FrameControls} from '../app-frame';
 import {useSwipeTabs} from '../../lib/use-swipe-tabs';
 import {CalendarDays,Check,ChevronLeft,ChevronRight,Clock3,FileText,Plus,Search,ShieldCheck,UsersRound} from '../home-icons';
 import './contacts.css';
+import {signInTo} from '../../lib/sign-in-return';
 
 // Liquid Opal layout from the Theme Atlas (contacts-list, contacts-detail, contacts-followups, contacts-notes).
 // Markup uses the ui- kit classes directly (no ui-kit import) so the isolated frame harness
@@ -209,7 +210,7 @@ export default function ContactsLiveWorkspace(){
  return <div className="ui-page ct-page">
   <FrameControls left={{label:'Contacts',icon:'people',onClick:()=>selectTab('mine'),active:view==='mine'&&!paneOpen,disabled:!workspace}} right={{label:'Follow-ups',icon:'clock',onClick:()=>selectTab('followup'),active:view==='followup'&&!paneOpen,disabled:!workspace}} more={[{label:'Overview',icon:'info',onClick:()=>selectTab('overview'),disabled:!workspace},{label:'Reload',icon:'clock',onClick:()=>void load(),disabled:busy}]}/>
   <main className="ui-main ct-main">
-   {error&&<div className="ui-notice ct-notice" data-tone="danger" role="alert"><p>{!workspace&&failureStatus===403?'Contacts is unavailable for your account.':error}</p><div className="ct-notice-actions"><button type="button" className="ui-button ui-button-secondary" onClick={()=>{pending.current=null;void load();}} disabled={busy}>Reload and review</button>{!workspace&&failureStatus===401&&<a className="ui-link" href="/sign-in">Sign in</a>}</div></div>}
+   {error&&<div className="ui-notice ct-notice" data-tone="danger" role="alert"><p>{!workspace&&failureStatus===403?'Contacts is unavailable for your account.':error}</p><div className="ct-notice-actions"><button type="button" className="ui-button ui-button-secondary" onClick={()=>{pending.current=null;void load();}} disabled={busy}>Reload and review</button>{!workspace&&failureStatus===401&&<a className="ui-link" href={signInTo('contacts')}>Sign in</a>}</div></div>}
    {notice&&<p className="ui-notice" data-tone="success" role="status">{notice}</p>}
    {busy&&<p className="ct-loading" role="status">Loading your contacts…</p>}
    {!workspace&&!busy&&!error&&<><Heading eyebrow="Your private workspace" title="Contacts"/><Empty icon={<UsersRound/>} title="Sign in to use Contacts.">Your contacts are private to you.</Empty></>}

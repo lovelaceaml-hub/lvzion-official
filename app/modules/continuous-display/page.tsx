@@ -8,11 +8,12 @@ import {Monitor} from '../../../components/home-icons';
 import '../../../components/display-visual.css';
 import '../../../components/display-manager.css';
 import '../../../components/display-operations.css';
+import {signInTo} from '../../../lib/sign-in-return';
 export const dynamic='force-dynamic';
 export const metadata={title:'Church Display · LV Zion Official'};
 export default async function ChurchDisplayModule(){
  let client;
- try{client=await requireMember();}catch{redirect('/sign-in');}
+ try{client=await requireMember();}catch{redirect(signInTo('continuous-display'));}
  const{data,error}=await client.rpc('member_module_home');
  if(error)notFound();
  let feed;

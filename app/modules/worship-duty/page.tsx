@@ -6,6 +6,7 @@ import ConnectedWorkspace from '../../../components/worship-duty/connected-works
 import {EmptyState,Glass,PageHeading} from '../../../components/ui-kit';
 import {CalendarDays} from '../../../components/home-icons';
 import '../../../components/worship-duty/worship-duty.css';
+import {signInTo} from '../../../lib/sign-in-return';
 export const dynamic='force-dynamic';
 export const metadata={title:'Worship Duty · LV Zion',robots:{index:false,follow:false}};
 function Notice({children}:{children:string}){
@@ -13,7 +14,7 @@ function Notice({children}:{children:string}){
 }
 export default async function Page(){
  let client;
- try{client=await requireMember();}catch{redirect('/sign-in');}
+ try{client=await requireMember();}catch{redirect(signInTo('worship-duty'));}
  if(!worshipOperationalEnabled(process.env))return <Notice>Worship Duty is not activated. Your existing assignments are unchanged.</Notice>;
  const {data,error}=await client.rpc('member_module_home');
  if(error)return <Notice>Unable to verify module access. Please sign in again.</Notice>;

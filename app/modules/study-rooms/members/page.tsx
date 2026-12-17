@@ -5,6 +5,7 @@ import '../../../../components/study-rooms/group-access.css';
 import {accessState,type GroupAccessData,type GroupAccessMember} from '../../../../lib/study-rooms/group-access';
 import {ChevronLeft,ShieldCheck,UsersRound} from '../../../../components/home-icons';
 import {EmptyState,IconBox,PageHeading,SectionHeader,initialsOf} from '../../../../components/ui-kit';
+import {signInTo} from '../../../../lib/sign-in-return';
 
 async function call(options?:RequestInit):Promise<GroupAccessData>{
  const response=await fetch('/api/study-rooms/access',{...options,cache:'no-store',headers:{'content-type':'application/json'}});
@@ -54,7 +55,7 @@ export default function GroupAccess(){
    <PageHeading eyebrow="Study Rooms · group leaders" title="Who can book" lede="Every signed-in member can book. Turn booking on for members of your group who have no app account yet."/>
    {message&&<p role="status" className="ui-notice" data-tone="success">{message}</p>}
    {error&&<p role="alert" className="ui-notice" data-tone={denied?'warning':'danger'}>{denied===401?'Sign in to manage who can book.':denied===403?'Only group leaders can change who books in their group.':error}</p>}
-   {denied===401&&<a className="ui-button" href="/sign-in">Sign in</a>}
+   {denied===401&&<a className="ui-button" href={signInTo('study-rooms')}>Sign in</a>}
    {!data&&!error&&<p className="ui-hint" role="status">Loading your group…</p>}
    {data?.groups.map(g=><section key={g.id} aria-labelledby={'group-'+g.id}>
     <SectionHeader id={'group-'+g.id} title={g.name} note={`${g.members.filter(m=>accessState(m).on).length} of ${g.members.length} can book`}/>
