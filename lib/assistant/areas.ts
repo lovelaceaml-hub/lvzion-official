@@ -48,7 +48,7 @@ export const AREAS:Area[]=[
   read:()=>({rpc:'worship_workspace_v2',args:{}}),
   write:c=>({rpc:'worship_command',args:{p_command:parseWorship(c)}})},
  {id:'study-rooms',idKey:'requestId',label:'Study Rooms',pages:['/modules/study-rooms'],
-  guide:'Rooms, whiteboards and TVs and the bookings for one day (minutes after midnight). command is a booking command: {"action":"reserve","resourceId","day","start","end","purpose":"contact"|"new-member"|"other","detail"} or {"action":"cancel","bookingId","reason","expectedVersion"}.',
+  guide:'Rooms, whiteboards and TVs and the bookings for one day (minutes after midnight). command is a booking command: {"action":"reserve","resourceId","day","start","end","purpose":"contact"|"new-member"|"other","detail"} or {"action":"cancel","bookingId","reason","expectedVersion"}. When firstDay is set, booking here starts on that day: never propose a reserve for an earlier day, and say that earlier days are still booked on the current booking page. Cancelling still works for any day.',
   read:o=>({rpc:'study_room_schedule',args:{p_day:day(o.date,o.today)}}),
   write:c=>({rpc:'study_room_command',args:{p_command:parseBookingCommand(c)}})},
  {id:'group-goals',idKey:'requestId',label:'Our Group: goals and progress',pages:['/modules/group-goals'],

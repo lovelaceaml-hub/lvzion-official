@@ -12,6 +12,7 @@ import type {StudyOperationCommand,StudyOperationsData} from '../../../lib/study
 import type {HistoryPage,HistoryQuery} from '../../../lib/study-rooms/history';
 import {broadcastStudyChange,subscribeStudyRefresh} from '../../../lib/study-rooms/freshness';
 import {createAccessEpoch,refreshBookingDay,SupersededRead} from '../../../lib/study-rooms/read-guard';
+import {signInTo} from '../../../lib/sign-in-return';
 
 class RequestError extends Error{constructor(message:string,readonly status:number){super(message);}}
 async function readJSON<T>(path:string,options?:RequestInit):Promise<T>{
@@ -28,7 +29,7 @@ const vegasTime=()=>new Date().toLocaleTimeString('en-US',{hour:'numeric',minute
 export default function StudyRooms(){
  const [day,setDay]=useState(''),[data,setData]=useState<Schedule|null>(null),[admin,setAdmin]=useState<AdminData>(),[operations,setOperations]=useState<StudyOperationsData>();
  const [error,setError]=useState(''),[warning,setWarning]=useState(''),[lastRefresh,setLastRefresh]=useState('');
- const [leadsGroup,setLeadsGroup]=useState(false),[signedOut,setSignedOut]=useState(false);
+ const [leadsGroup,setLeadsGroup]=useState(false),[signedOut,setSignedOut]=useState(false),[changes,setChanges]=useState(0);
  const bookingHorizon=useRef(4);
  const sequence=useRef(0),controller=useRef<AbortController|null>(null);
  const access=useRef(createAccessEpoch()).current;
@@ -88,7 +89,7 @@ export default function StudyRooms(){
    throw e;
   }
   if(!access.current(ticket))throw new Error('Your access changed while saving. Check the reservation after signing in again.');
-  broadcastStudyChange();
+  broadcastStudyChange();setChanges(n=>n+1);
   const fresh=await load(day);
   if(!fresh&&access.current(ticket))setWarning('Your change was saved, but this screen could not refresh. Use Refresh to see the saved reservation.');
  }
@@ -108,7 +109,7 @@ export default function StudyRooms(){
     <p role="status" className={error?'ui-notice':'ui-lede'} data-tone={error?(signedOut?'warning':'danger'):undefined}>{error||'Loading Study Rooms…'}</p>
     {error&&<p className="ui-hint">{signedOut?'Sign in to reserve a study room.':'Study Rooms is not available for this account right now.'}</p>}
     {error&&<div className="sr-shell-actions">
-     {signedOut&&<a className="ui-button" href="/sign-in">Sign in</a>}
+     {signedOut&&<a className="ui-button" href={signInTo('study-rooms')}>Sign in</a>}
      {day&&<button type="button" className={signedOut?'ui-button ui-button-secondary':'ui-button'} onClick={()=>{void load(day);}}>Try again</button>}
      <a className="ui-link sr-home-link" href="/members">Return to Home</a>
     </div>}
@@ -123,6 +124,6 @@ export default function StudyRooms(){
  </>;
  return <Reservations status={status} schedule={data} changeDay={setDay} refresh={()=>{void load(day);}} loadDay={loadDay} loadHistory={loadHistory}
    admin={admin} saveAdmin={c=>post('/api/study-rooms/admin',c)} submit={c=>post('/api/study-rooms/command',c)}
-   operations={data.canManage&&operations?<><OwnerSettings onSaved={()=>{broadcastStudyChange();void load(day);}}/><StudyOperationsManager data={operations} today={data.today} save={c=>post('/api/study-rooms/operations',c)}/></>:null}/>;
+   operations={data.canManage&&operations?<><OwnerSettings today={data.today} changes={changes} onSaved={()=>{broadcastStudyChange();void load(day);}}/><StudyOperationsManager data={operations} today={data.today} save={c=>post('/api/study-rooms/operations',c)}/></>:null}/>;
 }
 

@@ -6,7 +6,7 @@ export type Purpose='contact'|'new-member'|'other';
 export type Resource={id:string;name:string;kind:Kind;active?:boolean;version?:number};
 export type Block={start:number;end:number;label:string;resourceId?:string|null};
 export type Booking={id:string;resourceId:string;resourceIds?:string[];resourceNames?:string[];createdAt?:string;cancelledAt?:string;cancelReason?:string;day:string;start:number;end:number;state:'confirmed'|'cancelled'|'ended';version?:number;originalEnd?:number;mine:boolean;label:string;purpose?:Purpose;detail?:string;hold:boolean};
-export type Schedule={day:string;today:string;nowMinute:number;open:number;close:number;step:number;horizon:number;resources:Resource[];bookings:Booking[];blocks:Block[];canManage:boolean;bookingsOpen?:boolean;/** Minutes a free slot stays open after it begins; absent means none. */startGrace?:number};
+export type Schedule={day:string;today:string;nowMinute:number;open:number;close:number;step:number;horizon:number;resources:Resource[];bookings:Booking[];blocks:Block[];canManage:boolean;bookingsOpen?:boolean;/** Minutes a free slot stays open after it begins; absent means none. */startGrace?:number;/** First day that can be booked here, only while it is still ahead; null or absent means no limit. */firstDay?:string|null};
 export type BookingCommand={requestId:string;action:'reserve'|'cancel'|'hold'|'reschedule'|'end_early';resourceId?:string;resourceIds?:string[];day?:string;start?:number;end?:number;purpose?:Purpose;detail?:string;bookingId?:string;reason?:string;expectedVersion?:number};
 
 export const purposes=[{id:'contact',label:'Contact',detail:'Contact name'},{id:'new-member',label:'New Member',detail:'Member name'},{id:'other',label:'Other',detail:'Purpose'}] as const;
@@ -38,6 +38,10 @@ export function bookingResources(b:Booking):string[]{return b.resourceIds??[b.re
 export function resourceNames(resources:Resource[],ids:string[],fallback=''):string{return ids.map(id=>resources.find(r=>r.id===id)?.name??fallback).join(' + ');}
 export function purposeLabel(id:Purpose|undefined):string|undefined{return purposes.find(p=>p.id===id)?.label;}
 
+/** The database's refusal for an earlier day (20261217010000_study_rooms_first_day.sql). */
+export const STARTS_LATER='Booking here starts later';
+/** True on a day before booking starts here. Viewing, cancelling and ending early stay possible. */
+export function notOpenYet(s:Schedule,day=s.day):boolean{return !!s.firstDay&&day<s.firstDay;}
 export function validRange(s:Schedule,selection:string|string[],start:number,end:number,excludeId?:string):boolean{
  const ids=typeof selection==='string'?[selection]:selection;
  const kinds=ids.map(id=>s.resources.find(r=>r.id===id&&r.active!==false)?.kind);
@@ -47,7 +51,7 @@ export function validRange(s:Schedule,selection:string|string[],start:number,end
  const notPast=!(s.day===s.today&&start+(s.startGrace??0)<s.nowMinute);
  const blocked=s.blocks.some(b=>(!b.resourceId||ids.includes(b.resourceId))&&overlap(start,end,b.start,b.end));
  const taken=s.bookings.some(b=>b.id!==excludeId&&(b.state==='confirmed'||b.state==='ended')&&bookingResources(b).some(id=>ids.includes(id))&&b.day===s.day&&overlap(start,end,b.start,b.end));
- return inWindow&&onGrid&&notPast&&!blocked&&!taken;
+ return inWindow&&!notOpenYet(s)&&onGrid&&notPast&&!blocked&&!taken;
 }
 export function startOptions(s:Schedule,resourceId:string|string[],excludeId?:string):number[]{
  const result=[];
@@ -117,12 +121,14 @@ export function simulate(s:Schedule,raw:unknown):Schedule{
   }else{
    if(!p.resourceIds&&bookingResources(b).length>1)throw Error('Select all resources when changing a combined reservation.');
    if(b.hold||(b.day===s.today&&b.start<=s.nowMinute))throw Error('Only future reservations can be rescheduled.');
+   if(notOpenYet(s,p.day))throw Error(STARTS_LATER);
    if(p.day!==s.day||!validRange(s,ids,p.start!,p.end!,b.id))throw Error('That time is unavailable. Your original reservation is unchanged.');
    b.resourceId=ids[0];b.resourceIds=ids;b.day=p.day!;b.start=p.start!;b.end=p.end!;b.purpose=p.purpose;b.detail=p.detail?.trim();
   }
   b.version=(b.version??1)+1;return next;
  }
  if(p.action==='hold'&&!s.canManage)throw Error('Reservation-manager permission required.');
+ if(notOpenYet(s,p.day))throw Error(STARTS_LATER);
  if(p.day!==s.day||!validRange(s,ids,p.start!,p.end!))throw Error('That time is no longer available. Choose another.');
  next.bookings.push({id:crypto.randomUUID(),resourceId:ids[0],resourceIds:ids,day:s.day,start:p.start!,end:p.end!,version:1,state:'confirmed',mine:true,label:p.action==='hold'?'Unavailable':'You · fictional member',hold:p.action==='hold',...(p.action==='reserve'?{purpose:p.purpose,detail:p.detail?.trim()}:{detail:p.reason?.trim()})});
  return next;

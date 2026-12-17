@@ -10,6 +10,7 @@ import {EmptyState,PageHeading} from '../../../components/ui-kit';
 import '../../../components/gospel-planning/gospel-planning.css';
 import {GROUP_SCOPED,isCommandReceipt,dayLabel,mondayOf,vegasDay,type Action,type Workspace} from '../../../lib/gospel-planning/contract';
 import {useSwipeTabs} from '../../../lib/use-swipe-tabs';
+import {signInTo} from '../../../lib/sign-in-return';
 
 type Tab='preaching'|'group'|'manage';
 const tabLabel:Record<Tab,string>={preaching:'My Preaching',group:'My Group',manage:'Manage'};
@@ -90,7 +91,7 @@ export default function GospelPlanning(){
    <EmptyState icon={<ClipboardList/>} title={error?'Not available right now':'Opening your plans'}
     action={<div className="gp-actions">
      {error&&error.status!==401&&error.status!==403&&<button type="button" className="ui-button" onClick={()=>{void load(week);}}>Try again</button>}
-     {error?.status===401&&<a className="ui-button" href="/sign-in">Sign in</a>}
+     {error?.status===401&&<a className="ui-button" href={signInTo('gospel-planning')}>Sign in</a>}
      {error&&group&&<button type="button" className="ui-button ui-button-secondary" onClick={()=>{setError(null);setNotice(null);setGroup('');}}>Return to my group</button>}
      <a className="ui-button ui-button-secondary" href="/members">Return to LV Zion Home</a>
     </div>}>

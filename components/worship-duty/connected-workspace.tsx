@@ -25,6 +25,7 @@ import {ASSISTANT_SAVED,WORSHIP_CHANGED,WORSHIP_GOTO} from '../assistant/host';
 import type {AlertItem} from '../../lib/worship-duty/alerts';
 import {DateBox,MonthGrid,STATUS,STATUS_TONE,Strip,eyebrowDate,longDate} from './parts';
 import './worship-duty.css';
+import {signInTo} from '../../lib/sign-in-return';
 const label=(s:ServiceView)=>serviceLabel(s.startsAt);
 type Tab='schedule'|'mine'|'presider'|'manage';
 type Act=(command:Command)=>Promise<boolean>;
@@ -125,7 +126,7 @@ export default function ConnectedWorkspace({canSetup=false,transport}:{canSetup?
    </PageHeading>}
    {data&&tabs.length>1&&!opened&&<nav className="ui-tabs wd-sections" aria-label="Worship workspace sections" style={{'--wd-tab-count':tabs.length,'--wd-tab-index':Math.max(0,tabs.indexOf(safeTab))} as CSSProperties}><span className="wd-sections-pill" aria-hidden="true"/>{tabs.map(key=><button type="button" className="ui-tab" disabled={pending||loading} key={key} aria-current={safeTab===key?'page':undefined} onClick={()=>changeTab(key)}>{TAB_NAMES[key]}</button>)}</nav>}
    {message&&<p className="ui-notice" data-tone={message==='Saved.'?'success':'warning'} role="status">{message}</p>}
-   {denied?<Glass className="wd-state" role="alert"><EmptyState icon={<ShieldCheck/>} title={issue.status===401?'Sign in to continue':'Worship Duty is not available'} action={<a className="ui-button" href="/sign-in">Sign in</a>}>{issue.message}</EmptyState></Glass>
+   {denied?<Glass className="wd-state" role="alert"><EmptyState icon={<ShieldCheck/>} title={issue.status===401?'Sign in to continue':'Worship Duty is not available'} action={<a className="ui-button" href={signInTo('worship-duty')}>Sign in</a>}>{issue.message}</EmptyState></Glass>
     :issue&&<div className="ui-notice wd-issue" data-tone="danger" role="alert"><p>{issue.message}</p><button type="button" className="ui-button ui-button-secondary" disabled={pending||loading} onClick={reload}>Reload workspace</button></div>}
    {loading&&!data&&<Glass className="wd-state"><EmptyState icon={<Clock3/>} title="Loading your duties…" role="status"/></Glass>}
    {!loading&&!data&&!issue&&<Glass className="wd-state"><EmptyState icon={<CalendarDays/>} title="No workspace is available">Reload to try again.</EmptyState></Glass>}

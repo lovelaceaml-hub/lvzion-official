@@ -8,6 +8,7 @@ import {FrameControls} from '../app-frame';
 import {useSwipeTabs} from '../../lib/use-swipe-tabs';
 import {CalendarDays,Check,ChevronLeft,ChevronRight,Clock3,FileText,Plus,Search,ShieldCheck,UsersRound} from '../home-icons';
 import './contacts.css';
+import {signInTo} from '../../lib/sign-in-return';
 
 // Liquid Opal layout from the Theme Atlas (contacts-list, contacts-detail, contacts-followups, contacts-notes).
 // Markup uses the ui- kit classes directly (no ui-kit import) so the isolated frame harness
@@ -58,8 +59,8 @@ function Stat({label,value,note,onClick}:{label:string;value:ReactNode;note:stri
  const inner=<><span>{label}</span><strong>{value}</strong><small>{note}</small></>;
  return onClick?<button type="button" className="ui-stat" onClick={onClick}>{inner}</button>:<div className="ui-stat">{inner}</div>;
 }
-function Empty({icon,title,children}:{icon:ReactNode;title:string;children?:ReactNode}){
- return <div className="ui-empty-state"><span className="ui-empty-icon" aria-hidden="true">{icon}</span><strong>{title}</strong>{children?<p>{children}</p>:null}</div>;
+function Empty({icon,title,children,action}:{icon:ReactNode;title:string;children?:ReactNode;action?:ReactNode}){
+ return <div className="ui-empty-state"><span className="ui-empty-icon" aria-hidden="true">{icon}</span><strong>{title}</strong>{children?<p>{children}</p>:null}{action}</div>;
 }
 function Callout({title,children}:{title:string;children:ReactNode}){
  return <div className="ui-glass ct-callout"><ShieldCheck size={24}/><div><strong>{title}</strong><p>{children}</p></div></div>;
@@ -205,11 +206,13 @@ export default function ContactsLiveWorkspace(){
  const paneOpen=Boolean(workspace&&(detail||form));
  const scheduledCount=agenda?agenda.length:'–';
  const stageFilter=!segments.some(([value])=>value===filter);
+ // Pinned above the bottom bar over a list; inside the box when the list is empty, so it never covers the message.
+ const add=workspace?.canCreate?<button type="button" className="ui-button ct-add" disabled={busy} onClick={()=>edit('create')}><Plus size={20}/>Add contact</button>:null;
 
  return <div className="ui-page ct-page">
   <FrameControls left={{label:'Contacts',icon:'people',onClick:()=>selectTab('mine'),active:view==='mine'&&!paneOpen,disabled:!workspace}} right={{label:'Follow-ups',icon:'clock',onClick:()=>selectTab('followup'),active:view==='followup'&&!paneOpen,disabled:!workspace}} more={[{label:'Overview',icon:'info',onClick:()=>selectTab('overview'),disabled:!workspace},{label:'Reload',icon:'clock',onClick:()=>void load(),disabled:busy}]}/>
   <main className="ui-main ct-main">
-   {error&&<div className="ui-notice ct-notice" data-tone="danger" role="alert"><p>{!workspace&&failureStatus===403?'Contacts is unavailable for your account.':error}</p><div className="ct-notice-actions"><button type="button" className="ui-button ui-button-secondary" onClick={()=>{pending.current=null;void load();}} disabled={busy}>Reload and review</button>{!workspace&&failureStatus===401&&<a className="ui-link" href="/sign-in">Sign in</a>}</div></div>}
+   {error&&<div className="ui-notice ct-notice" data-tone="danger" role="alert"><p>{!workspace&&failureStatus===403?'Contacts is unavailable for your account.':error}</p><div className="ct-notice-actions"><button type="button" className="ui-button ui-button-secondary" onClick={()=>{pending.current=null;void load();}} disabled={busy}>Reload and review</button>{!workspace&&failureStatus===401&&<a className="ui-link" href={signInTo('contacts')}>Sign in</a>}</div></div>}
    {notice&&<p className="ui-notice" data-tone="success" role="status">{notice}</p>}
    {busy&&<p className="ct-loading" role="status">Loading your contacts…</p>}
    {!workspace&&!busy&&!error&&<><Heading eyebrow="Your private workspace" title="Contacts"/><Empty icon={<UsersRound/>} title="Sign in to use Contacts.">Your contacts are private to you.</Empty></>}
@@ -263,9 +266,9 @@ export default function ContactsLiveWorkspace(){
        </button>
       </li>)}</ul></div>}
       {!cards.length&&<div className="ui-glass ct-card">{workspace.contacts.length||workspace.nextCursor
-       ?<Empty icon={<Search/>} title="No contacts match">Change the search or status, or load more contacts.</Empty>
-       :<Empty icon={<UsersRound/>} title="No contacts yet">People you add appear here with their next step.</Empty>}</div>}
-      {workspace.canCreate&&<div className="ui-primary-dock"><button type="button" className="ui-button ct-add" disabled={busy} onClick={()=>edit('create')}><Plus size={20}/>Add contact</button></div>}
+       ?<Empty icon={<Search/>} title="No contacts match" action={add}>Change the search or status, or load more contacts.</Empty>
+       :<Empty icon={<UsersRound/>} title="No contacts yet" action={add}>People you add appear here with their next step.</Empty>}</div>}
+      {add&&cards.length>0&&<div className="ui-primary-dock">{add}</div>}
       {workspace.nextCursor&&<button type="button" className="ui-button ui-button-secondary ct-block" disabled={busy} onClick={()=>void more()}>Load next 100 contacts</button>}
       <p className="ct-legend">{plural(cards.length,'contact')} shown. Search checks names loaded on this screen only, not phone numbers or notes.</p>
      </>}

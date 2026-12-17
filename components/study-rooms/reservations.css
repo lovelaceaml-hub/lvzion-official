@@ -103,7 +103,8 @@
  .sr-day>i{top:var(--lvz-space-3);left:auto;right:var(--lvz-space-5);margin:0}
 }
 @media(min-width:1100px){
- .sr-app[data-view="schedule"] .sr-main{max-width:var(--lvz-content-max)}
+ /* The tabs are in the header here, so the timetable can use the space a phone keeps for its bottom bar. */
+ .sr-app[data-view="schedule"] .sr-main{max-width:var(--lvz-content-max);padding-bottom:var(--lvz-space-8)}
  .sr-app[data-view="schedule"] .sr-layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:minmax(0,1fr) auto;column-gap:var(--lvz-space-6)}
  .sr-app[data-view="schedule"] .sr-primary-column{grid-column:1;grid-row:1 / span 2}
  .sr-rail{grid-column:2;grid-row:1;display:flex;flex-direction:column;align-items:flex-start;gap:var(--lvz-space-3);min-height:0;overflow:auto;padding:var(--lvz-space-6)}
@@ -115,6 +116,10 @@
  .sr-rail .ui-row{border:0;min-height:0;padding:0}
  .sr-app[data-view="schedule"] .sr-layout>.sr-reserve-dock{grid-column:2;grid-row:2;height:auto;flex-direction:column;align-items:stretch;gap:var(--lvz-space-3);padding:var(--lvz-space-5)}
  .sr-app[data-view="schedule"] .sr-layout>.sr-reserve-dock>.ui-button{width:100%}
+}
+/* Until the page has a side margin wide enough for the assistant button, the Reserve card stays above it. */
+@media(min-width:1100px) and (max-width:1259px){
+ .sr-app[data-view="schedule"] .sr-layout>.sr-reserve-dock{margin-bottom:calc(66px + var(--lvz-space-3))}
 }
 
 /* ---- Reservation cards (Atlas study-bookings) ---- */
@@ -257,5 +262,11 @@
 @media(prefers-reduced-transparency:reduce){.sr-reserve-dock,.sr-scroll thead th,.sr-scroll tbody th{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--lvz-surface)}}
 @media(forced-colors:active){.sr-scroll td.sr-slot-selected>button,.sr-day[aria-pressed="true"],.sr-resource-tabs>[aria-pressed="true"]{outline:2px solid Highlight}}
 
-/* Owner settings: two cards with a gap between them. */
+/* Before booking starts here the notice explains it, so the tray gives its height to the timetable. */
+@media(max-width:1099px){.sr-app[data-early="true"] .sr-reserve-dock{height:60px;padding-block:var(--lvz-space-1)}}
+@media(max-width:899px){.sr-app[data-early="true"] .sr-main .sr-gate{margin-bottom:var(--lvz-space-2);padding:var(--lvz-space-2) var(--lvz-space-3);line-height:1.3}}
+/* The shortest phones have no room left for a timetable row; nothing in it can be booked on these days. */
+@media(max-height:600px) and (max-width:899px){.sr-app[data-early="true"] .sr-planner{display:none}}
+
+/* Owner settings: cards with a gap between them. */
 .sr-owner>.ui-glass+.ui-glass{margin-top:var(--lvz-space-4)}

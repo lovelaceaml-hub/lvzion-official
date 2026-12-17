@@ -49,7 +49,7 @@ The accepted My Week design in the Home **Week** view and the **My Week** tab of
 
 ## Open items
 
-- Study Rooms is being made ready to replace the old booking page: [what is left before the switch](study-rooms/README.md#getting-ready-to-replace-the-old-booking-page). Its migration is applied. The Church Display still reads the old page's feed until `LVZ_ROOMS_TV_SOURCE=lvz`.
+- Study Rooms is being made ready to replace the old booking page: [what is left before the switch](study-rooms/README.md#getting-ready-to-replace-the-old-booking-page). Its migration is applied. The **first day to book here** setting (migration `20261217010000_study_rooms_first_day`, off until the owner sets a day) is built and tested but not applied or released; merge, apply, deploy, then set the day. The Church Display still reads the old page's feed until `LVZ_ROOMS_TV_SOURCE=lvz`.
 - Signed-in checks on lvz.app for every app (column above) and a physical phone pass; a paired TV for Church Display.
 - Gospel Planning first setup: meeting places and Gospel roles ([steps](gospel-planning/README.md#first-setup-owner-in-the-app)).
 - Worship Duty and Guidance Teachers: no services entered yet at the last readback.

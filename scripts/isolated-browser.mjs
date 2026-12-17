@@ -1,4 +1,5 @@
-// Mount the production client in a disposable Next app. The tests provide their own API fixtures.
+// Mount production clients in a disposable Next app. The tests provide their own API fixtures.
+// `also` mounts more pages next to the first one; leave `spec` out to run the whole suite folder.
 import {cp, mkdir, mkdtemp, rm, symlink, writeFile} from 'node:fs/promises';
 import {spawn} from 'node:child_process';
 import {tmpdir} from 'node:os';
@@ -7,16 +8,16 @@ import {fileURLToPath} from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 
-export async function runBrowserFixture({route, component, suite, spec, port}) {
+export async function runBrowserFixture({route, component, also = [], suite, spec, port}) {
   const dir = await mkdtemp(join(tmpdir(), 'lvz-client-'));
   try {
-    const page = join(dir, 'app/modules', route);
-    await mkdir(page, {recursive: true});
     for (const source of ['components', 'lib', 'styles', 'package.json']) {
       await cp(join(root, source), join(dir, source), {recursive: true});
     }
     await symlink(join(root, 'node_modules'), join(dir, 'node_modules'), 'dir');
+    await symlink(join(root, 'public'), join(dir, 'public'), 'dir');
     await writeFile(join(dir, 'next.config.mjs'), 'export default {devIndicators:false};');
+    await mkdir(join(dir, 'app'));
     await writeFile(join(dir, 'app/layout.tsx'), `
       import AppFrame from '../components/app-frame';
       import '../styles/lvz-tokens.css';
@@ -25,7 +26,11 @@ export async function runBrowserFixture({route, component, suite, spec, port}) {
         return <html lang="en"><body><AppFrame>{children}</AppFrame></body></html>;
       }
     `);
-    await writeFile(join(page, 'page.tsx'), `export {default} from '../../../components/${component}';`);
+    for (const mounted of [{route, component}, ...also]) {
+      const page = join(dir, 'app/modules', mounted.route);
+      await mkdir(page, {recursive: true});
+      await writeFile(join(page, 'page.tsx'), `export {default} from '../../../components/${mounted.component}';`);
+    }
     const baseURL = 'http://127.0.0.1:' + port;
     await writeFile(join(dir, 'playwright.config.mjs'), `
       import {defineConfig, devices} from '@playwright/test';
@@ -48,7 +53,7 @@ export async function runBrowserFixture({route, component, suite, spec, port}) {
         reporter: process.env.GITHUB_ACTIONS ? [['list'], ['github']] : [['list']],
       });
     `);
-    const args = [join(root, 'node_modules/@playwright/test/cli.js'), 'test', '--config', join(dir, 'playwright.config.mjs'), spec];
+    const args = [join(root, 'node_modules/@playwright/test/cli.js'), 'test', '--config', join(dir, 'playwright.config.mjs'), ...(spec ? [spec] : [])];
     const code = await new Promise((resolve, reject) => {
       const child = spawn(process.execPath, args, {cwd: root, stdio: 'inherit'});
       child.once('error', reject);
