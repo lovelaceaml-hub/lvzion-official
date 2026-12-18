@@ -654,6 +654,15 @@
    "verified_on": "2026-12-17",
    "applied_via": "Supabase MCP apply_migration without the outer begin/commit (Anthony approved the PR #146 release on 2026-12-17)",
    "verification": "Hosted readback: first_book_day column exists and is empty, study_first_day() returns null, study_room_command_open_impl carries the first-day check, booking still open, grace and bookings unchanged; study_first_day has no browser grant."
+  },
+  {
+   "name": "our_group_receipt_digest",
+   "repository_version": "20261218010000",
+   "source": "supabase/migrations/20261218010000_our_group_receipt_digest.sql",
+   "status": "pending",
+   "requires": "Anthony's yes for this hosted data correction (it permanently removes the stored copies of typed text in app_private.gg_receipts)",
+   "after_apply": "Run vacuum (full) app_private.gg_receipts on its own; read back that the command column is gone, every row has a 64-character command_digest, and both command functions compare command_digest; record the row count and date here and in docs/group-goals/README.md.",
+   "local_verification": "tests/group-receipt-digest-database.test.ts on PGlite with fictional data, 2026-12-18"
   }
  ],
  "normalization": {
