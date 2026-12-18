@@ -8,7 +8,7 @@ Before the Worship Duty switch, have an independent reviewer sign off on Little'
 
 The [area field lists](../lib/assistant/field-lists.ts) cover both the current page and every read requested during a chat. Only listed fields of the expected shape are sent. The authenticated module still decides which records the member may open, and the server keeps the original result for its confirmation checks.
 
-Study Rooms sends times, resources, and the member's own reservation references. Room notes and reasons stay in Study Rooms. Worship Duty sends the schedule, eligible planning information, song metadata, and feedback status. Feedback text stays in Worship Duty. Contacts sends a nameless agenda from its dedicated owner-scoped read. A member's prompt and recent chat messages are also sent when needed for the conversation.
+Study Rooms sends times, resources, and the member's own reservation references. Room notes and reasons stay in Study Rooms. Worship Duty sends the schedule, eligible planning information, song metadata, and feedback status. Feedback text stays in Worship Duty. Contacts sends a nameless agenda from its dedicated owner-scoped read. Stored email addresses and phone numbers stay in their modules. A member's prompt and recent chat messages are also sent when needed for the conversation.
 
 ## Before you start
 

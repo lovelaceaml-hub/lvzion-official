@@ -135,3 +135,30 @@ test('Little can prepare an exact cancellation using the projected own room slot
  assert.equal(validated?.rpc,'study_room_command');
  assert.deepEqual(validated?.args.p_command,{...command,requestId:(validated?.args.p_command as {requestId:string}).requestId});
 });
+
+test('Members sends no stored email or phone in the page context or a model tool read',async()=>{
+ const phone='555-0199',email='private-fixture@example.invalid',name='Demo Member';
+ const rpc=async()=>({code:null,data:{
+  self:{id:own,name,email,phone},
+  contacts:{email,phone},
+  directory:[{id:other,name:'Demo Directory Member',email,phone}],
+  unassignedMembers:[{id:other,name:'Demo Intake Member',email,phone}],
+  onboarding:{requests:[{id:other,name:'Demo Applicant',status:'pending',email,phone}]},
+ }});
+ let calls=0;
+ await answerQuestion({question:'What member information can I see?',page:'/members',history:[],enabled:areaIds,rpc,ai:async frame=>{
+  const serialized=JSON.stringify(frame.messages);
+  assert.doesNotMatch(serialized,/private-fixture|555-0199|"(?:email|phone|contacts)"\s*:/);
+  assert.match(serialized,/Demo Member/);
+  if(calls++===0)return {stop_reason:'tool_use',content:[
+   {type:'tool_use',name:'read_area',id:'read-members',input:{area:'members'}},
+  ] as unknown as Anthropic.ContentBlock[]};
+  const result=(frame.messages.at(-1)!.content as Anthropic.ToolResultBlockParam[])[0];
+  const read=JSON.parse(String(result.content));
+  assert.equal(read.contacts,undefined);
+  assert.deepEqual(read.self,{id:own,name});
+  assert.equal(read.onboarding.requests[0].status,'pending');
+  return stop;
+ }});
+ assert.equal(calls,2);
+});

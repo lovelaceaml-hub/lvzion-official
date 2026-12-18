@@ -64,7 +64,6 @@ export const AREA_FIELDS={
  members:fields('',{
   self:fields('id name status groupId unitId firstName lastName'),
   permissions:fields('organization memberManagement departmentAdmin technical'),
-  contacts:fields('email phone'),
   directory:list(person),managedMembers:list(person),categories:list(entry),groups:list(entry),units:list(entry),
   departments:list(fields('id name parentId canManage',{members:list(person)})),
   appointments:list(fields('id memberId role unitId groupId departmentId endedAt effective')),

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {dirname, join} from 'node:path';
+import {basename, dirname, join} from 'node:path';
 import {test, type TestContext} from 'node:test';
 import {changedFiles, plan} from '../scripts/focused-checks.mjs';
 
@@ -17,13 +17,19 @@ function fixture(t: TestContext, files: Record<string, string>) {
   return root;
 }
 
+// Module moves preserve filenames. Require exactly one match in the selected paths.
+function requireSelected(paths: string[], filename: string, source: string) {
+  const matches = paths.filter(path => basename(path) === filename);
+  assert.equal(matches.length, 1, `${source}: expected one ${filename}, found ${JSON.stringify(matches)}`);
+}
+
 test('ledger and SQL changes run both migration checks plus any affected module checks', () => {
   const migrationChecks = ['tests/hosted-migration-ledger.test.ts', 'tests/migration-versions.test.ts'];
   assert.deepEqual(plan(['docs/HOSTED-MIGRATION-LEDGER.json']).unit.filter(
     file => file.includes('migration')), migrationChecks);
   const sql = plan(['supabase/migrations/20261219090500_preaching_counts.sql']);
   for (const file of [...migrationChecks, 'tests/preaching-database.test.ts', 'tests/group-merge-database.test.ts']) {
-    assert.ok(sql.unit.includes(file), file);
+    requireSelected(sql.unit, basename(file), 'Preaching migration');
   }
   assert.ok(sql.specs.includes('tests/browser/preaching.spec.ts'));
 });
@@ -65,9 +71,9 @@ test('shared code selects consumer tests without relying on a source path in the
   ];
   for (const {source, unit, specs} of cases) {
     const result = plan([source]);
-    for (const name of unit) assert.ok(result.unit.includes(`tests/${name}.test.ts`), `${source}: ${name}`);
+    for (const name of unit) requireSelected(result.unit, `${name}.test.ts`, source);
     for (const name of specs) assert.ok(result.specs.includes(`tests/browser/${name}.spec.ts`), `${source}: ${name}`);
-    assert.ok(!result.unit.includes('tests/backup-log.test.ts'), source);
+    assert.ok(!result.unit.some(file => basename(file) === 'backup-log.test.ts'), source);
   }
 });
 
@@ -75,6 +81,7 @@ test('docs-only PRs skip code checks and check configuration selects the planner
   assert.deepEqual(plan(['docs/README.md']), {
     build: false, areas: [], unit: [], specs: [], extra: [], skipped: 1,
   });
+  assert.ok(plan(['tests/display/display-live-contract.test.ts']).unit.includes('tests/focused-checks.test.ts'));
   assert.ok(plan(['.github/workflows/check.yml']).unit.includes('tests/focused-checks.test.ts'));
 });
 
