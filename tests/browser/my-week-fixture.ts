@@ -81,7 +81,7 @@ export async function openMyWeek(page:Page,{variant='ordinary',actor=107,migrate
  await page.route('**/api/members/avatar',r=>r.fulfill({json:{initials:'GE'}}));
  const available=[...modules];
  if(pinned)available.push({...modules[0],id:uid(9),name:'Announcements',shortName:'Notices',route:'/modules/announcements'});
- if(mothersLove)available.push({...modules[0],id:uid(10),name:"Mother's Love",shortName:"Mother's Love",route:'/modules/mothers-love'});
+ if(mothersLove)available.push({...modules[0],id:uid(10),name:"Mother's Love",shortName:'Love',route:'/modules/mothers-love'});
  await page.route('**/api/members/experience',r=>r.fulfill({json:{modules:available,notifications:[],favorites:[],favoriteVersion:0,activities:full?[
   {id:uid(41),moduleId:uid(1),title:'Study Room Reservation · Room 2',date:'2026-12-16',startTime:'18:30',endTime:'20:00',context:'90-minute reservation',location:'Room 2',source:'approved-module'},
   {id:uid(42),moduleId:uid(1),title:'Study Room Reservation · Room 4',date:'2026-12-19',startTime:'12:30',endTime:'14:00',context:'90-minute reservation',location:'Room 4',source:'approved-module'},
