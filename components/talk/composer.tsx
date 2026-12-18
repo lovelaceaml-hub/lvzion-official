@@ -1,5 +1,5 @@
 'use client';
-import {useRef,useState} from 'react';
+import {useLayoutEffect,useRef,useState} from 'react';
 import {ACCEPT,FILE_TYPES,MANY_PEOPLE,MAX_FILE_BYTES,MAX_FILES,MAX_TEXT,mentionQuery,mentionText,type Person,type TalkInput,type TalkOp} from '../../lib/talk/contract';
 import {newRequestId} from '../gospel-planning/shared';
 import {FileText,Paperclip,SendUp,X} from '../home-icons';
@@ -26,7 +26,9 @@ export default function Composer({id,spaceId,name,people,meId,leader,parentId,se
 }){
  const [draft,setDraft]=useState(''),[pinNext,setPinNext]=useState(false),[files,setFiles]=useState<Pending[]>([]),[sending,setSending]=useState(false);
  const [cursor,setCursor]=useState(0),[active,setActive]=useState(0);
- const fileInput=useRef<HTMLInputElement>(null),box=useRef<HTMLTextAreaElement>(null);
+ const fileInput=useRef<HTMLInputElement>(null),box=useRef<HTMLTextAreaElement>(null),place=useRef<number|null>(null);
+ // After a pick, put the cursor after the inserted name in the same paint, before anything else is typed.
+ useLayoutEffect(()=>{const at=place.current;if(at===null||!box.current)return;place.current=null;box.current.focus();box.current.setSelectionRange(at,at);},[draft]);
 
  // The @ picker: people who can read this space, then @leaders and (for leaders) @everyone.
  const typing=cursor>=0?mentionQuery(draft,cursor):null;
@@ -40,8 +42,7 @@ export default function Composer({id,spaceId,name,people,meId,leader,parentId,se
   if(!typing)return;
   const next=draft.slice(0,typing.start)+o.insert+' '+draft.slice(cursor).replace(/^\S*/,'').replace(/^\s/,'');
   const at=typing.start+o.insert.length+1;
-  setDraft(next);setCursor(at);setActive(0);
-  requestAnimationFrame(()=>{box.current?.focus();box.current?.setSelectionRange(at,at);});
+  place.current=at;setDraft(next);setCursor(at);setActive(0);
  };
 
  async function attach(list:FileList|null){
