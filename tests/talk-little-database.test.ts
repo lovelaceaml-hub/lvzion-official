@@ -97,7 +97,7 @@ test('Talk for Little: the member\'s spaces, what is new in one, plain text, not
     [demoId(n),unitA1,body,at(offset),parent===null?null:demoId(parent),pinned,removed?at(90):null]);
   await insert(1,1,'Old pinned parent',null,{pinned:true});
   await insert(2,2,'Other old parent');
-  await insert(3,3,null,null,{removed:true});
+  await insert(3,3,'Fictional: parent to remove');
   await insert(4,4,'Old reply',1);
   await insert(5,10,'At the space cursor',2);
   await insert(6,15,'At the thread cursor',1);
@@ -105,6 +105,7 @@ test('Talk for Little: the member\'s spaces, what is new in one, plain text, not
   await insert(8,16,'New reply, second tie',1);
   await insert(9,17,null,1,{removed:true});
   await insert(10,18,'Reply under removed parent',3);
+  await cmd(P.gina,{op:'message.remove',messageId:demoId(3)});
   await insert(11,16,'New reply in second thread',2);
   // Put the first unit message on the same deterministic timeline.
   await db.query(`update app_private.talk_messages set created_at=$2 where space_id=$1 and body='Fictional: unit note'`,[unitA1,at(0)]);
@@ -121,6 +122,7 @@ test('Talk for Little: the member\'s spaces, what is new in one, plain text, not
    ['New reply, first tie','New reply, second tie'],['New reply in second thread'],
   ],'ties are stable and each new reply occurs once');
   eq(replies.space?.messages.map(m=>m.replies),[2,1]);
+  ok(!JSON.stringify(replies).includes('Reply under removed parent'),'a removed parent contributes no thread or reply');
   eq(replies.space?.pinned,[],'old pins do not reintroduce read text');
   eq(await little(P.ava,'Demo Unit A1'),replies,'summary is repeatable without changing read state');
   eq((await db.query(`
