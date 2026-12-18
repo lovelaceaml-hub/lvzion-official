@@ -135,7 +135,8 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,onF
   now:myWeek.now,reviewTotal,managed:new Set(managedApps.map(m=>m.id))});
  // The sheep shows the count on every page (hm-s01). Only once the week has loaded, so a half answer never shows.
  const needsCount=needs.length;
- useEffect(()=>{if(!demo&&!myWeek.loading&&experience)publishNeeds(needsCount);},[demo,myWeek.loading,experience,needsCount]);
+ // Needs you reads this week only: a browsed week never overwrites the count.
+ useEffect(()=>{if(!demo&&!myWeek.loading&&myWeek.isThisWeek&&experience)publishNeeds(needsCount);},[demo,myWeek.loading,myWeek.isThisWeek,experience,needsCount]);
  const weekNext=myWeek.loading?null:myWeek.items.find(i=>i.day>today||(i.day===today&&(!now||i.end>now)))??null;
  const route=(tab:string)=>manageHref+'?tab='+tab;
  const firstName=w.self.firstName??w.self.name.split(' ')[0];

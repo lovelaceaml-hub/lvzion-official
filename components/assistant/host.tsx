@@ -27,8 +27,10 @@ export default function AssistantHost({context}:{context:string}){
  const [needs,setNeeds]=useState(0);
  useEffect(()=>{
   const read=()=>setNeeds(readNeeds());read();
+  // A count older than its limit leaves the sheep on its own, even with the page left open.
+  const timer=setInterval(read,60000);
   window.addEventListener(NEEDS_CHANGED,read);window.addEventListener('focus',read);
-  return()=>{window.removeEventListener(NEEDS_CHANGED,read);window.removeEventListener('focus',read);};
+  return()=>{clearInterval(timer);window.removeEventListener(NEEDS_CHANGED,read);window.removeEventListener('focus',read);};
  },[]);
  const [open,setOpen]=useState(false),[request,setRequest]=useState<AssistantRequest|null>(null),[reply,setReply]=useState(false);
  const load=useCallback(async()=>{

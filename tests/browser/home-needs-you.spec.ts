@@ -68,7 +68,12 @@ test('the sheep shows how many things need you, and never a stale count (hm-s01)
  await expect(sheep.locator('.wd-sheep-count')).toHaveText('2');
  await expect(sheep).toHaveAttribute('aria-label',/2 things need you$/);
  await page.screenshot({path:'test-results/home-sheep-count.png'});
- // Another tab of the same session has no count until its own Home loads; a stale count is never shown.
+ // Browsing another week never changes the count.
+ await page.locator('.lvz-period-tabs').getByRole('button',{name:'Week',exact:true}).click();
+ await page.getByRole('button',{name:'Next week'}).click();
+ await page.getByRole('button',{name:'Next week'}).click();
+ await expect(sheep.locator('.wd-sheep-count')).toHaveText('2');
+ // A stale count is never shown.
  await page.evaluate(()=>sessionStorage.setItem('lvz:needs-count',JSON.stringify({count:5,at:Date.now()-31*60*1000})));
  await page.evaluate(()=>window.dispatchEvent(new Event('lvz:needs-changed')));
  await expect(sheep.locator('.wd-sheep-count')).toHaveCount(0);
