@@ -36,7 +36,7 @@ function fakeDb(opts:{ws?:Workspace;remaining?:number;limit?:boolean;denied?:str
   case 'assistant_note_v2':return{data:null,error:null};
   case 'assistant_chat_list':return{data:{recent:[{id:chatId,title:'Today',updatedAt:new Date().toISOString()}],archived:[{id:proposalId,title:'Old',updatedAt:new Date(Date.now()-5*86400000).toISOString()}],remaining},error:null};
   case 'worship_workspace_v2':return{data:opts.ws??workspace(),error:null};
-  case 'study_room_schedule':return{data:{day:args?.p_day,resources:[{id:room,name:'Room A',kind:'room'}],bookings:[]},error:null};
+  case 'study_room_schedule':return{data:{day:args?.p_day,today:tomorrow,nowMinute:0,open:600,close:1380,step:30,horizon:4,startGrace:20,ready:true,bookingsOpen:true,firstDay:null,resources:[{id:room,name:'Room A',kind:'room',active:true}],bookings:[],blocks:[]},error:null};
   case 'study_room_command':case 'worship_command':return{data:{ok:true},error:null};
   default:return{data:null,error:{code:'XX000'}};
   }}};
@@ -216,4 +216,88 @@ test('an interrupted reply can return only the reservation for that question',as
  assert.equal(response.status,403);
  const released=db.calls.find(call=>call.name==='assistant_release_v2');
  assert.deepEqual(released?.args,{p_chat:chatId,p_question:'1'});
+});
+
+test('pilot access requires one explicit valid membership and fails closed',async()=>{
+ const {assistantAccess}=await import('../../lib/assistant/pilot.ts');
+ assert.equal(assistantAccess({},me),'denied');
+ assert.equal(assistantAccess({LVZ_ASSISTANT_PILOT_MEMBER_ID:me},me),'pilot');
+ assert.equal(assistantAccess({LVZ_ASSISTANT_PILOT_MEMBER_ID:me},chatId),'denied');
+ assert.equal(assistantAccess({LVZ_ASSISTANT_PILOT_MEMBER_ID:'any'},'any'),'denied');
+ assert.equal(assistantAccess({LVZ_ASSISTANT_ACCESS_MODE:'typo',LVZ_ASSISTANT_PILOT_MEMBER_ID:me},me),'denied');
+});
+
+test('pilot answers both areas while refusing out-of-scope reads and any proposal',async()=>{
+ const db=fakeDb();
+ const pilot={...db.client,readOnlyPilot:true};
+ const s=script(use('read_area',{area:'talk'},'t1'),use('propose_change',{area:'study-rooms',command:booking},'t2'),
+  use('read_area',{area:'study-rooms',date:tomorrow},'t3'),use('read_area',{area:'worship-duty'},'t4'),text('All rooms are reserved.'));
+ const res=await handleAssistantRequest(post('ask',{message:'When do I serve and is a room open?',page:'/modules/worship-duty'}),'ask',deps(pilot,s.ai));
+ assert.equal(res.status,200);assert.match(res.headers.get('cache-control')??'',/no-store/);
+ const answer=await res.json();
+ assert.equal(answer.proposal,undefined);
+ assert.match(answer.reply,/Your published duties.*Usher/s);
+ assert.match(answer.reply,/Open for new reservations.*Room A/s);
+ assert.doesNotMatch(answer.reply,/All rooms are reserved/);
+ assert.deepEqual(s.seen[0].tools.map(t=>t.name),['read_area']);
+ const schema=s.seen[0].tools[0].input_schema.properties as {area:{enum:string[]}};
+ assert.deepEqual(schema.area.enum,['worship-duty','study-rooms']);
+ assert.equal(toolResults(s.seen[1])[0].is_error,true);
+ assert.equal(toolResults(s.seen[2])[0].is_error,true);
+ assert.match(String(toolResults(s.seen[3])[0].content),/"status":"open"/);
+ assert.doesNotMatch(JSON.stringify(s.seen),/Room A/);
+ const opening=String(s.seen[0].messages[0].content);
+ assert.match(opening,/usher_1/);
+ assert.doesNotMatch(opening,/Ana Example|Assigned member|presider|44444444/);
+ assert.deepEqual(db.calls.map(c=>c.name),['assistant_begin_v2','worship_workspace_v2','study_room_schedule','worship_workspace_v2','assistant_reply_v2']);
+ assert.equal(db.calls.at(-1)?.args?.p_proposal,null);
+});
+
+test('pilot cannot confirm an existing suggestion and does not send earlier chats',async()=>{
+ const db=fakeDb();const pilot={readOnlyPilot:true,rpc:async(name:string,args?:Record<string,unknown>)=>{
+  const result=await db.client.rpc(name,args);
+  if(name==='assistant_begin_v2'&&result.data&&typeof result.data==='object')
+   return {...result,data:{...result.data,history:[{role:'member',text:'Old private chat entry',at:soon},{role:'member',text:'New question',at:soon}]}};
+  return result;
+ }};
+ const s=script(text('Ask about your schedule.'));
+ const yes=await handleAssistantRequest(post('confirm',{proposalId,answer:'yes'}),'confirm',deps(pilot,s.ai));
+ assert.equal(yes.status,403);assert.equal((await yes.json()).code,'read_only');
+ assert.equal(db.calls.length,0);
+ await handleAssistantRequest(post('ask',{message:'New question',page:'/modules/contacts'}),'ask',deps(pilot,s.ai));
+ assert.doesNotMatch(JSON.stringify(s.seen),/Old private chat entry|\/modules\/contacts/);
+ assert.deepEqual(db.calls.map(c=>c.name),['assistant_begin_v2','assistant_reply_v2']);
+});
+
+test('pilot verifies duties server-side and keeps the duty catalog out of model requests',async()=>{
+ const ws=workspace();
+ ws.duties=[{id:'usher_1',label:'Entrance usher',department:'usher'},
+  {id:'presider',label:'Unrelated custom label',department:'worship'}];
+ for(const page of ['/modules/worship-duty',undefined]){
+  const db=fakeDb({ws});
+  const claim=text('I booked the room.');
+  const s=page?script(claim):script(use('read_area',{area:'worship-duty'}),claim);
+  const body=await(await handleAssistantRequest(post('ask',{message:'When do I serve?',page}),'ask',
+   deps({...db.client,readOnlyPilot:true},s.ai))).json();
+  assert.match(body.reply,/Your published duties.*Entrance usher/s);
+  assert.doesNotMatch(body.reply,/booked|Unrelated/);
+  assert.doesNotMatch(JSON.stringify(s.seen),/Unrelated custom label|Entrance usher/);
+  assert.equal(db.calls.filter(c=>c.name==='worship_workspace_v2').length,1);
+  assert.equal(db.calls.at(-1)?.args?.p_text,body.reply);
+ }
+});
+
+test('pilot never passes through a model confirmation without a verified read',async()=>{
+ for(const denied of [false,true]){
+  const db=fakeDb({denied:denied?['worship_workspace_v2']:[]});
+  const claim=text('I booked the room.');
+  const s=denied?script(use('read_area',{area:'worship-duty'}),claim):script(claim);
+  const body=await(await handleAssistantRequest(post('ask',{message:'Book a room'}),'ask',
+   deps({...db.client,readOnlyPilot:true},s.ai))).json();
+  assert.doesNotMatch(body.reply,/I booked|Your published duties, Las Vegas time|No upcoming published duties/);
+  assert.match(body.reply,denied?/could not verify/:/cannot make changes/);
+  assert.equal(body.proposal,undefined);
+  assert.equal(db.calls.at(-1)?.args?.p_proposal,null);
+  assert.equal(db.calls.some(c=>c.name.endsWith('_command')),false);
+ }
 });
