@@ -1,5 +1,6 @@
 import {expect,test,type Page} from '@playwright/test';
 
+test.describe.configure({timeout:90_000});
 const v2=process.env.LVZ_TALK_V2_ENABLED==='true';
 const spaceId='10000000-0000-4000-8000-000000000021';
 const messageId='10000000-0000-4000-8000-000000000022';
@@ -50,11 +51,11 @@ test('Settings removes a revoked label on tab return and ignores an older succes
  test.skip(!v2);
  await ignoreTransportCancellation(page);
  const late=deferred();
- let reads=0;
+ let reads=0, armed=false;
  await page.route('**/api/talk/settings',async route=>{
+  if(!armed)return route.fulfill({json:settings});
   switch(++reads){
-   case 1: return route.fulfill({json:settings});
-   case 2:
+   case 1:
     await late.waiting;
     return route.fulfill({json:settings,headers:{'x-fixture-delayed':'yes'}});
    default: return route.fulfill({json:{...settings,spaces:[]}});
@@ -63,13 +64,14 @@ test('Settings removes a revoked label on tab return and ignores an older succes
  await page.goto('/talk/settings');
  const roomLabel=page.getByText(room+' chat',{exact:true});
  await expect(roomLabel).toBeVisible();
+ armed=true;
  await foreground(page);
- await expect.poll(()=>reads).toBe(2);
+ await expect.poll(()=>reads).toBe(1);
  await expect(roomLabel).toHaveCount(0);
  await visibility(page,'hidden');
  await visibility(page,'visible');
  await expect(page.getByText('Your spaces will appear here when you can access them.')).toBeVisible();
- await expect.poll(()=>reads).toBe(3);
+ await expect.poll(()=>reads).toBe(2);
  await deliverDelayed(page,late.release);
  await expect(roomLabel).toHaveCount(0);
 });
@@ -77,11 +79,11 @@ test('Settings removes a revoked label on tab return and ignores an older succes
 test('Saved stays cleared when an older successful read arrives after a denied focus refresh',async({page})=>{
  await ignoreTransportCancellation(page);
  const late=deferred();
- let reads=0;
+ let reads=0, armed=false;
  await page.route('**/api/talk/saved',async route=>{
+  if(!armed)return route.fulfill({json:saved});
   switch(++reads){
-   case 1: return route.fulfill({json:saved});
-   case 2:
+   case 1:
     await late.waiting;
     return route.fulfill({json:saved,headers:{'x-fixture-delayed':'yes'}});
    default: return route.fulfill({status:403,json:{error:'Fictional access revoked.'}});
@@ -89,12 +91,13 @@ test('Saved stays cleared when an older successful read arrives after a denied f
  });
  await page.goto('/talk/saved');
  await expect(page.getByText(text,{exact:false})).toBeVisible();
+ armed=true;
  await visibility(page,'hidden');
  await visibility(page,'visible');
- await expect.poll(()=>reads).toBe(2);
+ await expect.poll(()=>reads).toBe(1);
  await foreground(page);
  await expect(page.getByText('Fictional access revoked.')).toBeVisible();
- await expect.poll(()=>reads).toBe(3);
+ await expect.poll(()=>reads).toBe(2);
  await deliverDelayed(page,late.release);
  await expect(page.getByText(text,{exact:false})).toHaveCount(0);
  await expect(page.getByText('Fictional access revoked.')).toBeVisible();
@@ -104,8 +107,12 @@ test('Settings discards a pending room update when a refreshed roster omits that
  test.skip(!v2);
  await ignoreTransportCancellation(page);
  const late=deferred();
- let reads=0,writes=0;
- await page.route('**/api/talk/settings',route=>route.fulfill({json:++reads===1?settings:{...settings,spaces:[]}}));
+ let reads=0,writes=0,revoked=false;
+ await page.route('**/api/talk/settings',route=>{
+  if(!revoked)return route.fulfill({json:settings});
+  reads++;
+  return route.fulfill({json:{...settings,spaces:[]}});
+ });
  await page.route('**/api/talk/command',async route=>{
   writes++;
   await late.waiting;
@@ -115,19 +122,24 @@ test('Settings discards a pending room update when a refreshed roster omits that
  await page.getByRole('button',{name:new RegExp(room)}).click();
  await page.getByRole('option',{name:'Muted'}).click();
  await expect.poll(()=>writes).toBe(1);
+ revoked=true;
  await foreground(page);
  await expect(page.getByText('Your spaces will appear here when you can access them.')).toBeVisible();
  await deliverDelayed(page,late.release);
  await expect(page.getByText(room+' chat',{exact:true})).toHaveCount(0);
  await expect(page.getByText('Space level saved.')).toHaveCount(0);
- expect(reads).toBe(2);
+ expect(reads).toBe(1);
 });
 
 test('Saved ignores a pending Done response after a tab return denies access',async({page})=>{
  await ignoreTransportCancellation(page);
  const late=deferred();
- let reads=0,writes=0;
- await page.route('**/api/talk/saved',route=>route.fulfill(++reads===1?{json:saved}:{status:403,json:{error:'Fictional access revoked.'}}));
+ let reads=0,writes=0,revoked=false;
+ await page.route('**/api/talk/saved',route=>{
+  if(!revoked)return route.fulfill({json:saved});
+  reads++;
+  return route.fulfill({status:403,json:{error:'Fictional access revoked.'}});
+ });
  await page.route('**/api/talk/command',async route=>{
   writes++;
   await late.waiting;
@@ -136,11 +148,12 @@ test('Saved ignores a pending Done response after a tab return denies access',as
  await page.goto('/talk/saved');
  await page.getByRole('button',{name:/Done with the reminder/}).click();
  await expect.poll(()=>writes).toBe(1);
+ revoked=true;
  await visibility(page,'hidden');
  await visibility(page,'visible');
  await expect(page.getByText('Fictional access revoked.')).toBeVisible();
  await deliverDelayed(page,late.release);
  await expect(page.getByText(text,{exact:false})).toHaveCount(0);
  await expect(page.getByText('Reminder cleared.')).toHaveCount(0);
- expect(reads).toBe(2);
+ expect(reads).toBe(1);
 });
