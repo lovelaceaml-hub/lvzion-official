@@ -1264,6 +1264,14 @@
    "source_sha256": "faddf2d5c83e66a0bee44e7a223218055e677e500e1d353fff8e0d1b441ce99d"
   },
   {
+   "name": "talk_prayer_replies",
+   "repository_version": "20261221150000",
+   "source": "supabase/migrations/20261221150000_talk_prayer_replies.sql",
+   "status": "not applied",
+   "note": "Adds scoped text-only replies to group-visible Our Group prayers and extends Talk maintenance to purge expired replies and receipts. Requires Talk replies and the Care appointments migration. Apply only with the prayer replies release approval.",
+   "source_sha256": "33d26ed87eeeb8e3bdb445e62403c42b8585cd62c773503b530fcf92c6e49c32"
+  },
+  {
    "name": "preaching_place_activity_labels",
    "repository_version": "20261220151500",
    "source": "supabase/migrations/20261220151500_preaching_place_activity_labels.sql",
