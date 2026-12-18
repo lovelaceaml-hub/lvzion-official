@@ -54,9 +54,15 @@ begin
     'duties',coalesce((select jsonb_agg(q.duty_id order by d.sort_order) from app_private.worship_qualifications q join app_private.worship_duties d on d.id=q.duty_id where q.member_id=m.id and q.enabled and d.department_key=p_department),'[]'::jsonb),
     'manualOnly',coalesce((select manual_only from app_private.worship_roster_preferences r where r.member_id=m.id and r.department_key=p_department),false),
     'weeklyAway',coalesce((select jsonb_agg(w.period order by w.period) from app_private.worship_weekly_unavailable w where w.member_id=m.id),'[]'::jsonb),
-    'unavailable',coalesce((select jsonb_agg(s.id) from app_private.worship_services s where s.status<>'cancelled' and s.begins_at>=v_start and s.begins_at<v_end and not app_private.worship_available(m.id,s.id)),'[]'::jsonb)
+    'unavailable',coalesce((select jsonb_agg(s.id) from app_private.worship_services s where s.status<>'cancelled' and s.begins_at>=v_start and s.begins_at<v_end+interval '56 days' and not app_private.worship_available(m.id,s.id)),'[]'::jsonb)
    ) order by m.display_name,m.id)
    from public.members m where exists(select 1 from public.department_memberships dm where dm.member_id=m.id and dm.department_id=v_dept.department_id and dm.ended_at is null and dm.started_at<=now())),'[]'::jsonb),
+  -- The duties each kind of service has had filled in the past year (Fill's usual duties), beyond the 70 days of workload history.
+  'usual',coalesce((select jsonb_object_agg(k.kind,k.duties) from (select lower(btrim(s.worship_type))||'|'||s.period kind,jsonb_agg(distinct a.duty_id) duties
+    from app_private.worship_services s join app_private.worship_assignments a on a.service_id=s.id and a.member_id is not null
+    join app_private.worship_duties d on d.id=a.duty_id and d.department_key=p_department
+    where s.status<>'cancelled' and s.begins_at>=clock_timestamp()-interval '365 days' and s.begins_at<clock_timestamp()
+    group by 1) k),'{}'::jsonb),
   'services',coalesce((select jsonb_agg(jsonb_build_object('id',s.id,'worship',s.worship_type,'period',s.period,'startsAt',s.begins_at,'status',s.status,'version',s.version,
     'date',(s.begins_at at time zone 'America/Los_Angeles')::date,'inRange',s.begins_at>=v_start,
     'applies',coalesce((select jsonb_agg(d.id order by d.sort_order) from app_private.worship_duties d where d.department_key=p_department and app_private.worship_has_duty(s.worship_type,s.period,d.id)),'[]'::jsonb),

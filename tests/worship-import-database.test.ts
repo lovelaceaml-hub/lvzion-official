@@ -47,7 +47,7 @@ test('Worship Duty import: dry run, real run, second run and the side by side ch
    const r=await load(true);
    assert.equal(r.dryRun,true);
    assert.deepEqual({...r.counts},{servicesCreated:3,servicesFound:0,pastDuties:4,upcomingDuties:2,keptAsIs:0,unmatchedNames:1,refused:0,unknownNames:1,
-    takes:3,defaults:1,pairs:1,manualOnly:1,weeklyAway:1,daysOff:1,setlists:1,departmentPlacements:0});
+    takes:3,defaults:1,pairs:1,manualOnly:1,weeklyAway:1,daysOff:2,serviceAvailability:1,setlists:1,departmentPlacements:0});
    for(const table of ['worship_services','worship_assignments','worship_qualifications','worship_setlists','worship_duty_defaults'])assert.equal(await count(table),0,table);
    assert.equal(await count('worship_import_runs'),1);
   });
@@ -62,6 +62,8 @@ test('Worship Duty import: dry run, real run, second run and the side by side ch
    assert.equal(await one<number>(`select count(*)::int v from app_private.worship_setlist_songs`),2,'a repeated song counts once');
    assert.equal(await one<string>(`select status v from app_private.worship_services where (begins_at at time zone 'America/Los_Angeles')::date='${SOON}'`),'published');
    assert.equal(await count('church_services'),3,'every service joins the shared list');
+   assert.equal(await one<boolean>(`select a.available v from app_private.worship_service_availability a join app_private.worship_services s on s.id=a.service_id where a.member_id='${member(101)}' and (s.begins_at at time zone 'America/Los_Angeles')::date='${SOON}'`),true,
+    'away that day, but free for that one service, so the duty there still moved');
   });
   await t.test('a second run changes nothing and keeps what lvz.app changed since',async()=>{
    await admin();

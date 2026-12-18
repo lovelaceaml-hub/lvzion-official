@@ -5,7 +5,7 @@ import {nameKey} from '../../lib/worship-duty/sheet-paste.ts';
 import type {OldData} from './import-plan.ts';
 
 export type LvzService={date:string;time:string;label:string;worship:string;duties:Record<string,string>};
-export type Difference={date:string;label:string;kind:'missing-in-lvz'|'only-in-lvz'|'time'|'duty-missing'|'duty-extra'|'duty-different'|'duty-unknown'|'name-unmatched';duty?:string};
+export type Difference={date:string;label:string;kind:'missing-in-lvz'|'only-in-lvz'|'time'|'worship'|'duty-missing'|'duty-extra'|'duty-different'|'duty-unknown'|'name-unmatched';duty?:string};
 
 /** duties: duty label (or old name) -> duty id, from the catalog's names. */
 export function compare(old:OldData,lvz:readonly LvzService[],ids:Map<string,string|null>,duties:Record<string,string>,range:{from:string;to:string}):{differences:Difference[];services:number;cells:number}{
@@ -18,6 +18,9 @@ export function compare(old:OldData,lvz:readonly LvzService[],ids:Map<string,str
   const there=mine.get(k);
   if(!there){diffs.push({date:s.date,label:s.label,kind:'missing-in-lvz'});continue;}
   if(there.time!==s.time)diffs.push({date:s.date,label:s.label,kind:'time'});
+  // The kind of worship decides which duties apply (Prayer of Thanks, choir), so it must match too.
+  const worship=(w:string)=>w.trim().replace(/\s+/g,' ').toLowerCase();
+  if(worship(there.worship)!==worship(s.worship))diffs.push({date:s.date,label:s.label,kind:'worship'});
   const want=new Map<string,string|null>();
   for(const d of s.duties){
    const id=dutyId(d.duty);

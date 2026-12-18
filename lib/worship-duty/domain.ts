@@ -44,7 +44,8 @@ export const DEPARTMENTS:Department[] = [...new Set(CATALOG.map(x=>x.department)
 export const PRAYERS:readonly Duty[] = ['thanks_prayer','closing_prayer'];
 export const USHERS:readonly Duty[] = ['usher_door','usher_front','usher_back','usher_1','usher_2'];
 export const TEACHERS:readonly Duty[] = ['teacher_small_1','teacher_small_2','teacher_main_1','teacher_main_2'];
-const meta = (id:Duty)=>CATALOG.find(x=>x.id===id)!;
+// An owner-added duty is not in the built-in list: show its key as words until the screen reads the catalog's own name.
+const meta = (id:Duty)=>CATALOG.find(x=>x.id===id)??{id,label:String(id).replace(/_/g,' ').replace(/^./,c=>c.toUpperCase()),department:'Other' as Department};
 export const dutyLabel = (id:Duty)=>meta(id).label;
 export const departmentOf = (id:Duty)=>meta(id).department;
 const clean = (s:string)=>s.trim().replace(/\s+/g,' ').toLowerCase();

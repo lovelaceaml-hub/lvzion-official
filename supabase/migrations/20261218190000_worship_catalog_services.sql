@@ -89,7 +89,8 @@ declare v_local timestamp;v_at timestamptz;
 begin
  if p_date is null or coalesce(p_time,'')!~'^([01][0-9]|2[0-3]):[0-5][0-9]$' then raise exception 'Invalid date or time' using errcode='22023';end if;
  v_local:=p_date+p_time::time;v_at:=v_local at time zone 'America/Los_Angeles';
- if (v_at at time zone 'America/Los_Angeles')<>v_local or ((v_local+interval '1 hour') at time zone 'America/Los_Angeles')-v_at<>interval '1 hour'
+ if (v_at at time zone 'America/Los_Angeles')<>v_local
+  or ((v_at+interval '1 hour') at time zone 'America/Los_Angeles')=v_local or ((v_at-interval '1 hour') at time zone 'America/Los_Angeles')=v_local
   then raise exception 'That time does not exist or repeats in Las Vegas' using errcode='22023';end if;
  return v_at;
 end $$;
@@ -129,10 +130,24 @@ begin
    update app_private.module_activities a set status='cancelled' from app_private.worship_services w
     where w.church_service_id=v_row.id and a.module_id=app_private.worship_module_id() and a.external_reference like w.id::text||':%';
   else
+   -- A linked Worship Duty service moves only under the same rules as the Setup move.
+   select w.id into v_id from app_private.worship_services w where w.church_service_id=v_row.id and w.status<>'cancelled'
+    and (w.worship_type,w.period,w.begins_at,w.ends_at) is distinct from (v_kind,v_label,v_start,v_end);
+   if v_id is not null then
+    if exists(select 1 from app_private.worship_programs where service_id=v_id and status='sung') then raise exception 'Historical song plan cannot be moved' using errcode='23514';end if;
+    if exists(select 1 from app_private.worship_assignments a where a.service_id=v_id and a.member_id is not null
+      and not app_private.worship_has_duty(v_kind,v_label,a.duty_id)) then raise exception 'Service has an inapplicable duty' using errcode='23514';end if;
+    if exists(select 1 from app_private.worship_program_items i where i.service_id=v_id
+      and ((i.section='thanks' and not app_private.worship_has_thanks(v_kind,v_label)) or (i.section='choir' and not app_private.worship_has_choir(v_kind))))
+     then raise exception 'Service has inapplicable song sections' using errcode='23514';end if;
+   end if;
    update app_private.church_services set kind=v_kind,label=v_label,starts_at=v_start,ends_at=v_end,place=v_place,note=v_note,version=version+1,updated_at=clock_timestamp()
     where id=v_row.id returning * into v_row;
    update app_private.worship_services set worship_type=v_kind,period=v_label,begins_at=v_start,ends_at=v_end,version=version+1
     where church_service_id=v_row.id and (worship_type,period,begins_at,ends_at) is distinct from (v_kind,v_label,v_start,v_end);
+   if v_id is not null and exists(select 1 from app_private.worship_assignments a where a.service_id=v_id and a.member_id is not null
+     and (not app_private.worship_eligible(a.member_id,a.duty_id) or not app_private.worship_available(a.member_id,v_id)))
+    then raise exception 'Existing assignments unavailable for the new service' using errcode='23514';end if;
    update app_private.module_activities a set begins_at=v_start,ends_at=v_end,context=v_kind||' · '||v_label from app_private.worship_services w
     where w.church_service_id=v_row.id and a.module_id=app_private.worship_module_id() and a.external_reference like w.id::text||':%' and a.status='scheduled';
   end if;

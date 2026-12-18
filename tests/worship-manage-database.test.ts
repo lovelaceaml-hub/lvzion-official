@@ -102,6 +102,21 @@ test('Manage: the plan read, roster changes, defaults and pairs follow one set o
    await db.query(`insert into app_private.worship_assignments(service_id,duty_id,member_id) values('${S2}','usher_2','${member(102)}')`);
    await as(107);assert.equal((await plan()).services.find(s=>s.id===S2)!.assignments.usher_2,member(102));
   });
+  await t.test('Fill reads a year of usual duties, and Checks sees who is away past the month',async()=>{
+   const OLD='77777777-7777-4777-8777-000000000901',LATE='77777777-7777-4777-8777-000000000902';
+   await admin();
+   await db.exec(`alter table app_private.worship_assignments disable trigger user;
+    insert into app_private.worship_services(id,worship_type,period,begins_at,ends_at,status) values('${OLD}','Prayer Week','Evening',now()-interval '200 days',now()-interval '200 days'+interval '2 hours','published'),
+     ('${LATE}','Third Day','Evening',now()+interval '40 days',now()+interval '40 days 2 hours','published');
+    insert into app_private.worship_assignments(service_id,duty_id,member_id) values('${OLD}','usher_2','${member(102)}');
+    alter table app_private.worship_assignments enable trigger user;
+    insert into app_private.worship_days_off(member_id,day) values('${member(109)}',((now()+interval '40 days') at time zone 'America/Los_Angeles')::date)`);
+   await as(107);
+   const p=await plan('Usher Brothers',plus(0),plus(30)) as PlanData&{usual:Record<string,string[]>};
+   assert.deepEqual(p.usual['prayer week|Evening'],['usher_2'],'a kind last held 200 days ago still has its usual duties');
+   assert.ok(!p.services.some(s=>s.id===OLD),'the workload history stays short');
+   assert.ok(p.roster.find(r=>r.memberId===member(109))!.unavailable.includes(LATE),'away on a service Checks looks at after the month');
+  });
   await t.test('private tables stay closed',async()=>{
    await as(101);
    for(const table of ['worship_duty_defaults','worship_roster_versions','worship_pair_versions'])await denied(()=>db.query('select * from app_private.'+table),'42501');

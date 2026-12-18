@@ -62,16 +62,17 @@ $$;
 
 -- p: {dryRun, capturedAt, services:[{date,time,label,worship,minutes?,duties:[{duty,memberId|null}]}],
 --  takes:[{memberId,duty}], defaults:[{duty,memberId}], pairs:[{a,b}], manualOnly:[{memberId,department}],
---  weeklyAway:[{memberId,period}], daysOff:[{memberId,day}], setlists:[{date,label,worship,songs:[key]}],
+--  weeklyAway:[{memberId,period}], daysOff:[{memberId,day}] (the whole day), serviceAvailability:[{memberId,day,label|null,available}]
+--  (one service that day, or null for every service that day; a service's own setting wins over the day's), setlists:[{date,label,worship,songs:[key]}],
 --  memberships:[{memberId,department}] (only when the script is asked to place members in departments)}
 create function app_private.worship_import_load(p jsonb) returns jsonb language plpgsql volatile security definer set search_path='' as $$
 declare v_dry boolean;v_owner uuid;v_counts jsonb;v_refused jsonb:='[]'::jsonb;v_item jsonb;v_cell jsonb;v_service app_private.worship_services;v_start timestamptz;
  v_duty text;v_dept text;v_key text;v_n integer;v_past boolean;
  c_created int:=0;c_found int:=0;c_past int:=0;c_future int:=0;c_kept int:=0;c_unmatched int:=0;c_refused int:=0;c_takes int:=0;c_defaults int:=0;c_pairs int:=0;
- c_manual int:=0;c_weekly int:=0;c_days int:=0;c_setlists int:=0;c_members int:=0;c_unknown int:=0;
+ c_manual int:=0;c_weekly int:=0;c_days int:=0;c_setlists int:=0;c_members int:=0;c_unknown int:=0;c_avail int:=0;
 begin
  if jsonb_typeof(p) is distinct from 'object' or octet_length(p::text)>8388608 then raise exception 'invalid_payload' using errcode='22023';end if;
- if exists(select 1 from jsonb_object_keys(p) k where k not in ('dryRun','capturedAt','services','takes','defaults','pairs','manualOnly','weeklyAway','daysOff','setlists','memberships')) then raise exception 'invalid_payload' using errcode='22023';end if;
+ if exists(select 1 from jsonb_object_keys(p) k where k not in ('dryRun','capturedAt','services','takes','defaults','pairs','manualOnly','weeklyAway','daysOff','serviceAvailability','setlists','memberships')) then raise exception 'invalid_payload' using errcode='22023';end if;
  v_dry:=coalesce((p->>'dryRun')::boolean,true);
  select l.member_id into v_owner from app_private.bootstrap_receipts b join app_private.account_links l on l.auth_user_id=b.auth_user_id;
  perform pg_advisory_xact_lock(741085);
@@ -134,6 +135,14 @@ begin
     c_created:=c_created+1;
    end if;
    v_past:=v_service.begins_at<=clock_timestamp();
+   -- Availability for this one service, before its duties are placed: the day-wide entry first, then the service's own.
+   for v_cell in select value from jsonb_array_elements(coalesce(p->'serviceAvailability','[]'::jsonb)) x
+    where x->>'day'=v_item->>'date' and (x->>'label' is null or x->>'label'=v_item->>'label') and jsonb_typeof(x->'available')='boolean'
+    order by x->>'label' nulls first loop
+    insert into app_private.worship_service_availability(member_id,service_id,available) values((v_cell->>'memberId')::uuid,v_service.id,(v_cell->>'available')::boolean)
+     on conflict(member_id,service_id) do update set available=excluded.available;
+    c_avail:=c_avail+1;
+   end loop;
    for v_cell in select value from jsonb_array_elements(coalesce(v_item->'duties','[]'::jsonb)) loop
     v_duty:=app_private.worship_import_duty(v_cell->>'duty');
     if v_duty is null then c_unknown:=c_unknown+1;continue;end if;
@@ -170,7 +179,7 @@ begin
   perform set_config('lvz.worship_history_import','',true);
   v_counts:=jsonb_build_object('servicesCreated',c_created,'servicesFound',c_found,'pastDuties',c_past,'upcomingDuties',c_future,'keptAsIs',c_kept,
    'unmatchedNames',c_unmatched,'refused',c_refused,'unknownNames',c_unknown,'takes',c_takes,'defaults',c_defaults,'pairs',c_pairs,'manualOnly',c_manual,
-   'weeklyAway',c_weekly,'daysOff',c_days,'setlists',c_setlists,'departmentPlacements',c_members);
+   'weeklyAway',c_weekly,'daysOff',c_days,'serviceAvailability',c_avail,'setlists',c_setlists,'departmentPlacements',c_members);
   if v_dry then raise exception 'worship_import_dry_run' using errcode='P0001';end if;
  exception when sqlstate 'P0001' then
   if sqlerrm<>'worship_import_dry_run' then raise;end if;

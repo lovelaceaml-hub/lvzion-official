@@ -112,5 +112,18 @@ test('Cover asks: one member or the next best in order, with time limits and a s
    assert.equal((await asks()).led.find(a=>a.askId===again.askId)!.status,'stopped');
    await as(101);await denied(()=>db.query('select * from app_private.worship_cover_asks'),'42501');
   });
+  await t.test('an answer after the turn passed keeps the move to the next member',async()=>{
+   await as(107);
+   const c=await one<{candidates:{memberId:string}[]}>('select public.worship_cover_candidates($1::uuid,$2) v',[S2,'usher_2']);
+   const ids=c.candidates.map(x=>x.memberId).slice(0,2);
+   assert.equal(ids.length,2,'two members who may cover: '+JSON.stringify(c.candidates));
+   const no=(id:string)=>Number(id.slice(-3));
+   const r=await cmd({op:'ask',serviceId:S2,dutyId:'usher_2',requestId:null,memberIds:ids,expectedVersion:0});
+   await admin();await db.exec(`update app_private.worship_cover_asks set expires_at=now()-interval '1 minute' where id='${r.askId}'`);
+   await as(no(ids[0]));assert.equal((await cmd({op:'answer',askId:r.askId,decision:'accept'})).outcome,'ended','no error for the member asked first');
+   await as(no(ids[1]));assert.equal((await asks()).forMe.filter(a=>a.askId===r.askId).length,1,'the next member was asked, and it stayed');
+   await as(109);await denied(()=>cmd({op:'answer',askId:r.askId,decision:'accept'}),'42501');
+   await as(107);await cmd({op:'stop',askId:r.askId});
+  });
  }finally{await db.close();}
 });

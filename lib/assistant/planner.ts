@@ -77,8 +77,9 @@ export function worshipCheck(c:Command,ws:Workspace,now=new Date()):{error:strin
  }
  case 'program':{
   if(!service||isClosed(service,ws.now)||service.status==='cancelled')return{error:'That service cannot have its songs planned now.'};
+  if(c.status!=='draft')return{error:'Little saves the song list as a draft. The presider confirms it in Worship Duty.'};
   const n=c.items.length;
-  return{changes:[{...base,kind:'program',label:`${c.status==='confirmed'?'Confirm':'Save a draft of'} the songs for ${serviceName(service)}: ${n} ${n===1?'song':'songs'}`,serviceId:c.serviceId,songs:c.items.map(i=>i.songId)}]};
+  return{changes:[{...base,kind:'program',label:`Save a draft of the songs for ${serviceName(service)}: ${n} ${n===1?'song':'songs'}`,serviceId:c.serviceId,songs:c.items.map(i=>i.songId)}]};
  }
  default:return{error:'Open Worship Duty to do that; Little cannot make that change.'};
  }

@@ -12,10 +12,11 @@ export type NameProblem={name:string;reason:'unknown'|'shared'|'bad-map'|'inacti
 export type OldService={date:string;time:string;label:string;worship:string;duties:{duty:string;name:string}[]};
 export type OldData={capturedAt:string|null;services:OldService[];takes:{name:string;duty:string;department:string}[];defaults:{duty:string;name:string}[];
  pairs:{a:string;b:string}[];manualOnly:{name:string;department:string}[];weeklyAway:{name:string;period:string}[];daysOff:{name:string;day:string}[];
- setlists:{date:string;label:string;worship:string;songs:string[]}[];notMoved:Record<string,number>};
+ serviceAvailability:{name:string;day:string;label:string|null;available:boolean}[];setlists:{date:string;label:string;worship:string;songs:string[]}[];notMoved:Record<string,number>};
 export type ImportPayload={dryRun:boolean;capturedAt:string|null;services:{date:string;time:string;label:string;worship:string;duties:{duty:string;memberId:string|null}[]}[];
  takes:{memberId:string;duty:string}[];defaults:{duty:string;memberId:string}[];pairs:{a:string;b:string}[];manualOnly:{memberId:string;department:string}[];
- weeklyAway:{memberId:string;period:string}[];daysOff:{memberId:string;day:string}[];setlists:OldData['setlists'];memberships?:{memberId:string;department:string}[]};
+ weeklyAway:{memberId:string;period:string}[];daysOff:{memberId:string;day:string}[];
+ serviceAvailability:{memberId:string;day:string;label:string|null;available:boolean}[];setlists:OldData['setlists'];memberships?:{memberId:string;department:string}[]};
 
 export const PERIODS=['Early Morning','Morning','Afternoon','Evening','Commemoration'] as const;
 const DAY=/^\d{4}-\d{2}-\d{2}$/;
@@ -29,7 +30,7 @@ const DEFAULT_TIME:Record<string,string>={'Early Morning':'05:00','Morning':'09:
 /** Everything the import moves, read from the backup's documents ({path: data}). */
 export function readBackup(backup:unknown):OldData{
  const b=obj(backup),docs=obj(b.documents);
- const out:OldData={capturedAt:typeof b.capturedAt==='string'?b.capturedAt:null,services:[],takes:[],defaults:[],pairs:[],manualOnly:[],weeklyAway:[],daysOff:[],setlists:[],notMoved:{}};
+ const out:OldData={capturedAt:typeof b.capturedAt==='string'?b.capturedAt:null,services:[],takes:[],defaults:[],pairs:[],manualOnly:[],weeklyAway:[],daysOff:[],serviceAvailability:[],setlists:[],notMoved:{}};
  const skip=(what:string)=>{out.notMoved[what]=(out.notMoved[what]??0)+1;};
  const settings=obj(docs['app/settings']);
  for(const [path,raw] of Object.entries(docs).sort(([a],[b])=>a.localeCompare(b))){
@@ -45,8 +46,17 @@ export function readBackup(backup:unknown):OldData{
    for(const duty of Array.isArray(d.duties)?d.duties:[])if(str(duty))out.takes.push({name,duty:str(duty),department});
    const av=obj(d.availability);
    for(const [key,status] of Object.entries(obj(av.recurring))){const p=period(key);if(p&&str(status).toLowerCase()==='unavailable')out.weeklyAway.push({name,period:p});else if(!p)skip('weekly availability not by service');}
-   for(const [day,map] of Object.entries(obj(av.exceptions??av.dateExceptions)))
-    if(DAY.test(day)&&Object.values(obj(map)).some(s=>str(s).toLowerCase()==='unavailable'))out.daysOff.push({name,day});
+   // A date exception is per service time ("morning", "early-morning"), or "*" for the whole day; the service's own wins.
+   for(const [day,map] of Object.entries(obj(av.exceptions??av.dateExceptions))){
+    if(!DAY.test(day))continue;
+    for(const [key,raw] of Object.entries(obj(map))){
+     const status=str(raw).toLowerCase();if(status!=='available'&&status!=='unavailable')continue;
+     const available=status==='available',k=str(key).toLowerCase();
+     if(k==='*'){if(!available)out.daysOff.push({name,day});else out.serviceAvailability.push({name,day,label:null,available});continue;}
+     const p=period(k.replace(/-/g,' '));
+     if(p)out.serviceAvailability.push({name,day,label:p,available});else skip('availability for an unknown service time');
+    }
+   }
   }else if(parts[0]==='setlists'&&parts.length===2){
    const label=period(d.serviceLabel)??period(String(parts[1]).split('_')[1]?.replace(/-/g,' ')),date=str(d.date);
    const songs=(Array.isArray(d.songs)?d.songs:[]).map(str).filter(s=>/^[a-z0-9][a-z0-9-]{0,119}$/.test(s));
@@ -63,7 +73,7 @@ export function readBackup(backup:unknown):OldData{
 /** Every distinct name in the backup, in today's spelling of the duty app's own name map (app/nameMap). */
 export function namesIn(data:OldData):string[]{
  const all=[...data.services.flatMap(s=>s.duties.map(d=>d.name)),...data.takes.map(t=>t.name),...data.defaults.map(d=>d.name),...data.manualOnly.map(m=>m.name),
-  ...data.weeklyAway.map(w=>w.name),...data.daysOff.map(d=>d.name)];
+  ...data.weeklyAway.map(w=>w.name),...data.daysOff.map(d=>d.name),...data.serviceAvailability.map(a=>a.name)];
  const seen=new Map<string,string>();for(const n of all)if(!seen.has(nameKey(n)))seen.set(nameKey(n),n);
  return [...seen.values()].sort((a,b)=>a.localeCompare(b));
 }
@@ -94,7 +104,8 @@ export function buildPayload(data:OldData,ids:Map<string,string|null>,opts:{dryR
   services:data.services.map(s=>({date:s.date,time:s.time,label:s.label,worship:s.worship,duties:s.duties.map(d=>({duty:d.duty,memberId:id(d.name)}))})),
   takes,defaults:withId(data.defaults) as {duty:string;memberId:string}[],pairs:data.pairs,
   manualOnly:uniq(withId(data.manualOnly)) as {department:string;memberId:string}[],weeklyAway:uniq(withId(data.weeklyAway)) as {period:string;memberId:string}[],
-  daysOff:uniq(withId(data.daysOff)) as {day:string;memberId:string}[],setlists:data.setlists};
+  daysOff:uniq(withId(data.daysOff)) as {day:string;memberId:string}[],
+  serviceAvailability:uniq(withId(data.serviceAvailability)) as ImportPayload['serviceAvailability'],setlists:data.setlists};
  if(opts.placeMembers){
   const slug=(d:string)=>d.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
   const placed=new Map((opts.people??[]).map(p=>[p.memberId,new Set(p.departments.map(slug))]));
@@ -109,5 +120,5 @@ export function summary(data:OldData,problems:readonly NameProblem[]){
  return{services:data.services.length,duties:data.services.reduce((n,s)=>n+s.duties.length,0),names:namesIn(data).length,
   unknownNames:by('unknown'),sharedNames:by('shared'),badMapEntries:by('bad-map'),inactiveMembers:by('inactive'),
   takes:data.takes.length,defaults:data.defaults.length,pairs:data.pairs.length,manualOnly:data.manualOnly.length,weeklyAway:data.weeklyAway.length,
-  daysOff:data.daysOff.length,setlists:data.setlists.length,notMoved:data.notMoved};
+  daysOff:data.daysOff.length,serviceAvailability:data.serviceAvailability.length,setlists:data.setlists.length,notMoved:data.notMoved};
 }

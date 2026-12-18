@@ -8,7 +8,9 @@ import type {Catalog} from './board-contract.ts';
 export type PlanMember={memberId:string;name:string;active:boolean;duties:string[];manualOnly:boolean;weeklyAway:string[];unavailable:string[]};
 export type PlanService={id:string;worship:string;period:string;startsAt:string;date:string;status:'draft'|'published';version:number;inRange:boolean;applies:string[];assignments:Record<string,string>};
 export type PlanData={now:string;department:string;from:string;to:string;version:number;pairVersion:number;owner:boolean;
- duties:{id:string;label:string;kind:string;active:boolean}[];defaults:Record<string,string>;pairs:string[];roster:PlanMember[];services:PlanService[]};
+ duties:{id:string;label:string;kind:string;active:boolean}[];defaults:Record<string,string>;pairs:string[];roster:PlanMember[];services:PlanService[];
+ /** Each service kind's duties filled in the past year (worship in lower case, a bar, the period). */
+ usual?:Record<string,string[]>};
 
 const {fail,object,text,bool,list,integer,oneOf,uuid,instant}=validators('The plan could not be verified.');
 const dutyId=(v:unknown)=>{const s=text(v,41);if(!/^[a-z][a-z0-9_]{2,40}$/.test(s))fail();return s;};
@@ -23,7 +25,8 @@ export function parsePlan(raw:unknown):PlanData{
   roster:list(o.roster,400).map(x=>{const m=object(x);return{memberId:uuid(m.memberId),name:text(m.name,120),active:bool(m.active),duties:list(m.duties,60).map(dutyId),
    manualOnly:bool(m.manualOnly),weeklyAway:list(m.weeklyAway,10).map(v=>text(v,20)),unavailable:list(m.unavailable,400).map(uuid)};}),
   services:list(o.services,1200).map(x=>{const s=object(x);return{id:uuid(s.id),worship:text(s.worship,80),period:text(s.period,20),startsAt:instant(s.startsAt),date:day(s.date),
-   status:oneOf(s.status,['draft','published'] as const),version:integer(s.version),inRange:bool(s.inRange),applies:list(s.applies,60).map(dutyId),assignments:idMap(s.assignments)};})};
+   status:oneOf(s.status,['draft','published'] as const),version:integer(s.version),inRange:bool(s.inRange),applies:list(s.applies,60).map(dutyId),assignments:idMap(s.assignments)};}),
+  usual:o.usual===undefined?{}:Object.fromEntries(Object.entries(object(o.usual)).slice(0,200).map(([k,v])=>[text(k,110),list(v,60).map(dutyId)]))};
 }
 
 /** Fill's input from the plan: the services in range, every known service as history, the department list. */
@@ -35,7 +38,7 @@ export function fillInput(plan:PlanData,catalog:Catalog){
  const today=plan.now.slice(0,10);
  const open=services.filter(s=>{const p=byId.get(s.id)!;return p.inRange&&Date.parse(p.startsAt)>Date.parse(plan.now)&&p.date<=plan.to;});
  const has=(s:FillService,duty:string)=>byId.get(s.id)?.applies.includes(duty)??false;
- const usual=fillDuties(rules,services,today,has);
+ const usual=fillDuties(rules,services,today,has,plan.usual);
  return{rules,services,open,profiles,today,has,usual};
 }
 

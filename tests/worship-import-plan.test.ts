@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {buildPayload,mapNames,namesIn,readBackup,summary,type Person} from '../scripts/worship-import/import-plan.ts';
 import {compare} from '../scripts/worship-import/side-by-side.ts';
 import {nameKey} from '../lib/worship-duty/sheet-paste.ts';
-import {backup,PAST,PAST2,SOON} from './fixtures/worship-import-backup.ts';
+import {backup,LATER,PAST,PAST2,SOON} from './fixtures/worship-import-backup.ts';
 // The import's reading, name map check and payload, and the side by side comparison, on a made-up backup.
 const id=(n:number)=>`44444444-4444-4444-8444-${String(n).padStart(12,'0')}`;
 const people:Person[]=['Ava','Ben','Cara','Devin','Eira','Finn','Gina','Hugo','Isla'].map((n,i)=>({memberId:id(101+i),name:n+' Example',status:i===5?'inactive':'active',departments:i===0?['Usher Brothers']:[]}));
@@ -13,7 +13,8 @@ test('the backup is read into services, rosters, settings and setlists; the rest
  assert.deepEqual(d.services.map(s=>[s.date,s.label,s.time,s.duties.length]),[[PAST,'Morning','09:00',3],[PAST2,'Evening','19:30',2],[SOON,'Morning','09:00',3]]);
  assert.deepEqual(d.takes.map(t=>t.duty),['Usher #1','Usher #2','Usher #2']);
  assert.deepEqual(d.weeklyAway,[{name:'Ava Example',period:'Evening'}]);
- assert.equal(d.daysOff.length,1);
+ assert.deepEqual(d.daysOff.map(x=>x.day).sort(),[SOON,LATER].sort(),'"*" is the whole day');
+ assert.deepEqual(d.serviceAvailability,[{name:'Ava Example',day:SOON,label:'Morning',available:true}],'one service keeps its own setting');
  assert.deepEqual(d.defaults,[{duty:'Usher #1',name:'Ava Example'}]);
  assert.deepEqual(d.pairs,[{a:'Usher #1',b:'Lobby Security'}]);
  assert.deepEqual(d.manualOnly,[{name:'Cara Example',department:'usher-brothers'}]);
@@ -61,5 +62,7 @@ test('side by side: no differences when lvz.app matches, and each kind of differ
  assert.deepEqual(changed.differences.map(x=>x.kind).sort(),['duty-different','duty-extra','duty-missing','duty-unknown','time']);
  const missing=compare(d,[{date:SOON,time:'19:30',label:'Evening',worship:'Third Day',duties:{}}],ids,duties,range);
  assert.deepEqual(missing.differences.map(x=>x.kind).sort(),['missing-in-lvz','only-in-lvz']);
+ const otherKind=compare(d,[{...lvz[0],worship:'Third Day'}],ids,duties,range);
+ assert.deepEqual(otherKind.differences.map(x=>x.kind).sort(),['duty-unknown','worship'],'a different kind of worship is a difference');
  assert.ok(!JSON.stringify(changed).includes('Example'));
 });

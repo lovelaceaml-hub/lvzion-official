@@ -10,7 +10,7 @@ const uuid='aaaaaaaa-aaaa-4aaa-8aaa-000000000001';
 const assignment={op:'assign',serviceId:uuid,dutyId:'usher_1',memberId:null,expectedVersion:0};
 test('R2 commands reject forged authority, ambiguous clears and malformed versions',()=>{
  assert.equal(parseCommand(assignment).op,'assign');
- for(const value of [{...assignment,actorId:uuid},{...assignment,role:'admin'},{...assignment,memberId:undefined},{...assignment,expectedVersion:-1},{...assignment,expectedVersion:'1'},{...assignment,serviceId:'other'},{...assignment,dutyId:'unknown'}])assert.throws(()=>parseCommand(value));
+ for(const value of [{...assignment,actorId:uuid},{...assignment,role:'admin'},{...assignment,memberId:undefined},{...assignment,expectedVersion:-1},{...assignment,expectedVersion:'1'},{...assignment,serviceId:'other'},{...assignment,dutyId:'Not a key'},{...assignment,dutyId:'x'}])assert.throws(()=>parseCommand(value));
  assert.throws(()=>parseCommand({op:'availability',day:'2026-02-30',unavailable:true,expectedVersion:0}));
  assert.throws(()=>parseCommand({op:'resolve',requestId:uuid,decision:'replace',expectedVersion:0}));
  assert.throws(()=>parseCommand({op:'resolve',requestId:uuid,decision:'open',memberId:uuid,expectedVersion:0}));
