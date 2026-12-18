@@ -42,7 +42,7 @@ Your own list of people you are reaching out to and studying with. Nobody else, 
 
 ### Church Display
 
-Managers prepare the lobby TV: add text, picture, video, study-room and Mother's Love slides, approve and publish the playlist, and manage screens. Other members see a notice that their account cannot manage displays. The TV page is [lvz.app/display](https://lvz.app/display). [Church Display guide](continuous-display/README.md)
+Managers prepare the lobby TV: add text, picture, video, study-room, Mother's Love, Announcements (from the Announcements app) and Serving today (departments, no names) slides, approve and publish the playlist, and manage screens. Other members see a notice that their account cannot manage displays. The TV page is [lvz.app/display](https://lvz.app/display). [Church Display guide](continuous-display/README.md)
 
 ### Worship Duty
 

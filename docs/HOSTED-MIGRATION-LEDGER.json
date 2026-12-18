@@ -947,11 +947,11 @@
    "note": "One app plan thread A4 slice 4 (2026-12-18): the day-of check (Coming or Cannot, current version only, never cancels; tables preach_day_checks and history) and session.join for a Partner needed session; preach_session_json and preach_schedule_json re-created (day answers, schedule version); preach_notice sets kind 'reviews' on leader review notices (needs 20261218200500_notification_channels). Needs 20261219010000_preaching_week first; versioned after 20261219020000_group_merge. Tested in disposable PGlite (tests/preaching-database.test.ts). Release is the coordinator's call (Anthony, 2026-12-18)."
   },
   {
-   "name": "preaching_counts",
-   "repository_version": "20261219050000",
-   "source": "supabase/migrations/20261219050000_preaching_counts.sql",
+   "name": "display_finish",
+   "repository_version": "20261219030000",
+   "source": "supabase/migrations/20261219030000_display_finish.sql",
    "status": "not applied",
-   "note": "One app plan thread A4 slice 5 (2026-12-18): people preached to in 20 categories saved with each result version (preach_reports.counts), and every saved result fills that day's Our Group numbers for each partner who confirmed and did not answer Cannot (1 time, the minutes, the people) through app_private.gg_fill_from_preaching; Not held removes them. Needs 20261219021000_preaching_day and 20261219020000_group_merge first. Tested in disposable PGlite (tests/preaching-database.test.ts). Release is the coordinator's call (Anthony, 2026-12-18)."
+   "note": "One app plan B2 Church Display finish (2026-12-19): slide kinds 'notices' (Announcements TV list, an-p07) and 'serving' (today's services and serving departments, no names, cd-d01 a), the Mother's Love slide's optional serviceDuration (ml-s05), and service_role-only public.display_tv_services_today(). Needs 20261218190000_worship_catalog_services applied first (church_services). Additive; existing playlists stay valid. Rollback in the file header."
   },
   {
    "name": "group_contacts_former",
@@ -959,6 +959,13 @@
    "source": "supabase/migrations/20261219044000_group_contacts_former.sql",
    "status": "not applied",
    "note": "One app plan thread B1 slice 3 (2026-12-18). When contacts_private exists: clears student links to missing records, adds gg_students_contact_fk (ON DELETE SET NULL) and rewrites app_private.gg_my_contacts and gg_owns_contact as plain SQL (own open records only, og-p04). Adds gp_private.member_label and history_name and rebuilds gp_private.workspace so members who have left read as Former member (gp-d03 a). Needs 20261219020000_group_merge first. No data added. Tested only in disposable PGlite (tests/group-contacts-link-database.test.ts with the real Contacts migrations, and the Gospel database test). Guide: docs/group-goals/README.md."
+  },
+  {
+   "name": "preaching_counts",
+   "repository_version": "20261219050000",
+   "source": "supabase/migrations/20261219050000_preaching_counts.sql",
+   "status": "not applied",
+   "note": "One app plan thread A4 slice 5 (2026-12-18): people preached to in 20 categories saved with each result version (preach_reports.counts), and every saved result fills that day's Our Group numbers for each partner who confirmed and did not answer Cannot (1 time, the minutes, the people) through app_private.gg_fill_from_preaching; Not held removes them. Needs 20261219021000_preaching_day and 20261219020000_group_merge first. Tested in disposable PGlite (tests/preaching-database.test.ts). Release is the coordinator's call (Anthony, 2026-12-18)."
   }
  ],
  "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",
