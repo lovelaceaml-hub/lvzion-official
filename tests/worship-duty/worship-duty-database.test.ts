@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
-import {allowedTogether} from '../lib/worship-duty/domain.ts';
-import type {Duty} from '../lib/worship-duty/domain.ts';
+import {allowedTogether} from '../../lib/worship-duty/domain.ts';
+import type {Duty} from '../../lib/worship-duty/domain.ts';
 // Entire suite runs inside disposable embedded PostgreSQL. No URL, password or hosted project is used.
 const member=(n:number)=>`44444444-4444-4444-8444-${String(n).padStart(12,'0')}`;
 const user=(n:number)=>`99999999-9999-4999-8999-${String(n).padStart(12,'0')}`;

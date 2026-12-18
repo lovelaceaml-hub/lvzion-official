@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
-import {WorshipError,firstSuggestion,parseCandidates,parseCommand,parseLookup,parseSongs,parseWorkspace,sqlError} from '../lib/worship-duty/api-contract.ts';
-import {reviewEnabled} from '../lib/worship-duty/activation.ts';
-import {createHttpTransport} from '../lib/worship-duty/client-transport.ts';
-import {handleWorshipRequest} from '../lib/worship-duty/http-handler.ts';
+import {WorshipError,firstSuggestion,parseCandidates,parseCommand,parseLookup,parseSongs,parseWorkspace,sqlError} from '../../lib/worship-duty/api-contract.ts';
+import {reviewEnabled} from '../../lib/worship-duty/activation.ts';
+import {createHttpTransport} from '../../lib/worship-duty/client-transport.ts';
+import {handleWorshipRequest} from '../../lib/worship-duty/http-handler.ts';
 const uuid='aaaaaaaa-aaaa-4aaa-8aaa-000000000001';
 const assignment={op:'assign',serviceId:uuid,dutyId:'usher_1',memberId:null,expectedVersion:0};
 test('R2 commands reject forged authority, ambiguous clears and malformed versions',()=>{

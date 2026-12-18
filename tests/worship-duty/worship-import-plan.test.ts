@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {buildPayload,mapNames,namesIn,readBackup,summary,type Person} from '../scripts/worship-import/import-plan.ts';
-import {compare,type LvzService} from '../scripts/worship-import/side-by-side.ts';
-import {nameKey} from '../lib/worship-duty/sheet-paste.ts';
-import {backup,FAR,LATER,PAST,PAST2,SOON} from './fixtures/worship-import-backup.ts';
+import {buildPayload,mapNames,namesIn,readBackup,summary,type Person} from '../../scripts/worship-import/import-plan.ts';
+import {compare,type LvzService} from '../../scripts/worship-import/side-by-side.ts';
+import {nameKey} from '../../lib/worship-duty/sheet-paste.ts';
+import {backup,FAR,LATER,PAST,PAST2,SOON} from '../fixtures/worship-import-backup.ts';
 // The import's reading, name map check and payload, and the side by side comparison, on a made-up backup.
 const id=(n:number)=>`44444444-4444-4444-8444-${String(n).padStart(12,'0')}`;
 const people:Person[]=['Ava','Ben','Cara','Devin','Eira','Finn','Gina','Hugo','Isla'].map((n,i)=>({memberId:id(101+i),name:n+' Example',status:i===5?'inactive':'active',departments:i===0?['Usher Brothers']:[]}));

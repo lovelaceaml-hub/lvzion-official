@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {parseWorkspace} from '../lib/worship-duty/api-contract.ts';
-import {parseSetupState} from '../lib/worship-duty/setup-contract.ts';
-import {allDepartments,departmentOf,dutyLabel} from '../lib/worship-duty/domain.ts';
-import {computeAlerts} from '../lib/worship-duty/alerts.ts';
-import type {Duty} from '../lib/worship-duty/domain.ts';
+import {parseWorkspace} from '../../lib/worship-duty/api-contract.ts';
+import {parseSetupState} from '../../lib/worship-duty/setup-contract.ts';
+import {allDepartments,departmentOf,dutyLabel} from '../../lib/worship-duty/domain.ts';
+import {computeAlerts} from '../../lib/worship-duty/alerts.ts';
+import type {Duty} from '../../lib/worship-duty/domain.ts';
 
 // The catalog is editable (owner-added duties and departments), so the older screens must not refuse it.
 const id=(n:number)=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
