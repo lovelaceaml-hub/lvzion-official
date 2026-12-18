@@ -50,11 +50,11 @@ Managers prepare the lobby TV: add text, picture, video, study-room and Mother's
 
 ### Groups & Gospel Planning
 
-Preaching moved to its own app (see Preaching). **My Group** holds leaders' member updates, the Gospel review, the published Gospel plan and requests to an overseer. Managers set meeting places and Gospel roles under More. [Gospel Planning guide](gospel-planning/README.md)
+Now part of Our Group (see Our Group): the old address opens Our Group's Gospel plan. Preaching sessions are in Preaching. [Gospel Planning guide](gospel-planning/README.md)
 
 ### Preaching
 
-Plan a preaching session with one or two partners from any group, or post it as "Partner needed". Your own plan is on the schedule at once; partners confirm or say they can't, and your leaders look it over afterwards. After the session, one partner records the shared result for everyone. **Schedule** shows your group's sessions by day, **Places** lists where members go (star the ones you use most so they come first, or tap **Suggest a place** to send a new one to the managers), and you can add the times you can usually go under My availability (only you and your leaders see them). [Preaching guide](preaching/README.md)
+Plan a preaching session with one or two partners from any group, or post it as "Partner needed". Your own plan is on the schedule at once; partners confirm or say they can't, and your leaders look it over afterwards. After the session, one partner records the shared result for everyone. **Schedule** shows your group's sessions by day, **Places** lists where members go (star the ones you use most so they come first, or tap **Suggest a place** to send a new one to the managers), and you can add the times you can usually go under My availability (only you and your leaders see them). Leaders can tap **Suggest teams** or **Cast lots** on Schedule to pair the members they lead from their availability, **Use** a team to plan it, and **Publish week** to send all of the week's proposals at once. [Preaching guide](preaching/README.md)
 
 ### Guidance Teachers
 
@@ -62,17 +62,19 @@ The schedule of Guidance Teachers for each service: two teachers in the Main San
 
 ### Our Group
 
-For your group and its units. **Overview** shows your next steps and the group at a glance; **Talk** has the group board and your unit's chat (the same conversations open from the Talk button at the top of every page). **More** holds Progress, Goals, Students (everyone's Bible study students, visible to the group), Care (prayer requests and care needs) and Calendar (events to answer Going, Maybe or No, and attendance). **Log activity** records your preaching and Bible studies. Group leaders set group goals and pin announcements, unit leaders set unit goals, and anyone can set a personal goal. Numbers are listed by name, never ranked. [Our Group guide](group-goals/README.md)
+For your group and its units. **Overview** shows your next steps and the group at a glance; **Talk** has the group board and your unit's chat (the same conversations open from the Talk button at the top of every page). **More** holds Progress, Goals, Students (everyone's Bible study students, visible to the group), Care and follow-ups (prayer requests and follow-ups) and Calendar (events to answer Going, Maybe or No, and attendance). **Log activity** records your preaching and Bible studies. Group leaders set group goals and pin announcements, unit leaders set unit goals, and anyone can set a personal goal. Numbers are listed by name, never ranked. When a Preaching session's results are saved, each partner's numbers for that day appear in Progress marked **From Preaching**; correct them in Preaching. **Gospel plan** (pick it from the Section list) shows the review and plan your group has published; leaders also see the week's Preaching counts, keep a draft until it is published, and send requests to an overseer. Leaders-only follow-ups in Care replace the old member updates: only the leaders over that member see them. Managers assign Publisher and Overseer under **Gospel roles**. [Our Group guide](group-goals/README.md)
 
 ### Talk
 
 Your group's board and your unit's chat, in one place. Open it with the speech bubble at the top of any page; a dot means something new. Write, add pictures or files (up to 15 MB), react with any emoji, and press and hold a message to edit or remove your own. Leaders can pin announcements and remove messages in their spaces.
 
+**Replies and mentions.** Press and hold a message and choose **Reply** to answer it in a side panel; the message then shows how many replies it has. You hear about new replies to messages you wrote, answered or were named in (choose **Stop telling me about this** to stop). Type **@** to name someone who can read the space, or **@leaders**; leaders can also use **@everyone**. Messages that name you are highlighted, and the Talk page shows **@** with a count. You can change a message for 24 hours after sending it. Leaders can close replies and pin up to 5 messages.
+
 House rules: each space says who can read it (the people placed there and their leaders). Keep it kind and about church life; share prayer and care needs in **Care** when they are private. Messages are kept for 90 days, pinned announcements while they stay pinned. There are no private messages between members. If something worries you, tell your group or unit leader. [Talk guide](talk/README.md)
 
 ### Announcements
 
-Church notices for every member, newest first. Each can have a message, a link and a last day, after which it disappears. Managers post with **New announcement** and take one down with **Remove**. **Show on phone widgets** (on by default) also lets the announcement appear on the iPhone Home Screen widget; anyone with the widget feed address can read those, so turn it off for members-only news.
+Church notices for you, your group and the whole church. **Pinned** notices come first, then **Latest**. Under each title you see who it is for. Each can have a message, a link and a last day, after which it disappears. Managers post to everyone or to any group, unit or department; group leaders post to their own group and its units. When posting, choose **Who is it for**, an optional **First day** (to write it ahead) and **Last day**, and **Pin to the top** if it matters most. For notices to everyone, managers can also switch on **Also show publicly** (the iPhone widget feed, readable without signing in) and **Show on the church TV**; both start off. A public or TV notice with bad language is **Held for review**: members still see it, and it reaches the widget and the TV once a manager taps **Release**. **Pin**, **Unpin** and **Remove** look after a notice. [Announcements guide](announcements/README.md)
 
 ### Mother's Love (not open yet)
 

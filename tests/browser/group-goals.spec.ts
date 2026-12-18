@@ -1,12 +1,20 @@
 // Group Goals on the real module route at phone size. API calls run the actual SQL in a disposable
 // in-process database (group-goals-route-fixture.ts). Fictional people only.
-import {test,expect,type Page} from '@playwright/test';
+import {test,expect,type Locator,type Page} from '@playwright/test';
 import {member,mid,openGroupGoals} from './group-goals-route-fixture';
 
 const shots=process.env.LVZ_SCREENSHOT_DIR;
 async function capture(page:Page,name:string){if(shots)await page.screenshot({path:`${shots}/${name}.png`,fullPage:true});}
 const notice=(page:Page)=>page.locator('.gg-app > [role=status]');
-const tab=(page:Page,name:string)=>page.getByRole('tab',{name,exact:true}).click();
+const tab=async(page:Page,name:string)=>{
+ await page.locator('.gg-switchers').getByRole('button',{name:/^Section /}).click();
+ await page.getByRole('listbox').getByRole('option',{name,exact:true}).click();
+};
+/** Chooses an option in one of the app's popover pickers (components/picker.tsx). */
+const pick=async(page:Page,scope:Locator,label:string,option:string)=>{
+ await scope.getByRole('button',{name:new RegExp('^'+label.replace(/[()]/g,'\\$&')+' ')}).click();
+ await page.getByRole('listbox').getByRole('option',{name:option,exact:true}).click();
+};
 
 test('leader goal, member logging, celebration, encouragement and unit privacy',async({page})=>{
  const gg=await openGroupGoals(page,{as:member.isla});
@@ -18,8 +26,8 @@ test('leader goal, member logging, celebration, encouragement and unit privacy',
   await tab(page,'Goals');
   await page.getByRole('button',{name:'New goal'}).click();
   const goalSheet=page.getByRole('dialog',{name:'New goal'});
-  await goalSheet.getByLabel('Goal for').selectOption({label:'Whole group'});
-  await goalSheet.getByLabel('What to count').selectOption({label:'Bible studies'});
+  await pick(page,goalSheet,'Goal for','Whole group');
+  await pick(page,goalSheet,'What to count','Bible studies');
   await goalSheet.getByLabel('Goal (studies)').fill('3');
   await goalSheet.getByLabel('Name (optional)').fill('Fictional study goal');
   await goalSheet.getByRole('button',{name:'Save goal'}).click();
@@ -97,11 +105,11 @@ test('changing groups clears the previous board and unsent draft while the new b
    await route.fallback();
   });
   try{
-   await page.getByRole('combobox',{name:'Group',exact:true}).selectOption(otherGroup);
+   await pick(page,page.locator('.gg-switchers'),'Group','Demo Group B (I lead)');
    await expect(page.getByText('Opening your group',{exact:true})).toBeVisible();
    await expect(draft).toHaveCount(0);
   }finally{resume();}
-  await expect(page.getByRole('combobox',{name:'Group',exact:true})).toHaveValue(otherGroup);
+  await expect(page.locator('.gg-switchers').getByRole('button',{name:/^Group /})).toContainText('Demo Group B');
   await expect(page.getByPlaceholder('Message Demo Group B')).toHaveValue('');
  }finally{await gg.close();}
 });

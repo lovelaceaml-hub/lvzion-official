@@ -55,7 +55,9 @@ test('Announcements database: members read, managers post and remove, public fee
   const first=await cmd(101,post({body:'Practice is at 6 PM this week.',link:'https://lvz.app/modules/announcements'}));ok(first.ok);
   const fixed=randomUUID(),again=await cmd(101,post({title:'Members only note',public:false,endsOn:today}),fixed);
   eq(await cmd(101,post({title:'Members only note',public:false,endsOn:today}),fixed),again,'a repeated request returns the same receipt');
-  const old=await cmd(101,post({title:'Past notice',endsOn:yesterday}));ok(old.ok);
+  // A last day in the past is refused; an older notice that has passed its last day is hidden.
+  await denied(()=>cmd(101,post({title:'Past notice',endsOn:yesterday})),'22023');
+  await db.query(`insert into app_private.announcements(title,public,ends_on,author_id) values('Past notice',true,$1::date,'${mid(101)}')`,[yesterday]);
 
   // Bad input is refused by the database too.
   await assert.rejects(cmd(101,post({title:'   '})));checks++;

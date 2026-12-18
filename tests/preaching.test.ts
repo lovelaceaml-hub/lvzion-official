@@ -95,11 +95,19 @@ test('weeks start on Monday and ranges read plainly',()=>{
  assert.equal(rangeLabel({kind:'weekly',weekday:6,from:'09:00',to:'12:30'}),'Every Saturday, 9:00 AM to 12:30 PM');
 });
 
-test('the module has its own route, style and sign-in return; Gospel Planning links to it',async()=>{
+test('the module has its own route, style and sign-in return; the old Gospel Planning address no longer holds sessions',async()=>{
  assert.equal(moduleStyleFor('/modules/preaching')?.key,'preaching');
  const gospel=await readFile('app/modules/gospel-planning/page.tsx','utf8');
- assert.match(gospel,/href:'\/modules\/preaching'/);
+ assert.match(gospel,/redirect\('\/modules\/group-goals/,'Gospel Planning joined Our Group (group merge)');
  assert.doesNotMatch(gospel,/gospel-planning\/preaching/);
  const route=await readFile('app/api/preaching/command/route.ts','utf8');
  assert.match(route,/parseCommand/);assert.match(route,/memberClient/);
+});
+
+test('publishing a week takes 1 to 40 distinct sessions with their versions',()=>{
+ const id='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222',rid='33333333-3333-4333-8333-333333333333';
+ const ok=parseCommand({action:'week.publish',requestId:rid,payload:{sessions:[{id,expected:1},{id:other,expected:2}]}});
+ assert.deepEqual(ok.payload,{sessions:[{id,expected:1},{id:other,expected:2}]});
+ for(const sessions of [[],[{id,expected:1},{id,expected:1}],[{id,expected:1,phase:'published'}],Array.from({length:41},()=>({id,expected:1}))])
+  assert.throws(()=>parseCommand({action:'week.publish',requestId:rid,payload:{sessions}}),ContractError);
 });
