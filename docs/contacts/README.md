@@ -48,6 +48,14 @@ Anthony's answers of December 18, 2026 ("1.no 2. yes several 3. yes to all 4. ke
 
 Database: tables `phone_changes`, `courses`, `activities`, `activity_lessons`, `activity_removals`, `member_settings` (row level security forced, no browser grants), new columns on `records` (met_at, met_with, met_on) and `follow_ups` (kind, mode, course_key, lessons). Entry points: `contacts_list_r1`, `contacts_record_r1`, `contacts_today_r1`, `contacts_studies_r1`, `contacts_people_r1`, `contacts_settings_r1`, and the existing `contacts_command_r3` with new operations `log`, `remove-log`, `share`, `revoke`. API routes `/api/contacts/list|record|today|studies|people|settings`. The released r3 reads stay owner-only.
 
+## Little Assistant (field list, plan item ct-p07, December 18, 2026)
+
+Little is off until its migration and switch are released; this is what it may touch in Contacts once it is on (`lib/assistant/areas.ts`).
+
+- **Reads:** only `contacts_agenda_r3`: the member's own open next steps as "Private Contacts activity" with a link to Contacts. No names, phones, notes, logs, courses, shares or shared contacts.
+- **May propose** (each waits for the member's Yes): add a person (`create`), add a note (`interact`), log a call, text, study, visit or church day (`log`), and plan, finish, move or cancel a next step (`schedule`, `complete`, `reschedule`, `cancel-followup`). Because the agenda carries no contact ids, in practice Little can add a new person and otherwise sends the member to Contacts.
+- **Never:** `share`, `revoke`, `remove-log`, `edit`, `status`, `dnc`, `archive`, `restore`. These are refused before a proposal is made (test in `tests/assistant-areas.test.ts`).
+
 ## Access and switches
 
 - The switch is the module status in the app (plan step ct-p01, December 18, 2026). The page and API run wherever the member system is configured (`contactsReleaseEnabled()` in `lib/server/contacts.ts`: production, an isolated preview database or the local stack, never production data on a preview); the database then requires the `contacts` module to be approved. The old production-only setting `LVZ_CONTACTS_OWNER_PILOT` is retired and ignored.

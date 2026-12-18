@@ -111,3 +111,12 @@ for(const r of READ_ONLY){
   await ask(outsider,o);assert.equal(lastResult(o.seen[1]).is_error,true);
  });
 }
+
+test('contacts: Little may log and plan, but sharing and owner-only changes stay in the app',()=>{
+ const area=AREAS.find(a=>a.id==='contacts')!;
+ const cmd=(operation:string,data:Record<string,unknown>,version=3)=>({id:'00000000-0000-4000-8000-000000000061',version,requestId:'00000000-0000-4000-8000-000000000062',operation,data});
+ assert.equal(area.write!(cmd('log',{kind:'call',outcome:'answered',at:'2026-12-18T10:00:00Z'})).rpc,'contacts_command_r3');
+ for(const [op,data] of [['share',{target:'00000000-0000-4000-8000-000000000063'}],['revoke',{target:'00000000-0000-4000-8000-000000000063'}],
+  ['remove-log',{target:'00000000-0000-4000-8000-000000000064'}],['dnc',{}],['archive',{}],['edit',{name:'Example Person'}]] as const)
+  assert.throws(()=>area.write!(cmd(op,data)),op);
+});
