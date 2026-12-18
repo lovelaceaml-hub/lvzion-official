@@ -687,6 +687,15 @@
    "local_verification": "tests/talk-replies-database.test.ts (65 assertions), tests/talk-database.test.ts and tests/browser/talk.spec.ts on PGlite with fictional data, 2026-12-18"
   },
   {
+   "name": "talk_forwarding",
+   "repository_version": "20261219031000",
+   "source": "supabase/migrations/20261219031000_talk_forwarding.sql",
+   "status": "pending",
+   "requires": "Applied after talk_replies_mentions (20261218200100). Release decided by the project coordinator under Anthony's rule of 2026-12-18; apply before deploying the forwarding screens.",
+   "after_apply": "Read back: app_private.talk_forwards exists with row security on and no browser grants; app_private.talk_command_base, talk_command_more and talk_message_json_base exist and authenticated cannot execute them; public.talk_command works for a signed-in member; message count unchanged. Record hosted_version, applied_on and read_back here.",
+   "local_verification": "tests/talk-forwarding-database.test.ts (30 assertions), tests/talk-replies-database.test.ts, tests/talk-database.test.ts and tests/browser/talk.spec.ts on PGlite with fictional data, 2026-12-18"
+  },
+  {
    "name": "member_duplicate_merge",
    "hosted_version": "20261218171500",
    "repository_version": "20261218171500",

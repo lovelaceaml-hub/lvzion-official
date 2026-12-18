@@ -99,3 +99,12 @@ test('mention text: what is being typed, who is still named, and what shows in b
  assert.deepEqual(pieces.map(p=>[p.text,p.mention??'']),[['@Ava Example','me'],[' ask ',''],['@leaders','group'],[' and @everyone','']]);
  assert.equal(replyLabel(1),'1 reply');assert.equal(replyLabel(3),'3 replies');
 });
+test('forwarding names a message and a space, with an optional note',()=>{
+ const f={op:'message.forward',requestId:rid,messageId:mid,spaceId:sid};
+ assert.deepEqual(parseTalkCommand(f),f);
+ assert.deepEqual(parseTalkCommand({...f,body:'  For everyone '}),{...f,body:'For everyone'});
+ assert.deepEqual(parseTalkCommand({...f,body:null}),{...f,body:null});
+ assert.throws(()=>parseTalkCommand({...f,spaceId:'nope'}),ContractError);
+ assert.throws(()=>parseTalkCommand({...f,fileIds:[]}),ContractError,'files are not forwarded');
+ assert.throws(()=>parseTalkCommand({op:'message.forward',requestId:rid,messageId:mid}),ContractError);
+});

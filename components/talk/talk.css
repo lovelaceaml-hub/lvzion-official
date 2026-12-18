@@ -137,3 +137,20 @@
 /* iPhone Duo outer screen and phones on their side (side rail): the composer sits beside the rail. */
 .app-frame[data-rail] .talk-jump{bottom:calc(var(--frame-dock,72px) + 92px)}
 @media (prefers-reduced-motion:reduce){.talk-reactions button:active{transform:none}}
+
+/* Forwarded cards and the forward sheet. */
+.talk-forward{display:grid;gap:2px;margin:4px 0 2px;padding:8px 12px;border-left:3px solid var(--lvz-line-input);border-radius:0 12px 12px 0;background:var(--lvz-sunken);font-size:var(--lvz-text-sm)}
+.talk-forward small{color:var(--lvz-ink-quiet)}
+.talk-forward .talk-body{margin:0;font-size:var(--lvz-text-md)}
+.talk-forward a.ui-link{justify-self:start;font-size:var(--lvz-text-sm)}
+.talk-forward[data-removed="true"]{color:var(--lvz-ink-quiet);font-style:italic}
+.talk-forward-sheet .ui-sheet-body{display:grid;gap:var(--lvz-space-3)}
+.talk-forward-title{margin:0;font-size:var(--lvz-text-lg)}
+.talk-forward-preview{margin:0;padding:8px 12px;border-left:3px solid var(--lvz-line-input);background:var(--lvz-sunken);border-radius:0 12px 12px 0;white-space:pre-wrap;overflow-wrap:anywhere;max-height:8em;overflow:hidden}
+.talk-forward-hint{margin:0;color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm)}
+.talk-forward-to{display:grid;gap:4px;margin:0;padding:0;border:0;max-height:40dvh;overflow-y:auto}
+.talk-forward-legend{margin-bottom:4px;font-size:var(--lvz-text-sm);font-weight:var(--lvz-weight-strong)}
+.talk-forward-option{display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 12px;border-radius:14px;background:var(--lvz-sunken)}
+.talk-forward-option input{width:20px;height:20px;accent-color:var(--lvz-ink)}
+.talk-forward-option span{display:grid}
+.talk-forward-option small{color:var(--lvz-ink-quiet)}
