@@ -32,6 +32,34 @@ export function clockLabel(value:string){
 }
 const MAX_ROOM_ROWS=7;
 const mark=<p className="cd-mark" aria-hidden="true">LV<span>Zion</span></p>;
+const DAY_START=600,DAY_END=1380;
+const minutes=(v:string)=>Number(v.slice(0,2))*60+Number(v.slice(3,5));
+/**
+ * The lobby rooms screen (Anthony, 2026-12-17: a rooms-only screen in the old lobby style): one card per room
+ * with In use, Free until or Free, and a strip of the day with booked times. Room and time only, never who booked.
+ */
+function RoomCards({rooms,nowClock}:{rooms:DisplayRooms;nowClock?:string}){
+ const now=nowClock??'00:00';
+ return <>
+  <div className="cd-room-cards" role="list">{rooms.rooms!.map(room=>{
+   const mine=rooms.bookings.filter(b=>b.room===room).sort((a,b)=>a.start.localeCompare(b.start));
+   // Service times and closures are never shown as free (no room means every room).
+   const shut=(rooms.closed??[]).filter(c=>!c.room||c.room===room).sort((a,b)=>a.start.localeCompare(b.start));
+   const current=mine.find(b=>b.start<=now&&now<b.end),closedNow=!current&&shut.find(c=>c.start<=now&&now<c.end);
+   const next=[...mine,...shut].filter(b=>b.start>now).sort((a,b)=>a.start.localeCompare(b.start))[0];
+   const status=current?`In use until ${clockLabel(current.end)}`:closedNow?`Closed until ${clockLabel(closedNow.end)}`:next?`Free until ${clockLabel(next.start)}`:'Free for the rest of today';
+   return <div className="cd-room-card" role="listitem" key={room} data-busy={!!current||!!closedNow||undefined}>
+    <strong>{room}</strong><span>{status}</span>
+    <div className="cd-room-day" aria-hidden="true">{mine.map((b,i)=>{
+     const a=Math.max(DAY_START,minutes(b.start)),z=Math.min(DAY_END,minutes(b.end));
+     return z>a?<i key={i} data-past={b.end<=now||undefined} style={{left:`${(a-DAY_START)/(DAY_END-DAY_START)*100}%`,width:`${(z-a)/(DAY_END-DAY_START)*100}%`}}/>:null;})}
+     {nowClock&&minutes(now)>DAY_START&&minutes(now)<DAY_END&&<b style={{left:`${(minutes(now)-DAY_START)/(DAY_END-DAY_START)*100}%`}}/>}
+    </div>
+   </div>;})}
+  </div>
+  <p className="cd-rooms-reserve">Reserve a room in lvz.app</p>
+ </>;
+}
 function RoomsBoard({slide,rooms,nowClock,preview}:{slide:DisplaySlide;rooms?:DisplayRooms|null;nowClock?:string;preview:boolean}){
  const date=rooms?dateParts(rooms.date):null;
  // Finished bookings drop off so the board shows what is happening now and next.
@@ -47,7 +75,8 @@ function RoomsBoard({slide,rooms,nowClock,preview}:{slide:DisplaySlide;rooms?:Di
    <p className="cd-eyebrow">{date?`${date.weekday}, ${date.month} ${date.day}`:eyebrows.rooms}</p>
    <h1>{slide.title}</h1>
    {slide.body&&<p className="cd-body">{slide.body}</p>}
-   {message?<p className="cd-rooms-empty">{message}</p>
+   {rooms&&rooms.rooms&&rooms.rooms.length>0&&rooms.rooms.length<=8?<RoomCards rooms={rooms} nowClock={nowClock}/>
+   :message?<p className="cd-rooms-empty">{message}</p>
    :<div className="cd-rooms" role="list">{shown.map((b,i)=>{
      const now=!!nowClock&&b.start<=nowClock&&nowClock<b.end;
      return <div className="cd-room-row" role="listitem" data-now={now||undefined} key={i}>

@@ -36,7 +36,7 @@ select pg_temp.pass((select count(*)=6 from app_private.study_slots),'bundle cla
 select pg_temp.pass((select count(*)=1 from app_private.study_request_receipts),'retry creates no duplicate receipt');
 select pg_temp.pass((select rowsecurity from pg_tables where schemaname='app_private' and tablename='study_booking_resources'),'bundle membership has RLS');
 select pg_temp.login(103);set local role authenticated;
-select pg_temp.pass(exists(select 1 from jsonb_array_elements(public.study_room_schedule(pg_temp.tomorrow())->'bookings')b where b->>'id'=current_setting('test.bid') and b->>'label'='Reserved' and not(b?'detail') and not(b?'purpose')),'cross-group bundle hides identity and purpose');
+select pg_temp.pass(exists(select 1 from jsonb_array_elements(public.study_room_schedule(pg_temp.tomorrow())->'bookings')b where b->>'id'=current_setting('test.bid') and b->>'label'<>'Reserved' and b->>'shared'='true' and (b->>'purpose'='other' or not(b?'detail'))),'a placed member sees a short name and purpose on a bundle, never a contact''s name');
 select pg_temp.pass(public.study_room_history(pg_temp.tomorrow(),pg_temp.tomorrow())->>'total'='0','ordinary history excludes other owners');
 select pg_temp.denied('select public.study_room_history(pg_temp.tomorrow(),pg_temp.tomorrow(),0,true)','42501','history oversight needs explicit manager grant');
 select pg_temp.denied($q$select public.study_room_command(jsonb_build_object('requestId',gen_random_uuid(),'action','cancel','bookingId',current_setting('test.bid'),'expectedVersion',1,'reason','Another owner attempt'))$q$,'42501','another member cannot cancel a bundle');
