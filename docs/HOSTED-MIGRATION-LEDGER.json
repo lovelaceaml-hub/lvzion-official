@@ -1280,6 +1280,14 @@
    "source_sha256": "247ab3052d763db7fc415d1ae16900afe3f4a241c9f725eaf9eeb2e7ec144add"
   },
   {
+   "name": "talk_activity",
+   "repository_version": "20261220200700",
+   "source": "supabase/migrations/20261220200700_talk_activity.sql",
+   "status": "not applied",
+   "note": "Read-only member Talk Activity links. Requires 20261220080000_talk_preferences. Verify only authenticated execution and test muted and revoked spaces with approved fictional accounts after hosted migration approval.",
+   "source_sha256": "8a533bdfc695d812835e6fe1ab2ff5302763d44d597db73fee3a23b54f8862d8"
+  },
+  {
    "name": "notification_claim_access",
    "repository_version": "20261220110000",
    "source": "supabase/migrations/20261220110000_notification_claim_access.sql",
