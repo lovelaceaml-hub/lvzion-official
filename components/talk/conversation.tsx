@@ -11,6 +11,8 @@ import Composer,{type Send} from './composer';
 import {Avatar,MessageContent,ReplySummary,type Editing} from './message';
 import ThreadSheet from './thread';
 import ForwardSheet from './forward';
+import PollSheet from './poll';
+import {ScheduleSheet} from './scheduled';
 import SaveSheet from './save';
 import './talk.css';
 
@@ -52,7 +54,7 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
  const [error,setError]=useState<{status:number;text:string}|null>(null),[notice,setNotice]=useState('');
  const [editing,setEditing]=useState<Editing>(null),[thread,setThread]=useState<string|null>(null),[version,setVersion]=useState(0);
  const [people,setPeople]=useState<Person[]>([]),[composerKey,setComposerKey]=useState(0);
- const [actions,setActions]=useState<Message|null>(null),[picker,setPicker]=useState<Message|null>(null),[forwarding,setForwarding]=useState<Message|null>(null),[saving,setSaving]=useState<Message|null>(null);
+ const [actions,setActions]=useState<Message|null>(null),[picker,setPicker]=useState<Message|null>(null),[forwarding,setForwarding]=useState<Message|null>(null),[saving,setSaving]=useState<Message|null>(null),[polling,setPolling]=useState(false),[scheduling,setScheduling]=useState<{text:string;clear:()=>void}|null>(null);
  const [newLine,setNewLine]=useState<string|null|undefined>(undefined),[away,setAway]=useState(false),[atEnd,setAtEnd]=useState(true);
  const sequence=useRef(0),list=useRef<HTMLOListElement>(null),sheet=useRef<HTMLDialogElement>(null);
  const stick=useRef(true),readSent=useRef(''),olderRef=useRef<Message[]>([]);
@@ -191,6 +193,7 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
   if(await send('message.edit',{messageId:editing.id,body:editing.body.trim()||null}))setEditing(null);
  }
  const react=(m:Message,emoji:string)=>{remember(emoji);const mine=m.reactions.some(r=>r.emoji===emoji&&r.mine);void send('react',{messageId:m.id,emoji,on:!mine},true).then(()=>load());};
+ const vote=(m:Message,choices:number[])=>{void send('poll.vote',{messageId:m.id,choices});};
 
  // Press and hold opens the actions; a short tap does nothing so links and pictures still open.
  const hold=useRef<number|undefined>(undefined);
@@ -228,7 +231,7 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
       {first?<Avatar name={m.authorName} milestone={m.kind==='milestone'}/>:<span className="talk-gutter" aria-hidden="true"/>}
       <div className="talk-main">
        {first&&<div className="talk-meta"><strong>{who(m)}</strong><time dateTime={m.createdAt}>{timeOf(m.createdAt)}</time>{m.pinned&&<span className="talk-tag"><Pin size={12}/>Pinned</span>}</div>}
-       <MessageContent message={m} meId={view.me.id} who={who(m)} editing={editing} setEditing={setEditing} saveEdit={()=>void saveEdit()} react={react} openPicker={setPicker}/>
+       <MessageContent message={m} meId={view.me.id} who={who(m)} editing={editing} setEditing={setEditing} saveEdit={()=>void saveEdit()} react={react} openPicker={setPicker} vote={vote}/>
        <ReplySummary message={m} onOpen={()=>{setNotice('');setThread(m.id);}}/>
       </div>
       {!m.removed&&<button type="button" className="talk-more" aria-label={'Actions for '+who(m)+"'s message"} onClick={()=>setActions(m)}>···</button>}
@@ -240,7 +243,8 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
   {notice&&<p role="status" className="ui-notice talk-notice" data-tone="warning">{notice}</p>}
 
   <Composer key={composerKey} id={'talk-draft-'+space.id} spaceId={spaceId} name={space.name} people={people} meId={view.me.id} leader={space.leader}
-   send={send} onNotice={setNotice} onSent={()=>{stick.current=true;}}/>
+   send={send} onNotice={setNotice} onSent={()=>{stick.current=true;}} onPoll={()=>{setNotice('');setPolling(true);}}
+   onSchedule={d=>{setNotice('');setScheduling(d);}}/>
 
   <dialog ref={sheet} className="ui-sheet talk-actions" aria-label="Message actions" onClose={()=>setActions(null)} onClick={e=>{if(e.target===sheet.current)setActions(null);}}>
    {actions&&<div className="ui-sheet-body">
@@ -257,6 +261,7 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
      {actions.body&&<button type="button" onClick={()=>{void navigator.clipboard?.writeText(actions.body??'');setActions(null);}}>Copy text</button>}
      {actions.canEdit&&<button type="button" onClick={()=>{setEditing({id:actions.id,body:actions.body??''});setActions(null);}}>Edit</button>}
      {actions.canPin&&<button type="button" onClick={()=>{void send('message.pin',{messageId:actions.id,pinned:!actions.pinned});setActions(null);}}>{actions.pinned?'Unpin':'Pin as an announcement'}</button>}
+     {actions.poll?.canClose&&<button type="button" onClick={()=>{const m=actions;setActions(null);if(window.confirm('Close this poll? Nobody can vote after that.'))void send('poll.close',{messageId:m.id});}}>Close poll</button>}
      {actions.canClose&&<button type="button" onClick={()=>{void send('thread.close',{messageId:actions.id,closed:!actions.repliesClosed});setActions(null);}}>{actions.repliesClosed?'Open replies':'Close replies'}</button>}
      {!actions.parentId&&actions.muted&&<button type="button" onClick={()=>{void send('thread.mute',{messageId:actions.id,muted:false});setActions(null);}}>Tell me about replies again</button>}
      {!actions.parentId&&!actions.muted&&(actions.mine||actions.forMe||actions.replyNew>0)&&<button type="button" onClick={()=>{void send('thread.mute',{messageId:actions.id,muted:true});setActions(null);}}>Stop telling me about this</button>}
@@ -269,6 +274,8 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
    onChanged={()=>void load()} onClose={()=>{setThread(null);setNotice('');}} onActions={setActions} react={react} openPicker={setPicker}
    editing={editing} setEditing={setEditing} saveEdit={()=>void saveEdit()} who={who}/>
   <ForwardSheet message={forwarding} spaceId={spaceId} who={forwarding?who(forwarding):''} send={send} notice={forwarding?notice:''} onDone={setNotice} onClose={()=>setForwarding(null)}/>
+  <PollSheet open={polling} spaceId={spaceId} send={send} notice={polling?notice:''} onDone={()=>{stick.current=true;}} onClose={()=>setPolling(false)}/>
+  <ScheduleSheet draft={scheduling} spaceId={spaceId} send={send} notice={scheduling?notice:''} onDone={setNotice} onClose={()=>setScheduling(null)}/>
   <SaveSheet message={saving} send={send} notice={saving?notice:''} onDone={setNotice} onClose={()=>setSaving(null)}/>
   <EmojiPicker open={picker!==null} onClose={()=>setPicker(null)} onPick={e=>{const m=picker;setPicker(null);if(m)react(m,e);}}/>
  </div>;

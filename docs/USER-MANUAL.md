@@ -79,6 +79,10 @@ Your group's board and your unit's chat, in one place. Open it with the speech b
 
 **Saved for later.** Press and hold a message and choose **Save for later**. You can ask for a reminder: in an hour, this evening, tomorrow morning or a time you pick. Your saved messages are on the **Saved** row of the Talk page; a reminder that is due shows there with a count. Tap **Done** to clear a reminder or **Remove** to take a message off your list. Only you can see what you save.
 
+**Polls.** Tap the poll button beside the paperclip to ask a quick question such as "Which day suits?" with 2 to 6 choices. You can let people pick more than one and choose when it closes. Tap a choice to vote and tap it again to take it back; you can change your vote until the poll closes. Everyone in the space sees the counts and, under **Who voted**, who chose what. The writer or a leader can **Close poll** from the message actions.
+
+**Send later.** Write a message, then tap the clock beside Send to pick when it goes out: in an hour, this evening, tomorrow morning or a time you pick, up to 30 days ahead. Until then only you can see it, under **Scheduled** on the Talk page, where you can cancel it. It goes out with your name at that time. Pictures, @names and pins are for messages you send now.
+
 House rules: each space says who can read it (the people placed there and their leaders). Keep it kind and about church life; share prayer and care needs in **Care** when they are private. Messages are kept for 90 days, pinned announcements while they stay pinned. There are no private messages between members. If something worries you, tell your group or unit leader. [Talk guide](talk/README.md)
 
 ### Announcements
