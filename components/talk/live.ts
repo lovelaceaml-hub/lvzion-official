@@ -24,26 +24,46 @@ export function useTalkLive(spaceId:string|null,onSignal:()=>void,onSeen?:(at:st
     return typeof d.url==='string'&&typeof d.key==='string'&&typeof d.token==='string'?{url:d.url,key:d.key,token:d.token,expiresAt:typeof d.expiresAt==='number'?d.expiresAt:null}:null;
    }catch{return null;}
   };
-  (async()=>{
+  const refresh=()=>{
+   if(stopped||debounce!==undefined)return;
+   debounce=window.setTimeout(()=>{debounce=undefined;signal.current();},250);
+  };
+  void (async()=>{
    const first=await ask();
    if(!first||stopped)return;
    const {createClient}=await import('@supabase/supabase-js');
    if(stopped)return;
    const client=createClient(first.url,first.key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+   cleanup=()=>client.realtime.disconnect();
    await client.realtime.setAuth(first.token);
+   if(stopped)return;
    // Sessions last about an hour; fetch a fresh token a minute before this one ends.
    const plan=(expiresAt:number|null)=>{
     const wait=expiresAt?Math.max(30000,expiresAt*1000-Date.now()-60000):45*60000;
-    renew=window.setTimeout(async()=>{const next=await ask();if(stopped)return;if(next){await client.realtime.setAuth(next.token);plan(next.expiresAt);}else setLive(false);},wait);
+    renew=window.setTimeout(async()=>{
+     const next=await ask();
+     if(stopped)return;
+     if(next){
+      try{await client.realtime.setAuth(next.token);if(!stopped)plan(next.expiresAt);return;}catch{}
+     }
+     if(!stopped){setLive(false);refresh();}
+    },wait);
    };
    plan(first.expiresAt);
    const channel=client.channel('talk:'+spaceId,{config:{private:true}})
-    .on('broadcast',{event:'changed'},()=>{window.clearTimeout(debounce);debounce=window.setTimeout(()=>signal.current(),250);})
+    .on('broadcast',{event:'changed'},refresh)
     .on('broadcast',{event:'seen'},(message:{payload?:{at?:unknown}})=>{const at=message.payload?.at;if(typeof at==='string')seen.current?.(at);})
-    .subscribe(status=>{if(!stopped)setLive(status==='SUBSCRIBED');});
+    .subscribe(status=>{
+     if(stopped)return;
+     setLive(status==='SUBSCRIBED');
+     // Broadcasts missed before joining or while disconnected cannot be replayed.
+     if(status==='SUBSCRIBED')refresh();
+    });
    cleanup=()=>{void client.removeChannel(channel);client.realtime.disconnect();};
    if(stopped)cleanup();
-  })();
+  })().catch(()=>{
+   if(!stopped){cleanup?.();setLive(false);}
+  });
   return()=>{stopped=true;window.clearTimeout(renew);window.clearTimeout(debounce);cleanup?.();setLive(false);};
  },[spaceId]);
  return live;
