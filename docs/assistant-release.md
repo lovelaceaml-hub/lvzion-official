@@ -4,7 +4,11 @@ Little Assistant is the chat helper across lvz.app ("Always here to lend a littl
 
 Before the Worship Duty switch, have an independent reviewer sign off on Little's privacy and activation using fictional data. Give the reviewer the release commit, the enabled areas and their approved field lists, and evidence for confirmation, retry behavior, and chat retention. Keep the assistant disabled until the review passes and the hosted steps are approved.
 
-## First pilot: rehearsal and activation
+## Current production
+
+Little Assistant is enabled for all signed-in LVZ members at Anthony’s direction. Production uses `LVZ_ASSISTANT_ACCESS_MODE=full`. The member’s module permissions and Yes/No confirmation apply to actions. The pilot runbook below records the earlier rollout and can be used for a deliberate rollback.
+
+## Initial pilot: rehearsal and activation
 
 - Rehearse with the fictional loopback setup, a disposable database, and a fake OpenAI adapter. Use fictional members, duties, bookings, and chats throughout the rehearsal. A protected Vercel Preview must not use production Supabase. Do not create a paid preview database or attach the production database to Preview.
 - The default access mode is `pilot`: set `LVZ_ASSISTANT_PILOT_MEMBER_ID` to one approved LVZ **membership ID**, not the Auth user's ID. Missing or invalid configuration and all other memberships are denied. Never commit the member ID or key. Setting `LVZ_ASSISTANT_ACCESS_MODE=full` is a separate rollout, not a test.
@@ -52,9 +56,9 @@ The base migration adds four private tables for chats, messages, proposals, and 
 | Name | Value | Notes |
 |---|---|---|
 | `OPENAI_API_KEY` | existing project secret | Verify that it is configured without reading or printing it. |
-| `LVZ_ASSISTANT_ACCESS_MODE` | `pilot` | Keep this explicit for the pilot. Full mode requires a separate decision. |
-| `LVZ_ASSISTANT_PILOT_MEMBER_ID` | approved membership UUID | Set server-side. A missing or invalid value denies pilot access. |
-| `LVZ_ASSISTANT_ENABLED` | `true` | Apply only after separate activation approval. Changes take effect on deployment. |
+| `LVZ_ASSISTANT_ACCESS_MODE` | `full` | Production uses full membership access. Use `pilot` for a deliberately limited deployment. |
+| `LVZ_ASSISTANT_PILOT_MEMBER_ID` | approved membership UUID | Used only in pilot mode. |
+| `LVZ_ASSISTANT_ENABLED` | `true` | Follow Anthony’s requested audience. Changes take effect on deployment. |
 | `LVZ_ASSISTANT_MODEL` | leave empty | Optional. The default is `gpt-6-luna`. |
 
 Verify the existing trusted server configuration (`SUPABASE_SECRET_KEY` and `LVZ_RATE_LIMIT_SECRET`) is present on the deployment. Little uses it for its own proposal records. Reads and module commands use the signed-in member's session.
