@@ -5,7 +5,7 @@
  * service, assignment and song comes from the authorized workspace; empty is valid.
  */
 import {useCallback,useEffect,useMemo,useRef,useState,type CSSProperties} from 'react';
-import {DEPARTMENTS,departmentOf,dutyLabel as title,hasChoir,hasThanks} from '../../lib/worship-duty/domain';
+import {allDepartments,departmentOf,dutyLabel as title,hasChoir,hasThanks} from '../../lib/worship-duty/domain';
 import type {Duty} from '../../lib/worship-duty/domain';
 import {WorshipError,firstSuggestion,isClosed} from '../../lib/worship-duty/api-contract';
 import type {CandidateList,Command,ProgramItem,ProgramView,ServiceView,SongList,Workspace} from '../../lib/worship-duty/api-contract';
@@ -168,7 +168,7 @@ function PlanTag({program}:{program?:ProgramView}){
 /** Atlas worship-service: time strip and availability, then assignments by department. */
 function ServiceDetail({service:s,data,act}:{service:ServiceView;data:Workspace;act:Act}){
  const date=vegasDate(s.startsAt),off=data.daysOff.includes(date);
- const groups=DEPARTMENTS.map(d=>[d,s.assignments.filter(a=>departmentOf(a.dutyId)===d)] as const).filter(([,list])=>list.length);
+ const groups=allDepartments().map(d=>[d,s.assignments.filter(a=>departmentOf(a.dutyId)===d)] as const).filter(([,list])=>list.length);
  const mine=s.assignments.filter(a=>a.isMine);
  return <>
   <Glass tight className="wd-service-card">
@@ -223,7 +223,7 @@ function ProgramEditor({service,program,api,board,act,onError,onDirty,now}:{serv
  const dirty=normalize(items)!==normalize(program?.items??[]);
  useEffect(()=>{onDirty(dirty);return()=>onDirty(false);},[dirty,onDirty]);
  const statusLabel=dirty?'Unsaved draft':program?.status==='confirmed'?'Confirmed':program?.status==='sung'?'Sung':'Draft';
- const name=(id:string)=>catalog?.songs.find(s=>s.id===id)?.title??'Song not available in current catalog';
+ const name=(id:string)=>songOf(id)?.title??catalog?.songs.find(s=>s.id===id)?.title??'Song not available in current catalog';
  const update=(section:ProgramItem['section'],position:number,songId:string)=>{setItems(old=>[...old.filter(i=>!(i.section===section&&i.position===position)),...(songId?[{section,position,songId}]:[])]);setShare('');};
  const setPreparation=(next:ProgramItem[])=>{setItems(old=>[...old.filter(i=>i.section!=='preparation'),...next.map((i,n)=>({...i,position:n+1}))]);setShare('');};
  const reorder=(index:number,by:number)=>{const ordered=[...preparation],to=index+by;if(to<0||to>=ordered.length)return;[ordered[index],ordered[to]]=[ordered[to],ordered[index]];setPreparation(ordered);};
@@ -237,7 +237,7 @@ function ProgramEditor({service,program,api,board,act,onError,onDirty,now}:{serv
   </div>;};
  const pick=(id:string)=>{if(!slot)return;if(slot==='preparation'){if(preparation.length<20)setPreparation([...preparation,{section:'preparation',position:preparation.length+1,songId:id}]);}else{update(slot,1,id);setSlot('');}};
  const save=(status:'draft'|'confirmed')=>act({op:'program',serviceId:service.id,expectedVersion:service.version,expectedProgramVersion:program?.version??0,status,items});
- const seconds=items.reduce((n,i)=>n+(catalog?.songs.find(s=>s.id===i.songId)?.seconds??0),0);
+ const seconds=items.reduce((n,i)=>n+(songOf(i.songId)?.seconds??catalog?.songs.find(s=>s.id===i.songId)?.seconds??0),0);
  const copy=async()=>{const lines=['Worship service plan',service.worship,label(service)+' · Las Vegas',`Status: ${statusLabel} · review selected songs before sharing`,...(['preparation','glory','thanks','choir'] as const).filter(section=>section!=='thanks'||hasThanks(service)).filter(section=>section!=='choir'||hasChoir(service.worship)).map(section=>`${section[0].toUpperCase()+section.slice(1)}: ${items.filter(i=>i.section===section).sort((a,b)=>a.position-b.position).map(i=>name(i.songId)).join('; ')||'Not selected'}`),'Copied for review only. Nothing was sent.'];const value=lines.join('\n');setShare(value);try{await navigator.clipboard.writeText(value);}catch{/* Read-only text below is the manual fallback. */}};
  const has=(section:ProgramItem['section'])=>items.some(i=>i.section===section);
  const checks:[string,boolean][]=[

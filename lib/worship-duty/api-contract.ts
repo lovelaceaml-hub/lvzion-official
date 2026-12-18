@@ -1,5 +1,5 @@
 import {validDate} from '../las-vegas-time.ts';
-import {PERIODS} from './domain.ts';
+import {PERIODS,learnDuties} from './domain.ts';
 import type {Duty,Department,Period} from './domain.ts';
 import {WorshipError,validators} from './validate.ts';
 export {WorshipError};
@@ -9,7 +9,7 @@ export type ServiceView={id:string;worship:string;period:Period;startsAt:string;
 export type RequestView={id:string;serviceId:string;dutyId:Duty;isMine:boolean;status:'pending'|'withdrawn'|'approved'|'declined'|'closed';stale:boolean};
 export type ProgramItem={section:'preparation'|'glory'|'thanks'|'choir';position:number;songId:string};
 export type ProgramView={serviceId:string;status:'draft'|'confirmed'|'sung';version:number;items:ProgramItem[]};
-export type Workspace={memberId:string;timezone:'America/Los_Angeles';now:string;manageDepartments:Department[];services:ServiceView[];requests:RequestView[];daysOff:string[];availabilityVersion:number;programs:ProgramView[]};
+export type Workspace={memberId:string;timezone:'America/Los_Angeles';now:string;manageDepartments:Department[];services:ServiceView[];requests:RequestView[];daysOff:string[];availabilityVersion:number;programs:ProgramView[];duties?:{id:string;label:string;department:string}[]};
 export type Candidate={id:string;name:string;eligible:boolean;reason:'available'|'unavailable'|'conflict';manualOnly:boolean;paired:boolean};
 export type CandidateList={kind:'candidates';serviceId:string;dutyId:Duty;version:number;candidates:Candidate[];hasMore:boolean};
 export type SongView={id:string;code:string;title:string;seconds:number};
@@ -67,7 +67,13 @@ export function parseWorkspace(raw:unknown):Workspace{
  }),s=>s.id);
  const requests=unique(list(o.requests,100).map(raw=>{const r=object(raw);return{id:uuid(r.id),serviceId:uuid(r.serviceId),dutyId:duty(r.dutyId),isMine:bool(r.isMine),status:oneOf(r.status,['pending','withdrawn','approved','declined','closed'] as const),stale:bool(r.stale)};}),r=>r.id);
  const programs=unique(list(o.programs,80).map(raw=>{const p=object(raw);return{serviceId:uuid(p.serviceId),version:integer(p.version),status:oneOf(p.status,['draft','confirmed','sung'] as const),items:parseItems(p.items)};}),p=>p.serviceId);
- return{memberId:uuid(o.memberId),timezone:'America/Los_Angeles',now:instant(o.now),manageDepartments:unique(list(o.manageDepartments,40).map(d=>departmentKey(d) as Department),d=>d),services,requests,programs,daysOff:unique(list(o.daysOff,367).map(date),x=>x),availabilityVersion:integer(o.availabilityVersion)};
+ return{memberId:uuid(o.memberId),timezone:'America/Los_Angeles',now:instant(o.now),manageDepartments:unique(list(o.manageDepartments,40).map(d=>departmentKey(d) as Department),d=>d),services,requests,programs,daysOff:unique(list(o.daysOff,367).map(date),x=>x),availabilityVersion:integer(o.availabilityVersion),
+  ...(o.duties===undefined?{}:{duties:learned(o.duties)})};
+}
+// The duty catalog (owner-added duties included): learned here so names and departments show wherever the workspace is read.
+function learned(raw:unknown){
+ const duties=unique(list(raw,200).map(x=>{const d=object(x);return{id:dutyKey(d.id),label:text(d.label,60),department:departmentKey(d.department)};}),d=>d.id);
+ learnDuties(duties);return duties;
 }
 export function sqlError(code:string|undefined):WorshipError{
  if(code==='42501')return new WorshipError('Your access is no longer available. Sign in again or contact your department leader.',403,'access');

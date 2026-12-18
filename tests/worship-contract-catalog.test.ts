@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {parseWorkspace} from '../lib/worship-duty/api-contract.ts';
 import {parseSetupState} from '../lib/worship-duty/setup-contract.ts';
-import {dutyLabel} from '../lib/worship-duty/domain.ts';
+import {allDepartments,departmentOf,dutyLabel} from '../lib/worship-duty/domain.ts';
+import {computeAlerts} from '../lib/worship-duty/alerts.ts';
 import type {Duty} from '../lib/worship-duty/domain.ts';
 
 // The catalog is editable (owner-added duties and departments), so the older screens must not refuse it.
@@ -20,4 +21,15 @@ test('Setup accepts a department the owner added',()=>{
  const s=parseSetupState({version:1,departments:['Usher Brothers','Demo Hospitality'],membersHasMore:false,songsHasMore:false,servicesHasMore:false,services:[],songs:[],
   members:[{id:id(3),name:'Ava Example',departments:['Demo Hospitality'],duties:['lobby_greeter'],hasAccess:true,managerDepartments:[],manualDepartments:[],songEditor:false,availabilityVersion:0,serviceAvailability:[]}]});
  assert.deepEqual(s.departments,['Usher Brothers','Demo Hospitality']);
+});
+test('with the catalog in the workspace, an owner-added duty shows under its own department and counts for its leaders',()=>{
+ const now=new Date().toISOString(),start=new Date(Date.now()+2*86400000).toISOString(),end=new Date(Date.now()+2*86400000+7200000).toISOString();
+ const ws=parseWorkspace({memberId:id(1),timezone:'America/Los_Angeles',now,manageDepartments:['Demo Hospitality'],
+  services:[{id:id(2),worship:'Sabbath Day',period:'Morning',startsAt:start,endsAt:end,status:'published',version:1,canPlan:false,
+   assignments:[{dutyId:'lobby_greeter',filled:false,isMine:false,memberId:null,name:'',availabilityConflict:null}]}],
+  requests:[],daysOff:[],availabilityVersion:0,programs:[],duties:[{id:'usher_1',label:'Usher #1',department:'Usher Brothers'},{id:'lobby_greeter',label:'Lobby Greeter',department:'Demo Hospitality'}]});
+ assert.equal(dutyLabel('lobby_greeter' as Duty),'Lobby Greeter');
+ assert.equal(departmentOf('lobby_greeter' as Duty),'Demo Hospitality');
+ assert.ok(allDepartments().includes('Demo Hospitality' as never));
+ assert.ok(computeAlerts(ws,null).items.some(i=>i.key==='empty'),'its leaders see the open duty');
 });

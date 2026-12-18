@@ -340,4 +340,25 @@ create function public.worship_catalog() returns jsonb language sql stable secur
 create function public.worship_catalog_command(p_command jsonb) returns jsonb language sql volatile security invoker set search_path='' as $$select app_private.worship_catalog_command(p_command)$$;
 revoke all on function public.church_services_list(date,date),public.church_services_command(jsonb),public.worship_catalog(),public.worship_catalog_command(jsonb) from public,anon;
 grant execute on function public.church_services_list(date,date),public.church_services_command(jsonb),public.worship_catalog(),public.worship_catalog_command(jsonb) to authenticated;
+-- The workspace also carries the duty catalog (id, name, department), so a duty the owner adds shows under its own
+-- department with its own name, and leaders' alerts count it. Same body as 20261024160100 otherwise.
+create or replace function app_private.worship_workspace_v2()
+returns jsonb language plpgsql stable security definer set search_path='' as $$
+declare v_actor uuid:=app_private.current_member_id();v_data jsonb;
+begin
+ if v_actor is null or not app_private.module_allowed(v_actor,app_private.worship_module_id()) then
+  raise exception 'Not authorized' using errcode='42501';
+ end if;
+ v_data:=app_private.worship_workspace();
+ v_data:=jsonb_set(v_data,'{services}',coalesce((
+  select jsonb_agg(jsonb_set(s.value,'{assignments}',coalesce((
+   select jsonb_agg(a.value||jsonb_build_object('isMine',coalesce((a.value->>'isMine')::boolean,false)) order by a.ordinality)
+   from jsonb_array_elements(s.value->'assignments') with ordinality a(value,ordinality)
+  ),'[]'::jsonb)) order by s.ordinality)
+  from jsonb_array_elements(v_data->'services') with ordinality s(value,ordinality)
+ ),'[]'::jsonb));
+ return v_data||jsonb_build_object('now',now(),'duties',coalesce((select jsonb_agg(jsonb_build_object('id',d.id,'label',d.label,'department',d.department_key) order by d.sort_order)
+  from app_private.worship_duties d),'[]'::jsonb));
+end $$;
+
 commit;
