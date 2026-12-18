@@ -5,7 +5,7 @@
 All four routes:
 
 - need a signed-in member (the existing lvz.app session cookie); otherwise `401`.
-- are off unless Little Assistant is configured (`LVZ_ASSISTANT_ENABLED=true` plus an `ANTHROPIC_API_KEY` server secret; the model is `LVZ_ASSISTANT_MODEL`, default `claude-haiku-5-5`); otherwise `503` with `code: "disabled"`.
+- are off unless Little Assistant is configured (`LVZ_ASSISTANT_ENABLED=true` plus the selected provider’s server secret: `OPENAI_API_KEY` for OpenAI, or `ANTHROPIC_API_KEY` for legacy Anthropic); otherwise `503` with `code: "disabled"`.
 - answer JSON with `Cache-Control: private, no-store`.
 - `POST` bodies must be same-origin `application/json`, at most 8 KB.
 

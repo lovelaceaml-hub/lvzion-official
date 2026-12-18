@@ -4,7 +4,6 @@ import type {Ai} from './planner.ts';
 
 /** Model and key come from the deployment's secret store; nothing is committed. */
 export const assistantModel=(env:Record<string,string|undefined>=process.env)=>env.LVZ_ASSISTANT_MODEL?.trim()||'claude-haiku-5-5';
-export const assistantConfigured=(env:Record<string,string|undefined>=process.env)=>env.LVZ_ASSISTANT_ENABLED==='true'&&!!env.ANTHROPIC_API_KEY;
 
 let client:Anthropic|null=null;
 /** One model turn of the read/propose tool loop. The fixed system prompt and tools are cached. */
