@@ -1,6 +1,7 @@
 // Focused pull request checks (Anthony's standing rule, 2026-10-17; plan decision ss-d04, 2026-12-17).
 // A pull request runs the type check and production build, plus only the tests tied to the files it
-// changes. Full suites never start from a pull request: they run from the "Full suite (approved run)"
+// changes. `npm run test:db` (every migration plus every permission assertion) is part of the full
+// suite, so a migration change runs its areas' *-database tests instead. Full suites never start from a pull request: they run from the "Full suite (approved run)"
 // workflow, started by hand with full_suite_approved ticked for that one run.
 //
 // Usage:
@@ -34,18 +35,18 @@ export const AREAS = [
   {key: 'assistant', src: /assistant/i, tests: /^(assistant|duty-assistant|worship-assistant)/},
   {key: 'members', src: /organization|onboarding|signup|sign[-_]in|enrollment|placement|member|roster|session/i,
     tests: /^(organization|onboarding|signup|sign-in-return|session-refresh|open-access-group-placement|member|enrollment|roster|readiness)/,
-    extra: ['db']},
+},
   {key: 'frame', src: /app[-_]frame|frame[-_]drawer|picker|ui[-_]kit|lvz-(tokens|ui)\.css|appearance|design/i,
     tests: /^(app-frame|appearance|design-tokens|design-contract)/, extra: ['browser:frame']},
 ];
 
 // Always run: quick checks that guard the whole app's runtime contract.
 const SMOKE_UNIT = ['contracts.test.ts', 'production.test.ts', 'app-runtime.test.ts', 'fresh-start.test.ts'];
-// Files that can't change what the app does.
-const NO_CODE = /^(docs\/|.*\.md$|LICENSE|\.gitignore$|\.vscode\/)/;
+// Files that can't change what the app does. Only by type: docs/ also holds executable files
+// (for example the concert Google Apps Script receiver), and those must still select their tests.
+const NO_CODE = /(\.(md|txt|png|jpe?g|gif|webp|svg|pdf|mov|mp4)$|^LICENSE$|^\.gitignore$|^\.vscode\/)/i;
 
 const HARNESS = {
-  'db': ['npm', ['run', 'test:db']],
   'browser:frame': ['node', ['scripts/test-app-frame-browser.mjs']],
   'browser:morning-prayer': ['npm', ['run', 'test:morning-prayer:browser']],
   'races:morning-prayer': ['node', ['scripts/test-morning-prayer-races.mjs']],
@@ -67,7 +68,6 @@ export function plan(files) {
     if (/^tests\/browser\/[^/]+\.spec\.ts$/.test(file) && specFiles.includes(name)) specs.add(name);
     if (file.startsWith('tests/frame-browser/') || file.startsWith('tests/design-sweep/')) extra.add('browser:frame');
     if (file.startsWith('tests/wm-browser/')) extra.add('browser:morning-prayer');
-    if (file.startsWith('supabase/')) extra.add('db');
     for (const area of AREAS) if (area.src.test(file)) areas.add(area.key);
   }
   for (const area of AREAS.filter(a => areas.has(a.key))) {
