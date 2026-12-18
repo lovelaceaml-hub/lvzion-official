@@ -47,8 +47,25 @@ How it works:
 - Check: `npx playwright test tests/browser/iphone-duo.spec.ts` (outer and inner screens upright and sideways, and
   a computer of the same size). Chromium cannot fake the Dynamic Island inset; that case needs the real phone.
 
-## Next (in the one app plan, "iPhone Duo" section)
-- Two panes on the inner screen where a list opens a detail: Talk (conversations and the open one), Worship Duty
-  (schedule and the selected service), Study Rooms (bookings and the selected booking), Contacts.
+## Bigger screen extras (Anthony's plan choices, 2026-12-18: duo-d01 "Yes, list and item side by side"; suggestions "Little beside the page" and "table pose for the Display remote")
+- **Two panes from 640 px** (the inner screen, tablets): a list page keeps the list on the left and the open item on the
+  right. Below 900 px the halves are equal so the fold falls between them; from 900 px the computer layout applies.
+  Built for Contacts (`components/contacts/contacts.css`). Every list that opens an item follows the same rule as it is
+  rebuilt: Worship Duty (schedule and the chosen service), Study Rooms (bookings and the chosen booking), Talk
+  (conversations and the open one).
+- **Little beside the page**: on a touch screen 640 to 899 wide and at least 600 tall (inner screen upright, small
+  tablets) Little opens as a non-modal panel on the right, half the screen up to 400 px, and the page moves over and stays usable
+  (`components/assistant/sheet.tsx` `BESIDE`, `assistant.css`). Escape or the close button closes it. Phones keep the
+  full sheet, computers the modal side panel. Folding or turning the phone while Little is open switches between the
+  panel and the sheet, and the tab pill follows the narrower bar. While Little is beside it, Contacts shows one pane
+  at a time (there is not room for two), and Display, Worship Duty forms and the app tiles drop to one column or
+  four tiles. The inner screen sideways keeps Little as a sheet: page layouts from 900 px up would not fit beside it.
+- **Table pose for Church Display**: when Safari reports two stacked segments (inner screen half folded on a table),
+  the TV preview stays in the top half and the controls scroll below (`components/display-manager.css`).
+- Checks: `tests/browser/iphone-duo.spec.ts` also covers Little beside the page (inner screen both ways, phone still a
+  sheet) and the Contacts panes (shipped stylesheet on the same markup; the real route needs a session). The table
+  pose needs Safari's fold feature on the phone.
+
+## Next
 - Check every module on Anthony's phone in both screens, light and dark, including the Home Screen app.
-- Home Screen widgets: see the project's widget notes; they follow the Claude app's widget sizes on each screen.
+- Home Screen widgets: they follow the Claude app's widget sizes on each screen; check them on both Home Screens.

@@ -359,3 +359,6 @@
 .wd-skeleton-row:nth-child(odd) .wd-skeleton-line{max-width:70%}
 @keyframes wd-skeleton{from{background-position:120% 0}to{background-position:-20% 0}}
 @media(prefers-reduced-motion:reduce){.wd-skeleton-line{animation:none}}
+
+/* Little open beside the page leaves half the width: one column. */
+html[data-lvz-beside] .wd-grid-form{grid-template-columns:minmax(0,1fr)}

@@ -29,3 +29,7 @@
  .cd-day{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr)}
  .cd-day>.cd-check{grid-column:auto;align-self:center}
 }
+
+/* Little open beside the page leaves half the width: one column. */
+html[data-lvz-beside] .cd-day{grid-template-columns:minmax(0,1fr)}
+html[data-lvz-beside] .cd-day>.cd-check{grid-column:1/-1;align-self:auto}

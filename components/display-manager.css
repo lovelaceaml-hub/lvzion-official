@@ -29,6 +29,17 @@
  .cd-side{position:sticky;top:calc(var(--frame-top,var(--lvz-header-height)) + var(--lvz-space-4))}
 }
 
+/*
+ * Table pose (Anthony chose it, 2026-12-18): when an iPhone Duo inner screen is half folded on a table, Safari
+ * reports two stacked segments. The TV preview stays in the top half and the controls scroll in the bottom half.
+ * Browsers without Viewport Segments ignore this.
+ */
+@media (vertical-viewport-segments:2){
+ .cd-layout[data-tab="content"],.cd-layout[data-tab="publish"]{grid-template-columns:minmax(0,1fr);grid-template-areas:"side" "strip" "main"}
+ .cd-side{position:sticky;z-index:2;top:0;max-height:env(viewport-segment-height 0 0,50dvh);overflow:auto;background:var(--lvz-backdrop)}
+ .cd-layout[data-tab="content"]>.cd-side,.cd-layout[data-tab="publish"]>.cd-side{margin-bottom:calc(env(viewport-segment-top 0 1,50dvh) - env(viewport-segment-bottom 0 0,50dvh))}
+}
+
 /* Framed TV preview: the real slide component inside a glass bezel. */
 .cd-frame{margin:0;padding:var(--lvz-space-2);border:var(--lvz-glass-border);border-radius:var(--lvz-radius-xl);background:var(--lvz-glass);box-shadow:var(--lvz-glass-shadow)}
 .cd-frame .cd-stage{border-radius:var(--lvz-radius-lg)}
@@ -126,3 +137,6 @@
 .cd-media-picker{display:flex;flex-wrap:wrap;align-items:center;gap:var(--lvz-space-3)}
 .cd-media-picker .ui-hint{margin:0;flex:1 1 220px}
 .cd-add-row-buttons{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--lvz-space-2)}
+
+/* Little open beside the page leaves half the width: one column. */
+html[data-lvz-beside] .cd-fields,html[data-lvz-beside] .cd-actions{grid-template-columns:minmax(0,1fr)}

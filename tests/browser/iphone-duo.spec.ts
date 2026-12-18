@@ -1,5 +1,7 @@
+import {readFileSync,readdirSync} from 'node:fs';
 import {test,expect,type Page} from '@playwright/test';
 import {openStudyRoute} from './study-route-fixture';
+import {openWorship} from './worship-route-fixture';
 /*
  * iPhone Duo layouts (docs/design/iphone-duo/README.md). Sizes are the Duo's screens in points: outer 466 x 678,
  * inner 669 x 951 (third-party measurements; Apple publishes inches and pixels only). Chromium cannot fake the
@@ -54,4 +56,81 @@ test('a computer screen of the same size keeps the header pill, not the rail',as
  await expect(frame).not.toHaveAttribute('data-rail',/./);
  expect((await nav.boundingBox())!.y).toBeLessThan(100);
  await context.close();
+});
+// Little beside the page (Anthony, 2026-12-18): on the inner screen Little is a half-width panel and the page stays usable.
+for(const [name,width,height] of [['inner display upright',669,951]] as const)
+ test(`${name} opens Little beside the page`,async({page})=>{
+  await page.setViewportSize({width,height});
+  await openWorship(page,'white');
+  await page.locator('.wd-sheep-button').click();
+  const panel=page.locator('dialog.wd-assist');
+  await expect(panel).toHaveAttribute('data-beside','true');
+  await expect.poll(async()=>Math.round((await panel.boundingBox())!.width)).toBe(Math.round(Math.min(400,width/2)));
+  const box=(await panel.boundingBox())!;
+  // The page is still usable: the header buttons sit left of the panel and answer clicks.
+  const apps=(await page.getByRole('banner',{name:'Application header'}).getByRole('button',{name:'Open apps'}).boundingBox())!;
+  expect(apps.x+apps.width).toBeLessThanOrEqual(box.x+1);
+  expect(await page.evaluate(()=>document.querySelectorAll('dialog:modal').length)).toBe(0);
+  await page.keyboard.press('Escape');
+  await expect(panel).not.toHaveAttribute('open','');
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.dataset.lvzBeside)).toBeUndefined();
+ });
+test('folding the phone while Little is open switches it to the sheet and back',async({page})=>{
+ await page.setViewportSize({width:669,height:951});
+ await openWorship(page,'white');
+ await page.locator('.wd-sheep-button').click();
+ const panel=page.locator('dialog.wd-assist');
+ await expect(panel).toHaveAttribute('data-beside','true');
+ // The bottom bar narrows beside Little; the pill still sits on the active tab.
+ const nav=page.locator('.app-frame-nav');
+ const pillOnActive=async()=>{
+  const pill=(await nav.locator('.app-frame-pill').boundingBox())!,active=(await nav.locator('[aria-current="page"]').first().boundingBox())!;
+  return Math.abs(pill.x-active.x)<2&&Math.abs(pill.width-active.width)<2;
+ };
+ await expect.poll(pillOnActive).toBe(true);
+ await page.setViewportSize({width:466,height:678});
+ await expect(panel).not.toHaveAttribute('data-beside',/./);
+ await expect(panel).toHaveAttribute('open','');
+ expect(await page.evaluate(()=>document.querySelectorAll('dialog:modal').length)).toBe(1);
+ await expect.poll(()=>page.evaluate(()=>document.documentElement.dataset.lvzBeside)).toBeUndefined();
+ await page.setViewportSize({width:669,height:951});
+ await expect(panel).toHaveAttribute('data-beside','true');
+ await expect(panel).toHaveAttribute('open','');
+ expect(await page.evaluate(()=>document.querySelectorAll('dialog:modal').length)).toBe(0);
+});
+test('the inner display sideways keeps Little as a sheet (wide layouts would not fit beside it)',async({page})=>{
+ await page.setViewportSize({width:951,height:669});
+ await openWorship(page,'white');
+ await page.locator('.wd-sheep-button').click();
+ await expect(page.locator('dialog.wd-assist')).not.toHaveAttribute('data-beside',/./);
+ expect(await page.evaluate(()=>document.querySelectorAll('dialog:modal').length)).toBe(1);
+});
+test('a phone keeps Little as a full sheet',async({page})=>{
+ await openWorship(page,'white');
+ await page.locator('.wd-sheep-button').click();
+ await expect(page.locator('dialog.wd-assist')).not.toHaveAttribute('data-beside',/./);
+ expect(await page.evaluate(()=>document.querySelectorAll('dialog:modal').length)).toBe(1);
+});
+// Two panes on the inner screen (decision duo-d01). The Contacts route needs a real session, so this checks the
+// shipped Contacts stylesheet on the same markup: the open contact sits beside an equal-width list from 640px.
+const contactsCss=()=>{const dir='.next/static/chunks';const file=readdirSync(dir).find(f=>f.endsWith('.css')&&readFileSync(`${dir}/${f}`,'utf8').includes('.ct-layout'));return readFileSync(`${dir}/${file}`,'utf8');};
+for(const [name,width,two] of [['inner display upright',669,true],['phone',390,false]] as const)
+ test(`contacts on the ${name} ${two?'show list and contact together':'show one at a time'}`,async({page})=>{
+  await page.setViewportSize({width,height:900});
+  await page.setContent(`<meta name="viewport" content="width=device-width,initial-scale=1"><style>${contactsCss()}</style><div class="ct-layout" data-pane="open"><section class="ct-list-pane">List</section><section class="ct-record-pane"><button class="ct-back">Back to contacts</button>Record</section></div>`);
+  const list=page.locator('.ct-list-pane'),record=page.locator('.ct-record-pane');
+  await expect(record).toBeVisible();
+  if(two){
+   await expect(list).toBeVisible();
+   const l=(await list.boundingBox())!,r=(await record.boundingBox())!;
+   expect(Math.abs(l.width-r.width)).toBeLessThan(2);expect(r.x).toBeGreaterThanOrEqual(l.x+l.width);
+   await expect(page.locator('.ct-back')).toBeHidden();
+  }else await expect(list).toBeHidden();
+ });
+test('contacts go back to one pane while Little is open beside them',async({page})=>{
+ await page.setViewportSize({width:951,height:669});
+ await page.setContent(`<html data-lvz-beside="true"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${contactsCss()}</style><div class="ct-layout" data-pane="open"><section class="ct-list-pane">List</section><section class="ct-record-pane"><button class="ct-back">Back to contacts</button>Record</section></div></html>`);
+ await expect(page.locator('.ct-record-pane')).toBeVisible();
+ await expect(page.locator('.ct-list-pane')).toBeHidden();
+ await expect(page.locator('.ct-back')).toBeVisible();
 });

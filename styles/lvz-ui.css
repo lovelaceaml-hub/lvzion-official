@@ -261,3 +261,6 @@ body{letter-spacing:-.005em}
 .app-frame:has(.ui-primary-dock){--frame-bottom:calc(220px + env(safe-area-inset-bottom,0px))}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media(forced-colors:active){.ui-button,.ui-day,.ui-tab,.ui-segmented>*{border:1px solid ButtonText}}
+
+/* Little open beside the page leaves half the width: four tiles a row. */
+html[data-lvz-beside] .ui-quick-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
