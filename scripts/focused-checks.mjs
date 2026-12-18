@@ -32,10 +32,18 @@ export const AREAS = [
   {key: 'announcements', src: /announcement/i, tests: /^announcements/, extra: ['browser:frame']},
   {key: 'mothers-love', src: /mothers[-_]?love|public[-_]kit/i, tests: /^mothers-love/},
   {key: 'display', src: /display/i, tests: /^display/},
+  {key: 'media-team', src: /media[-_]team/i, tests: /^media-team/},
+  {key: 'platform-cron-receipts',
+    src: /cron[-_](?:receipts?|outcomes)|(?:private|platform)[-_]job[-_]receipts|^app\/api\/(?:talk\/maintenance|concert\/outreach)\/|^lib\/concert\/outreach\.ts$|^supabase\/migrations\/\d{14}_talk_reports\.sql$/i,
+    tests: /^(?:platform-cron-receipts|private-job-receipts)/},
   {key: 'group-goals', src: /group[-_]goals/i, tests: /^(group-goals|group-merge|group-contacts|group-services|gospel)/},
   {key: 'group-merge', src: /group[-_](merge|contacts|services|all[-_]day)/i, tests: /^(group-merge|group-contacts|group-services|group-goals|group-hub|gospel|preaching)/},
   {key: 'group-hub', src: /group[-_]hub|our[-_]group/i, tests: /^(group-hub|group-services)/},
-  {key: 'talk', src: /(^|\/)talk[-_/.]|talk-engine/i, tests: /^(talk|group-goals)/},
+  {key: 'group-prayer',
+    src: /(?:^|[/_-])(?:group[-_]prayers?|daily[-_]prayers?|prayer[-_](?:counts|replies))(?:$|[./_-])|^(?:app\/api\/group-goals\/prayers\/|lib\/group-goals\/prayer\.)/i,
+    tests: /^(?:group-(?:goals|hub|prayer)|our-group-prayer|daily-prayer|prayer-counts|talk-prayer-replies)/,
+    folders: ['group/prayer-counts', 'group/prayer-replies']},
+  {key: 'talk', src: /(?:^|\/)talk[-_/.]|talk-engine|^supabase\/migrations\/\d{14}_talk_/i, tests: /^(talk|group-goals)/},
   {key: 'guidance-teachers', src: /guidance|teachers/i, tests: /^guidance-teachers/},
   {key: 'my-week', src: /my[-_]week/i, tests: /^my-week/},
   {key: 'notifications', src: /notification|calendar[-_]link|all[-_]day|lib\/calendar\/|lib\/home\/|needs[-_]you|server\/push|public\/sw\.js|app\/settings\//i,
@@ -106,9 +114,15 @@ function discoverTests(root) {
     .map(entry => relative(root, join(entry.parentPath, entry.name)).split(sep).join('/'));
 }
 
-function inAreaFolder(file, key) {
-  return file.startsWith(`tests/${key}/`) || file.startsWith(`tests/browser/${key}/`);
+const TEST_ROOTS = ['tests', 'tests/browser', 'tests/fixtures', 'tests/examples', 'tests/browser/fixtures', 'tests/browser/examples'];
+
+function inAreaFolder(file, area) {
+  const folders = [area.key, ...(area.folders ?? [])];
+  return TEST_ROOTS.some(root => folders.some(folder => file.startsWith(`${root}/${folder}/`)));
 }
+
+// Test inputs can matter even when their extension is documentation or media.
+const testInput = file => file.startsWith('tests/') && /\/(?:fixtures|examples)\//.test(file);
 
 export function plan(files, root = process.cwd()) {
   const discovered = discoverTests(root);
@@ -116,10 +130,11 @@ export function plan(files, root = process.cwd()) {
   const specFiles = discovered.filter(file =>
     file.startsWith('tests/browser/') && file.endsWith('.spec.ts') &&
     posix.basename(file) !== 'route-shots.spec.ts');
-  const code = files.filter(file => !NO_CODE.test(file));
+  const code = files.filter(file => !NO_CODE.test(file) || testInput(file));
   const unit = new Set(), specs = new Set(), extra = new Set(), areas = new Set();
   const sources = code.filter(file => !file.startsWith('tests/'));
-  const references = sources.flatMap(file => [
+  const inputs = code.filter(testInput);
+  const references = [...sources, ...inputs].flatMap(file => [
     file, file.replace(/\.[^./]+$/, ''), file.replace(/^public\//, ''),
   ]).filter(reference => reference.length >= 5);
 
@@ -136,7 +151,7 @@ export function plan(files, root = process.cwd()) {
     if (file.startsWith('tests/frame-browser/') || file.startsWith('tests/design-sweep/')) extra.add('browser:frame');
     if (file.startsWith('tests/wm-browser/')) extra.add('browser:morning-prayer');
     for (const area of AREAS) {
-      if (area.src.test(file) || inAreaFolder(file, area.key)) areas.add(area.key);
+      if (area.src.test(file) || inAreaFolder(file, area)) areas.add(area.key);
     }
   }
 
@@ -144,15 +159,19 @@ export function plan(files, root = process.cwd()) {
   const shared = SHARED_CONSUMERS.filter(consumer => sources.some(file => consumer.source.test(file)));
   const checkMigrations = sources.some(file => MIGRATION_RECORD.test(file));
   const checkPlanner = code.some(file => PLANNER_FILES.has(file) || /^tests\/.*\.test\.ts$/.test(file));
-  // A test that names a changed source path (for example proxy.ts or public/sw.js) runs too.
+  // A test that names a changed source or fixture path runs too.
   function selects(file) {
     const name = posix.basename(file);
     if (code.includes(file) ||
-        selectedAreas.some(area => area.tests.test(name) || inAreaFolder(file, area.key)) ||
+        selectedAreas.some(area => area.tests.test(name) || inAreaFolder(file, area)) ||
         shared.some(consumer => consumer.tests.test(name))) return true;
     if (!references.length) return false;
     const text = readFileSync(join(root, file), 'utf8');
-    return references.some(reference => text.includes(reference));
+    return references.some(reference => text.includes(reference)) || inputs.some(input => {
+      const fromTest = posix.relative(posix.dirname(file), input);
+      const importPath = fromTest.startsWith('.') ? fromTest : './' + fromTest;
+      return text.includes(importPath);
+    });
   }
   for (const file of unitFiles) {
     const name = posix.basename(file);
