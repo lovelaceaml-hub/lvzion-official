@@ -233,9 +233,10 @@ body{letter-spacing:-.005em}
 .ui-empty-state strong{font-size:var(--lvz-text-md);font-weight:500}
 /* Sheets and dialogs scale in from .96. */
 .ui-sheet{border:0;border-radius:28px 28px 0 0;background:var(--lvz-surface)}
-.ui-sheet[open]{animation:lvz-sheet-up .38s var(--lvz-ease-rise) both}
+/* backwards, not both: a transform left on the open dialog would make it the containing block for a picker's fixed popover. */
+.ui-sheet[open]{animation:lvz-sheet-up .38s var(--lvz-ease-rise) backwards}
 .ui-sheet::backdrop{background:var(--lvz-scrim)}
-@media (min-width:700px){.ui-sheet{border-radius:28px}.ui-sheet[open]{animation:lvz-scale-in .2s cubic-bezier(.17,.17,.3,1) both}}
+@media (min-width:700px){.ui-sheet{border-radius:28px}.ui-sheet[open]{animation:lvz-scale-in .2s cubic-bezier(.17,.17,.3,1) backwards}}
 @keyframes lvz-sheet-up{from{transform:translateY(100%)}to{transform:none}}
 @keyframes lvz-scale-in{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
 @keyframes lvz-rise{from{opacity:0;transform:translateY(8px);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
