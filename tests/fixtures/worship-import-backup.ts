@@ -14,7 +14,7 @@ export function backup(){
   'departments/usher-brothers/members/u3':{memberUid:'u3',departmentId:'usher-brothers',memberName:'Finn Example',duties:['Usher #1'],active:false},
   'app/settings':{dutyDefaults:{'Usher #1':'Ava Example'},okPairs:['Usher #1 + Lobby Security'],manualOnly:{'usher-brothers':['Cara Example']}},
   [`setlists/${PAST}_morning`]:{id:`${PAST}_morning`,date:PAST,serviceLabel:'Morning',worship:'Sabbath Day',songs:['001','002','001'],status:'sung'},
-  [`setlists/${SOON}_morning`]:{id:`${SOON}_morning`,date:SOON,serviceLabel:'Morning',songs:[],status:'planned'},
+  [`setlists/${SOON}_morning`]:{id:`${SOON}_morning`,date:SOON,serviceLabel:'Morning',songs:['003'],status:'planned'},
   'requests/r1':{status:'pending'},'coverAsks/c1':{status:'asking'},'notifyPrefs/p1':{morning:true}
  }};
 }

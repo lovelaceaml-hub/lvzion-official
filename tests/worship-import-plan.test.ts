@@ -22,6 +22,7 @@ test('the backup is read into services, rosters, settings and setlists; the rest
  assert.equal(d.notMoved.requests,1);assert.equal(d.notMoved.coverAsks,1);assert.equal(d.notMoved.notifyPrefs,1);
  assert.equal(d.notMoved['services that are cancelled or unreadable'],1);
  assert.equal(d.notMoved['inactive roster entries'],1);
+ assert.equal(d.notMoved['song plans for services still to come'],1,'a planned list is not song history');
 });
 
 test('the name map check settles each name once, or says why not; a private map settles the rest',()=>{

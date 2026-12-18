@@ -29,7 +29,7 @@ const cancelled=(d:Doc)=>['canceled','cancelled','deleted'].includes(str(d.statu
 const DEFAULT_TIME:Record<string,string>={'Early Morning':'05:00','Morning':'09:00','Afternoon':'15:00','Evening':'19:30','Commemoration':'19:30'};
 
 /** Everything the import moves, read from the backup's documents ({path: data}). */
-export function readBackup(backup:unknown):OldData{
+export function readBackup(backup:unknown,today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())):OldData{
  const b=obj(backup),docs=obj(b.documents);
  const out:OldData={capturedAt:typeof b.capturedAt==='string'?b.capturedAt:null,services:[],takes:[],defaults:[],pairs:[],manualOnly:[],weeklyAway:[],daysOff:[],serviceAvailability:[],setlists:[],notMoved:{}};
  const skip=(what:string)=>{out.notMoved[what]=(out.notMoved[what]??0)+1;};
@@ -62,6 +62,8 @@ export function readBackup(backup:unknown):OldData{
    const label=period(d.serviceLabel)??period(String(parts[1]).split('_')[1]?.replace(/-/g,' ')),date=str(d.date);
    const songs=(Array.isArray(d.songs)?d.songs:[]).map(str).filter(s=>/^[a-z0-9][a-z0-9-]{0,119}$/.test(s));
    if(!label||!DAY.test(date)||!songs.length||str(d.status)==='cancelled'){skip('setlists that are empty or unreadable');continue;}
+   // Song history is what was sung: a plan for a service still to come (or marked planned) is not moved.
+   if(date>=today||str(d.status).toLowerCase()==='planned'){skip('song plans for services still to come');continue;}
    out.setlists.push({date,label,worship:str(d.worship??d.worshipType),songs});
   }else if(['requests','coverAsks','tokens','accounts','notifyPrefs','sent','assistantChats','feedback'].includes(parts[0])&&parts.length===2)skip(parts[0]);
  }
