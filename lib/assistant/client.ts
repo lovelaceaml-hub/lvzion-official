@@ -31,7 +31,8 @@ const STATUSES=['pending','running','accepted','declined','expired','failed'] as
 export function parseProposal(v:unknown):Proposal{
  const o=obj(v);const status=o.status===undefined?'pending':o.status;
  if(!STATUSES.includes(status as never))throw bad();
- const changes=Array.isArray(o.changes)?o.changes.slice(0,20).map(c=>{const x=obj(c);return{kind:str(x.kind,40),label:str(x.label,300)};}):[];
+ if(Array.isArray(o.changes)&&o.changes.length>60)throw bad();
+ const changes=Array.isArray(o.changes)?o.changes.map(c=>{const x=obj(c);return{kind:str(x.kind,40),label:str(x.label,300)};}):[];
  return{id:str(o.id,100),summary:str(o.summary,500),changes,status:status as Proposal['status']};
 }
 const summaries=(v:unknown)=>{if(!Array.isArray(v))throw bad();return v.slice(0,200).map(c=>{const o=obj(c);return{id:str(o.id,100),title:str(o.title,200),updatedAt:str(o.updatedAt,40)};});};

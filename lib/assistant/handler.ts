@@ -37,18 +37,22 @@ async function ask(client:RpcClient,input:Record<string,unknown>,deps:AssistantD
  const message=trimmed(input.message,500);
  const chatId=input.chatId===undefined||input.chatId===null?null:uuid(input.chatId);
  const currentPage=page(input.page);
- const begun=record(await call(client,'assistant_begin',{p_chat:chatId,p_message:message}));
+ const begun=record(await call(client,'assistant_begin_v2',{p_chat:chatId,p_message:message}));
  const chat=uuid(begun.chatId);
+ const question=begun.questionId;
+ if(typeof question!=='string'||!/^\d+$/.test(question))throw assistantError(undefined);
+ const questionArgs={p_chat:chat,p_question:question};
  const history=(Array.isArray(begun.history)?begun.history:[]).map(record).map(h=>({role:h.role==='assistant'?'assistant':'member',text:String(h.text??''),at:String(h.at??'')})) as HistoryItem[];
  let answer:Awaited<ReturnType<typeof answerQuestion>>;
  try{
   answer=await answerQuestion({question:message,page:currentPage,history,enabled:deps.areas(),ai:deps.ai,rpc:memberRpc(client),now:deps.now?.()});
  }catch{
-  // No answer: give the question back so a failure never costs one of today's 30.
-  await client.rpc('assistant_release',{p_chat:chat});
-  throw new WorshipError('Little Assistant could not answer right now. Nothing was saved, and this question was not counted.',503,'unavailable');
+  const released=await client.rpc('assistant_release_v2',questionArgs).then(result=>record(result.data),()=>({refunded:false}));
+  throw new WorshipError(released.refunded===true?
+   'Little Assistant could not answer. This question was returned to your daily allowance.':
+   'Little Assistant could not answer. Check your daily allowance before trying again.',503,'unavailable');
  }
- const saved=record(await call(client,'assistant_reply',{p_chat:chat,p_text:answer.reply,p_proposal:answer.proposal??null}));
+ const saved=record(await call(client,'assistant_reply_v2',{...questionArgs,p_text:answer.reply,p_proposal:answer.proposal??null}));
  const p=answer.proposal;
  return{chatId:chat,reply:answer.reply,...(p&&typeof saved.proposalId==='string'?{proposal:{id:saved.proposalId,summary:p.summary,changes:p.changes}}:{}),remaining:remainingOf(saved)};
 }
@@ -56,19 +60,31 @@ async function ask(client:RpcClient,input:Record<string,unknown>,deps:AssistantD
 async function confirm(client:RpcClient,input:Record<string,unknown>,deps:AssistantDependencies){
  keys(input,['proposalId','answer']);
  const proposalId=uuid(input.proposalId),answer=oneOf(input.answer,['yes','no'] as const);
- const claimed=record(await call(client,'assistant_answer',{p_proposal:proposalId,p_answer:answer}));
+ const claimed=record(await call(client,'assistant_answer_v2',{p_proposal:proposalId,p_answer:answer}));
  const summary=typeof claimed.summary==='string'?claimed.summary:'the change';
- let status=typeof claimed.status==='string'?claimed.status:'failed',code:string|null=null,remaining=remainingOf(claimed);
+ let status=String(claimed.status),code=typeof claimed.code==='string'?claimed.code:null,remaining=remainingOf(claimed);
  if(status==='running'){
-  // Yes: the member's own session runs the module's command, re-validated by the module's parser.
-  try{const c=proposalCall(claimed.command,deps.areas());code=(await memberRpc(client)(c)).code;}catch{code='22023';}
-  const settled=record(await call(client,'assistant_settle',{p_proposal:proposalId,p_code:code}));
-  status=String(settled.status);remaining=remainingOf(settled);
+  if(answer!=='yes'||claimed.claimed!==true)
+   throw new WorshipError('This change is already being checked. Open the app to see whether it was saved.',409,'stale');
+  let command:ReturnType<typeof proposalCall>|undefined;
+  try{command=proposalCall(claimed.command,deps.areas());}catch{code='22023';}
+  const uncertain=()=>new WorshipError('Little could not verify the result. Check the app before trying again.',503,'unavailable');
+  if(command){
+   try{
+    const {error}=await client.rpc(command.rpc,command.args);
+    if(error&&!/^[0-9A-Z]{5}$/.test(error.code??''))throw uncertain();
+    code=error?.code??null;
+   }catch{throw uncertain();}
+  }
+  try{
+   const settled=record(await call(client,'assistant_settle_v2',{p_proposal:proposalId,p_code:code}));
+   status=String(settled.status);remaining=remainingOf(settled);
+  }catch{throw uncertain();}
  }
  const stored=record(claimed.command),sends=stored.area==='worship-feedback'?'owner' as const:stored.area==='worship-duty'&&record(stored.command).op==='request';
  const text=outcomeText(status,code,summary,sends);
- // The outcome is part of the conversation. A failure to record it does not undo the answer.
- await client.rpc('assistant_note',{p_proposal:proposalId,p_text:text});
+ if(claimed.repeated!==true)
+  await client.rpc('assistant_note_v2',{p_proposal:proposalId,p_text:text}).then(()=>undefined,()=>undefined);
  return{reply:text,saved:status==='accepted',remaining};
 }
 

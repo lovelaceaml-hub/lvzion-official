@@ -28,12 +28,12 @@ function fakeDb(opts:{ws?:Workspace;remaining?:number;limit?:boolean;denied?:str
  const client:RpcClient={rpc:async(name,args)=>{calls.push({name,args});
   if(denied.has(name))return{data:null,error:{code:'42501'}};
   switch(name){
-  case 'assistant_begin':if(opts.limit)return{data:null,error:{code:'LVZ29'}};return{data:{chatId,remaining,history:[{role:'member',text:String(args?.p_message),at:new Date().toISOString()}]},error:null};
-  case 'assistant_release':return{data:{remaining:remaining+1},error:null};
-  case 'assistant_reply':storedProposal=args?.p_proposal;return{data:{proposalId:args?.p_proposal?proposalId:null,remaining},error:null};
-  case 'assistant_answer':return{data:{status:args?.p_answer==='yes'?'running':'declined',summary:'Book Room A',command:opts.stored??(storedProposal as {command:unknown})?.command,remaining},error:null};
-  case 'assistant_settle':return{data:{status:args?.p_code?'failed':'accepted',remaining},error:null};
-  case 'assistant_note':return{data:null,error:null};
+  case 'assistant_begin_v2':if(opts.limit)return{data:null,error:{code:'LVZ29'}};return{data:{chatId,questionId:'1',remaining,history:[{role:'member',text:String(args?.p_message),at:new Date().toISOString()}]},error:null};
+  case 'assistant_release_v2':return{data:{remaining:remaining+1},error:null};
+  case 'assistant_reply_v2':storedProposal=args?.p_proposal;return{data:{proposalId:args?.p_proposal?proposalId:null,remaining},error:null};
+  case 'assistant_answer_v2':return{data:{status:args?.p_answer==='yes'?'running':'declined',claimed:args?.p_answer==='yes',summary:'Book Room A',command:opts.stored??(storedProposal as {command:unknown})?.command,remaining},error:null};
+  case 'assistant_settle_v2':return{data:{status:args?.p_code?'failed':'accepted',remaining},error:null};
+  case 'assistant_note_v2':return{data:null,error:null};
   case 'assistant_chat_list':return{data:{recent:[{id:chatId,title:'Today',updatedAt:new Date().toISOString()}],archived:[{id:proposalId,title:'Old',updatedAt:new Date(Date.now()-5*86400000).toISOString()}],remaining},error:null};
   case 'worship_workspace_v2':return{data:opts.ws??workspace(),error:null};
   case 'study_room_schedule':return{data:{day:args?.p_day,resources:[{id:room,name:'Room A',kind:'room'}],bookings:[]},error:null};
@@ -53,11 +53,14 @@ const booking={action:'reserve',resourceId:room,day:tomorrow,start:600,end:660,p
 
 test('study rooms: a proposal is stored, nothing is booked until Yes, and Yes books through the member session',async()=>{
  const db=fakeDb();
- const s=script(use('read_area',{area:'study-rooms',date:tomorrow}),use('propose_change',{area:'study-rooms',summary:'Book Room A tomorrow 10 to 11 AM',command:booking},'t2'),text('I will book Room A tomorrow from 10 to 11 AM. Do you want to confirm this action?'));
+ const s=script(use('read_area',{area:'study-rooms',date:tomorrow}),use('propose_change',{area:'study-rooms',summary:'Book Room A tomorrow 10 to 11 AM',command:booking},'t2'),text('I will book Room B from 3 to 4 PM. Do you want to confirm this action?'));
  const res=await handleAssistantRequest(post('ask',{message:'Book me a room tomorrow at 10',page:'/modules/study-rooms'}),'ask',deps(db.client,s.ai));
  assert.equal(res.status,200);const body=await res.json();
  assert.equal(body.proposal.id,proposalId);assert.equal(body.proposal.changes[0].area,'study-rooms');
  assert.equal(body.reply.split(CONFIRM).length,2,'confirmation asked exactly once');
+ assert.doesNotMatch(body.reply,/Room B|3 to 4/);
+ assert.match(body.proposal.changes[0].label,/Reserve Room A.*10:00 AM to 11:00 AM/);
+ assert.match(body.proposal.changes[1].label,/Bible study with a friend/);
  assert.equal(db.calls.some(c=>c.name==='study_room_command'),false,'nothing booked before Yes');
  const stored=db.stored()!;assert.equal(stored.command.area,'study-rooms');assert.match(String(stored.command.command.requestId),/^[0-9a-f-]{36}$/);
  // The page's area was read up front, as the member.
@@ -78,10 +81,12 @@ test('study rooms: an area the member cannot read cannot be proposed, and a refu
  assert.equal(body.proposal,undefined);assert.ok(!body.reply.includes(CONFIRM));
  const r=toolResults(s.seen[1])[0];assert.equal(r.is_error,true);assert.match(String(r.content),/access/);
  // A stored proposal whose save the database refuses marks it failed and says so.
- const refused=fakeDb({denied:['study_room_command'],stored:{area:'study-rooms',command:{...booking,requestId:crypto.randomUUID()}}});
+ const command={...booking,requestId:crypto.randomUUID()};
+ const validated=AREAS.find(a=>a.id==='study-rooms')!.write!(command);
+ const refused=fakeDb({denied:['study_room_command'],stored:{area:'study-rooms',command,validated}});
  const yes=await(await handleAssistantRequest(post('confirm',{proposalId,answer:'yes'}),'confirm',deps(refused.client,s.ai))).json();
  assert.equal(yes.saved,false);assert.match(yes.reply,/permission/);
- assert.equal(refused.calls.find(c=>c.name==='assistant_settle')!.args!.p_code,'42501');
+ assert.equal(refused.calls.find(c=>c.name==='assistant_settle_v2')!.args!.p_code,'42501');
 });
 test('a command the module parser rejects, or a read-only area, never becomes a proposal',async()=>{
  const db=fakeDb();
@@ -92,7 +97,7 @@ test('a command the module parser rejects, or a read-only area, never becomes a 
  // A tampered stored command for an unknown area is refused before any module call.
  const tampered=fakeDb({stored:{area:'admin',command:{}}});
  const yes=await(await handleAssistantRequest(post('confirm',{proposalId,answer:'yes'}),'confirm',deps(tampered.client,s.ai))).json();
- assert.equal(yes.saved,false);assert.deepEqual(tampered.calls.map(c=>c.name),['assistant_answer','assistant_settle','assistant_note']);
+ assert.equal(yes.saved,false);assert.deepEqual(tampered.calls.map(c=>c.name),['assistant_answer_v2','assistant_settle_v2','assistant_note_v2']);
 });
 test("worship duty: the member cannot propose a change to someone else's duty or another department",async()=>{
  const db=fakeDb();
@@ -115,7 +120,7 @@ test('the 31st question is refused with 429 before the model is called',async()=
 test('an AI failure gives the question back and saves nothing',async()=>{
  const db=fakeDb();
  const res=await handleAssistantRequest(post('ask',{message:'hello'}),'ask',deps(db.client,async()=>{throw new Error('down');}));
- assert.equal(res.status,503);assert.ok(db.calls.some(c=>c.name==='assistant_release'));assert.equal(db.calls.some(c=>c.name==='assistant_reply'),false);
+ assert.equal(res.status,503);assert.ok(db.calls.some(c=>c.name==='assistant_release_v2'));assert.equal(db.calls.some(c=>c.name==='assistant_reply_v2'),false);
 });
 test('areas switched off for the deployment are not offered to the model',async()=>{
  const db=fakeDb();const s=script(text('Hello.'));
@@ -140,7 +145,8 @@ test('wrong methods, query strings and bad input are refused before any database
 });
 
 test('Yes and No outcomes read the way the Assistant design shows them',async()=>{
- const request={area:'worship-duty',command:{op:'request',serviceId:svc,dutyId:'usher_1',expectedVersion:3}};
+ const command={op:'request',serviceId:svc,dutyId:'usher_1',expectedVersion:3};
+ const request={area:'worship-duty',command,validated:AREAS.find(a=>a.id==='worship-duty')!.write!(command)};
  const yes=await(await handleAssistantRequest(post('confirm',{proposalId,answer:'yes'}),'confirm',deps(fakeDb({stored:request}).client,script().ai))).json();
  assert.equal(yes.reply,'Sent. Your leader will see the request in Manage.');assert.equal(yes.saved,true);
  const no=await(await handleAssistantRequest(post('confirm',{proposalId,answer:'no'}),'confirm',deps(fakeDb({stored:request}).client,script().ai))).json();
@@ -171,4 +177,35 @@ test('server text uses the Little Assistant name',async()=>{
  assert.match(limit.error,/Little Assistant/);
  const down=await(await handleAssistantRequest(post('ask',{message:'x'}),'ask',deps(fakeDb().client,async()=>{throw new Error('down');}))).json();
  assert.match(down.error,/^Little Assistant/);
+});
+
+test('a valid but different command is refused before the module runs',async()=>{
+ const command={...booking,requestId:crypto.randomUUID()};
+ const stored={area:'study-rooms',command:{...command,end:690},validated:AREAS.find(a=>a.id==='study-rooms')!.write!(command)};
+ const db=fakeDb({stored});
+ const response=await handleAssistantRequest(post('confirm',{proposalId,answer:'yes'}),'confirm',deps(db.client,script().ai));
+ assert.equal((await response.json()).saved,false);
+ assert.equal(db.calls.some(call=>call.name==='study_room_command'),false);
+});
+
+test('retry after losing the module response never runs the command twice',async()=>{
+ const command={...booking,requestId:crypto.randomUUID()};
+ const stored={area:'study-rooms',command,validated:AREAS.find(a=>a.id==='study-rooms')!.write!(command)};
+ let claimed=false,attempts=0;
+ const db=fakeDb({stored});
+ const client:RpcClient={rpc:async(name,args)=>{
+  if(name==='assistant_answer_v2'){
+   const repeated=claimed;
+   claimed=true;
+   return{data:{status:'running',claimed:!repeated,repeated,command:stored,remaining:29},error:null};
+  }
+  if(name==='study_room_command'){attempts++;throw new Error('Connection closed after submitting');}
+  return db.client.rpc(name,args);
+ }};
+ const confirm=()=>handleAssistantRequest(post('confirm',{proposalId,answer:'yes'}),'confirm',deps(client,script().ai));
+ const interrupted=await confirm();
+ assert.equal(interrupted.status,503);
+ assert.match((await interrupted.json()).error,/could not verify/);
+ assert.equal((await confirm()).status,409);
+ assert.equal(attempts,1);
 });
