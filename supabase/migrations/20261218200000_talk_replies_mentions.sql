@@ -232,6 +232,8 @@ begin
   if (select count(*) from app_private.talk_files f where f.id=any(v_files) and f.space_id=s.id and f.uploader_id=a and f.message_id is null)<>cardinality(v_files)
    then raise exception 'TALK_FILE' using errcode='23514';end if;
   if (select count(*) from app_private.talk_messages where author_id=a and created_at>clock_timestamp()-interval '1 day')>=200 then raise exception 'TALK_LIMIT' using errcode='23514';end if;
+  -- One pin change at a time per space, so two at once cannot pass the limit of 5 together.
+  if v_bool then perform pg_advisory_xact_lock(hashtextextended('talk_pins:'||s.id::text,0));end if;
   if v_bool and (select count(*) from app_private.talk_messages where space_id=s.id and pinned and deleted_at is null)>=5 then raise exception 'TALK_PIN_LIMIT' using errcode='23514';end if;
   insert into app_private.talk_messages(space_id,author_id,kind,body,pinned,parent_id,mention_leaders,mention_all)
    values(s.id,a,'message',v_text,v_bool,parent.id,v_leaders,v_all) returning * into m;
@@ -277,6 +279,7 @@ begin
   if jsonb_typeof(p->'pinned') is distinct from 'boolean' then raise exception 'TALK_INVALID' using errcode='22023';end if;
   m:=app_private.talk_load_message(app_private.gg_uuid(p->'messageId'),a);select * into s from app_private.talk_spaces where id=m.space_id;
   if m.kind<>'message' or m.parent_id is not null or not app_private.talk_moderates(a,s) then raise exception 'TALK_DENIED' using errcode='42501';end if;
+  if (p->>'pinned')::boolean and not m.pinned then perform pg_advisory_xact_lock(hashtextextended('talk_pins:'||s.id::text,0));end if;
   if (p->>'pinned')::boolean and not m.pinned and (select count(*) from app_private.talk_messages where space_id=s.id and pinned and deleted_at is null)>=5
    then raise exception 'TALK_PIN_LIMIT' using errcode='23514';end if;
   update app_private.talk_messages set pinned=(p->>'pinned')::boolean where id=m.id;
