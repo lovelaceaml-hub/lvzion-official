@@ -8,6 +8,7 @@ import {isClosed,parseWorkspace} from '../worship-duty/api-contract.ts';
 import type {Command,Workspace} from '../worship-duty/api-contract.ts';
 import {AREAS,areaById,areaForPage,withIdempotencyKey} from './areas.ts';
 import {withoutFields} from './redact.ts';
+import {projectArea} from './field-lists.ts';
 import type {Area,RpcCall} from './areas.ts';
 import {planCheck,repeatedSongs,repeatWords,songDetails,type PlanChange} from './worship-little.ts';
 
@@ -106,12 +107,16 @@ export async function answerQuestion({question,page,history,enabled,ai,rpc,now=n
   const o={today,date,query};
   const {data,code}=await rpc(area.read(o));
   if(code)return{error:code==='42501'?'This member does not have access to this area.':code==='22023'?'Check the details asked for (for example the department name or the date).':'This area could not be read right now.'};
-  readable.set(area.id,data);return{data:withoutFields(area.view?area.view(data,o):data,area.neverRead)};
+  readable.set(area.id,data);
+  const view=area.view?area.view(data,o):data;
+  return{data:withoutFields(projectArea(area.id,view),area.neverRead)};
  };
  /** The song book for the repeat warning (sl-s03): already read in this question, or read now; none if refused. */
  const songBook=async()=>{if(readable.has('worship-songs'))return readable.get('worship-songs');const r=await rpc({rpc:'worship_song_book',args:{}});return r.code?null:r.data;};
  const here=areaForPage(page,enabled);
- const opening:Record<string,unknown>={today,page,...(here?{pageArea:here.id}:{}),
+ const path=page?.split(/[?#]/,1)[0];
+ const modelPage=here?.pages.find(route=>path===route||(route!=='/'&&path?.startsWith(route+'/')));
+ const opening:Record<string,unknown>={today,...(here?{page:modelPage,pageArea:here.id}:{}),
   history:history.slice(0,-1).slice(-20).map(h=>`[${when(h.at)}] ${h.role==='member'?'Member':'Assistant'}: ${h.text.slice(0,700)}`),question};
  if(here){const r=await read(here);opening.pageData='data' in r?JSON.stringify(r.data).slice(0,MAX_READ):r.error;}
  const messages:Anthropic.MessageParam[]=[{role:'user',content:JSON.stringify(opening)}];
