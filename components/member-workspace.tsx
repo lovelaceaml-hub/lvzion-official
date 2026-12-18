@@ -14,6 +14,8 @@ import {useSwipeTabs} from '../lib/use-swipe-tabs';
 import OnboardingPanel from './onboarding-panel';
 import OnboardingDrive from './onboarding-drive';
 import {parseDrive,type Drive} from '../lib/onboarding-drive';
+import MemberMerge from './member-merge';
+import {parseRosterCheck,type RosterCheck} from '../lib/member-merge';
 import type {InvitationInput} from './onboarding-panel';
 import OrganizationPanel from './organization-panel';
 import PlacementPicker from './placement-picker';
@@ -29,7 +31,7 @@ import {ChevronRight,ClipboardCheck,ClipboardList,Contrast,FileText,MapPin,Shiel
 
 type Props={data:Workspace;execute:(command:Command)=>Promise<void>;demo?:boolean;invite?:(p:InvitationInput)=>Promise<void>};
 type Tab='week'|'people'|'manage'|'profile';
-type View='members'|'placement'|'departments'|'access'|'drive';
+type View='members'|'placement'|'departments'|'access'|'drive'|'duplicates';
 type Circle='group'|'departments'|'unassigned';
 
 const roleName=(role:string)=>role.replaceAll('_',' ');
@@ -45,6 +47,7 @@ const viewCopy:Record<View,{title:string;lede:string}>={
  departments:{title:'Departments',lede:'Teams you are authorized to look after.'},
  access:{title:'Access review',lede:'Verify each person before deciding on access.'},
  drive:{title:'Match list',lede:'Match each duty app name to the right member record.'},
+ duplicates:{title:'Duplicates',lede:'Find people with two records and merge them into one.'},
 };
 
 export default function MemberWorkspace({data:w,execute,demo=false,invite}:Props){
@@ -63,8 +66,10 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite}:Props
  const dialog=useRef<HTMLDialogElement>(null);useEffect(()=>{if(selected)dialog.current?.showModal();},[selected]);
  useEffect(()=>{const params=new URLSearchParams(window.location.search);const requested=params.get('tab');const area=params.get('view');
   if(requested&&['week','people','manage','profile'].includes(requested))setTab(requested as Tab);else if(manage&&window.location.pathname==='/members/manage')setTab('manage');
-  if(area&&['members','placement','departments','access','drive'].includes(area))setView(area as View);setOpened(true);},[manage]);
- useEffect(()=>{if(manage)void loadDrive();},[manage]);
+  if(area&&['members','placement','departments','access','drive','duplicates'].includes(area))setView(area as View);setOpened(true);},[manage]);
+ const [roster,setRoster]=useState<RosterCheck|null>(null);
+ const loadRoster=async()=>{if(demo)return;try{const r=await fetch('/api/members/duplicates',{cache:'no-store'});setRoster(r.ok?parseRosterCheck(await r.json()):null);}catch{setRoster(null);}};
+ useEffect(()=>{if(manage){void loadDrive();void loadRoster();}},[manage]);
  async function send(action:Action,payload:Record<string,string>){const body=JSON.stringify({action,payload});if(commandRetry.current?.body!==body)commandRetry.current={body,id:crypto.randomUUID()};setBusy(true);setMessage('');try{await execute({action,payload,requestId:commandRetry.current.id});commandRetry.current=null;setMessage(demo?'Fictional change saved for this session.':'Change saved.');setSelectedId(null);}catch(e){setMessage(e instanceof Error?e.message:'Change failed.');}finally{setBusy(false);}}
  function submit(e:React.FormEvent<HTMLFormElement>,action:Action,extra:Record<string,string>={}){e.preventDefault();void send(action,{...Object.fromEntries(new FormData(e.currentTarget).entries()) as Record<string,string>,...extra});}
  const placement=shortPlace(w,w.self.unitId,w.self.groupId);const groupName=w.groups.find(g=>g.id===w.self.groupId)?.name;
@@ -76,6 +81,7 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite}:Props
   ['departments','Departments',<ClipboardList key="i"/>,perms.departmentAdmin||managedDepartments.length>0],
   ['access','Access',<ShieldCheck key="i"/>,perms.organization||perms.memberManagement||perms.technical],
   ['drive','Match list',<ClipboardCheck key="i"/>,drive!==null],
+  ['duplicates','Duplicates',<UsersRound key="i"/>,roster!==null],
  ] as const).filter(v=>v[3]);
  const area:View=views.some(v=>v[0]===view)?view!:(views[0]?.[0]??'members');
  const tabKeys:Tab[]=['week','people',...(manage?['manage' as const]:[]),'profile'];
@@ -152,6 +158,7 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite}:Props
    <OnboardingPanel view="departments" data={w} execute={execute} demo={demo} invite={invite??(async()=>{throw new Error('Invitation delivery unavailable.');})}/>
   </>}
   {area==='drive'&&drive&&<OnboardingDrive drive={drive} reload={loadDrive}/>}
+  {area==='duplicates'&&roster&&<MemberMerge check={roster} reload={loadRoster}/>}
   {area==='access'&&<>
    <OnboardingPanel view="access" data={w} execute={execute} demo={demo} invite={invite??(async()=>{throw new Error('Invitation delivery unavailable.');})}/>
    {perms.technical&&<Glass className="member-card member-callout" aria-labelledby="members-technical-title"><ShieldCheck size={24}/><div><h2 id="members-technical-title">Technical administration</h2><p>Your technical appointment does not grant access to church member management or department records. A separate scoped appointment is required.</p></div></Glass>}

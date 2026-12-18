@@ -189,3 +189,10 @@
 /* Invite several members */
 .bulk-invite{display:grid;gap:var(--lvz-space-3)}
 .bulk-invite-rows>li{display:grid;gap:var(--lvz-space-1);padding-bottom:var(--lvz-space-2)}
+/* Manage › Duplicates: choose which record to keep. */
+.merge-choice{border:0;margin:0;padding:0;display:grid;gap:var(--lvz-space-2)}
+.merge-choice legend{font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet);margin-bottom:var(--lvz-space-1)}
+.members-app .merge-choice .merge-option{display:flex;font-weight:var(--lvz-weight-regular);gap:var(--lvz-space-3);align-items:flex-start;padding:var(--lvz-space-3);border-radius:var(--lvz-radius-md);background:var(--lvz-tint-1);cursor:pointer;min-height:var(--lvz-tap)}
+.members-app .merge-choice .merge-option input[type=radio]{display:block;border:0;box-shadow:none;background:none;flex:none;width:20px;height:20px;min-height:0;margin:2px 0 0;padding:0;accent-color:var(--lvz-ink)}
+.merge-option span{display:grid;gap:2px}
+.merge-option small{color:var(--lvz-ink-quiet)}
