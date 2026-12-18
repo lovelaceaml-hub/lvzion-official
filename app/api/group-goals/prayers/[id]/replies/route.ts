@@ -4,10 +4,13 @@ import {ContractError} from '../../../../../../lib/group-goals/contract';
 import {parsePrayerReplyInput,readPrayerReplyReceipt,readPrayerThread} from '../../../../../../lib/group-goals/prayer';
 import {isUuid,talkFailure} from '../../../../../../lib/talk/contract';
 
+import {groupPrayersEnabled} from '../../../../../../lib/server/group-prayers';
+
 export const dynamic='force-dynamic';
 type Context={params:Promise<{id:string}>};
 
 export async function GET(request:Request,{params}:Context){
+ if(!groupPrayersEnabled())return reply({code:'NOT_FOUND',error:'Prayer details are not available.'},404);
  const client=await memberClient();
  if(!client)return signInRequired();
  const {id}=await params;
@@ -26,6 +29,7 @@ export async function GET(request:Request,{params}:Context){
 }
 
 export async function POST(request:Request,{params}:Context){
+ if(!groupPrayersEnabled())return reply({code:'NOT_FOUND',error:'Prayer details are not available.'},404);
  const client=await memberClient();
  if(!client)return signInRequired();
  const {id}=await params;

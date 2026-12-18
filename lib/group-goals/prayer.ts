@@ -4,11 +4,13 @@ import {ContractError as TalkContractError,text as talkText} from '../talk/contr
 export type PrayerDay={date:string;count:number};
 export type PersonalPrayerDay=PrayerDay&{version:number};
 type History<T extends PrayerDay>={daily:T[];total:number;activeDays:number};
+export type PrayerContributor=History<PrayerDay>&{memberId:string;name:string};
 export type PrayerCounts={
  prayerId:string;
  today:string;
  personal:History<PersonalPrayerDay>;
  group:History<PrayerDay>;
+ people?:PrayerContributor[];
 };
 export type PrayerCountInput={date:string;count:number;expectedVersion:number;requestId:string};
 
@@ -98,12 +100,17 @@ function history<T extends PrayerDay>(value:unknown,day:(value:unknown)=>T):Hist
  return {daily:list(result.daily,day),total:nonnegative(result.total),activeDays:nonnegative(result.activeDays)};
 }
 
-/** Only the current member's versioned days and group aggregates leave the counts route. */
+function contributor(value:unknown):PrayerContributor{
+ const result=object(value);
+ return {memberId:uuid(result.memberId),name:string(result.name),...history(result,prayerDay)};
+}
+
+/** Only the database's authorized projections leave the counts route. */
 export function readPrayerCounts(value:unknown,prayerId:string):PrayerCounts{
  const result=object(value);
  if(uuid(result.prayerId)!==prayerId)return invalid();
  return {prayerId,today:dayKey(result.today),personal:history(result.personal,readPersonalPrayerDay),
-  group:history(result.group,prayerDay)};
+  group:history(result.group,prayerDay),...(result.people===undefined?{}:{people:list(result.people,contributor)})};
 }
 
 function readPrayerReply(value:unknown):PrayerReply{

@@ -12,6 +12,13 @@ test('Prayer routes use the member session and expose only the agreed counts and
  const stub=(source:string)=>'data:text/javascript,'+encodeURIComponent(source);
  const countsRoute=new URL('../../app/api/group-goals/prayers/[id]/counts/route.ts',import.meta.url).href;
  const repliesRoute=new URL('../../app/api/group-goals/prayers/[id]/replies/route.ts',import.meta.url).href;
+ const gate=new URL('../../lib/server/group-prayers.ts',import.meta.url).href;
+ const previousFlag=process.env.LVZ_GROUP_PRAYERS_ENABLED;
+ delete process.env.LVZ_GROUP_PRAYERS_ENABLED;
+ t.after(()=>{
+  if(previousFlag===undefined)delete process.env.LVZ_GROUP_PRAYERS_ENABLED;
+  else process.env.LVZ_GROUP_PRAYERS_ENABLED=previousFlag;
+ });
  const http=new URL('../../lib/server/http.ts',import.meta.url).href;
  const session=stub(`
   import {reply} from ${JSON.stringify(http)};
@@ -27,6 +34,7 @@ test('Prayer routes use the member session and expose only the agreed counts and
    if(specifier.endsWith('/server/member-route'))return next(session,context);
    return next(specifier+'.ts',context);
   }
+  if(parent===gate&&specifier==='server-only')return next(stub('export {};'),context);
   if(context.parentURL===http){
    if(specifier==='server-only')return next(stub('export {};'),context);
    if(specifier==='next/server')return next(stub('export const NextResponse=Response;'),context);
@@ -55,6 +63,13 @@ test('Prayer routes use the member session and expose only the agreed counts and
 
  assert.equal(counts.dynamic,'force-dynamic');
  assert.equal(replies.dynamic,'force-dynamic');
+ for(const response of [await counts.GET(get('counts'),context),await counts.POST(post('counts',input),context),
+  await replies.GET(get('replies'),context),await replies.POST(post('replies',postReply),context)]){
+  assert.equal(response.status,404);
+  privateResponse(response);
+ }
+ assert.deepEqual(state.calls,[]);
+ process.env.LVZ_GROUP_PRAYERS_ENABLED='true';
  state.signedIn=false;
  for(const response of [await counts.GET(get('counts'),context),await counts.POST(post('counts',input),context),
   await replies.GET(get('replies'),context),await replies.POST(post('replies',postReply),context)]){
@@ -94,6 +109,15 @@ test('Prayer routes use the member session and expose only the agreed counts and
  privateResponse(snapshot);
  assert.deepEqual(await snapshot.json(),{prayerId,today:date,personal,group});
  assert.deepEqual(state.calls.pop(),['group_prayer_counts',{p_prayer:prayerId}]);
+
+ const contributor={memberId:replyId,name:'Fictional Member',daily:[{date,count:2}],total:2,activeDays:1};
+ show({prayerId,today:date,personal,group,people:[{...contributor,internal:'not exposed'}]});
+ const named=await counts.GET(get('counts'),context);
+ privateResponse(named);
+ assert.deepEqual(await named.json(),{prayerId,today:date,personal,group,people:[contributor]});
+ show({prayerId,today:date,personal,group,people:[]});
+ assert.deepEqual(await (await counts.GET(get('counts'),context)).json(),{prayerId,today:date,personal,group,people:[]});
+ assert.deepEqual(state.calls.splice(0),Array.from({length:2},()=>['group_prayer_counts',{p_prayer:prayerId}]));
 
  // Zero is sent through the normal member RPC with only the caller's versioned day in the response.
  show({date,count:0,version:3,groupId:'not exposed',prayerId,memberId:'not exposed'});
