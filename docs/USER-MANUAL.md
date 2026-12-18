@@ -43,7 +43,7 @@ Managers prepare the lobby TV: add text, picture, video, study-room and Mother's
 
 ### Worship Duty
 
-**My Duties** shows your assigned duties; you can ask for a change (you stay assigned until a manager decides) and set the days you are available. Presiders plan the songs for their service; department managers schedule duties under Manage; the owner sets up services, people and songs. [Worship Duty guide](worship-duty/README.md)
+**My Duties** shows your duties month by month in your own color; tap **Can't make it** to ask your leader (with an optional reason, and teammates may offer to cover) or, when swaps are on, to swap with a teammate (they answer, then a leader approves). You stay on the duty until then. **Schedule** shows every service and who serves; tap a day to see it, offer to cover an open place, or mark yourself away. **Tasks** lists swaps to answer and duties you can cover. Pick your color at the bottom of My Duties. Presiders plan the songs for their service; department managers schedule duties under Manage; the owner sets up services, people and songs. [Worship Duty guide](worship-duty/README.md)
 
 ### Groups & Gospel Planning
 
@@ -70,6 +70,10 @@ House rules: each space says who can read it (the people placed there and their 
 ### Announcements
 
 Church notices for every member, newest first. Each can have a message, a link and a last day, after which it disappears. Managers post with **New announcement** and take one down with **Remove**. **Show on phone widgets** (on by default) also lets the announcement appear on the iPhone Home Screen widget; anyone with the widget feed address can read those, so turn it off for members-only news.
+
+### Mother's Love (not open yet)
+
+The Words of Mother's Love: thank someone for showing one of the nine expressions. Open **Mother's Love** in Apps, or the public page lvz.app/mothers-love (no account needed, for visitors too). Tap **Send a recognition**, write who you are thanking, pick one or more expressions and a message (up to 500 characters), check the preview and send. Signed-in members are named with their member name; your name is seen only by reviewers, never on the page or the TV. It appears at once; only one with bad language waits for a reviewer. Tap the heart to thank a recognition (once each). **The nine expressions** and **Sharing guide** explain the campaign and privacy. Group leaders and pastoral staff review recognitions. Not open yet: the app opens when the owner switches it on.
 
 ### Event Invitation and Registration
 

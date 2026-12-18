@@ -4,7 +4,7 @@
 
 ## Current state
 
-- Built in the one app plan (thread A4, December 18, 2026). Slice 1 is in the repository: migration `20261218200000_preaching_module` is **not applied** to the hosted database. Release is the coordinator's call (Anthony's rule of 2026-12-18).
+- Built in the one app plan (thread A4, December 18, 2026). Slice 1 is in the repository: migration `20261218220000_preaching_module` is **not applied** to the hosted database. Release is the coordinator's call (Anthony's rule of 2026-12-18).
 - Production starts empty: no places, sessions or availability. The old Preaching Companion data was empty, so nothing moves.
 - My Preaching left Groups & Gospel Planning on 2026-12-18 (plan choice pr-d01 a). Gospel Planning keeps My Group and Manage; its dock links here. Its old preaching tables (`gp_private.sessions` and the rest) stay in place, unused and empty; B1 rebuilds the group parts.
 
