@@ -264,7 +264,7 @@ test('notifications: preferences, phones, lock screen text, sender and calendar 
    assert.deepEqual(await claim(),[],'old rows stay discarded on reopening');
   });
 
-  await t.test('claims require continued access to the source Talk space and message',async()=>{
+  await t.test('Talk retries require continued access to the source space and message',async()=>{
    await db.exec('delete from app_private.push_outbox');
    const group='22222222-2222-4222-8222-000000000001';
    await db.query("insert into app_private.talk_spaces(kind,group_id) values('group',$1) on conflict do nothing",[group]);
@@ -277,11 +277,38 @@ test('notifications: preferences, phones, lock screen text, sender and calendar 
    await queue(101,current,'Access lost');
    await queue(102,current,'Access kept');
    await queue(102,removed,'Message removed');
+   const firstClaim=await claim();
+   assert.deepEqual(firstClaim.map(row=>row.body).sort(),['Access kept','Access lost','Message removed']);
+   await report(firstClaim.map(row=>({id:row.id,failed:row.subscriptions.map(phone=>phone.id)})));
    await db.query(`update public.member_placements set group_id='22222222-2222-4222-8222-000000000002',
     unit_id='33333333-3333-4333-8333-000000000003' where member_id=$1 and ended_at is null`,[mid(101)]);
    await db.query("update app_private.talk_messages set deleted_at=now(),body=null where id=$1",[removed]);
    assert.deepEqual((await claim()).map(row=>row.body),['Access kept']);
    assert.equal(await admin<number>('select count(*)::int v from app_private.push_outbox where failed_at is not null'),2);
+  });
+
+  await t.test('retry leases, maximum queue age and terminal retention have separate cutoffs',async()=>{
+   await db.exec('delete from app_private.push_outbox');
+   await notice(102,"kind,summary|false,'changes','Your fictional retry'");
+   await notice(102,"kind,summary|false,'changes','Your fictional expiry'");
+   await notice(102,"kind,summary|false,'changes','Your fictional sent item'");
+   await notice(102,"kind,summary|false,'changes','Your fictional failed item'");
+   await db.exec(`update app_private.push_outbox set created_at=now()-interval '25 hours' where detail='Your fictional expiry';
+    update app_private.push_outbox set sent_at=now()-interval '8 days' where detail='Your fictional sent item';
+    update app_private.push_outbox set failed_at=now()-interval '8 days' where detail='Your fictional failed item';`);
+   const firstClaim=await claim();
+   assert.deepEqual(firstClaim.map(row=>row.body),['Your fictional retry']);
+   assert.deepEqual(await claim(),[],'an active claim cannot be picked again');
+   assert.equal(await admin<number>("select count(*)::int v from app_private.push_outbox"),2,'old terminal rows are removed');
+   assert.ok(await admin<string>("select failed_at::text v from app_private.push_outbox where detail='Your fictional expiry'"));
+
+   const first=firstClaim[0];
+   await db.query("update app_private.push_outbox set claimed_until=now()-interval '1 second' where id=$1",[first.id]);
+   const retry=await claim();
+   assert.deepEqual(retry.map(row=>row.id),[first.id],'only the expired lease on the live item is recovered');
+   assert.deepEqual(retry[0].subscriptions,first.subscriptions);
+   await report([{id:first.id,sent:retry[0].subscriptions.map(phone=>phone.id)}]);
+   assert.deepEqual(await claim(),[],'recorded success ends retries');
   });
 
   await t.test('notification rows never block merging a duplicate member',async()=>{
