@@ -199,7 +199,7 @@ for (const digestApplied of [true,false]) test(
   }
   await assert.rejects(call('select count(*) v from app_private.gg_students'),(e:unknown)=>(e as {code?:string}).code==='42501');checks++;
   const rls=await db.query<{n:number}>("select count(*)::int n from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='app_private' and c.relname like 'gg\\_%' and c.relkind='r' and c.relrowsecurity");
-  eq(rls.rows[0].n,12);
+  eq(rls.rows[0].n,14); // Includes the private prayer counts and receipts tables.
   console.log(`Our Group database assertions: ${checks}`);
  }finally{await db.close();}
 });
