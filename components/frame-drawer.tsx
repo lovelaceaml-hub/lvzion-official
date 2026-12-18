@@ -9,8 +9,8 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import {ChevronRight,House,Search,Settings,SquarePen,UserRound} from './home-icons';
 import ModuleIcon from './module-icon';
 import {parseModuleFeed,type AuthorizedModule} from '../lib/app-runtime';
-import {createAssistantTransport,type ChatSummary} from '../lib/worship-duty/assistant-client';
-import {openAssistant} from './assistant/host';
+import {createAssistantTransport,type ChatSummary} from '../lib/assistant/client';
+import {openAssistant} from '../lib/frame/events';
 import WhatsNew from './whats-new';
 
 const SHOWN=6;
