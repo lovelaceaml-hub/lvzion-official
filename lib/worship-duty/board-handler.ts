@@ -7,6 +7,7 @@ export type {RpcClient,HandlerDependencies};
 
 const json=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json','Cache-Control':'private, no-store, max-age=0','Vary':'Cookie','X-Content-Type-Options':'nosniff'}});
 const day=/^\d{4}-\d{2}-\d{2}$/;
+const songKey=/^[a-z0-9][a-z0-9-]{0,119}$/;
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Reads: name -> database function and how to build its arguments from the query string. */
@@ -24,6 +25,24 @@ export const READS:Record<string,{rpc:string;params:string[];args:(q:Record<stri
   if(!day.test(q.from??'')||!day.test(q.to??'')||!/^[A-Za-z0-9 '&.,()#-]{2,60}$/.test(q.department??''))throw new WorshipError('Choose a department and a date range.');
   return{p_department:q.department,p_from:q.from,p_to:q.to};
  }},
+ songBook:{rpc:'worship_song_book',params:[],args:()=>({})},
+ songHistory:{rpc:'worship_song_history',params:['key'],args:q=>{
+  if(!songKey.test(q.key??''))throw new WorshipError('Choose a song.');
+  return{p_key:q.key};
+ }},
+ setlists:{rpc:'worship_setlist_history',params:['from','to'],args:q=>{
+  if(!day.test(q.from??'')||!day.test(q.to??''))throw new WorshipError('Choose a date range.');
+  return{p_from:q.from,p_to:q.to};
+ }},
+ lyricsSearch:{rpc:'worship_lyrics_search',params:['q'],args:q=>{
+  const text=(q.q??'').trim();
+  if(text.length<3||text.length>80)throw new WorshipError('Type 3 to 80 letters.');
+  return{p_query:text};
+ }},
+ lyrics:{rpc:'worship_lyrics',params:['key'],args:q=>{
+  if(!songKey.test(q.key??''))throw new WorshipError('Choose a song.');
+  return{p_key:q.key};
+ }},
  swapOptions:{rpc:'worship_swap_options',params:['serviceId','dutyId'],args:q=>{
   if(!uuid.test(q.serviceId??'')||!/^[a-z][a-z0-9_]{2,40}$/.test(q.dutyId??''))throw new WorshipError('Choose one of your duties.');
   return{p_service:q.serviceId,p_duty:q.dutyId};
@@ -38,6 +57,7 @@ export const WRITES:Record<string,{rpc:string;ops:string[]}>={
  board:{rpc:'worship_board_command',ops:['swap_ask','swap_answer','swap_withdraw','swap_decide','settings']},
  manage:{rpc:'worship_manage_command',ops:['qualify','manual','default','pair']},
  batch:{rpc:'worship_batch',ops:['batch']},
+ songs:{rpc:'worship_song_command',ops:['record','remove']},
 };
 
 // Messages written in our own SQL are plain sentences meant for people; anything else gets a general line.
