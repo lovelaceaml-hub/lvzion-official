@@ -215,5 +215,65 @@ select pg_temp.pass((select e->>'startsOn'='2026-12-28' and e->>'endsOn'='2027-0
 select pg_temp.denied($q$select pg_temp.details(900,'{"type":"pwp_dates","key":"pwp-2027-01-week-1","startsOn":"2027-01-09","endsOn":"2027-01-01"}')$q$,'22023','an end before the start is refused');
 select pg_temp.denied($q$select pg_temp.details(900,'{"type":"pwp_dates","key":"pwp-2027-01-week-1","startsOn":"2027-01-01","endsOn":"2027-01-30"}')$q$,'22023','a PWP week longer than two weeks is refused');
 select pg_temp.denied($q$select pg_temp.details(105,'{"type":"pwp_dates","key":"pwp-2027-01-week-1","startsOn":"2027-01-01","endsOn":"2027-01-07"}')$q$,'42501','a coordinator without the editing permission cannot change PWP dates');
+-- ============================================================================ 5. Yearly import with a review step
+create function pg_temp.day(days integer) returns text language sql stable as $$select to_char((now() at time zone 'America/Los_Angeles')::date+days,'YYYY-MM-DD')$$;
+create function pg_temp.r(days integer,host jsonb,event text default '',url text default '') returns jsonb language sql stable as $$
+ select jsonb_build_object('date',pg_temp.day(days),'host',host,'eventLabel',event,'readingRef','Fictional Book 1','readingTitle','Fictional title','readingUrl',url)$$;
+create function pg_temp.nm(name text) returns jsonb language sql immutable as $$select jsonb_build_object('kind','name','name',name)$$;
+create function pg_temp.preview(n integer,rows jsonb) returns jsonb language plpgsql as $$begin perform pg_temp.login(n);return public.mpg_import_preview(rows);end $$;
+create function pg_temp.imp(n integer,action jsonb) returns jsonb language plpgsql as $$begin perform pg_temp.login(n);return public.mpg_import_command(pg_temp.v(),gen_random_uuid(),action);end $$;
+create function pg_temp.row_of(plan jsonb,days integer) returns jsonb language sql stable as $$select e from jsonb_array_elements(plan->'rows') e where e->>'date'=pg_temp.day(days)$$;
+create function pg_temp.occ(days integer) returns mpg_private.occurrences language sql stable as $$select * from mpg_private.occurrences where local_date=(now() at time zone 'America/Los_Angeles')::date+days$$;
+insert into public.members(id,display_name,status) select pg_temp.m(n),'Zed Twin','active' from generate_series(117,118) n;
+insert into pg_temp.ids values('gap',pg_temp.gathering(305));
+create temporary table file as select jsonb_build_array(
+ pg_temp.r(300,pg_temp.nm('B.  ava   EXAMPLE'),'Fictional Feast','https://watv.org/fictional/'),
+ pg_temp.r(301,'{"kind":"open"}'),pg_temp.r(302,'{"kind":"app_day"}'),
+ pg_temp.r(303,pg_temp.nm('Outside Visitor')),pg_temp.r(304,pg_temp.nm('Zed Twin')),
+ pg_temp.r(306,pg_temp.nm('Ben Example')),pg_temp.r(-400,'{"kind":"open"}')) rows;
+create temporary table pv as select pg_temp.preview(105,(select rows from file)) p;
+select pg_temp.pass((select bool_and(e->>'status'='new') and count(*)=7 from pv,jsonb_array_elements(p->'rows') e),'the review lists every row as new and saves nothing');
+select pg_temp.pass((select pg_temp.row_of(p,300)->>'hostId'=pg_temp.m(101)::text and pg_temp.row_of(p,300)->>'hostName'='Ava Example' from pv),'a host name matches a member, ignoring a one-letter title, spacing and case');
+select pg_temp.pass((select pg_temp.row_of(p,303)->>'match'='name' and pg_temp.row_of(p,304)->>'match'='ambiguous' and pg_temp.row_of(p,304)->>'hostId' is null from pv),'an unknown name stays a name only; two members with one name are never guessed');
+select pg_temp.pass((select pg_temp.row_of(p,302)->>'kind'='app_day' and pg_temp.row_of(p,301)->>'hostName' is null from pv),'PRAY DAILY APP becomes an app day and VOLUNTEER an open date');
+select pg_temp.pass((select (pg_temp.row_of(p,306)->>'hostConfirmed')::boolean and not (pg_temp.row_of(p,300)->>'hostConfirmed')::boolean from pv),'a host who cannot sign in counts as confirmed; one who can still confirms');
+select pg_temp.pass((select p->'missing' @> to_jsonb(array[pg_temp.day(305)]) from pv),'a date in the app that the file leaves out is listed, not deleted');
+select pg_temp.pass(not exists(select 1 from mpg_private.occurrences where local_date=(now() at time zone 'America/Los_Angeles')::date+300),'the review writes nothing');
+select pg_temp.denied($q$select pg_temp.preview(107,(select rows from file))$q$,'42501','a member cannot review an import');
+select pg_temp.denied($q$select pg_temp.preview(105,jsonb_build_array(pg_temp.r(310,'{"kind":"open"}','','https://watv.org.example.com/x')))$q$,'22023','a look-alike reading link stops the file');
+select pg_temp.denied($q$select pg_temp.preview(105,jsonb_build_array(pg_temp.r(310,'{"kind":"open"}'),pg_temp.r(310,'{"kind":"open"}')))$q$,'22023','a date listed twice stops the file');
+select pg_temp.denied($q$select pg_temp.preview(105,'[{"date":"2027-02-29","host":{"kind":"open"},"eventLabel":"","readingRef":"","readingTitle":"","readingUrl":""}]')$q$,'22023','a day that does not exist (February 29, 2027) stops the file');
+select pg_temp.pass((select pg_temp.preview(105,'[{"date":"2028-02-29","host":{"kind":"open"},"eventLabel":"","readingRef":"","readingTitle":"","readingUrl":""}]')->'rows'->0->>'status'='new'),'a real leap day is accepted');
+select pg_temp.denied($q$select pg_temp.preview(105,'[{"date":"2027-01-04","host":{"kind":"boss"},"eventLabel":"","readingRef":"","readingTitle":"","readingUrl":""}]')$q$,'22023','an unknown host kind stops the file');
+select pg_temp.denied($q$select pg_temp.imp(105,jsonb_build_object('type','schedule_import','rows',(select rows from file),'checked',false))$q$,'22023','saving needs the box ticked that the file matches the official schedule');
+select pg_temp.denied($q$select pg_temp.imp(107,jsonb_build_object('type','schedule_import','rows',(select rows from file),'checked',true))$q$,'42501','a member cannot import');
+select pg_temp.pass((select (x->>'added')::int=7 from (select pg_temp.imp(105,jsonb_build_object('type','schedule_import','rows',(select rows from file),'checked',true)) x) t),'the reviewed file adds every date');
+select pg_temp.pass((select o.host_id=pg_temp.m(101) and o.schedule_verified and o.origin='reference' and o.event_label='Fictional Feast' and o.reading_url='https://watv.org/fictional/'
+ and (o.starts_at at time zone 'America/Los_Angeles')::time='07:00' from pg_temp.occ(300) o),'imported dates are confirmed, at 7:00 AM Las Vegas time, with their event and reading');
+select pg_temp.pass((select o.host_label='Outside Visitor' and o.host_id is null from pg_temp.occ(303) o) and (select o.host_label='Zed Twin' from pg_temp.occ(304) o)
+ and (select o.kind='app_day' from pg_temp.occ(302) o) and exists(select 1 from mpg_private.occurrences where local_date=(now() at time zone 'America/Los_Angeles')::date-400),'name-only hosts, app days and past dates are saved');
+select pg_temp.pass((select x->>'added'='0' and x->>'updated'='0' and x->>'unchanged'='7' from (select pg_temp.imp(105,jsonb_build_object('type','schedule_import','rows',(select rows from file),'checked',true)) x) t)
+ and (select revision=1 from pg_temp.occ(300)),'importing the same file again changes nothing');
+-- A date changed in the app is kept and listed; a date only the import touched is updated.
+select pg_temp.details(105,pg_temp.d((select id from pg_temp.occ(301)),'Changed in the app','','',''));
+update file set rows=jsonb_set(jsonb_set(rows,'{1,eventLabel}','"From the file"'),'{3,host}',pg_temp.nm('Other Visitor'));
+select pg_temp.pass((select x->'kept'=to_jsonb(array[pg_temp.day(301)]) and x->>'updated'='1' from (select pg_temp.imp(105,jsonb_build_object('type','schedule_import','rows',(select rows from file),'checked',true)) x) t),'a date changed in the app is kept and listed; an imported date is updated');
+select pg_temp.pass((select event_label='Changed in the app' from pg_temp.occ(301)) and (select host_label='Other Visitor' and revision=2 from pg_temp.occ(303)),'the app change stands and the update bumps the date revision');
+-- Safety stop: one part that would take the host off 30 dates is refused.
+select pg_temp.imp(105,jsonb_build_object('type','schedule_import','checked',true,'rows',(select jsonb_agg(pg_temp.r(n,pg_temp.nm('Ava Example'))) from generate_series(320,349) n)));
+select pg_temp.denied($q$select pg_temp.imp(105,jsonb_build_object('type','schedule_import','checked',true,'rows',(select jsonb_agg(pg_temp.r(n,'{"kind":"open"}')) from generate_series(320,349) n)))$q$,'22023','a part that would take the host off 30 dates stops');
+select pg_temp.pass((select count(*)=30 from mpg_private.occurrences where host_id=pg_temp.m(101) and local_date between (now() at time zone 'America/Los_Angeles')::date+320 and (now() at time zone 'America/Los_Angeles')::date+349),'after the stop every host is still there');
+select pg_temp.denied($q$select pg_temp.imp(105,jsonb_build_object('type','schedule_import','checked',true,'rows',(select jsonb_agg(pg_temp.r(n,'{"kind":"open"}')) from generate_series(400,462) n)))$q$,'22023','one part holds at most 62 dates');
+-- PWP weeks: checked drafts with their days, then one publish step.
+create temporary table pwp as select jsonb_build_array(
+ jsonb_build_object('key','pwp-2031-01-week-1','startsOn','2030-12-29','endsOn','2031-01-04','body',jsonb_build_object('title','Fictional theme','summary','Fictional quote','items',jsonb_build_array('Fictional weekly one','Fictional weekly two','Fictional monthly activity'),'sourceLabel','Monthly PWP card')),
+ jsonb_build_object('key','pwp-2031-01-week-2','startsOn','2031-01-05','endsOn','2031-01-11','body',jsonb_build_object('title','Fictional theme','summary','Fictional quote','items',jsonb_build_array('Fictional weekly three','Fictional weekly four','Fictional monthly activity'),'sourceLabel','Monthly PWP card'))) weeks;
+select pg_temp.denied($q$select pg_temp.imp(105,jsonb_build_object('type','pwp_import','weeks',(select weeks from pwp),'checked',true))$q$,'42501','a coordinator without the editing permission cannot import PWP');
+select pg_temp.pass((select x->>'added'='2' from (select pg_temp.imp(900,jsonb_build_object('type','pwp_import','weeks',(select weeks from pwp),'checked',true)) x) t),'PWP weeks are saved as checked drafts');
+select pg_temp.pass((select x->>'unchanged'='2' from (select pg_temp.imp(900,jsonb_build_object('type','pwp_import','weeks',(select weeks from pwp),'checked',true)) x) t),'importing the same PWP weeks again changes nothing');
+select pg_temp.pass(not exists(select 1 from jsonb_array_elements(pg_temp.home(107)->'materials') e where e->>'key'='pwp-2031-01-week-1'),'members do not see PWP drafts');
+select pg_temp.pass((select (x->>'published')::int>=2 from (select pg_temp.imp(900,'{"type":"publish_checked"}') x) t),'one step publishes every checked draft');
+select pg_temp.pass((select e->>'startsOn'='2030-12-29' from jsonb_array_elements(pg_temp.home(107)->'materials') e where e->>'key'='pwp-2031-01-week-1'),'members see the published week with its days');
+select pg_temp.denied($q$select pg_temp.imp(900,jsonb_build_object('type','pwp_import','checked',true,'weeks',jsonb_build_array(jsonb_build_object('key','pwp-2031-02-week-1','startsOn','2031-02-01','endsOn','2031-02-07','body',jsonb_build_object('title','x','summary','see https://example.com','items',jsonb_build_array('x'),'sourceLabel','x')))))$q$,'22023','a PWP body with a web address is refused');
 -- ============================================================================ end
 rollback;

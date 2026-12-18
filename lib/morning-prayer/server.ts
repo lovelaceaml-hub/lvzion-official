@@ -33,3 +33,16 @@ export function envelope(input:unknown):{key:string;expectedVersion:number;actio
  !v.action||typeof v.action!=='object'||Array.isArray(v.action))throw new Error('invalid');
  return {key:v.key,expectedVersion:v.expectedVersion as number,action:v.action as Record<string,unknown>};
 }
+/** Plain-language reasons for the import's own refusals; anything else gets the usual reply. */
+const IMPORT_REASONS:Record<string,string>={
+ IMPORT_SAFETY_STOP:'Stopped: this part would take the host off 30 or more dates. Check the file.',
+ IMPORT_NOT_CHECKED:'Tick the box that the file matches the official schedule first.',
+ INVALID_READING_LINK:'A reading link is not a watv.org page.',
+ INVALID_IMPORT_DATE:'A date is not a real day or appears twice.',
+ INVALID_DATES:'A PWP week covers more than two weeks or ends before it starts.',
+ PRIVATE_OR_UNSAFE_CONTENT:'A PWP week holds a web or email address.'
+};
+export const importReply=(error:{code?:string;message?:string})=>{
+ const reason=Object.keys(IMPORT_REASONS).find(key=>error.message?.includes(key));
+ return reason?errorReply(422,IMPORT_REASONS[reason]):badDatabaseReply(error.code);
+};
