@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {buildPayload,mapNames,namesIn,readBackup,summary,type Person} from '../scripts/worship-import/import-plan.ts';
-import {compare} from '../scripts/worship-import/side-by-side.ts';
+import {compare,type LvzService} from '../scripts/worship-import/side-by-side.ts';
 import {nameKey} from '../lib/worship-duty/sheet-paste.ts';
 import {backup,FAR,LATER,PAST,PAST2,SOON} from './fixtures/worship-import-backup.ts';
 // The import's reading, name map check and payload, and the side by side comparison, on a made-up backup.
@@ -118,7 +118,7 @@ test('a matching target cannot hide defaulted clocks or discarded source assignm
   'schedule/e':{...schedule,date:'2027-02-06',service:'Morning',time:'invalid clock',assignments:{}},
  }});
  const {ids}=mapNames(namesIn(old),people);
- const lvz=[
+ const lvz:LvzService[]=[
   {date,time:'09:00',label:'Morning',worship:'Sabbath Day',duties:{usher_1:id(101)}},
   {date,time:'19:30',label:'Evening',worship:'Sabbath Day',duties:{}},
  ];
