@@ -33,7 +33,7 @@ Nothing was deleted, and the old address `/modules/gospel-planning` redirects in
   timer); both halves (goals and the hub) load side by side, and if the hub or the Gospel plan fails, the rest still shows.
 - Little: the Gospel plan area now opens on Our Group, and its guide names follow-ups in Care.
 
-Database: `supabase/migrations/20261219013000_group_merge.sql` (depends on `20261218220000_preaching_module`; independent of
+Database: `supabase/migrations/20261219020000_group_merge.sql` (depends on `20261218220000_preaching_module`; independent of
 `20261218010000_our_group_receipt_digest`). **Not applied to the hosted database**; release it together with the app build that
 carries these screens. Rollback: redeploy the previous build and run the reverse steps listed at the top of the migration.
 

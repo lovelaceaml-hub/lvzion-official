@@ -129,6 +129,27 @@ test('Announcements audiences: the database decides who reads, who posts and wha
   ok((await cmd(103,{op:'remove',id:leaderOwn.id})).ok);
   ok(!(await titles(108)).includes('Group B notice'));
   await refused(()=>cmd(107,{op:'pin',id:pin.id,pinned:true}));
+
+  // an-p06: a notice for everyone with a held word stays off the widget feed and the TV until a manager
+  // releases it. Members still read it; members-only notices are never held.
+  const release=(as:number,input:Record<string,unknown>,requestId=randomUUID())=>{actor=as;return call<{ok:boolean;id:string}>('select public.announcements_release($1::jsonb) v',[JSON.stringify({requestId,op:'release',...input})]);};
+  const rude=await cmd(101,post('Fictional shit notice',{public:true,onTv:true}));
+  const inside=await cmd(101,post('Fictional shit members note'));
+  ok(!(await feed()).items.some(i=>i.id===rude.id));ok(!(await tv()).items.some(i=>i.id===rude.id));
+  ok((await titles(107)).includes('Fictional shit notice'),'members still read a held notice');
+  let held=(await read(101)).items.find(i=>i.id===rude.id) as Item&{held:boolean};eq(held.held,true);
+  eq(((await read(107)).items.find(i=>i.id===rude.id) as Item&{held:boolean}).held,false,'only managers and the author see the hold');
+  eq(((await read(101)).items.find(i=>i.id===inside.id) as Item&{held:boolean}).held,false,'members-only notices are never held');
+  await refused(()=>release(107,{id:rude.id}));
+  await refused(()=>release(103,{id:rude.id}));
+  const fixed=randomUUID();ok((await release(101,{id:rude.id},fixed)).ok);
+  eq((await release(101,{id:rude.id},fixed)).id,rude.id,'a repeated release returns the same receipt');
+  await refused(()=>release(101,{id:rude.id}),'P0002');
+  ok((await feed()).items.some(i=>i.id===rude.id));ok((await tv()).items.some(i=>i.id===rude.id));
+  // Turning a members-only notice public later (by any path) runs the check again.
+  await db.query(`update app_private.announcements set public=true where id=$1`,[inside.id]);
+  eq((await db.query<{r:string}>('select public_review r from app_private.announcements where id=$1',[inside.id])).rows[0].r,'held');
+  ok(!(await feed()).items.some(i=>i.id===inside.id));
   console.log(`announcements audience checks: ${checks}`);
  }finally{await db.close();}
 });

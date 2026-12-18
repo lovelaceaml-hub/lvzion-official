@@ -5,7 +5,7 @@ Request for Overseer and the Publisher and Overseer roles) are now the **Gospel 
 [Our Group](../group-goals/README.md#group-merge-one-app-plan-build-thread-b1-december-18-2026). Member Updates became
 leaders-only follow-ups in Our Group's Care; preaching sessions, availability, places and the Scheduler role are the
 [Preaching](../preaching/README.md) module. `/modules/gospel-planning` now redirects to `/modules/group-goals?section=plan`
-(`?tab=manage` to the roles section), and the Gospel Planning tile is retired once migration `20261219013000_group_merge`
+(`?tab=manage` to the roles section), and the Gospel Planning tile is retired once migration `20261219020000_group_merge`
 is applied. Nothing is deleted: the `gp_private` tables stay, and the unused session, availability, place and update tables are
 refused with `GP_MOVED`. Everything below describes the module as it was and stays for history.
 

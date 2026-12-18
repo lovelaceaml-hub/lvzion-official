@@ -10,6 +10,7 @@ import {FrameControls} from '../app-frame';
 import {Bell,Plus,X} from '../home-icons';
 import Picker from '../picker';
 import {EmptyState,PageHeading,Tag} from '../ui-kit';
+import {needsHold} from '../../lib/public-kit/hold';
 import {audienceLabel,audienceOptions,isLink,newRequestId,parseWorkspace,type AudienceKind,type Item,type Workspace} from '../../lib/announcements/contract';
 import './announcements.css';
 
@@ -38,7 +39,7 @@ function Sheet({open,title,busy,onClose,children}:{open:boolean;title:string;bus
  </dialog>;
 }
 
-function Notice({item,today,manager,busy,onPin,onRemove}:{item:Item;today:string;manager:boolean;busy:boolean;onPin:(item:Item)=>void;onRemove:(item:Item)=>void}){
+function Notice({item,today,manager,busy,onPin,onRemove,onRelease}:{item:Item;today:string;manager:boolean;busy:boolean;onPin:(item:Item)=>void;onRemove:(item:Item)=>void;onRelease:(item:Item)=>void}){
  const later=Boolean(item.startsOn&&item.startsOn>today);
  return <li className="an-item">
   <div className="an-head"><strong>{item.title}</strong><span>{posted(item.createdAt)}</span></div>
@@ -50,7 +51,9 @@ function Notice({item,today,manager,busy,onPin,onRemove}:{item:Item;today:string
    {item.endsOn&&<span>Until {day(item.endsOn)}</span>}
    {manager&&item.public&&<Tag>Public</Tag>}
    {manager&&item.onTv&&<Tag>On the TV</Tag>}
+   {item.held&&<Tag tone="warning">Held for review</Tag>}
    {(item.canPin||item.canRemove)&&<span className="an-actions">
+    {manager&&item.held&&<button type="button" className="ui-button ui-button-quiet an-action" disabled={busy} onClick={()=>onRelease(item)}>Release</button>}
     {item.canPin&&<button type="button" className="ui-button ui-button-quiet an-action" disabled={busy} aria-pressed={item.pinned} onClick={()=>onPin(item)}>{item.pinned?'Unpin':'Pin'}</button>}
     {item.canRemove&&<button type="button" className="ui-button ui-button-quiet an-action" disabled={busy} onClick={()=>onRemove(item)}>Remove</button>}
    </span>}
@@ -85,6 +88,9 @@ export default function AnnouncementsWorkspace(){
     public:wide&&form.public,onTv:wide&&form.onTv,pinned:form.pinned,startsOn:form.startsOn||null,endsOn:form.endsOn||null}))setForm(null);
   }catch(e){setFormError(e instanceof Error?e.message:'The announcement could not be posted.');}
  }
+ async function release(item:Item){
+  try{await send({op:'release',id:item.id});}catch(e){setError(e instanceof Error?e.message:'The announcement could not be released.');}
+ }
  async function pin(item:Item){
   try{await send({op:'pin',id:item.id,pinned:!item.pinned});}catch(e){setError(e instanceof Error?e.message:'The announcement could not be changed.');}
  }
@@ -105,7 +111,7 @@ export default function AnnouncementsWorkspace(){
  const pinned=current.filter(i=>i.pinned),latest=current.filter(i=>!i.pinned);
  const list=(title:string,items:Item[])=>items.length>0&&<section className="an-section" aria-label={title}>
   <h2 className="ui-section-title">{title}</h2>
-  <ul className="an-list">{items.map(item=><Notice key={item.id} item={item} today={today} manager={manager} busy={busy} onPin={i=>void pin(i)} onRemove={i=>{setRemoveRequest(newRequestId());setRemoving(i);}}/>)}</ul>
+  <ul className="an-list">{items.map(item=><Notice key={item.id} item={item} today={today} manager={manager} busy={busy} onPin={i=>void pin(i)} onRelease={i=>void release(i)} onRemove={i=>{setRemoveRequest(newRequestId());setRemoving(i);}}/>)}</ul>
  </section>;
 
  return <div className="ui-page an-page">
@@ -138,6 +144,7 @@ export default function AnnouncementsWorkspace(){
       <label className="an-check"><input type="checkbox" checked={form.public} onChange={e=>edit({public:e.target.checked})}/><span><strong>Also show publicly</strong><small>Anyone with the phone widget feed address can read it, without signing in.</small></span></label>
       <label className="an-check"><input type="checkbox" checked={form.onTv} onChange={e=>edit({onTv:e.target.checked})}/><span><strong>Show on the church TV</strong><small>Church Display can show it in the lobby.</small></span></label>
      </>}
+     {manager&&wide&&(form.public||form.onTv)&&needsHold(form.title,form.body,form.link)&&<p className="ui-notice" data-tone="warning" role="status">This has words that hold it for review. Members still see it; it reaches the widget and the TV once a manager releases it.</p>}
      <button type="submit" className="ui-button ui-button-block" disabled={busy||invalid}>{busy?'Posting…':'Post announcement'}</button>
     </form>
    </>}
