@@ -24,12 +24,16 @@ export type PrayerWeek={version:number;hosting:PrayerOccurrence[];requests:Praye
 export type Kind='duty'|'room'|'prayer'|'other';
 export type WeekItem={
  key:string;kind:Kind;source:string;day:string;start:string;end:string;title:string;meta:string;href?:string;
+ /** Whole day: start and end are 00:00. */
+ allDay?:boolean;
  duty?:{serviceId:string;dutyId:Duty;version:number;asked?:{requestId:string;reason:Reason|null;coverOpen:boolean}};
  prayer?:{occurrenceId:string;confirmed:boolean;requestId?:string};
 };
 export const WORSHIP_ROUTE='/modules/worship-duty',ROOMS_ROUTE='/modules/study-rooms',PRAYER_ROUTE='/modules/work-mission-prayer';
 const ROOM_PREFIX='Study Room Reservation · ';
 export const plural=(n:number,one:string,many:string)=>n+' '+(n===1?one:many);
+/** "7:30 PM to 9:00 PM", or "All day". */
+export const span=(i:{start:string;end:string;allDay?:boolean})=>i.allDay?'All day':clock(i.start)+' to '+clock(i.end);
 export const clock=(time:string)=>{const [h,m]=time.split(':').map(Number);return ((h+11)%12+1)+':'+String(m).padStart(2,'0')+(h>=12?' PM':' AM');};
 const vegas=(iso:string)=>{const t=localTime(Date.parse(iso));return{day:t.slice(0,10),time:t.slice(11,16)};};
 
@@ -44,7 +48,7 @@ export function buildWeek({days,activities,modules,worship,cover,prayer}:{
   const kind:Kind=app?.route===ROOMS_ROUTE?'room':app?.route===WORSHIP_ROUTE?'duty':'other';
   const title=kind==='room'&&a.title.startsWith(ROOM_PREFIX)?a.title.slice(ROOM_PREFIX.length):a.title;
   items.push({key:'activity-'+a.id,kind,source:app?.name??'Activity',day:a.date,start:a.startTime,end:a.endTime,title,
-   meta:[a.context,a.location!==title?a.location:''].filter(Boolean).join(' · '),...(app?.route?{href:app.route}:{})});
+   meta:[a.context,a.location!==title?a.location:''].filter(Boolean).join(' · '),...(app?.route?{href:app.route}:{}),...(a.allDay?{allDay:true}:{})});
  }
  for(const s of worship?.services??[]){
   const at=vegas(s.startsAt);if(s.status!=='published'||!inWeek(at.day))continue;
@@ -97,6 +101,12 @@ const stamp=(ms:number)=>new Date(ms).toISOString().replace(/[-:]/g,'').replace(
 export function calendarFile(items:readonly WeekItem[],made=Date.now()):string{
  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//LV Zion//My Week//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH'];
  for(const i of items){
+  if(i.allDay){
+   const date=i.day.replace(/-/g,''),next=new Date(Date.parse(i.day+'T12:00:00Z')+86400000).toISOString().slice(0,10).replace(/-/g,'');
+   lines.push('BEGIN:VEVENT','UID:'+i.key+'@lvz.app','DTSTAMP:'+stamp(made),'DTSTART;VALUE=DATE:'+date,'DTEND;VALUE=DATE:'+next,
+    'SUMMARY:'+escapeText(i.title),'DESCRIPTION:'+escapeText([i.source,i.meta].filter(Boolean).join(': ')),'END:VEVENT');
+   continue;
+  }
   let from:number,to:number;
   try{from=Date.parse(vegasInstant(i.day,i.start));to=Date.parse(vegasInstant(i.day,i.end));}catch{continue;} // a clock time skipped or repeated by daylight saving
   if(to<=from)to+=86400000;

@@ -212,6 +212,30 @@ test('notifications: preferences, phones, lock screen text, sender and calendar 
    assert.equal(await feed(second),null);
   });
 
+  await t.test('all-day items: one whole Las Vegas day per row, a date in the calendar link and Home, no time in the reminder',async()=>{
+   const day=(n:number)=>`(((now() at time zone 'America/Los_Angeles')::date+${n})::timestamp at time zone 'America/Los_Angeles')`;
+   await db.exec(`insert into app_private.module_activities(module_id,recipient_member_id,title,context,begins_at,ends_at,all_day)
+    values('${app}','${mid(103)}','Group picnic','Our Group event',${day(1)},${day(2)},true)`);
+   await assert.rejects(db.exec(`insert into app_private.module_activities(module_id,recipient_member_id,title,context,begins_at,ends_at,all_day)
+    values('${app}','${mid(103)}','Half day','Our Group event',${day(1)},${day(1)}+interval '12 hours',true)`),/module_activities_all_day_whole/);
+   await assert.rejects(db.exec(`insert into app_private.module_activities(module_id,recipient_member_id,title,context,begins_at,ends_at,all_day)
+    values('${app}','${mid(103)}','Two days','Our Group event',${day(1)},${day(3)},true)`),/module_activities_all_day_whole/,'several days are one row per day');
+   const token=(await link(103,'create')).token!;
+   const items=(await feed(token)) as (Item&{allDay:boolean})[];
+   assert.deepEqual(items.map(i=>[i.title,i.allDay]),[['Group picnic',true],['Usher 1',false]]);
+   const home=await as<{activities:{title:string;allDay:boolean;startTime:string;endTime:string}[]}>(103,'select public.member_module_home() v');
+   const picnic=home.activities.find(a=>a.title==='Group picnic')!;
+   assert.deepEqual([picnic.allDay,picnic.startTime,picnic.endTime],[true,'00:00','00:00']);
+   assert.equal(home.activities.find(a=>a.title==='Usher 1')!.allDay,false);
+   await db.exec('delete from app_private.push_outbox');
+   await db.exec(`insert into app_private.push_subscriptions(member_id,endpoint,p256dh,auth,device_label) select '${mid(103)}','https://fcm.googleapis.com/fcm/send/all-day','B'||repeat('a',86),repeat('c',22),'Test' where not exists(select 1 from app_private.push_subscriptions where member_id='${mid(103)}')`);
+   const evening=`(((now() at time zone 'America/Los_Angeles')::date)::timestamp+time '18:00') at time zone 'America/Los_Angeles'`;
+   await admin(`select app_private.push_queue_reminders(${evening}) v`);
+   assert.equal(await admin<string>("select detail v from app_private.push_outbox where detail like '%picnic%'"),'Tomorrow: Group picnic');
+   await link(103,'remove');
+   await db.exec("delete from app_private.module_activities where title='Group picnic'");
+  });
+
   await t.test('notification rows never block merging a duplicate member',async()=>{
    await link(103,'create');
    const blockers=await admin<string[]>('select app_private.merge_blockers($1::uuid) v',[mid(103)]);

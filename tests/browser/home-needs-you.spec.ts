@@ -47,3 +47,15 @@ test('without a pinned notice no announcement line shows',async({page})=>{
  await expect(page.getByRole('region',{name:'Needs you'})).toBeVisible();
  await expect(page.getByText('Pinned announcement')).toHaveCount(0);
 });
+
+test('an all-day item says All day on Home and in My Week',async({page})=>{
+ await openMyWeek(page,{allDay:true});
+ await page.locator('.lvz-period-tabs').getByRole('button',{name:'Today',exact:true}).click();
+ // The all-day item leads Home as the next activity and sits in today's timeline.
+ await expect(page.locator('.lvz-next')).toContainText('Today · All day');
+ const row=page.locator('.lvz-activity',{hasText:'Fictional all-day item'});
+ await expect(row).toContainText('All');await expect(row).toContainText('day');
+ await page.screenshot({path:'test-results/home-all-day.png'});
+ await page.locator('.lvz-period-tabs').getByRole('button',{name:'Week',exact:true}).click();
+ await expect(page.locator('.mw-item',{hasText:'Fictional all-day item'})).toContainText('All day');
+});
