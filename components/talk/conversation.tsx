@@ -16,6 +16,7 @@ import ForwardSheet from './forward';
 import PollSheet from './poll';
 import {ScheduleSheet} from './scheduled';
 import SaveSheet from './save';
+import ReportSheet,{useTalkReporting} from './report-sheet';
 import './talk.css';
 
 const POLL_MS=60000;
@@ -54,6 +55,8 @@ function useSend(onNotice:(text:string)=>void,after:()=>Promise<void>):Send{
 export default function TalkConversation({spaceId,header,workspace,back}:{spaceId:string;header?:(view:SpaceView)=>ReactNode;
  workspace?:{denySpace:(id:string,status:number)=>void;allowSpace:(id:string)=>void}|null;back?:ReactNode}){
  const v2=Boolean(workspace);
+ const reportingEnabled=useTalkReporting();
+ const [reporting,setReporting]=useState<string|null>(null);
  const [view,setView]=useState<SpaceView|null>(null),[older,setOlder]=useState<Message[]>([]),[hasOlder,setHasOlder]=useState(false);
  const [error,setError]=useState<{status:number;text:string}|null>(null),[notice,setNotice]=useState('');
  const [editing,setEditing]=useState<Editing>(null),[thread,setThread]=useState<string|null>(null),[version,setVersion]=useState(0);
@@ -80,7 +83,7 @@ export default function TalkConversation({spaceId,header,workspace,back}:{spaceI
   window.clearTimeout(hold.current);
   olderRef.current=[];setView(null);setOlder([]);setHasOlder(false);setPeople([]);setNewLine(undefined);
   setActions(null);setEditing(null);setPicker(null);setThread(null);setForwarding(null);setSaving(null);
-  setPolling(false);setScheduling(null);setNotice('');setComposerKey(k=>k+1);
+  setPolling(false);setScheduling(null);setReporting(null);setNotice('');setComposerKey(k=>k+1);
   setError({status,text:typeof text==='string'?text:'This conversation could not be opened.'});
   workspace?.denySpace(spaceId,status);
   return true;
@@ -121,7 +124,8 @@ export default function TalkConversation({spaceId,header,workspace,back}:{spaceI
   }catch{if(id===sequence.current)setError({status:0,text:'Could not reach the server. Check your connection and try again.'});}
  },[clearIfAccessLost,spaceId,v2,workspace]);
  const send=useSend(setNotice,load);
- const checkThreadAccess=useCallback(()=>{setThread(null);void load();},[load]);
+ const checkThreadAccess=useCallback(()=>{setThread(null);setReporting(null);void load();},[load]);
+ const cancelReport=useCallback(()=>setReporting(null),[]);
  // Someone read up to a time: reload (at most every 3 seconds) only if one of my own shown messages is at or before it,
  // so my Seen by counts move while the page is open and nobody else's page reloads for it.
  const viewRef=useRef<SpaceView|null>(null);viewRef.current=view;
@@ -141,7 +145,7 @@ export default function TalkConversation({spaceId,header,workspace,back}:{spaceI
   void load();
  },[load]);
  // A live subscription can outlast a department membership. Recheck access even while connected.
- const recheckAccess=v2||view?.space.kind==='department'||Boolean(view&&isGroupLeaderSpace(view.space.kind));
+ const recheckAccess=v2||Boolean(reporting)||view?.space.kind==='department'||Boolean(view&&isGroupLeaderSpace(view.space.kind));
  useEffect(()=>{
   const refresh=()=>{if(document.visibilityState==='visible')void load();};
   window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);
@@ -156,6 +160,16 @@ export default function TalkConversation({spaceId,header,workspace,back}:{spaceI
  useEffect(()=>{if(view&&newLine===undefined)setNewLine(firstUnread(view.messages,view.readAt,view.me.id));},[view,newLine]);
  // Mark read up to the newest message once the member can see it: the page is open and scrolled to the end.
  const newest=view?.messages.at(-1)?.createdAt??null;
+ const inThread=thread!==null;
+ const reportVisible=reportingEnabled&&reporting&&(inThread||messages.some(m=>m.id===reporting&&!m.removed));
+ useEffect(()=>{if(reporting&&!reportVisible)cancelReport();},[cancelReport,reporting,reportVisible]);
+ function reportNotice(text:string){
+  cancelReport();
+  setNotice(text);
+  requestAnimationFrame(()=>{
+   root.current?.querySelector<HTMLElement>(inThread?'.talk-thread[open] .talk-thread-notice':'.talk-notice')?.focus();
+  });
+ }
  useEffect(()=>{
   // Not while the replies sheet covers the conversation; checked again when it closes.
   if(!view||!newest||!atEnd||thread!==null||document.visibilityState!=='visible'||readSent.current===newest)return;
@@ -308,7 +322,7 @@ export default function TalkConversation({spaceId,header,workspace,back}:{spaceI
    })}
   </ol>}
   {away&&<button type="button" className="talk-jump" onClick={()=>{stick.current=true;bottom(window.matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth');}}><ArrowDown size={16}/>Newest</button>}
-  {notice&&<p role="status" className="ui-notice talk-notice" data-tone="warning">{notice}</p>}
+  {notice&&<p role="status" tabIndex={reportingEnabled?-1:undefined} className="ui-notice talk-notice" data-tone="warning">{notice}</p>}
 
   <Composer key={composerKey} id={'talk-draft-'+space.id} spaceId={spaceId} name={space.name} people={people} meId={view.me.id} leader={space.leader}
    send={send} onNotice={setNotice} onSent={()=>{stick.current=true;}} onPoll={()=>{setNotice('');setPolling(true);}}
@@ -333,13 +347,20 @@ export default function TalkConversation({spaceId,header,workspace,back}:{spaceI
      {actions.canClose&&<button type="button" onClick={()=>{void send('thread.close',{messageId:actions.id,closed:!actions.repliesClosed});setActions(null);}}>{actions.repliesClosed?'Open replies':'Close replies'}</button>}
      {!actions.parentId&&actions.muted&&<button type="button" onClick={()=>{void send('thread.mute',{messageId:actions.id,muted:false});setActions(null);}}>Tell me about replies again</button>}
      {!actions.parentId&&!actions.muted&&(actions.mine||actions.forMe||actions.replyNew>0)&&<button type="button" onClick={()=>{void send('thread.mute',{messageId:actions.id,muted:true});setActions(null);}}>Stop telling me about this</button>}
+     {reportingEnabled&&actions.kind==='message'&&!actions.removed&&<button type="button" onClick={()=>{
+      sheet.current?.close();setActions(null);setNotice('');setReporting(actions.id);
+     }}>Report post</button>}
      {actions.canRemove&&<button type="button" data-tone="danger" onClick={()=>{const m=actions;setActions(null);if(window.confirm('Remove this message for everyone?'))void send('message.remove',{messageId:m.id});}}>Remove</button>}
      <button type="button" onClick={()=>setActions(null)}>Cancel</button>
     </div>
    </div>}
   </dialog>
-  <ThreadSheet onAccessCheck={v2?checkThreadAccess:undefined} messageId={thread} spaceId={spaceId} meId={view.me.id} people={people} leader={space.leader} version={version} send={send} notice={notice} onNotice={setNotice}
-   onChanged={()=>void load()} onClose={()=>{setThread(null);setNotice('');}} onActions={setActions} react={react} openPicker={setPicker}
+  {reporting&&reportVisible&&<ReportSheet key={reporting} messageId={reporting} onClose={cancelReport}
+   onSubmitted={()=>reportNotice('Report submitted. The post stays visible during review.')}
+   onUnavailable={()=>{reportNotice('This post is no longer available to report.');void load();}}/>}
+  <ThreadSheet onAccessCheck={v2||reportingEnabled?checkThreadAccess:undefined}
+   reportTarget={reporting&&inThread?reporting:undefined} onReportUnavailable={reportingEnabled?cancelReport:undefined} messageId={thread} spaceId={spaceId} meId={view.me.id} people={people} leader={space.leader} version={version} send={send} notice={notice} onNotice={setNotice}
+   onChanged={()=>void load()} onClose={()=>{setThread(null);setReporting(null);setNotice('');}} onActions={setActions} react={react} openPicker={setPicker}
    editing={editing} setEditing={setEditing} saveEdit={()=>void saveEdit()} who={who}/>
   <ForwardSheet message={forwarding} spaceId={spaceId} who={forwarding?who(forwarding):''} send={send} notice={forwarding?notice:''} onDone={setNotice} onClose={()=>setForwarding(null)}/>
   <PollSheet open={polling} spaceId={spaceId} send={send} notice={polling?notice:''} onDone={()=>{stick.current=true;}} onClose={()=>setPolling(false)}/>
