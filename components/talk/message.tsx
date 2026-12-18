@@ -3,6 +3,7 @@ import {Fragment,useEffect,useRef,useState} from 'react';
 import {MAX_TEXT,dayDivider,fileSize,mentionPieces,replyLabel,sameDay,timeOf,type Forward,type Message,type Seen} from '../../lib/talk/contract';
 import {FileText,Smile} from '../home-icons';
 import {initialsOf} from '../ui-kit';
+import {reminderLabel} from './save';
 
 export function Avatar({name,milestone}:{name:string|null;milestone?:boolean}){
  return <span className="talk-avatar" aria-hidden="true" data-milestone={milestone?'true':undefined}>{milestone?'★':initialsOf(name??'?')}</span>;
@@ -97,6 +98,7 @@ export function MessageContent({message:m,meId,who,editing,setEditing,saveEdit,r
   {m.edited&&editing?.id!==m.id&&<small className="talk-edited">(edited)</small>}
   {m.forward&&<ForwardCard forward={m.forward}/>}
   <SeenBy message={m}/>
+  {m.saved&&<small className="talk-saved-mark">Saved{m.remindAt?' · reminder '+reminderLabel(m.remindAt):''}</small>}
   <Files message={m}/>
   {m.reactions.length>0&&<div className="talk-reactions" role="group" aria-label={'Reactions to '+who+"'s message"}>
    {m.reactions.map(r=><button key={r.emoji} type="button" aria-pressed={r.mine} aria-label={r.emoji+' '+r.count+(r.mine?', including you':'')} onClick={()=>react(m,r.emoji)}>

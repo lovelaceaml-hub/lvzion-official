@@ -324,3 +324,58 @@ test('Seen by shows only on your own messages, with names on tap',async({page})=
   await expect(thread).toBeVisible();
  }finally{await gg.close();}
 });
+
+// A phone outside Las Vegas: reminders are picked and shown on the phone's own clock.
+test.describe(()=>{test.use({timezoneId:'America/New_York'});
+test('save for later with a reminder; the Saved page lists it, due reminders first with Done',async({page})=>{
+ const gg=await openGroupGoals(page,{as:member.gina,path:'/talk'});
+ try{
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  await page.getByPlaceholder('Message Demo Group A').fill('Fictional: bring chairs Saturday');
+  await page.getByRole('button',{name:'Send',exact:true}).click();
+  const msg=page.locator('.talk-msg').filter({hasText:'bring chairs Saturday'});
+  await expect(msg).toBeVisible();
+
+  gg.use(member.eira);
+  await page.goto('/talk');
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  await msg.getByRole('button',{name:/Actions for/}).click();
+  await page.getByRole('dialog',{name:'Message actions'}).getByRole('button',{name:'Save for later'}).click();
+  const sheet=page.getByRole('dialog',{name:'Save for later'});
+  await sheet.getByRole('radio',{name:'In 1 hour'}).check();
+  await capture(page,'talk-save-sheet');
+  const now=new Date(),reminder=new Date(now.getTime()+3600e3);
+  await page.clock.setFixedTime(now);
+  const zone={timeZone:'America/New_York'};
+  const day=new Intl.DateTimeFormat('en-CA',{...zone,year:'numeric',month:'2-digit',day:'2-digit'});
+  const label=(day.format(now)===day.format(reminder)?'today':new Intl.DateTimeFormat('en-US',{...zone,weekday:'long',month:'long',day:'numeric'}).format(reminder))+
+   ' at '+new Intl.DateTimeFormat('en-US',{...zone,hour:'numeric',minute:'2-digit'}).format(reminder);
+  await sheet.getByRole('button',{name:'Save',exact:true}).click();
+  const status=page.getByRole('status').filter({hasText:'Saved. Reminder '+label+'.'});
+  await expect(status).toBeVisible();
+  await expect(status).toHaveText('Saved. Reminder '+label+'.');
+  await expect(msg.locator('.talk-saved-mark')).toHaveText('Saved · reminder '+label);
+
+  // Nobody else sees it.
+  gg.use(member.ben);
+  await page.goto('/talk');
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  await expect(msg).toBeVisible();
+  await expect(msg.locator('.talk-saved-mark')).toHaveCount(0);
+
+  // The reminder comes due: Talk shows it, and Done clears it but keeps it saved.
+  await gg.db.exec(`update app_private.talk_saved set remind_at=now()-interval '1 minute'`);
+  gg.use(member.eira);
+  await page.goto('/talk');
+  await page.getByRole('link',{name:'Saved, 1 reminder due'}).click();
+  const row=page.getByRole('listitem').filter({hasText:'bring chairs Saturday'});
+  await expect(row).toContainText('Reminder due');
+  await capture(page,'talk-saved');
+  await row.getByRole('button',{name:/^Done with the reminder/}).click();
+  await expect(row).toContainText('Demo Group A board · Saved');
+  await row.getByRole('link').click();
+  await expect(msg).toBeVisible();
+  await expect(msg.locator('.talk-saved-mark')).toHaveText('Saved');
+ }finally{await gg.close();}
+});
+});

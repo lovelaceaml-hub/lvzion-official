@@ -108,3 +108,12 @@ test('forwarding names a message and a space, with an optional note',()=>{
  assert.throws(()=>parseTalkCommand({...f,fileIds:[]}),ContractError,'files are not forwarded');
  assert.throws(()=>parseTalkCommand({op:'message.forward',requestId:rid,messageId:mid}),ContractError);
 });
+test('saving names a message, saved on or off, and an optional reminder time',()=>{
+ const s={op:'message.save',requestId:rid,messageId:mid,saved:true};
+ assert.deepEqual(parseTalkCommand(s),s);
+ assert.deepEqual(parseTalkCommand({...s,remindAt:'2026-12-19T17:00:00.000Z'}),{...s,remindAt:'2026-12-19T17:00:00.000Z'});
+ assert.deepEqual(parseTalkCommand({...s,remindAt:null}),{...s,remindAt:null});
+ assert.throws(()=>parseTalkCommand({...s,remindAt:'tomorrow'}),ContractError);
+ assert.throws(()=>parseTalkCommand({...s,saved:'yes'}),ContractError);
+ assert.throws(()=>parseTalkCommand({...s,saved:false,remindAt:'2026-12-19T17:00:00.000Z'}),ContractError);
+});
