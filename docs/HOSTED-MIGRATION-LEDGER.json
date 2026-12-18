@@ -785,6 +785,13 @@
    "source": "supabase/migrations/20261216120000_assistant_release_cap.sql",
    "status": "not applied",
    "note": "Caps Little Assistant give-backs at 3 per member per Las Vegas day (PR #131). Depends on duty_assistant: apply it immediately after duty_assistant, in the same sitting. 2026-12-15 hosted check: no assistant_* tables or functions exist, so it cannot be applied before duty_assistant and the bypass it closes does not exist live yet."
+  },
+  {
+   "name": "mothers_love",
+   "repository_version": "20261218190000",
+   "source": "supabase/migrations/20261218190000_mothers_love.sql",
+   "status": "not applied",
+   "note": "Mother's Love module (one app plan A2, slice 1): public-page kit (bad-language hold, per-minute limiter) and the module's records, counting rules, hearts and review commands. Registers the module as a DRAFT with collection closed, so applying it changes nothing members see. Tested only in disposable PGlite (tests/mothers-love-database.test.ts). Applying it, approving the module and opening collection are named requests to the project coordinator. Guide: docs/mothers-love/README.md."
   }
  ],
  "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",
