@@ -38,6 +38,7 @@ export const AREAS = [
   {key: 'my-week', src: /my[-_]week/i, tests: /^my-week/},
   {key: 'notifications', src: /notification|calendar[-_]link|all[-_]day|lib\/calendar\/|lib\/home\/|needs[-_]you|server\/push|public\/sw\.js|app\/settings\//i,
     tests: /^(notifications|offline-policy|member-experience)/, extra: ['browser:frame']},
+  {key: 'module-switches', src: /module[-_]switch|app\/settings\/apps/i, tests: /^module-switches/, extra: ['browser:frame']},
   {key: 'assistant', src: /assistant/i, tests: /^(assistant|duty-assistant|worship-assistant)/},
   {key: 'members', src: /organization|onboarding|signup|sign[-_]in|enrollment|placement|member|roster|session/i,
     tests: /^(organization|onboarding|signup|sign-in-return|session-refresh|open-access-group-placement|member|enrollment|roster|readiness)/,

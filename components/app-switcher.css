@@ -30,3 +30,18 @@
 .lvz-pin-button:hover{background:var(--lvz-accent-soft)}
 .lvz-pin-button.lvz-pin-on{border-color:var(--lvz-line);background:color-mix(in srgb,var(--lvz-accent-soft) 80%,transparent);color:var(--lvz-accent)}
 @media(max-width:350px){.lvz-app-grid{grid-template-columns:minmax(0,1fr)}.lvz-app-tile{min-height:0}}
+
+/* Favorites (hm-p04): the same pinning and ordering on every page. */
+.lvz-switcher-views{margin:0 0 var(--lvz-space-3)}
+.lvz-switcher-row{display:flex;align-items:center;justify-content:space-between;gap:var(--lvz-space-3);margin:var(--lvz-space-2) 0}
+.lvz-switcher-row h3{margin:0;font-size:var(--lvz-text-lg);font-weight:var(--lvz-weight-bold);letter-spacing:-.02em}
+.lvz-switcher-edit{display:inline-flex;align-items:center;gap:6px;min-height:var(--lvz-tap);padding:0 var(--lvz-space-2);border:0;border-radius:var(--lvz-radius-round);background:none;color:var(--lvz-accent);font:inherit;font-size:var(--lvz-text-sm);font-weight:var(--lvz-weight-bold);cursor:pointer}
+.lvz-switcher-edit:hover{background:var(--lvz-accent-soft)}
+.lvz-switcher-order{margin:var(--lvz-space-2) 0 var(--lvz-space-4);padding:var(--lvz-space-4)}
+.lvz-switcher-order h3{margin:0;font-size:var(--lvz-text-md)}
+.lvz-switcher-order p{margin:0 0 var(--lvz-space-2);font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet)}
+.lvz-switcher-order-row{display:flex;align-items:center;gap:var(--lvz-space-1)}
+.lvz-switcher-order-row span{flex:1;font-size:var(--lvz-text-sm);font-weight:var(--lvz-weight-strong)}
+.lvz-switcher-order-row button{display:grid;place-items:center;width:var(--lvz-tap);height:var(--lvz-tap);padding:0;border:0;border-radius:50%;background:none;color:var(--lvz-accent)}
+.lvz-switcher-order-row button:hover:not(:disabled){background:var(--lvz-accent-soft)}
+.lvz-switcher-note{margin:var(--lvz-space-4) 0 0;font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet)}

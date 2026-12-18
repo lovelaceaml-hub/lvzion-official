@@ -59,3 +59,60 @@ test('an all-day item says All day on Home and in My Week',async({page})=>{
  await page.locator('.lvz-period-tabs').getByRole('button',{name:'Week',exact:true}).click();
  await expect(page.locator('.mw-item',{hasText:'Fictional all-day item'})).toContainText('All day');
 });
+
+test('the sheep shows how many things need you, and never a stale count (hm-s01)',async({page})=>{
+ await openMyWeek(page);
+ await page.locator('.lvz-period-tabs').getByRole('button',{name:'Today',exact:true}).click();
+ await expect(page.getByRole('region',{name:'Needs you'})).toBeVisible();
+ const sheep=page.locator('.wd-sheep-button');
+ await expect(sheep.locator('.wd-sheep-count')).toHaveText('2');
+ await expect(sheep).toHaveAttribute('aria-label',/2 things need you$/);
+ await page.screenshot({path:'test-results/home-sheep-count.png'});
+ // Browsing another week never changes the count.
+ await page.locator('.lvz-period-tabs').getByRole('button',{name:'Week',exact:true}).click();
+ await page.getByRole('button',{name:'Next week'}).click();
+ await page.getByRole('button',{name:'Next week'}).click();
+ await expect(sheep.locator('.wd-sheep-count')).toHaveText('2');
+ // A stale count is never shown.
+ await page.evaluate(()=>sessionStorage.setItem('lvz:needs-count',JSON.stringify({count:5,at:Date.now()-31*60*1000})));
+ await page.evaluate(()=>window.dispatchEvent(new Event('lvz:needs-changed')));
+ await expect(sheep.locator('.wd-sheep-count')).toHaveCount(0);
+ // The count belongs to one member: the sign-in page forgets it, so the next member never sees it.
+ await page.evaluate(()=>sessionStorage.setItem('lvz:needs-count',JSON.stringify({count:4,at:Date.now()})));
+ await page.goto('/sign-in');
+ await expect.poll(()=>page.evaluate(()=>sessionStorage.getItem('lvz:needs-count'))).toBeNull();
+});
+
+test('the sheep keeps its last count when the app feed failed to load (hm-s01)',async({page})=>{
+ await openMyWeek(page);
+ await page.route('**/api/members/experience',r=>r.fulfill({status:503,json:{error:'Unavailable'}}));
+ await page.addInitScript(()=>sessionStorage.setItem('lvz:needs-count',JSON.stringify({count:3,at:Date.now()})));
+ await page.reload();
+ await expect(page.getByRole('button',{name:/^My Week/})).toBeVisible();
+ await expect(page.locator('.wd-sheep-button .wd-sheep-count')).toHaveText('3');
+});
+
+test('one Apps sheet: pinning from the header saves favorites and Quick access follows (hm-p04)',async({page})=>{
+ await openMyWeek(page);
+ await page.locator('.lvz-period-tabs').getByRole('button',{name:'Today',exact:true}).click();
+ let saved:unknown=null;
+ await page.route('**/api/members/experience/favorites',async r=>{saved=r.request().postDataJSON();const ids=(saved as {moduleIds:string[]}).moduleIds;await r.fulfill({json:{favorites:ids,favoriteVersion:1}});});
+ await page.getByRole('banner').getByRole('button',{name:'Open apps'}).click();
+ const sheet=page.getByRole('dialog',{name:'Apps',exact:true});
+ await sheet.getByRole('button',{name:'Pin Contacts'}).click();
+ await expect(sheet.getByRole('button',{name:'Unpin Contacts'})).toHaveAttribute('aria-pressed','true');
+ expect(saved).toEqual({moduleIds:[expect.any(String)],expectedVersion:0});
+ await sheet.getByRole('button',{name:'Close apps'}).click();
+ await expect(page.locator('.lvz-favorite-grid .lvz-favorite-item')).toHaveText(['Contacts']);
+ // Home's own "All apps" opens the same sheet.
+ await page.getByRole('button',{name:'All apps'}).click();
+ await expect(sheet).toBeVisible();
+ await expect(sheet.getByRole('button',{name:/Pin Contacts$/})).toBeVisible();
+});
+
+test('an address ending ?apps=1 opens the Apps sheet once and tidies the address',async({page})=>{
+ await openMyWeek(page);
+ await page.goto('/members?apps=1');
+ await expect(page.getByRole('dialog',{name:'Apps',exact:true})).toBeVisible();
+ await expect(page).toHaveURL(/\/members$/);
+});

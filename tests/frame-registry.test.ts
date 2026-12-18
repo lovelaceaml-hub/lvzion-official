@@ -37,3 +37,16 @@ test('the sheep picks the most important item and keeps one order', ()=>{
  assert.equal(a.label,'Ask Little Assistant: songs not confirmed');
  assert.deepEqual(a.items.map(i=>i.key),['w','b','ok']);
 });
+
+test('the sheep count: only a fresh, whole number from Home, capped at 99',async()=>{
+ const {parseNeeds,needsLabel,MAX_AGE_MS}=await import('../lib/frame/needs.ts');
+ const now=Date.parse('2026-12-18T12:00:00Z');
+ assert.equal(parseNeeds(null,now),0);
+ assert.equal(parseNeeds('not json',now),0);
+ assert.equal(parseNeeds(JSON.stringify({count:3,at:now-1000}),now),3);
+ assert.equal(parseNeeds(JSON.stringify({count:3,at:now-MAX_AGE_MS-1}),now),0,'too old');
+ assert.equal(parseNeeds(JSON.stringify({count:-1,at:now}),now),0);
+ assert.equal(parseNeeds(JSON.stringify({count:1.5,at:now}),now),0);
+ assert.equal(parseNeeds(JSON.stringify({count:500,at:now}),now),99);
+ assert.equal(needsLabel(1),'1 thing needs you');assert.equal(needsLabel(4),'4 things need you');
+});

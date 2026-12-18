@@ -16,12 +16,12 @@ A new account starts **Unassigned** (no age category, group or unit) until a lea
 
 - **Home** shows your week, your notifications and your favorite apps (up to eight). Its dock has **Calendar** on the left and **Notifications** on the right.
 - A **pinned announcement** shows as one line at the top of Home; tap it to open Announcements.
-- **Needs you** at the top of Home lists what is waiting on you: hosting to confirm, a duty you can cover, an ask from an app. Tap a row to act. Leaders and managers also see a **To review** card with counts.
+- **Needs you** at the top of Home lists what is waiting on you: hosting to confirm, a duty you can cover, an ask from an app. Tap a row to act. Leaders and managers also see a **To review** card with counts. The sheep button shows the same Needs you count on every page, refreshed each time you open Home.
 - **Phone notifications**: Settings (the gear in the menu) › **Notifications**. On iPhone, add LV Zion to your Home Screen first. Choose what reaches your phone; **Show details** shows what and when for your own duty, booking or hosting on the lock screen. Anything about other people only says that something needs you. No email is sent.
 - **Calendar link**: Settings › **Calendar link** › **Make my link**, then **Add to calendar**. Your duties, bookings and hosting stay current in your phone's calendar with a reminder one hour before. Keep the link private; **Reset** makes a new one if you shared it by mistake.
 - **My Week** (Home, then **Week**) shows your duties, room bookings and morning prayer turns for seven days, with what is next at the top. **I can't make it** tells your leader and shows the duty to trained teammates as needing cover. Only the leaders of that duty see your reason, and you stay on the duty until your leader answers. **Open duties that need cover** lists only duties you are trained and free for: **I can cover** sends an offer and the leader decides. **People to follow up with** are your own follow-ups from Contacts. **Add to my calendar** saves the shown week as a calendar file; it does not update by itself.
-- Every page has the same bottom dock: a left and a right button for that app, the round **Apps** button in the center and **More**.
-- **Apps** lists every app you can open, with **Find an app** to search. On Home it can also show just your **Favorites**.
+- Every page has the same bottom bar of four icon tabs for that app (on a short or sideways screen they stand in a rail at the side).
+- **Apps** (the grid button at the top right) lists every app you can open, with **Find an app** to search and **Favorites**. Tap the pin on an app to keep up to eight favorites, and **Edit favorites** to change their order; Home's **Quick access** shows them. It is the same sheet on every page, and your favorites follow you to your other devices.
 - **More** holds that app's other sections, plus **My profile**, **Appearance** (System, Light or Dark) and **Install app** (add LV Zion to your phone's home screen).
 - Times are Las Vegas time throughout.
 
@@ -131,3 +131,7 @@ Open Home, **More**, **Manage**, then **Open management tools** ([Member managem
 If a change could not be saved, keep the form as it is and try again; a repeated request never creates a second entry. If the message says an entry still has members or children, move them first. Never erase history to remove an entry.
 
 Organization, department, technical and app roles are separate: one never grants another.
+
+### Open, pause or retire an app (owner only)
+
+**Settings › Open, pause or retire apps** lists every app by status. Tap **Change**, choose **Open**, **Pause** or **Retire**, write a short reason and confirm. A paused or retired app closes for every member and manager and keeps all its records (public pages such as the church TV keep their own settings); opening it again brings back the same access. Every change is listed under **Recent changes** with its reason.

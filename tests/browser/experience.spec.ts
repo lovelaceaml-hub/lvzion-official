@@ -23,14 +23,14 @@ test('sample event details use a native bottom sheet and clearly disclaim fictio
 test('central Apps switcher pins, reorders and opens only fictional concepts',async({page})=>{
  await page.goto('/experience-preview');
  await page.getByRole('button',{name:'Open apps'}).click();
- const dialog=page.getByRole('dialog',{name:'Applications'});
+ const dialog=page.getByRole('dialog',{name:'Apps',exact:true});
  await expect(dialog).toBeVisible();
  await expect(dialog.getByText(/not approved official apps/)).toBeVisible();
  await dialog.getByRole('button',{name:'Pin Example Module C'}).click();
  await dialog.getByRole('button',{name:'Edit favorites'}).click();
  await dialog.getByRole('button',{name:'Move Example Module C up'}).click();
  await expect(dialog.getByText('2. Example Module C')).toBeVisible();
- await dialog.getByRole('button',{name:'Close applications'}).click();
+ await dialog.getByRole('button',{name:'Close apps'}).click();
  await expect(page.locator('.lvz-favorite-grid')).toContainText('Example Module C');
  await page.locator('.lvz-favorite-item').filter({hasText:'Example Module C'}).click();
  await expect(page.getByRole('dialog',{name:'App concept landing'})).toBeVisible();

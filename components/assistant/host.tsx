@@ -10,7 +10,8 @@ import {AssistantSheet,SheepButton,type AssistantRequest} from './sheet';
 import {alertsFrom,type AlertItem,type Alerts} from '../../lib/frame/sheep';
 import type {SheepSnapshot,SheepSource} from '../../lib/frame/registry';
 import {FRAME_MODULES} from '../../lib/frame/modules';
-import {ASSISTANT_OPEN,ASSISTANT_SAVED} from '../../lib/frame/events';
+import {ASSISTANT_OPEN,ASSISTANT_SAVED,NEEDS_CHANGED} from '../../lib/frame/events';
+import {readNeeds} from '../../lib/frame/needs';
 import {createAssistantTransport} from '../../lib/assistant/client';
 
 export {ASSISTANT_OPEN,ASSISTANT_SAVED,WORSHIP_CHANGED,WORSHIP_GOTO,openAssistant} from '../../lib/frame/events';
@@ -23,6 +24,14 @@ type Loaded={source:SheepSource;snapshot:SheepSnapshot;items:AlertItem[]};
 export default function AssistantHost({context}:{context:string}){
  const assistant=useMemo(()=>createAssistantTransport(),[]);
  const [loaded,setLoaded]=useState<Loaded[]>([]),run=useRef(0);
+ const [needs,setNeeds]=useState(0);
+ useEffect(()=>{
+  const read=()=>setNeeds(readNeeds());read();
+  // A count older than its limit leaves the sheep on its own, even with the page left open.
+  const timer=setInterval(read,60000);
+  window.addEventListener(NEEDS_CHANGED,read);window.addEventListener('focus',read);
+  return()=>{clearInterval(timer);window.removeEventListener(NEEDS_CHANGED,read);window.removeEventListener('focus',read);};
+ },[]);
  const [open,setOpen]=useState(false),[request,setRequest]=useState<AssistantRequest|null>(null),[reply,setReply]=useState(false);
  const load=useCallback(async()=>{
   const current=++run.current;
@@ -48,7 +57,7 @@ export default function AssistantHost({context}:{context:string}){
  const saved=()=>{window.dispatchEvent(new Event(ASSISTANT_SAVED));void load();};
  const canPreside=loaded.some(l=>l.snapshot.canPreside),canManage=loaded.some(l=>l.snapshot.canManage);
  return <>
-  <SheepButton alerts={alerts} onOpen={()=>{setRequest(null);setOpen(true);setReply(false);}}/>
+  <SheepButton alerts={alerts} needs={needs} onOpen={()=>{setRequest(null);setOpen(true);setReply(false);}}/>
   <AssistantSheet open={open} onClose={close} onReplyWhileClosed={()=>setReply(true)} alerts={alerts} transport={assistant} canPreside={canPreside} canManage={canManage} onSaved={saved} onGoTo={goTo} request={request} context={context}/>
  </>;
 }
