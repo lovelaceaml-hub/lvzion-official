@@ -132,6 +132,9 @@
 }
 /* Needs you and the My Week line on Home (plan hm-d01 a, hm-f09). */
 .lvz-needs{margin-bottom:var(--lvz-space-4)}
+.lvz-report-need:empty,.lvz-needs:has(.lvz-report-need:only-child:empty){display:none}
+/* The report badge owns the case count. The heading count is for ordinary tasks. */
+.lvz-needs:has(.lvz-report-need:not(:empty))>.ui-section-head>span{display:none}
 .lvz-week-entry{margin-top:var(--lvz-space-3)}
 .lvz-pinned-entry{margin-bottom:var(--lvz-space-3)}
 .lvz-pinned-entry .ui-row-body strong{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}

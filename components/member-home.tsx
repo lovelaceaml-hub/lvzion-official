@@ -38,7 +38,7 @@ type Props={
  workspace:Workspace;
  /** Fictional content for the concept preview only (lib/demo-home.ts); the live Home passes nothing. */
  sample?:SampleHome;manageHref:string;experience?:ModuleFeed;experienceReady?:boolean;experienceFailed?:boolean;
- frame?:ReactNode;talkActivity?:ReactNode;areaPage?:'home'|'week'|'notifications';calendar?:boolean;
+ frame?:ReactNode;talkActivity?:ReactNode;talkReportNeed?:ReactNode;areaPage?:'home'|'week'|'notifications';calendar?:boolean;
  onModuleNoticeRead?:(noticeId:string)=>Promise<void>;
 };
 type Section='home'|'manage'|'notifications';
@@ -58,7 +58,7 @@ function nextMonth(day:string,offset:number){
 const longDay=(day:string)=>formatDay(day,{weekday:'long',month:'long',day:'numeric'});
 const plural=(n:number,one:string,many:string)=>n+' '+(n===1?one:many);
 
-export default function MemberHome({workspace:w,sample,manageHref,experience,experienceReady=false,experienceFailed=false,frame,talkActivity,areaPage,calendar,onModuleNoticeRead}:Props){
+export default function MemberHome({workspace:w,sample,manageHref,experience,experienceReady=false,experienceFailed=false,frame,talkActivity,talkReportNeed,areaPage,calendar,onModuleNoticeRead}:Props){
  const demo=sample!==undefined;
  const[section,setSection]=useState<Section>(areaPage==='notifications'?'notifications':'home');
  const[period,setPeriod]=useState<Period>(areaPage==='week'?'week':'today');
@@ -240,11 +240,11 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
       {pinned&&<div className="ui-glass ui-glass-tight lvz-pinned-entry">
        <Row onClick={()=>window.location.assign(ANNOUNCEMENTS_ROUTE)} lead={<IconBox><Pin size={20}/></IconBox>} title={pinned.title} detail="Pinned announcement"/>
       </div>}
-      {visibleNeeds.length>0&&<section className="lvz-needs" aria-labelledby="lvz-needs-title">
-       <SectionHeader title="Needs you" id="lvz-needs-title" note={String(visibleNeeds.length)}/>
+      {(visibleNeeds.length>0||talkReportNeed)&&<section className="lvz-needs" aria-labelledby="lvz-needs-title">
+       <SectionHeader title="Needs you" id="lvz-needs-title" note={visibleNeeds.length?String(visibleNeeds.length):undefined}/>
        <div className="ui-glass ui-glass-tight"><ul className="ui-list">{visibleNeeds.slice(0,5).map(n=><li key={n.key}>
         <Row onClick={()=>openNeed(n)} lead={<IconBox><Bell size={20}/></IconBox>} title={n.title} detail={n.detail} end={unified?undefined:<span className="lvz-review">{n.action}</span>}/>
-       </li>)}</ul></div>
+       </li>)}{talkReportNeed&&<li className="lvz-report-need">{talkReportNeed}</li>}</ul></div>
        {visibleNeeds.length>5&&<p className="lvz-hint">{plural(visibleNeeds.length-5,'more item','more items')} in My Week and Notifications.</p>}
       </section>}
 </>;
