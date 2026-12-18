@@ -4,12 +4,12 @@ Little Assistant is the chat helper across lvz.app ("Always here to lend a littl
 
 Before the Worship Duty switch, have an independent reviewer sign off on Little's privacy and activation using fictional data. Give the reviewer the release commit, the enabled areas and their approved field lists, and evidence for confirmation, retry behavior, and chat retention. Keep the assistant disabled until the review passes and the hosted steps are approved.
 
-## First pilot: rehearsal before any hosted activation
+## First pilot: rehearsal and activation
 
 - Rehearse with the fictional loopback setup, a disposable database, and a fake OpenAI adapter. Use fictional members, duties, bookings, and chats throughout the rehearsal. A protected Vercel Preview must not use production Supabase. Do not create a paid preview database or attach the production database to Preview.
 - The default access mode is `pilot`: set `LVZ_ASSISTANT_PILOT_MEMBER_ID` to one approved LVZ **membership ID**, not the Auth user's ID. Missing or invalid configuration and all other memberships are denied. Never commit the member ID or key. Setting `LVZ_ASSISTANT_ACCESS_MODE=full` is a separate rollout, not a test.
 - The pilot’s app reads cover the approved member’s published duties and Study Room availability. The member can also submit an image or file for isolated analysis. No module writes or confirmed proposals. The server writes the answer from verified reads. The duty catalog and earlier chat turns stay out of OpenAI requests. The submitted prompt and the resulting response still use the app’s chat records; do not enter names, numbers, or private details in a rehearsal.
-- Keep the Production flag off. For the first real model smoke test, use an isolated database with fictional members, schedules, bookings, and chats. A real OpenAI smoke call requires separate approval. The Vercel production project key was verified with a fictional tool result, PNG, TXT and PDF without a database connection. A synthetic prompt against a real account can still send that account's projected duty schedule. Never add live credentials to Git or chat.
+- Keep the Production flag off while rehearsing. Use an isolated database or provider-only fictional fixtures for the first real model smoke test. A real OpenAI smoke call requires separate approval. The Vercel production project key was verified with a fictional tool result, PNG, TXT and PDF without a database connection. A synthetic prompt against a real account can still send that account's projected duty schedule. Never add live credentials to Git or chat.
 - Get separate review and approval for the exact hosted migration and deployment before activating any hosted pilot.
 - The membership allowlist gates Little's HTTP routes. The existing authenticated database functions still allow members to begin and read their own chats within the database ownership rules. Confirm whether the hosted approval covers HTTP-only gating before applying the pending migrations. A database-wide one-member pilot needs a separate database change.
 - For Rooms, verify the same results when opening Little from Rooms and asking it to check another date. Rehearse booking pause, missing switch guards, dates before opening, the advance window, the start grace boundary, and unavailable rooms. The server calculates ordinary availability and writes the Rooms answer. The model receives only the date and status. It receives no Rooms resource labels, booking rows or member details. Little refers members to Study Rooms to verify the latest times and reserve there.
@@ -99,7 +99,7 @@ Restore the verified previous deployment if needed. Set `LVZ_ASSISTANT_ENABLED=f
 - The migration applied cleanly to a fresh PostgreSQL 16 database after every earlier repository migration.
 - Typecheck and production build.
 - The earlier full suite passed 590 unit tests and 218 browser checks. Those results predate the pilot.
-- Not yet done:
-  - a real AI call
-  - a real signed-in transaction on lvz.app
+## December 18 activation readback
+
+The three migrations and confirmation binding grants are recorded in the [hosted ledger](HOSTED-MIGRATION-LEDGER.json). The production owner pilot passed the independent privacy and activation review. Live GPT-6 Luna used the configured project key with fictional tool, PNG, TXT and PDF inputs. The owner’s signed-in TXT upload returned the expected verification phrase on lvz.app. The pilot remained read-only for member apps.
 
