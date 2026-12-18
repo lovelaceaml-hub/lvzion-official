@@ -135,13 +135,14 @@ begin
     c_created:=c_created+1;
    end if;
    v_past:=v_service.begins_at<=clock_timestamp();
-   -- Availability for this one service, before its duties are placed: the day-wide entry first, then the service's own.
-   for v_cell in select value from jsonb_array_elements(coalesce(p->'serviceAvailability','[]'::jsonb)) x
+   -- Availability for this one service, before its duties are placed: per member, the service's own entry wins over
+   -- the day-wide one. A setting already stored in lvz.app is kept (a second run never undoes a later change).
+   for v_cell in select distinct on (x->>'memberId') x from jsonb_array_elements(coalesce(p->'serviceAvailability','[]'::jsonb)) x
     where x->>'day'=v_item->>'date' and (x->>'label' is null or x->>'label'=v_item->>'label') and jsonb_typeof(x->'available')='boolean'
-    order by x->>'label' nulls first loop
+    order by x->>'memberId',x->>'label' nulls last loop
     insert into app_private.worship_service_availability(member_id,service_id,available) values((v_cell->>'memberId')::uuid,v_service.id,(v_cell->>'available')::boolean)
-     on conflict(member_id,service_id) do update set available=excluded.available;
-    c_avail:=c_avail+1;
+     on conflict(member_id,service_id) do nothing;
+    get diagnostics v_n=row_count;c_avail:=c_avail+v_n;
    end loop;
    for v_cell in select value from jsonb_array_elements(coalesce(v_item->'duties','[]'::jsonb)) loop
     v_duty:=app_private.worship_import_duty(v_cell->>'duty');

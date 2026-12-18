@@ -82,6 +82,13 @@ test('Worship Duty import: dry run, real run, second run and the side by side ch
    await admin();
    assert.equal(await one<string>(`select a.member_id::text v from app_private.worship_assignments a join app_private.worship_services s on s.id=a.service_id where a.duty_id='usher_2' and (s.begins_at at time zone 'America/Los_Angeles')::date='${SOON}'`),member(107));
   });
+  await t.test('a rerun keeps an availability setting changed in lvz.app since',async()=>{
+   await admin();
+   const pick=`from app_private.worship_service_availability a join app_private.worship_services s on s.id=a.service_id where a.member_id='${member(101)}' and (s.begins_at at time zone 'America/Los_Angeles')::date='${SOON}'`;
+   await db.exec(`update app_private.worship_service_availability a set available=false from app_private.worship_services s where s.id=a.service_id and a.member_id='${member(101)}' and (s.begins_at at time zone 'America/Los_Angeles')::date='${SOON}'`);
+   const r=await load(false);assert.equal(r.counts.serviceAvailability,0);
+   await admin();assert.equal(await one<boolean>(`select a.available v ${pick}`),false);
+  });
   await t.test('the side by side check finds the one change made in lvz.app and nothing else',async()=>{
    await server();
    const lvz=await one<{names:Record<string,string>;services:LvzService[]}>('select public.worship_import_compare($1::date,$2::date) v',[PAST,SOON]);

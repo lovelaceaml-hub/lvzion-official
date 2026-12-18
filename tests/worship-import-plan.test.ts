@@ -64,5 +64,7 @@ test('side by side: no differences when lvz.app matches, and each kind of differ
  assert.deepEqual(missing.differences.map(x=>x.kind).sort(),['missing-in-lvz','only-in-lvz']);
  const otherKind=compare(d,[{...lvz[0],worship:'Third Day'}],ids,duties,range);
  assert.deepEqual(otherKind.differences.map(x=>x.kind).sort(),['duty-unknown','worship'],'a different kind of worship is a difference');
+ const twice=compare(d,[{...lvz[0],time:'10:00',duties:{}},lvz[0]],ids,duties,range);
+ assert.deepEqual(twice.differences.map(x=>x.kind).sort(),['duty-unknown','only-in-lvz'],'a second service at the same date and label is reported');
  assert.ok(!JSON.stringify(changed).includes('Example'));
 });

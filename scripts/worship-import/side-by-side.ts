@@ -11,11 +11,15 @@ export type Difference={date:string;label:string;kind:'missing-in-lvz'|'only-in-
 export function compare(old:OldData,lvz:readonly LvzService[],ids:Map<string,string|null>,duties:Record<string,string>,range:{from:string;to:string}):{differences:Difference[];services:number;cells:number}{
  const dutyId=(label:string)=>duties[label.toLowerCase()]??null;
  const key=(s:{date:string;label:string})=>s.date+'|'+s.label;
- const mine=new Map(lvz.map(s=>[key(s),s])),diffs:Difference[]=[],seen=new Set<string>();let cells=0;
+ // Services sharing a date and label are kept apart: each old service takes the one at its own time (else the first),
+ // and every lvz.app service left over is reported.
+ const mine=new Map<string,LvzService[]>();for(const s of lvz)mine.set(key(s),[...(mine.get(key(s))??[]),s]);
+ const diffs:Difference[]=[],used=new Set<LvzService>();let cells=0;
  const inRange=old.services.filter(s=>s.date>=range.from&&s.date<=range.to);
  for(const s of inRange){
-  const k=key(s);seen.add(k);
-  const there=mine.get(k);
+  const left=(mine.get(key(s))??[]).filter(x=>!used.has(x));
+  const there=left.find(x=>x.time===s.time)??left[0];
+  if(there)used.add(there);
   if(!there){diffs.push({date:s.date,label:s.label,kind:'missing-in-lvz'});continue;}
   if(there.time!==s.time)diffs.push({date:s.date,label:s.label,kind:'time'});
   // The kind of worship decides which duties apply (Prayer of Thanks, choir), so it must match too.
@@ -32,7 +36,7 @@ export function compare(old:OldData,lvz:readonly LvzService[],ids:Map<string,str
   for(const [id,member] of want){cells++;const has=there.duties[id];if(!has)diffs.push({date:s.date,label:s.label,kind:'duty-missing',duty:id});else if(has!==member)diffs.push({date:s.date,label:s.label,kind:'duty-different',duty:id});}
   for(const id of Object.keys(there.duties))if(!want.has(id)&&!s.duties.some(d=>dutyId(d.duty)===id))diffs.push({date:s.date,label:s.label,kind:'duty-extra',duty:id});
  }
- for(const s of lvz)if(s.date>=range.from&&s.date<=range.to&&!seen.has(key(s)))diffs.push({date:s.date,label:s.label,kind:'only-in-lvz'});
+ for(const s of lvz)if(s.date>=range.from&&s.date<=range.to&&!used.has(s))diffs.push({date:s.date,label:s.label,kind:'only-in-lvz'});
  diffs.sort((a,b)=>(a.date+a.label+(a.duty??'')).localeCompare(b.date+b.label+(b.duty??'')));
  return{differences:diffs,services:inRange.length,cells};
 }
