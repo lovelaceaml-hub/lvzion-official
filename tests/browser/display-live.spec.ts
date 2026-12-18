@@ -43,7 +43,7 @@ test('a fresh TV can pair while the main screen has a public playlist',async({pa
  await expect(page.getByRole('region',{name:'Public playlist'})).toHaveCount(0);
  await code.fill('AAAA-AAAA-AAAA');
  await page.getByRole('button',{name:'Connect'}).click();
- await expect(page.getByRole('alert')).toContainText('Invalid or expired code');
+ await expect(page.getByRole('alert').filter({hasText:'Invalid or expired code'})).toBeVisible();
 
  await code.fill('ABCD-EFGH-JKLM');
  await page.getByRole('button',{name:'Connect'}).click();
