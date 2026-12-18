@@ -53,6 +53,8 @@ test('a member plans with a partner from another group, the leader reviews after
  await expect(sessionSheet(page).getByRole('button',{name:'Looks good'})).toHaveCount(0);
  await sessionSheet(page).getByRole('button',{name:'Close session'}).click();
  await expect(status(page)).toContainText('Marked as reviewed');
+ // The reviewed session stays one tap away for the leader.
+ await expect(page.locator('section[aria-labelledby="pr-members-you-lead"]')).toContainText('Fictional Library Lobby');
  await showWeekOf(page,tomorrow);
  await expect(page.locator('.pr-day')).toContainText('Gina Example');
  await capture(page,'preaching-schedule-phone');

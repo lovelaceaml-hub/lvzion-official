@@ -202,8 +202,8 @@ create function app_private.preach_module_id() returns uuid language sql stable 
 create function app_private.preach_today() returns date language sql stable set search_path='' as $$
  select (now() at time zone 'America/Los_Angeles')::date $$;
 create function app_private.preach_access(p_member uuid) returns boolean language sql stable set search_path='' as $$
- select exists(select 1 from public.members m where m.id=p_member and (m.status='active' or app_private.is_owner(m.id)))
-  and app_private.module_allowed(p_member,app_private.preach_module_id()) $$;
+ -- module_allowed already admits every confirmed, enabled member, Unassigned (intake) included (2026-10-24).
+ select app_private.module_allowed(p_member,app_private.preach_module_id()) $$;
 create function app_private.preach_placement(p_member uuid) returns public.member_placements language sql stable set search_path='' as $$
  select p.* from public.member_placements p
  join public.church_groups g on g.id=p.group_id and g.is_active

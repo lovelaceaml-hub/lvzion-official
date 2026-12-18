@@ -159,6 +159,9 @@ function Schedule({data,now,picked,onPick,detail,week}:{data:Workspace;now:numbe
   <div className="pr-list-pane">
    {data.review&&<Section title="To review">{review.length?<div className="pr-rows">{review.map(s=><SessionRow key={s.id} session={s} now={now} selected={picked===s.id} onOpen={()=>onPick(s.id)}/>)}</div>
     :<Empty>Nothing waiting. New plans by members you lead show here.</Empty>}</Section>}
+   {data.review&&(()=>{const reviewIds=new Set(review.map(s=>s.id)),led=(data.review??[]).filter(s=>!reviewIds.has(s.id));
+    return <Section title="Members you lead">{led.length?<div className="pr-rows">{led.map(s=><SessionRow key={s.id} session={s} now={now} selected={picked===s.id} onOpen={()=>onPick(s.id)}/>)}</div>
+     :<Empty>No other sessions for members you lead in this week or the next four weeks.</Empty>}</Section>;})()}
    <Section title="Group schedule">{week}
     {data.schedule.length?days.map(day=>{const items=data.schedule.filter(s=>sessionDay(s)===day);return items.length?<div key={day} className="pr-day">
      <h3>{dayLabel(day,'long')}</h3>

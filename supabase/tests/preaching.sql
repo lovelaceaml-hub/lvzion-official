@@ -177,4 +177,9 @@ select pg_temp.fails(104,'place.retire',jsonb_build_object('id',pg_temp.place(),
 select pg_temp.fails(107,'nothing.here','{}','PR_INVALID','unknown actions are refused');
 select pg_temp.fails(107,'session.create',pg_temp.plan(array[107,108],9,'10:00','11:00')||'{"actorId":"x"}','PR_INVALID','unknown fields (such as an actor) are refused');
 
+-- Unassigned (intake) members open the module like everyone else (2026-10-24 open access).
+update public.members set status='intake' where id=pg_temp.m(108);
+select pg_temp.pass((pg_temp.ws(108)->'me'->>'id')=pg_temp.m(108)::text,'an intake member opens Preaching');
+update public.members set status='active' where id=pg_temp.m(108);
+
 rollback;
