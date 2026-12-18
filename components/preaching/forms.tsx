@@ -3,7 +3,7 @@
 import {useMemo,useState} from 'react';
 import Picker from '../picker';
 import {Plus,X} from '../home-icons';
-import {WEEKDAYS,clockLabel,dayLabel,placeLoad,rangeLabel,sessionDay,vegasTime24,type Place,type PlaceKind,type PlaceRequest,type Range,type Session,type Workspace} from '../../lib/preaching/contract';
+import {COUNT_GROUPS,countTotal,WEEKDAYS,clockLabel,dayLabel,placeLoad,rangeLabel,sessionDay,vegasTime24,type Place,type PlaceKind,type PlaceRequest,type Range,type Session,type Workspace} from '../../lib/preaching/contract';
 import type {Send} from './shared';
 
 const blankTime=(from='10:00',to='12:00')=>({from,to});
@@ -123,16 +123,24 @@ export function AvailabilityForm({data,member,send,busy,onDone}:{data:Workspace;
 export function ResultForm({session,send,busy,onDone}:{session:Session;send:Send;busy:boolean;onDone:()=>void}){
  const prior=session.report;
  const [outcome,setOutcome]=useState<'completed'|'not-held'>(prior?.outcome??'completed'),[note,setNote]=useState(prior?.note??''),[reason,setReason]=useState('');
+ const [counts,setCounts]=useState<Record<string,number>>(prior?.counts??{});
+ const setCount=(k:string,v:string)=>setCounts(c=>{const n=Math.max(0,Math.min(99,Number(v)||0));const next={...c};if(n)next[k]=n;else delete next[k];return next;});
  const correcting=Boolean(prior);
  const [versions]=useState({session:session.version,report:prior?.version??0});
  return <form className="pr-form" onSubmit={async e=>{e.preventDefault();if(busy||(correcting&&!reason.trim()))return;
   const payload:Record<string,unknown>={id:session.id,expected:versions.session,expectedReport:versions.report,outcome,note};
   if(correcting)payload.reason=reason;
+  if(outcome==='completed')payload.counts=counts;
   if(await send('report.save',payload))onDone();}}>
   <div className="ui-segmented" role="group" aria-label="What happened">
    <button type="button" aria-pressed={outcome==='completed'} onClick={()=>setOutcome('completed')}>We went</button>
    <button type="button" aria-pressed={outcome==='not-held'} onClick={()=>setOutcome('not-held')}>Not held</button>
   </div>
+  {outcome==='completed'&&<fieldset className="pr-counts"><legend>People you preached to <small>{countTotal(counts)} in all</small></legend>
+   {COUNT_GROUPS.map(g=><div key={g.label} className="pr-count-group"><span className="pr-count-head">{g.label}</span>
+    <div className="pr-count-grid">{g.items.map(([k,label])=><label key={k} className="pr-count">
+     <span>{label}</span><input className="ui-input" type="number" inputMode="numeric" min={0} max={99} aria-label={g.label+', '+label} value={counts[k]??''} placeholder="0" onChange={e=>setCount(k,e.target.value)}/></label>)}</div></div>)}
+  </fieldset>}
   <label className="ui-field">Note (optional)<textarea className="ui-input" rows={3} maxLength={1200} value={note} onChange={e=>setNote(e.target.value)}/></label>
   {correcting&&<label className="ui-field">Why it changes<input className="ui-input" maxLength={600} required value={reason} onChange={e=>setReason(e.target.value)}/></label>}
   <p className="ui-hint">One shared result for everyone in the session. {correcting?'The earlier version is kept.':''}</p>

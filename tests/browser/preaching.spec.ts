@@ -64,6 +64,10 @@ test('a member plans with a partner from another group, the leader reviews after
  await page.getByRole('button',{name:/Fictional Library Lobby/}).first().click();
  await sessionSheet(page).getByRole('button',{name:'Record result'}).click();
  const result=page.getByRole('dialog',{name:'Record the result'});
+ await result.getByLabel('Men, 30s',{exact:true}).fill('2');
+ await result.getByLabel('Students, High school, girl',{exact:true}).fill('1');
+ await expect(result).toContainText('3 in all');
+ await capture(page,'preaching-result-phone');
  await result.getByLabel('Note (optional)').fill('Fictional shared note');
  await result.getByRole('button',{name:'Save result'}).click();
  await expect(status(page)).toContainText('Shared result saved');
@@ -71,6 +75,7 @@ test('a member plans with a partner from another group, the leader reviews after
  await pr.as(member.gina);
  await page.getByRole('button',{name:/Fictional Library Lobby/}).first().click();
  await expect(sessionSheet(page)).toContainText('Recorded by Hugo Example');
+ await expect(sessionSheet(page)).toContainText('3 people preached to');
  await expect(sessionSheet(page).getByRole('button',{name:'Record result'})).toHaveCount(0);
  await expect(sessionSheet(page).getByRole('button',{name:'Correct result'})).toBeVisible();
  const reports=await pr.db.query<{n:number}>('select count(*)::int n from app_private.preach_reports');

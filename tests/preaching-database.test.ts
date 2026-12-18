@@ -8,7 +8,7 @@ test('Preaching database permissions, versions and privacy',async()=>{
    try{await db.exec(await readFile(path,'utf8'),{onNotice:notice=>{if(notice.message?.startsWith('PR PASS:'))passed++;}});}
    catch(e){const err=e as Error&{code?:string};throw Error(path+': '+err.message+' ['+err.code+'] after '+passed+' passes');}
   }
-  assert(passed>=118,'Expected 118+ executed Preaching assertions; got '+passed);
+  assert(passed>=130,'Expected 130+ executed Preaching assertions; got '+passed);
   console.log('Preaching SQL assertions: '+passed);
  }finally{await db.close();}
 });

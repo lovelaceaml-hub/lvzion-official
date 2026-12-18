@@ -119,3 +119,12 @@ test('the day-of check takes Coming or Cannot with its version; joining takes th
  assert.deepEqual(parseCommand({action:'session.join',requestId:rid,payload:{id,expected:1}}).payload,{id,expected:1});
  assert.throws(()=>parseCommand({action:'session.join',requestId:rid,payload:{id,expected:1,memberId:id}}),ContractError);
 });
+
+test('people preached to: only the 20 categories, 0 to 99, zeros dropped, none when not held',()=>{
+ const id='11111111-1111-4111-8111-111111111111',rid='33333333-3333-4333-8333-333333333333';
+ const base={id,expected:1,expectedReport:0,outcome:'completed',note:''};
+ assert.deepEqual(parseCommand({action:'report.save',requestId:rid,payload:{...base,counts:{men_30s:2,women_20s:0}}}).payload.counts,{men_30s:2});
+ for(const counts of [{teens:1},{men_30s:100},{men_30s:-1},{men_30s:1.5}])
+  assert.throws(()=>parseCommand({action:'report.save',requestId:rid,payload:{...base,counts}}),ContractError);
+ assert.throws(()=>parseCommand({action:'report.save',requestId:rid,payload:{...base,outcome:'not-held',counts:{men_30s:1}}}),ContractError);
+});

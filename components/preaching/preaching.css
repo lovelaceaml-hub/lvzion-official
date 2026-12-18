@@ -70,3 +70,10 @@ button.pr-row:hover,.pr-row[aria-current="true"]{background:color-mix(in srgb,va
 .pr-favorite{background:transparent;color:var(--lvz-ink-quiet)}
 .pr-favorite[aria-pressed="true"]{color:var(--lvz-ink)}
 .pr-favorite[aria-pressed="true"] svg{fill:currentColor}
+.pr-counts{border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:var(--lvz-space-3)}
+.pr-counts legend{font-weight:600;margin-bottom:var(--lvz-space-2)}
+.pr-counts legend small{font-weight:400;color:var(--lvz-ink-quiet);margin-left:var(--lvz-space-2)}
+.pr-count-head{display:block;font-size:.8125rem;color:var(--lvz-ink-quiet);margin-bottom:var(--lvz-space-1)}
+.pr-count-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--lvz-space-2)}
+.pr-count{display:flex;align-items:center;justify-content:space-between;gap:var(--lvz-space-2);font-size:.875rem}
+.pr-count .ui-input{width:4.25rem;text-align:center}
