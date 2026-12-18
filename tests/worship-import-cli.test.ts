@@ -32,7 +32,7 @@ test('import CLI blocks integrity issues before the loader and accepts legitimat
   const addr=server.address();
   assert.ok(addr&&typeof addr==='object');
   const env={...process.env,NEXT_PUBLIC_SUPABASE_URL:'http://127.0.0.1:'+addr.port,SUPABASE_SECRET_KEY:'fictional'};
-  const run=async(apply:boolean)=>new Promise<{code:number|string|undefined;stdout:string;stderr:string}>(resolve=>{
+  const run=async(apply:boolean)=>new Promise<{code:number|string|null|undefined;stdout:string;stderr:string}>(resolve=>{
    calls.length=0;
    const args=['scripts/worship-import.mjs','--backup',backup];
    if(apply)args.push('--apply');
