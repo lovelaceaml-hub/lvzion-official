@@ -1,4 +1,4 @@
-import {memberDetails} from '../lib/concert/registration.ts';
+import {memberDetails, setupAccountCreationError} from '../lib/concert/registration.ts';
 import test from 'node:test';import assert from 'node:assert/strict';
 import {attendanceCsv,parseProgram,parseProgramEntries,parseGuestRsvp,parseMemberCommand,parseScan,tokenFromScan,databaseError} from '../lib/concert/domain.ts';
 import {hostReceiptHtml,invitationHtml,ticketGroupHtml} from '../lib/concert/email.ts';
@@ -137,4 +137,17 @@ test('member concert intake accepts one full name and still accepts legacy field
  assert.deepEqual(singleField,legacy);
  assert.equal(singleField.name,'María Elena Cruz');
  assert.throws(() => memberDetails({fullName:'María',leader}), /valid full name/);
+});
+
+test('concert setup rejects a weak password with a new link path and preserves the generic account conflict',()=>{
+ const weak=setupAccountCreationError('weak_password');
+ assert.equal(weak.status,400);
+ assert.equal(weak.code,'weak_password');
+ assert.match(weak.message,/stronger, unique password/);
+ assert.match(weak.message,/Request a new verification link/);
+ for(const reason of ['email_exists','unexpected_failure',undefined]){
+  const error=setupAccountCreationError(reason);
+  assert.equal(error.status,409);
+  assert.equal(error.message,'Use your existing LV Zion sign-in or password recovery.');
+ }
 });

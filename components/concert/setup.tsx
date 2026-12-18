@@ -29,7 +29,11 @@ export default function ConcertSetup() {
         body:JSON.stringify(proof?{op:'finishSetup',...proof,password:values.password}:{op:'startSetup',email:values.email,pin:values.pin}),
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error??'Try again.');
+      if (!response.ok) {
+        // A provider-side strength rejection comes after the one-use proof was redeemed.
+        if (proof && result.code === 'weak_password') setProof(null);
+        throw new Error(result.error??'Try again.');
+      }
       if (result.next==='/members') { location.assign(result.next); return; }
       setMessage(result.message);
       setSent(true);

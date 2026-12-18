@@ -2,7 +2,7 @@ import {verifyHuman} from '../../../../lib/server/bot-protection';
 import {body,reply} from '../../../../lib/server/http';
 import {userClient} from '../../../../lib/server/supabase';
 import {consumeLoginLimit} from '../../../../lib/server/login';
-import {allowedSignupEmail,parseSignup,signupMessage,signupSettings} from '../../../../lib/signup';
+import {allowedSignupEmail,parseSignup,signupMessage,signupPasswordFeedback,signupSettings} from '../../../../lib/signup';
 export async function POST(request:Request){
  let c;try{c=signupSettings(process.env);}catch{return reply({error:'Member signup is not activated yet.'},503);}
  const started=Date.now();
@@ -22,6 +22,8 @@ export async function POST(request:Request){
   const result=await client.auth.signUp({email:p.email,password:p.password,options:{data:{display_name:p.name,first_name:p.firstName,last_name:p.lastName,...(signupTicket?{lvz_signup_ticket:signupTicket}:{})},captchaToken:p.captchaToken,emailRedirectTo:c.origin+'/signup/confirm'}});
   // Misconfigured auto-confirm is never allowed to create a membership record.
   if(result.data.session){await client.auth.signOut({scope:'local'});return reply({error:'Email confirmation setup needs review. Signup is temporarily unavailable.'},503);}
+  const passwordFeedback=signupPasswordFeedback(result.error?.code);
+  if(passwordFeedback)return reply({error:passwordFeedback},400);
   // Existing/duplicate identity responses remain deliberately generic.
   // Only operational failures may surface without revealing account existence.
   if(result.error?.status===429)return reply({error:'Confirmation email rate limit reached. Please try again later.'},429);

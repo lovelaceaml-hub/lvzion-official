@@ -5,7 +5,7 @@ import {body} from '../../../../lib/server/http';
 import {verifyHuman} from '../../../../lib/server/bot-protection';
 import {consumeLoginLimit} from '../../../../lib/server/login';
 import {ConcertError, identifier, inviteToken, inviterNameValue, object, parsePublicEvent} from '../../../../lib/concert/domain';
-import {attendeeNames, field, guestName, inviteRecipients, memberDetails, registrationEmail} from '../../../../lib/concert/registration';
+import {attendeeNames, field, guestName, inviteRecipients, memberDetails, setupAccountCreationError, registrationEmail} from '../../../../lib/concert/registration';
 import {
   deliverConcertMail, issueProof, namedInvitation, namedInviteToken, namedInviteUrl, redeemProof,
   requireProof, rpc, sendInvitationStatusLink, sessionProof, setupPinMatches, ticketList, type ProofPurpose,
@@ -67,7 +67,7 @@ async function finishSetup(admin: Admin, input: Input) {
       ...(typeof signUpTicket === 'string' ? {lvz_signup_ticket: signUpTicket} : {})},
   });
   // Existing accounts are never reset or overwritten by concert enrollment.
-  if (created.error || !created.data.user) throw new ConcertError('Use your existing LV Zion sign-in or password recovery.', 409);
+  if (created.error || !created.data.user) throw setupAccountCreationError(created.error?.code);
   const signedIn = await client.auth.signInWithPassword({email, password});
   if (signedIn.error || signedIn.data.user?.id !== created.data.user.id) throw new ConcertError('Your account is ready. Sign in with your new password.', 409);
   const memberId = await completeEnrollment(client);

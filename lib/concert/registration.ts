@@ -1,6 +1,7 @@
 /** Shared input rules for named event registrations. */
 import {ConcertError, MAX_PARTY, object, partyValue} from './domain.ts';
 import {signupNames} from '../signup-name.ts';
+import {signupPasswordFeedback} from '../signup.ts';
 
 export const CHURCH_TITLES = ['Pastor', 'Elder', 'Missionary', 'Deacon/ness', 'Brother', 'Sister'] as const;
 export type InviteDraft = {
@@ -91,4 +92,12 @@ export function ticketRecords(value: unknown) {
       checkedInAt:typeof record.checkedInAt === 'string' ? record.checkedInAt : null,
       companionToken:typeof record.companionToken === 'string' && /^[\w-]{43}$/.test(record.companionToken) ? record.companionToken : undefined};
   });
+}
+
+/** Called only after the one-use setup proof has been redeemed. */
+export function setupAccountCreationError(code:string|undefined) {
+  const feedback = signupPasswordFeedback(code);
+  return feedback
+    ? new ConcertError(feedback+' Request a new verification link below.',400,'weak_password')
+    : new ConcertError('Use your existing LV Zion sign-in or password recovery.',409);
 }
