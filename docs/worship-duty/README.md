@@ -17,7 +17,7 @@ The separate duty app (lv-zion-duties.web.app) is being rebuilt inside this modu
 
 Order: foundation, then Slice 1 (My Duty, Schedule, Can't make it), Slice 2 (Manage), Slice 3 (Presider and songs), Slice 4 (reminders and calendar link, on the shared notification service), Slice 5 (Little's planning), then the import tool and a side by side check on made-up data. The real import, switching off the old app's writers and the switch itself are separate requests.
 
-### Foundation: shared church services and the duty catalog (migration `20261218190000_worship_catalog_services`, not applied yet)
+### Foundation: shared church services and the duty catalog (migration `20261218190000_worship_catalog_services`, applied December 18, 2026 (released with dpl_2N9Ji1jvQqZ2dUoHyyB4BuhCfgNn))
 
 - **Shared church services list** (`app_private.church_services`): one row per service (worship name, service label, start and end in UTC shown in Las Vegas time, place, status, note, version). Any signed-in member can read it through `church_services_list(from,to)`; it holds times and places only, never people. The owner and Worship Duty managers change it with `church_services_command` (`add`, `update`, `cancel`), which rejects Las Vegas times that do not exist or repeat, refuses stale versions and never edits a started or cancelled service. Every change is in `church_services_audit`.
 - Every Worship Duty service points at its church service (`worship_services.church_service_id`). Moving or cancelling the church service moves or cancels the duty schedule and the members' My Week entries with it; services made by the older Setup screen get their church service automatically. Other modules (Study Rooms blocked times, Our Group attendance) may point at the same list later.
@@ -27,7 +27,7 @@ Order: foundation, then Slice 1 (My Duty, Schedule, Can't make it), Slice 2 (Man
 - HTTP: `GET /api/worship-duty/board?read=catalog`, `?read=services&from=YYYY-MM-DD&to=YYYY-MM-DD`; `POST /api/worship-duty/board` with `{group:'catalog'|'services', command}`. Only named reads and operations pass (`lib/worship-duty/board-handler.ts`).
 - Checks: `tests/worship-catalog-services-database.test.ts`, `tests/worship-board-http.test.ts`.
 
-### Slice 1: My Duties, Schedule, Can't make it, swaps and Tasks (migration `20261218200000_worship_board`, not applied yet)
+### Slice 1: My Duties, Schedule, Can't make it, swaps and Tasks (migration `20261218200000_worship_board`, applied December 18, 2026 (released with dpl_2N9Ji1jvQqZ2dUoHyyB4BuhCfgNn))
 
 - **My Duties** is a month timeline in the duty app's compact layout: a date box per service day (today in black, a feast marked with a thin warm line), your duty cards in your own pastel (time, duty, a Waiting, Swap, Day off or Cancelled chip), the next one already open with its department team (you shown as "You", empty places as "Open"). Waiting requests and swaps sit at the top with Withdraw.
 - **Can't make it** opens a sheet: "Ask my leader" with an optional reason (only the leader sees it) and "Let trained teammates offer to cover" (on by default); or, when the owner has switched swaps on, "Swap with a teammate": teammates trained for the duty who are free that day, either taking it or trading one of their own duties within 120 days. The teammate answers, then a leader of that department approves, and only then both duties change. You stay on the duty until then.
@@ -38,7 +38,7 @@ Order: foundation, then Slice 1 (My Duty, Schedule, Can't make it), Slice 2 (Man
 - HTTP: `GET /api/worship-duty/board?read=board&from=&to=` and `?read=swapOptions&serviceId=&dutyId=`; `POST` with `{group:'duty'|'cover'|'board', command}`. Screens: `components/worship-duty/board/`.
 - Checks: `tests/worship-board-database.test.ts`, `tests/worship-board-http.test.ts`, `tests/browser/worship-board.spec.ts` (fictional preview route) and `tests/browser/worship-redesign.spec.ts`.
 
-### Slice 2: Manage with Fill, Checks and People (migration `20261218223000_worship_manage`, not applied yet)
+### Slice 2: Manage with Fill, Checks and People (migration `20261218223000_worship_manage`, applied December 18, 2026 (released with dpl_2N9Ji1jvQqZ2dUoHyyB4BuhCfgNn))
 
 Under Manage, above the duty board, "Fill, checks and people" works on one department and one month:
 
@@ -51,7 +51,7 @@ Under Manage, above the duty board, "Fill, checks and people" works on one depar
 - Checks: `tests/worship-fill.test.ts`, `tests/worship-manage-database.test.ts`, `tests/worship-board-http.test.ts`, `tests/browser/worship-board.spec.ts` (Manage block).
 - Still to port with later slices (planner's wd-p02): View as, adding a year of services, and the import's name map checks (the cover "ask the next best" queue is Slice 4 and Feedback is Slice 5 below).
 
-### Slice 3: songs in Presider (migration `20261218233000_worship_songs`, not applied yet)
+### Slice 3: songs in Presider (migration `20261218233000_worship_songs`, applied December 18, 2026 (released with dpl_2N9Ji1jvQqZ2dUoHyyB4BuhCfgNn))
 
 Songs stay inside Worship Duty (sl-d01 b). In Presider:
 
@@ -67,7 +67,7 @@ Songs stay inside Worship Duty (sl-d01 b). In Presider:
 - Checks: `tests/worship-songs-database.test.ts`, `tests/worship-song-ingest.test.ts`, `tests/worship-song-load.test.ts`, `tests/browser/worship-songs.spec.ts`.
 - The warning when a song was sung recently (sl-s03) is in Little's planning, Slice 5 below.
 
-### Slice 4: asking members to cover (migration `20261218235500_worship_cover_asks`, not applied yet)
+### Slice 4: asking members to cover (migration `20261218235500_worship_cover_asks`, applied December 18, 2026 (released with dpl_2N9Ji1jvQqZ2dUoHyyB4BuhCfgNn))
 
 The duty app's "Ask to cover", ported rule for rule:
 
@@ -82,7 +82,7 @@ The duty app's "Ask to cover", ported rule for rule:
 - HTTP: `GET ?read=coverAsks`, `?read=coverCandidates&serviceId=&dutyId=`; `POST {group:'coverAsk', command}`. Screens: `components/worship-duty/board/cover-asks.tsx`.
 - Checks: `tests/worship-cover-asks-database.test.ts`, `tests/worship-cover-asks.test.ts`, `tests/browser/worship-cover-asks.spec.ts`.
 
-### Slice 5: Little's planning, paste from a sheet, feedback (migration `20261219001000_worship_feedback`, not applied yet)
+### Slice 5: Little's planning, paste from a sheet, feedback (migration `20261219001000_worship_feedback`, applied December 18, 2026 (released with dpl_2N9Ji1jvQqZ2dUoHyyB4BuhCfgNn))
 
 The duty app's planning assistant (wd-f74) moves into Little (wd-p07), and its Sheet import becomes a paste (wd-f41). Every save still waits for the member's Yes or the leader's Save, and PostgreSQL checks every rule again.
 
@@ -95,7 +95,7 @@ The duty app's planning assistant (wd-f74) moves into Little (wd-p07), and its S
 - Database: `worship_feedback` (private), `worship_feedback_command` (`send`, `mark`), `worship_feedback_read`. HTTP: `GET ?read=feedback`, `POST {group:'feedback', command}`. Screens: `components/worship-duty/board/feedback.tsx`, Paste in `manage-tools.tsx`. Little: `lib/assistant/worship-little.ts`, areas `worship-songs`, `worship-planning`, `worship-feedback` in `lib/assistant/areas.ts`.
 - Checks: `tests/worship-feedback-database.test.ts`, `tests/worship-little.test.ts`, `tests/worship-sheet-paste.test.ts`, `tests/assistant-areas.test.ts`, `tests/browser/worship-planning.spec.ts`.
 
-### Import tool and side by side check (migration `20261219070000_worship_import`, not applied yet)
+### Import tool and side by side check (migration `20261219070000_worship_import`, applied December 18, 2026 (released with dpl_2N9Ji1jvQqZ2dUoHyyB4BuhCfgNn))
 
 The one-time move allowed by Anthony's plan choices ov-d01 and wd-d09 (dated exception in AGENTS.md). It is a script that reads the live source, never a migration of data and never runtime code. Nothing here has been run against real data.
 

@@ -779,19 +779,29 @@
    "name": "talk_departments",
    "repository_version": "20261219090000",
    "source": "supabase/migrations/20261219090000_talk_departments.sql",
-   "status": "pending",
+   "status": "applied",
    "requires": "Applied after talk_scheduled (20261219081000), whose command list it extends, and after the Worship Duty migrations through 20261219071000 (it reads worship_departments labels, worship_cover_cells, worship_can_cover and adds triggers on worship_cover_requests, worship_assignments, worship_cover_offers, worship_requests). Needs pg_cron. Release decided by the project coordinator under Anthony's rule of 2026-12-18; apply before deploying the department screens.",
    "after_apply": "Read back: one app_private.talk_spaces row of kind department per app_private.worship_departments row; app_private.talk_cards and app_private.talk_department_settings exist with row security on and no browser grants; authenticated cannot execute app_private.talk_post_card, talk_post_weeks or talk_card_json; triggers talk_cover_opened, talk_card_clear, talk_department_space and talk_department_signal_* exist; cron.job has lvz-talk-weekly at '5 * * * *'. Record hosted_version, applied_on and read_back here.",
-   "local_verification": "tests/talk-departments-database.test.ts (54 assertions), tests/talk.test.ts and tests/browser/talk.spec.ts on PGlite with fictional data, 2026-12-18"
+   "local_verification": "tests/talk-departments-database.test.ts (54 assertions), tests/talk.test.ts and tests/browser/talk.spec.ts on PGlite with fictional data, 2026-12-18",
+   "hosted_version": "20261219090000",
+   "applied_on": "2026-12-18",
+   "applied_via": "Run once in version order on 2026-12-18 about 08:22 UTC with the Supabase CLI on Anthony's Mac, each file in one transaction with its supabase_migrations.schema_migrations row, files from main 448da5b. Same go from Anthony (08:07 UTC) and the coordinator's decision; released with deployment dpl_DNNgbdEghym8SiVy4ha6EPgNC1Yt (448da5b).",
+   "read_back": "Read back: these three are the only versions above 20261219084500; talk_little executable by authenticated, not anon; 54 Talk spaces (26 group, 19 unit, 9 new department); Talk messages 0, members 78; new cron job lvz-talk-weekly (hourly :05, posts a Sunday services card only where services are published).",
+   "source_sha256": "1fc1b64542073120d7a02b5623094cafb9575fb41c643df204da4923db3b675a"
   },
   {
    "name": "talk_little",
    "repository_version": "20261219091000",
    "source": "supabase/migrations/20261219091000_talk_little.sql",
-   "status": "pending",
+   "status": "applied",
    "requires": "Applied after talk_departments (20261219090000), whose card summaries it reads. Release decided by the project coordinator under Anthony's rule of 2026-12-18. Members see nothing until Little Assistant is switched on.",
    "after_apply": "Read back: public.talk_little(text) and app_private.talk_little(text) executable by authenticated only; app_private.talk_little_message not executable by authenticated. Record hosted_version, applied_on and read_back here.",
-   "local_verification": "tests/talk-little-database.test.ts (23 assertions) and tests/assistant-areas.test.ts on PGlite and fakes with fictional data, 2026-12-18"
+   "local_verification": "tests/talk-little-database.test.ts (23 assertions) and tests/assistant-areas.test.ts on PGlite and fakes with fictional data, 2026-12-18",
+   "hosted_version": "20261219091000",
+   "applied_on": "2026-12-18",
+   "applied_via": "Run once in version order on 2026-12-18 about 08:22 UTC with the Supabase CLI on Anthony's Mac, each file in one transaction with its supabase_migrations.schema_migrations row, files from main 448da5b. Same go from Anthony (08:07 UTC) and the coordinator's decision; released with deployment dpl_DNNgbdEghym8SiVy4ha6EPgNC1Yt (448da5b).",
+   "read_back": "Read back: these three are the only versions above 20261219084500; talk_little executable by authenticated, not anon; 54 Talk spaces (26 group, 19 unit, 9 new department); Talk messages 0, members 78; new cron job lvz-talk-weekly (hourly :05, posts a Sunday services card only where services are published).",
+   "source_sha256": "7c4b52c4f5fd4624788a17c37bc8a55f4c1b70ecce0c50c678cf4735c74844d5"
   },
   {
    "name": "member_duplicate_merge",
@@ -1204,6 +1214,18 @@
    "applied_via": "Run once in version order on 2026-12-18 about 08:10 UTC with the Supabase CLI (saved sign-in, linked to otecqlkqirncotytbfns) on Anthony's Mac: each file with its outer begin/commit removed, wrapped in one transaction together with its supabase_migrations.schema_migrations row. Files from main 51e83bb (module_switches from e3a7da4). Anthony's go, 2026-12-18 08:07 UTC: \"Save push merge deploy production wrap up and hand off and clean up everything\"; release decided by the project coordinator under his rule of 2026-12-18. Released with deployment dpl_2N9Ji1jvQqZ2dUoHyyB4BuhCfgNn (e3a7da4).",
    "read_back": "Batch read-back: the 34 versions are the only ones above 20261218171500; announcements 0, talk messages 0, push outbox 0; members 78, placements 75, concert tickets 387 unchanged; Worship 9 departments, 31 duties, church services empty; anon cannot run worship_catalog, worship_board or the module switch functions; cron jobs lvz-talk-scheduled (every minute, ran once OK), lvz-worship-cover-sweep (5 min), lvz-mothers-love-notices (hourly :07); Preaching approved, Mother's Love draft, Groups & Gospel Planning retired into Our Group.",
    "source_sha256": "08835262a230a4f94a50b7904f036f2cc0a12b4415cf374b6709dc9e0a08309b"
+  },
+  {
+   "name": "preaching_counts",
+   "repository_version": "20261219090500",
+   "source": "supabase/migrations/20261219090500_preaching_counts.sql",
+   "status": "applied",
+   "note": "One app plan thread A4 slice 5 (2026-12-18): people preached to in 20 categories saved with each result version (preach_reports.counts), and every saved result fills that day's Our Group numbers for each partner who confirmed and did not answer Cannot (1 time, the minutes, the people) through app_private.gg_fill_from_preaching; Not held removes them. Needs 20261219021000_preaching_day and 20261219020000_group_merge first. Tested in disposable PGlite (tests/preaching-database.test.ts). Release is the coordinator's call (Anthony, 2026-12-18).",
+   "hosted_version": "20261219090500",
+   "applied_on": "2026-12-18",
+   "applied_via": "Run once in version order on 2026-12-18 about 08:22 UTC with the Supabase CLI on Anthony's Mac, each file in one transaction with its supabase_migrations.schema_migrations row, files from main 448da5b. Same go from Anthony (08:07 UTC) and the coordinator's decision; released with deployment dpl_DNNgbdEghym8SiVy4ha6EPgNC1Yt (448da5b).",
+   "read_back": "Read back: these three are the only versions above 20261219084500; talk_little executable by authenticated, not anon; 54 Talk spaces (26 group, 19 unit, 9 new department); Talk messages 0, members 78; new cron job lvz-talk-weekly (hourly :05, posts a Sunday services card only where services are published).",
+   "source_sha256": "9d010cfc390a393aa49e983e12a09dd2a254a95bd19fbe9b8988f418c0f24739"
   }
  ],
  "normalization": {
@@ -1232,13 +1254,6 @@
    "source": "supabase/migrations/20261218202500_notification_sender_schedule.sql",
    "status": "not applied",
    "note": "Enables pg_cron and pg_net and schedules app_private.push_wake every 5 minutes plus a wake after each queued message. Does nothing until the Vault secrets lvz_push_dispatch_url and lvz_push_dispatch_secret exist. Apply only when phone notifications are switched on. Not testable in PGlite (no-op there)."
-  },
-  {
-   "name": "preaching_counts",
-   "repository_version": "20261219090500",
-   "source": "supabase/migrations/20261219090500_preaching_counts.sql",
-   "status": "not applied",
-   "note": "One app plan thread A4 slice 5 (2026-12-18): people preached to in 20 categories saved with each result version (preach_reports.counts), and every saved result fills that day's Our Group numbers for each partner who confirmed and did not answer Cannot (1 time, the minutes, the people) through app_private.gg_fill_from_preaching; Not held removes them. Needs 20261219021000_preaching_day and 20261219020000_group_merge first. Tested in disposable PGlite (tests/preaching-database.test.ts). Release is the coordinator's call (Anthony, 2026-12-18)."
   }
  ],
  "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",
