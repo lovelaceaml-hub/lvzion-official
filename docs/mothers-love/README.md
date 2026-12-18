@@ -27,8 +27,8 @@ Plan tab: `mothers-love` in the one app plan. Review of the old app: the project
 | Slice | What | State |
 |---|---|---|
 | 1 | Public-page kit and the module's records and counting rules | Merged (PR #177), not applied to the hosted database |
-| 2 | Public pages and the member page | Built |
-| 3 | Manage | Not started |
+| 2 | Public pages and the member page | Merged (PR #183) |
+| 3 | Manage and the QR poster | Built |
 | 4 | TV slide in Church Display | Not started |
 | 5 | Copy tool and one by one comparison | Not started |
 | 6 | Home card and share as a picture | Not started |
@@ -74,6 +74,10 @@ Who can do what:
 | `/mothers-love/expressions` | Anyone | The nine expressions word for word with their examples |
 | `/mothers-love/sharing` | Anyone | Sharing guide rewritten for lvz.app (who sees what, keeping, asking for removal) |
 | `/modules/mothers-love` | Signed-in members | The same feed in the app frame with a Send button above the bottom bar; Manage for reviewers |
+| `/modules/mothers-love/manage` | Reviewers | Review (waiting ones), All (search, status, expression, order, 50 per page), a recognition's details, hearts by kind, actions and history; Insights (this week from Sunday, this month, all time, last 12 weeks, by expression) and a totals-only spreadsheet for any date range; Settings (open or close sending for managers and the owner; Normal, Quiet or Neutral) |
+| `/mothers-love/poster` | Anyone | Printable QR poster that opens lvz.app/mothers-love/send (plan suggestion s08) |
+
+Manage follows the iPhone Duo rule: from 640px the list stays on the left and the open recognition on the right (equal halves below 900px); on a phone, or with Little open beside the page, one pane at a time with Back to the list. Hide, Invalidate, Restore, Edit and Delete need a reason from the list; every action sends the version it saw, so a change made meanwhile by another reviewer is refused and the page reloads it.
 
 API (all answers `no-store`): `GET /api/mothers-love` (public feed), `POST /api/mothers-love/send` (bot check, 120 a minute per network and 10 per browser), `POST /api/mothers-love/heart` (120 per network, 30 per browser), `GET /api/mothers-love/member`, `POST /api/mothers-love/member/send` (10 a minute per member), `POST /api/mothers-love/member/heart` (30 a minute per member), `GET /api/mothers-love/manage`, `POST /api/mothers-love/command`. A visitor's browser mark is a random value in an http-only cookie limited to `/api/mothers-love`; only its keyed hash reaches the database.
 
@@ -85,5 +89,7 @@ Shared pieces touched (one line each): `/mothers-love` is a public route in the 
 - `node --experimental-strip-types --test tests/mothers-love.test.ts` (catalog wording, hold list parity, contract)
 
 - `npx playwright test tests/browser/mothers-love.spec.ts` (public pages on a phone with fictional answers: feed, Show older, hearts, send with preview and receipt, held notice, draft kept, closed and not-open states, guides)
+
+- `npx playwright test tests/browser/mothers-love-manage.spec.ts` (Manage on the real migrations in PGlite with fictional records: review and publish, reasons, stale version, owner delete, list search, insights, settings rights, the two panes, a non-reviewer, the poster)
 
 All run from `scripts/focused-checks.mjs` when a Mother's Love file changes.

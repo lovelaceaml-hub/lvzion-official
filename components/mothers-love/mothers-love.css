@@ -72,3 +72,53 @@
 .ml-close{min-width:44px;min-height:44px;border:0;border-radius:999px;background:var(--lvz-sunken);color:var(--lvz-ink);cursor:pointer}
 .ml-links{text-align:center;margin-top:24px}
 @media (prefers-reduced-motion:no-preference){.ml-card{animation:ml-in .25s ease-out}@keyframes ml-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}}
+
+/* QR poster (s08), warm look; prints on one page without the page links. */
+.ml-poster{max-width:34rem;margin:0 auto;text-align:center}
+.ml-poster h2{font-family:Georgia,'Times New Roman',serif;color:var(--ml-heading,#693b53);font-size:1.8rem;margin:0 0 .4em}
+.ml-poster-qr{width:min(18rem,72vw);margin:1.2rem auto .6rem;padding:12px;border-radius:18px;background:#fff}
+.ml-poster-qr svg{display:block;width:100%;height:auto}
+.ml-poster-url{font-weight:700}
+@media print{.ml-warm nav,.app-frame-header,.app-frame-nav,.app-frame-session{display:none!important}.ml-warm{background:#fff}}
+
+/* Manage (December 2026 look). Two panes from 640px, equal halves below 900px (iPhone Duo rule). */
+.mlm-filters{display:grid;gap:var(--lvz-space-3);margin-bottom:var(--lvz-space-4)}
+.mlm-rows{list-style:none;margin:0;padding:0;display:grid;gap:var(--lvz-space-2)}
+.mlm-row{all:unset;box-sizing:border-box;display:grid;gap:4px;width:100%;padding:var(--lvz-space-3) var(--lvz-space-4);border-radius:var(--lvz-radius-lg);cursor:pointer}
+.mlm-row:hover,.mlm-row[aria-current]{background:var(--lvz-glass-strong)}
+.mlm-row:focus-visible{outline:2px solid var(--lvz-accent);outline-offset:2px}
+.mlm-row-top{display:flex;gap:var(--lvz-space-2);align-items:center;flex-wrap:wrap}
+.mlm-row-msg{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--lvz-ink)}
+.mlm-row-meta,.mlm-num{font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet)}
+.mlm-pages{display:flex;align-items:center;justify-content:space-between;gap:var(--lvz-space-2);margin-top:var(--lvz-space-4);font-size:var(--lvz-text-sm)}
+.mlm-detail header{display:flex;gap:var(--lvz-space-2);align-items:center;flex-wrap:wrap}
+.mlm-to{font-size:var(--lvz-text-lg,1.25rem);margin:var(--lvz-space-3) 0 var(--lvz-space-2)}
+.mlm-facts{display:grid;grid-template-columns:auto 1fr;gap:6px var(--lvz-space-4);font-size:var(--lvz-text-sm)}
+.mlm-facts dt{color:var(--lvz-ink-quiet)}.mlm-facts dd{margin:0}
+.mlm-actions{display:flex;flex-wrap:wrap;gap:var(--lvz-space-2);margin:var(--lvz-space-2) 0}
+.mlm-history{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:var(--lvz-text-sm)}
+.mlm-bars,.mlm-weeks{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.mlm-bars li{display:grid;grid-template-columns:minmax(8rem,12rem) 1fr 3rem;gap:var(--lvz-space-2);align-items:center;font-size:var(--lvz-text-sm)}
+.mlm-bar-name{display:flex;gap:6px;align-items:center}
+.mlm-bar{height:10px;border-radius:5px;background:var(--lvz-glass-strong);overflow:hidden}.mlm-bar i{display:block;height:100%}
+.mlm-bar-n{text-align:right;font-variant-numeric:tabular-nums}
+.mlm-weeks li{display:flex;justify-content:space-between;font-size:var(--lvz-text-sm)}
+.mlm-range{display:grid;grid-template-columns:1fr 1fr;gap:var(--lvz-space-3)}
+.mlm-pane-empty{display:none}
+@media (max-width:639px){
+ .mlm-layout[data-pane="open"] .mlm-list-pane{display:none}
+ .mlm-layout[data-pane="closed"] .mlm-detail-pane{display:none}
+}
+@media (min-width:640px){
+ .mlm-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--lvz-space-6);align-items:start}
+ .mlm-detail-pane{position:sticky;top:calc(var(--lvz-header-height) + var(--lvz-space-4));max-height:calc(100dvh - var(--lvz-header-height) - var(--lvz-space-8));overflow-y:auto;padding:0 var(--lvz-space-2) var(--lvz-space-12)}
+ .mlm-back{display:none}
+ .mlm-pane-empty{display:block;margin-top:var(--lvz-space-12)}
+}
+@media (min-width:900px){.mlm-layout{grid-template-columns:minmax(340px,420px) minmax(0,1fr);gap:var(--lvz-space-12)}}
+html[data-lvz-beside] .mlm-layout{display:block}
+html[data-lvz-beside] .mlm-layout[data-pane="open"] .mlm-list-pane{display:none}
+html[data-lvz-beside] .mlm-layout[data-pane="closed"] .mlm-detail-pane{display:none}
+html[data-lvz-beside] .mlm-detail-pane{position:static;max-height:none;overflow:visible;padding:0}
+html[data-lvz-beside] .mlm-back{display:inline-flex}
+html[data-lvz-beside] .mlm-pane-empty{display:none}
