@@ -45,16 +45,19 @@ async function deliver(kind: OutreachKind, event: PublicEvent, email: string, pa
 /** Queues and sends whatever is due today. Safe to run more than once a day. */
 export async function runConcertOutreach(now = new Date(), deadline = Date.now() + 45_000) {
   const shared = await loadSharedEvent();
-  if (shared.state !== 'ready') return {event: shared.state, due: [], results: {}};
+  if (shared.state !== 'ready') return {event: shared.state, due: [], results: {}, claimingExhausted: shared.state === 'closed'};
   const client = authAdminClient();
   const due = dueKinds(shared.event.date, now);
   const results: Record<string, {queued: number; sent: number; failed: number}> = {};
+  let claimingExhausted = true;
   for (const kind of due) {
+    let drained = false;
     const queued = Number(await call(client, 'concert_outreach_queue', {p_event_id: shared.eventId, p_kind: kind}));
     const tally = {queued, sent: 0, failed: 0};
     while (Date.now() < deadline) {
       const batch = await call(client, 'concert_outreach_claim', {p_event_id: shared.eventId, p_kind: kind, p_limit: 10});
-      if (!Array.isArray(batch) || !batch.length) break;
+      if (!Array.isArray(batch)) break;
+      if (!batch.length) { drained = true; break; }
       for (const raw of batch) {
         const row = object(raw);
         let sent = false;
@@ -63,7 +66,8 @@ export async function runConcertOutreach(now = new Date(), deadline = Date.now()
         if (sent) tally.sent++; else tally.failed++;
       }
     }
+    if (!drained) claimingExhausted = false;
     results[kind] = tally;
   }
-  return {event: 'ready', due, results};
+  return {event: 'ready', due, results, claimingExhausted};
 }
