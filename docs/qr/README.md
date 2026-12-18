@@ -11,7 +11,7 @@ Shared tablets at the lobby doors open **lvz.app/qr**, enter the check-in PIN, a
 - Check-ins record the shared lobby label instead of a member (`checked_in_station`); reports show it in Checked in by. Undo clears it.
 - Code: `app/qr`, `components/qr`, `lib/qr/session.ts`, `app/api/qr/{session,station}`, database function `concert_station` (service role only).
 - Database actions (`concert_station`): `status` (event, counts and guest list), `scan`, `check`, `walk`; `list` remains for tablets still on an older page.
-- Tests: `tests/qr-session.test.ts` and the station cases in `supabase/tests/concert.sql`.
+- Tests: `tests/qr/qr-session.test.ts` and the station cases in `supabase/tests/concert.sql`.
 
 ## Setting up a tablet
 

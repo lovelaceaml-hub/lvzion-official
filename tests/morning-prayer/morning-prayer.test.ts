@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {parseCommand,PrayerError,validateMaterial} from '../lib/morning-prayer/domain.ts';
+import {parseCommand,PrayerError,validateMaterial} from '../../lib/morning-prayer/domain.ts';
 const oid=(day:string)=>`occ-2026-10-${day}`;
 const throws=(fn:()=>unknown,code:string)=>assert.throws(fn,(e:unknown)=>e instanceof PrayerError&&e.code===code);
 const command=(action:Record<string,unknown>)=>({key:'test-key',expectedVersion:1,action});

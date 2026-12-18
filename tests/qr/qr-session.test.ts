@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 process.env.LVZ_CONCERT_TOKEN_SECRET = 'test-secret-'.padEnd(48, 'x');
 process.env.LVZ_QR_STATION_PIN = '4826';
-const s = await import('../lib/qr/session.ts');
+const s = await import('../../lib/qr/session.ts');
 
 test('station PIN check and signed sessions', () => {
   assert.equal(s.pinMatches('4826'), true);
