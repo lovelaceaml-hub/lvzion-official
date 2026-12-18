@@ -1,4 +1,7 @@
 name: Application checks
+# Focused checks only (Anthony's standing rule, 2026-10-17; plan decision ss-d04, 2026-12-17).
+# A pull request runs the type check and build plus the tests tied to the files it changes.
+# Full suites run only from full-suite.yml, started by hand with full_suite_approved ticked.
 on: pull_request
 permissions:
   contents: read
@@ -8,21 +11,12 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24
           cache: npm
       - run: npm ci --ignore-scripts
-      - run: npm run build
-      - run: npm test
-      - run: npm run test:db
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:browser -- --workers=2
-      - run: node scripts/test-app-frame-browser.mjs
-      - run: npm run test:morning-prayer:browser
-      - name: Test simultaneous database writes and permission changes
-        run: |
-          export LVZ_POSTGRES_BIN="$(pg_config --bindir)"
-          node scripts/test-morning-prayer-races.mjs
-          node scripts/gospel-planning/test-races.mjs
-          node scripts/study-rooms/test-races.mjs
+      - name: Run focused checks for the changed files
+        run: node scripts/focused-checks.mjs --base "origin/${{ github.base_ref }}" --run

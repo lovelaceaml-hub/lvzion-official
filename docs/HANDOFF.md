@@ -2,6 +2,10 @@
 
 Status as of December 18, 2026. [AGENTS.md](../AGENTS.md) holds the standing rules and Anthony's dated decisions; this page says what is live, what has never been checked and where to start. Hosting, release steps, settings and checks are in [PLATFORM.md](PLATFORM.md).
 
+## Pull request checks (December 18, 2026)
+
+Pull requests run focused checks only: the build plus the tests of the areas a change touches (`scripts/focused-checks.mjs`). The full suite runs only from the manual **Full suite (approved run)** workflow with `full_suite_approved` ticked, after Anthony approves that run. Details: [PLATFORM.md](PLATFORM.md#checks). Still to do from the same plan item (ss-p02): one test folder per module and a ledger check.
+
 ## Live apps
 
 Every approved app is open to every signed-in member, including Unassigned members; managing needs an explicit `manager` grant, and the owner manages everything (Anthony, 2026-10-24). Schedules and content start empty and are entered by the owner or managers.
@@ -40,7 +44,7 @@ The accepted My Week design in the Home **Week** view and the **My Week** tab of
 
 ## Accounts and onboarding drive · December 18, 2026 (merged, not released)
 
-Phase 0 of the one app plan: sign-in basics and the member match list ([guide](accounts/README.md)). Sign-in no longer runs the Concert step (Concert links tickets when the member opens it) and the shared sign-in page has no Concert link or styles (Concert signs in at `/concert/sign-in`); leader forms reuse one request on retry; the header reads only initials; the owner's last administrator appointment cannot be ended. New **Manage › Match list** for group leaders, pastoral staff, member administrators and the owner: each duty app name matched to a member record, an exception queue, owner approval that locks the list, readiness counts and a printable lobby QR card (`/members/help-card`, opens Request access). Migration `20261218010000_accounts_onboarding_drive` is **not applied**; release needs Anthony's yes. No names have been loaded and no invitations sent. Checks: database test (54 assertions), `npm run test:db`, unit tests, typecheck, build, browser specs for the drive, sign-in return, member, enrollment, organization and app runtime (fictional data).
+Phase 0 of the one app plan: sign-in basics and the member match list ([guide](accounts/README.md)). Sign-in no longer runs the Concert step (Concert links tickets when the member opens it) and the shared sign-in page has no Concert link or styles (Concert signs in at `/concert/sign-in`); leader forms reuse one request on retry; the header reads only initials; the owner's last administrator appointment cannot be ended. New **Manage › Match list** for group leaders, pastoral staff, member administrators and the owner: each duty app name matched to a member record, an exception queue, owner approval that locks the list, readiness counts and a printable lobby QR card (`/members/help-card`, opens Request access). Migration `20261218020000_accounts_onboarding_drive` is **not applied**; release needs Anthony's yes. No names have been loaded and no invitations sent. Checks: database test (54 assertions), `npm run test:db`, unit tests, typecheck, build, browser specs for the drive, sign-in return, member, enrollment, organization and app runtime (fictional data).
 
 ## Production
 
@@ -56,6 +60,8 @@ Phase 0 of the one app plan: sign-in basics and the member match list ([guide](a
 ## Open items
 
 - Accounts drive: apply `accounts_onboarding_drive` and deploy (Anthony's yes), then the owner pastes the duty app names into Manage › Match list and group leaders verify them. Bulk invitations, duplicate merge and the roster preflight come next ([guide](accounts/README.md#not-built-yet-next-steps-in-the-plan)).
+- Our Group privacy fix waiting for Anthony's yes: migration `20261218010000_our_group_receipt_digest` (not applied) stops keeping members' typed text in the Our Group retry log and removes the stored copies, keeping only a fingerprint. Steps after applying: [Our Group guide](group-goals/README.md#typed-text-in-the-retry-log-december-18-2026).
+- One app plan (merging the separate apps into lvz.app): Anthony's dated exceptions for one-time data moves and the Worship Duty look are in [AGENTS.md](../AGENTS.md) ("One app plan: dated exceptions"). Every move run on the hosted database still needs his yes for that run.
 - Study Rooms is being made ready to replace the old booking page: [what is left before the switch](study-rooms/README.md#getting-ready-to-replace-the-old-booking-page). Its migration is applied. The **first day to book here** setting (migration `20261217010000_study_rooms_first_day`, off until the owner sets a day) is live (December 16, 2026, PR #146) and still empty. Set the day only once the switch date is agreed and lvrooms' matching last day is live. The Church Display still reads the old page's feed until `LVZ_ROOMS_TV_SOURCE=lvz`.
 - Signed-in checks on lvz.app for every app (column above) and a physical phone pass; a paired TV for Church Display.
 - Gospel Planning first setup: meeting places and Gospel roles ([steps](gospel-planning/README.md#first-setup-owner-in-the-app)).
