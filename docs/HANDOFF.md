@@ -135,7 +135,9 @@ Thread B1 of the one app plan. Our Group and the group parts of Groups & Gospel 
 
 ## Production
 
-**Current production, December 18, 2026.** [Little Assistant's OpenAI provider](https://github.com/lovelaceaml-hub/lvzion-official/pull/334) is deployed to both production domains as [`dpl_49PFCMnmXgpYoQJqKW7LvgA7iGoE`](https://vercel.com/lvzion/lvzion-official/49PFCMnmXgpYoQJqKW7LvgA7iGoE) from `abbb457`, whose tree matches merged main `62780b5`. Vercel Production has the `OPENAI_API_KEY` secret. Little remains off pending the [activation review and three database migrations](assistant-release.md). No SQL was run, and the 132 hosted migration versions matched the ledger.
+**Current production, December 18, 2026.** Little Assistant defaults to GPT-6 Luna (`gpt-6-luna`) in [PR #336](https://github.com/lovelaceaml-hub/lvzion-official/pull/336). Both production domains point to [`dpl_BstGDAGX3TE6J4k3nT7J6pNu89k9`](https://vercel.com/lvzion/lvzion-official/BstGDAGX3TE6J4k3nT7J6pNu89k9), built from `525a79a` with the same tree as merged main `099be64`. [Focused checks](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/50407893740), the signed-out staged browser checks and all six production smoke checks passed. The assistant route returns `503 disabled`. No schema changes. The Luna tool test used a mocked OpenAI API. Rollback: `dpl_49PFCMnmXgpYoQJqKW7LvgA7iGoE`.
+
+**Previous production, December 18, 2026.** [Little Assistant's OpenAI provider](https://github.com/lovelaceaml-hub/lvzion-official/pull/334) is deployed to both production domains as [`dpl_49PFCMnmXgpYoQJqKW7LvgA7iGoE`](https://vercel.com/lvzion/lvzion-official/49PFCMnmXgpYoQJqKW7LvgA7iGoE) from `abbb457`, whose tree matches merged main `62780b5`. Vercel Production has the `OPENAI_API_KEY` secret. Little remains off pending the [activation review and three database migrations](assistant-release.md). No SQL was run, and the 132 hosted migration versions matched the ledger.
 
 The production build and [GitHub focused checks](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/50405847862) passed. The OpenAI tool round trip used fictional data and mocked responses. On the staged deployment, the install and sign-in pages, both public feeds, the signed-out Media Team redirect and the disabled assistant response passed in a Vercel-authenticated browser. After promotion, both domains pointed to the tested deployment and production smoke passed, including `503 disabled` from the assistant route. A live OpenAI request and signed-in member conversation remain unverified. Rollback: `dpl_2t7FKTJsve3jgqNw6G2d2BAkqyjL`.
 
@@ -179,6 +181,8 @@ The production build and [GitHub focused checks](https://github.com/lovelaceaml-
 ## Release history
 
 Newest first. Each module guide has its own detail.
+
+- 2026-12-18 · GPT-6 Luna default for Little Assistant (#336), deployment `dpl_BstGDAGX3TE6J4k3nT7J6pNu89k9`. See [Production](#production).
 
 - 2026-12-18 · Little Assistant OpenAI provider (#334), deployment `dpl_49PFCMnmXgpYoQJqKW7LvgA7iGoE`. No migration. See [Production](#production).
 
