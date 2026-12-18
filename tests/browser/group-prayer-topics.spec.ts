@@ -145,8 +145,12 @@ test('named prayer counts disappear on access changes and never appear for row-s
 
   await workspace.db.query("update app_private.role_assignments set ended_at=now() where member_id=$1 and role_key='unit_leader' and unit_id=$2",
    [mid(member.hugo),unitA1]);
+  const deniedWorkspace=page.waitForResponse(response=>{
+   const url=new URL(response.url());
+   return url.pathname==='/api/group-goals'&&url.searchParams.get('group')===groupA;
+  });
   await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
-  await expect(page.getByRole('heading',{name:'Not available right now'})).toBeVisible();
+  expect((await deniedWorkspace).status()).toBe(403);
   await expect(panel).toHaveCount(0);
   await expect.poll(()=>page.evaluate(url=>fetch(url).then(response=>response.status),namedURL)).toBe(403);
  }finally{release();await workspace.close();}
