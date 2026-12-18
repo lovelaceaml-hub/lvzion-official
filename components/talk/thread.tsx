@@ -10,9 +10,9 @@ import {Avatar,MessageContent,type Editing} from './message';
  * screen it sits on the right half. Opening it marks the replies read. Leaders can close replies; anyone following
  * can say "Stop telling me about this". Reloads whenever the space reloads (version), so live changes show here too.
  */
-export default function ThreadSheet({messageId,spaceId,meId,people,leader,version,send,notice,onNotice,onChanged,onAccessCheck,onClose,onActions,react,openPicker,editing,setEditing,saveEdit,who}:{
+export default function ThreadSheet({messageId,spaceId,meId,people,leader,version,send,notice,onNotice,onChanged,onAccessCheck,reportTarget,onReportUnavailable,onClose,onActions,react,openPicker,editing,setEditing,saveEdit,who}:{
  messageId:string|null;spaceId:string;meId:string;people:Person[];leader:boolean;version:number;
- send:Send;notice:string;onNotice:(text:string)=>void;onChanged:()=>void;onAccessCheck?:()=>void;onClose:()=>void;onActions:(m:Message)=>void;
+ send:Send;notice:string;onNotice:(text:string)=>void;onChanged:()=>void;onAccessCheck?:()=>void;reportTarget?:string;onReportUnavailable?:()=>void;onClose:()=>void;onActions:(m:Message)=>void;
  react:(m:Message,emoji:string)=>void;openPicker:(m:Message)=>void;
  editing:Editing;setEditing:(e:Editing)=>void;saveEdit:()=>void;who:(m:Message)=>string;
 }){
@@ -61,6 +61,11 @@ export default function ThreadSheet({messageId,spaceId,meId,people,leader,versio
  useEffect(()=>{if(thread&&follow.current)requestAnimationFrame(()=>end.current?.scrollIntoView({block:'end'}));},[thread]);
  const onScroll=(e:React.UIEvent<HTMLElement>)=>{const t=e.target as HTMLElement;const near=t.scrollHeight-t.scrollTop-t.clientHeight<120;follow.current=near;setAtEnd(near);};
 
+ useEffect(()=>{
+  if(!reportTarget||!thread)return;
+  if(![thread.message,...thread.replies].some(message=>message.id===reportTarget&&!message.removed))onReportUnavailable?.();
+ },[reportTarget,thread,onReportUnavailable]);
+
  const m=thread?.message;
  const toggle=async(op:'thread.close'|'thread.mute',on:boolean)=>{
   if(!m)return;
@@ -99,7 +104,7 @@ export default function ThreadSheet({messageId,spaceId,meId,people,leader,versio
     </ol>
     <div ref={end}/>
     {/* The page's notice sits behind this modal sheet, so problems while replying show here too. */}
-    {notice&&<p role="status" className="ui-notice talk-thread-notice" data-tone="warning">{notice}</p>}
+    {notice&&<p role="status" tabIndex={onReportUnavailable?-1:undefined} className="ui-notice talk-thread-notice" data-tone="warning">{notice}</p>}
     {thread.message.canReply?<Composer id={'talk-reply-'+thread.message.id} spaceId={spaceId} name={thread.spaceName} people={people} meId={meId} leader={leader}
      parentId={thread.message.id} send={send} onNotice={onNotice} onSent={()=>{follow.current=true;setAtEnd(true);void load();onChanged();}} docked={false}/>
      :<p className="talk-closed">{thread.message.removed?'This message was removed, so it cannot get new replies.':'Replies are closed.'}</p>}
