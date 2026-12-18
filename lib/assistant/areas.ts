@@ -9,6 +9,8 @@ import {parseCommand as parseGuidance} from '../guidance-teachers/domain.ts';
 import {parseCommand as parsePrayer} from '../morning-prayer/domain.ts';
 import {parseDatabaseCommand as parseContacts} from '../contacts/server-contract.ts';
 import {parseCommand as parseMember} from '../contracts.ts';
+/** Contacts changes Little may propose (docs/contacts/README.md, Little Assistant). Sharing and owner-only changes stay in the app. */
+const LITTLE_CONTACTS=new Set(['create','interact','log','schedule','complete','reschedule','cancel-followup']);
 
 export type RpcCall={rpc:string;args:Record<string,unknown>};
 export type ReadOptions={today:string;date?:string};
@@ -72,9 +74,9 @@ export const AREAS:Area[]=[
   read:o=>{const from=day(o.date,o.today);return{rpc:'mpg_live_home',args:{p_from:from,p_to:plus(from,14)}};},
   write:c=>{const x=parsePrayer(c);return{rpc:'mpg_live_command',args:{p_expected:x.expectedVersion,p_key:x.key,p_action:x.action}};}},
  {id:'contacts',idKey:'requestId',label:'Contacts',pages:['/modules/contacts'],
-  guide:'The member\'s own private contacts and follow-up agenda. command is {id, version, requestId?, operation, data} as the Contacts app sends it.',
+  guide:'The member\'s own private contacts and follow-up agenda. command is {id, version, requestId?, operation, data} as the Contacts app sends it. Little may only add a person, add a note, log a call, text, study, visit or church day, and plan, finish, move or cancel a next step; sharing, removing a share, removing a log entry, editing details, stage, do not contact and archive stay in the Contacts app.',
   read:()=>({rpc:'contacts_agenda_r3',args:{}}),
-  write:c=>({rpc:'contacts_command_r3',args:parseContacts(c)})},
+  write:c=>{const x=parseContacts(c);if(!LITTLE_CONTACTS.has(x.p_op))throw new Error('Open Contacts to do that');return{rpc:'contacts_command_r3',args:x};}},
  {id:'concert',label:'Event registration (concert)',pages:['/modules/concert'],
   guide:'The member\'s event invitations and tickets. Read only: registration and tickets stay in the event app.',
   read:()=>({rpc:'concert_workspace',args:{p_invite_digest:null}})},
