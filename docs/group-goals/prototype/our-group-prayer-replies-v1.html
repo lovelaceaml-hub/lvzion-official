@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Our Group · Prayer replies review</title>
+<style>
+:root{color-scheme:light dark;--ground:#f7f7f8;--surface:#fff;--sunken:#efeff1;--ink:#111113;--quiet:#6e6e73;--line:#e7e7ea;--input:#8c8c92;--inverse:#fff;--success:#1f7a3d}
+@media(prefers-color-scheme:dark){:root{--ground:#111113;--surface:#1c1c1e;--sunken:#29292d;--ink:#f5f5f7;--quiet:#aeaeb4;--line:#3b3b40;--input:#77777f;--inverse:#111113;--success:#82d49a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);font:1rem/1.5 system-ui,sans-serif}
+button,select,textarea{font:inherit;color:inherit}
+button,select{min-height:44px;cursor:pointer}
+button:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex="-1"]:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+button{border:0;background:none}
+button:disabled{cursor:default;opacity:.62}
+strong,h1,h2,h3,p{margin:0;overflow-wrap:anywhere}
+h1{font-size:1.875rem;line-height:1.12;letter-spacing:-.025em}
+h2{font-size:1.125rem}
+h3{font-size:1rem}
+small,.muted{color:var(--quiet);font-size:.875rem}
+main,.review{max-width:1120px;margin:auto;padding:12px 16px}
+.review{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;border-bottom:1px solid var(--line)}
+.review-title{flex:1 0 100%;font-size:.875rem;font-weight:650}
+.review label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+select{padding:0 8px;background:var(--surface);border:1px solid var(--input);border-radius:10px}
+.pill{display:inline-flex;flex-wrap:wrap;padding:2px;border-radius:18px;background:var(--sunken);gap:2px}
+.pill button{padding:4px 10px;border-radius:16px;font-size:.875rem}
+.pill button[aria-pressed="true"]{background:var(--surface);font-weight:700}
+.screen{max-width:920px;margin:auto;min-width:0}
+.layout{display:grid;gap:16px;align-items:start}
+.screen-head{display:grid;gap:4px;margin-bottom:12px}
+.screen-head .muted{font-weight:650}
+.filter{margin-bottom:12px}
+.card,.message{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:16px}
+.card+.card{margin-top:8px}
+.entry,.row,.thread-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.entry .meta{flex:1 1 150px;min-width:0}
+.entry small{display:block}
+.icon{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--sunken);flex:none}
+.icon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6}
+.tag{background:var(--sunken);padding:2px 8px;border-radius:999px;color:var(--quiet);font-size:.8125rem}
+.tag.answered{color:var(--success)}
+.details{margin:10px 0;font-size:.9375rem}
+.card-actions{display:flex;gap:4px 8px;flex-wrap:wrap;align-items:center}
+.text-action,.reaction{padding:4px 10px;font-weight:650;font-size:.875rem;border-radius:999px}
+.reaction{border:1px solid var(--line)}
+.reaction[aria-pressed="true"],.text-action[aria-expanded="true"]{background:var(--sunken)}
+.thread-slot:not(:empty){margin-top:12px}
+.thread{background:var(--surface);border-radius:24px;min-width:0}
+.thread-slot .thread{padding-top:10px;border-top:1px solid var(--line);border-radius:0}
+.thread-pane .thread{padding:14px;border:1px solid var(--line)}
+.thread-head{justify-content:space-between;gap:4px}
+.thread-head>div{flex:1;min-width:0}
+.replies{padding:0;margin:4px 0 12px;list-style:none}
+.replies li{padding:8px 0;overflow-wrap:anywhere}
+.replies strong{font-size:.875rem}
+.replies p{font-size:.9375rem}
+form{display:grid;gap:6px}
+textarea{width:100%;min-height:68px;padding:8px 10px;border:1px solid var(--input);border-radius:12px;background:var(--surface);resize:vertical;scroll-margin:12px}
+.primary{min-height:48px;background:var(--ink);color:var(--inverse);border-radius:999px;padding:6px 14px;font-weight:650;justify-self:start}
+#status{max-width:920px;margin:0 auto 8px;font-size:.875rem}
+#status:empty,#reply-status:empty{margin:0;padding:0}
+#reply-status{font-size:.875rem;margin:8px 0;padding:8px;background:var(--sunken);border-radius:10px}
+#status:not(:empty){padding:8px 12px;border-radius:12px;background:var(--sunken)}
+.compare-label{margin-bottom:8px;color:var(--quiet);font-size:.875rem}
+.compare .screen+.screen{margin-top:16px}
+@media(min-width:640px){.after .layout.open-thread{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(min-width:900px){.compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.compare .screen+.screen{margin-top:0}}
+</style>
+</head>
+<body>
+<header class="review">
+ <span class="review-title">Prayer replies · Fictional review</span>
+ <div class="pill" role="group" aria-label="Revision">
+  <button type="button" data-mode="before" aria-pressed="false">Before</button>
+  <button type="button" data-mode="compare" aria-pressed="false">Compare</button>
+  <button type="button" data-mode="after" aria-pressed="true">After</button>
+ </div>
+ <label for="scenario" class="muted">Scenario
+  <select id="scenario">
+   <option value="regular">Group member</option>
+   <option value="leaders">Group leader</option>
+   <option value="hidden-reply">Reply hidden</option>
+   <option value="hidden-prayer">Prayer hidden</option>
+   <option value="lost">Access lost</option>
+   <option value="retry">Post interrupted</option>
+  </select>
+ </label>
+</header>
+<main>
+ <div id="status" role="status"></div>
+ <div id="screens"></div>
+</main>
+<script>
+'use strict';
+const examples=[
+ {id:'family',title:'Strength for the Navarro family this week',author:'Elena Navarro',time:'Today',details:'Please keep our family in your prayers as we care for a relative recovering at home.',answered:false,praying:6,reply:{name:'Noah Bennett',text:'Keeping your family in my prayers this week.'}},
+ {id:'work',title:'A steady first week at a new job',author:'Mara Chen',time:'Yesterday',details:'Please pray for peace and patience as I learn a new routine.',answered:false,praying:3,owns:true},
+ {id:'answered',title:'Travel home safely',author:'Mara Chen',time:'Monday',details:'We made it home safely. Thank you for praying with us.',answered:true,praying:8,owns:true,reply:{name:'Elena Navarro',text:'So glad you made it home.'}},
+ {id:'private',title:'Prayer shared with group leaders',author:'Jonah Reed',time:'Today',details:'Please keep my family in your prayers.',answered:false,praying:2,leaders:true}
+];
+const state={mode:'after',scenario:'regular',show:'open',selected:null,posted:new Map(),praying:new Set(),done:new Map(),draft:'',notice:'',pending:false,retryUsed:false,generation:0};
+const screens=document.querySelector('#screens');
+const status=document.querySelector('#status');
+const wide=matchMedia('(min-width:640px)');
+const sidePane=()=>wide.matches&&state.mode!=='compare';
+const heart='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 4.6a5.1 5.1 0 0 0-7.2 0L12 6.2l-1.6-1.6a5.1 5.1 0 0 0-7.2 7.2l1.6 1.6L12 21l7.2-7.6 1.6-1.6a5.1 5.1 0 0 0 0-7.2Z"/></svg>';
+const escapeText=value=>String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const canSee=prayer=>state.scenario!=='lost'&&!(state.scenario==='hidden-prayer'&&prayer.id==='family')&&(!prayer.leaders||state.scenario==='leaders');
+const isDone=prayer=>state.done.get(prayer.id)??prayer.answered;
+const visibleReplies=prayer=>[
+ ...(prayer.reply&&!(state.scenario==='hidden-reply'&&prayer.id==='family')?[prayer.reply]:[]),
+ ...(state.posted.get(prayer.id)??[])
+];
+function paintNotice(){
+ const inline=document.querySelector('#reply-status');
+ status.textContent=inline?'':state.notice;
+ if(inline)inline.textContent=state.notice;
+}
+function announce(text){state.notice=text;paintNotice();}
+function card(prayer,mode){
+ const {id,title,author,time,details,praying,leaders,owns}=prayer;
+ const selected=state.selected===id;
+ const count=visibleReplies(prayer).length;
+ const done=isDone(prayer);
+ const reacting=state.praying.has(id);
+ const showThread=mode==='after'&&!leaders;
+ return `<article class="card" aria-label="${title}">
+  <div class="entry"><span class="icon">${heart}</span><div class="meta"><h3>${title}</h3><small>Prayer · ${owns?'You':author} · ${time}</small></div>
+  ${leaders?'<span class="tag">Leaders only</span>':''}${done?'<span class="tag answered">Answered</span>':''}</div>
+  <p class="details">${details}</p>
+  <div class="card-actions">
+   <button class="reaction" data-do="pray" data-id="${id}" aria-pressed="${reacting}">Praying <span>${praying+Number(reacting)}</span></button>
+   ${showThread?`<button class="text-action" data-do="replies" data-id="${id}" aria-expanded="${selected}">${count?count===1?'1 reply':count+' replies':'Reply'}</button>`:''}
+   ${owns?`<button class="text-action" data-do="done" data-id="${id}">${done?'Reopen':'Answered'}</button>`:''}
+  </div>
+  ${showThread&&selected&&!sidePane()?'<div class="thread-slot">'+thread(prayer)+'</div>':''}
+ </article>`;
+}
+function thread(prayer){
+ const replies=visibleReplies(prayer);
+ return `<section class="thread" aria-labelledby="thread-title">
+  <div class="thread-head"><div><h2 id="thread-title" tabindex="-1">Replies</h2>${sidePane()?`<p class="muted">${prayer.title}</p>`:''}</div>
+   <button class="text-action" type="button" data-do="close">Close</button>
+  </div>
+  ${replies.length?`<ol class="replies" aria-label="Visible replies">${replies.map(reply=>`<li><strong>${escapeText(reply.name)}</strong><p>${escapeText(reply.text)}</p></li>`).join('')}</ol>`:'<p class="muted replies">No replies yet.</p>'}
+  <form id="reply" aria-busy="${state.pending}">
+   <label for="reply-text"><strong>Write a reply</strong></label>
+   <textarea id="reply-text" maxlength="500" rows="2" required aria-describedby="reply-scope" ${state.pending?'readonly':''}>${escapeText(state.draft)}</textarea>
+   <small id="reply-scope">Visible to your group.</small>
+   <p id="reply-status" role="status"></p>
+   <button class="primary" type="submit" ${state.pending||!state.draft.trim()?'disabled':''}>${state.pending?'Posting…':'Post reply'}</button>
+  </form>
+ </section>`;
+}
+function screen(mode){
+ const prayers=examples.filter(p=>canSee(p)&&isDone(p)===(state.show==='done'));
+ const open=mode==='after'&&prayers.find(p=>p.id===state.selected&&!p.leaders);
+ return `<section class="screen ${mode}" aria-label="${mode==='before'?'Before':'After'}">
+ ${state.mode==='compare'?'<p class="compare-label">'+(mode==='before'?'Before':'After')+'</p>':''}
+ <header class="screen-head"><h1>Our Group</h1><p class="muted">Prayer &amp; care</p></header>
+ ${state.scenario==='lost'?'<p class="message">You no longer have access to this group.</p>':`
+ <div class="pill filter" role="group" aria-label="Prayer status">
+  <button type="button" data-do="filter" data-id="open" aria-pressed="${state.show==='open'}">Open</button>
+  <button type="button" data-do="filter" data-id="done" aria-pressed="${state.show==='done'}">Done</button>
+ </div>
+ <div class="layout ${open&&sidePane()?'open-thread':''}">
+  <div>${prayers.length?prayers.map(p=>card(p,mode)).join(''):'<p class="message">No prayers to show.</p>'}</div>
+  ${open&&sidePane()?'<div class="thread-pane">'+thread(open)+'</div>':''}
+ </div>`}</section>`;
+}
+function render(){
+ screens.className=state.mode==='compare'?'compare':'';
+ screens.innerHTML=(state.mode==='compare'?['before','after']:[state.mode]).map(screen).join('');
+ paintNotice();
+ document.querySelectorAll('[data-mode]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.mode===state.mode)));
+}
+const focusAction=(action,id,mode='after')=>(screens.querySelector('.'+mode+' [data-do="'+action+'"][data-id="'+id+'"]')??screens.querySelector('[data-do="'+action+'"][data-id="'+id+'"]'))?.focus();
+function closeThread(){
+ const id=state.selected;
+ state.generation++;
+ state.selected=null;
+ state.draft='';
+ state.pending=false;
+ announce('');
+ render();
+ if(id)focusAction('replies',id);
+}
+document.querySelector('.review').addEventListener('click',event=>{
+ const mode=event.target.closest('[data-mode]')?.dataset.mode;
+ if(mode){state.mode=mode;render();}
+});
+document.querySelector('#scenario').addEventListener('change',event=>{
+ state.scenario=event.target.value;
+ state.generation++;
+ state.selected=null;
+ state.draft='';
+ state.pending=false;
+ state.retryUsed=false;
+ if(state.scenario==='lost'){state.posted.clear();state.praying.clear();state.done.clear();}
+ if(state.scenario==='hidden-prayer')state.posted.delete('family');
+ announce('');
+ render();
+});
+screens.addEventListener('click',event=>{
+ const button=event.target.closest('[data-do]');
+ if(!button)return;
+ const {do:action,id}=button.dataset;
+ const mode=button.closest('.screen').classList.contains('before')?'before':'after';
+ const prayer=examples.find(p=>p.id===id);
+ if(action==='close'){closeThread();return;}
+ if(action==='filter'){
+  if(state.show!==id){closeThread();state.show=id;render();}
+  focusAction('filter',id,mode);return;
+ }
+ if(!prayer||!canSee(prayer))return;
+ if(action==='replies'){
+  if(prayer.leaders)return;
+  if(state.selected===id){closeThread();return;}
+  closeThread();
+  state.selected=id;
+  render();
+  document.querySelector('#thread-title')?.focus();
+  return;
+ }
+ if(action==='pray'){
+  if(state.praying.has(id))state.praying.delete(id);else state.praying.add(id);
+  render();focusAction('pray',id,mode);
+ }
+ if(action==='done'&&prayer.owns){
+  const done=!isDone(prayer);
+  closeThread();
+  state.done.set(id,done);
+  render();focusAction('filter',state.show,mode);
+  announce(done?'Prayer marked answered. Find it under Done.':'Prayer reopened. Find it under Open.');
+ }
+});
+screens.addEventListener('input',event=>{
+ if(event.target.id!=='reply-text')return;
+ state.draft=event.target.value;
+ event.target.form.querySelector('button').disabled=!state.draft.trim();
+});
+screens.addEventListener('submit',event=>{
+ if(event.target.id!=='reply')return;
+ event.preventDefault();
+ const prayer=examples.find(p=>p.id===state.selected);
+ const text=state.draft.trim();
+ if(!prayer||!canSee(prayer)||prayer.leaders||!text||state.pending)return;
+ const generation=++state.generation;
+ state.pending=true;announce('');render();
+ document.querySelector('#reply-text')?.focus();
+ setTimeout(()=>{
+  if(generation!==state.generation)return;
+  state.pending=false;
+  if(state.scenario==='retry'&&!state.retryUsed){
+   state.retryUsed=true;render();
+   announce('Reply could not be posted. Your draft is still here. Try again.');
+   document.querySelector('#reply button')?.focus();
+   return;
+  }
+  state.posted.set(prayer.id,[...(state.posted.get(prayer.id)??[]),{name:'You',text}]);
+  state.draft='';render();announce('Reply posted.');
+  document.querySelector('#thread-title')?.focus();
+ },350);
+});
+screens.addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&event.target.closest('.thread')){event.preventDefault();closeThread();}
+});
+wide.addEventListener('change',()=>{
+ const active=document.activeElement;
+ const inThread=active.closest('.thread');
+ const id=active.id;
+ const selection=id==='reply-text'?[active.selectionStart,active.selectionEnd]:null;
+ render();
+ if(inThread){
+  const target=(id&&document.getElementById(id))||document.querySelector('#thread-title');
+  target?.focus();
+  if(selection)target.setSelectionRange(...selection);
+ }
+});
+render();
+</script>
+</body>
+</html>
