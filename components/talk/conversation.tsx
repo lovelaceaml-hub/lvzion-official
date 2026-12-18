@@ -204,9 +204,15 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
   const ready=files.filter(f=>f.state==='ready'&&f.id).map(f=>f.id as string);
   if(sending||(!draft.trim()&&!ready.length)||files.some(f=>f.state==='uploading'))return;
   setSending(true);setNotice('');
-  const done=await send('message.post',{spaceId,body:draft.trim()||null,fileIds:ready,pinned:pinNext});
+  const text=draft,sentKeys=new Set(files.filter(f=>f.state==='ready'&&f.id).map(f=>f.key));
+  const done=await send('message.post',{spaceId,body:text.trim()||null,fileIds:ready,pinned:pinNext});
   setSending(false);
-  if(done){files.forEach(f=>f.preview&&URL.revokeObjectURL(f.preview));setDraft('');setFiles([]);setPinNext(false);stick.current=true;}
+  if(done){
+   // Clear only what was sent: anything typed or attached while it was sending stays in the composer.
+   setDraft(d=>d===text?'':d.startsWith(text)?d.slice(text.length).replace(/^\s+/,''):d);
+   setFiles(f=>{f.filter(p=>sentKeys.has(p.key)).forEach(p=>p.preview&&URL.revokeObjectURL(p.preview));return f.filter(p=>!sentKeys.has(p.key));});
+   setPinNext(false);stick.current=true;
+  }
  }
  async function saveEdit(){
   if(!editing)return;
