@@ -324,3 +324,47 @@ test('Seen by shows only on your own messages, with names on tap',async({page})=
   await expect(thread).toBeVisible();
  }finally{await gg.close();}
 });
+
+test('save for later with a reminder; the Saved page lists it, due reminders first with Done',async({page})=>{
+ const gg=await openGroupGoals(page,{as:member.gina,path:'/talk'});
+ try{
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  await page.getByPlaceholder('Message Demo Group A').fill('Fictional: bring chairs Saturday');
+  await page.getByRole('button',{name:'Send',exact:true}).click();
+  const msg=page.locator('.talk-msg').filter({hasText:'bring chairs Saturday'});
+  await expect(msg).toBeVisible();
+
+  gg.use(member.eira);
+  await page.goto('/talk');
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  await msg.getByRole('button',{name:/Actions for/}).click();
+  await page.getByRole('dialog',{name:'Message actions'}).getByRole('button',{name:'Save for later'}).click();
+  const sheet=page.getByRole('dialog',{name:'Save for later'});
+  await sheet.getByRole('radio',{name:'In 1 hour'}).check();
+  await capture(page,'talk-save-sheet');
+  await sheet.getByRole('button',{name:'Save',exact:true}).click();
+  await expect(page.getByRole('status').filter({hasText:/^Saved\. Reminder today at/})).toBeVisible();
+  await expect(msg.locator('.talk-saved-mark')).toContainText('Saved · reminder today at');
+
+  // Nobody else sees it.
+  gg.use(member.ben);
+  await page.goto('/talk');
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  await expect(msg).toBeVisible();
+  await expect(msg.locator('.talk-saved-mark')).toHaveCount(0);
+
+  // The reminder comes due: Talk shows it, and Done clears it but keeps it saved.
+  await gg.db.exec(`update app_private.talk_saved set remind_at=now()-interval '1 minute'`);
+  gg.use(member.eira);
+  await page.goto('/talk');
+  await page.getByRole('link',{name:'Saved, 1 reminder due'}).click();
+  const row=page.getByRole('listitem').filter({hasText:'bring chairs Saturday'});
+  await expect(row).toContainText('Reminder due');
+  await capture(page,'talk-saved');
+  await row.getByRole('button',{name:/^Done with the reminder/}).click();
+  await expect(row).toContainText('Demo Group A board · Saved');
+  await row.getByRole('link').click();
+  await expect(msg).toBeVisible();
+  await expect(msg.locator('.talk-saved-mark')).toHaveText('Saved');
+ }finally{await gg.close();}
+});

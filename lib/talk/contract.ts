@@ -31,7 +31,10 @@ export type Message={id:string;spaceId:string;kind:'message'|'milestone';body:st
  /** Set when this message is a forwarded card. It always shows the original as it is now. */
  forward?:Forward|null;
  /** Only on your own messages: how many others have read up to it (tk-f45). */
- seenBy?:number};
+ seenBy?:number;
+ /** The reader's own saved mark and reminder. */
+ saved?:boolean;remindAt?:string|null};
+export type SavedView={items:{spaceId:string;spaceKind:'group'|'unit';spaceName:string;savedAt:string;remindAt:string|null;due:boolean;message:Message}[];due:number};
 export type Seen={people:{id:string;name:string}[];of:number};
 /** A forwarded original: its text, who wrote it and where. canOpen when the reader can open that space. */
 export type Forward={removed:true}|{removed:false;id:string;parentId:string|null;spaceId:string;spaceName:string;authorName:string|null;
@@ -58,6 +61,7 @@ export type TalkCommand=
  |{op:'react';requestId:string;messageId:string;emoji:string;on:boolean}
  |{op:'read';requestId:string;spaceId:string;at:string}
  |{op:'message.forward';requestId:string;messageId:string;spaceId:string;body?:string|null}
+ |{op:'message.save';requestId:string;messageId:string;saved:boolean;remindAt?:string|null}
  |{op:'thread.close';requestId:string;messageId:string;closed:boolean}
  |{op:'thread.mute';requestId:string;messageId:string;muted:boolean}
  |{op:'thread.read';requestId:string;messageId:string;at:string}
@@ -149,6 +153,13 @@ export function parseTalkCommand(input:unknown):TalkCommand{
    if('body' in p)out.body=text(p.body);
    return out;
   }
+  case 'message.save':{
+   keys(p,['op','requestId','messageId','saved'],['remindAt']);
+   const out:TalkCommand={op:'message.save',requestId,messageId:uuid(p.messageId),saved:bool(p.saved)};
+   if('remindAt' in p)out.remindAt=p.remindAt===null?null:time(p.remindAt);
+   if(!out.saved&&out.remindAt)fail();
+   return out;
+  }
   case 'thread.close':keys(p,['op','requestId','messageId','closed']);return {op:'thread.close',requestId,messageId:uuid(p.messageId),closed:bool(p.closed)};
   case 'thread.mute':keys(p,['op','requestId','messageId','muted']);return {op:'thread.mute',requestId,messageId:uuid(p.messageId),muted:bool(p.muted)};
   case 'thread.read':keys(p,['op','requestId','messageId','at']);return {op:'thread.read',requestId,messageId:uuid(p.messageId),at:time(p.at)};
@@ -177,6 +188,7 @@ const messages:Record<string,[number,string]>={
  TALK_INVALID:[400,'Check the details and try again.'],
  TALK_CLOSED:[409,'Replies to this message are closed.'],
  TALK_MENTION:[400,'Only people who can read this conversation can be named.'],
+ TALK_REMIND:[400,'Choose a reminder time from now to a year ahead.'],
  TALK_EDIT_LATE:[409,'Messages can be changed for 24 hours after they are sent.'],
  TALK_PIN_LIMIT:[409,'Up to '+MAX_PINS+' messages can be pinned. Unpin one first.'],
  GG_INVALID:[400,'Check the details and try again.'],
