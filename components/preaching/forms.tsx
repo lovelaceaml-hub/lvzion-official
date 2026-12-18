@@ -3,11 +3,16 @@
 import {useMemo,useState} from 'react';
 import Picker from '../picker';
 import {Plus,X} from '../home-icons';
-import {WEEKDAYS,clockLabel,dayLabel,placeLoad,rangeLabel,sessionDay,vegasTime24,type Place,type PlaceKind,type Range,type Session,type Workspace} from '../../lib/preaching/contract';
+import {WEEKDAYS,clockLabel,dayLabel,placeLoad,rangeLabel,sessionDay,vegasTime24,type Place,type PlaceKind,type PlaceRequest,type Range,type Session,type Workspace} from '../../lib/preaching/contract';
 import type {Send} from './shared';
 
 const blankTime=(from='10:00',to='12:00')=>({from,to});
-const placeOptions=(places:Place[])=>places.map(p=>({value:p.id,label:p.region?p.label+' · '+p.region:p.label}));
+/** Favorite places first, then places in favorite regions, then the rest; the order within each stays by region and name. */
+export function orderPlaces(places:Place[],favorites?:{places:string[];regions:string[]}){
+ const rank=(p:Place)=>favorites?.places.includes(p.id)?0:favorites?.regions.some(r=>r.toLowerCase()===p.region.toLowerCase())?1:2;
+ return places.map((p,i)=>({p,i})).sort((a,b)=>rank(a.p)-rank(b.p)||a.i-b.i).map(x=>x.p);
+}
+const placeOptions=(places:Place[],favorites?:{places:string[];regions:string[]})=>orderPlaces(places,favorites).map(p=>({value:p.id,label:(favorites?.places.includes(p.id)?'♥ ':'')+(p.region?p.label+' · '+p.region:p.label)}));
 
 /** Plan a session, or change one. A partner who did not plan it changes only the place, with a reason. */
 export function PlanForm({data,session,send,busy,onDone,placeOnly}:{data:Workspace;session?:Session;send:Send;busy:boolean;onDone:()=>void;placeOnly?:boolean}){
@@ -52,7 +57,7 @@ export function PlanForm({data,session,send,busy,onDone,placeOnly}:{data:Workspa
     <label className="ui-field">To<input className="ui-input" type="time" step={300} required value={to} onChange={e=>setTo(e.target.value)}/></label>
    </div>
   </>}
-  <Picker label="Place" value={place} placeholder={data.places.length?'Choose a place':'No places yet'} options={placeOptions(data.places)} onChange={setPlace} disabled={!data.places.length}/>
+  <Picker label="Place" value={place} placeholder={data.places.length?'Choose a place':'No places yet'} options={placeOptions(data.places,data.favorites)} onChange={setPlace} disabled={!data.places.length}/>
   {!data.places.length&&<p className="ui-hint">A manager adds the places first.</p>}
   {load>0&&selected?.teamLimit&&load>=selected.teamLimit&&<p className="ui-notice" data-tone="warning" role="status">This place is expected to be full: {load} {load===1?'team is':'teams are'} already there then (limit {selected.teamLimit}).</p>}
   {placeOnly&&<label className="ui-field">Why the place changes<textarea className="ui-input" rows={2} maxLength={600} required value={reason} onChange={e=>setReason(e.target.value)}/></label>}
@@ -142,16 +147,19 @@ export function RejectForm({session,send,busy,onDone}:{session:Session;send:Send
  </form>;
 }
 
-const KINDS:[PlaceKind,string][]=[['campus','Campus'],['strip','Strip'],['community','Community'],['other','Other']];
+const KINDS:[PlaceKind,string][]=[['grocery','Grocery'],['discount','Discount store'],['big-box','Big store'],['home-improvement','Home improvement'],['mall','Mall'],
+ ['shopping-center','Shopping center'],['library','Library'],['international-market','International market'],['campus','Campus'],['strip','Strip'],['community','Community'],['other','Other']];
 export const kindLabel=(k:PlaceKind)=>KINDS.find(x=>x[0]===k)?.[1]??'Other';
-export function PlaceForm({place,send,busy,onDone}:{place?:Place;send:Send;busy:boolean;onDone:()=>void}){
- const [f,setF]=useState({label:place?.label??'',region:place?.region??'',area:place?.area??'',address:place?.address??'',kind:place?.kind??'community' as PlaceKind,teamLimit:place?.teamLimit?String(place.teamLimit):''});
- const [expected]=useState(place?.version??0);
+export function PlaceForm({place,request,send,busy,onDone}:{place?:Place;request?:PlaceRequest;send:Send;busy:boolean;onDone:()=>void}){
+ const from=place??request;
+ const [f,setF]=useState({label:from?.label??'',region:from?.region??'',area:from?.area??'',address:from?.address??'',kind:place?.kind??'other' as PlaceKind,teamLimit:place?.teamLimit?String(place.teamLimit):''});
+ const [expected]=useState(place?.version??request?.version??0);
  const set=(patch:Partial<typeof f>)=>setF(x=>({...x,...patch}));
  const limit=f.teamLimit?Number(f.teamLimit):null,valid=f.label.trim().length>=2&&(limit===null||(Number.isInteger(limit)&&limit>=1&&limit<=20));
  return <form className="pr-form" onSubmit={async e=>{e.preventDefault();if(busy||!valid)return;
   const payload={label:f.label,region:f.region,area:f.area,address:f.address,kind:f.kind,teamLimit:limit};
-  if(await send(place?'place.edit':'place.add',place?{id:place.id,expected,...payload}:payload))onDone();}}>
+  if(await send(request?'request.decide':place?'place.edit':'place.add',request?{id:request.id,expected,decision:'add',...payload}:place?{id:place.id,expected,...payload}:payload))onDone();}}>
+  {request&&<p className="pr-quiet">Suggested by {request.from??'a member'}{request.note?': '+request.note:'.'} Check the details, then add it.</p>}
   <label className="ui-field">Name<input className="ui-input" required maxLength={120} value={f.label} onChange={e=>set({label:e.target.value})}/></label>
   <div className="pr-two">
    <label className="ui-field">Region<input className="ui-input" maxLength={60} value={f.region} onChange={e=>set({region:e.target.value})}/></label>
@@ -165,3 +173,29 @@ export function PlaceForm({place,send,busy,onDone}:{place?:Place;send:Send;busy:
  </form>;
 }
 export {clockLabel};
+
+/** A member suggests a place; a manager adds it or declines with a reason. */
+export function RequestForm({send,busy,onDone}:{send:Send;busy:boolean;onDone:()=>void}){
+ const [f,setF]=useState({label:'',region:'',area:'',address:'',note:''});
+ const set=(patch:Partial<typeof f>)=>setF(x=>({...x,...patch}));
+ const valid=f.label.trim().length>=2;
+ return <form className="pr-form" onSubmit={async e=>{e.preventDefault();if(!busy&&valid&&await send('request.add',f))onDone();}}>
+  <label className="ui-field">Name<input className="ui-input" required maxLength={120} value={f.label} onChange={e=>set({label:e.target.value})}/></label>
+  <div className="pr-two">
+   <label className="ui-field">Region (optional)<input className="ui-input" maxLength={60} value={f.region} onChange={e=>set({region:e.target.value})}/></label>
+   <label className="ui-field">Area (optional)<input className="ui-input" maxLength={80} value={f.area} onChange={e=>set({area:e.target.value})}/></label>
+  </div>
+  <label className="ui-field">Address (optional)<input className="ui-input" maxLength={200} value={f.address} onChange={e=>set({address:e.target.value})}/></label>
+  <label className="ui-field">Why it is a good place (optional)<textarea className="ui-input" rows={2} maxLength={600} value={f.note} onChange={e=>set({note:e.target.value})}/></label>
+  <p className="ui-hint">A manager looks at it and adds it to the list or tells you why not.</p>
+  <button type="submit" className="ui-button ui-button-block" disabled={busy||!valid}>{busy?'Sending…':'Send suggestion'}</button>
+ </form>;
+}
+export function DeclineForm({request,send,busy,onDone}:{request:PlaceRequest;send:Send;busy:boolean;onDone:()=>void}){
+ const [reason,setReason]=useState('');
+ return <form className="pr-form" onSubmit={async e=>{e.preventDefault();if(!busy&&reason.trim()&&await send('request.decide',{id:request.id,expected:request.version,decision:'decline',reason}))onDone();}}>
+  <p>{request.label}{request.from?', suggested by '+request.from:''}.</p>
+  <label className="ui-field">Reason the member will see<textarea className="ui-input" rows={3} maxLength={600} required value={reason} onChange={e=>setReason(e.target.value)}/></label>
+  <button type="submit" className="ui-button ui-button-block ui-button-danger" disabled={busy||!reason.trim()}>{busy?'Saving…':'Decline'}</button>
+ </form>;
+}

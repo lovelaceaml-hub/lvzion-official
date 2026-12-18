@@ -36,7 +36,21 @@ test('a result correction needs a reason; rejecting needs one too',()=>{
  assert.throws(()=>cmd('report.save',{...base,expectedReport:1}),ContractError);
  assert.ok(cmd('report.save',{...base,expectedReport:1,reason:'Wrong outcome'}));
  assert.throws(()=>cmd('session.reject',{id:id(5),expected:1,reason:''}),ContractError);
- assert.throws(()=>cmd('place.add',{label:'X',region:'',area:'',address:'',kind:'mall',teamLimit:null}),ContractError);
+ assert.throws(()=>cmd('place.add',{label:'X',region:'',area:'',address:'',kind:'casino',teamLimit:null}),ContractError);
+});
+
+test('favorites and place suggestions: strict fields; a decision either adds a place or gives a reason',()=>{
+ assert.deepEqual(cmd('favorite.place',{placeId:id(9),on:true}).payload,{placeId:id(9),on:true});
+ assert.throws(()=>cmd('favorite.place',{placeId:id(9),on:'yes'}),ContractError);
+ assert.throws(()=>cmd('favorite.region',{region:'',on:true}),ContractError);
+ assert.ok(cmd('request.add',{label:'Fictional Corner',region:'',area:'',address:'',note:''}));
+ assert.throws(()=>cmd('request.add',{label:'X',region:'',area:'',address:'',note:''}),ContractError);
+ assert.throws(()=>cmd('request.add',{label:'Fictional Corner',region:'',area:'',address:'',note:'',memberId:id(1)}),ContractError);
+ const add={id:id(5),expected:1,decision:'add',label:'Fictional Corner',region:'',area:'',address:'',kind:'grocery',teamLimit:null};
+ assert.equal(cmd('request.decide',add).payload.kind,'grocery');
+ assert.throws(()=>cmd('request.decide',{...add,reason:'x'}),ContractError);
+ assert.throws(()=>cmd('request.decide',{id:id(5),expected:1,decision:'decline',reason:''}),ContractError);
+ assert.throws(()=>cmd('request.decide',{id:id(5),expected:1,decision:'maybe',reason:'x'}),ContractError);
 });
 
 test('database errors map to plain replies without details',()=>{

@@ -118,8 +118,34 @@ test('a manager adds a place and every member sees it by region',async({page})=>
  await page.locator('.app-frame-nav').getByRole('button',{name:'Places'}).click();
  await expect(page.getByRole('heading',{name:'South'})).toBeVisible();
  await expect(page.getByText('Fictional Town Square')).toBeVisible();
+ // A member stars a place and suggests a new one.
+ await page.getByRole('button',{name:'Add Fictional Town Square to favorites'}).click();
+ await expect(page.getByRole('heading',{name:'My favorites'})).toBeVisible();
+ await page.getByRole('button',{name:'Suggest a place'}).click();
+ const suggest=page.getByRole('dialog',{name:'Suggest a place'});
+ await suggest.getByLabel('Name').fill('Fictional Corner');
+ await suggest.getByLabel('Why it is a good place (optional)').fill('Busy on Saturdays');
+ await suggest.getByRole('button',{name:'Send suggestion'}).click();
+ await expect(status(page)).toContainText('Suggestion sent');
+ await expect(page.getByText('Waiting for a manager')).toBeVisible();
  await page.locator('.app-frame-nav').getByRole('button',{name:'More'}).click();
  await expect(page.getByRole('button',{name:'Manage places'})).toHaveCount(0);
+ await page.keyboard.press('Escape');
+ // The manager adds it with a kind.
+ await pr.as(member.devin);
+ await page.locator('.app-frame-nav').getByRole('button',{name:'More'}).click();
+ await page.getByRole('button',{name:'Manage places'}).click();
+ await page.getByRole('button',{name:'Add',exact:true}).click();
+ const decide=page.getByRole('dialog',{name:'Add the suggested place'});
+ await expect(decide.getByLabel('Name')).toHaveValue('Fictional Corner');
+ await pick(page,decide,/^Kind/,'Grocery');
+ await decide.getByRole('button',{name:'Add place'}).click();
+ await expect(status(page)).toContainText('The member is told');
+ await expect(page.getByText('No suggestions waiting')).toBeVisible();
+ await pr.as(member.gina);
+ await page.locator('.app-frame-nav').getByRole('button',{name:'Places'}).click();
+ await expect(page.getByText('Added to the list')).toBeVisible();
+ await capture(page,'preaching-places-phone');
  await pr.close();
 });
 

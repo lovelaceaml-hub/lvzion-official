@@ -7,22 +7,24 @@
  */
 import {useCallback,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {FrameControls} from '../app-frame';
-import {CalendarDays,MapPin,Plus} from '../home-icons';
+import {CalendarDays,Heart,MapPin,Plus} from '../home-icons';
 import {EmptyState,PageHeading,Tag} from '../ui-kit';
-import {dayLabel,isCommandReceipt,mondayOf,nextAction,rangeLabel,sessionDay,timeRange,vegasDay,addDays,type Action,type Session,type Workspace} from '../../lib/preaching/contract';
+import {dayLabel,isCommandReceipt,mondayOf,nextAction,rangeLabel,sessionDay,timeRange,vegasDay,addDays,type Action,type PlaceRequest,type Session,type Workspace} from '../../lib/preaching/contract';
 import {signInTo} from '../../lib/sign-in-return';
 import {Empty,Section,Sheet,WeekBar,newRequestId,useWide,type Notice,type Send} from './shared';
 import {SessionDetail,SessionRow,type Open} from './session';
-import {AvailabilityForm,PlaceForm,PlanForm,RejectForm,ResultForm,kindLabel} from './forms';
+import {AvailabilityForm,DeclineForm,PlaceForm,PlanForm,RejectForm,RequestForm,ResultForm,kindLabel} from './forms';
 import './preaching.css';
 
 type Tab='preaching'|'schedule'|'places'|'manage';
-type SheetState={kind:'plan'}|{kind:'availability';memberId?:string}|{kind:'session';id:string}|{kind:'change'|'place'|'result'|'reject';session:Session}|{kind:'place-form';placeId?:string}|null;
+type SheetState={kind:'plan'}|{kind:'availability';memberId?:string}|{kind:'session';id:string}|{kind:'change'|'place'|'result'|'reject';session:Session}|{kind:'place-form';placeId?:string}|{kind:'request'}|{kind:'add-request'|'decline';request:PlaceRequest}|null;
 const saved:Partial<Record<Action,string>>={
  'availability.save':'Availability saved.','session.create':'Planned. Partners are asked to confirm.','session.revise':'Change saved. Everyone confirms the new version.',
  'session.publish':'Published. Partners are asked to confirm.','session.respond':'Your answer is saved.','session.cancel':'Session cancelled. Its history is kept.',
  'session.review':'Marked as reviewed.','session.reject':'Not approved. The partners see your reason.','report.save':'Shared result saved.',
- 'place.add':'Place added.','place.edit':'Place saved.','place.retire':'Place removed from the list.'};
+ 'place.add':'Place added.','place.edit':'Place saved.','place.retire':'Place removed from the list.',
+ 'favorite.place':'Favorites saved.','favorite.region':'Favorites saved.','request.add':'Suggestion sent to the managers.',
+ 'request.withdraw':'Suggestion withdrawn.','request.decide':'Done. The member is told.'};
 
 class LoadError extends Error{constructor(message:string,readonly status:number){super(message);}}
 
@@ -117,10 +119,12 @@ export default function PreachingWorkspace(){
    {error&&<p role="alert" className="ui-notice" data-tone="warning">{error.message} The screen shows the last loaded version.</p>}
    {current==='preaching'&&<Mine data={data} now={now} picked={picked} onPick={openSession} detail={wide?detail(shown):null} week={week_} openAvailability={()=>setSheet({kind:'availability'})}/>}
    {current==='schedule'&&<Schedule data={data} now={now} picked={picked} onPick={openSession} detail={wide?detail(shown):null} week={week_} onAvailability={id=>setSheet({kind:'availability',memberId:id})}/>}
-   {current==='places'&&<Places data={data}/>}
-   {current==='manage'&&data.manage&&<ManagePlaces data={data} busy={busy} send={send} onEdit={id=>setSheet({kind:'place-form',placeId:id})}/>}
+   {current==='places'&&<Places data={data} busy={busy} send={send}/>}
+   {current==='manage'&&data.manage&&<ManagePlaces data={data} busy={busy} send={send} onEdit={id=>setSheet({kind:'place-form',placeId:id})}
+    onAdd={r=>setSheet({kind:'add-request',request:r})} onDecline={r=>setSheet({kind:'decline',request:r})}/>}
   </main>
   {(current==='preaching'||current==='schedule')&&(data.me.placed||data.me.leader)&&<div className="ui-primary-dock"><button type="button" className="ui-button" disabled={busy} onClick={()=>setSheet({kind:'plan'})}><Plus size={20}/>Plan a session</button></div>}
+  {current==='places'&&data.me.placed&&<div className="ui-primary-dock"><button type="button" className="ui-button" disabled={busy} onClick={()=>setSheet({kind:'request'})}><Plus size={20}/>Suggest a place</button></div>}
   {current==='manage'&&<div className="ui-primary-dock"><button type="button" className="ui-button" disabled={busy} onClick={()=>setSheet({kind:'place-form'})}><Plus size={20}/>Add a place</button></div>}
 
   <Sheet open={sheet?.kind==='plan'} title="Plan a session" notice={notice} onClose={close}>{sheet?.kind==='plan'&&<PlanForm data={data} send={send} busy={busy} onDone={close}/>}</Sheet>
@@ -132,6 +136,9 @@ export default function PreachingWorkspace(){
    {sheet?.kind==='availability'&&<AvailabilityForm data={data} member={sheet.memberId?data.led.find(m=>m.id===sheet.memberId):undefined} send={send} busy={busy} onDone={close}/>}</Sheet>
   <Sheet open={sheet?.kind==='place-form'} title={sheet?.kind==='place-form'&&sheet.placeId?'Change place':'Add a place'} notice={notice} onClose={close}>
    {sheet?.kind==='place-form'&&<PlaceForm place={data.manage?.places.find(p=>p.id===sheet.placeId)} send={send} busy={busy} onDone={close}/>}</Sheet>
+  <Sheet open={sheet?.kind==='request'} title="Suggest a place" notice={notice} onClose={close}>{sheet?.kind==='request'&&<RequestForm send={send} busy={busy} onDone={close}/>}</Sheet>
+  <Sheet open={sheet?.kind==='add-request'} title="Add the suggested place" notice={notice} onClose={close}>{sheet?.kind==='add-request'&&<PlaceForm request={sheet.request} send={send} busy={busy} onDone={close}/>}</Sheet>
+  <Sheet open={sheet?.kind==='decline'} title="Decline the suggestion" notice={notice} onClose={close}>{sheet?.kind==='decline'&&<DeclineForm request={sheet.request} send={send} busy={busy} onDone={close}/>}</Sheet>
   <Sheet open={sheet?.kind==='session'} title="Session" notice={notice} onClose={close}>{sheetSession?detail(sheetSession):sheet?.kind==='session'&&<Empty>This session is no longer shown.</Empty>}</Sheet>
  </div>;
 }
@@ -188,24 +195,50 @@ function ScheduleLine({s}:{s:Workspace['schedule'][number]}){
   {s.needsPartner&&<Tag tone="warning">Partner needed</Tag>}{s.mine&&<Tag>You</Tag>}</>;
 }
 
-function regions(places:Workspace['places']){
+function regions(places:Workspace['places'],favorite:string[]=[]){
  const map=new Map<string,Workspace['places']>();
  for(const p of places){const key=p.region||'Other places';map.set(key,[...(map.get(key)??[]),p]);}
- return [...map.entries()].sort((a,b)=>a[0]==='Other places'?1:b[0]==='Other places'?-1:a[0].localeCompare(b[0]));
+ const starred=(r:string)=>favorite.some(f=>f.toLowerCase()===r.toLowerCase());
+ return [...map.entries()].sort((a,b)=>Number(starred(b[0]))-Number(starred(a[0]))||(a[0]==='Other places'?1:b[0]==='Other places'?-1:a[0].localeCompare(b[0])));
 }
-function Places({data}:{data:Workspace}){
- if(!data.places.length)return <EmptyState icon={<MapPin/>} title="No places yet">A manager adds the places members can choose.</EmptyState>;
- return <>{regions(data.places).map(([region,list])=><Section key={region} title={region}>
-  <ul className="pr-plain">{list.map(p=><li key={p.id} className="pr-place"><strong>{p.label}</strong>
-   <small>{[kindLabel(p.kind),p.area,p.address,p.teamLimit?'Up to '+p.teamLimit+(p.teamLimit===1?' team':' teams'):''].filter(Boolean).join(' · ')}</small></li>)}</ul>
- </Section>)}</>;
+const requestStatus:Record<PlaceRequest['status'],string>={open:'Waiting for a manager',added:'Added to the list',declined:'Not added',withdrawn:'Withdrawn'};
+function FavoriteButton({on,label,disabled,onToggle}:{on:boolean;label:string;disabled:boolean;onToggle:()=>void}){
+ return <button type="button" className="pr-round pr-favorite" aria-pressed={on} aria-label={(on?'Remove ':'Add ')+label+(on?' from favorites':' to favorites')} disabled={disabled} onClick={onToggle}>
+  <Heart size={18}/></button>;
 }
-function ManagePlaces({data,busy,send,onEdit}:{data:Workspace;busy:boolean;send:Send;onEdit:(id:string)=>void}){
- const list=data.manage?.places.filter(p=>p.active)??[];
- if(!list.length)return <EmptyState icon={<MapPin/>} title="No places yet">Add the first place members can choose.</EmptyState>;
- return <Section title="Places on the list"><ul className="pr-plain">{list.map(p=><li key={p.id} className="pr-place pr-place-manage">
-  <span><strong>{p.label}</strong><small>{[p.region,kindLabel(p.kind),p.teamLimit?'Up to '+p.teamLimit:''].filter(Boolean).join(' · ')}</small></span>
-  <span className="pr-actions"><button type="button" className="ui-button ui-button-quiet" disabled={busy} onClick={()=>onEdit(p.id)}>Change</button>
-   <button type="button" className="ui-button ui-button-quiet" disabled={busy} onClick={()=>{if(window.confirm('Remove '+p.label+' from the list? Sessions already planned keep it.'))void send('place.retire',{id:p.id,expected:p.version});}}>Remove</button></span>
- </li>)}</ul></Section>;
+function Places({data,busy,send}:{data:Workspace;busy:boolean;send:Send}){
+ const fav=data.favorites??{places:[],regions:[]},mine=data.requests??[];
+ const favoritePlaces=data.places.filter(p=>fav.places.includes(p.id));
+ const row=(p:Workspace['places'][number])=><li key={p.id} className="pr-place pr-place-manage">
+  <span><strong>{p.label}</strong>
+   <small>{[kindLabel(p.kind),p.area,p.address,p.teamLimit?'Up to '+p.teamLimit+(p.teamLimit===1?' team':' teams'):''].filter(Boolean).join(' · ')}</small></span>
+  <FavoriteButton on={fav.places.includes(p.id)} label={p.label} disabled={busy} onToggle={()=>void send('favorite.place',{placeId:p.id,on:!fav.places.includes(p.id)})}/></li>;
+ return <>
+  {mine.length>0&&<Section title="My suggestions"><ul className="pr-plain">{mine.map(r=><li key={r.id} className="pr-place pr-place-manage">
+   <span><strong>{r.label}</strong><small>{requestStatus[r.status]}{r.reason?': '+r.reason:''}</small></span>
+   {r.status==='open'&&<button type="button" className="ui-button ui-button-quiet" disabled={busy} onClick={()=>void send('request.withdraw',{id:r.id,expected:r.version})}>Withdraw</button>}
+  </li>)}</ul></Section>}
+  {!data.places.length?<EmptyState icon={<MapPin/>} title="No places yet">A manager adds the places members can choose. You can suggest one.</EmptyState>:<>
+   {favoritePlaces.length>0&&<Section title="My favorites"><ul className="pr-plain">{favoritePlaces.map(row)}</ul></Section>}
+   {regions(data.places,fav.regions).map(([region,list])=>{const on=fav.regions.some(r=>r.toLowerCase()===region.toLowerCase());
+    return <Section key={region} title={region} action={region==='Other places'?undefined:<FavoriteButton on={on} label={region} disabled={busy} onToggle={()=>void send('favorite.region',{region,on:!on})}/>}>
+     <ul className="pr-plain">{list.map(row)}</ul></Section>;})}
+  </>}
+ </>;
+}
+function ManagePlaces({data,busy,send,onEdit,onAdd,onDecline}:{data:Workspace;busy:boolean;send:Send;onEdit:(id:string)=>void;onAdd:(r:PlaceRequest)=>void;onDecline:(r:PlaceRequest)=>void}){
+ const list=data.manage?.places.filter(p=>p.active)??[],requests=data.manage?.requests??[];
+ return <>
+  <Section title="Suggestions from members">{requests.length?<ul className="pr-plain">{requests.map(r=><li key={r.id} className="pr-place pr-place-manage">
+   <span><strong>{r.label}</strong><small>{[r.from,r.region,r.address,r.note].filter(Boolean).join(' · ')}</small></span>
+   <span className="pr-actions"><button type="button" className="ui-button ui-button-quiet" disabled={busy} onClick={()=>onAdd(r)}>Add</button>
+    <button type="button" className="ui-button ui-button-quiet" disabled={busy} onClick={()=>onDecline(r)}>Decline</button></span>
+  </li>)}</ul>:<Empty>No suggestions waiting.</Empty>}</Section>
+  {!list.length?<EmptyState icon={<MapPin/>} title="No places yet">Add the first place members can choose.</EmptyState>:
+  <Section title="Places on the list"><ul className="pr-plain">{list.map(p=><li key={p.id} className="pr-place pr-place-manage">
+   <span><strong>{p.label}</strong><small>{[p.region,kindLabel(p.kind),p.teamLimit?'Up to '+p.teamLimit:''].filter(Boolean).join(' · ')}</small></span>
+   <span className="pr-actions"><button type="button" className="ui-button ui-button-quiet" disabled={busy} onClick={()=>onEdit(p.id)}>Change</button>
+    <button type="button" className="ui-button ui-button-quiet" disabled={busy} onClick={()=>{if(window.confirm('Remove '+p.label+' from the list? Sessions already planned keep it.'))void send('place.retire',{id:p.id,expected:p.version});}}>Remove</button></span>
+  </li>)}</ul></Section>}
+ </>;
 }
