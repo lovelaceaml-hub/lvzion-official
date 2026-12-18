@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {MAX_TEXT,type Inbox,type InboxSpace,type Message} from '../../lib/talk/contract';
 import type {Send} from './composer';
+import {isGroupLeaderSpace} from './space-kind';
 
 /**
  * Forward a message into another space the member can read (tk-f17). The card there always shows the original
@@ -24,7 +25,7 @@ export default function ForwardSheet({message,spaceId,who,send,notice,onDone,onC
    const got=await r.json().catch(()=>null) as Inbox|null;
    if(!live)return;
    if(!r.ok||!got?.spaces){setError('Your conversations could not be loaded.');return;}
-   setSpaces(got.spaces.filter(s=>s.id!==spaceId));
+   setSpaces(got.spaces.filter(s=>s.id!==spaceId&&!isGroupLeaderSpace(s.kind)));
   }).catch(()=>{if(live)setError('Could not reach the server. Check your connection and try again.');});
   return()=>{live=false;};
  },[message,spaceId]);

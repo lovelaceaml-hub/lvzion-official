@@ -10,9 +10,9 @@ import {Avatar,MessageContent,type Editing} from './message';
  * screen it sits on the right half. Opening it marks the replies read. Leaders can close replies; anyone following
  * can say "Stop telling me about this". Reloads whenever the space reloads (version), so live changes show here too.
  */
-export default function ThreadSheet({messageId,spaceId,meId,people,leader,version,send,notice,onNotice,onChanged,onClose,onActions,react,openPicker,editing,setEditing,saveEdit,who}:{
+export default function ThreadSheet({messageId,spaceId,meId,people,leader,version,send,notice,onNotice,onChanged,onAccessCheck,onClose,onActions,react,openPicker,editing,setEditing,saveEdit,who}:{
  messageId:string|null;spaceId:string;meId:string;people:Person[];leader:boolean;version:number;
- send:Send;notice:string;onNotice:(text:string)=>void;onChanged:()=>void;onClose:()=>void;onActions:(m:Message)=>void;
+ send:Send;notice:string;onNotice:(text:string)=>void;onChanged:()=>void;onAccessCheck?:()=>void;onClose:()=>void;onActions:(m:Message)=>void;
  react:(m:Message,emoji:string)=>void;openPicker:(m:Message)=>void;
  editing:Editing;setEditing:(e:Editing)=>void;saveEdit:()=>void;who:(m:Message)=>string;
 }){
@@ -33,10 +33,14 @@ export default function ThreadSheet({messageId,spaceId,meId,people,leader,versio
    const response=await fetch('/api/talk/thread/'+messageId,{cache:'no-store'});
    const result=await response.json().catch(()=>null) as ThreadView|null;
    if(id!==sequence.current)return;
-   if(!response.ok||!result?.message||result.message.id!==messageId){setThread(null);setError((result as {error?:string}|null)?.error??'This conversation could not be opened.');return;}
+   if(!response.ok||!result?.message||result.message.id!==messageId||(onAccessCheck&&result.spaceId!==spaceId)){
+    setThread(null);setError((result as {error?:string}|null)?.error??'This conversation could not be opened.');
+    if(response.status===401||response.status===403||response.status===404)onAccessCheck?.();
+    return;
+   }
    setThread(result);setError('');
   }catch{if(id===sequence.current)setError('Could not reach the server. Check your connection and try again.');}
- },[messageId]);
+ },[messageId,onAccessCheck,spaceId]);
  // Opening another thread or closing the sheet drops any load still on its way.
  useEffect(()=>{sequence.current++;follow.current=true;setAtEnd(true);setThread(null);setError('');readSent.current='';if(messageId)void load();},[messageId,load]);
  useEffect(()=>{if(messageId&&version)void load();},[version,messageId,load]);
