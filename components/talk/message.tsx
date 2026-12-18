@@ -1,6 +1,6 @@
 'use client';
-import {Fragment,useState} from 'react';
-import {MAX_TEXT,dayDivider,fileSize,mentionPieces,replyLabel,sameDay,timeOf,type Forward,type Message} from '../../lib/talk/contract';
+import {Fragment,useEffect,useRef,useState} from 'react';
+import {MAX_TEXT,dayDivider,fileSize,mentionPieces,replyLabel,sameDay,timeOf,type Forward,type Message,type Seen} from '../../lib/talk/contract';
 import {FileText,Smile} from '../home-icons';
 import {initialsOf} from '../ui-kit';
 
@@ -46,6 +46,41 @@ export function ForwardCard({forward:f}:{forward:Forward}){
  </div>;
 }
 
+/** "Seen by 3" under your own message; tap for the names. Nobody else sees it (tk-f45). */
+export function SeenBy({message:m}:{message:Message}){
+ const ref=useRef<HTMLDialogElement>(null);
+ const [open,setOpen]=useState(false),[seen,setSeen]=useState<Seen|null>(null),[error,setError]=useState('');
+ useEffect(()=>{
+  const d=ref.current;if(!d)return;
+  if(open&&!d.open)d.showModal();if(!open&&d.open)d.close();
+  if(!open)return;
+  let live=true;setSeen(null);setError('');
+  fetch('/api/talk/seen/'+m.id,{cache:'no-store'}).then(async r=>{
+   const got=await r.json().catch(()=>null);
+   if(!live)return;
+   if(!r.ok||!Array.isArray(got?.people)){setError(got?.error??'This could not be loaded.');return;}
+   setSeen(got as Seen);
+  }).catch(()=>{if(live)setError('Could not reach the server. Check your connection and try again.');});
+  return()=>{live=false;};
+ },[open,m.id]);
+ if(!m.seenBy)return null;
+ return <>
+  <button type="button" className="talk-seen" onClick={()=>setOpen(true)}>Seen by {m.seenBy}</button>
+  {/* Inside the message's row: keep taps here from starting the row's press and hold. */}
+  <dialog ref={ref} className="ui-sheet talk-seen-sheet" aria-label="Seen by" onClose={()=>setOpen(false)} onClick={e=>{if(e.target===ref.current)setOpen(false);}}
+   onPointerDown={e=>e.stopPropagation()} onContextMenu={e=>e.stopPropagation()}>
+   {open&&<div className="ui-sheet-body">
+    <h2 className="talk-forward-title">Seen by</h2>
+    {error?<p role="alert" className="ui-notice" data-tone="warning">{error}</p>:!seen?<p role="status">Loading…</p>:<>
+     <p className="talk-forward-hint">{seen.people.length} of {seen.of} who can read this have read up to your message. Only you see this.</p>
+     <ul className="talk-seen-list">{seen.people.map(p=><li key={p.id}>{p.name}</li>)}</ul>
+    </>}
+    <button type="button" className="ui-button ui-button-secondary" onClick={()=>setOpen(false)}>Close</button>
+   </div>}
+  </dialog>
+ </>;
+}
+
 export type Editing={id:string;body:string}|null;
 /** What sits under the name line: the text (or the edit box), edited mark, pictures and files, and reactions. */
 export function MessageContent({message:m,meId,who,editing,setEditing,saveEdit,react,openPicker}:{
@@ -61,6 +96,7 @@ export function MessageContent({message:m,meId,who,editing,setEditing,saveEdit,r
   </form>:m.body?<Body message={m} meId={meId}/>:null}
   {m.edited&&editing?.id!==m.id&&<small className="talk-edited">(edited)</small>}
   {m.forward&&<ForwardCard forward={m.forward}/>}
+  <SeenBy message={m}/>
   <Files message={m}/>
   {m.reactions.length>0&&<div className="talk-reactions" role="group" aria-label={'Reactions to '+who+"'s message"}>
    {m.reactions.map(r=><button key={r.emoji} type="button" aria-pressed={r.mine} aria-label={r.emoji+' '+r.count+(r.mine?', including you':'')} onClick={()=>react(m,r.emoji)}>

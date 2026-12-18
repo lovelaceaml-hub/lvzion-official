@@ -228,3 +228,32 @@ test('forwarding a unit chat message to the group board: the card follows the or
   await expect(card).not.toContainText('rehearsal moved');
  }finally{await gg.close();}
 });
+
+test('Seen by shows only on your own messages, with names on tap',async({page})=>{
+ const gg=await openGroupGoals(page,{as:member.gina,path:'/talk'});
+ try{
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  await page.getByPlaceholder('Message Demo Group A').fill('Fictional: practice at 7');
+  await page.getByRole('button',{name:'Send',exact:true}).click();
+  const msg=page.locator('.talk-msg').filter({hasText:'practice at 7'});
+  await expect(msg).toBeVisible();
+  await expect(msg.getByRole('button',{name:/^Seen by/})).toHaveCount(0);
+
+  // Ben opens the board, which reads up to Gina's message; he sees no count on it.
+  gg.use(member.ben);
+  await page.goto('/talk');
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  await expect(msg).toBeVisible();
+  await expect(msg.getByRole('button',{name:/^Seen by/})).toHaveCount(0);
+  await page.goto('/talk');
+
+  gg.use(member.gina);
+  await page.goto('/talk');
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  await msg.getByRole('button',{name:'Seen by 1'}).click();
+  const sheet=page.getByRole('dialog',{name:'Seen by'});
+  await expect(sheet.getByRole('listitem')).toHaveText(['Ben Example']);
+  await expect(sheet).toContainText('Only you see this.');
+  await capture(page,'talk-seen-by');
+ }finally{await gg.close();}
+});
