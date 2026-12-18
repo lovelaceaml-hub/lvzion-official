@@ -45,7 +45,7 @@ The app is self-contained (AGENTS.md, Anthony 2026-10-16): its own routes, data 
 
 ## Install and offline
 
-`/install` explains adding the app to a phone's home screen; the manifest and icons are generic. The service worker is opt-in from that page and caches only `/offline.html` and three icons. Member pages, API and Auth responses are never cached and are sent private, no-store.
+`/install` explains adding the app to a phone's home screen; the manifest and icons are generic. The service worker is opt-in from that page (or from Settings › Notifications, which registers it for phone notifications) and caches only `/offline.html` and three icons. Its `push` handler shows the text it receives and its `notificationclick` handler opens only lvz.app pages. Member pages, API and Auth responses are never cached and are sent private, no-store.
 
 ## Settings
 
@@ -61,6 +61,8 @@ Names only; values live in Vercel and Supabase, never in Git. `.env.example` lis
 | `LVZ_WORSHIP_DUTY_ENABLED` | Worship Duty on in production |
 | `LVZ_CONCERT_TOKEN_SECRET`, `LVZ_CONCERT_SETUP_PIN`, `LVZ_CONCERT_SMTP_PASSWORD`, `LVZ_CONCERT_SHEET_WEBHOOK`, `LVZ_CONCERT_ATTENDANCE_SHEET`, `LVZ_CONCERT_PROMO_URL`, `LVZ_CONCERT_PROMO_POSTER_URL`, `CRON_SECRET` | Concert tickets, account setup, mail, sheet sync, film and the outreach cron |
 | `LVZ_QR_STATION_PIN` | Lobby check-in stations (also needs the concert token secret) |
+| `LVZ_PUSH_ENABLED`, `LVZ_VAPID_PUBLIC_KEY`, `LVZ_VAPID_PRIVATE_KEY` | Phone notifications (off unless all three are set; [notifications guide](notifications/README.md)). The database wakes the sender with the Vault secrets `lvz_push_dispatch_url` and `lvz_push_dispatch_secret` (= `CRON_SECRET`) |
+| `LVZ_CALENDAR_LINK_ENABLED` | Members' private calendar links at `/api/calendar/<code>.ics` (off unless `true`) |
 | `LVZ_ROOMS_TV_SOURCE` | `lvz` makes the Church Display rooms slide show lvz.app's own bookings; unset keeps the public lobby feed. Needs migration `20261216200000` |
 
 ## Checks

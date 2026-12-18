@@ -1,0 +1,52 @@
+# Notifications, calendar link and Home's Needs you
+
+Shared services from the one app plan (tabs shared-services and home; build thread A3, December 18, 2026). Every module uses these instead of building its own. Privacy rules: [PRIVACY.md](PRIVACY.md) (written first, sent to the project coordinator before any channel goes on).
+
+## What members get
+
+- **Settings › Notifications** (`/settings/notifications`): turn phone notifications on for this phone (on iPhone after adding LV Zion to the Home Screen), pick the kinds (Reminders, Asks for you, Changes to your things, Announcements, and Review queues for managers), **Show details** on the lock screen, a test, and the list of their phones.
+- **Settings › Calendar link** (`/settings/calendar`): one private link with Add to calendar, Copy, Reset (asks to confirm) and Remove.
+- **Home, Today**: **Needs you** at the top (hosting to confirm, duties they can cover, unread asks from apps, and one line for managers' reviews; up to five rows), then the next activity and a **My Week** line with the week's summary.
+- **Home, managers**: a **To review** card with counts per app they manage, plus member requests and transfers.
+- **My Week**: **Subscribe** to the calendar link once it is switched on; the one-week file stays as a fallback.
+- No email (Anthony's choice ss-d02).
+
+## How it works
+
+| Piece | Where |
+|---|---|
+| Notice kind and one-line summary (own items only), member settings, phones, outbox, reminders, sender claim and report | `supabase/migrations/20261218200500_notification_channels.sql` |
+| Calendar link table, member commands, feed | `supabase/migrations/20261218201500_calendar_link.sql` |
+| Database wake of the sender: right after a message is queued, and every 5 minutes (pg_cron and pg_net; a no-op where they are missing) | `supabase/migrations/20261218202500_notification_sender_schedule.sql` |
+| Sender (Web Push, VAPID) | `lib/server/push.ts`, `app/api/notifications/dispatch` |
+| Member API | `app/api/notifications` (settings, subscribe, unsubscribe, test), `app/api/calendar-link` |
+| Calendar file | `lib/calendar/ics.ts`, `app/api/calendar/[token]` (`.ics`, 404 for any unknown, reset or stopped link) |
+| Phone side | `public/sw.js` `push` and `notificationclick` (opens only pages of lvz.app) |
+| Needs you and the review card | `lib/home/needs-you.ts`, `components/member-home.tsx` |
+
+For module builders:
+
+- Write `app_private.module_notices` as before. Add `kind` (`asks`, `changes`, `announcements`, `reviews`) when `requires_action` alone does not say it, and `summary` (at most 140 characters) only for the recipient's **own** item, never another member's name, notes, reasons or contact details. Asks and reviews always show generic text on the lock screen.
+- Put the member's own scheduled things in `app_private.module_activities`: they appear in My Week, the calendar link and the evening reminders without more work.
+- The trigger on `module_notices` never makes a module's change fail.
+- Talk's own message notifications (tk-d10, message text) are Talk's to build on this sender after its own review.
+
+## Switching on (each separately, the coordinator decides)
+
+1. Apply `notification_channels` and `calendar_link` (in that order). Nothing is sent and no link exists until members act.
+2. Calendar link: set `LVZ_CALENDAR_LINK_ENABLED=true` in Vercel production and redeploy.
+3. Phone notifications: create the VAPID key pair once (`npx web-push generate-vapid-keys`), set `LVZ_VAPID_PUBLIC_KEY`, `LVZ_VAPID_PRIVATE_KEY` and `LVZ_PUSH_ENABLED=true` in Vercel production, redeploy. Then add two Vault secrets in Supabase (`lvz_push_dispatch_url` = `https://lvz.app/api/notifications/dispatch`, `lvz_push_dispatch_secret` = the value of `CRON_SECRET`) and apply `notification_sender_schedule`.
+4. Check: Settings › Notifications on a phone, Turn on, Send a test.
+
+Turning off: remove the setting and redeploy (phones stop at once; links answer not found). Remove the schedule with `select cron.unschedule('lvz-push-sender');`.
+
+## Checks
+
+Focused area `notifications` in `scripts/focused-checks.mjs`: `tests/notifications.test.ts` (calendar file, commands, Needs you, service worker), `tests/notifications-database.test.ts` (11 database checks on fictional data), `tests/browser/notifications.spec.ts`, `tests/browser/home-needs-you.spec.ts`, plus the frame harness.
+
+## Not yet done
+
+- The count on the sheep for Needs you (hm-s01): the sheep is part of the shared frame, asked of the planner.
+- Home cards from modules (next duty, free room now, latest recognition) arrive with each rebuilt module.
+- Old Worship Duty calendar links show a "moved" entry at the Worship Duty switch (named request then).
+- Never yet checked: a real phone receiving a notification, a real calendar subscribing.

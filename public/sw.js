@@ -31,3 +31,30 @@ self.addEventListener('fetch',event=>{
   }
  })());
 });
+// Phone notifications (docs/notifications/PRIVACY.md). The text arrives encrypted for this phone and is shown as is;
+// nothing is stored. A tap opens only a page of this app.
+self.addEventListener('push',event=>{
+ let data={};
+ try{data=event.data?event.data.json():{};}catch{data={};}
+ const title=typeof data.title==='string'&&data.title?data.title.slice(0,80):'LV Zion';
+ const body=typeof data.body==='string'?data.body.slice(0,180):'You have an update.';
+ const url=typeof data.url==='string'&&/^\/(?!\/)[A-Za-z0-9/_?=&.-]*$/.test(data.url)?data.url:'/members';
+ const tag=typeof data.tag==='string'?data.tag.slice(0,60):undefined;
+ event.waitUntil(self.registration.showNotification(title,{body,tag,icon:'/icons/lvz-192.png',badge:'/icons/lvz-192.png',data:{url}}));
+});
+self.addEventListener('notificationclick',event=>{
+ event.notification.close();
+ const path=event.notification.data&&typeof event.notification.data.url==='string'&&/^\/(?!\/)/.test(event.notification.data.url)?event.notification.data.url:'/members';
+ const target=new URL(path,self.location.origin).href;
+ event.waitUntil((async()=>{
+  const open=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+  for(const client of open){
+   if(new URL(client.url).origin===self.location.origin&&'focus'in client){
+    await client.focus();
+    if('navigate'in client)await client.navigate(target).catch(()=>{});
+    return;
+   }
+  }
+  await self.clients.openWindow(target);
+ })());
+});

@@ -1,0 +1,59 @@
+# Notifications and the calendar link: privacy note
+
+Written December 18, 2026, before any new channel is switched on (plan items ss-p07, ss-f07, ss-f11; build thread A3). PRODUCT-DECISIONS asks for a short confidentiality review before phone notifications, a calendar link or email carry anything. This note is that review. Each channel is switched on separately (plan decision ss-d01, recommended option), and only when the project coordinator says so.
+
+Anthony's choices this note follows:
+
+- ov-d04 (December 17, 2026): lock screens show details for the member's own things.
+- ss-d02 (December 17, 2026): no email fallback.
+- tk-d10 (December 18, 2026): Talk notifications show the message text. That is Talk's own rule and its own review ([talk/README.md](../talk/README.md)); nothing here switches it on.
+
+## 1. In-app notices (live today, no new approval)
+
+- Seen only by the member they are for, inside lvz.app after sign-in.
+- New: a notice may carry one short line (at most 140 characters) about the member's **own** item, written by the app's own database code, for example "Your booking in Room 2 moved to 7:00 PM". It never names another member and never holds notes, reasons, care details or contact details. Older notices without a line keep the generic text.
+
+## 2. Phone notifications (built, off until switched on)
+
+What a notification may say:
+
+| About | Lock screen text | Example |
+|---|---|---|
+| Your own item (your duty, your booking, your hosting, your reminder) | App name and what and when | "Worship Duty: Usher 1, Sunday 9:00 AM" |
+| Something about another member, or a review queue | Generic only | "Someone needs cover for a duty you can take." "1 item waits for your review." |
+| Anything, when the member turns **Show details** off | Generic only | "You have an update in Worship Duty." |
+
+Never in a notification: another member's name, contact details, notes, the reason someone asked off, care or follow-up details, Contacts records.
+
+How it works and what is kept:
+
+- Opt in, per phone. On iPhone it only works after lvz.app is added to the Home Screen. Old duty app registrations do not carry over; members turn it on again.
+- The member picks which kinds arrive: reminders the evening before, asks for you (cover, hosting), changes to your own items, announcements, review queues (managers).
+- The text is encrypted on our server for that one phone (Web Push encryption). Apple, Google or Mozilla carry it but cannot read it; they see only that a message went to that phone and when.
+- Stored per phone: the push address and its keys, linked to the member. Removed when the member turns notifications off on that phone, when the push service says the phone is gone, or when the member's sign-in is suspended or the record merged away.
+- A sent message's text is kept 7 days (to avoid sending twice), then deleted. Nothing is written to logs except counts.
+- Reminders go out at 6 PM Las Vegas time the evening before. No other timing rules or quiet hours.
+
+## 3. The personal calendar link (built, off until switched on)
+
+- One private link per member, made of a long random code (244 random bits). No name or member number is in it.
+- Anyone who has the link can read those entries, so it is treated like a password: shown only to the member in Settings, never in a notice, a log or another page.
+- It shows only the member's own things: their duties (duty and service), their room bookings (room and time), the mornings they host prayer, and activities an app scheduled for them. Each entry has a title, time, place and the app's name, and a reminder one hour before (suggestion ss-s01).
+- It never shows another member's name, notes, contact details or reasons. Items from 30 days back to 180 days ahead.
+- **Reset** gives a new link at once; the old link stops working at the next refresh of the phone's calendar. **Remove** turns it off.
+- It stops by itself if the member's sign-in is suspended or the record becomes inactive or merged.
+- Old Worship Duty app calendar links (public, by name) are not redirected to this link. At the Worship Duty switch the old app shows one "this calendar moved" entry for a set period; that is a named request to the coordinator at the switch.
+
+## 4. Email
+
+None (ss-d02). Sign-in mail keeps the free mail plan to itself.
+
+## Switching on
+
+| Channel | What turns it on | Who decides |
+|---|---|---|
+| Notice lines | The release that carries the migration | Coordinator |
+| Phone notifications | Migration applied, keys `LVZ_VAPID_PUBLIC_KEY` and `LVZ_VAPID_PRIVATE_KEY` and `LVZ_PUSH_ENABLED=true` in Vercel, then the sender schedule | Coordinator, after reading this note |
+| Calendar link | Migration applied and `LVZ_CALENDAR_LINK_ENABLED=true` in Vercel | Coordinator, after reading this note |
+
+Turning a channel off is the same setting removed; phones stop receiving at once and calendar links answer "not found".
