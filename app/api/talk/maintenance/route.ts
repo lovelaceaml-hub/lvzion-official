@@ -1,3 +1,5 @@
+import {recordCronReceipt} from '../../../../lib/server/cron-receipt';
+import {talkCronOutcome} from '../../../../lib/cron-outcomes';
 import {NextResponse} from 'next/server';
 import {authAdminClient} from '../../../../lib/server/supabase';
 import {cronAuthorized,removeTalkObjects} from '../../../../lib/server/talk';
@@ -12,10 +14,11 @@ const json=(data:unknown,status=200)=>NextResponse.json(data,{status,headers:{'C
  */
 export async function GET(request:Request){
  if(!cronAuthorized(request.headers.get('authorization')))return json({error:'Unauthorized.'},401);
+ const startedAt=new Date().toISOString();
  try{
   const admin=authAdminClient();
   const run=await admin.rpc('talk_maintenance');
-  if(run.error)return json({error:'Talk clean up failed.'},503);
+  if(run.error)throw new Error('Talk clean up failed.');
   const result=run.data as {removedMessages:number;abandonedUploads:number;trash:string[]};
   const trash=Array.isArray(result.trash)?result.trash.filter(t=>typeof t==='string'):[];
   let filesRemoved=0;
@@ -26,8 +29,15 @@ export async function GET(request:Request){
    if(cleared.error)break;
    filesRemoved+=batch.length;
   }
-  return json({removedMessages:result.removedMessages,abandonedUploads:result.abandonedUploads,filesRemoved,filesWaiting:trash.length-filesRemoved});
+  const filesWaiting=trash.length-filesRemoved;
+  // A full page is not proof that the cleanup queue is clear.
+  const mayHaveMore=!Array.isArray(result.trash)||result.trash.length>=500||result.trash.length!==trash.length;
+  await recordCronReceipt('talk-maintenance',startedAt,talkCronOutcome(filesWaiting,mayHaveMore),{
+   completed:filesRemoved,waiting:mayHaveMore?null:filesWaiting
+  });
+  return json({removedMessages:result.removedMessages,abandonedUploads:result.abandonedUploads,filesRemoved,filesWaiting});
  }catch{
+  await recordCronReceipt('talk-maintenance',startedAt,'failed',{completed:null});
   return json({error:'Talk clean up failed.'},503);
  }
 }
