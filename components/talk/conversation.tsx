@@ -195,7 +195,7 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
       <div className="talk-main">
        {first&&<div className="talk-meta"><strong>{who(m)}</strong><time dateTime={m.createdAt}>{timeOf(m.createdAt)}</time>{m.pinned&&<span className="talk-tag"><Pin size={12}/>Pinned</span>}</div>}
        <MessageContent message={m} meId={view.me.id} who={who(m)} editing={editing} setEditing={setEditing} saveEdit={()=>void saveEdit()} react={react} openPicker={setPicker}/>
-       <ReplySummary message={m} onOpen={()=>setThread(m.id)}/>
+       <ReplySummary message={m} onOpen={()=>{setNotice('');setThread(m.id);}}/>
       </div>
       {!m.removed&&<button type="button" className="talk-more" aria-label={'Actions for '+who(m)+"'s message"} onClick={()=>setActions(m)}>···</button>}
      </li>
@@ -215,7 +215,7 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
      <button type="button" aria-label="More emoji" onClick={()=>{setPicker(actions);setActions(null);}}><Smile size={22}/></button>
     </div>
     <div className="talk-action-list">
-     {actions.canReply&&!actions.parentId&&thread!==actions.id&&<button type="button" onClick={()=>{setThread(actions.id);setActions(null);}}><CornerDownRight size={18}/> Reply</button>}
+     {actions.canReply&&!actions.parentId&&thread!==actions.id&&<button type="button" onClick={()=>{setNotice('');setThread(actions.id);setActions(null);}}><CornerDownRight size={18}/> Reply</button>}
      {actions.body&&<button type="button" onClick={()=>{void navigator.clipboard?.writeText(actions.body??'');setActions(null);}}>Copy text</button>}
      {actions.canEdit&&<button type="button" onClick={()=>{setEditing({id:actions.id,body:actions.body??''});setActions(null);}}>Edit</button>}
      {actions.canPin&&<button type="button" onClick={()=>{void send('message.pin',{messageId:actions.id,pinned:!actions.pinned});setActions(null);}}>{actions.pinned?'Unpin':'Pin as an announcement'}</button>}
@@ -227,8 +227,8 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
     </div>
    </div>}
   </dialog>
-  <ThreadSheet messageId={thread} spaceId={spaceId} meId={view.me.id} people={people} leader={space.leader} version={version} send={send} onNotice={setNotice}
-   onChanged={()=>void load()} onClose={()=>setThread(null)} onActions={setActions} react={react} openPicker={setPicker}
+  <ThreadSheet messageId={thread} spaceId={spaceId} meId={view.me.id} people={people} leader={space.leader} version={version} send={send} notice={notice} onNotice={setNotice}
+   onChanged={()=>void load()} onClose={()=>{setThread(null);setNotice('');}} onActions={setActions} react={react} openPicker={setPicker}
    editing={editing} setEditing={setEditing} saveEdit={()=>void saveEdit()} who={who}/>
   <EmojiPicker open={picker!==null} onClose={()=>setPicker(null)} onPick={e=>{const m=picker;setPicker(null);if(m)react(m,e);}}/>
  </div>;

@@ -126,6 +126,7 @@
 .talk-thread-list .talk-msg[data-top] .talk-body{font-size:var(--lvz-text-md)}
 .talk-thread-list .talk-more{opacity:.55}
 .talk-thread-dock{position:sticky;bottom:0;padding:var(--lvz-space-2) 0 calc(var(--lvz-space-4) + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,var(--lvz-surface) 30%)}
+.talk-thread-notice{margin:0}
 .talk-closed{margin:0 0 var(--lvz-space-5);color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm);text-align:center}
 @media (min-width:640px){
  .talk-thread{width:50vw;max-width:560px;height:100dvh;max-height:100dvh;margin:0 0 0 auto;border-radius:28px 0 0 28px}

@@ -125,6 +125,9 @@ test('replies one level deep, @mentions with a picker, for-you counts, closing r
   await page.getByRole('dialog',{name:'Message actions'}).getByRole('button',{name:'Reply'}).click();
   const thread=page.getByRole('dialog',{name:'Replies'});
   await expect(thread.getByText('No replies yet')).toBeVisible();
+  // Problems while replying show inside the sheet, not behind it.
+  await thread.locator('input[type=file]').setInputFiles({name:'Fictional tool.exe',mimeType:'application/x-msdownload',buffer:Buffer.from('x')});
+  await expect(thread.getByRole('status').filter({hasText:'can be shared'})).toBeVisible();
   await thread.getByPlaceholder('Reply').fill('Fictional yes, six chairs');
   await thread.getByRole('button',{name:'Send reply'}).click();
   await expect(thread.locator('.talk-msg').filter({hasText:'Fictional yes, six chairs'})).toBeVisible();
