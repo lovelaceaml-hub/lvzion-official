@@ -87,7 +87,18 @@ Released December 18, 2026 about 02:58 UTC: migration applied, then deployment `
 1. Apply migration `20261218150000_talk_engine` to the hosted database (it does not depend on the pending `20261218010000_our_group_receipt_digest`; either may go first). Read back: 5 spaces per the live groups and units count, `talk-files` bucket private, policy `talk_members_listen` present, `public.talk_command` granted to `authenticated` only. Record it in `docs/HOSTED-MIGRATION-LEDGER.json`.
 2. Deploy to production. The Our Group Talk tab needs step 1 first: the new page reads Talk, and the old board commands are refused once the migration runs, so apply and deploy together.
 3. Check signed in on a phone: open Talk from the header, post, react, add a picture, open it on a second phone and see it arrive without refreshing.
-4. Before a real group uses it: the 300 connection load check of live updates (plan step pl-09) with made up members, and Anthony's approval of the privacy review below.
+4. Before a real group uses it: Anthony's approval of the privacy review below. The database side of the 300 member load check (pl-09, tk-p04) passed on December 18 (see Load check); a live test of 300 real Realtime connections against the hosted project was not run, because it would use the live connection quota.
+
+## Load check (plan steps pl-09 and tk-p04), December 18, 2026
+
+`node scripts/talk-load-check.mjs 300` loads the real migrations into PGlite, adds 300 made up members to Demo Group A (no real data, nothing hosted), and measures the live update path. Not part of `npm test`; run it on its own before department spaces or a big group go live. Result on December 18 (PGlite runs Postgres single threaded in WebAssembly, so these are upper bounds for the hosted database):
+
+- Realtime join check (`talk_can_listen`, run by the `realtime.messages` policy): all 300 members allowed, 0.9 ms median, 1.9 ms p95.
+- A busy minute, 60 posts and 120 reactions: posts 2.4 ms median, reactions 1.9 ms median; 240 signals sent, none carrying any text.
+- The reload every open page makes after a signal (`talk_space`, newest page of 60 messages): 72 ms median, 114 ms p95 per member, about 23 seconds of database time if all 300 reload at once. Pages wait 250 ms to fold signals together.
+- Header dot (`talk_unread`): 2.3 ms median.
+
+Hosted limits (Supabase Pro, checked December 18): 500 concurrent Realtime connections, 500 messages a second, 500 channel joins a second. 300 listeners fit. One post in a space with 300 listeners is delivered as 300 messages, so a full 300 member space tops out near 1.5 posts or reactions a second before Realtime starts dropping; pages then still catch up on focus and return. If a space this large gets busy, raise the Realtime limits (Pro without the spend cap allows 10,000 connections and 2,500 messages a second, a cost Anthony would need to approve) or move the reload to a short delay with jitter.
 
 ## Privacy review (plan step pl-03), waiting for Anthony's approval
 
