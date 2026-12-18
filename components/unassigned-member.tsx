@@ -1,6 +1,6 @@
 'use client';
 /** A new member's own profile while they wait for placement (Atlas main-profile, base palette). */
-import {useEffect,useState} from 'react';
+import {useEffect,useState,type ReactNode} from 'react';
 import {usePathname} from 'next/navigation';
 import type {Workspace} from '../lib/contracts';
 import './members.css';
@@ -9,12 +9,12 @@ import {postJson} from '../lib/post-json';
 import {clearNeeds} from '../lib/frame/needs';
 import {Glass,IconBox,PageHeading,Row,SectionHeader,Tag,initialsOf} from './ui-kit';
 import {Contrast,FileText} from './home-icons';
-export default function UnassignedMember({data:w,demo=false}:{data:Workspace;demo?:boolean}){
+export default function UnassignedMember({data:w,demo=false,frame}:{data:Workspace;demo?:boolean;frame?:ReactNode}){
  const [message,setMessage]=useState('');
  // An intake member has no Needs you list, so no count from an earlier member in this tab may stay on the sheep.
  useEffect(()=>{if(!demo)clearNeeds();},[demo]);
  const onProfile=usePathname()!=='/members';
- return <main className="members-app unassigned-profile"><FrameControls module={null} title={onProfile?'Profile':undefined} left={{label:'My Week',icon:'calendar',href:'/members'}} right={{label:'Profile',icon:'user',href:'/members/manage?tab=profile',active:onProfile}}/>
+ return <main className="members-app unassigned-profile">{frame??<FrameControls module={null} title={onProfile?'Profile':undefined} left={{label:'My Week',icon:'calendar',href:'/members'}} right={{label:'Profile',icon:'user',href:'/members/manage?tab=profile',active:onProfile}}/>}
  {demo&&<p className="demo-note">Fictional preview. No account, email, or database changes.</p>}
  <PageHeading eyebrow="Email confirmed" title={`Welcome, ${w.self.firstName??w.self.name.split(' ')[0]}.`} lede="An authorized leader will verify your membership and choose your placement."/>
  <div className="member-view">

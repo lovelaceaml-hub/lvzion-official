@@ -15,7 +15,7 @@ import {calendarFile,clock,hasStarted,nextItem,plural,span,urgentOpen} from '../
 import type {Kind,OpenItem,WeekItem} from '../lib/my-week/week';
 import type {MyWeekState} from '../lib/my-week/use-my-week';
 import {BookOpen,CalendarDays,Check,ChevronLeft,ChevronRight,ClipboardList,DoorOpen,Info,Phone,Plus,Sun,UsersRound,X} from './home-icons';
-import {EmptyState,IconBox,SectionHeader,Tag,TextAction,initialsOf} from './ui-kit';
+import {EmptyState,IconBox,SectionHeader,Segmented,Tag,TextAction,initialsOf} from './ui-kit';
 import './my-week.css';
 
 const ICON:Record<Kind,typeof Sun>={duty:ClipboardList,room:DoorOpen,prayer:Sun,other:CalendarDays};
@@ -29,7 +29,17 @@ export function weekRange(days:readonly string[]){
 const why=(o:OpenItem)=>o.askedOff?'Someone can’t make it.':'Nobody assigned yet.';
 const dueDay=(due:string)=>new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',weekday:'long'}).format(new Date(due));
 
-export default function MyWeek({week:w}:{week:MyWeekState}){
+type AgendaMode='agenda'|'calendar';
+export default function MyWeek({week:w,agendaMode}:{week:MyWeekState;agendaMode?:AgendaMode}){
+ const [mode,setMode]=useState<AgendaMode>(agendaMode??'agenda');
+ const unified=agendaMode!==undefined;
+ function changeMode(next:AgendaMode){
+  setMode(next);
+  const url=new URL(window.location.href);
+  if(url.pathname!=='/members')return;
+  if(next==='calendar')url.searchParams.set('mode','calendar');else url.searchParams.delete('mode');
+  window.history.replaceState(window.history.state,'',url.pathname+'?'+url.searchParams+url.hash);
+ }
  const [asking,setAsking]=useState<WeekItem|null>(null),[reason,setReason]=useState<Reason|null>(null);
  const [confirming,setConfirming]=useState(''),[all,setAll]=useState(false),[hidden,setHidden]=useState<object|null>(null);
  const sheet=useRef<HTMLDialogElement>(null),root=useRef<HTMLDivElement>(null);
@@ -61,8 +71,9 @@ export default function MyWeek({week:w}:{week:MyWeekState}){
 
  const urgent=w.isThisWeek&&w.open?urgentOpen(w.open,w.today):undefined;
  const next=w.isThisWeek&&!urgent?nextItem(w.items,w.today,w.now):undefined;
+ const displayingDay=!unified||mode==='calendar';
  const today=w.items.filter(i=>i.day===w.day);
- const listed=(w.open??[]).filter(o=>o!==urgent),shown=all?listed:listed.slice(0,SHOWN);
+ const listed=(w.open??[]).filter(o=>unified||o!==urgent),shown=all?listed:listed.slice(0,SHOWN);
  const waiting=listed.filter(o=>!o.offered).length;
  const left=(w.people??[]).filter(f=>!w.done.includes(f.id)).length;
  const label=w.isThisWeek?'This week':weekRange(w.days);
@@ -109,15 +120,16 @@ export default function MyWeek({week:w}:{week:MyWeekState}){
  }
 
  return <div className="my-week" ref={root}>
+  {unified&&<Segmented className="mw-view-mode" label="My Week view" value={mode} onChange={changeMode} options={[['agenda','Agenda'],['calendar','Calendar']]}/>}
   <div className="mw-grid">
    <div className="mw-main">
     {w.failures.length>0&&<div className="ui-notice mw-problem" data-tone="warning" role="alert"><p>{w.failures.join(' and ')} could not load, so something may be missing here.</p><button type="button" className="ui-button ui-button-secondary" disabled={w.busy} onClick={()=>void w.reload()}>Try again</button></div>}
-    {urgent&&<section className="ui-glass mw-lead" aria-labelledby="mw-urgent" data-row={urgent.key} tabIndex={-1}>
+    {!unified&&urgent&&<section className="ui-glass mw-lead" aria-labelledby="mw-urgent" data-row={urgent.key} tabIndex={-1}>
      <div className="mw-lead-top"><small>{urgent.start>='17:00'?'Needs cover tonight':'Needs cover today'}</small><Tag tone="danger">{clock(urgent.start)}</Tag></div>
      <h2 id="mw-urgent">{urgent.title}</h2><p>{urgent.meta}. {why(urgent)}</p>
      <div className="mw-actions">{coverButton(urgent)}<a className="ui-button ui-button-secondary" href={urgent.href} aria-label={'See details for '+urgent.title}>Details</a></div>
     </section>}
-    {next&&<section className="mw-lead mw-next" aria-labelledby="mw-next">
+    {!unified&&next&&<section className="mw-lead mw-next" aria-labelledby="mw-next">
      <div className="mw-lead-top"><small>Next up</small><span>{next.day===w.today?'Today':next.day===addCalendarDays(w.today,1)?'Tomorrow':weekday(next.day)}</span></div>
      <h2 id="mw-next">{next.title}</h2><p>{[next.meta,span(next)].filter(Boolean).join(', ')}</p>
     </section>}
@@ -126,7 +138,7 @@ export default function MyWeek({week:w}:{week:MyWeekState}){
      <button type="button" className="mw-round" aria-label="Previous week" disabled={w.busy} onClick={()=>w.moveWeek(-1)}><ChevronLeft size={20}/></button>
      <button type="button" className="mw-round" aria-label="Next week" disabled={w.busy} onClick={()=>w.moveWeek(1)}><ChevronRight size={20}/></button>
     </div>}/>
-    <div className="mw-days" role="group" aria-label="Days this week" data-no-swipe>{w.days.map(d=>{
+    {displayingDay&&<><div className="mw-days" role="group" aria-label="Days this week" data-no-swipe>{w.days.map(d=>{
      const count=w.items.filter(i=>i.day===d).length,needs=(w.open??[]).some(o=>o.day===d&&!o.offered);
      return <button type="button" key={d} className="ui-day" aria-pressed={d===w.day} aria-current={d===w.today?'date':undefined} onClick={()=>w.setDay(d)}
       aria-label={'Select '+formatDay(d,{weekday:'long',month:'long',day:'numeric'})+', '+(count?plural(count,'activity','activities'):'nothing for you')+(needs?', a duty needs cover':'')}>
@@ -137,7 +149,16 @@ export default function MyWeek({week:w}:{week:MyWeekState}){
     {today.length?<ul className="ui-glass mw-list" aria-labelledby="mw-day">{today.map(itemRow)}</ul>
      :w.loading?<EmptyState icon={<CalendarDays/>} title="Loading your week…" role="status"/>
      :w.items.length||w.failures.length?<EmptyState icon={<CalendarDays/>} title={'Nothing for you on '+weekday(w.day)}>{w.items.length?'Pick another day to see what is coming.':''}</EmptyState>
-     :<EmptyState icon={<CalendarDays/>} title="A quiet week">When you get a duty, a room or a prayer turn, it shows up here.</EmptyState>}
+     :<EmptyState icon={<CalendarDays/>} title="A quiet week">When you get a duty, a room or a prayer turn, it shows up here.</EmptyState>}</>}
+    {!displayingDay&&(w.loading?<EmptyState icon={<CalendarDays/>} title="Loading your week…" role="status"/>
+     :w.items.length?w.days.map(day=>{
+      const items=w.items.filter(i=>i.day===day);
+      return items.length>0&&<section key={day} aria-labelledby={'agenda-'+day}>
+       <SectionHeader title={formatDay(day,{weekday:'long',month:'short',day:'numeric'})} id={'agenda-'+day}/>
+       <ul className="ui-glass mw-list" aria-labelledby={'agenda-'+day}>{items.map(itemRow)}</ul>
+      </section>;
+     }):!w.failures.length&&<EmptyState icon={<CalendarDays/>} title="No activities in this week."/>)}
+
    </div>
    <aside className="mw-side" aria-label="More this week">
     {w.open&&!w.isPast&&<section aria-labelledby="mw-open"><SectionHeader title="Open duties that need cover" id="mw-open" note={waiting?String(waiting):undefined}/>
@@ -146,7 +167,7 @@ export default function MyWeek({week:w}:{week:MyWeekState}){
       <div className="mw-item-body"><small>{weekday(o.day)}, {clock(o.start)}</small><strong><a href={o.href}>{o.title}</a></strong><p>{o.meta}. {why(o)}</p>
        {o.offered&&<Tag tone="success">You offered. Waiting for the leader</Tag>}
        <div className="mw-actions">{coverButton(o)}</div></div>
-     </li>)}</ul>:<EmptyState icon={<Check/>} title={urgent?'No other open duties for you':'No open duties for you'}>Duties you are trained for show here when they need someone.</EmptyState>}
+     </li>)}</ul>:<EmptyState icon={<Check/>} title={urgent&&!unified?'No other open duties for you':'No open duties for you'}>Duties you are trained for show here when they need someone.</EmptyState>}
      {listed.length>SHOWN&&<TextAction onClick={()=>setAll(v=>!v)}>{all?'Show fewer':'Show all '+listed.length}</TextAction>}
     </section>}
     {w.people&&!w.isPast&&<section aria-labelledby="mw-people"><SectionHeader title="People to follow up with" id="mw-people" note={w.people.length?left+' left':undefined}/>
