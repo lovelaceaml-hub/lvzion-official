@@ -2,6 +2,7 @@
 // run without a network; the production routes supply the verified member client and the Claude call.
 import {WorshipError,validators} from '../worship-duty/validate.ts';
 import {answerQuestion,outcomeText,proposalCall,worshipTopics} from './planner.ts';
+import {CONTACTS_COMMAND,isContactReceipt,savedContact} from './contacts.ts';
 import {parseWorkspace} from '../worship-duty/api-contract.ts';
 import type {Ai,HistoryItem,MemberRpc} from './planner.ts';
 
@@ -70,27 +71,43 @@ async function confirm(client:RpcClient,input:Record<string,unknown>,deps:Assist
  const claimed=record(await call(client,'assistant_answer_v2',{p_proposal:proposalId,p_answer:answer}));
  const summary=typeof claimed.summary==='string'?claimed.summary:'the change';
  let status=String(claimed.status),code=typeof claimed.code==='string'?claimed.code:null,remaining=remainingOf(claimed);
+ let recordOutcome=claimed.repeated!==true;
  if(status==='running'){
-  if(answer!=='yes'||claimed.claimed!==true)
-   throw new WorshipError('This change is already being checked. Open the app to see whether it was saved.',409,'stale');
+  const uncertain=()=>new WorshipError('Little could not verify the result. Check the app before trying again.',503,'unavailable');
+  const alreadyRunning=()=>new WorshipError('This change is already being checked. Open the app to see whether it was saved.',409,'stale');
+  if(answer!=='yes')throw alreadyRunning();
   let command:ReturnType<typeof proposalCall>|undefined;
   try{command=proposalCall(claimed.command,deps.areas());}catch{code='22023';}
-  const uncertain=()=>new WorshipError('Little could not verify the result. Check the app before trying again.',503,'unavailable');
-  if(command){
+  const recovering=claimed.claimed!==true;
+  if(recovering){
+   if(!command||command.rpc!==CONTACTS_COMMAND)throw alreadyRunning();
+   if(!await savedContact(client,command))throw uncertain();
+   code=null;
+  }else if(command){
    try{
-    const {error}=await client.rpc(command.rpc,command.args);
+    const {data,error}=await client.rpc(command.rpc,command.args);
     if(error&&!/^[0-9A-Z]{5}$/.test(error.code??''))throw uncertain();
+    if(!error&&command.rpc===CONTACTS_COMMAND&&!isContactReceipt(data,command.args))throw uncertain();
     code=error?.code??null;
-   }catch{throw uncertain();}
+   }catch{
+    if(!await savedContact(client,command))throw uncertain();
+    code=null;
+   }
   }
   try{
    const settled=record(await call(client,'assistant_settle_v2',{p_proposal:proposalId,p_code:code}));
-   status=String(settled.status);remaining=remainingOf(settled);
-  }catch{throw uncertain();}
+   status=String(settled.status);remaining=remainingOf(settled);recordOutcome=true;
+  }catch{
+   if(!command||command.rpc!==CONTACTS_COMMAND||code!==null)throw uncertain();
+   // Two receipt checks may race. Only the one that settles the proposal writes the chat note.
+   const latest=await call(client,'assistant_answer_v2',{p_proposal:proposalId,p_answer:'yes'}).then(record,():Record<string,unknown>=>({}));
+   if(!('status' in latest)||latest.status!=='accepted'||latest.claimed===true)throw uncertain();
+   status='accepted';remaining=remainingOf(latest);recordOutcome=false;
+  }
  }
  const stored=record(claimed.command),sends=stored.area==='worship-feedback'?'owner' as const:stored.area==='worship-duty'&&record(stored.command).op==='request';
- const text=outcomeText(status,code,summary,sends);
- if(claimed.repeated!==true)
+ const text=stored.area==='contacts'&&status==='accepted'?'Saved in Contacts.':outcomeText(status,code,summary,sends);
+ if(recordOutcome)
   await client.rpc('assistant_note_v2',{p_proposal:proposalId,p_text:text}).then(()=>undefined,()=>undefined);
  return{reply:text,saved:status==='accepted',remaining};
 }

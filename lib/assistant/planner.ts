@@ -12,6 +12,8 @@ import type {Area,RpcCall} from './areas.ts';
 import {planCheck,repeatedSongs,repeatWords,songDetails,type PlanChange} from './worship-little.ts';
 
 import {commandDetails,roomProposal} from './proposal-details.ts';
+import {contactDetails,OPEN_CONTACTS,prepareContact} from './contacts.ts';
+import type {DatabaseCommand} from '../contacts/server-contract.ts';
 import type {BookingCommand} from '../study-rooms/domain.ts';
 
 export const DAILY_QUESTIONS=30;
@@ -142,7 +144,12 @@ export async function answerQuestion({question,page,history,enabled,ai,rpc,now=n
 
     if(area.id==='worship-planning'&&!readable.has(area.id)){result('Read worship-planning for that department and month first.',true);continue;}
     if(!readable.has(area.id)){const r=await read(area);if('error' in r){result(r.error,true);continue;}}
-    const command=withIdempotencyKey(area,input.command);
+    let command=withIdempotencyKey(area,input.command);
+    if(area.id==='contacts'){
+     try{command=prepareContact(command);}catch{
+      result(OPEN_CONTACTS,true);continue;
+     }
+    }
     let changes:Change[];let warning='';let validated:RpcCall;
     try{
      const call=validated=area.write(command);
@@ -183,7 +190,8 @@ export async function answerQuestion({question,page,history,enabled,ai,rpc,now=n
       const checked=roomProposal(c,readable.get(area.id));
       if('error' in checked){result(checked.error,true);continue;}
       changes=checked.changes;
-     }else changes=commandDetails(area.id,call);
+     }else if(area.id==='contacts')changes=contactDetails(call.args as DatabaseCommand);
+     else changes=commandDetails(area.id,call);
      if(!changes.length||changes.length>60||changes.some(change=>change.label.length>300)){
       result('Open the app to review this change.',true);continue;
      }
