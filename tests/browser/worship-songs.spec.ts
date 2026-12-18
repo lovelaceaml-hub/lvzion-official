@@ -71,3 +71,10 @@ test('Members who are not song editors see no record or remove controls',async({
  await expect(songs.getByRole('button',{name:'Record a past service'})).toHaveCount(0);
  await expect(songs.getByRole('button',{name:/Remove /})).toHaveCount(0);
 });
+
+test('a song editor with no service to plan still reaches Songs',async({page})=>{
+ await openWorship(page,'white',{songEditor:true});
+ await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Presider',exact:true}).click();
+ await expect(page.getByText('No service to plan right now.',{exact:false})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Songs'})).toBeVisible();
+});

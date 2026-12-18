@@ -103,6 +103,8 @@ test('the member board, visibility and swaps follow one set of rules',async t=>{
    await as(101);await denied(()=>command({op:'swap_answer',swapId:swap,answer:'accept'}),'42501');
    await as(109);let b=await board();assert.equal(b.swaps[0].toMe,true);assert.equal(b.swaps[0].status,'pending');
    await command({op:'swap_answer',swapId:swap,answer:'accept'});
+   await db.exec('reset role');assert.ok((await db.query<{k:string|null}>("select kind k from app_private.module_notices where external_reference like 'swap-accepted:%'")).rows.every(r=>r.k==='reviews'),'leaders get a review notice');
+   assert.equal((await db.query<{k:string|null}>("select kind k from app_private.module_notices where external_reference like 'swap-answer:%'")).rows[0].k,null,'the member keeps the shared default');
    await as(109);await denied(()=>command({op:'swap_decide',swapId:swap,answer:'approve'}),'42501');
    await as(107);b=await board();assert.equal(b.swaps.find(s=>s.id===swap)!.leader,true);
    await command({op:'swap_decide',swapId:swap,answer:'approve'});

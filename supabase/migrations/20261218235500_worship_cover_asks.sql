@@ -155,9 +155,11 @@ begin
  elsif v_op='answer' then
   if exists(select 1 from jsonb_object_keys(p_command) k where k not in ('op','askId','decision')) or p_command->>'decision' not in ('accept','decline') then raise exception 'Invalid fields' using errcode='22023';end if;
   select * into v_ask from app_private.worship_cover_asks where id=(p_command->>'askId')::uuid for update;
-  if not found or v_ask.asked_id<>v_actor then raise exception 'You were not asked to cover this duty' using errcode='42501';end if;
-  -- Ended already (answered, stopped, out of time or the duty changed): say so without undoing the sweep.
-  if v_ask.status<>'asking' then return jsonb_build_object('askId',v_ask.id,'outcome','ended','status',v_ask.status);end if;
+  if not found or (v_ask.asked_id<>v_actor and not exists(select 1 from jsonb_array_elements(v_ask.tried) t where t->>'memberId'=v_actor::text))
+   then raise exception 'You were not asked to cover this duty' using errcode='42501';end if;
+  -- Ended already for this member (answered, stopped, out of time, moved on to the next member by the sweep, or the duty changed):
+  -- say so without an error, so the sweep that ran first in this call is kept.
+  if v_ask.status<>'asking' or v_ask.asked_id<>v_actor then return jsonb_build_object('askId',v_ask.id,'outcome','ended','status',v_ask.status);end if;
   if p_command->>'decision'='decline' then
    v_ask:=app_private.worship_cover_move_on(v_ask.id,'declined');
    v_after:=jsonb_build_object('askId',v_ask.id,'outcome','declined');

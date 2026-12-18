@@ -66,3 +66,11 @@ test('what the sheet would change in one department, and every row that cannot b
  assert.equal(r.same,1);assert.equal(r.otherDepartments,1);
  assert.deepEqual(r.problems.map(p=>p.reason),['No duty has this name.','No such service this month.','Ben Example does not take this duty yet (People).','Cy Example cannot use Worship Duty right now.','No one in this department has this name.','This duty appears twice; the first row is kept.']);
 });
+
+test('names in any script match exactly and an empty name matches nobody',()=>{
+ const people=[{name:'김민수'},{name:'Ana Núñez'}];
+ assert.deepEqual(matchName(people,'이영희'),{reason:'unknown'});
+ assert.deepEqual(matchName(people,' 김민수 '),{person:people[0]});
+ assert.deepEqual(matchName(people,'ana nunez'),{person:people[1]});
+ assert.deepEqual(matchName([{name:'---'}],'...'),{reason:'unknown'});
+});

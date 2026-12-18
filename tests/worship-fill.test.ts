@@ -306,3 +306,10 @@ test('Fill never breaks a rule, on 400 made-up months in every mode',()=>{
   if(sc.mode!=='random')assert.deepEqual(fill(rules,sc.services,sc.dutiesFor,sc.rosterFor,stats,options),result,`seed ${seed}: the same every time`);
  }
 });
+
+test('the server\'s year of usual duties counts for a kind with no recent service',()=>{
+ const has=(s:FillService,d:string)=>{const x=s as ReturnType<typeof service>;return hasDuty({worship:x.worship,period:x.label},d as never);};
+ const next=service('2026-10-10','Evening');
+ const duties=fillDuties(rules,[],'2026-10-01',has,{[next.kind]:['usher_door']});
+ assert.deepEqual(duties(next),['usher_door']);
+});

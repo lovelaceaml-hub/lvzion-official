@@ -115,6 +115,32 @@ test('shared church services list and the duty catalog as settings',async t=>{
    await db.exec('reset role');
    assert.equal(await one<string>("select status v from app_private.worship_services where church_service_id=$1",[id]),'cancelled');
   });
+  await t.test('the repeated fall-back hour is refused and the hours around it are fine',async()=>{
+   await db.exec('reset role');
+   const nov1=new Date(Date.UTC(year,10,1)),sunday=1+(7-nov1.getUTCDay())%7,fall=day(11,sunday);
+   const at=(t:string)=>one<string>('select app_private.church_local_instant($1::date,$2) v',[fall,t]);
+   await deny(()=>at('01:30'),'22023');await deny(()=>at('01:00'),'22023');
+   assert.ok(await at('00:30'));assert.ok(await at('02:00'));assert.ok(await at('02:30'));
+   const mar1=new Date(Date.UTC(year,2,1)),spring=day(3,1+(7-mar1.getUTCDay())%7+7);
+   await deny(()=>one('select app_private.church_local_instant($1::date,$2) v',[spring,'02:30']),'22023');
+   assert.ok(await one('select app_private.church_local_instant($1::date,$2) v',[spring,'03:00']));
+  });
+  await t.test('moving a linked service keeps the Setup move checks',async()=>{
+   await as();
+   const starts=new Date(Date.UTC(year,8,12,17)).toISOString(),ends=new Date(Date.UTC(year,8,12,19)).toISOString();
+   await one('select public.worship_setup_command($1::jsonb) v',[JSON.stringify({op:'create',worship:'Sabbath Day',period:'Morning',startsAt:starts,endsAt:ends})]);
+   let l=await list(day(9,12),day(9,12));const c=l.services[0];
+   await db.exec('reset role');
+   assert.equal(await one<boolean>("select app_private.worship_has_duty('Sabbath Day','Morning','thanks_prayer') v"),true);
+   assert.equal(await one<boolean>("select app_private.worship_has_duty('Sabbath Day','Afternoon','thanks_prayer') v"),false);
+   await db.exec(`alter table app_private.worship_assignments disable trigger user;
+    insert into app_private.worship_assignments(service_id,duty_id,member_id) select '${c.worshipServiceId}','thanks_prayer',id from public.members limit 1;
+    alter table app_private.worship_assignments enable trigger user;`);
+   await as();
+   await deny(()=>church({op:'update',serviceId:c.id,date:day(9,12),start:'14:30',end:'16:00',kind:'Sabbath Day',label:'Afternoon',place:'Main Sanctuary',note:null,expectedVersion:c.version}),'23514');
+   l=await list(day(9,12),day(9,12));assert.equal(l.services[0].label,'Morning','nothing moved');
+   await church({op:'update',serviceId:c.id,date:day(9,12),start:'10:00',end:'12:00',kind:'Sabbath Day',label:'Morning',place:'Main Sanctuary',note:'Same service, new note',expectedVersion:c.version});
+  });
   await t.test('private tables stay closed to browser roles',async()=>{
    await as(other);
    for(const table of ['church_services','church_services_audit','worship_duty_names','worship_catalog_versions'])await deny(()=>db.query('select * from app_private.'+table),'42501');

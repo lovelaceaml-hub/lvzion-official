@@ -129,3 +129,10 @@ test('contacts: Little may log and plan, but sharing and owner-only changes stay
   ['remove-log',{target:'00000000-0000-4000-8000-000000000064'}],['dnc',{}],['archive',{}],['edit',{name:'Example Person'}]] as const)
   assert.throws(()=>area.write!(cmd(op,data)),op);
 });
+
+test('Little saves a song list only as a draft, whatever the model proposes',()=>{
+ const area=AREAS.find(a=>a.id==='worship-duty')!;
+ const program=(status:string)=>({op:'program',serviceId:'11111111-1111-4111-8111-111111111111',expectedVersion:1,expectedProgramVersion:0,status,items:[]});
+ assert.equal(area.write!(program('draft')).rpc,'worship_command');
+ assert.throws(()=>area.write!(program('confirmed')),/drafts only/);
+});
