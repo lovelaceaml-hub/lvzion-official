@@ -88,17 +88,17 @@ test('Our Group: church services list for attendance and Going events in the cal
   assert.ok(!JSON.stringify(f).includes('private details')&&!JSON.stringify(f).includes('Eira'),'no details and nobody else');
   await cmd(P.ben,{op:'rsvp',eventId:e2.id,answer:'going'});
   assert.deepEqual((await feed()).map(i=>i.title),['Fictional outing'],'an event with no start time stays out until the link carries all-day items');
-  // A member who moves to another group stops getting the old group's events, and gets them back on return.
-  const placement=(await db.query<{id:string}>('select id from public.member_placements where member_id=$1 and ended_at is null',[mid(P.ben)])).rows[0].id;
-  await db.exec(`begin;
-   update public.member_placements set ended_at=now()-interval '2 seconds' where id='${placement}';
-   insert into public.member_placements(member_id,group_id,started_at) values('${mid(P.ben)}','${groupB}',now()-interval '1 second');
+  // Moves are written the way the member command writes them: the new placement starts at clock_timestamp(), later
+  // than the transaction's now(). A move between units of the same group keeps group events.
+  const move=async(group:string,unit:string|null)=>db.exec(`begin;
+   update public.member_placements set ended_at=clock_timestamp() where member_id='${mid(P.ben)}' and ended_at is null;
+   insert into public.member_placements(member_id,group_id,unit_id,started_at) values('${mid(P.ben)}','${group}',${unit?`'${unit}'`:'null'},clock_timestamp());
    commit;`);
+  await move(groupA,'33333333-3333-4333-8333-000000000001');
+  assert.deepEqual((await feed()).map(i=>i.title),['Fictional outing'],'a move within the group keeps the group\'s events');
+  await move(groupB,null);
   assert.deepEqual(await feed(),[],'moved to another group: the old group\'s event leaves the calendar');
-  await db.exec(`begin;
-   update public.member_placements set ended_at=now()-interval '1 second' where member_id='${mid(P.ben)}' and ended_at is null;
-   insert into public.member_placements(member_id,group_id,started_at) values('${mid(P.ben)}','${groupA}',now()-interval '500 milliseconds');
-   commit;`);
+  await move(groupA,null);
   assert.deepEqual((await feed()).map(i=>i.title),['Fictional outing'],'back in the group: it returns');
   // Moving the event moves it in the calendar; answering No or cancelling removes it.
   const moved=await cmd(P.isla,{op:'event.save',eventId:e1.id,expectedVersion:1,groupId:groupA,unitId:null,kind:'preaching',title:'Fictional outing moved',

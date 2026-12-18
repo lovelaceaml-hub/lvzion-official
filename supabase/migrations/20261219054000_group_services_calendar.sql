@@ -93,6 +93,23 @@ create trigger gg_church_services_follow after update on app_private.church_serv
 -- og-s01: Going answers feed the private calendar link, only while the member may still see the event (the same
 -- rule as the hub: placement, unit and leadership). Times are Las Vegas local; one with a start but no end shows as
 -- one hour. An event with no start time stays out of the link until the link can carry all-day items.
+-- Who may see an event, for the calendar rows. The same rule as app_private.gg_reads_event (placement group or unit,
+-- unit and group leaders), but a placement or appointment counts from the moment it is written (clock_timestamp)
+-- rather than from the start of the transaction, so the re-check that runs inside a move already sees the new one.
+create function app_private.gg_calendar_sees(p_member uuid,e app_private.gg_events) returns boolean language sql stable set search_path='' as $$
+ with pl as (select p.group_id,p.unit_id from public.member_placements p
+   join public.church_groups g on g.id=p.group_id and g.is_active
+   join public.age_categories c on c.id=g.age_category_id and c.is_active
+   left join public.church_units u on u.id=p.unit_id
+   where p.member_id=p_member and p.ended_at is null and p.started_at<=clock_timestamp()
+    and (p.unit_id is null or (u.group_id=p.group_id and u.is_active)) limit 1),
+ lead as (select r.role_key,coalesce(r.unit_id,r.group_id) scope from app_private.role_assignments r
+   join public.members m on m.id=r.member_id and m.status='active'
+   where r.member_id=p_member and r.ended_at is null and r.appointed_at<=clock_timestamp() and r.role_key in ('group_leader','unit_leader'))
+ select coalesce(exists(select 1 from lead where role_key='group_leader' and scope=e.group_id)
+  or case when e.unit_id is null then exists(select 1 from pl where pl.group_id=e.group_id)
+   else exists(select 1 from public.church_units u where u.id=e.unit_id and u.group_id=e.group_id and u.is_active)
+    and (exists(select 1 from pl where pl.unit_id=e.unit_id) or exists(select 1 from lead where role_key='unit_leader' and scope=e.unit_id)) end,false) $$;
 create function app_private.gg_sync_event_activities(p_event uuid) returns void language plpgsql set search_path='' as $$
 declare e app_private.gg_events;starts timestamptz;ends timestamptz;begin
  select * into e from app_private.gg_events where id=p_event;
@@ -100,7 +117,7 @@ declare e app_private.gg_events;starts timestamptz;ends timestamptz;begin
  update app_private.module_activities x set status='cancelled'
   where x.module_id=app_private.gg_module_id() and x.external_reference like 'gg-event:'||e.id||':%' and x.status='scheduled'
    and (e.cancelled_at is not null or e.start_time is null
-    or not app_private.gg_reads_event(split_part(x.external_reference,':',3)::uuid,e)
+    or not app_private.gg_calendar_sees(split_part(x.external_reference,':',3)::uuid,e)
     or not exists(select 1 from app_private.gg_rsvps r where r.event_id=e.id and r.answer='going'
      and r.member_id::text=split_part(x.external_reference,':',3)));
  if e.cancelled_at is not null or e.start_time is null then return;end if;
@@ -110,7 +127,7 @@ declare e app_private.gg_events;starts timestamptz;ends timestamptz;begin
  if ends<=starts then ends:=starts+interval '1 hour';end if;
  insert into app_private.module_activities(module_id,recipient_member_id,title,context,location_label,begins_at,ends_at,status,external_reference)
  select app_private.gg_module_id(),r.member_id,e.title,'Our Group event',left(e.place,140),starts,ends,'scheduled','gg-event:'||e.id||':'||r.member_id
-  from app_private.gg_rsvps r where r.event_id=e.id and r.answer='going' and app_private.gg_reads_event(r.member_id,e)
+  from app_private.gg_rsvps r where r.event_id=e.id and r.answer='going' and app_private.gg_calendar_sees(r.member_id,e)
  on conflict (module_id,external_reference) where external_reference is not null do update
   set title=excluded.title,context=excluded.context,location_label=excluded.location_label,begins_at=excluded.begins_at,ends_at=excluded.ends_at,status='scheduled';
 end $$;
@@ -149,6 +166,6 @@ do $backfill$ declare ev uuid;begin
   where r.answer='going' and e.cancelled_at is null and e.starts_on>=app_private.gg_today()-1
  loop perform app_private.gg_sync_event_activities(ev);end loop;
 end $backfill$;
-revoke all on function app_private.gg_sync_event_activities(uuid),app_private.gg_church_service_follow(),app_private.gg_event_activity_trigger(),
+revoke all on function app_private.gg_calendar_sees(uuid,app_private.gg_events),app_private.gg_sync_event_activities(uuid),app_private.gg_church_service_follow(),app_private.gg_event_activity_trigger(),
  app_private.gg_recheck_member_events(uuid),app_private.gg_member_access_trigger() from public,anon,authenticated,service_role;
 commit;
