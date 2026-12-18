@@ -663,6 +663,61 @@
    "requires": "Anthony's yes for this hosted data correction (it permanently removes the stored copies of typed text in app_private.gg_receipts)",
    "after_apply": "Run vacuum (full) app_private.gg_receipts on its own; read back that the command column is gone, every row has a 64-character command_digest, and both command functions compare command_digest; record the row count and date here and in docs/group-goals/README.md.",
    "local_verification": "tests/group-receipt-digest-database.test.ts on PGlite with fictional data, 2026-12-18"
+  },
+  {
+   "name": "accounts_onboarding_drive",
+   "hosted_version": "20261218020000",
+   "repository_version": "20261218020000",
+   "source": "supabase/migrations/20261218020000_accounts_onboarding_drive.sql",
+   "source_blob_sha": "fb6c051a78dfce6ae81c6ae5d3485b771a2bb36a",
+   "status": "applied",
+   "verified_on": "2026-12-18",
+   "applied_via": "Each file run once as written (own begin/commit) from commit 9807143 through the Supabase query service with the Supabase CLI's saved sign-in on Anthony's Mac, in version order, and recorded in supabase_migrations.schema_migrations under its repository version. Anthony approved the release on 2026-12-18 (\"update, record, document, save, push, merge, release, deploy, production\").",
+   "verification": "Hosted readback: app_private.onboarding_matches exists."
+  },
+  {
+   "name": "morning_prayer_member_view",
+   "hosted_version": "20261218100000",
+   "repository_version": "20261218100000",
+   "source": "supabase/migrations/20261218100000_morning_prayer_member_view.sql",
+   "source_blob_sha": "05adca0382865619196c333c03acdcd1fc0c571a",
+   "status": "applied",
+   "verified_on": "2026-12-18",
+   "applied_via": "Each file run once as written (own begin/commit) from commit 9807143 through the Supabase query service with the Supabase CLI's saved sign-in on Anthony's Mac, in version order, and recorded in supabase_migrations.schema_migrations under its repository version. Anthony approved the release on 2026-12-18 (\"update, record, document, save, push, merge, release, deploy, production\").",
+   "verification": "Hosted readback: mpg_private.live_home replaced (applied with the release)."
+  },
+  {
+   "name": "morning_prayer_series_meeting",
+   "hosted_version": "20261218110000",
+   "repository_version": "20261218110000",
+   "source": "supabase/migrations/20261218110000_morning_prayer_series_meeting.sql",
+   "source_blob_sha": "ceefabf1d2cf5cd0312da851f190bc74f61f2223",
+   "status": "applied",
+   "verified_on": "2026-12-18",
+   "applied_via": "Each file run once as written (own begin/commit) from commit 9807143 through the Supabase query service with the Supabase CLI's saved sign-in on Anthony's Mac, in version order, and recorded in supabase_migrations.schema_migrations under its repository version. Anthony approved the release on 2026-12-18 (\"update, record, document, save, push, merge, release, deploy, production\").",
+   "verification": "Hosted readback: mpg_private.series.meeting_secret_id exists."
+  },
+  {
+   "name": "study_rooms_switch_ready",
+   "hosted_version": "20261218120000",
+   "repository_version": "20261218120000",
+   "source": "supabase/migrations/20261218120000_study_rooms_switch_ready.sql",
+   "source_blob_sha": "f930bb16a92d8028a7d295da62aaeaa1bf0102a6",
+   "status": "applied",
+   "verified_on": "2026-12-18",
+   "applied_via": "Each file run once as written (own begin/commit) from commit 9807143 through the Supabase query service with the Supabase CLI's saved sign-in on Anthony's Mac, in version order, and recorded in supabase_migrations.schema_migrations under its repository version. Anthony approved the release on 2026-12-18 (\"update, record, document, save, push, merge, release, deploy, production\").",
+   "verification": "Hosted readback: app_private.study_notices and study_booking_notes exist; study_booking_activation bookings_open true, first_book_day and old_last_day empty, so booking here stays shut until the owner sets both days."
+  },
+  {
+   "name": "morning_prayer_hosting_rules",
+   "hosted_version": "20261218123100",
+   "repository_version": "20261218123100",
+   "source": "supabase/migrations/20261218123100_morning_prayer_hosting_rules.sql",
+   "source_blob_sha": "dc4a9be3db7583a3d71e54436325c8f2339bb095",
+   "status": "applied",
+   "verified_on": "2026-12-18",
+   "applied_via": "Each file run once as written (own begin/commit) from commit 9807143 through the Supabase query service with the Supabase CLI's saved sign-in on Anthony's Mac, in version order, and recorded in supabase_migrations.schema_migrations under its repository version. Anthony approved the release on 2026-12-18 (\"update, record, document, save, push, merge, release, deploy, production\").",
+   "verification": "Hosted readback: mpg_private.occurrences.host_label exists."
   }
  ],
  "normalization": {
@@ -684,34 +739,6 @@
    "source": "supabase/migrations/20261216120000_assistant_release_cap.sql",
    "status": "not applied",
    "note": "Caps Little Assistant give-backs at 3 per member per Las Vegas day (PR #131). Depends on duty_assistant: apply it immediately after duty_assistant, in the same sitting. 2026-12-15 hosted check: no assistant_* tables or functions exist, so it cannot be applied before duty_assistant and the bypass it closes does not exist live yet."
-  },
-  {
-   "name": "accounts_onboarding_drive",
-   "repository_version": "20261218020000",
-   "source": "supabase/migrations/20261218020000_accounts_onboarding_drive.sql",
-   "status": "not applied",
-   "note": "Phase 0 accounts and onboarding drive (docs/accounts/README.md): owner appointment guard, member_initials(), onboarding match list and drive counts. Additive; tested only in disposable PGlite (tests/accounts-onboarding-drive-database.test.ts). Apply only with Anthony's yes for that release, without the outer begin/commit. The app works before it is applied (the avatar falls back; the Match list tile stays hidden)."
-  },
-  {
-   "name": "morning_prayer_member_view",
-   "repository_version": "20261218100000",
-   "source": "supabase/migrations/20261218100000_morning_prayer_member_view.sql",
-   "status": "not applied",
-   "note": "Replaces mpg_private.live_home only: the capability list now comes from mpg_private.allowed(), so every member with use access sees Join and Materials and the owner sees all eight. No data change. Before writing it, the 31 hosted Morning Prayer function definitions were compared with this repository by md5 (2026-12-18) and all matched. Tested in disposable PGlite (tests/morning-prayer-2027-database.test.ts). Apply only with Anthony's yes, with the release that carries it."
-  },
-  {
-   "name": "morning_prayer_series_meeting",
-   "repository_version": "20261218110000",
-   "source": "supabase/migrations/20261218110000_morning_prayer_series_meeting.sql",
-   "status": "not applied",
-   "note": "One recurring Zoom link for the Morning Prayer series (new columns series.meeting_secret_id, series.meeting_set_at, access_references.revoked_at; new private function meeting_secret; replaces meeting_settings, join_ready, live_join, live_home). Accepts a dot in the passcode. Apply after morning_prayer_member_view, only with Anthony's yes. Tested in PGlite (tests/morning-prayer-2027-database.test.ts) and the two-connection races test."
-  },
-  {
-   "name": "study_rooms_switch_ready",
-   "repository_version": "20261218120000",
-   "source": "supabase/migrations/20261218120000_study_rooms_switch_ready.sql",
-   "status": "not applied",
-   "note": "Study Rooms switch guards (first day and old page's last day both set before booking here opens), manager release and notes, member notices, priority booking, short names for placed members, 56-day clean-up and the public rooms feed study_rooms_feed(). After applying, booking here is shut until both days are set. Tested in PGlite (tests/study-rooms-switch-ready-database.test.ts and the other study-* database tests) and the local PostgreSQL race test. Apply only with Anthony's yes, after 20261217010000_study_rooms_first_day."
   }
  ],
  "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",

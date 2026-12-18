@@ -45,7 +45,7 @@ export function VolunteerCard({month,rows,today,busy,onSubmit}:{month:string;row
   <div className="ui-section-head"><h2 id="wm-volunteer-title">Volunteer to host</h2></div>
   <div className={'ui-glass '+styles.card}>
    <p className={styles.quiet}>Choose one or more open, confirmed dates. Each request waits for a coordinator to approve it.</p>
-   {!open.length?<p className={styles.quietLine}>No open dates to host this month.</p>:
+   {!open.length?<p className={styles.quietLine}>No open dates to host this month or next.</p>:
     <div className={styles.choiceList} role="group" aria-label="Open dates">{open.map(o=><label key={o.id} className={styles.choice}>
      <input type="checkbox" checked={marked.includes(o.id)} onChange={()=>toggle(o.id)}/>
      <IconBox round>{marked.includes(o.id)?<Check size={20}/>:<span aria-hidden="true">{Number(o.date.slice(-2))}</span>}</IconBox>

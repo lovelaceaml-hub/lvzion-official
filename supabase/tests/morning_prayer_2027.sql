@@ -56,10 +56,10 @@ insert into mpg_private.series(module_id,name,enabled,timezone)
 update mpg_private.series set enabled=true;
 
 -- ============================================================================ 1. Members get Join and Materials
-select pg_temp.pass(pg_temp.caps(107)=array['join_gathering','view_materials','view_schedule'],'a member with no grant row gets exactly view, join and read');
+select pg_temp.pass(pg_temp.caps(107)=array['join_gathering','view_materials','view_schedule','volunteer_host'],'a placed member with no grant row gets view, join, read and may ask to host');
 select pg_temp.pass((select count(*)=0 from mpg_private.grants where member_id=pg_temp.m(107)),'that member still has no grant rows');
 select pg_temp.pass(cardinality(pg_temp.caps(900))=8,'the owner gets all eight capabilities');
-select pg_temp.pass(pg_temp.caps(116)=array['join_gathering','view_materials','view_schedule'],'an Unassigned signup gets the member view too');
+select pg_temp.pass(pg_temp.caps(116)=array['join_gathering','view_materials','view_schedule'],'an Unassigned signup gets view, join and read, and may not ask to host');
 select pg_temp.logout();
 select pg_temp.denied($q$select public.mpg_live_home(current_date,current_date+7)$q$,'42501','a signed-in role with no member session gets nothing');
 set local role anon;
@@ -120,5 +120,73 @@ update mpg_private.series set join_window_minutes=null;
 select pg_temp.pass(not pg_temp.ready(107,pg_temp.o('today')),'without a joining window nothing can be joined');
 update mpg_private.series set join_window_minutes=30;
 select pg_temp.pass((select count(*)=1 from vault.decrypted_secrets where decrypted_secret like '%Fict10nal%'),'saving the recurring link again reuses one Vault secret');
+-- ============================================================================ 3. Hosting rules
+create function pg_temp.host(n integer) returns text language plpgsql as $$
+declare d date:=(now() at time zone 'America/Los_Angeles')::date;
+begin perform pg_temp.login(n);
+ return (select string_agg(e->>'date'||'='||(e->>'host'),',' order by e->>'date') from jsonb_array_elements(public.mpg_live_home(d,d+40)->'occurrences') e where e->>'kind'='gathering' and (e->>'date')::date>=d+20);
+end $$;
+create function pg_temp.hosting(n integer,action jsonb) returns jsonb language plpgsql as $$
+begin perform pg_temp.login(n);return public.mpg_hosting_command(pg_temp.v(),gen_random_uuid(),action);end $$;
+insert into pg_temp.ids values('h1',pg_temp.gathering(20)),('h2',pg_temp.gathering(21)),('h3',pg_temp.gathering(22)),('h4',pg_temp.gathering(23)),('h5',pg_temp.gathering(24));
+-- 107 Gina asks; 105 Eira is a reviewer with a grant; the owner approves.
+insert into mpg_private.grants(series_id,member_id,capability,reason) values(pg_temp.sid(),pg_temp.m(105),'review_requests','Fictional reviewer grant'),(pg_temp.sid(),pg_temp.m(105),'manage_schedule','Fictional coordinator grant');
+update mpg_private.grants set granted_at=now()-interval '1 minute' where member_id=pg_temp.m(105);
+insert into app_private.module_access_grants(member_id,module_id,permission,reason,granted_at)
+ select pg_temp.m(105),id,'manager','Fictional coordinator',now()-interval '1 minute' from app_private.app_modules where module_key='work-mission-prayer';
+select pg_temp.cmd(107,jsonb_build_object('type','volunteer','occurrenceIds',jsonb_build_array(pg_temp.o('h1'))));
+select pg_temp.pass((select count(*)=1 from mpg_private.host_requests where member_id=pg_temp.m(107) and status='pending'),'a placed member with no grant or approval step may ask to host');
+select pg_temp.denied($q$select pg_temp.cmd(116,jsonb_build_object('type','volunteer','occurrenceIds',jsonb_build_array(pg_temp.o('h2'))))$q$,'42501','an Unassigned member may not ask to host');
+select pg_temp.denied($q$select pg_temp.cmd(107,jsonb_build_object('type','review','requestId',(select id from mpg_private.host_requests where member_id=pg_temp.m(107)),'decision','approve'))$q$,'42501','nobody approves their own request');
+select pg_temp.cmd(105,jsonb_build_object('type','review','requestId',(select id from mpg_private.host_requests where member_id=pg_temp.m(107)),'decision','approve'));
+select pg_temp.pass((select host_id=pg_temp.m(107) from mpg_private.occurrences where id=pg_temp.o('h1')),'a coordinator approves it');
+select pg_temp.cmd(107,jsonb_build_object('type','request_change','occurrenceId',pg_temp.o('h1'),'note','Fictional reason'));
+select pg_temp.pass((select n.note='Fictional reason' from mpg_private.host_requests r join mpg_private.request_notes n on n.request_id=r.id where r.member_id=pg_temp.m(107) and r.kind='change'),'a change request keeps its optional reason');
+select pg_temp.pass(position('Gina Example' in pg_temp.host(108))>0,'a member of another group sees the host name');
+select pg_temp.hosting(105,jsonb_build_object('type','pause_host','memberId',pg_temp.m(108)));
+select pg_temp.denied($q$select pg_temp.cmd(108,jsonb_build_object('type','volunteer','occurrenceIds',jsonb_build_array(pg_temp.o('h2'))))$q$,'42501','a paused member may not ask to host');
+select pg_temp.pass(not ('volunteer_host'=any(pg_temp.caps(108))),'a paused member does not see the volunteer option');
+select pg_temp.denied($q$select pg_temp.cmd(105,jsonb_build_object('type','assign','occurrenceId',pg_temp.o('h2'),'memberId',pg_temp.m(108)))$q$,'42501','a paused member cannot be assigned');
+select pg_temp.hosting(105,jsonb_build_object('type','resume_host','memberId',pg_temp.m(108)));
+select pg_temp.pass('volunteer_host'=any(pg_temp.caps(108)),'resuming gives the option back');
+select pg_temp.denied($q$select pg_temp.hosting(107,jsonb_build_object('type','pause_host','memberId',pg_temp.m(108)))$q$,'42501','a member cannot pause anyone');
+select pg_temp.denied($q$select pg_temp.hosting(105,jsonb_build_object('type','pause_host','memberId',pg_temp.owner()))$q$,'42501','nobody pauses the owner');
+select pg_temp.cmd(105,jsonb_build_object('type','assign','occurrenceId',pg_temp.o('h2'),'memberId',pg_temp.owner()));
+select pg_temp.pass((select host_id=pg_temp.owner() from mpg_private.occurrences where id=pg_temp.o('h2')),'the owner can be assigned to host');
+select pg_temp.cmd(900,jsonb_build_object('type','confirm_host','occurrenceId',pg_temp.o('h2')));
+select pg_temp.pass((select host_confirmed from mpg_private.occurrences where id=pg_temp.o('h2')),'and confirms it himself');
+-- 102 Ben has no working sign-in.
+update app_private.account_links set enabled=false where member_id=pg_temp.m(102);
+select pg_temp.cmd(105,jsonb_build_object('type','assign','occurrenceId',pg_temp.o('h3'),'memberId',pg_temp.m(102)));
+select pg_temp.pass((select host_id=pg_temp.m(102) and host_confirmed from mpg_private.occurrences where id=pg_temp.o('h3')),'an active member with no login can be assigned, and the assignment stands for them');
+select pg_temp.denied($q$select pg_temp.cmd(105,jsonb_build_object('type','assign','occurrenceId',pg_temp.o('h4'),'memberId',pg_temp.m(106)))$q$,'42501','an inactive member cannot be assigned');
+select pg_temp.cmd(105,jsonb_build_object('type','assign','occurrenceId',pg_temp.o('h4'),'hostName','  Fictional   Guest  '));
+select pg_temp.pass((select host_label='Fictional Guest' and host_id is null from mpg_private.occurrences where id=pg_temp.o('h4')),'a name only can be the host');
+select pg_temp.pass(position('Fictional Guest' in pg_temp.host(107))>0,'members see the name-only host');
+select pg_temp.denied($q$select pg_temp.cmd(108,jsonb_build_object('type','volunteer','occurrenceIds',jsonb_build_array(pg_temp.o('h4'))))$q$,'40001','a date with a name-only host is not open');
+select pg_temp.denied($q$select pg_temp.cmd(105,jsonb_build_object('type','assign','occurrenceId',pg_temp.o('h5'),'memberId',pg_temp.m(108),'hostName','Fictional Guest'))$q$,'22023','a member and a name together are refused');
+select pg_temp.denied($q$select pg_temp.cmd(105,jsonb_build_object('type','assign','occurrenceId',pg_temp.o('h5'),'hostName',repeat('x',61)))$q$,'22023','a name over 60 characters is refused');
+select pg_temp.cmd(105,jsonb_build_object('type','schedule','occurrenceId',pg_temp.o('h4'),'mode','app_day'));
+select pg_temp.pass((select host_label is null and kind='app_day' from mpg_private.occurrences where id=pg_temp.o('h4')),'the name goes when the date stops being a gathering');
+select pg_temp.cmd(105,jsonb_build_object('type','unassign','occurrenceId',pg_temp.o('h3')));
+select pg_temp.pass((select host_id is null from mpg_private.occurrences where id=pg_temp.o('h3')),'a coordinator can make a date open again');
+select pg_temp.pass((select count(*)>=2 from jsonb_array_elements(pg_temp.home(107)->'openDates')),'open dates for this month and next are listed for members');
+select pg_temp.pass(jsonb_array_length(pg_temp.home(107)->'eligibleHosts')=0 and jsonb_array_length(pg_temp.home(105)->'eligibleHosts')>=8,'only coordinators see who can host');
+-- Moving a date keeps the confirmation of a name-only host and of a host who cannot sign in (neither can reconfirm).
+insert into pg_temp.ids values('mv1',pg_temp.gathering(45)),('mv2',pg_temp.gathering(47));
+select pg_temp.cmd(105,jsonb_build_object('type','assign','occurrenceId',pg_temp.o('mv1'),'hostName','Fictional Guest'));
+select pg_temp.cmd(105,jsonb_build_object('type','assign','occurrenceId',pg_temp.o('mv2'),'memberId',pg_temp.m(102)));
+select pg_temp.cmd(105,jsonb_build_object('type','schedule','occurrenceId',pg_temp.o('mv1'),'mode','move',
+ 'startsAt',to_char((((now() at time zone 'America/Los_Angeles')::date+46)+time '07:00') at time zone 'America/Los_Angeles','YYYY-MM-DD"T"HH24:MI:SS"Z"'),
+ 'endsAt',to_char((((now() at time zone 'America/Los_Angeles')::date+46)+time '07:30') at time zone 'America/Los_Angeles','YYYY-MM-DD"T"HH24:MI:SS"Z"')));
+select pg_temp.cmd(105,jsonb_build_object('type','schedule','occurrenceId',pg_temp.o('mv2'),'mode','move',
+ 'startsAt',to_char((((now() at time zone 'America/Los_Angeles')::date+48)+time '07:00') at time zone 'America/Los_Angeles','YYYY-MM-DD"T"HH24:MI:SS"Z"'),
+ 'endsAt',to_char((((now() at time zone 'America/Los_Angeles')::date+48)+time '07:30') at time zone 'America/Los_Angeles','YYYY-MM-DD"T"HH24:MI:SS"Z"')));
+select pg_temp.pass((select bool_and(host_confirmed) from mpg_private.occurrences where id in (pg_temp.o('mv1'),pg_temp.o('mv2'))),'a moved date keeps a name-only host and a host without sign-in confirmed');
+-- A pending request for a date next month shows in Me and in review even while this month is open.
+insert into pg_temp.ids values('far',pg_temp.gathering(50));
+select pg_temp.cmd(107,jsonb_build_object('type','volunteer','occurrenceIds',jsonb_build_array(pg_temp.o('far'))));
+select pg_temp.pass(exists(select 1 from jsonb_array_elements(pg_temp.home(107)->'requests') e where (e->>'occurrenceId')::uuid=pg_temp.o('far') and (e->>'isMine')::boolean),'a member sees their pending request for a date beyond the month shown');
+select pg_temp.pass(exists(select 1 from jsonb_array_elements(pg_temp.home(105)->'requests') e where (e->>'occurrenceId')::uuid=pg_temp.o('far')),'a coordinator sees it too');
 -- ============================================================================ end
 rollback;

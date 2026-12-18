@@ -1,6 +1,6 @@
 # Accounts and the onboarding drive
 
-Phase 0 of the one app plan ([plan](../plans/ONE-CHURCH-APP.md); plan page tab "Accounts and members"). Every member gets one lvz.app account before any old app switches over. Built December 18, 2026; **not released yet** (see the status at the end).
+Phase 0 of the one app plan ([plan](../plans/ONE-CHURCH-APP.md); plan page tab "Accounts and members"). Every member gets one lvz.app account before any old app switches over. Built and released December 18, 2026 (see the status at the end).
 
 ## What changed
 
@@ -48,4 +48,4 @@ Migration `supabase/migrations/20261218020000_accounts_onboarding_drive.sql` (ad
 
 ## Status
 
-Merged to main, not released. To release: Anthony's yes, apply the migration (ledger: unapplied), deploy the exact main commit, then a real group leader opens Manage › Match list on a phone.
+Released December 18, 2026 with Anthony's yes: migration applied (ledger), main `9807143` deployed as `dpl_C8njnk9CqdLaJjc87EQoDTic3K5C`. Invite several members was merged after that release and goes live with the next one. Still to do: a real group leader opens Manage › Match list on a phone; loading real names and sending invitations each need Anthony's yes.

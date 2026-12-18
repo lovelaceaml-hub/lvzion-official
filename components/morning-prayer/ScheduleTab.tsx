@@ -13,7 +13,7 @@ export type ScheduleView='week'|'month';
  * round date chips over a glass list of gatherings, or the month calendar. Weeks
  * are shown within the loaded month, so every chip reflects data that was read.
  */
-export default function ScheduleTab({rows,today,busy,cap,post,month,day,view,onView,onDay,onOpen,onMonth,onMine}:Screen&{
+export default function ScheduleTab({data,rows,today,busy,cap,post,month,day,view,onView,onDay,onOpen,onMonth,onMine}:Screen&{
  month:string;day:string;view:ScheduleView;onView:(view:ScheduleView)=>void;onDay:(date:string)=>void;onOpen:(o:Occurrence)=>void;onMonth:(month:string)=>void;onMine:()=>void;
 }){
  const inMonth=(date:string)=>date.slice(0,7)===month;
@@ -72,7 +72,7 @@ export default function ScheduleTab({rows,today,busy,cap,post,month,day,view,onV
    {rows.length===0&&<div className="ui-glass"><EmptyState icon={<CalendarDays/>} title="No gatherings this month">Scheduled gatherings will appear on this calendar.</EmptyState></div>}
   </>}
 
-  {cap('volunteer_host')&&<VolunteerCard month={month} rows={rows} today={today} busy={busy} onSubmit={ids=>post({type:'volunteer',occurrenceIds:ids})}/>}
+  {cap('volunteer_host')&&<VolunteerCard month={month} rows={data.openDates??rows} today={today} busy={busy} onSubmit={ids=>post({type:'volunteer',occurrenceIds:ids})}/>}
 
   <button type="button" className={'ui-button ui-button-secondary ui-button-block '+styles.mineButton} onClick={onMine}>My upcoming gatherings <CalendarDays size={20}/></button>
  </div>;

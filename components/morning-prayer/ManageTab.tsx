@@ -4,10 +4,11 @@ import {vegasInstant,vegasToday} from '../../lib/morning-prayer/time';
 import {CalendarDays,ClipboardList,FileText,Plus,ShieldCheck,UsersRound} from '../home-icons';
 import {EmptyState,IconBox,PageHeading,SectionHeader,Segmented,Tag} from '../ui-kit';
 import styles from './morning-prayer.module.css';
+import Picker from '../picker';
 import MorningPrayerOperations from './MorningPrayerOperations';
 import {CardSummary} from './parts';
 import {MONTH_PATTERN,ZONE,dayLabel,lines,statusTag} from './shared';
-import type {Kind,ManageArea} from './shared';
+import type {Kind,ManageArea,Occurrence,Workspace} from './shared';
 import type {Screen} from './MorningPrayerLive';
 const AREA_LABELS:Record<ManageArea,string>={schedule:'Schedule',materials:'Materials',people:'People'};
 const AREA_HEADINGS:Record<ManageArea,[string,string]>={
@@ -31,6 +32,24 @@ export function useMaterialForm(){
   set:(patch:Partial<MaterialFields>)=>setForm(f=>({...f,...patch})),
   clear:()=>setForm(f=>({...f,readingKey:'',title:'',summary:'',items:'',sourceLabel:'',sourceChecked:false}))
  };
+}
+
+/** Choose the host of one confirmed date: a member who may host, a name only, or nobody (open). */
+function HostAssign({o,hosts,busy,post}:{o:Occurrence;hosts:Workspace['eligibleHosts'];busy:boolean;post:Screen['post']}){
+ const [member,setMember]=useState(''),[name,setName]=useState('');
+ const field='ui-field',input='ui-input';
+ return <div className={styles.hostAssign}>
+  <div className={styles.actions}>
+   <Picker label="Host" value={member} placeholder="Choose a member" onChange={setMember}
+    options={hosts.map(h=>({value:h.id,label:h.name+(h.canSignIn===false?' (cannot sign in yet)':'')}))}/>
+   <button type="button" className="ui-button ui-button-secondary" disabled={!member||busy} onClick={()=>void post({type:'assign',occurrenceId:o.id,memberId:member}).then(ok=>{if(ok)setMember('');})}>Assign host</button>
+  </div>
+  <div className={styles.actions}>
+   <label className={field}>Or a name only, for someone not in LV Zion<input className={input} value={name} maxLength={60} onChange={e=>setName(e.target.value)}/></label>
+   <button type="button" className="ui-button ui-button-secondary" disabled={!name.trim()||busy} onClick={()=>void post({type:'assign',occurrenceId:o.id,hostName:name.trim()}).then(ok=>{if(ok)setName('');})}>Assign name</button>
+  </div>
+  {o.host!=='Host needed'&&<button type="button" className="ui-button ui-button-secondary" disabled={busy} onClick={()=>void post({type:'unassign',occurrenceId:o.id})}>Make the date open</button>}
+ </div>;
 }
 
 /**
@@ -117,12 +136,7 @@ export default function ManageTab(props:Screen&{
       <button type="button" className="ui-button ui-button-secondary" disabled={busy||o.kind!=='gathering'} onClick={()=>void post({type:'schedule',occurrenceId:o.id,mode:'cancel'})}>Cancel</button>
       {o.kind!=='gathering'&&<button type="button" className="ui-button ui-button-secondary" disabled={busy} onClick={()=>void post({type:'schedule',occurrenceId:o.id,mode:'restore'})}>Restore as unverified gathering</button>}
      </div>
-     {data.eligibleHosts.length>0&&o.verified&&o.kind==='gathering'&&<div className={styles.actions}>
-      <label className={field}>Eligible host<select className={input} value={props.hostSelection} onChange={e=>props.onHostSelection(e.target.value)}>
-       <option value="">Choose an eligible host</option>{data.eligibleHosts.map(h=><option key={h.id} value={h.id}>{h.name}</option>)}
-      </select></label>
-      <button type="button" className="ui-button ui-button-secondary" disabled={!props.hostSelection||busy} onClick={()=>void post({type:'assign',occurrenceId:o.id,memberId:props.hostSelection})}>Assign host</button>
-     </div>}
+     {o.verified&&o.kind==='gathering'&&<HostAssign o={o} hosts={data.eligibleHosts} busy={busy} post={post}/>}
      {readings.length>0&&<div className={styles.actions}>
       <label className={field}>Reading for this date<select className={input} value={props.readingSelection} onChange={e=>props.onReadingSelection(e.target.value)}>
        <option value="">Choose approved reading</option>{readings.map(x=><option key={x.key} value={x.key}>{x.body.title}</option>)}

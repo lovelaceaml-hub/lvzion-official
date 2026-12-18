@@ -1,4 +1,5 @@
 'use client';
+import Picker from '../picker';
 import {useEffect,useState} from 'react';
 import {scheduleCandidates,vegasToday,vegasInstant} from '../../lib/morning-prayer/time';
 import {CalendarDays,Clock3,Pencil,ShieldCheck} from '../home-icons';
@@ -85,6 +86,7 @@ export default function MorningPrayerOperations({data,area,onOwnerAccess,onReloa
   <BulkSchedule {...panel} visible={area==='schedule'&&manage}/>
   <Reschedule {...panel} visible={area==='schedule'&&manage}/>
   <MeetingAccess {...panel} visible={area==='schedule'&&manage}/>
+  <HostPause {...panel} visible={area==='schedule'&&manage}/>
   <RevisionEditor {...panel} visible={area==='materials'&&allowed('edit_materials')}/>
   <MemberAccess {...panel} visible={area==='people'&&!denied} roster={roster} rosterError={rosterError}/>
  </div>;
@@ -198,9 +200,8 @@ function MeetingAccess({visible,data,busy,save,future,versioned}:Panel){
    </div>
 
    <h3 className={css.subhead}>One date</h3>
-   <label className="ui-field">Upcoming gathering<select className="ui-input" value={occurrence} onChange={e=>{setOccurrence(e.target.value);setUrl('');setSourceVerified(false);}}>
-    <option value="">Select a gathering</option>{future.map(o=><option key={o.id} value={o.id}>{dayLabel(o.date)} · {o.verified?'Confirmed date':'Date to confirm'}</option>)}
-   </select></label>
+   <Picker label="Upcoming gathering" value={occurrence} placeholder="Select a gathering" onChange={value=>{setOccurrence(value);setUrl('');setSourceVerified(false);}}
+    options={future.map(o=>({value:o.id,label:dayLabel(o.date)+' · '+(o.verified?'Confirmed date':'Date to confirm')}))}/>
    {occurrence&&<p className={css.quiet} data-testid="wm-date-meeting-state">{dateLine}</p>}
    {occurrence&&<>
     <label className="ui-field">A different Zoom link for this date<input className="ui-input" type="password" value={url} autoComplete="off" spellCheck={false} placeholder="https://us02web.zoom.us/j/..." onChange={e=>{setUrl(e.target.value);setSourceVerified(false);}}/></label>
@@ -214,6 +215,24 @@ function MeetingAccess({visible,data,busy,save,future,versioned}:Panel){
      }}>Stop joining this date</button>}
     </div>
    </>}
+  </div>
+ </details>;
+}
+
+/** Pause one person's hosting, or resume it. Paused people cannot ask to host or be assigned. */
+function HostPause({visible,data,busy,save,versioned}:Panel){
+ const [chosen,setChosen]=useState('');
+ if(!visible)return null;
+ const paused=data.pausedHosts||[];
+ return <details className={css.disclosure} data-testid="wm-host-pause">
+  <CardSummary icon={<ShieldCheck size={22}/>} title="Who can host"/><div className={css.disclosureBody}>
+   <p className={css.quiet}>Every active member placed in a group may ask to host, and each request still needs approval. Pause someone to stop their requests and assignments.</p>
+   <Picker label="Member" value={chosen} placeholder="Choose a member" onChange={setChosen} options={data.eligibleHosts.map(h=>({value:h.id,label:h.name}))}/>
+   <button className="ui-button ui-button-secondary" disabled={busy||!chosen} onClick={()=>void save('/api/morning-prayer/hosting',versioned({type:'pause_host',memberId:chosen}),'Hosting paused for this member.').then(ok=>{if(ok)setChosen('');})}>Pause hosting</button>
+   {paused.length>0&&<ul className="ui-list" aria-label="Paused hosts">{paused.map(h=><li key={h.id} className="ui-row">
+    <span className="ui-row-body"><strong>{h.name}</strong><small>Hosting paused</small></span>
+    <button className="ui-button ui-button-secondary" disabled={busy} onClick={()=>void save('/api/morning-prayer/hosting',versioned({type:'resume_host',memberId:h.id}),'Hosting resumed.')}>Resume</button>
+   </li>)}</ul>}
   </div>
  </details>;
 }

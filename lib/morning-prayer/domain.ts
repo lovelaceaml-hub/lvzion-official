@@ -15,7 +15,7 @@ function exact(v:Record<string,unknown>,keys:string[]){ if(Object.keys(v).some(k
 function text(v:unknown,max:number,empty=false):string { if(typeof v!=='string'||v.length>max||(!empty&&!v.trim())||/[\u0000-\u001f]/.test(v))fail('INVALID_COMMAND');return (v as string).trim(); }
 function id(v:unknown):string { const x=text(v,100);if(!/^[a-zA-Z0-9-]+$/.test(x))fail('INVALID_COMMAND');return x; }
 function list(v:unknown,min:number,max:number):unknown[]{if(!Array.isArray(v)||v.length<min||v.length>max)fail('INVALID_COMMAND');return v as unknown[];}
-export type Action = {type:'volunteer';occurrenceIds:string[]} | {type:'request_change';occurrenceId:string;note:string} | {type:'withdraw';requestId:string} | {type:'review';requestId:string;decision:'approve'|'decline'} | {type:'assign';occurrenceId:string;memberId:string} | {type:'confirm_host';occurrenceId:string} | {type:'schedule';occurrenceId:string;mode:'cancel'|'app_day'|'move'|'verify';startsAt?:string;endsAt?:string} | {type:'material_draft';key:string;body:MaterialBody;sourceChecked:boolean} | {type:'material_publish';materialId:string};
+export type Action = {type:'volunteer';occurrenceIds:string[]} | {type:'request_change';occurrenceId:string;note:string} | {type:'withdraw';requestId:string} | {type:'review';requestId:string;decision:'approve'|'decline'} | {type:'assign';occurrenceId:string;memberId?:string;hostName?:string} | {type:'unassign';occurrenceId:string} | {type:'confirm_host';occurrenceId:string} | {type:'schedule';occurrenceId:string;mode:'cancel'|'app_day'|'move'|'verify';startsAt?:string;endsAt?:string} | {type:'material_draft';key:string;body:MaterialBody;sourceChecked:boolean} | {type:'material_publish';materialId:string};
 export type Command={key:string;expectedVersion:number;action:Action};
 export function parseCommand(input:unknown):Command {
   const v=record(input); exact(v,['key','expectedVersion','action']);const key=id(v.key);if(!Number.isSafeInteger(v.expectedVersion)||Number(v.expectedVersion)<1)fail('INVALID_COMMAND');
@@ -25,7 +25,10 @@ export function parseCommand(input:unknown):Command {
     case 'request_change':exact(a,['type','occurrenceId','note']);action={type,occurrenceId:id(a.occurrenceId),note:text(a.note??'',200,true)};break;
     case 'withdraw':exact(a,['type','requestId']);action={type,requestId:id(a.requestId)};break;
     case 'review':exact(a,['type','requestId','decision']);if(a.decision!=='approve'&&a.decision!=='decline')fail('INVALID_COMMAND');action={type,requestId:id(a.requestId),decision:a.decision as 'approve'|'decline'};break;
-    case 'assign':exact(a,['type','occurrenceId','memberId']);action={type,occurrenceId:id(a.occurrenceId),memberId:id(a.memberId)};break;
+    case 'assign':{exact(a,['type','occurrenceId','memberId','hostName']);if((a.memberId===undefined)===(a.hostName===undefined))fail('INVALID_COMMAND');
+      const name=a.hostName===undefined?undefined:text(a.hostName,60).replace(/\s+/g,' ');
+      action=name===undefined?{type,occurrenceId:id(a.occurrenceId),memberId:id(a.memberId)}:{type,occurrenceId:id(a.occurrenceId),hostName:name};break;}
+    case 'unassign':exact(a,['type','occurrenceId']);action={type,occurrenceId:id(a.occurrenceId)};break;
     case 'confirm_host':exact(a,['type','occurrenceId']);action={type,occurrenceId:id(a.occurrenceId)};break;
     case 'schedule':exact(a,['type','occurrenceId','mode','startsAt','endsAt']);if(!['cancel','app_day','move','verify'].includes(String(a.mode)))fail('INVALID_COMMAND');action={type,occurrenceId:id(a.occurrenceId),mode:a.mode as 'cancel'|'app_day'|'move'|'verify'};if(a.mode==='move'){action.startsAt=text(a.startsAt,40);action.endsAt=text(a.endsAt,40);instant(action.startsAt);instant(action.endsAt);}else if(a.startsAt!==undefined||a.endsAt!==undefined)fail('INVALID_COMMAND');break;
     case 'material_draft':exact(a,['type','key','body','sourceChecked']);if(typeof a.sourceChecked!=='boolean')fail('INVALID_COMMAND');action={type,key:id(a.key),body:validateMaterial(a.body),sourceChecked:a.sourceChecked as boolean};break;
