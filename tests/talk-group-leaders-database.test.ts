@@ -29,6 +29,8 @@ test('Private Talk rooms follow current group and unit appointments',async()=>{
  }>(actor,'select public.talk_space($1::uuid,null::timestamptz) result',[id]);
  const settings=async(actor:number)=>(await rpc<{spaces:{spaceId:string;level:string}[]}>(actor,'select public.talk_preferences() result')).spaces;
  const count=(actor:number)=>rpc<{spaces:number;forYou:number}>(actor,'select public.talk_unread() result');
+ const activity=async(actor:number)=>(await rpc<{items:{spaceId:string;messageId:string;kind:string;href:string}[]}>(
+  actor,'select public.talk_activity() result')).items;
  const listen=(actor:number,id:string)=>rpc<boolean>(actor,'select public.talk_can_listen($1) result',['talk:'+id]);
  const file=(actor:number,id:string)=>rpc<{name:string}>(actor,'select public.talk_file_open($1::uuid) result',[id]);
  const command=(actor:number,input:Record<string,unknown>)=>rpc<{ok:boolean;id:string}>(actor,
@@ -118,6 +120,21 @@ test('Private Talk rooms follow current group and unit appointments',async()=>{
   assert.equal((await inbox(P.ava)).find(x=>x.id===roomA)?.forYou,1);
   assert.equal((await count(P.ava)).spaces,1);
   assert.equal((await count(P.gina)).spaces,0);
+  const activityForAva=(await activity(P.ava)).find(item=>item.spaceId===roomA);
+  assert.equal(activityForAva?.kind,'mention');
+  assert.equal(activityForAva?.messageId,message.id);
+  assert.equal(activityForAva?.href,`/talk/${roomA}#m-${message.id}`);
+  assert.ok(!JSON.stringify(await activity(P.ava)).includes(body));
+  assert.ok(!(await activity(P.gina)).some(item=>item.spaceId===roomA));
+  await command(P.ava,{op:'space.level',spaceId:roomA,level:'muted'});
+  assert.ok(!(await activity(P.ava)).some(item=>item.spaceId===roomA),'muting hides Activity for that member');
+  assert.equal((await settings(P.hugo)).find(s=>s.spaceId===roomA)?.level,'muted');
+  await command(P.ava,{op:'space.level',spaceId:roomA,level:'for_me'});
+  assert.ok((await activity(P.ava)).some(item=>item.messageId===message.id),'unmuting restores unread Activity');
+  const addressHugo=await post(P.ava,roomA,'Fictional mention',{mentions:[memberId(P.hugo)]});
+  assert.ok(!(await activity(P.hugo)).some(item=>item.spaceId===roomA));
+  await command(P.hugo,{op:'space.level',spaceId:roomA,level:'for_me'});
+  assert.ok((await activity(P.hugo)).some(item=>item.messageId===addressHugo.id));
   assert.ok(await signals(P.ava)>0);
   assert.equal(await signals(P.gina),0);
   const seen=(actor:number)=>rpc<{of:number}>(actor,'select public.talk_seen($1::uuid) result',[message.id]);
@@ -148,6 +165,7 @@ test('Private Talk rooms follow current group and unit appointments',async()=>{
    [memberId(P.hugo),unitA1]);
   assert.equal((await inbox(P.hugo)).some(x=>x.id===roomA),false);
   assert.equal((await settings(P.hugo)).some(x=>x.spaceId===roomA),false);
+  assert.ok(!(await activity(P.hugo)).some(item=>item.spaceId===roomA),'revocation removes old Activity links');
   assert.equal(await listen(P.hugo,roomA),false);
   assert.equal(await signals(P.hugo),0);
   assert.equal((await scheduled(P.hugo)).items.length,0);
