@@ -36,6 +36,9 @@ The assistant server reads and proposes changes in every app area the member can
 
 "Seen" is remembered per member on the device (`localStorage`, key `lvz:wd-seen:<member id>`). The first visit on a device starts from what is there, so old items do not light up. Leader items (red empty duties, yellow) stay until handled.
 
+## iPhone Duo
+The frame adapts to both iPhone Duo screens (side rail, fold-safe actions): `docs/design/iphone-duo/README.md`.
+
 ## Screenshots
 `screenshots/lvz/`: phone 390×844 at 2x, light and dark, on fictional data. Each Worship Duty tab (`tab-*`), the bottom bar (`bottom-bar-*`), every sheep state including pink mail (`sheep-*`), the drawer (`drawer-*`), a list page with its pinned action (`list-goals-*`), the popover picker (`picker-*`), the assistant welcome, thinking, Yes/No, saved, focused composer, history with archive and limit reached (`assistant-*`), and computer views (`desktop-schedule-*`, `desktop-manage-*`, `desktop-header-pill-*`). Retake with:
 
