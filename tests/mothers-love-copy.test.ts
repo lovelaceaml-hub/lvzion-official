@@ -134,7 +134,10 @@ test('switch-day catch-up: changes on the old site after the first copy come ove
    delete from mothers_love.recognition_expressions where recognition_id='${id(4)}';delete from mothers_love.recognitions where id='${id(4)}';
    update mothers_love.daily_aggregates set recognitions=0,expression_counts=array[0,0,0,0,0,0,0,0,0],expression_total=0 where period_start='2026-11-03';
    insert into mothers_love.recognition_reactions(recognition_id,visitor_hash) values('${id(6)}','${hash(7)}');
-   insert into mothers_love.admin_audit(actor_user_id,action_category,target_id,reason_category,metadata) values('88888888-8888-4888-8888-000000000001','hide','${id(2)}','privacy','{"version":3}');`);
+   insert into mothers_love.admin_audit(actor_user_id,action_category,target_id,reason_category,metadata) values('88888888-8888-4888-8888-000000000001','hide','${id(2)}','privacy','{"version":3}'),
+    ('88888888-8888-4888-8888-000000000001','delete','${id(4)}','privacy','{}');
+   insert into mothers_love.recognitions values('${id(7)}','Fictional Sender G','Fictional Recipient G','A fictional one with no counting record.','held',null,'2026-11-05 20:00Z',null,'2099-01-01',1,false,null,'2026-11-05 20:00Z');
+   insert into mothers_love.recognition_expressions values('${id(7)}',2);`);
   const later=await one(source,EXPORT_SQL);
   assert.equal(reportMatches(await report(target,later)),false,'before the catch-up the comparison sees the differences');
   await target.exec(syncSql(later,{dryRun:true}));
@@ -146,13 +149,17 @@ test('switch-day catch-up: changes on the old site after the first copy come ove
   assert.deepEqual(Object.values(await dayRow(target,'app_private.ml_daily_totals','2026-11-05')),[2,[0,0,0,0,0,1,0,1,0]]);
   assert.deepEqual(Object.values(await dayRow(target,'app_private.ml_daily_totals','2026-11-01')),[2,[1,1,0,0,0,0,0,0,0]]);
   assert.equal(await one(target,`select origin from app_private.ml_recognitions where id='${id(20)}'`),'public');
+  assert.equal(Number(await one(target,`select count(*) from app_private.ml_contributions where recognition_id='${id(7)}'`)),0,'no counting record stays none');
+  assert.equal(Number(await one(target,`select count(*) from app_private.ml_review_history where target_id='${id(4)}' and action='delete'`)),1,'history about a deleted one is kept');
   assert.equal(Number(await one(target,`select count(*) from app_private.ml_hearts where source='visitor'`)),1);
   // Running it again changes nothing.
   const totals=`select json_agg(json_build_object('d',period_start,'n',recognitions,'c',expression_counts) order by period_start)::text from app_private.ml_daily_totals`;
   const before=await one(target,totals);
+  const historyBefore=await one(target,'select count(*) from app_private.ml_review_history');
   await target.exec(syncSql(later));
   assert.ok(reportMatches(await report(target,later)));
   assert.equal(await one(target,totals),before);
+  assert.equal(await one(target,'select count(*) from app_private.ml_review_history'),historyBefore,'a second run adds no history twice');
  }finally{await source.close();await target.close();}
 });
 

@@ -156,12 +156,12 @@ begin
   raise exception 'ML_COPY_NOT_DONE';end if;
  if exists(select 1 from jsonb_array_elements(j->'recognitions') s join app_private.ml_recognitions x on x.id=(s->>'id')::uuid where x.origin<>'copied') then
   raise exception 'ML_COPY_ID_CLASH';end if;
- -- Gone from the old site: take its counts back, keep history rows without the link, then remove it.
+ -- Gone from the old site: take its counts back, then remove it.
  for t in select * from app_private.ml_recognitions x where x.origin='copied'
    and not exists(select 1 from jsonb_array_elements(j->'recognitions') s where (s->>'id')::uuid=x.id) loop
   select * into c from app_private.ml_contributions where recognition_id=t.id;
   if c.period_start is not null then perform app_private.ml_set_contribution(t.id,c.period_start,app_private.ml_zero());end if;
-  update app_private.ml_review_history set target_id=null where target_id=t.id;
+  -- History rows keep the id as a reference, as on the old site (there is no link to break).
   delete from app_private.ml_recognitions where id=t.id;
  end loop;
  for r in select * from jsonb_array_elements(j->'recognitions') loop
@@ -187,8 +187,14 @@ begin
    select rid,x::smallint from jsonb_array_elements_text(r->'expressionIds') x
    where not exists(select 1 from app_private.ml_recognition_expressions e where e.recognition_id=rid and e.expression_id=x::smallint);
   -- Counting record: unchanged ones are left alone; a change moves the day totals by the difference.
+  -- No counting record on the old site means none here either.
   select * into c from app_private.ml_contributions where recognition_id=rid;
-  if not found or c.period_start is distinct from pday or c.contribution<>v then
+  if jsonb_typeof(r->'contribution') is distinct from 'object' then
+   if found then
+    if c.period_start is not null then perform app_private.ml_set_contribution(rid,c.period_start,app_private.ml_zero());end if;
+    delete from app_private.ml_contributions where recognition_id=rid;
+   end if;
+  elsif not found or c.period_start is distinct from pday or c.contribution<>v then
    if found and c.period_start is not null then perform app_private.ml_set_contribution(rid,c.period_start,app_private.ml_zero());end if;
    delete from app_private.ml_contributions where recognition_id=rid;
    if pday is null then insert into app_private.ml_contributions(recognition_id,period_start,contribution) values(rid,null,v);
@@ -205,8 +211,7 @@ begin
   from jsonb_array_elements(j->'history') h,
    lateral (select coalesce(left(nullif(btrim(regexp_replace(lower(coalesce(h->>'action','')),'[^a-z_]+','_','g'),'_'),''),40),'earlier_action') a) n
   where not exists(select 1 from app_private.ml_review_history x where x.legacy_actor_ref is not distinct from h->>'actor' and x.action=a
-   and x.created_at=(h->>'at')::timestamptz and x.target_id is not distinct from (h->>'targetId')::uuid)
-   and ((h->>'targetId') is null or exists(select 1 from app_private.ml_recognitions x where x.id=(h->>'targetId')::uuid));
+   and x.created_at=(h->>'at')::timestamptz and x.target_id is not distinct from (h->>'targetId')::uuid);
  insert into app_private.ml_archive(id,submitted_name,recipient,message,status,reason_category,created_at,first_published_at,expires_at,version,featured,updated_at,expression_ids,heart_count,archived_at)
   select (x->>'id')::uuid,x->>'submittedName',x->>'recipient',x->>'message',x->>'status',nullif(x->>'reason',''),(x->>'createdAt')::timestamptz,(x->>'firstPublishedAt')::timestamptz,
    (x->>'expiresAt')::timestamptz,(x->>'version')::integer,(x->>'featured')::boolean,(x->>'updatedAt')::timestamptz,
