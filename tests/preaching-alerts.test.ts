@@ -20,7 +20,7 @@ test('items for answering, the day check, results and reviews, without names or 
   session('c',{start:at(-3),end:at(-2)}),
   session('d',{self:{dayCheck:{answer:'coming',version:1,at:at(-1)}}}),
   session('e',{start:at(30),end:at(31)}),
- ],[session('r',{mine:false,leads:true}),session('s',{mine:false,leads:true,reviewed:true})]),now);
+ ],[session('r',{mine:false,leads:true}),session('s',{mine:false,leads:true,reviewed:true}),session('p',{mine:false,leads:true,phase:'proposal',start:at(-2),end:at(-1)})]),now);
  assert.deepEqual(items.map(i=>[i.key,i.state]),[
   ['preach:respond:a','bell'],['preach:day:b','bell'],['preach:report:c','info'],['preach:review:r','mail']]);
  assert.ok(items.every(i=>!i.clearsOnSeen&&!/You/.test(i.title+i.detail)));

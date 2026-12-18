@@ -17,7 +17,7 @@ export function preachingAlerts(data:Workspace,now:number):AlertItem[]{
  }
  for(const s of data.review??[]){
   if(s.mine)continue;
-  if(s.phase==='proposal'||(s.phase==='published'&&!s.reviewed&&Date.parse(s.start)>now))
+  if(Date.parse(s.start)>now&&(s.phase==='proposal'||(s.phase==='published'&&!s.reviewed)))
    items.push({state:'mail',key:'preach:review:'+s.id,title:'Review a preaching plan',detail:'A plan by a member you lead.',clearsOnSeen:false});
  }
  return items;
