@@ -128,6 +128,7 @@ test('the lobby screen shows a card per room with its status, and never a name',
  await expect(cards.nth(1)).toContainText('In use until 2:00 PM');
  await expect(cards.nth(2)).toContainText('Free until 7:30 PM');
  await expect(cards.nth(3)).toContainText('Closed until 1:00 PM');
- await expect(page.getByText('Reserve a room in lvz.app')).toBeVisible();
+ await expect(page.getByText('Scan to reserve a free room in lvz.app')).toBeVisible();
+ await expect(page.locator('.cd-rooms-qr svg')).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });

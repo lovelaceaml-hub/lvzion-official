@@ -155,3 +155,9 @@
 .talk-forward-option span{display:grid}
 .talk-forward-option small{color:var(--lvz-ink-quiet)}
 .talk-threads li[data-unread] .ui-row-body strong{font-weight:800}
+
+/* Seen by, under your own messages only. */
+.talk-seen{justify-self:start;margin-top:2px;padding:0;border:0;background:none;color:var(--lvz-ink-quiet);font:inherit;font-size:var(--lvz-text-xs,12px)}
+.talk-seen-sheet .ui-sheet-body{display:grid;gap:var(--lvz-space-3)}
+.talk-seen-list{display:grid;gap:2px;margin:0;padding:0;list-style:none}
+.talk-seen-list li{padding:10px 12px;border-radius:12px;background:var(--lvz-sunken)}

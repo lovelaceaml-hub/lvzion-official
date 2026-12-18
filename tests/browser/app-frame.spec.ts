@@ -104,3 +104,16 @@ test('a late avatar response cannot restore the member header after a newer sign
  await expect(banner.getByRole('link',{name:'Sign in'})).toBeVisible();
  await expect(banner.getByRole('link',{name:'My profile'})).toHaveCount(0);
 });
+test('a signed-out visitor on an unknown address never sees the member bar (hm-p01)',async({page})=>{
+ await page.goto('/no-such-page-here');
+ const banner=page.getByRole('banner');
+ await expect(banner.getByRole('link',{name:'Sign in'})).toBeVisible();
+ await expect(page.getByRole('navigation',{name:'Main navigation'})).toHaveCount(0);
+ await expect(page.getByRole('button',{name:'Open menu'})).toHaveCount(0);
+});
+test('a signed-in member on an unknown address keeps the member bar',async({page})=>{
+ await page.route('**/api/members/avatar',r=>r.fulfill({json:{initials:'FE'}}));
+ await page.goto('/no-such-page-here');
+ await expect(page.getByRole('navigation',{name:'Main navigation'})).toBeVisible();
+ await expect(page.getByRole('banner').getByRole('link',{name:'Sign in'})).toHaveCount(0);
+});

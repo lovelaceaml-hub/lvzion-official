@@ -4,7 +4,7 @@ import {MAX_TEXT,type Inbox,type InboxSpace,type Message} from '../../lib/talk/c
 import type {Send} from './composer';
 
 /**
- * Forward a message into another space the member can read (tk-f22). The card there always shows the original
+ * Forward a message into another space the member can read (tk-f17). The card there always shows the original
  * as it is now, so an edit or a removal of the original shows on the card too. Files stay with the original.
  */
 export default function ForwardSheet({message,spaceId,who,send,notice,onDone,onClose}:{

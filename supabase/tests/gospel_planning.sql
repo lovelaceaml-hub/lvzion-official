@@ -136,6 +136,13 @@ select pg_temp.fails(105,'request.respond',jsonb_build_object('id',(select v fro
 select pg_temp.cmd(101,'request.reply',jsonb_build_object('id',(select v from t where k='r1'),'expected',2,'body','Fictional reply'));
 select pg_temp.cmd(105,'request.respond',jsonb_build_object('id',(select v from t where k='r1'),'expected',3,'decision','answer','body','Fictional answer'));
 select pg_temp.pass((select jsonb_array_length(e->'events')=4 and e->>'status'='answered' from jsonb_array_elements(pg_temp.ws(101)->'requests') e where e->>'id'=(select v from t where k='r1')),'request keeps its full response history');
+-- gp-d03 a: a member who has left keeps their history under a neutral label; the name is no longer shown.
+update public.members set status='inactive' where id=pg_temp.m(101);
+select pg_temp.pass((select e->>'author'='Former member' and e::text not like '%Ava Example%' and (select count(*) from jsonb_array_elements(e->'events') x where x->>'actor'='Former member')=2
+ from jsonb_array_elements(pg_temp.ws(105)->'requests') e where e->>'id'=(select v from t where k='r1')),'a former member''s request reads as Former member');
+select pg_temp.pass(gp_private.member_label(pg_temp.m(101))='Former member' and gp_private.history_name('22222222-2222-4222-8222-000000000001',pg_temp.m(101))='Former member'
+ and gp_private.history_name('22222222-2222-4222-8222-000000000001',pg_temp.m(107))='Gina Example','labels name only current members');
+update public.members set status='active' where id=pg_temp.m(101);
 update gp_private.capability_grants set ended_at=clock_timestamp() where member_id=pg_temp.m(105) and capability='oversee';
 select pg_temp.pass(pg_temp.ws(105)::text not like '%Fictional request%','ending the oversee role removes request access');
 
