@@ -27,7 +27,7 @@ const routes=[
 /** Main pages also captured at computer size. */
 const desktop=new Set(['members-home','worship-duty','study-rooms','members-manage']);
 const stub=await startStub({log:m=>process.env.LVZ_STUB_LOG&&console.log('  stub: '+m)});
-const env={...process.env,LVZ_MEMBER_SYSTEM_ENABLED:'true',NEXT_PUBLIC_SUPABASE_URL:'http://127.0.0.1:54321',NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'local-stub-key',LVZ_APP_ORIGIN:base,LVZ_DATABASE_ENV:'local',LVZ_LOCAL_INTEGRATION:'true',LVZ_WORSHIP_DUTY_ENABLED:'true',LVZ_CONTACTS_OWNER_PILOT:'true',NEXT_TELEMETRY_DISABLED:'1'};
+const env={...process.env,LVZ_MEMBER_SYSTEM_ENABLED:'true',NEXT_PUBLIC_SUPABASE_URL:'http://127.0.0.1:54321',NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'local-stub-key',LVZ_APP_ORIGIN:base,LVZ_DATABASE_ENV:'local',LVZ_LOCAL_INTEGRATION:'true',LVZ_WORSHIP_DUTY_ENABLED:'true',NEXT_TELEMETRY_DISABLED:'1'};
 delete env.VERCEL;delete env.VERCEL_ENV;
 const server=spawn(process.execPath,['node_modules/next/dist/bin/next','dev','--hostname','127.0.0.1','--port','3000'],{env,stdio:['ignore','pipe','pipe']});
 let serverLog='';server.stdout.on('data',d=>serverLog+=d);server.stderr.on('data',d=>serverLog+=d);

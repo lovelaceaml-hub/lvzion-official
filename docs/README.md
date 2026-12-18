@@ -40,7 +40,6 @@ Start with [AGENTS.md](../AGENTS.md) (standing rules and Anthony's dated decisio
 
 These are read by tests or scripts, or record a one-time owner step. They are never instructions to replay SQL against the hosted database.
 
-- `contacts/owner-pilot-schema.sql`: loaded by `tests/contacts-http.test.ts`.
 - `continuous-display/live-schema-review.sql`: loaded by the Church Display database tests.
 - `continuous-display/live-activation.sql`: the owner-only script that registered Church Display and created the Lobby Display screen.
 - `morning-prayer/schema-review.sql`: the R2 review schema loaded by `tests/morning-prayer-database.test.ts`.

@@ -66,7 +66,7 @@ export function parseWorkspace(raw:unknown):Workspace{
  }),s=>s.id);
  const requests=unique(list(o.requests,100).map(raw=>{const r=object(raw);return{id:uuid(r.id),serviceId:uuid(r.serviceId),dutyId:duty(r.dutyId),isMine:bool(r.isMine),status:oneOf(r.status,['pending','withdrawn','approved','declined','closed'] as const),stale:bool(r.stale)};}),r=>r.id);
  const programs=unique(list(o.programs,80).map(raw=>{const p=object(raw);return{serviceId:uuid(p.serviceId),version:integer(p.version),status:oneOf(p.status,['draft','confirmed','sung'] as const),items:parseItems(p.items)};}),p=>p.serviceId);
- return{memberId:uuid(o.memberId),timezone:'America/Los_Angeles',now:instant(o.now),manageDepartments:unique(list(o.manageDepartments,8).map(d=>oneOf(d,DEPARTMENTS)),d=>d),services,requests,programs,daysOff:unique(list(o.daysOff,367).map(date),x=>x),availabilityVersion:integer(o.availabilityVersion)};
+ return{memberId:uuid(o.memberId),timezone:'America/Los_Angeles',now:instant(o.now),manageDepartments:unique(list(o.manageDepartments,12).map(d=>oneOf(d,DEPARTMENTS)),d=>d),services,requests,programs,daysOff:unique(list(o.daysOff,367).map(date),x=>x),availabilityVersion:integer(o.availabilityVersion)};
 }
 export function sqlError(code:string|undefined):WorshipError{
  if(code==='42501')return new WorshipError('Your access is no longer available. Sign in again or contact your department leader.',403,'access');

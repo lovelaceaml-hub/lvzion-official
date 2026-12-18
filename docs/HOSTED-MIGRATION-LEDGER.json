@@ -794,6 +794,13 @@
    "source": "supabase/migrations/20261216120000_assistant_release_cap.sql",
    "status": "not applied",
    "note": "Caps Little Assistant give-backs at 3 per member per Las Vegas day (PR #131). Depends on duty_assistant: apply it immediately after duty_assistant, in the same sitting. 2026-12-15 hosted check: no assistant_* tables or functions exist, so it cannot be applied before duty_assistant and the bypass it closes does not exist live yet."
+  },
+  {
+   "name": "worship_catalog_services",
+   "repository_version": "20261218190000",
+   "source": "supabase/migrations/20261218190000_worship_catalog_services.sql",
+   "status": "not applied",
+   "note": "One app plan thread A1 foundation (2026-12-18): the shared church services list (church_services, list and manager command), Worship services linked to it, and the duty catalog as owner-editable settings with Children's Teachers (9 departments, 31 duties) and the old-name table. Adds the Children's Teachers row to public.departments. Tested in disposable PGlite (tests/worship-catalog-services-database.test.ts plus the existing Worship and My Week database tests). Release is the coordinator's call (Anthony, 2026-12-18)."
   }
  ],
  "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",

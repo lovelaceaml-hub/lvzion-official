@@ -3,16 +3,13 @@ import {handleContactsRequest} from '../contacts/http-service';
 import {requireMember} from './supabase';
 import {settings} from './config';
 
-/** Release switch for Contacts in production. Despite its historical name, once the 2026-10-24 open-access
- * migration is applied every signed-in member gets their own private Contacts workspace when this is true.
- * The independent SQL gate (approved app, signed-in member, owner-only records) must ALSO pass.
+/** Contacts is on wherever the member system is configured (production, an isolated preview database or the
+ * local stack). Whether members can use it is decided in the app itself: the SQL gate needs the module approved in
+ * app_private.app_modules, a signed-in member allowed by app_private.module_allowed, and only records that member
+ * owns or that were shared with them. Pausing Contacts = marking the module draft (plan step ct-p01, 2026-12-18).
  */
 export function contactsReleaseEnabled():boolean{
- try{
-  const c=settings();
-  return c.production===true && process.env.VERCEL_ENV==='production'
-   && process.env.LVZ_CONTACTS_OWNER_PILOT==='true';
- }catch{return false;}
+ try{settings();return true;}catch{return false;}
 }
 
 export async function contactsRequest(request:Request):Promise<Response>{

@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {CATALOG,DEPARTMENTS,PRAYERS,USHERS,allowedTogether,departmentOf,dutyLabel,hasChoir,hasDuty,hasThanks,pairKey} from '../lib/worship-duty/domain.ts';
+import {CATALOG,DEPARTMENTS,PRAYERS,TEACHERS,USHERS,allowedTogether,departmentOf,dutyLabel,hasChoir,hasDuty,hasThanks,pairKey} from '../lib/worship-duty/domain.ts';
 import {serviceLabel,vegasDate} from '../lib/worship-duty/service-time.ts';
 import type {Duty} from '../lib/worship-duty/domain.ts';
-test('worship catalog preserves 27 duties across eight departments without imported identities',()=>{assert.equal(CATALOG.length,27);assert.equal(DEPARTMENTS.length,8);assert.equal(new Set(CATALOG.map(d=>d.id)).size,27);});
-test('worship exhaustively preserves every ordered pair: only prayer and usher by default',()=>{
- for(const a of CATALOG)for(const b of CATALOG){const expected=a.id!==b.id&&((PRAYERS.includes(a.id)&&USHERS.includes(b.id))||(USHERS.includes(a.id)&&PRAYERS.includes(b.id)));assert.equal(allowedTogether([a.id,b.id]),expected,`${a.id}/${b.id}`);}
+test('worship catalog preserves 31 duties across nine departments without imported identities',()=>{assert.equal(CATALOG.length,31);assert.equal(DEPARTMENTS.length,9);assert.equal(new Set(CATALOG.map(d=>d.id)).size,31);});
+test('worship exhaustively preserves every ordered pair: only a prayer or a teacher place with an usher by default',()=>{
+ const companion=(d:Duty)=>PRAYERS.includes(d)||TEACHERS.includes(d);
+ for(const a of CATALOG)for(const b of CATALOG){const expected=a.id!==b.id&&((companion(a.id)&&USHERS.includes(b.id))||(USHERS.includes(a.id)&&companion(b.id)));assert.equal(allowedTogether([a.id,b.id]),expected,`${a.id}/${b.id}`);}
 });
-test('worship all 19683 ordered triples are refused, including approved pairs',()=>{for(const a of CATALOG)for(const b of CATALOG)for(const c of CATALOG)assert.equal(allowedTogether([a.id,b.id,c.id],[pairKey(a.id,b.id),pairKey(b.id,c.id),pairKey(a.id,c.id)]),false);});
+test('worship all 29791 ordered triples are refused, including approved pairs',()=>{for(const a of CATALOG)for(const b of CATALOG)for(const c of CATALOG)assert.equal(allowedTogether([a.id,b.id,c.id],[pairKey(a.id,b.id),pairKey(b.id,c.id),pairKey(a.id,c.id)]),false);});
 test('worship explicit pair approvals never override Opening Prayer or duplicate slots',()=>{assert.equal(allowedTogether(['media_1','offering_1'],[pairKey('media_1','offering_1')]),true);assert.equal(allowedTogether(['opening_prayer','usher_1'],[pairKey('opening_prayer','usher_1')]),false);assert.equal(allowedTogether(['thanks_prayer','lobby_security']),false);assert.equal(allowedTogether(['usher_1','usher_1']),false);assert.equal(allowedTogether(['not-a-duty' as Duty]),false);});
 test('worship service applicability preserves weekly, prayer-week and feast distinctions',()=>{
  const s={worship:'Sabbath Day',period:'Morning'};assert.equal(hasThanks(s),true);assert.equal(hasChoir(' Sabbath  DAY '),true);
