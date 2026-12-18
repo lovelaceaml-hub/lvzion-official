@@ -9,7 +9,7 @@ import {Heart} from '../home-icons';
 
 /** Sends one command; resolves true when saved. `quiet` skips the busy state and success notice (reactions). */
 export type Send=<O extends AnyOp>(op:O,input:AnyInput<O>,quiet?:boolean)=>Promise<boolean>;
-export type Tab='overview'|'progress'|'goals'|'students'|'care'|'calendar'|'talk';
+export type Tab='overview'|'progress'|'goals'|'students'|'care'|'calendar'|'talk'|'plan'|'roles';
 export type Props={data:FullWorkspace;send:Send;busy:boolean;go?:(tab:Tab)=>void};
 /** Name of a group member from the loaded list. */
 

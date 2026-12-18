@@ -3,13 +3,55 @@
 Requested by Anthony on December 2, 2026. Status: **live on https://lvz.app since December 2, 2026** (Apps, Our Group). Never yet verified: a real signed-in group using it, and a physical phone.
 Released from main `9b14db3` (PR #111): migrations `20261202180000_group_goals` and `20261202190000_group_hub` applied and read back on December 2, 2026; production deployment `dpl_FvUYmhYhHrEi9vB5om4czCjAHtUy`.
 
+## Group merge (one app plan, build thread B1, December 18, 2026)
+
+Our Group and the group parts of Groups & Gospel Planning are now one module and one tile, **Our Group**
+(Anthony's choice ov-d06 in the One app plan; og-* and gp-* decisions unanswered, so the recommended options stand).
+Nothing was deleted, and the old address `/modules/gospel-planning` redirects into Our Group.
+
+- **Gospel plan** section (leaders' parts that came from Gospel Planning): the week switch, **Gospel review** counts of the
+  group's Preaching sessions that week (sessions, proposed, awaiting a partner, confirmed, results in, result needed; counts only,
+  no names, read from the Preaching module's records), the published **Gospel plan** with the leader draft and Publish, and
+  **Request for overseer** (shared only between the requesting leader and the assigned overseer). Members see only the published
+  review and plan.
+- **Gospel roles** section, for Our Group managers only: Publisher and Overseer grants. Scheduler and meeting places moved to
+  Preaching. Managing opens no plan, follow-up or request.
+- **Member Updates became follow-ups in Care** (og-d02 b, stricter privacy): a leaders-only follow-up is seen by the leaders over
+  that member (and the person who raised it), and may be assigned only to such a leader. Changing a group item to leaders-only
+  drops an assignee who is not a leader over it. Old Gospel Planning updates were never used in production (0 rows on 2026-12-18),
+  so nothing moves.
+- **Preaching fills the day's numbers** (pr-d09 a, Preaching's s02): when a Preaching session's results are saved, Preaching calls
+  `app_private.gg_fill_from_preaching(session, day, counts)`. Each member in the counts gets one Progress entry for that day,
+  marked **From Preaching**, filed under their current group and unit. A later call replaces the whole set (members left out or
+  all zero lose their entry). Only Preaching changes these entries; members cannot edit or remove them, and can still log their
+  own separate entry for the same day. Only the database itself may call the function (no browser or service key).
+- **Gospel Planning tile retired** (`app_modules.status='retired'`, audited); `gp_private.module_id()` now points at Our Group,
+  so Gospel roles follow Our Group's manager grants. Gospel commands other than plan, request and role actions are refused
+  with "This moved" (`GP_MOVED`).
+- December 2026 look: no in-page tab row; sections are chosen from the Section picker and the dock; small grey labels, soft grey
+  empty boxes, popover pickers and the app's confirmation sheet; the page refreshes when the member comes back to it (no 30 second
+  timer); both halves (goals and the hub) load side by side, and if the hub or the Gospel plan fails, the rest still shows.
+- Little: the Gospel plan area now opens on Our Group, and its guide names follow-ups in Care.
+
+Database: `supabase/migrations/20261219013000_group_merge.sql` (depends on `20261218220000_preaching_module`; independent of
+`20261218010000_our_group_receipt_digest`). **Not applied to the hosted database**; release it together with the app build that
+carries these screens. Rollback: redeploy the previous build and run the reverse steps listed at the top of the migration.
+
+Checks (fictional data only): `tests/group-merge-database.test.ts` (30), `tests/group-goals-database.test.ts`,
+`tests/group-hub-database.test.ts`, `tests/gospel-planning-database.test.ts` (leader parts, 58), `tests/gospel-planning.test.ts`,
+`npm run build`, and the browser specs `group-goals`, `group-hub`, `gospel-planning` (now Our Group's Gospel plan) and `preaching`.
+
+Still to come (later slices): the real Contacts link for students (og-p04), a neutral "former member" label after offboarding
+(gp-d03), a field list that keeps care notes, student notes and overseer request text away from Little, and group events in the
+calendar link.
+
 ## What it does
 
 One app at `/modules/group-goals` (Apps, Our Group) for a group and its units to set goals, log progress,
 encourage each other and talk. It starts empty: no goals, entries or messages are seeded.
 
 **Overview** (opens first, laid out like Contacts)
-- Log activity, this week's studies and students studying, pinned announcements.
+- Log activity, this week's studies and students studying, posts pinned on the board.
 - **Your next steps** for the coming week: your students' next steps, care items assigned to you, events you haven't answered.
 - **Our group at a glance**: counts that open the matching section, and the next events and goals.
 
@@ -21,11 +63,11 @@ encourage each other and talk. It starts empty: no goals, entries or messages ar
   link exists and gets "Open in Contacts". A leader editing the student keeps the link.
 - The teacher and leaders over that unit edit or remove a student (history is kept).
 
-**Care**
+**Care and follow-ups**
 - **Prayer requests** for the whole group with a Praying button; mark Answered.
-- **Care needs** (visit, call, help), optionally about a member, shown to everyone or **leaders only** (plus the person who raised it and anyone assigned).
-  Leaders assign who follows up; that person marks it done. The member a leaders-only need is about does not see it.
-- Leaders see **Missed the last two services** for the people they lead, with a one-tap "Add care need".
+- **Follow-ups** (visit, call, help), optionally about a member, shown to everyone or **leaders only** (plus the person who raised it and the leader assigned).
+  Leaders assign who follows up (a leaders-only follow-up only to a leader over that member); that person marks it done. The member a leaders-only follow-up is about does not see it.
+- Leaders see **Missed the last two services** for the people they lead, with a one-tap "Add follow-up".
 
 **Calendar**
 - Events for the whole group or one unit: preaching, meeting, fellowship, Bible study or other, with date, optional times, place and details.
@@ -78,8 +120,9 @@ ended appointment takes effect on the next refresh. Entries keep the group and u
   version checks on entries and goals; a history table that records who did what, never message or note text.
 - Server: `app/api/group-goals` (read) and `app/api/group-goals/command` (write): signed-in members only, same-origin JSON,
   strict field checks in `lib/group-goals/contract.ts`, plain error messages, no caching.
-- Screens: `app/modules/group-goals/page.tsx` and `components/group-goals/*`, reusing the Gospel Planning sheet and card pieces.
-  Meadow-green palette in `styles/lvz-tokens.css` (key `group-goals` in `lib/module-styles.ts`).
+- Screens: `app/modules/group-goals/page.tsx` and `components/group-goals/*` (own pieces in `components/group-goals/kit.tsx`, styles in
+  `group-goals.css`, December 2026 look). The Gospel plan and roles sections are `gospel-plan.tsx` and `gospel-roles.tsx`, reading
+  `app/api/gospel-planning` (the leader parts in `gp_private`).
 
 ## Typed text in the retry log (December 18, 2026)
 

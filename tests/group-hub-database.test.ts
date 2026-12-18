@@ -13,7 +13,7 @@ const groupA='22222222-2222-4222-8222-000000000001',groupB='22222222-2222-4222-8
 const unitA1='33333333-3333-4333-8333-000000000001',unitA2='33333333-3333-4333-8333-000000000002';
 const P={ava:101,ben:102,cara:103,eira:105,gina:107,hugo:108,isla:109};
 type Hub={groupId:string|null;students:{id:string;name:string;stage:string;version:number;canEdit:boolean;contactLinked:boolean;teacherId:string}[];
- myContacts:{id:string;name:string}[];care:{id:string;title:string;status:string;version:number;canAssign:boolean;assigneeId:string|null;praying:{amen:number}}[];
+ myContacts:{id:string;name:string}[];care:{id:string;title:string;status:string;version:number;canAssign:boolean;assigneeId:string|null;praying:{amen:number};leaders?:{id:string;name:string}[]|null}[];
  canManageServices:boolean;services:{id:string;present:number;absent:number;mine:string|null;roster:{memberId:string;status:string}[]}[];
  missedRecently:{memberId:string}[];events:{id:string;title:string;version:number;going:number;mine:string|null;goingNames:string[];canEdit:boolean}[]};
 
@@ -93,9 +93,20 @@ test('Our Group database: students, contacts link, care privacy, attendance and 
   ok((await read(P.ava)).care.some(c=>c.id===c3.id),'unit A1 leader still sees it');
   await denied(()=>cmd(P.ben,{op:'care.assign',careId:c2.id,expectedVersion:1,assigneeId:mid(P.ben)}));
   await denied(()=>cmd(P.ava,{op:'care.assign',careId:c2.id,expectedVersion:1,assigneeId:mid(P.cara)}));
-  ok((await cmd(P.ava,{op:'care.assign',careId:c2.id,expectedVersion:1,assigneeId:mid(P.ben)})).ok);
-  h=await read(P.ben);ok(h.care.some(c=>c.id===c2.id),'the assignee now sees it');
-  ok((await cmd(P.ben,{op:'care.status',careId:c2.id,expectedVersion:2,status:'done'})).ok,'the assignee marks it done');
+  // Follow-ups (one app plan og-d02 b): a leaders-only item goes only to a leader over it.
+  const offered=(await read(P.ava)).care.find(c=>c.id===c2.id)?.leaders?.map(l=>l.id)??[];
+  ok(offered.includes(mid(P.ava))&&offered.includes(mid(P.isla))&&!offered.includes(mid(P.ben)),'the assign list holds only leaders over it');
+  eq((await read(P.ava)).care.find(c=>c.id===c1.id)?.leaders??null,null,'a group item sends no leader list');
+  await denied(()=>cmd(P.ava,{op:'care.assign',careId:c2.id,expectedVersion:1,assigneeId:mid(P.ben)}));
+  ok((await cmd(P.ava,{op:'care.assign',careId:c2.id,expectedVersion:1,assigneeId:mid(P.isla)})).ok);
+  ok((await cmd(P.isla,{op:'care.status',careId:c2.id,expectedVersion:2,status:'done'})).ok,'the assigned leader marks it done');
+  // A group item may go to any member; making it leaders-only drops an assignee who is not a leader over it.
+  const c4=await cmd(P.eira,care({kind:'visit',title:'Fictional group visit',visibility:'group'}));
+  ok((await cmd(P.ava,{op:'care.assign',careId:c4.id,expectedVersion:1,assigneeId:mid(P.ben)})).ok);
+  h=await read(P.ben);eq(h.care.find(c=>c.id===c4.id)?.assigneeId,mid(P.ben),'the assignee is shown');
+  ok((await cmd(P.eira,care({careId:c4.id,expectedVersion:2,kind:'visit',title:'Fictional group visit',visibility:'leaders'}))).ok);
+  eq((await db.query<{a:string|null}>(`select assignee_id a from app_private.gg_care where id='${c4.id}'`)).rows[0].a,null,'a member assignee is dropped when it becomes leaders-only');
+  ok(!(await read(P.ben)).care.some(c=>c.id===c4.id),'and no longer sees it');
   await denied(()=>cmd(P.ben,{op:'care.status',careId:c1.id,expectedVersion:1,status:'done'}),'42501');
   await cmd(P.ben,{op:'care.pray',careId:c1.id,on:true});await cmd(P.gina,{op:'care.pray',careId:c1.id,on:true});
   eq((await read(P.isla)).care.find(c=>c.id===c1.id)?.praying.amen,2);
@@ -132,7 +143,8 @@ test('Our Group database: students, contacts link, care privacy, attendance and 
   await denied(()=>cmd(P.hugo,care({title:'Fictional group request'})));
   ok((await cmd(P.hugo,care({careId:hc.id,expectedVersion:1,kind:'call',title:'Fictional call for Ben, edited',aboutMemberId:mid(P.ben),visibility:'leaders'}))).ok,'edits their unit care');
   await denied(()=>cmd(P.hugo,{op:'care.assign',careId:hc.id,expectedVersion:2,assigneeId:mid(P.gina)}));
-  ok((await cmd(P.hugo,{op:'care.assign',careId:hc.id,expectedVersion:2,assigneeId:mid(P.ben)})).ok);
+  await denied(()=>cmd(P.hugo,{op:'care.assign',careId:hc.id,expectedVersion:2,assigneeId:mid(P.ben)}));
+  ok((await cmd(P.hugo,{op:'care.assign',careId:hc.id,expectedVersion:2,assigneeId:mid(P.hugo)})).ok,'a unit leader takes their own unit follow-up');
   await db.exec(`update app_private.role_assignments set ended_at=clock_timestamp() where member_id='${mid(P.hugo)}' and role_key='unit_leader'`);
 
   // Calendar: group events for everyone; unit events for that unit; answers and cancel.
