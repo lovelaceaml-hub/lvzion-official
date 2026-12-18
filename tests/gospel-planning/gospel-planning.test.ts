@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {ACTIONS,addDays,commandFailure,ContractError,mondayOf,parseCommand,vegasDay,weekKey,weekTitle} from '../lib/gospel-planning/contract.ts';
+import {ACTIONS,addDays,commandFailure,ContractError,mondayOf,parseCommand,vegasDay,weekKey,weekTitle} from '../../lib/gospel-planning/contract.ts';
 
 const id=(n:number)=>'44444444-4444-4444-8444-'+String(n).padStart(12,'0');
 const rid='51000000-0000-4000-8000-000000000001';

@@ -38,7 +38,7 @@ Database: `supabase/migrations/20261219020000_group_merge.sql` (depends on `2026
 carries these screens. Rollback: redeploy the previous build and run the reverse steps listed at the top of the migration.
 
 Checks (fictional data only): `tests/group-merge-database.test.ts` (30), `tests/group/group-goals-database.test.ts`,
-`tests/group/group-hub-database.test.ts`, `tests/gospel-planning-database.test.ts` (leader parts, 58), `tests/gospel-planning.test.ts`,
+`tests/group/group-hub-database.test.ts`, `tests/gospel-planning/gospel-planning-database.test.ts` (leader parts, 58), `tests/gospel-planning/gospel-planning.test.ts`,
 `npm run build`, and the browser specs `group-goals`, `group-hub`, `gospel-planning` (now Our Group's Gospel plan) and `preaching`.
 
 Slice 3 (migration `20261219044000_group_contacts_former`, applied December 18, 2026 (released with dpl_2N9Ji1jvQqZ2dUoHyyB4BuhCfgNn), after `20261219020000`): a student links only to
@@ -167,7 +167,7 @@ Copies inside Supabase's own backups age out on Supabase's schedule.
 | `tests/group/group-goals-database.test.ts` (PGlite, all migrations, fictional seed) | 100 assertions passed |
 | `tests/group/group-hub-database.test.ts` (students, Contacts link with a stand-in table, care privacy, attendance, calendar) | 74 assertions passed |
 | `tests/browser/group-goals.spec.ts` and `group-hub.spec.ts` (phone size, real page, real SQL in memory) | 2 passed |
-| Related: `tests/appearance.test.ts`, `tests/fresh-start.test.ts`, `tests/open-access-group-placement-database.test.ts`, `tests/gospel-planning-database.test.ts` | Passed |
+| Related: `tests/appearance.test.ts`, `tests/fresh-start.test.ts`, `tests/open-access-group-placement-database.test.ts`, `tests/gospel-planning/gospel-planning-database.test.ts` | Passed |
 
 Not run: the full repository suite (needs Anthony's explicit approval). No hosted database, real sign-in or physical phone was used.
 
