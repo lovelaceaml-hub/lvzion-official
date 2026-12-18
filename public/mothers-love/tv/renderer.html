@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'none'; object-src 'none';">
+  <link rel="stylesheet" href="/mothers-love/tv/renderer.css">
+  <link rel="stylesheet" href="/mothers-love/tv/core/speech.css">
+  <link rel="stylesheet" href="/mothers-love/tv/core/transitions.css">
+  <link rel="stylesheet" href="/mothers-love/tv/scenes/welcome.css">
+  <link rel="stylesheet" href="/mothers-love/tv/scenes/garden.css">
+  <link rel="stylesheet" href="/mothers-love/tv/scenes/arrival.css">
+  <link rel="stylesheet" href="/mothers-love/tv/scenes/featured.css">
+  <link rel="stylesheet" href="/mothers-love/tv/scenes/calendar.css">
+  <link rel="stylesheet" href="/mothers-love/tv/scenes/peacemakers.css">
+  <link rel="stylesheet" href="/mothers-love/tv/scenes/status.css">
+  <link rel="stylesheet" href="/mothers-love/tv/scenes/expressions.css">
+  <link rel="stylesheet" href="/mothers-love/tv/scenes/peace-in-practice.css">
+  <link rel="stylesheet" href="/mothers-love/tv/scenes/orbit.css">
+  <link rel="stylesheet" href="/mothers-love/tv/scenes/milestone.css">
+  <link rel="stylesheet" href="/mothers-love/tv/scenes/live-feed.css">
+  <title>Mother's Love display renderer</title>
+</head>
+<body>
+  <div class="frame" id="frame">
+    <div class="tv" id="tv">
+      <div class="background"></div>
+      <div class="sunlight"></div>
+      <div class="arch" id="arch"></div>
+      <img id="flowers" class="botanical flowers" alt="">
+      <img id="foliage" class="botanical foliage" alt="">
+      <canvas id="atmosphere" width="1920" height="686" aria-hidden="true"></canvas>
+      <header class="tv-header">
+        <div>
+          <div class="brand">THE WORDS OF <span class="text-shimmer pearl">MOTHER’S LOVE</span></div>
+          <div class="tagline">Where a mother’s love resides, peace abides.</div>
+        </div>
+        <div class="header-right">
+          <div class="campaign-likes" id="campaign-likes"></div>
+          <div class="header-time" id="header-time"></div>
+        </div>
+      </header>
+      <div class="queue-dock" id="queue" hidden role="status"></div>
+      <section class="stage" id="stage" aria-label="Current TV scene"></section>
+      <section class="event-stage" id="event" aria-label="Recognition arrival"></section>
+      <div class="transition-layer" id="transition-layer" aria-hidden="true"></div>
+      <div class="scene-countdown" id="scene-countdown" hidden aria-hidden="true">
+        <svg class="scene-countdown-ring" viewBox="0 0 36 36" aria-hidden="true">
+          <circle class="scene-countdown-track" cx="18" cy="18" r="16"></circle>
+          <circle class="scene-countdown-fill" id="scene-countdown-fill" cx="18" cy="18" r="16"></circle>
+        </svg>
+        <span class="scene-countdown-number" id="scene-countdown-number"></span>
+      </div>
+      <footer class="footer">
+        <div class="qr-zone" id="qr-zone">
+          <div class="qr-halo"></div>
+          <img id="qr" alt="QR to the recognition form">
+          <div class="qr-label">Recognize<br>Someone<small>Who encouraged<br>you today?</small></div>
+          <div class="qr-url">lvz.app/mothers-love</div>
+        </div>
+        <div class="feed-region">
+          <div class="feed-title"><span><i class="live-dot"></i> LIVE RECOGNITIONS</span><small>LIVE CAMPAIGN</small></div>
+          <div class="feed-columns" id="feed-columns"></div>
+        </div>
+      </footer>
+    </div>
+  </div>
+  <script src="/mothers-love/tv/core/state.js" defer></script>
+  <script src="/mothers-love/tv/core/orbs.js" defer></script>
+  <script src="/mothers-love/tv/core/motion.js" defer></script>
+  <script src="/mothers-love/tv/core/speech.js" defer></script>
+  <script src="/mothers-love/tv/core/chrome.js" defer></script>
+  <script src="/mothers-love/tv/core/arrivals.js" defer></script>
+  <script src="/mothers-love/tv/core/transitions.js" defer></script>
+  <script src="/mothers-love/tv/core/stage.js" defer></script>
+  <script src="/mothers-love/tv/core/host.js" defer></script>
+  <script src="/mothers-love/tv/scenes/welcome.js" defer></script>
+  <script src="/mothers-love/tv/scenes/garden.js" defer></script>
+  <script src="/mothers-love/tv/scenes/arrival.js" defer></script>
+  <script src="/mothers-love/tv/scenes/featured.js" defer></script>
+  <script src="/mothers-love/tv/scenes/calendar.js" defer></script>
+  <script src="/mothers-love/tv/scenes/peacemakers.js" defer></script>
+  <script src="/mothers-love/tv/scenes/status.js" defer></script>
+  <script src="/mothers-love/tv/scenes/expressions.js" defer></script>
+  <script src="/mothers-love/tv/scenes/peace-in-practice-heart-mesh.js" defer></script>
+  <script src="/mothers-love/tv/scenes/peace-in-practice-heart3d.js" defer></script>
+  <script src="/mothers-love/tv/scenes/peace-in-practice.js" defer></script>
+  <script src="/mothers-love/tv/scenes/orbit.js" defer></script>
+  <script src="/mothers-love/tv/scenes/milestone.js" defer></script>
+  <script src="/mothers-love/tv/scenes/live-feed.js" defer></script>
+  <script src="/mothers-love/tv/boot.js" defer></script>
+</body>
+</html>

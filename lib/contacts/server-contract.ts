@@ -80,9 +80,9 @@ export function parseDuplicateResults(value:unknown){return array(value,20).map(
 export function parseAgenda(value:unknown){return array(value,100).map(v=>{const o=object(v);if(o.title!=='Private Contacts activity'||o.href!=='/modules/contacts'||o.delivery_enabled!==false)fail();return {id:uuid(o.id),title:'Private Contacts activity',href:'/modules/contacts',deliveryEnabled:false};});}
 
 /** The member's own follow-ups that are overdue or due by one Las Vegas date (My Week). */
-export type WeekFollowUp={id:string;contactId:string;version:number;name:string;phone:string|null;action:string;due:string};
+export type WeekFollowUp={id:string;contactId:string;version:number;name:string;phone:string|null;action:string;due:string;kind:'follow-up'|'study'};
 export function parseWeekRequest(input:unknown){const o=object(input);exact(o,['through']);const day=text(o.through,10,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||Number.isNaN(Date.parse(day+'T12:00:00Z'))||new Date(day+'T12:00:00Z').toISOString().slice(0,10)!==day)fail();return day;}
-export function parseWeekFollowUps(value:unknown):WeekFollowUp[]{return array(value,50).map(v=>{const o=object(v);return {id:uuid(o.id),contactId:uuid(o.contact_id),version:integer(o.version,1),name:text(o.name,2,120),phone:o.phone===null?null:text(o.phone,3,30),action:text(o.action,1,160),due:time(o.due)};});}
+export function parseWeekFollowUps(value:unknown):WeekFollowUp[]{return array(value,50).map(v=>{const o=object(v);return {id:uuid(o.id),contactId:uuid(o.contact_id),version:integer(o.version,1),name:text(o.name,2,120),phone:o.phone===null?null:text(o.phone,3,30),action:text(o.action,1,160),due:time(o.due),kind:o.kind==='study'?'study':'follow-up'};});}
 
 // ---------------------------------------------------------------------------------------------
 // The Bible study half (migration 20261218194500_contacts_ministry). Every projection lists its fields, so

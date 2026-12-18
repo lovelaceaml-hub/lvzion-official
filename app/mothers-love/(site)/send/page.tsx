@@ -1,5 +1,5 @@
-import PublicSend from '../../../components/mothers-love/public-send';
-import {memberClient} from '../../../lib/server/supabase';
+import PublicSend from '../../../../components/mothers-love/public-send';
+import {memberClient} from '../../../../lib/server/supabase';
 export const dynamic='force-dynamic';
 export const metadata={title:'Send a recognition'};
 // A signed-in member who opens the public link is named automatically (Anthony's choice ml-d01 c).

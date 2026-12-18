@@ -82,3 +82,26 @@ export function boardFixture(scenario:Scenario,now=Date.now(),options:{swaps?:bo
  return board;
 }
 export const swapOptionsFixture=(serviceId:string,dutyId:string)=>({serviceId,dutyId,version:1,teammates:[{memberId:OTHER,name:'Fictional Member B',oneWay:true,returns:[]}]});
+
+/** The Manage plan read (/api/worship-duty/board?read=plan) for a leader of Usher Sisters, fictional only. */
+export const THIRD='11111111-1111-4111-8111-000000000003';
+export function planFixture(scenario:Scenario,department:string,now=Date.now()):Record<string,unknown>{
+ const board=boardFixture(scenario,now) as {catalog:{departments:{key:string;duties:{id:string;label:string;kind:string;active:boolean}[]}[]};services:{id:string;worship:string;period:string;startsAt:string;status:string;version:number;duties:{dutyId:string;memberId:string|null}[]}[]};
+ const vegas=(t:number)=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t));
+ const duties=board.catalog.departments.find(d=>d.key===department)?.duties??[];
+ return{now:new Date(now).toISOString(),department,from:vegas(now-20*DAY),to:vegas(now+40*DAY),version:3,pairVersion:0,owner:false,duties,defaults:{},pairs:[],
+  roster:[[MEMBER,'Fictional Member A'],[OTHER,'Fictional Member B'],[THIRD,'Fictional Member C']].map(([memberId,name])=>({memberId,name,active:true,duties:duties.map(d=>d.id),manualOnly:false,weeklyAway:[],unavailable:[]})),
+  services:board.services.map(s=>({id:s.id,worship:s.worship,period:s.period,startsAt:s.startsAt,date:vegas(Date.parse(s.startsAt)),status:s.status,version:s.version,inRange:true,
+   applies:duties.map(d=>d.id),assignments:Object.fromEntries(s.duties.filter(d=>d.memberId).map(d=>[d.dutyId,d.memberId]))}))};
+}
+
+/** Fictional song book: the four sample songs of the Presider catalog with made-up history and one lyric line. */
+export function songBookFixture(now=Date.now(),canEdit=false){
+ const day=(ago:number)=>new Date(now-ago*86400000).toLocaleDateString('en-CA',{timeZone:'America/Los_Angeles'});
+ const rows:[string,string,number,string,number,string|null][]=[['NS 1','Sample Song One',210,'Faith',3,day(4)],['NS 2','Sample Song Two',185,'Glory',2,day(20)],['NS 3','Sample Song Three',240,'Faith',1,day(200)],['NS 4','Sample Song Four',200,'Hope',0,null]];
+ return{now:new Date(now).toISOString(),canEdit,lyrics:4,songs:rows.map(([code,title,seconds,category,times,last],i)=>({id:'77777777-7777-4777-8777-'+String(i+1).padStart(12,'0'),key:code.toLowerCase().replace(/[^a-z0-9]+/g,'-'),code,title,seconds,category,active:true,times,last}))};
+}
+export function setlistsFixture(from:string,to:string,now=Date.now()){
+ const d=new Date(now-4*86400000).toLocaleDateString('en-CA',{timeZone:'America/Los_Angeles'});
+ return{from,to,setlists:[{key:d+'_morning',date:d,label:'Morning',worship:'Sabbath Day',sources:['signal'],songs:['ns-1','ns-2']}]};
+}
