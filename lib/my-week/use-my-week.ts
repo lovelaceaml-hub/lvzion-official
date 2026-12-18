@@ -12,7 +12,7 @@ import type {Workspace} from '../worship-duty/api-contract';
 import {parseCoverWeek} from '../worship-duty/cover-contract';
 import type {CoverWeek,Reason} from '../worship-duty/cover-contract';
 import type {WeekFollowUp} from '../contacts/server-contract';
-import {ASSISTANT_SAVED,WORSHIP_CHANGED} from '../../components/assistant/host';
+import {ASSISTANT_SAVED,WORSHIP_CHANGED} from '../frame/events.ts';
 import {OFFER_FOR_COVER_WHEN_ASKING_OFF,buildWeek,openItems,weekSummary} from './week';
 import type {OpenItem,PrayerWeek,WeekItem} from './week';
 
