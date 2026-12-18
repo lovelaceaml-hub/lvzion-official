@@ -19,15 +19,15 @@ Not available: sharing or reassigning contacts, leader oversight, export, import
 
 ## Access and switches
 
-- The page and API run only in Production with `LVZ_CONTACTS_OWNER_PILOT=true` (`contactsReleaseEnabled()` in `lib/server/contacts.ts`), on top of the normal production settings. Without it the module is off.
+- The switch is the module status in the app (plan step ct-p01, December 18, 2026). The page and API run wherever the member system is configured (`contactsReleaseEnabled()` in `lib/server/contacts.ts`: production, an isolated preview database or the local stack, never production data on a preview); the database then requires the `contacts` module to be approved. The old production-only setting `LVZ_CONTACTS_OWNER_PILOT` is retired and ignored.
 - Use access comes from the open-access rule (`app_private.module_allowed`). The original release on 2026-10-14 was owner-only with one explicit grant; migration `20261024170000_open_access_group_placement.sql` widened it to a private workspace per member.
 - The database checks the verified session, the member and the record owner on every call. Do not bypass row level security or use a service key to make an error go away.
 
 ## How it is built
 
-- Screen: `app/modules/contacts/page.tsx`, `components/contacts/live-workspace.tsx` (teal Liquid Opal palette, key `contacts`).
+- Screen: `app/modules/contacts/page.tsx`, `components/contacts/live-workspace.tsx` (December 2026 look, shared frame).
 - API: `app/api/contacts/[[...path]]/route.ts` → `lib/contacts/http-service.ts`; POST only, same origin, size-limited JSON, private no-store responses. Signed out returns 401, cross-origin 403.
-- Database: migration `20261014224708_contacts_private_owner_pilot_v1.sql` creates schema `contacts_private` (six tables, row level security enabled and forced, no browser table grants) and five authenticated RPCs. Changes carry an expected version and a request ID and are audited. [owner-pilot-schema.sql](owner-pilot-schema.sql) is a copy of that migration that `tests/contacts-http.test.ts` reads.
+- Database: migration `20261014224708_contacts_private_owner_pilot_v1.sql` creates schema `contacts_private` (six tables, row level security enabled and forced, no browser table grants) and five authenticated RPCs. Changes carry an expected version and a request ID and are audited. The duplicate copy of this migration that used to sit beside this guide was removed on December 18, 2026; nothing read it.
 
 ## Checks
 
@@ -60,4 +60,4 @@ Release evidence from 2026-10-14 (owner-only launch, deployment `dpl_2qdE7XJTTJj
 
 ## Turning it off
 
-Fastest: set `LVZ_CONTACTS_OWNER_PILOT=false` in Vercel Production and redeploy, or mark the module draft. Keep the tables, notes and audit history; never drop them as a rollback.
+Mark the `contacts` module draft in the app (no redeploy needed). Keep the tables, notes and audit history; never drop them as a rollback.
