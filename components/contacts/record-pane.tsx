@@ -23,7 +23,7 @@ function stepDetail(f:Pick<FollowUp,'kind'|'mode'|'course'|'lessons'>){
 export default function RecordPane({record,memberId,busy,headingRef,justCalled,onBack,onForm,onChange,onConfirm,onCalled,onDismissCalled,onDuplicates,duplicates,onOpen}:{
  record:ContactRecord;memberId:string;busy:boolean;headingRef:Ref<HTMLHeadingElement>;justCalled:'call'|'text'|null;
  onBack:()=>void;onForm:(form:'edit'|'log'|'schedule'|'share',extra?:{kind?:'call'|'text';reschedule?:string})=>void;
- onChange:(op:string,data?:Record<string,string>,then?:'log')=>void;onConfirm:(c:Confirm)=>void;onCalled:(kind:'call'|'text')=>void;onDismissCalled:()=>void;
+ onChange:(op:string,data?:Record<string,string>,then?:'log')=>Promise<boolean>|void;onConfirm:(c:Confirm)=>void;onCalled:(kind:'call'|'text')=>void;onDismissCalled:()=>void;
  onDuplicates:()=>void;duplicates:{id:string;name:string}[]|null;onOpen:(id:string)=>void;
 }){
  const [note,setNote]=useState('');
@@ -31,7 +31,9 @@ export default function RecordPane({record,memberId,busy,headingRef,justCalled,o
  const scheduled=record.followUps.filter(f=>f.state==='scheduled'),past=record.followUps.filter(f=>f.state!=='scheduled');
  const tel=open?phoneHref('tel',record.phone):null,sms=open?phoneHref('sms',record.phone):null;
  const count=counters(record.activities),started=startedCourses(record.progress);
- function saveNote(e:FormEvent){e.preventDefault();if(!note.trim())return;onChange('interact',{text:note.trim(),visibility:record.sharedCount>0||!owner?'collaborators':'author'});setNote('');}
+ async function saveNote(e:FormEvent){e.preventDefault();if(!note.trim())return;
+  // The draft stays until the save is confirmed, so a failed save can be tried again.
+  if(await onChange('interact',{text:note.trim(),visibility:record.sharedCount>0||!owner?'collaborators':'author'}))setNote('');}
  return <article>
   <button type="button" className="ui-button ui-button-quiet ct-back" onClick={onBack}><ChevronLeft/>Back</button>
   <Heading level={2} headingRef={headingRef} eyebrow={owner?(record.sharedCount?`Your contact · shared with ${plural(record.sharedCount,'person','people')}`:'Your contact'):`Shared with you by ${record.ownerName}`} title={record.name}/>
@@ -105,7 +107,7 @@ export default function RecordPane({record,memberId,busy,headingRef,justCalled,o
   </Section>
 
   <Section title="Notes" note={record.notes.length?plural(record.notes.length,'note'):undefined}>
-   {!record.archived&&<form className="ui-glass ct-composer" onSubmit={saveNote}>
+   {!record.archived&&<form className="ui-glass ct-composer" onSubmit={e=>void saveNote(e)}>
     <label className="ui-field">Add a note<textarea className="ui-input ct-textarea-short" value={note} onChange={e=>setNote(e.target.value)} required maxLength={500} rows={3} autoComplete="off"/></label>
     <p className="ui-hint">{record.sharedCount>0||!owner?'Everyone this contact is shared with can read notes.':'Only you can read notes until you share this contact.'} Notes cannot be changed later.</p>
     <button className="ui-button ct-block" type="submit" disabled={busy}>Save note</button>

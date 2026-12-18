@@ -9,7 +9,7 @@ export function card(n:number,extra:Record<string,unknown>={}):Card{
   role:'owner',ownerName:null,phone:`555-01${String(n).padStart(2,'0')}`,quietDays:n,progress:{},sharedCount:0,next:null,...extra};
 }
 const filters=['open','new','active','paused','closed','archived','all','shared','quiet','dnc'];
-export type ContactsFixture={people:Card[];commands:{operation:string;data:Record<string,string>;id:string;version:number}[];deny:boolean;records:Map<string,Record<string,unknown>>};
+export type ContactsFixture={people:Card[];commands:{operation:string;data:Record<string,string>;id:string;version:number;requestId:string}[];deny:boolean;failNext?:boolean;records:Map<string,Record<string,unknown>>};
 export function recordOf(c:Card,extra:Record<string,unknown>={}){
  return {...c,metAt:null,metWith:null,metOn:null,createdAt:'2026-12-01T18:00:00.000Z',activityTotal:0,activities:[],notes:[],followUps:[],phoneChanges:[],shares:[],...extra};
 }
@@ -38,6 +38,7 @@ export async function contactsApi(page:Page,people:Card[],options:{today?:Record
  await page.route('**/api/contacts/duplicates',r=>r.fulfill({json:[]}));
  await page.route('**/api/contacts/command',r=>{
   const c=body(r);state.commands.push(c);
+  if(state.failNext){state.failNext=false;return r.fulfill({status:503,json:{error:'Try again'}});}
   const person=state.people.find(p=>p.id===c.id);
   if(c.operation==='create'){state.people.push(card(state.people.length+1,{id:c.id,name:c.data.name,quietDays:0}));}
   else if(person)person.version=Number(person.version)+1;
