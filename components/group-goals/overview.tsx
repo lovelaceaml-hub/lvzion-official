@@ -37,7 +37,7 @@ export default function Overview({data,go}:Props){
 
   {pinned.length>0&&<Section title="Announcements">
    <ul className="ui-list">{pinned.map(p=><li key={p.id}><Row onClick={()=>open('talk')} lead={<IconBox><MessageCircle size={20}/></IconBox>}
-    title={p.body.length>90?p.body.slice(0,90).trimEnd()+'…':p.body} detail={p.authorName??''}/></li>)}</ul>
+    title={!p.body?'Picture or file':p.body.length>90?p.body.slice(0,90).trimEnd()+'…':p.body} detail={p.authorName??''}/></li>)}</ul>
   </Section>}
 
   <Section title="Your next steps" note="The coming week.">

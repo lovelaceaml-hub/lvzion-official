@@ -1,0 +1,95 @@
+// Talk on the real /talk routes and the header button at phone size. API calls run the actual SQL in a disposable
+// in-process database (group-goals-route-fixture.ts). Fictional people and a made up picture only.
+import {test,expect,type Page} from '@playwright/test';
+import {member,openGroupGoals} from './group-goals-route-fixture';
+
+const shots=process.env.LVZ_SCREENSHOT_DIR;
+async function capture(page:Page,name:string){if(shots)await page.screenshot({path:`${shots}/${name}.png`,fullPage:false});}
+// A 1x1 PNG.
+const PNG=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==','base64');
+
+test('header button, inbox, posting, any emoji, a picture, unread and privacy',async({page})=>{
+ const gg=await openGroupGoals(page,{as:member.isla,path:'/talk'});
+ try{
+  // Isla leads group A: the board and both unit chats.
+  const header=page.getByRole('banner',{name:'Application header'});
+  await expect(header.getByRole('link',{name:'Talk',exact:true})).toHaveAttribute('aria-current','page');
+  await expect(page.getByRole('heading',{name:'Talk',level:1})).toBeVisible();
+  await expect(page.getByRole('link',{name:/Demo Group A board/})).toBeVisible();
+  await expect(page.getByRole('link',{name:/Demo Unit A1 chat/})).toBeVisible();
+  await expect(page.getByRole('link',{name:/Demo Unit A2 chat/})).toBeVisible();
+  await capture(page,'talk-inbox-leader');
+
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  await expect(page.getByRole('heading',{name:'Demo Group A board'})).toBeVisible();
+  await expect(page.getByText('No messages yet')).toBeVisible();
+  await page.getByPlaceholder('Message Demo Group A').fill('Fictional welcome\nSecond line https://example.org');
+  await page.getByLabel('Pin as an announcement').check();
+  await page.getByRole('button',{name:'Send',exact:true}).click();
+  const welcome=page.locator('.talk-msg').filter({hasText:'Fictional welcome'});
+  await expect(welcome).toHaveAttribute('data-pinned','true');
+  await expect(welcome.getByRole('link',{name:'https://example.org'})).toHaveAttribute('rel',/noopener/);
+  await expect(page.locator('.talk-pin')).toContainText('Fictional welcome');
+
+  // A picture from the leader.
+  await page.locator('input[type=file]').setInputFiles({name:'Fictional photo.png',mimeType:'image/png',buffer:PNG});
+  await expect(page.locator('.talk-pending li[data-state="ready"]')).toHaveCount(1);
+  await page.getByRole('button',{name:'Send',exact:true}).click();
+  await expect(page.locator('.talk-pictures img[alt="Fictional photo.png"]')).toHaveJSProperty('naturalWidth',1);
+  await expect(page.locator('input[type=file]')).toHaveAttribute('accept',/image\/png/);
+
+  // Gina (unit A1) has two new spaces; the header shows a dot.
+  gg.use(member.gina);
+  await page.goto('/talk');
+  await expect(header.getByRole('link',{name:'Talk, 1 with new messages'})).toBeVisible();
+  await expect(page.getByRole('link',{name:/Demo Group A board, 2 new/})).toBeVisible();
+  await expect(page.getByRole('link',{name:/Demo Unit A2 chat/})).toHaveCount(0);
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  await expect(page.locator('#talk-new')).toBeVisible();
+  // Any emoji: the quick bar, then one typed from the keyboard.
+  await welcome.getByRole('button',{name:/Actions for/}).click();
+  await page.getByRole('dialog',{name:'Message actions'}).getByRole('button',{name:'React with 🙏'}).click();
+  await expect(welcome.getByRole('button',{name:'🙏 1, including you'})).toHaveAttribute('aria-pressed','true');
+  await welcome.getByRole('button',{name:'Add a reaction'}).click();
+  const picker=page.getByRole('dialog',{name:'Choose an emoji'});
+  await picker.getByPlaceholder('Type or paste any emoji').fill('🦁');
+  await picker.getByRole('button',{name:'Use 🦁'}).click();
+  await expect(welcome.getByRole('button',{name:'🦁 1, including you'})).toBeVisible();
+  await capture(page,'talk-conversation-member');
+  // Reading it clears the dot.
+  await page.goto('/talk');
+  await expect(header.getByRole('link',{name:'Talk',exact:true})).toBeVisible();
+  await expect(page.getByRole('link',{name:/Demo Group A board, /})).toHaveCount(0);
+
+  // Gina cannot edit or pin the leader's message; she can edit her own.
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  await page.getByPlaceholder('Message Demo Group A').fill('Fictional reply from Gina');
+  await page.getByRole('button',{name:'Send',exact:true}).click();
+  const reply=page.locator('.talk-msg').filter({hasText:'Fictional reply from Gina'});
+  await reply.getByRole('button',{name:/Actions for/}).click();
+  const sheet=page.getByRole('dialog',{name:'Message actions'});
+  await expect(sheet.getByRole('button',{name:/Pin/})).toHaveCount(0);
+  await sheet.getByRole('button',{name:'Edit'}).click();
+  const edit=page.locator('.talk-edit');
+  await edit.getByLabel('Edit message').fill('Fictional reply, edited');
+  await edit.getByRole('button',{name:'Save'}).click();
+  await expect(page.locator('.talk-msg').filter({hasText:'Fictional reply, edited'})).toContainText('(edited)');
+  await welcome.getByRole('button',{name:/Actions for/}).click();
+  await expect(sheet.getByRole('button',{name:'Edit'})).toHaveCount(0);
+  await expect(sheet.getByRole('button',{name:'Remove'})).toHaveCount(0);
+  await sheet.getByRole('button',{name:'Cancel'}).click();
+
+  // Losing access while the board is open (here: another account) clears what was shown on the next refresh.
+  const board=new URL(page.url()).pathname;
+  gg.use(member.cara);
+  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  await expect(page.getByText('Not available right now')).toBeVisible();
+  await expect(page.getByText('Fictional welcome')).toHaveCount(0);
+  await expect(page.getByPlaceholder('Message Demo Group A')).toHaveCount(0);
+
+  // Cara (group B) cannot open group A's board by its address.
+  await page.goto(board);
+  await expect(page.getByText('Not available right now')).toBeVisible();
+  await expect(page.getByText('Fictional welcome')).toHaveCount(0);
+ }finally{await gg.close();}
+});

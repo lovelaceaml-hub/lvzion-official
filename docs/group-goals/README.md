@@ -48,12 +48,12 @@ encourage each other and talk. It starts empty: no goals, entries or messages ar
   or covers **custom dates** (up to a year). Leaders can edit or end the goals they own.
 - When a goal is reached, a celebration note appears on the group board once for that week, month or date range.
 
-**Talk**
+**Talk** (since December 18, 2026 the board and unit chats run on [Talk](../talk/README.md), which also opens from the header's Talk button)
 - **Group board**: everyone in the group reads and posts.
 - **Unit chat**: one per unit, visible only to that unit's members, its unit leader and the group leader.
-- Group leaders pin announcements on the board; unit leaders and the group leader pin in a unit chat. Pinned messages stay at the top.
+- Group leaders pin announcements on the board; unit leaders and the group leader pin in a unit chat. Pinned messages stay at the top, and the Overview lists them.
 - Authors edit or remove their own messages; the same leaders can remove any message in their space.
-- Heart and Amen on any message. The page refreshes every 30 seconds while open.
+- Any emoji as a reaction, pictures and files, unread marks and live updates. Messages are kept 90 days. Heart and Amen stay on activity entries.
 
 ## Who sees what
 

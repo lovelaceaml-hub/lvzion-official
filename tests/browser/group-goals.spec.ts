@@ -28,10 +28,10 @@ test('leader goal, member logging, celebration, encouragement and unit privacy',
 
   // The leader pins an announcement on the group board.
   await tab(page,'Talk');
-  await page.getByPlaceholder('Share an update').fill('Fictional announcement for the week');
+  await page.getByPlaceholder('Message Demo Group A').fill('Fictional announcement for the week');
   await page.getByLabel('Pin as an announcement').check();
-  await page.getByRole('button',{name:'Post',exact:true}).click();
-  await expect(page.locator('.gg-post[data-pinned]')).toContainText('Fictional announcement');
+  await page.getByRole('button',{name:'Send',exact:true}).click();
+  await expect(page.locator('.talk-msg[data-pinned]')).toContainText('Fictional announcement');
   await capture(page,'group-goals-talk-leader');
 
   // A member logs activity and reaches the goal; a celebration appears on the board.
@@ -49,21 +49,21 @@ test('leader goal, member logging, celebration, encouragement and unit privacy',
   await expect(page.locator('.gg-entry').first()).toContainText('3 Bible studies');
   await capture(page,'group-goals-progress-member');
   await tab(page,'Talk');
-  await expect(page.locator('.gg-post[data-kind="milestone"]')).toContainText('Our group reached its goal');
+  await expect(page.locator('.talk-msg[data-kind="milestone"]')).toContainText('Our group reached its goal');
 
   // Unit chat: Gina (unit A1) sees her unit's chat, not A2's.
   await expect(page.getByRole('button',{name:'Demo Unit A1'})).toBeVisible();
   await expect(page.getByRole('button',{name:'Demo Unit A2'})).toHaveCount(0);
   await page.getByRole('button',{name:'Demo Unit A1'}).click();
-  await page.getByPlaceholder('Share an update').fill('Fictional A1 message');
-  await page.getByRole('button',{name:'Post',exact:true}).click();
-  await expect(page.locator('.gg-post')).toContainText('Fictional A1 message');
+  await page.getByPlaceholder('Message Demo Unit A1').fill('Fictional A1 message');
+  await page.getByRole('button',{name:'Send',exact:true}).click();
+  await expect(page.locator('.talk-msg')).toContainText('Fictional A1 message');
   await expect(page.getByLabel('Pin as an announcement')).toHaveCount(0);
 
   // Ben (unit A2) encourages Gina's entry but cannot see unit A1's chat or Gina’s unsent draft.
-  await page.getByPlaceholder('Share an update').fill('Fictional private draft for A1');
+  await page.getByPlaceholder('Message Demo Unit A1').fill('Fictional private draft for A1');
   await gg.as(member.ben);
-  await expect(page.getByPlaceholder('Share an update')).toHaveValue('');
+  await expect(page.getByPlaceholder('Message Demo Unit A1')).toHaveCount(0);
   await tab(page,'Progress');
   const entry=page.locator('.gg-entry').first();
   await entry.getByRole('button',{name:/^Heart/}).click();
@@ -88,7 +88,7 @@ test('changing groups clears the previous board and unsent draft while the new b
   await gg.db.query("insert into app_private.role_assignments(member_id,role_key,group_id,appointed_at) values($1,'group_leader',$2,now())",[mid(member.isla),otherGroup]);
   await page.reload();
   await tab(page,'Talk');
-  const draft=page.getByPlaceholder('Share an update');
+  const draft=page.locator('.talk-input');
   await draft.fill('Fictional note for Group A');
   let resume!:()=>void;
   const wait=new Promise<void>(resolve=>{resume=resolve;});
@@ -102,31 +102,30 @@ test('changing groups clears the previous board and unsent draft while the new b
    await expect(draft).toHaveCount(0);
   }finally{resume();}
   await expect(page.getByRole('combobox',{name:'Group',exact:true})).toHaveValue(otherGroup);
-  await expect(draft).toHaveValue('');
+  await expect(page.getByPlaceholder('Message Demo Group B')).toHaveValue('');
  }finally{await gg.close();}
 });
 
 
 test('retrying a post with a lost receipt saves exactly one copy',async({page})=>{
  let attempts=0;
- const gg=await openGroupGoals(page,{as:member.gina,commandReply:receipt=>++attempts===1?{}:receipt});
+ const gg=await openGroupGoals(page,{as:member.gina,talkReply:(receipt,op)=>op==='message.post'&&++attempts===1?{}:receipt});
  try{
   const requestIds:string[]=[];
   page.on('request',request=>{
-   if(request.url().endsWith('/api/group-goals/command'))requestIds.push(request.postDataJSON().requestId);
+   if(request.url().endsWith('/api/talk/command')&&request.postDataJSON().op==='message.post')requestIds.push(request.postDataJSON().requestId);
   });
   await tab(page,'Talk');
-  const draft=page.getByPlaceholder('Share an update');
+  const draft=page.getByPlaceholder('Message Demo Group A');
   const text='Fictional receipt replay test';
   await draft.fill(text);
-  const post=page.getByRole('button',{name:'Post',exact:true});
-  await post.click();
-  await expect(notice(page)).toContainText('The save could not be confirmed');
+  const send=page.getByRole('button',{name:'Send',exact:true});
+  await send.click();
+  await expect(page.locator('.talk-notice')).toContainText('The save could not be confirmed');
   await expect(draft).toHaveValue(text);
-  await post.click();
-  await expect(notice(page)).toContainText('Posted.');
+  await send.click();
   await expect(draft).toHaveValue('');
-  await expect(page.locator('.gg-post').filter({hasText:text})).toHaveCount(1);
+  await expect(page.locator('.talk-msg').filter({hasText:text})).toHaveCount(1);
   expect(requestIds).toHaveLength(2);
   expect(requestIds[1]).toBe(requestIds[0]);
  }finally{await gg.close();}

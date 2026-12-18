@@ -1,0 +1,47 @@
+'use client';
+import {useCallback,useEffect,useState} from 'react';
+import type {Inbox,InboxSpace} from '../../lib/talk/contract';
+import {timeOf,dayDivider,sameDay} from '../../lib/talk/contract';
+import {MessageCircle,UsersRound} from '../home-icons';
+import {EmptyState,IconBox,Row} from '../ui-kit';
+import {signInFrom} from '../../lib/sign-in-return';
+import './talk.css';
+
+/** Loads the member's spaces (optionally one group's) and refreshes on return. */
+export function useInbox(group:string|null=null){
+ const [inbox,setInbox]=useState<Inbox|null>(null),[error,setError]=useState<{status:number;text:string}|null>(null);
+ const load=useCallback(async()=>{
+  try{
+   const r=await fetch('/api/talk'+(group?'?group='+encodeURIComponent(group):''),{cache:'no-store'});
+   const d=await r.json().catch(()=>null);
+   if(!r.ok||!Array.isArray(d?.spaces)){setError({status:r.status,text:d?.error??'Talk could not be opened.'});return;}
+   setInbox(d as Inbox);setError(null);
+  }catch{setError({status:0,text:'Could not reach the server. Check your connection and try again.'});}
+ },[group]);
+ useEffect(()=>{
+  void load();
+  const refresh=()=>{if(document.visibilityState==='visible')void load();};
+  window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);
+  return()=>{window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);};
+ },[load]);
+ return {inbox,error,load};
+}
+
+const when=(iso:string|null)=>!iso?'No messages yet':sameDay(iso,new Date().toISOString())?timeOf(iso):dayDivider(iso);
+
+/** Every space the member can read, their own group first, with unread shown in bold and a count. */
+export default function TalkInbox(){
+ const {inbox,error,load}=useInbox();
+ if(!inbox)return <div className="ui-glass talk-empty"><EmptyState icon={<MessageCircle/>} title={error?'Not available right now':'Opening Talk'} role="status"
+  action={error?.status===401?<a className="ui-button" href={signInFrom('/talk')}>Sign in</a>:error?<button type="button" className="ui-button" onClick={()=>{void load();}}>Try again</button>:undefined}>{error?.text??'One moment…'}</EmptyState></div>;
+ if(!inbox.spaces.length)return <div className="talk-empty-box"><p>Talk opens once a leader places you in a group. Your group's board and your unit's chat will appear here.</p></div>;
+ const groups=[...new Map(inbox.spaces.map(s=>[s.groupId,s.groupName])).entries()];
+ const row=(s:InboxSpace)=><li key={s.id} data-unread={s.unread>0?'true':undefined}>
+  <Row href={'/talk/'+s.id} lead={<IconBox>{s.kind==='group'?<UsersRound size={20}/>:<MessageCircle size={20}/>}</IconBox>}
+   title={<>{s.kind==='group'?s.name+' board':s.name+' chat'}{s.leader&&<span className="talk-lead"> · You lead</span>}</>}
+   detail={when(s.lastAt)} end={s.unread>0?<span className="talk-count" aria-label={s.unread+' new'}>{s.unread>99?'99+':s.unread}</span>:undefined}
+   label={(s.kind==='group'?s.name+' board':s.name+' chat')+(s.unread?', '+s.unread+' new':'')}/></li>;
+ return <div className="talk-inbox">{groups.map(([id,name])=><section key={id} aria-label={name}>
+  {groups.length>1&&<h2 className="ui-section-title">{name}</h2>}
+  <ul className="ui-list">{inbox.spaces.filter(s=>s.groupId===id).map(row)}</ul></section>)}</div>;
+}

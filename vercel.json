@@ -7,6 +7,10 @@
     {
       "path": "/api/concert/outreach",
       "schedule": "0 17 * * *"
+    },
+    {
+      "path": "/api/talk/maintenance",
+      "schedule": "30 10 * * *"
     }
   ]
 }

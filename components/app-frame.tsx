@@ -83,7 +83,7 @@ export default function AppFrame({children}:{children:ReactNode}){
  const details=routeDetails(path);
  const immersive=path==='/display'||path==='/qr';
  const publicPage=isPublicRoute(path);
- const memberRoute=path.startsWith('/members')||path.startsWith('/modules')||path==='/appearance';
+ const memberRoute=path.startsWith('/members')||path.startsWith('/modules')||path==='/appearance'||path==='/talk'||path.startsWith('/talk/');
  // A module that registered its controls has loaded a member view, so its
  // navigation stays; a signed-out shell without controls shows Sign in instead.
  const signedOut=publicPage||(session==='signed-out'&&!controls);
@@ -108,6 +108,21 @@ export default function AppFrame({children}:{children:ReactNode}){
   void refresh();window.addEventListener('focus',refresh);
   return()=>{active?.abort();window.removeEventListener('focus',refresh);};
  },[memberRoute,path]);
+ // Talk (header button, Anthony's choice tk-d03 of 2026-12-18): a dot when any of the member's spaces has something new.
+ const [talkNew,setTalkNew]=useState(0);
+ useEffect(()=>{
+  if(!memberRoute||session!=='member'){setTalkNew(0);return;}
+  let active:AbortController|undefined;
+  async function check(){
+   active?.abort();const controller=new AbortController();active=controller;
+   try{const r=await fetch('/api/talk/unread',{cache:'no-store',signal:controller.signal});const d=r.ok?await r.json():null;
+    if(!controller.signal.aborted)setTalkNew(typeof d?.spaces==='number'?d.spaces:0);}catch{/* keep the last answer */}
+  }
+  void check();
+  const onVisible=()=>{if(document.visibilityState==='visible')void check();};
+  window.addEventListener('focus',check);document.addEventListener('visibilitychange',onVisible);
+  return()=>{active?.abort();window.removeEventListener('focus',check);document.removeEventListener('visibilitychange',onVisible);};
+ },[memberRoute,session,path]);
  useEffect(()=>{setApps(false);setMore(false);setDrawer(false);},[path]);
  // One pill element slides (transform) to the active dock item; it hides when nothing in the dock is current.
  // The same pill moves down the side rail when the tabs stand vertically (iPhone Duo and phones on their side).
@@ -150,6 +165,7 @@ export default function AppFrame({children}:{children:ReactNode}){
      <button type="button" className="app-frame-glass" aria-label="Open menu" aria-haspopup="dialog" aria-expanded={drawer!==false} onClick={()=>setDrawer('menu')}><Menu size={22}/></button>
      <a className="app-frame-heading" href="/" aria-label={`${title}. Go to Home`}><strong>{title}</strong></a>
      <div className="app-frame-glass-group">
+      <a href="/talk" className="app-frame-talk" aria-label={talkNew?`Talk, ${talkNew} with new messages`:'Talk'} aria-current={path==='/talk'||path.startsWith('/talk/')?'page':undefined} data-new={talkNew?'true':undefined}><MessageCircle size={20}/></a>
       <button type="button" aria-label="Search" onClick={()=>setDrawer('search')}><Search size={20}/></button>
       <button type="button" aria-label="Open apps" aria-haspopup="dialog" onClick={openApps}><Grid2X2 size={20}/></button>
      </div>

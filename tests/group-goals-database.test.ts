@@ -93,43 +93,25 @@ test('Group Goals database: scopes, goals, progress, board, unit chat and reacti
   eq(w.members.find(m=>m.id===mid(P.gina))?.week.studies,2);
   eq(w.goals.map(g=>[g.scope,g.progress]),[['group',3],['unit',1.5],['personal',5]]);
   // Both the group goal (3 studies) and Gina's personal goal (5 people) are reached; one celebration each.
-  let milestones=w.posts.filter(p=>p.kind==='milestone');
-  eq(milestones.length,2);
+  // Celebrations post into the group's Talk space (20261218150000_talk_engine).
+  const celebrations=async()=>(await db.query<{n:number}>("select count(*)::int n from app_private.talk_messages m join app_private.talk_spaces s on s.id=m.space_id where m.kind='milestone' and s.kind='group' and s.group_id=$1",[groupA])).rows[0].n;
+  eq(await celebrations(),2);
   await cmd(P.eira,log(day,{studies:1}));
-  w=await read(P.isla);milestones=w.posts.filter(p=>p.kind==='milestone');eq(milestones.length,2,'a goal is celebrated once per period');
+  w=await read(P.isla);eq(await celebrations(),2,'a goal is celebrated once per period');
   eq(w.goals.find(g=>g.id===g3.id)?.canEdit,false,'personal goals stay with their owner');
   // The other group sees none of this.
   const wb=await read(P.cara);eq(wb.goals,[]);eq(wb.activity,[]);eq(wb.posts,[]);
 
-  // Board and unit chat.
-  const board=await cmd(P.gina,{op:'post.create',groupId:groupA,unitId:null,body:'Fictional encouragement',pinned:false});ok(board.ok);
-  await denied(()=>cmd(P.gina,{op:'post.create',groupId:groupA,unitId:null,body:'Pinned?',pinned:true}));
-  await denied(()=>cmd(P.gina,{op:'post.create',groupId:groupA,unitId:unitA2,body:'Wrong unit',pinned:false}));
-  await denied(()=>cmd(P.cara,{op:'post.create',groupId:groupA,unitId:null,body:'Other group',pinned:false}));
-  await denied(()=>cmd(P.gina,{op:'post.create',groupId:groupA,unitId:null,body:'   ',pinned:false}),'23514');
-  const chat=await cmd(P.ben,{op:'post.create',groupId:groupA,unitId:unitA2,body:'Fictional A2 note',pinned:false});ok(chat.ok);
-  const note=await cmd(P.isla,{op:'post.create',groupId:groupA,unitId:null,body:'Fictional announcement\nSecond line',pinned:true});ok(note.ok);
-  w=await read(P.gina);
-  ok(!w.posts.some(p=>p.id===chat.id),'unit A1 cannot read unit A2 chat');
-  eq(w.posts[0].id,note.id,'pinned announcement first');
-  eq(w.posts.find(p=>p.id===board.id)?.canRemove,true);eq(w.posts.find(p=>p.id===note.id)?.canRemove,false);
-  w=await read(P.isla);ok(w.posts.some(p=>p.id===chat.id),'group leader reads both unit chats');
-  await denied(()=>cmd(P.ava,{op:'post.pin',postId:chat.id,pinned:true}));
-  ok((await cmd(P.isla,{op:'post.pin',postId:chat.id,pinned:true})).ok);
-  await denied(()=>cmd(P.ben,{op:'post.edit',postId:board.id,body:'Not mine'}));
-  ok((await cmd(P.gina,{op:'post.edit',postId:board.id,body:'Fictional encouragement, edited'})).ok);
-  await denied(()=>cmd(P.ben,{op:'post.delete',postId:board.id}));
-  ok((await cmd(P.isla,{op:'post.delete',postId:board.id})).ok,'group leader removes a post');
+  // The board and unit chats moved to Talk (tests/talk-database.test.ts); the old commands are retired.
+  await denied(()=>cmd(P.gina,{op:'post.create',groupId:groupA,unitId:null,body:'Fictional encouragement',pinned:false}),'22023');
+  await denied(()=>cmd(P.gina,{op:'react',targetType:'post',targetId:randomUUID(),kind:'heart',on:true}),'22023');
 
   // Reactions.
   await cmd(P.ben,{op:'react',targetType:'log',targetId:l1.id,kind:'heart',on:true});
   await cmd(P.ben,{op:'react',targetType:'log',targetId:l1.id,kind:'heart',on:true});
-  await cmd(P.eira,{op:'react',targetType:'post',targetId:note.id,kind:'amen',on:true});
   await denied(()=>cmd(P.cara,{op:'react',targetType:'log',targetId:l1.id,kind:'heart',on:true}));
-  await denied(()=>cmd(P.gina,{op:'react',targetType:'post',targetId:chat.id,kind:'heart',on:true}));
   w=await read(P.ben);
   const entry=w.activity.find(a=>a.id===l1.id);eq(entry?.reactions.heart,1);eq(entry?.reactions.mine,['heart']);
-  eq(w.posts.find(p=>p.id===note.id)?.reactions.amen,1);
   await cmd(P.ben,{op:'react',targetType:'log',targetId:l1.id,kind:'heart',on:false});
   w=await read(P.ben);eq(w.activity.find(a=>a.id===l1.id)?.reactions.heart,0);
 
@@ -146,10 +128,8 @@ test('Group Goals database: scopes, goals, progress, board, unit chat and reacti
   const moved=(await read(P.hugo,groupA)).members.find(m=>m.id===mid(P.eira));eq(moved?.week.studies,0,'earlier unit activity stays out of view');
   ok((await read(P.isla)).members.find(m=>m.id===mid(P.eira))!.week.studies>0,'the group leader still sees all of it');
   await db.exec(`update public.member_placements set unit_id='${unitA1}' where member_id='${mid(P.eira)}' and ended_at is null`);
-  await denied(()=>cmd(P.hugo,{op:'post.create',groupId:groupA,unitId:null,body:'Outside board post',pinned:false}));
   await denied(()=>cmd(P.hugo,{op:'react',targetType:'log',targetId:l1.id,kind:'heart',on:true}));
   ok((await cmd(P.hugo,{op:'react',targetType:'log',targetId:l2.id,kind:'heart',on:true})).ok,'reacts within the unit');
-  ok((await cmd(P.hugo,{op:'post.create',groupId:groupA,unitId:unitA2,body:'Fictional note to A2',pinned:true})).ok,'posts and pins in the unit chat');
   await db.exec(`update app_private.role_assignments set ended_at=clock_timestamp() where member_id='${mid(P.hugo)}' and role_key='unit_leader'`);
   await denied(()=>read(P.hugo,groupA));
   // Own entries stay editable for the full 60 days even when the shared feed no longer shows them.
@@ -175,17 +155,13 @@ test('Group Goals database: scopes, goals, progress, board, unit chat and reacti
   await db.exec(`update app_private.role_assignments set ended_at=clock_timestamp() where member_id='${mid(P.ava)}' and role_key='unit_leader'`);
   await denied(()=>cmd(P.ava,goal('unit',{unitId:unitA1})));
 
-  // Moving out of a unit (group-only) ends that unit chat at once: no editing old messages or reacting there.
-  const old=await cmd(P.gina,{op:'post.create',groupId:groupA,unitId:unitA1,body:'Fictional A1 message',pinned:false});
+  // Moving out of a unit (group-only) ends that unit chat at once.
   await db.exec(`update public.member_placements set unit_id=null where member_id='${mid(P.gina)}' and ended_at is null`);
-  w=await read(P.gina);eq(w.me.unitId,null);ok(!w.posts.some(p=>p.id===old.id));eq(w.units.map(u=>u.canChat),[false,false]);
-  await denied(()=>cmd(P.gina,{op:'post.edit',postId:old.id,body:'Still mine?'}));
-  await denied(()=>cmd(P.gina,{op:'react',targetType:'post',targetId:old.id,kind:'heart',on:true}));
+  w=await read(P.gina);eq(w.me.unitId,null);eq(w.units.map(u=>u.canChat),[false,false]);
   // Moving to another group ends reactions on its entries too.
   await db.exec(`begin;update public.member_placements set ended_at=clock_timestamp() where member_id='${mid(P.gina)}' and ended_at is null;
    insert into public.member_placements(member_id,group_id,unit_id) values('${mid(P.gina)}','${groupB}',null);commit;`);
   await denied(()=>cmd(P.gina,{op:'react',targetType:'log',targetId:l2.id,kind:'amen',on:true}));
-  await denied(()=>cmd(P.gina,{op:'post.create',groupId:groupA,unitId:null,body:'Gone',pinned:false}));
   // An Unassigned (intake) member with a working account opens the app and sees the neutral empty state.
   await db.exec(`insert into public.members(id,display_name,status) values('${mid(110)}','Jo Example','intake');
    insert into auth.users(id,email,email_confirmed_at) values('99999999-9999-4999-8999-000000000110','gg-110@example.invalid',now()-interval '1 day');
@@ -193,7 +169,6 @@ test('Group Goals database: scopes, goals, progress, board, unit chat and reacti
    insert into app_private.account_links(member_id,auth_user_id,username) values('${mid(110)}','99999999-9999-4999-8999-000000000110','gg_110');`);
   const intake=await read(110);eq(intake.me.groupId,null);eq(intake.members,[]);eq(intake.posts,[]);
   await denied(()=>cmd(110,log(day,{studies:1})),'23514');
-  await denied(()=>cmd(110,{op:'post.create',groupId:groupA,unitId:null,body:'Hello',pinned:false}));
 
   // Private tables stay closed to signed-in callers.
   actor=P.gina;await assert.rejects(call('select count(*) v from app_private.gg_posts'),(e:unknown)=>(e as {code?:string}).code==='42501');checks++;

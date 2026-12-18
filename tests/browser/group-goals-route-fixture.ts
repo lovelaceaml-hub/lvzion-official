@@ -4,12 +4,13 @@ import type {Page} from '@playwright/test';
 import {readFile,readdir} from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
 import {commandFailure,ContractError,isHubOp,parseCommand,parseHubCommand} from '../../lib/group-goals/contract';
+import {parseTalkCommand,talkFailure} from '../../lib/talk/contract';
 
 /** Group A: Isla leads it (unit A2), Ava leads unit A1, Gina and Eira are in A1, Ben is in A2. */
-export const member={ava:101,ben:102,eira:105,gina:107,isla:109} as const;
+export const member={ava:101,ben:102,cara:103,eira:105,gina:107,isla:109} as const;
 export const mid=(n:number)=>'44444444-4444-4444-8444-'+String(n).padStart(12,'0');
 
-export async function openGroupGoals(page:Page,{as,commandReply}:{as:number;commandReply?:(receipt:unknown)=>unknown}){
+export async function openGroupGoals(page:Page,{as,commandReply,talkReply,path='/modules/group-goals'}:{as:number;commandReply?:(receipt:unknown)=>unknown;talkReply?:(receipt:unknown,op:string)=>unknown;path?:string}){
  const db=new PGlite();
  const migrations=(await readdir('supabase/migrations')).filter(p=>p.endsWith('.sql')&&p!=='20261014224708_contacts_private_owner_pilot_v1.sql'&&!/worship_duty_(live_activation|live_setup|operations)/.test(p)).sort();
  for(const path of ['supabase/tests/bootstrap.sql',...migrations.map(p=>'supabase/migrations/'+p),'supabase/seed/fictional_members.sql'])await db.exec(await readFile(path,'utf8'));
@@ -46,17 +47,54 @@ export async function openGroupGoals(page:Page,{as,commandReply}:{as:number;comm
   }
   catch(error){await route.fulfill(fail(error));}
  });
+ // Talk runs on the same disposable database (lib/talk, app/api/talk). Live updates stay off, so pages refresh on return.
+ const talkFail=(error:unknown)=>{const f=talkFailure({message:(error as Error).message,code:(error as {code?:string}).code});return {status:f.status,json:f};};
+ const uploads=new Map<string,Buffer>();
+ await page.route('**/api/members/avatar',r=>r.fulfill({json:{initials:'FE'}}));
+ await page.route('**/api/talk/live',r=>r.fulfill({status:401,json:{code:'SIGN_IN',error:'Off in tests.'}}));
+ await page.route(/\/api\/talk(\?group=[^&]*)?$/,async route=>{
+  try{await route.fulfill({json:await call('select public.talk_inbox($1::uuid) as value',[new URL(route.request().url()).searchParams.get('group')])});}
+  catch(error){await route.fulfill(talkFail(error));}
+ });
+ await page.route('**/api/talk/unread',async route=>{
+  try{await route.fulfill({json:await call('select public.talk_unread() as value',[])});}catch(error){await route.fulfill(talkFail(error));}
+ });
+ await page.route(/\/api\/talk\/space\/[0-9a-f-]{36}(\?.*)?$/,async route=>{
+  const url=new URL(route.request().url());
+  try{await route.fulfill({json:await call('select public.talk_space($1::uuid,$2::timestamptz) as value',[url.pathname.split('/').pop(),url.searchParams.get('before')])});}
+  catch(error){await route.fulfill(talkFail(error));}
+ });
+ await page.route('**/api/talk/command',async route=>{
+  let command;
+  try{command=parseTalkCommand(route.request().postDataJSON());}
+  catch(error){await route.fulfill({status:400,json:{code:'INVALID',error:(error as Error).message}});return;}
+  try{
+   const receipt=await call('select public.talk_command($1::jsonb) as value',[JSON.stringify(command)]) as {id:string;object?:string};
+   if(command.op==='file.start'){await route.fulfill({json:{ok:true,id:receipt.id,uploadUrl:new URL('/__test-upload/'+receipt.object,route.request().url()).href}});return;}
+   await route.fulfill({json:talkReply?talkReply(receipt,command.op):receipt});
+  }catch(error){await route.fulfill(talkFail(error));}
+ });
+ await page.route('**/__test-upload/**',async route=>{uploads.set(new URL(route.request().url()).pathname.slice('/__test-upload/'.length),route.request().postDataBuffer()??Buffer.alloc(0));await route.fulfill({status:200,json:{Key:'ok'}});});
+ await page.route(/\/api\/talk\/file\/[0-9a-f-]{36}(\?.*)?$/,async route=>{
+  try{
+   const file=await call('select public.talk_file_open($1::uuid) as value',[new URL(route.request().url()).pathname.split('/').pop()]) as {object:string;mime:string};
+   const bytes=uploads.get(file.object);
+   await route.fulfill(bytes?{status:200,contentType:file.mime,body:bytes}:{status:404});
+  }catch{await route.fulfill({status:404});}
+ });
  async function refresh(){
   const answered=page.waitForResponse(r=>/\/api\/group-goals(\?|$)/.test(r.url()));
   await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
   await answered;
   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(null)))));
  }
- await page.goto('/modules/group-goals');
+ await page.goto(path);
  return {
   db,
   /** Switch persona; the page refreshes as when a member returns to it. */
   async as(n:number){actor=n;await refresh();await page.locator(`[data-gg-viewer="${mid(n)}"]`).waitFor();},
+  /** Switch persona without a page refresh (pages other than Our Group). */
+  use(n:number){actor=n;},
   async close(){await db.close();},
  };
 }

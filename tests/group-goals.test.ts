@@ -30,13 +30,11 @@ test('goals: unit scope needs a unit; custom periods need an end',()=>{
  assert.throws(()=>parseCommand({...goal,target:0}),ContractError);
  assert.throws(()=>parseCommand({...goal,metric:'baptisms'}),ContractError);
 });
-test('posts keep line breaks but refuse other control characters and empty text',()=>{
- const post={op:'post.create',requestId:rid,groupId:gid,unitId:null,body:'Line one\nLine two',pinned:false};
- assert.equal((parseCommand(post) as {body:string}).body,'Line one\nLine two');
- assert.throws(()=>parseCommand({...post,body:'   '}),ContractError);
- assert.throws(()=>parseCommand({...post,body:'bad\u0007'}),ContractError);
- assert.throws(()=>parseCommand({...post,body:'x'.repeat(1001)}),ContractError);
- assert.throws(()=>parseCommand({op:'react',requestId:rid,targetType:'post',targetId:gid,kind:'like',on:true}),ContractError);
+test('the old board commands are retired (the board lives in Talk) and reactions are for entries only',()=>{
+ assert.throws(()=>parseCommand({op:'post.create',requestId:rid,groupId:gid,unitId:null,body:'Line one',pinned:false}),/Unknown action/);
+ assert.throws(()=>parseCommand({op:'react',requestId:rid,targetType:'post',targetId:gid,kind:'heart',on:true}),ContractError);
+ assert.throws(()=>parseCommand({op:'react',requestId:rid,targetType:'log',targetId:gid,kind:'like',on:true}),ContractError);
+ assert.equal(parseCommand({op:'react',requestId:rid,targetType:'log',targetId:gid,kind:'amen',on:true}).op,'react');
 });
 test('database errors map to plain messages without details',()=>{
  assert.equal(commandFailure({message:'GG_STALE',code:'40001'}).status,409);
