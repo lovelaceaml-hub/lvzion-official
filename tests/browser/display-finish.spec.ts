@@ -52,6 +52,18 @@ test('a slide with nothing to show is skipped, and the Mother\'s Love slide play
  await page.clock.runFor(16000);
  await expect(page.getByRole('region',{name:'Fictional welcome'})).toBeVisible();
 });
+test('a featured announcements slide with nothing to show does not hold the screen',async({page})=>{
+ await tv(page,packet({
+  slides:[
+   {id:'news-1',kind:'notices',style:'editorial',title:'Announcements',duration:20},
+   {id:'text-1',kind:'announcement',style:'editorial',title:'Fictional welcome',body:'Welcome to the fictional church.',duration:10},
+  ],
+  overrideSlideId:'news-1',overrideUntil:new Date(at+600000).toISOString(),notices:{items:[]},
+ }));
+ await page.goto('/display');
+ await expect(page.getByRole('region',{name:'Fictional welcome'})).toBeVisible();
+ await expect(page.getByRole('region',{name:'Announcements'})).toHaveCount(0);
+});
 test('a Mother\'s Love frame that never loads is skipped instead of left blank',async({page})=>{
  await page.route('https://mothers-love.vercel.app/**',()=>{/* never answers */});
  await tv(page,packet({

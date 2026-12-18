@@ -183,7 +183,8 @@ export default function DisplayPlayer(){
    const allItems=activeDisplaySlides(v.packet.slides,now).filter(s=>slidePlayable(s,v.packet,now));
    if(!allItems.length){blank();return;}
    let items=rotationView(allItems,loopCount.current);
-   const forced=overrideForDisplay(v.packet,now);
+   // A featured Announcements or Serving today slide with nothing to show is skipped too.
+   const featured=overrideForDisplay(v.packet,now),forced=featured&&slidePlayable(featured,v.packet,now)?featured:null;
    if(forced){
     if(!overrideActive.current||shown.current!==forced.id){
      show(forced);
