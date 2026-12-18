@@ -4,7 +4,7 @@ import {openManagement} from './study-navigation';
 import {addDay,vegasDay,type Booking,type BookingCommand} from '../../lib/study-rooms/domain';
 import type {StudySettings} from '../../lib/study-rooms/settings';
 
-// Fictional people and bookings only. The database rules are proved in tests/study-rooms-switch-ready-database.test.ts.
+// Fictional people and bookings only. The database rules are proved in tests/study-rooms/study-rooms-switch-ready-database.test.ts.
 const room=(n:number)=>`92000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
 const other=(over:Partial<Booking>):Booking=>({id:'93000000-0000-4000-8000-000000000010',resourceId:room(3),day:vegasDay(),start:780,end:840,state:'confirmed',mine:false,label:'Reserved',hold:false,version:1,...over});
 

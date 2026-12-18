@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {parseGroupAccess,accessState} from '../lib/study-rooms/group-access.ts';
+import {parseGroupAccess,accessState} from '../../lib/study-rooms/group-access.ts';
 
 const id='44444444-4444-4444-8444-000000000108';
 test('group access accepts only on/off for one member id',()=>{

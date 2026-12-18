@@ -1,5 +1,5 @@
 import test from'node:test';import assert from'node:assert/strict';
-import{readFile}from'node:fs/promises';import{STARTS_LATER,notOpenYet,addDay,dayKey,vegasDay,parseBookingCommand,validRange,startOptions,endOptions,demoSchedule,simulate,purposes}from'../lib/study-rooms/domain.ts';
+import{readFile}from'node:fs/promises';import{STARTS_LATER,notOpenYet,addDay,dayKey,vegasDay,parseBookingCommand,validRange,startOptions,endOptions,demoSchedule,simulate,purposes}from'../../lib/study-rooms/domain.ts';
 const day='2026-10-14',s=()=>demoSchedule(day),id=(n:number)=>'92000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const reservation=()=>({requestId:crypto.randomUUID(),action:'reserve' as const,resourceId:id(1),day,start:600,end:660,purpose:'contact' as const,detail:'Example contact'});
 test('study rooms purpose order matches the selected flow',()=>assert.deepEqual(purposes.map(p=>p.label),['Contact','New Member','Other']));

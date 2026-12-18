@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {parseStudyOperation} from '../lib/study-rooms/operations.ts';
+import {parseStudyOperation} from '../../lib/study-rooms/operations.ts';
 const base={requestId:'51000000-0000-4000-8000-000000000001',expectedVersion:1,reason:'Fictional setup audit'};
 test('inventory creation validates kind and trimmed name',()=>{
  const c=parseStudyOperation({...base,action:'resource.add',kind:'whiteboard',name:' Large Board 6 '});

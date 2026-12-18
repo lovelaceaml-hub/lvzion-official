@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createAccessEpoch,refreshBookingDay,SupersededRead} from '../lib/study-rooms/read-guard.ts';
+import {createAccessEpoch,refreshBookingDay,SupersededRead} from '../../lib/study-rooms/read-guard.ts';
 
 test('current private read ticket is accepted',()=>{const a=createAccessEpoch(),t=a.capture();assert.equal(a.current(t),true);assert.doesNotThrow(()=>a.assert(t));});
 test('revocation invalidates every earlier read ticket',()=>{const a=createAccessEpoch(),first=a.capture(),second=a.capture();a.invalidate();assert.equal(a.current(first),false);assert.throws(()=>a.assert(second),SupersededRead);});
