@@ -154,3 +154,4 @@
 .talk-forward-option input{width:20px;height:20px;accent-color:var(--lvz-ink)}
 .talk-forward-option span{display:grid}
 .talk-forward-option small{color:var(--lvz-ink-quiet)}
+.talk-threads li[data-unread] .ui-row-body strong{font-weight:800}
