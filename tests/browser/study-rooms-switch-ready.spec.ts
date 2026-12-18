@@ -49,13 +49,18 @@ test('a room manager keeps a private note and releases a forgotten booking with 
  await sheet.getByLabel('Note for room managers').fill('Fictional note: called twice');
  await sheet.getByRole('button',{name:'Save note'}).click();
  await expect(sheet.getByText('Note saved.')).toBeVisible();
+ await expect(sheet.getByRole('button',{name:'Save note'})).toBeDisabled();
+ await sheet.getByLabel('Note for room managers').fill('');
+ await sheet.getByRole('button',{name:'Save note'}).click();
+ await expect(sheet.getByText('Note removed.')).toBeVisible();
  await sheet.getByRole('button',{name:'Release this booking'}).click();
  await expect(sheet.getByText('It is cancelled. The member is told, with your reason.')).toBeVisible();
  await sheet.getByLabel('Reason').fill('Nobody came for an hour');
  await sheet.getByRole('button',{name:'Confirm release'}).click();
  await expect(sheet.getByText('Booking released. The member is told.')).toBeVisible();
- expect(sent.map(c=>c.action)).toEqual(['note','release']);
- expect(sent[1]).toMatchObject({bookingId:'93000000-0000-4000-8000-000000000010',reason:'Nobody came for an hour',expectedVersion:1});
+ expect(sent.map(c=>c.action)).toEqual(['note','note','release']);
+ expect(sent[1]).toMatchObject({action:'note',note:''});
+ expect(sent[2]).toMatchObject({bookingId:'93000000-0000-4000-8000-000000000010',reason:'Nobody came for an hour',expectedVersion:1});
  await sheet.getByRole('button',{name:'Close'}).click();
  await expect(page.getByRole('button',{name:'Room 3, 1:00 PM, available'})).toBeEnabled();
 });
@@ -113,15 +118,16 @@ test('the lobby screen shows a card per room with its status, and never a name',
   paired:true,screen:'Lobby Display',version:4,serverTime:new Date(instant).toISOString(),leaseUntil:new Date(instant+30000).toISOString(),
   operatingHours:[],overrideSlideId:null,overrideUntil:null,motionMode:'standard',
   slides:[{id:'rooms-1',kind:'rooms',style:'editorial',title:'Study rooms today',duration:20}],
-  rooms:{date:'2026-11-14',rooms:['Room 1','Room 2','Room 3'],bookings:[
+  rooms:{date:'2026-11-14',rooms:['Room 1','Room 2','Room 3','Room 4'],closed:[{room:'Room 4',start:'11:30',end:'13:00'},{start:'19:30',end:'20:30'}],bookings:[
    {room:'Room 1',start:'09:00',end:'10:00'},{room:'Room 2',start:'11:00',end:'14:00'},{room:'Room 1',start:'16:00',end:'17:30'}]}
  })}));
  await page.goto('/display');
  const cards=page.getByRole('region',{name:'Study rooms today'}).getByRole('listitem');
- await expect(cards).toHaveCount(3);
+ await expect(cards).toHaveCount(4);
  await expect(cards.nth(0)).toContainText('Free until 4:00 PM');
  await expect(cards.nth(1)).toContainText('In use until 2:00 PM');
- await expect(cards.nth(2)).toContainText('Free for the rest of today');
+ await expect(cards.nth(2)).toContainText('Free until 7:30 PM');
+ await expect(cards.nth(3)).toContainText('Closed until 1:00 PM');
  await expect(page.getByText('Reserve a room in lvz.app')).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });

@@ -43,9 +43,12 @@ function RoomCards({rooms,nowClock}:{rooms:DisplayRooms;nowClock?:string}){
  return <>
   <div className="cd-room-cards" role="list">{rooms.rooms!.map(room=>{
    const mine=rooms.bookings.filter(b=>b.room===room).sort((a,b)=>a.start.localeCompare(b.start));
-   const current=mine.find(b=>b.start<=now&&now<b.end),next=mine.find(b=>b.start>now);
-   const status=current?`In use until ${clockLabel(current.end)}`:next?`Free until ${clockLabel(next.start)}`:'Free for the rest of today';
-   return <div className="cd-room-card" role="listitem" key={room} data-busy={!!current||undefined}>
+   // Service times and closures are never shown as free (no room means every room).
+   const shut=(rooms.closed??[]).filter(c=>!c.room||c.room===room).sort((a,b)=>a.start.localeCompare(b.start));
+   const current=mine.find(b=>b.start<=now&&now<b.end),closedNow=!current&&shut.find(c=>c.start<=now&&now<c.end);
+   const next=[...mine,...shut].filter(b=>b.start>now).sort((a,b)=>a.start.localeCompare(b.start))[0];
+   const status=current?`In use until ${clockLabel(current.end)}`:closedNow?`Closed until ${clockLabel(closedNow.end)}`:next?`Free until ${clockLabel(next.start)}`:'Free for the rest of today';
+   return <div className="cd-room-card" role="listitem" key={room} data-busy={!!current||!!closedNow||undefined}>
     <strong>{room}</strong><span>{status}</span>
     <div className="cd-room-day" aria-hidden="true">{mine.map((b,i)=>{
      const a=Math.max(DAY_START,minutes(b.start)),z=Math.min(DAY_END,minutes(b.end));

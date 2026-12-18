@@ -87,7 +87,8 @@ reset role;select pg_temp.login(107);select app_private.test_set_clock('10:25');
 select public.study_room_command(jsonb_build_object('requestId',gen_random_uuid(),'action','end_early','expectedVersion',1,'bookingId',current_setting('ready.first'),'reason','Finished early today'));
 reset role;set local role service_role;
 select pg_temp.pass(pg_temp.tv()->'rooms'='["Room 1","Room 2","Room 3","Room 4"]'::jsonb,'the TV gets the room names for the lobby cards');
-select pg_temp.pass(pg_temp.tv()-'rooms'=jsonb_build_object('date',pg_temp.day()::text,'bookings',jsonb_build_array(
+select pg_temp.pass(pg_temp.tv()->'closed'='[]'::jsonb,'no closed times today');
+select pg_temp.pass(pg_temp.tv()-'rooms'-'closed'=jsonb_build_object('date',pg_temp.day()::text,'bookings',jsonb_build_array(
  jsonb_build_object('room','Room 1','start','10:00','end','10:30'),jsonb_build_object('room','Room 2','start','10:30','end','11:00'),
  jsonb_build_object('room','Room 4','start','11:00','end','12:00'),jsonb_build_object('room','Room 3','start','12:00','end','23:00'))),
  'the TV gets today''s rooms in order: room and time only, early end applied, cancelled and whiteboard bookings left out');

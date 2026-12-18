@@ -4,7 +4,7 @@
  * (Anthony's plan choices, 2026-12-17). Anything unexpected is refused rather than passed on.
  */
 export type RoomsFeedBooking={room:string;start:string;end:string};
-export type RoomsFeedDay={date:string;bookings:RoomsFeedBooking[];closed:{start:string;end:string}[]};
+export type RoomsFeedDay={date:string;bookings:RoomsFeedBooking[];/** No room means every room. */closed:{room?:string;start:string;end:string}[]};
 export type RoomsFeed={version:1;timeZone:'America/Los_Angeles';today:string;rooms:string[];days:RoomsFeedDay[]};
 const clock=/^([01]\d|2[0-3]):[0-5]\d$/,date=/^\d{4}-\d{2}-\d{2}$/;
 const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -20,7 +20,7 @@ export function toRoomsFeed(value:unknown):RoomsFeed{
   ||!Array.isArray(value.days)||value.days.length>4)throw Error('Unexpected rooms feed.');
  const days=value.days.map(d=>{
   if(!record(d)||!only(d,['date','bookings','closed'])||typeof d.date!=='string'||!date.test(d.date)||!Array.isArray(d.bookings)||d.bookings.length>200||!Array.isArray(d.closed))throw Error('Unexpected rooms day.');
-  return{date:d.date,bookings:d.bookings.map(b=>{if(!record(b)||!only(b,['room','start','end'])||!name(b.room))throw Error('Unexpected booking.');return{room:b.room,...span(b)};}),closed:d.closed.map(span)};
+  return{date:d.date,bookings:d.bookings.map(b=>{if(!record(b)||!only(b,['room','start','end'])||!name(b.room))throw Error('Unexpected booking.');return{room:b.room,...span(b)};}),closed:d.closed.map(c=>{if(!record(c)||!only(c,['room','start','end'])||(c.room!==undefined&&!name(c.room)))throw Error('Unexpected closed time.');return c.room===undefined?span(c):{room:c.room as string,...span(c)};})};
  });
  return{version:1,timeZone:'America/Los_Angeles',today:value.today,rooms:value.rooms as string[],days};
 }

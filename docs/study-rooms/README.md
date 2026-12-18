@@ -58,9 +58,9 @@ Switch checklist:
 7. Turn on **Priority booking** in the settings once members are booking here.
 8. Members need an lvz.app account. Until then a manager can place a hold for someone, with the name in the reason.
 
-**Rooms feed:** `GET /api/study-rooms/feed` (public, cached 60 seconds, open to any origin) returns today and the next three days: rooms, each booking's room and times, and closed times. No names, purposes or member details. It reads `study_rooms_feed()`, which only the server can call.
+**Rooms feed:** `GET /api/study-rooms/feed` (public, cached 60 seconds, open to any origin) returns today and the next three days: rooms, each booking's room and times, and closed times (service times and closures; a closed time without a room covers every room). No names, purposes or member details. It reads `study_rooms_feed()`, which only the server can call.
 
-**Lobby screen** (sr-d05): with the rooms source set to lvz.app, the Church Display rooms slide shows a card per room ("In use until 3:00 PM", "Free until 5:00 PM" or "Free for the rest of today"), a strip of the day, and "Reserve a room in lvz.app". Never a name.
+**Lobby screen** (sr-d05): with the rooms source set to lvz.app, the Church Display rooms slide shows a card per room ("In use until 3:00 PM", "Closed until 1:00 PM", "Free until 5:00 PM" or "Free for the rest of today"; service times and closures never show as free), a strip of the day, and "Reserve a room in lvz.app". Never a name.
 
 Not built yet: booking reminders (f_sr-f62), room managers by role (sr-d10), the Free now card on Home, calendar link, Little booking rooms, insights, holds for people without an account.
 

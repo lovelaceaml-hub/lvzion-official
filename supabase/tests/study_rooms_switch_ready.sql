@@ -186,12 +186,17 @@ set local role anon;
 select pg_temp.refused('select public.study_rooms_feed()','42501','a visitor cannot call the feed function directly');
 reset role;set local role authenticated;
 select pg_temp.refused('select public.study_rooms_feed()','42501','nor a signed-in browser');
-reset role;set local role service_role;
+reset role;
+insert into app_private.study_closures(resource_id,book_day,start_min,end_min,reason,created_by)
+ values(pg_temp.room(4)::uuid,pg_temp.day(),600,660,'Fictional carpet cleaning','44444444-4444-4444-8444-000000000101');
+set local role service_role;
 select set_config('sw.feed',public.study_rooms_feed()::text,true);
 reset role;
 select pg_temp.pass(jsonb_array_length(current_setting('sw.feed')::jsonb->'days')=4 and current_setting('sw.feed')::jsonb->'rooms'='["Room 1","Room 2","Room 3","Room 4"]'::jsonb,'the feed has four days and the rooms');
 select pg_temp.pass(position('Example' in current_setting('sw.feed'))=0 and position('Fictional' in current_setting('sw.feed'))=0 and position('Ben' in current_setting('sw.feed'))=0,'the feed never carries a name or a purpose');
 select pg_temp.pass(jsonb_array_length(current_setting('sw.feed')::jsonb->'days'->1->'bookings')>=5,'tomorrow''s room bookings are in it');
+select pg_temp.pass(current_setting('sw.feed')::jsonb->'days'->0->'closed' @> '[{"room":"Room 4","start":"10:00","end":"11:00"}]'::jsonb
+ and position('carpet' in current_setting('sw.feed'))=0,'a room closure is in the feed as closed time, without its reason');
 
 -- 7. Details are cleared after 56 days by the first change of the day.
 select app_private.test_set_clock(60,'09:00');select pg_temp.login(102);set local role authenticated;

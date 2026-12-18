@@ -14,11 +14,11 @@ type Props={booking:Booking|null;schedule:Schedule;submit:(command:BookingComman
  */
 export function BookingSheet({booking:b,schedule:s,submit,onClose,onPriority}:Props){
  const dialog=useRef<HTMLDialogElement>(null),requestId=useRef('');
- const [note,setNote]=useState(''),[reason,setReason]=useState(''),[releasing,setReleasing]=useState(false);
+ const [note,setNote]=useState(''),[savedNote,setSavedNote]=useState(''),[reason,setReason]=useState(''),[releasing,setReleasing]=useState(false);
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
  useEffect(()=>{
   if(!b)return;
-  setNote(b.note??'');setReason('');setReleasing(false);setError('');setMessage('');requestId.current=crypto.randomUUID();
+  setNote(b.note??'');setSavedNote(b.note??'');setReason('');setReleasing(false);setError('');setMessage('');requestId.current=crypto.randomUUID();
   if(!dialog.current?.open)dialog.current?.showModal();
  },[b]);
  if(!b)return <dialog ref={dialog} className="ui-sheet sr-dialog" aria-label="Booking" onClose={onClose}/>;
@@ -35,7 +35,7 @@ export function BookingSheet({booking:b,schedule:s,submit,onClose,onPriority}:Pr
   catch(e){setError(e instanceof Error?e.message:'That could not be saved.');return false;}
   finally{setBusy(false);}
  }
- async function saveNote(){await run({requestId:requestId.current,action:'note',bookingId:b!.id,note},note.trim()?'Note saved.':'Note removed.');}
+ async function saveNote(){if(await run({requestId:requestId.current,action:'note',bookingId:b!.id,note},note.trim()?'Note saved.':'Note removed.'))setSavedNote(note.trim());}
  async function release(){if(await run({requestId:requestId.current,action:'release',bookingId:b!.id,reason,expectedVersion:b!.version??1},'Booking released. The member is told.'))setReleasing(false);}
 
  return <dialog ref={dialog} className="ui-sheet sr-dialog sr-booking-sheet" aria-label={`${who}, ${names}`} onClose={onClose} onCancel={e=>{if(busy)e.preventDefault();}}><div className="ui-sheet-body">
@@ -55,7 +55,7 @@ export function BookingSheet({booking:b,schedule:s,submit,onClose,onPriority}:Pr
   {s.canManage&&!b.hold&&<form className="sr-note" onSubmit={e=>{e.preventDefault();void saveNote();}}>
    <label className="ui-field">Note for room managers<textarea className="ui-input" rows={2} maxLength={1000} value={note} disabled={busy} onChange={e=>setNote(e.target.value)}/></label>
    <p className="ui-hint sr-field-note">Only room managers see this note.</p>
-   <button className="ui-button ui-button-secondary" disabled={busy||note.trim()===(b.note??'')}>Save note</button>
+   <button className="ui-button ui-button-secondary" disabled={busy||note.trim()===savedNote}>Save note</button>
   </form>}
   {canRelease&&!releasing&&<button type="button" className="ui-button ui-button-secondary ui-button-block" disabled={busy} onClick={()=>setReleasing(true)}>Release this booking</button>}
   {canRelease&&releasing&&<div className="sr-release">

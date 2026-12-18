@@ -497,7 +497,19 @@ begin
     and not exists(select 1 from app_private.module_access_grants g where g.member_id=m.id and g.module_id=study and g.permission='manager' and g.ended_at is null)),'[]'::jsonb));
 end $$;
 
--- The lobby screen reads room names too, so free rooms show as cards. Room and time only, never who booked.
+-- Closed room times for a day: weekly or special-date service restrictions (room null means every room)
+-- and closures of one room or of everything. The lobby screen and the rooms feed never call a closed room free.
+create function app_private.study_rooms_closed(p_day date) returns table(room text,start_min integer,end_min integer)
+ language sql stable set search_path='' as $$
+ select null::text,x.start_min,x.end_min from app_private.study_effective_service_blocks(p_day) x
+ union all
+ select case when c.resource_id is null then null else left(btrim(r.name),40) end,c.start_min,c.end_min
+ from app_private.study_closures c left join app_private.study_resources r on r.id=c.resource_id
+ where c.active and c.book_day=p_day and (c.resource_id is null or (r.kind='room' and r.active))
+$$;
+revoke all on function app_private.study_rooms_closed(date) from public,anon,authenticated;
+
+-- The lobby screen reads room names and closed times too, so free rooms show as cards. Room and time only, never who booked.
 create or replace function public.study_rooms_tv_today() returns jsonb
  language sql stable security definer set search_path='' as $$
  with today as (select (app_private.study_clock() at time zone 'America/Los_Angeles')::date d),
@@ -513,6 +525,9 @@ create or replace function public.study_rooms_tv_today() returns jsonb
   'start',to_char(make_interval(mins=>start_min),'HH24:MI'),
   'end',to_char(make_interval(mins=>end_min),'HH24:MI')
  ) order by start_min,sort_order,room) from booked),'[]'::jsonb),
+ 'closed',coalesce((select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('room',c.room,
+   'start',to_char(make_interval(mins=>c.start_min),'HH24:MI'),'end',to_char(make_interval(mins=>c.end_min),'HH24:MI'))) order by c.start_min,c.room)
+  from app_private.study_rooms_closed((select d from today)) c),'[]'::jsonb),
  'rooms',coalesce((select jsonb_agg(left(btrim(r.name),40) order by r.sort_order,r.id) from (select * from app_private.study_resources
   where kind='room' and active order by sort_order,id limit 12) r),'[]'::jsonb))
 $$;
@@ -533,8 +548,8 @@ create function public.study_rooms_feed() returns jsonb
     from app_private.study_bookings b join app_private.study_booking_resources br on br.booking_id=b.id
     join app_private.study_resources r on r.id=br.resource_id and r.kind='room'
     where b.book_day=days.d and b.state in ('confirmed','ended')),'[]'::jsonb),
-   'closed',coalesce((select jsonb_agg(jsonb_build_object('start',to_char(make_interval(mins=>x.start_min),'HH24:MI'),'end',to_char(make_interval(mins=>x.end_min),'HH24:MI')) order by x.start_min)
-    from app_private.study_effective_service_blocks(days.d) x where true),'[]'::jsonb)) order by days.d) from days))
+   'closed',coalesce((select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('room',x.room,'start',to_char(make_interval(mins=>x.start_min),'HH24:MI'),'end',to_char(make_interval(mins=>x.end_min),'HH24:MI'))) order by x.start_min,x.room)
+    from app_private.study_rooms_closed(days.d) x),'[]'::jsonb)) order by days.d) from days))
 $$;
 revoke all on function public.study_rooms_feed() from public,anon,authenticated;
 grant execute on function public.study_rooms_feed() to service_role;
