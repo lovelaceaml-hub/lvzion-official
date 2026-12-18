@@ -23,7 +23,7 @@ test('Home, pinned announcement, one My Week agenda, calendar view and old Week 
  await expect(page.getByRole('heading',{name:'Today',exact:true})).toBeVisible();
  await expect(page.locator('.lvz-activity',{hasText:'Fictional all-day item'})).toBeVisible();
  await noOverflow(page);
- await page.screenshot({path:'test-results/home-v1-phone.png',fullPage:true});
+ await page.screenshot({path:'test-results/home-v1-phone.png',fullPage:true,animations:'disabled'});
  await needs.getByRole('button',{name:/Confirm you are hosting/}).click();
  await expect(page).toHaveURL('/members?view=week');
  await expect(heading(page,'My Week')).toBeVisible();
@@ -58,7 +58,7 @@ test('leaders go directly from Home to authorized queues and tools',async({page}
  await expect(page.getByRole('link',{name:'Worship Duty tools'})).toHaveAttribute('href','/modules/worship-duty?tab=manage');
  await expect(page.getByText('Open management tools')).toHaveCount(0);
  await noOverflow(page);
- await page.screenshot({path:'test-results/manage-v1-desktop.png',fullPage:true});
+ await page.screenshot({path:'test-results/manage-v1-desktop.png',fullPage:true,animations:'disabled'});
  await page.getByRole('link',{name:/Placement requests/}).click();
  await expect(page).toHaveURL('/members/manage?tab=manage&view=placement');
  await expect(heading(page,'Find the right place.')).toBeVisible();
@@ -148,7 +148,7 @@ test('Duo inner Little panel, dark layout, keyboard Apps dismissal and compact s
    root.style.setProperty(token,parseFloat(styles.getPropertyValue(token))*2+'px');
   }
  });
- await page.screenshot({path:'test-results/home-v1-dark-200.png',fullPage:true});
+ await page.screenshot({path:'test-results/home-v1-dark-200.png',fullPage:true,animations:'disabled'});
  await noOverflow(page);
 });
 
