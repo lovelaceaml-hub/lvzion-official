@@ -188,12 +188,13 @@ function Schedule({data,now,picked,onPick,detail,week,onAvailability,busy,send,o
    <Section title="Group schedule">{week}
     {data.schedule.length?days.map(day=>{const items=data.schedule.filter(s=>sessionDay(s)===day);return items.length?<div key={day} className="pr-day">
      <h3>{dayLabel(day,'long')}</h3>
-     <ul className="pr-plain">{items.map(s=><li key={s.id}>{mineIds.has(s.id)||(data.review??[]).some(r=>r.id===s.id)
+     <ul className="pr-plain">{items.map(s=><li key={s.id} className="pr-schedule-item">{mineIds.has(s.id)||(data.review??[]).some(r=>r.id===s.id)
       ?<button type="button" className="pr-row" aria-current={picked===s.id?'true':undefined} onClick={()=>onPick(s.id)}><ScheduleLine s={s}/></button>
-      :<div className="pr-row"><ScheduleLine s={s}/>
-       {s.needsPartner&&data.me.placed&&s.version&&Date.parse(s.start)>now&&<button type="button" className="ui-button ui-button-quiet" disabled={busy}
-        aria-label={'Join '+s.names.join(', ')+' at '+(s.place?.label??'this place')}
-        onClick={()=>{if(window.confirm('Join this session? You are both confirmed and it goes on your week.'))void send('session.join',{id:s.id,expected:s.version});}}>Join</button>}</div>}</li>)}</ul>
+      :<div className="pr-row"><ScheduleLine s={s}/></div>}
+      {/* Join stands apart from the row, so a leader who can also open the session still sees it. */}
+      {s.needsPartner&&!s.mine&&data.me.placed&&s.version&&Date.parse(s.start)>now&&<button type="button" className="ui-button ui-button-quiet" disabled={busy}
+       aria-label={'Join '+s.names.join(', ')+' at '+(s.place?.label??'this place')}
+       onClick={()=>{if(window.confirm('Join this session? You are both confirmed and it goes on your week.'))void send('session.join',{id:s.id,expected:s.version!});}}>Join</button>}</li>)}</ul>
     </div>:null;}):<Empty>No published sessions this week.</Empty>}
    </Section>
    {data.led.length>0&&<Section title="Availability of members you lead"><ul className="pr-plain">{data.led.map(m=><li key={m.id} className="pr-place pr-place-manage">

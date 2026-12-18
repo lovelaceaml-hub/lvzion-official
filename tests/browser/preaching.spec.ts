@@ -192,6 +192,11 @@ test('a member posts Partner needed and someone in the group joins from the sche
  await plan.getByRole('checkbox',{name:/Partner needed/}).check();
  await plan.getByRole('button',{name:'Plan it'}).click();
  await expect(status(page)).toContainText('Planned');
+ // Ava leads Gina and can open the session; she can still join it.
+ await pr.as(member.ava);
+ await page.locator('.app-frame-nav').getByRole('button',{name:'Schedule'}).click();
+ await showWeekOf(page,tomorrow);
+ await expect(page.getByRole('button',{name:'Join Gina Example at Fictional Library Lobby'})).toBeVisible();
  await pr.as(member.ben);
  await page.locator('.app-frame-nav').getByRole('button',{name:'Schedule'}).click();
  await showWeekOf(page,tomorrow);
