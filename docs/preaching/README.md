@@ -59,7 +59,7 @@ Leaders can also enter availability for a member they lead, with how they heard 
 ## Checks
 
 - `tests/preaching-database.test.ts` (136 database assertions on PGlite, fictional members)
-- `tests/preaching.test.ts` (contract), `tests/preaching-alerts.test.ts` (sheep items) and `tests/preaching-suggest.test.ts` (Suggest teams and Cast lots)
+- `tests/preaching/preaching.test.ts` (contract), `tests/preaching/preaching-alerts.test.ts` (sheep items) and `tests/preaching/preaching-suggest.test.ts` (Suggest teams and Cast lots)
 - `tests/browser/preaching.spec.ts` (real page, real SQL in PGlite)
 - `scripts/focused-checks.mjs` area `preaching`.
 
