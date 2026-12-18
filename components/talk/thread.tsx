@@ -23,6 +23,7 @@ export default function ThreadSheet({messageId,spaceId,meId,people,leader,versio
   check();document.addEventListener('visibilitychange',check);
   return()=>document.removeEventListener('visibilitychange',check);
  },[]);
+ const follow=useRef(true);
  const sheet=useRef<HTMLDialogElement>(null),end=useRef<HTMLDivElement>(null),sequence=useRef(0),readSent=useRef('');
 
  const load=useCallback(async()=>{
@@ -37,7 +38,7 @@ export default function ThreadSheet({messageId,spaceId,meId,people,leader,versio
   }catch{if(id===sequence.current)setError('Could not reach the server. Check your connection and try again.');}
  },[messageId]);
  // Opening another thread or closing the sheet drops any load still on its way.
- useEffect(()=>{sequence.current++;setThread(null);setError('');readSent.current='';if(messageId)void load();},[messageId,load]);
+ useEffect(()=>{sequence.current++;follow.current=true;setThread(null);setError('');readSent.current='';if(messageId)void load();},[messageId,load]);
  useEffect(()=>{if(messageId&&version)void load();},[version,messageId,load]);
  useEffect(()=>{const d=sheet.current;if(!d)return;if(messageId&&!d.open)d.showModal();if(!messageId&&d.open)d.close();},[messageId]);
 
@@ -50,7 +51,10 @@ export default function ThreadSheet({messageId,spaceId,meId,people,leader,versio
   if(thread.readAt&&micros(thread.readAt)>=micros(newest))return;
   void send('thread.read',{messageId:thread.message.id,at:newest},true).then(done=>{if(done)onChanged();else readSent.current='';});
  },[thread,newest,visible,messageId,send,onChanged]);
- useEffect(()=>{if(thread)requestAnimationFrame(()=>end.current?.scrollIntoView({block:'end'}));},[thread?.replies.length,thread]);
+ // Go to the newest reply when the thread opens or the member just replied; on later refreshes only if they were
+ // already at the end, so reading earlier replies is not interrupted.
+ useEffect(()=>{if(thread&&follow.current)requestAnimationFrame(()=>end.current?.scrollIntoView({block:'end'}));},[thread]);
+ const onScroll=(e:React.UIEvent<HTMLElement>)=>{const t=e.target as HTMLElement;follow.current=t.scrollHeight-t.scrollTop-t.clientHeight<120;};
 
  const m=thread?.message;
  const toggle=async(op:'thread.close'|'thread.mute',on:boolean)=>{
@@ -68,7 +72,7 @@ export default function ThreadSheet({messageId,spaceId,meId,people,leader,versio
   {!r.removed&&<button type="button" className="talk-more" aria-label={'Actions for '+who(r)+"'s message"} onClick={()=>onActions(r)}>···</button>}
  </li>;
 
- return <dialog ref={sheet} className="ui-sheet talk-thread" aria-label="Replies" onClose={onClose} onClick={e=>{if(e.target===sheet.current)onClose();}}>
+ return <dialog ref={sheet} className="ui-sheet talk-thread" aria-label="Replies" onClose={onClose} onScrollCapture={onScroll} onClick={e=>{if(e.target===sheet.current)onClose();}}>
   {messageId&&<div className="ui-sheet-body">
    <header className="talk-thread-head">
     <div><h2>Replies</h2>{thread&&<small>{thread.spaceName}</small>}</div>
@@ -91,7 +95,7 @@ export default function ThreadSheet({messageId,spaceId,meId,people,leader,versio
     {/* The page's notice sits behind this modal sheet, so problems while replying show here too. */}
     {notice&&<p role="status" className="ui-notice talk-thread-notice" data-tone="warning">{notice}</p>}
     {thread.message.canReply?<Composer id={'talk-reply-'+thread.message.id} spaceId={spaceId} name={thread.spaceName} people={people} meId={meId} leader={leader}
-     parentId={thread.message.id} send={send} onNotice={onNotice} onSent={()=>{void load();onChanged();}} docked={false}/>
+     parentId={thread.message.id} send={send} onNotice={onNotice} onSent={()=>{follow.current=true;void load();onChanged();}} docked={false}/>
      :<p className="talk-closed">{thread.message.removed?'This message was removed, so it cannot get new replies.':'Replies are closed.'}</p>}
    </>}
   </div>}
