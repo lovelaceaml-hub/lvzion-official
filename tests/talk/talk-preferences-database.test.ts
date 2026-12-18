@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {readFile,readdir} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import {PGlite} from '@electric-sql/pglite';
-import type {TalkPreferences} from '../lib/talk/contract.ts';
-import type {TalkQuietHours} from '../lib/talk/settings.ts';
+import type {TalkPreferences} from '../../lib/talk/contract.ts';
+import type {TalkQuietHours} from '../../lib/talk/settings.ts';
 
 const groupA='22222222-2222-4222-8222-000000000001';
 const unitA1='33333333-3333-4333-8333-000000000001';

@@ -14,4 +14,4 @@ New file links and Realtime joins recheck access. A previously signed file link 
 
 ## Checks and rollback
 
-Run `node --experimental-strip-types --test tests/talk-group-leaders-database.test.ts` on fictional data. The migration has no data imports. The coordinator must approve the hosted apply separately and verify one room per group, a disabled switch and unchanged ordinary Talk access. Activation is a separate named operation for the exact reviewed build and room setting. If activation needs reversal, turn the room setting off and keep room records subject to the existing Talk retention lifecycle.
+Run `node --experimental-strip-types --test tests/talk/talk-group-leaders-database.test.ts` on fictional data. The migration has no data imports. The coordinator must approve the hosted apply separately and verify one room per group, a disabled switch and unchanged ordinary Talk access. Activation is a separate named operation for the exact reviewed build and room setting. If activation needs reversal, turn the room setting off and keep room records subject to the existing Talk retention lifecycle.

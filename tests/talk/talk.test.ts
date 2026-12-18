@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ContractError,dayDivider,firstEmoji,firstUnread,isEmoji,mentionPieces,mentionQuery,micros,namedIn,parseTalkCommand,pollChoices,pollShare,replyLabel,voteLabel,startsGroup,talkFailure,spaceTitle,openLabel,serviceWhen,type Message} from '../lib/talk/contract.ts';
+import {ContractError,dayDivider,firstEmoji,firstUnread,isEmoji,mentionPieces,mentionQuery,micros,namedIn,parseTalkCommand,pollChoices,pollShare,replyLabel,voteLabel,startsGroup,talkFailure,spaceTitle,openLabel,serviceWhen,type Message} from '../../lib/talk/contract.ts';
 
 const rid='51000000-0000-4000-8000-000000000001',sid='52000000-0000-4000-8000-000000000002',mid='53000000-0000-4000-8000-000000000003';
 
