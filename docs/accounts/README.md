@@ -55,7 +55,7 @@ Written before any real roster change, as the written rules require. It holds no
 
 ### Roster check on the live records (December 18, 2026)
 
-Read-only, counts only, run against the hosted database before the Duplicates screen exists there: 75 active records (all placed in a group), 3 new signups waiting for a leader, 0 inactive; 1 active record has a working login; 74 active records have no private email or phone on file, so duplicates can only be found by name for now. **2 possible duplicates, both by name:** in each, an active record with no login and a new signup with the same name and a login, waiting for a leader. Neither pair has two logins. One pair can be merged as soon as the screen is live; in the other, the new signup holds Healing Concert tickets and a registration, which the merge now moves with it. Neither pair has been merged: a merge is a live data change and waits for the release and a leader who has checked with the person.
+Read-only, counts only, run against the hosted database before the Duplicates screen exists there: 75 active records (all placed in a group), 3 new signups waiting for a leader, 0 inactive; 1 active record has a working login; 74 active records have no private email or phone on file, so duplicates can only be found by name for now. **2 possible duplicates, both by name:** in each, an active record with no login and a new signup with the same name and a login, waiting for a leader. Neither pair has two logins. One pair can be merged now that the screen is live; in the other, the new signup holds Healing Concert tickets and a registration, which the merge now moves with it. Neither pair has been merged: a merge is a live data change and waits for the release and a leader who has checked with the person.
 
 ## Not built yet (next steps in the plan)
 
@@ -66,7 +66,7 @@ Read-only, counts only, run against the hosted database before the Duplicates sc
 
 Migration `supabase/migrations/20261218020000_accounts_onboarding_drive.sql` (additive). Tables `app_private.onboarding_matches` and `app_private.onboarding_match_approvals` (no browser access); functions `public.onboarding_drive()`, `public.onboarding_match_command(jsonb)`, `public.member_initials()`; trigger `role_assignments_keep_owner`. Rollback: redeploy the earlier build; it ignores all of this.
 
-Migration `supabase/migrations/20261218171500_member_duplicate_merge.sql` (additive, not applied yet). Table `app_private.member_merges` (what each merge moved, for undo; no browser access); functions `public.member_duplicates()` and `public.member_merge_command(jsonb)` (`merge`, `undo`). Rollback: undo any live merge in the app, then redeploy the earlier build.
+Migration `supabase/migrations/20261218171500_member_duplicate_merge.sql` (additive, applied December 18, 2026). Table `app_private.member_merges` (what each merge moved, for undo; no browser access); functions `public.member_duplicates()` and `public.member_merge_command(jsonb)` (`merge`, `undo`). Rollback: undo any live merge in the app, then redeploy the earlier build.
 
 ## Checks
 
@@ -74,4 +74,4 @@ Migration `supabase/migrations/20261218171500_member_duplicate_merge.sql` (addit
 
 ## Status
 
-Released December 18, 2026 with Anthony's yes: migration applied (ledger), main `9807143` deployed as `dpl_C8njnk9CqdLaJjc87EQoDTic3K5C`. Invite several members was merged after that release and is held back from releases (Anthony said no to releasing it on December 18, 2026). Manage › Duplicates (migration `20261218171500_member_duplicate_merge`) is built and not released. Still to do: a real group leader opens Manage › Match list on a phone; loading real names and sending invitations each need Anthony's yes.
+Released December 18, 2026 with Anthony's yes: migration applied (ledger), main `9807143` deployed as `dpl_C8njnk9CqdLaJjc87EQoDTic3K5C`. Invite several members was merged after that release and is held back from releases (Anthony said no to releasing it on December 18, 2026). Manage › Duplicates (migration `20261218171500_member_duplicate_merge`) was released December 18, 2026 as `dpl_4724qNcpQS1rkVX8tGow5djz57Yp`; no records merged yet. Still to do: a real group leader opens Manage › Match list on a phone; loading real names and sending invitations each need Anthony's yes.
