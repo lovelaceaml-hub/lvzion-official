@@ -17,7 +17,7 @@ type Item={id:string;title:string;public:boolean;onTv:boolean;pinned:boolean;sta
 type Workspace={today:string;canPost:boolean;canPostEveryone:boolean;groups:{id:string;name:string;units:{id:string;name:string}[]}[];departments:{id:string}[];items:Item[]};
 type Feed={today:string;items:Record<string,unknown>[]};
 
-test('Announcements audiences: the database decides who reads, who posts and what reaches the widget and the TV',async()=>{
+test('Announcements audiences: the database decides who reads, who posts and what reaches the widget and the TV',async t=>{
  const db=new PGlite();let checks=0;
  const ok=(v:unknown,msg?:string)=>{assert(v,msg);checks++;};
  const eq=(a:unknown,b:unknown,msg?:string)=>{assert.deepEqual(a,b,msg);checks++;};
@@ -41,7 +41,7 @@ test('Announcements audiences: the database decides who reads, who posts and wha
   for(const path of ['supabase/tests/bootstrap.sql',...migrations.map(p=>'supabase/migrations/'+p),'supabase/seed/fictional_members.sql']){
    try{await db.exec(await readFile(path,'utf8'));}catch(e){throw Error(path+': '+(e as Error).message);}
   }
-  const people=[101,102,103,105,107,108,109];
+  const people=[101,102,103,104,105,107,108,109];
   await db.exec(`
    insert into auth.users(id,email,email_confirmed_at) select ('99999999-9999-4999-8999-'||lpad(n::text,12,'0'))::uuid,'an-'||n||'@example.invalid',now()-interval '1 day' from unnest(array[${people}])n;
    insert into auth.sessions(id,user_id,created_at) select ('aaaaaaaa-aaaa-4aaa-8aaa-'||lpad(n::text,12,'0'))::uuid,('99999999-9999-4999-8999-'||lpad(n::text,12,'0'))::uuid,now()-interval '1 hour' from unnest(array[${people}])n;
@@ -150,6 +150,105 @@ test('Announcements audiences: the database decides who reads, who posts and wha
   await db.query(`update app_private.announcements set public=true where id=$1`,[inside.id]);
   eq((await db.query<{r:string}>('select public_review r from app_private.announcements where id=$1',[inside.id])).rows[0].r,'held');
   ok(!(await feed()).items.some(i=>i.id===inside.id));
+  await t.test('Got it: scopes, repeated receipts, revocation and aggregate privacy',async()=>{
+   type AcknowledgmentItem=Item&{canAcknowledge:boolean;acknowledged:boolean;acknowledgmentCount?:number};
+   const acknowledgmentItems=(as:number)=>{
+    actor=as;
+    return call<{items:AcknowledgmentItem[]}>('select public.announcements_acknowledgment_workspace() v');
+   };
+   const acknowledge=(as:number,id:string)=>{
+    actor=as;
+    return call<{ok:boolean;id:string}>('select public.announcements_acknowledge($1) v',[id]);
+   };
+   const target=await cmd(101,post('Attendance instructions',to('unit',UNIT_A1)));
+   const groupTarget=await cmd(101,post('Group instructions',to('group',GROUP_B)));
+   const memberItem=async(as:number)=>(await acknowledgmentItems(as)).items.find(i=>i.id===target.id);
+   const first=await memberItem(107);
+   eq([first?.canAcknowledge,first?.acknowledged,first?.acknowledgmentCount],[true,false,undefined]);
+   const manager=await memberItem(101);
+   eq([manager?.canAcknowledge,manager?.acknowledged,manager?.acknowledgmentCount],[true,false,0]);
+   eq((await acknowledgmentItems(101)).items.map(i=>i.id),(await read(101)).items.map(i=>i.id),'workspace order stays the same');
+   eq(await memberItem(108),undefined);
+   await refused(()=>acknowledge(108,target.id),'P0002');
+   await refused(()=>acknowledge(101,groupTarget.id),'P0002');
+   await refused(()=>acknowledge(107,randomUUID()),'P0002');
+
+   const upcoming=await cmd(101,post('Upcoming acknowledgment',{startsOn:tomorrow}));
+   eq((await acknowledgmentItems(101)).items.find(i=>i.id===upcoming.id)?.canAcknowledge,false);
+   await refused(()=>acknowledge(101,upcoming.id),'P0002');
+   // An outside moderation hold does not block members from acknowledging an otherwise eligible notice.
+   const heldNotice=await cmd(101,post('Fictional shit acknowledgment',{public:true,onTv:true}));
+   ok((await acknowledge(107,heldNotice.id)).ok);
+   ok(!(await feed()).items.some(i=>i.id===heldNotice.id));
+   ok(!(await tv()).items.some(i=>i.id===heldNotice.id));
+
+   eq(await acknowledge(107,target.id),{ok:true,id:target.id});
+   await db.query("update app_private.announcement_acknowledgments set acknowledged_at='2026-12-01 00:00Z' where announcement_id=$1",[target.id]);
+   eq(await acknowledge(107,target.id),{ok:true,id:target.id});
+   eq((await db.query<{date:string}>(
+    "select to_char(acknowledged_at at time zone 'UTC','YYYY-MM-DD') date from app_private.announcement_acknowledgments where announcement_id=$1",
+    [target.id])).rows,[{date:'2026-12-01'}],'retry keeps the original timestamp and one row');
+   eq(await acknowledge(105,target.id),{ok:true,id:target.id});
+   const confirmed=await memberItem(107);
+   eq([confirmed?.acknowledged,confirmed?.acknowledgmentCount],[true,undefined]);
+   eq((await memberItem(101))?.acknowledgmentCount,2);
+   eq((await memberItem(101))?.acknowledged,false,'one member cannot see another member’s acknowledgment flag');
+
+   await db.exec(`insert into app_private.bootstrap_receipts(auth_user_id) values('99999999-9999-4999-8999-000000000104');`);
+   eq((await memberItem(104))?.acknowledgmentCount,2,'owner reads aggregate without a module grant');
+   await refused(()=>acknowledge(104,target.id),'P0002');
+   eq((await acknowledgmentItems(103)).items.find(i=>i.id===groupTarget.id)?.acknowledgmentCount,undefined);
+   const authored=await cmd(103,post('Leader acknowledgment',to('group',GROUP_B)));
+   eq((await acknowledgmentItems(103)).items.find(i=>i.id===authored.id)?.acknowledgmentCount,undefined);
+   ok((await acknowledge(103,authored.id)).ok);
+
+   await db.exec(`update public.member_placements set ended_at=now() where member_id='${mid(103)}' and ended_at is null;
+    insert into public.member_placements(member_id,group_id,unit_id,started_at)
+    values('${mid(103)}','${GROUP_A}','${UNIT_A1}',now());
+    update app_private.role_assignments set ended_at=now() where member_id='${mid(103)}' and role_key='group_leader';`);
+   const formerLeader=(await acknowledgmentItems(103)).items.find(i=>i.id===authored.id);
+   eq([formerLeader?.canPin,formerLeader?.canAcknowledge,formerLeader?.acknowledged,formerLeader?.acknowledgmentCount],
+    [true,false,false,undefined],'author visibility does not preserve audience eligibility or reveal counts');
+   await refused(()=>acknowledge(103,authored.id),'P0002');
+
+
+   // Moving a previously eligible member invalidates even a replay of a successful acknowledgment.
+   await db.exec(`update public.member_placements set ended_at=now() where member_id='${mid(107)}' and ended_at is null;
+    insert into public.member_placements(member_id,group_id,unit_id,started_at)
+    values('${mid(107)}','${GROUP_B}','${UNIT_B1}',now());`);
+   eq(await memberItem(107),undefined);
+   await refused(()=>acknowledge(107,target.id),'P0002');
+   eq((await memberItem(101))?.acknowledgmentCount,2,'the aggregate preserves valid prior receipts');
+
+   await db.exec(`update app_private.module_access_grants set ended_at=clock_timestamp() where member_id='${mid(101)}'
+    and module_id=(select id from app_private.app_modules where module_key='announcements');`);
+   eq((await memberItem(101))?.acknowledgmentCount,undefined);
+   await db.exec(`update app_private.account_links set enabled=false where member_id='${mid(105)}';`);
+   await refused(()=>acknowledge(105,target.id));
+   await refused(()=>acknowledgmentItems(105));
+
+   const expired=await cmd(104,post('Expired acknowledgment'));
+   await db.query("update app_private.announcements set ends_on=app_private.announcements_today()-1 where id=$1",[expired.id]);
+   await refused(()=>acknowledge(108,expired.id),'P0002');
+   ok((await cmd(104,{op:'remove',id:target.id})).ok);
+   eq(await memberItem(104),undefined);
+   await refused(()=>acknowledge(101,target.id),'P0002');
+
+   const both=await cmd(104,post('Visible outside',{public:true,onTv:true}));
+   ok((await acknowledge(108,both.id)).ok);
+   for(const outside of [await feed(),await tv()]){
+    ok(!outside.items.some(i=>i.id===authored.id||i.id===groupTarget.id||i.id===target.id));
+    eq(Object.keys(outside.items.find(i=>i.id===both.id)!).sort(),['body','endsOn','id','link','postedAt','title']);
+   }
+   actor=108;
+   for(const role of ['authenticated','anon','service_role']){
+    await refused(()=>call('select count(*) v from app_private.announcement_acknowledgments',[],role));
+   }
+   for(const role of ['anon','service_role']){
+    await refused(()=>call('select public.announcements_acknowledge($1) v',[both.id],role));
+    await refused(()=>call('select public.announcements_acknowledgment_workspace() v',[],role));
+   }
+  });
   console.log(`announcements audience checks: ${checks}`);
  }finally{await db.close();}
 });

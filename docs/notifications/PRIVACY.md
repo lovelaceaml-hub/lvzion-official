@@ -23,7 +23,7 @@ What a notification may say:
 | Something about another member, or a review queue | Generic only | "Someone needs cover for a duty you can take." "1 item waits for your review." |
 | Anything, when the member turns **Show details** off | Generic only | "You have an update in Worship Duty." |
 
-Show details and the kinds are read again when each message is sent, so switching one off also covers anything already waiting to go out. With two or more phones, a phone that missed a message is tried again on its own.
+Show details and the kinds are read again when each message is sent, so switching one off also covers anything already waiting to go out. The sender also checks access to the source item or review queue when it claims a message. With two or more phones, a phone that missed a message is tried again on its own.
 
 Never in a notification: another member's name, contact details, notes, the reason someone asked off, care or follow-up details, Contacts records.
 
@@ -43,7 +43,7 @@ How it works and what is kept:
 - Anyone who has the link can read those entries, so it is treated like a password: shown only to the member in Settings, never in a notice, a log or another page.
 - It shows only the member's own things: their duties (duty and service), their room bookings (room and time), the mornings they host prayer, Our Group events they answered Going to (title, place and time only), and activities an app scheduled for them. Each entry has a title, time, place and the app's name, and a reminder one hour before (suggestion ss-s01).
 - It never shows another member's name, notes, contact details or reasons. Items from 30 days back to 180 days ahead.
-- **Reset** gives a new link at once; the old link stops working at the next refresh of the phone's calendar. **Remove** turns it off.
+- **Reset** gives a new link at once; fresh requests to the old URL return 404. A phone can display previously downloaded entries until it refreshes or the subscription is removed. **Remove** turns it off.
 - It stops by itself if the member's sign-in is suspended or the record becomes inactive or merged.
 - Old Worship Duty app calendar links (public, by name) are not redirected to this link. At the Worship Duty switch the old app shows one "this calendar moved" entry for a set period; that is a named request to the coordinator at the switch.
 

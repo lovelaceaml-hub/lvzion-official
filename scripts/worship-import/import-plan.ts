@@ -2,6 +2,7 @@
 // documents its export-firestore-backup.js script writes, keyed by path), matches every name to an lvz.app member
 // (a private name map file may settle a name; nothing about people is ever printed or committed), and builds the
 // payload worship_import_load takes. Notices, requests in progress, cover asks, tokens and accounts are not moved.
+import {validDate,vegasInstant} from '../../lib/las-vegas-time.ts';
 import {matchName,nameKey} from '../../lib/worship-duty/sheet-paste.ts';
 
 type Doc=Record<string,unknown>;
@@ -10,9 +11,13 @@ export type Person={memberId:string;name:string;status:string;departments:string
 export type NameMap=Record<string,string>;
 export type NameProblem={name:string;reason:'unknown'|'shared'|'bad-map'|'inactive'};
 export type OldService={date:string;time:string;label:string;worship:string;duties:{duty:string;name:string}[]};
+export type SourceIssue={
+ date:string;label:string;
+ kind:'backup-unreadable'|'source-row-count'|'source-service-unreadable'|'source-time-defaulted'|'source-time-invalid'|'source-assignment-unreadable';
+};
 export type OldData={capturedAt:string|null;services:OldService[];roster:{name:string;department:string}[];takes:{name:string;duty:string;department:string}[];defaults:{duty:string;name:string}[];
  pairs:{a:string;b:string}[];manualOnly:{name:string;department:string}[];weeklyAway:{name:string;period:string}[];daysOff:{name:string;day:string}[];
- serviceAvailability:{name:string;day:string;label:string|null;available:boolean}[];setlists:{date:string;label:string;worship:string;songs:string[]}[];notMoved:Record<string,number>};
+ serviceAvailability:{name:string;day:string;label:string|null;available:boolean}[];setlists:{date:string;label:string;worship:string;songs:string[]}[];notMoved:Record<string,number>;sourceIssues:SourceIssue[]};
 export type ImportPayload={dryRun:boolean;capturedAt:string|null;services:{date:string;time:string;label:string;worship:string;duties:{duty:string;memberId:string|null}[]}[];
  takes:{memberId:string;duty:string}[];defaults:{duty:string;memberId:string}[];pairs:{a:string;b:string}[];manualOnly:{memberId:string;department:string}[];
  weeklyAway:{memberId:string;period:string}[];daysOff:{memberId:string;day:string}[];
@@ -20,7 +25,8 @@ export type ImportPayload={dryRun:boolean;capturedAt:string|null;services:{date:
 
 export const PERIODS=['Early Morning','Morning','Afternoon','Evening','Commemoration'] as const;
 const DAY=/^\d{4}-\d{2}-\d{2}$/;
-const obj=(v:unknown):Doc=>v&&typeof v==='object'&&!Array.isArray(v)?v as Doc:{};
+const isDoc=(v:unknown):v is Doc=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+const obj=(v:unknown):Doc=>isDoc(v)?v:{};
 const str=(v:unknown)=>typeof v==='string'?v.replace(/[\x00-\x1f\x7f]+/g,' ').replace(/\s+/g,' ').trim():'';
 // The duty app keys service times as "early-morning"; labels say "Early Morning".
 const period=(v:unknown)=>{const k=str(v).toLowerCase().replace(/[-_]+/g,' ');return PERIODS.find(p=>p.toLowerCase()===k)??null;};
@@ -31,16 +37,38 @@ const DEFAULT_TIME:Record<string,string>={'Early Morning':'05:00','Morning':'09:
 /** Everything the import moves, read from the backup's documents ({path: data}). */
 export function readBackup(backup:unknown,today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())):OldData{
  const b=obj(backup),docs=obj(b.documents);
- const out:OldData={capturedAt:typeof b.capturedAt==='string'?b.capturedAt:null,services:[],roster:[],takes:[],defaults:[],pairs:[],manualOnly:[],weeklyAway:[],daysOff:[],serviceAvailability:[],setlists:[],notMoved:{}};
+ const out:OldData={capturedAt:typeof b.capturedAt==='string'?b.capturedAt:null,services:[],roster:[],takes:[],defaults:[],pairs:[],manualOnly:[],weeklyAway:[],daysOff:[],serviceAvailability:[],setlists:[],notMoved:{},sourceIssues:[]};
+ if(!isDoc(b.documents))out.sourceIssues.push({date:'',label:'',kind:'backup-unreadable'});
+ if(b.documentCount!==undefined&&b.documentCount!==Object.keys(docs).length)out.sourceIssues.push({date:'',label:'',kind:'source-row-count'});
  const skip=(what:string)=>{out.notMoved[what]=(out.notMoved[what]??0)+1;};
  const settings=obj(docs['app/settings']);
  for(const [path,raw] of Object.entries(docs).sort(([a],[b])=>a.localeCompare(b))){
   const d=obj(raw),parts=path.split('/');
-  if(parts[0]==='schedule'&&parts.length===2){
+  if(parts[0]==='schedule'){
    const label=period(d.service),date=str(d.date);
-   if(!label||!DAY.test(date)||cancelled(d)){skip('services that are cancelled or unreadable');continue;}
-   const duties=Object.entries(obj(d.assignments)).map(([duty,name])=>({duty:str(duty),name:str(name)})).filter(x=>x.duty&&x.name);
-   out.services.push({date,time:time(d.time)??DEFAULT_TIME[label],label,worship:str(d.worship)||'Sabbath Day',duties});
+   const at={date:validDate(date)?date:'',label:label??''};
+   if(parts.length!==2||!label||!at.date){
+    out.sourceIssues.push({...at,kind:'source-service-unreadable'});
+    skip('services that are cancelled or unreadable');
+    continue;
+   }
+   if(cancelled(d)){skip('services that are cancelled or unreadable');continue;}
+   const start=time(d.time);
+   const missingTime=d.time==null||(typeof d.time==='string'&&!d.time.trim());
+   if(!start)out.sourceIssues.push({...at,kind:missingTime?'source-time-defaulted':'source-time-invalid'});
+   else{
+    try{vegasInstant(date,start);}
+    catch{out.sourceIssues.push({...at,kind:'source-time-invalid'});}
+   }
+   const duties:OldService['duties']=[];
+   if(!isDoc(d.assignments))out.sourceIssues.push({...at,kind:'source-assignment-unreadable'});
+   for(const [rawDuty,rawName] of Object.entries(obj(d.assignments))){
+    if(rawName==null||typeof rawName==='string'&&!rawName.trim())continue; // The source stores empty cells too.
+    const duty=str(rawDuty),name=str(rawName);
+    if(!duty||!name){out.sourceIssues.push({...at,kind:'source-assignment-unreadable'});continue;}
+    duties.push({duty,name});
+   }
+   out.services.push({date,time:start??DEFAULT_TIME[label],label,worship:str(d.worship)||'Sabbath Day',duties});
   }else if(parts[0]==='departments'&&parts[2]==='members'&&parts.length===4){
    const name=str(d.memberName??d.member),department=str(d.departmentId??d.department??parts[1]);
    if(!name||d.active===false||str(d.status)==='inactive'){skip('inactive roster entries');continue;}

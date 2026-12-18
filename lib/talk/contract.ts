@@ -77,6 +77,9 @@ export type Unread={spaces:number;forYou:number};
 /** The threads inbox: followed threads across spaces, newest reply first (at most 50), and how many have new replies. */
 export type ThreadsView={threads:{spaceId:string;spaceKind:SpaceKind;spaceName:string;message:Message}[];newThreads:number};
 
+export type TalkNotificationLevel='everything'|'for_me'|'muted';
+export type TalkPreferences={spaces:{spaceId:string;level:TalkNotificationLevel}[]};
+
 export type TalkCommand=
  |{op:'message.post';requestId:string;spaceId:string;body:string|null;fileIds:string[];pinned:boolean;
    parentId?:string;mentions?:string[];mentionLeaders?:boolean;mentionAll?:boolean}
@@ -90,6 +93,7 @@ export type TalkCommand=
  |{op:'poll.create';requestId:string;spaceId:string;question:string;options:string[];multi:boolean;closesAt?:string|null}
  |{op:'poll.vote';requestId:string;messageId:string;choices:number[]}
  |{op:'poll.close';requestId:string;messageId:string}
+ |{op:'space.level';requestId:string;spaceId:string;level:TalkNotificationLevel}
  |{op:'department.weekly';requestId:string;spaceId:string;on:boolean}
  |{op:'schedule.create';requestId:string;spaceId:string;body:string;sendAt:string}
  |{op:'schedule.cancel';requestId:string;scheduleId:string}
@@ -217,6 +221,14 @@ export function parseTalkCommand(input:unknown):TalkCommand{
    return {op:'poll.vote',requestId,messageId:uuid(p.messageId),choices:[...new Set(p.choices as number[])]};
   }
   case 'poll.close':keys(p,['op','requestId','messageId']);return {op:'poll.close',requestId,messageId:uuid(p.messageId)};
+  case 'space.level':{
+   keys(p,['op','requestId','spaceId','level']);
+   const level=p.level;
+   if(level==='everything'||level==='for_me'||level==='muted'){
+    return {op:'space.level',requestId,spaceId:uuid(p.spaceId),level};
+   }
+   return fail();
+  }
   case 'department.weekly':keys(p,['op','requestId','spaceId','on']);return {op:'department.weekly',requestId,spaceId:uuid(p.spaceId),on:bool(p.on)};
   case 'schedule.create':{
    keys(p,['op','requestId','spaceId','body','sendAt']);
