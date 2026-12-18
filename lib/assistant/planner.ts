@@ -1,3 +1,4 @@
+import {isDeepStrictEqual} from 'node:util';
 // Little Assistant reasoning boundary: the tools the model may use, and how a suggestion becomes a pending
 // proposal. Nothing here writes to any module. On Yes the member's own session runs the module's command,
 // so each module's database checks decide again.
@@ -8,13 +9,16 @@ import type {Command,Workspace} from '../worship-duty/api-contract.ts';
 import {AREAS,areaById,areaForPage,withIdempotencyKey} from './areas.ts';
 import {withoutFields} from './redact.ts';
 import type {Area,RpcCall} from './areas.ts';
-import {planCheck,repeatedSongs,repeatWords,type PlanChange} from './worship-little.ts';
+import {planCheck,repeatedSongs,repeatWords,songDetails,type PlanChange} from './worship-little.ts';
+
+import {commandDetails,roomProposal} from './proposal-details.ts';
+import type {BookingCommand} from '../study-rooms/domain.ts';
 
 export const DAILY_QUESTIONS=30;
 export const CONFIRM='Do you want to confirm this action?';
 export type Change={kind:string;area:string;label:string;[field:string]:unknown};
 export type StoredCommand={area:string;command:unknown};
-export type Proposal={summary:string;changes:Change[];command:StoredCommand};
+export type Proposal={summary:string;changes:Change[];command:StoredCommand&{validated:RpcCall}};
 export type HistoryItem={role:'member'|'assistant';text:string;at:string};
 export type AiRequest={system:string;messages:Anthropic.MessageParam[];tools:Anthropic.Tool[]};
 export type AiResponse=Pick<Anthropic.Message,'content'|'stop_reason'>;
@@ -119,7 +123,7 @@ export async function answerQuestion({question,page,history,enabled,ai,rpc,now=n
   if(response.stop_reason!=='tool_use'){
    if(response.stop_reason!=='end_turn')throw new Error('Assistant response incomplete');
    const text=withoutConfirm(response.content.flatMap(b=>b.type==='text'?[b.text]:[]).join('').trim());
-   if(proposal)return{reply:`${text||'I prepared this change: '+proposal.summary+'.'}\n\n${CONFIRM}`,proposal};
+   if(proposal)return{reply:`Review the proposed change below.\n\n${CONFIRM}`,proposal};
    return{reply:text||'I am not sure. Try asking about something in the app you can open.'};
   }
   const results:Anthropic.ToolResultBlockParam[]=[];
@@ -135,32 +139,57 @@ export async function answerQuestion({question,page,history,enabled,ai,rpc,now=n
    }else if(block.name==='propose_change'){
     if(proposal){result('Only one change can be proposed per question. Ask the member to confirm this one first.',true);continue;}
     if(!area?.write){result('That area is read only here. Tell the member where in the app to do it.',true);continue;}
-    const summary=typeof input.summary==='string'?input.summary.trim().slice(0,300):'';
-    if(!summary){result('A one-line summary is required.',true);continue;}
+
     if(area.id==='worship-planning'&&!readable.has(area.id)){result('Read worship-planning for that department and month first.',true);continue;}
     if(!readable.has(area.id)){const r=await read(area);if('error' in r){result(r.error,true);continue;}}
     const command=withIdempotencyKey(area,input.command);
-    let changes:Change[];let warning='';
+    let changes:Change[];let warning='';let validated:RpcCall;
     try{
-     const call=area.write(command);
+     const call=validated=area.write(command);
      if(area.blind?.(call)){result('This would replace private text or availability that you cannot read, so it would be lost. Tell the member to change it in the app.',true);continue;}
      if(area.id==='worship-duty'){
       const c=call.args.p_command as Command;
-      const checked=worshipCheck(c,parseWorkspace(readable.get(area.id)),now);
+      const workspace=parseWorkspace(readable.get(area.id));
+      const checked=worshipCheck(c,workspace,now);
       if('error' in checked){result(checked.error,true);continue;}
       changes=checked.changes;
+      if(c.op==='assign'&&c.memberId){
+       const service=workspace.services.find(item=>item.id===c.serviceId)!;
+       const planning=areaById('worship-planning',enabled);
+       const roster=planning&&await rpc(planning.read({today,date:pacificDay(new Date(service.startsAt)),query:departmentOf(c.dutyId)}));
+       const named=planCheck([c],roster?.data,now);
+       if('error' in named){result(named.error,true);continue;}
+       changes=named.changes.map(change=>({...change,area:area.id}));
+      }
       if(c.op==='program'){
-       const repeats=repeatedSongs(c.items,await songBook(),today);
+       const book=await songBook();
+       const details=songDetails(c.items,book);
+       if(!details){result('Open Worship Duty to choose songs when Little cannot read their titles.',true);continue;}
+       const repeats=repeatedSongs(c.items,book,today);
        changes=[...changes,...repeats.map(r=>({kind:'warning',area:area.id,label:repeatWords(r),songId:r.songId}))];
+       changes.push(...details);
        if(repeats.length)warning=` Sung recently, tell the member: ${repeats.map(repeatWords).join('. ')}. Offer to swap them.`;
       }
      }else if(area.id==='worship-planning'){
       const checked=planCheck((call.args.p_command as {changes:PlanChange[]}).changes,readable.get(area.id),now);
       if('error' in checked){result(checked.error,true);continue;}
       changes=checked.changes;
-     }else changes=[{kind:'change',area:area.id,label:summary}];
+     }else if(area.id==='study-rooms'){
+      const c=call.args.p_command as BookingCommand;
+      if(c.action==='reserve'){
+       const schedule=await read(area,c.day);
+       if('error' in schedule){result(schedule.error,true);continue;}
+      }
+      const checked=roomProposal(c,readable.get(area.id));
+      if('error' in checked){result(checked.error,true);continue;}
+      changes=checked.changes;
+     }else changes=commandDetails(area.id,call);
+     if(!changes.length||changes.length>60||changes.some(change=>change.label.length>300)){
+      result('Open the app to review this change.',true);continue;
+     }
     }catch{result('That command is not valid for this area. Check the fields and ids against what you read.',true);continue;}
-    proposal={summary,changes,command:{area:area.id,command}};
+    const summary=`Change in ${area.label}`;
+    proposal={summary,changes,command:{area:area.id,command,validated}};
     result('Saved as a pending proposal. Nothing is changed until the member taps Yes. Now tell the member in one or two sentences exactly what will happen.'+warning);
    }else result('Unknown tool.',true);
   }
@@ -176,6 +205,7 @@ export function proposalCall(stored:unknown,enabled:ReadonlySet<string>):RpcCall
  if(!area?.write)throw new Error('Area unavailable');
  const call=area.write(s.command);
  if(area.blind?.(call))throw new Error('Edits a field Little cannot read');
+ if(!isDeepStrictEqual(JSON.parse(JSON.stringify(call)),s.validated))throw new Error('The validated command changed');
  return call;
 }
 
