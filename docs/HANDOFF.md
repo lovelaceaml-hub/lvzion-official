@@ -2,6 +2,10 @@
 
 Status as of December 11, 2026. [AGENTS.md](../AGENTS.md) holds the standing rules and Anthony's dated decisions; this page says what is live, what has never been checked and where to start. Hosting, release steps, settings and checks are in [PLATFORM.md](PLATFORM.md).
 
+## Pull request checks (December 18, 2026)
+
+Pull requests run focused checks only: the build plus the tests of the areas a change touches (`scripts/focused-checks.mjs`). The full suite runs only from the manual **Full suite (approved run)** workflow with `full_suite_approved` ticked, after Anthony approves that run. Details: [PLATFORM.md](PLATFORM.md#checks). Still to do from the same plan item (ss-p02): one test folder per module and a ledger check.
+
 ## Live apps
 
 Every approved app is open to every signed-in member, including Unassigned members; managing needs an explicit `manager` grant, and the owner manages everything (Anthony, 2026-10-24). Schedules and content start empty and are entered by the owner or managers.
