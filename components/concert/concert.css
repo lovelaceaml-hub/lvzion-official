@@ -479,6 +479,18 @@
   outline: 3px solid var(--lvz-focus); outline-offset: 2px;
 }
 .cc-registration button:disabled { opacity: .62; cursor: default; }
+.cc-invite-notes { display:grid; min-width:0; }
+.cc-invite-notes > .ui-input {
+  box-sizing:border-box; grid-area:1 / 1; width:100%; height:auto;
+  max-height:clamp(3.3rem, calc(var(--visible-height, 100dvh) - 11rem), 8rem);
+  font-family:inherit; line-height:1.4; overflow-wrap:anywhere;
+}
+.cc-invite-notes textarea { field-sizing:content; min-block-size:3.3rem; resize:none; overflow:auto; }
+.cc-invite-notes-mirror { visibility:hidden; white-space:pre-wrap; overflow:hidden; }
+@supports (field-sizing:content) {
+  .cc-invite-notes-mirror { display:none; }
+}
+.cc-invitation-report-notes { white-space:pre-wrap; overflow-wrap:anywhere; }
 .cc-reg-results { padding: 0; margin: 0; list-style: none; }
 .cc-reg-results > li { display: grid; gap: .3rem; border: 1px solid var(--lvz-border); padding: .65rem; border-radius: 14px; }
 .cc-vip-badge { display: inline-block; margin-inline-start: .45rem; padding: .15rem .45rem; border-radius: 9px; background: #ffe7ac; color: #473200; font-size: .78rem; font-weight: 800; }

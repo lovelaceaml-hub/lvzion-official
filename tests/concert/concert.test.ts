@@ -1,4 +1,4 @@
-import {memberDetails} from '../../lib/concert/registration.ts';
+import {inviteRecipients, MAX_INVITATION_NOTES, memberDetails} from '../../lib/concert/registration.ts';
 import test from 'node:test';import assert from 'node:assert/strict';
 import {attendanceCsv,parseProgram,parseProgramEntries,parseGuestRsvp,parseMemberCommand,parseScan,tokenFromScan,databaseError} from '../../lib/concert/domain.ts';
 import {hostReceiptHtml,invitationHtml,ticketGroupHtml} from '../../lib/concert/email.ts';
@@ -149,4 +149,17 @@ test('the lobby uses one walk-in review response for both conflicts', () => {
   {status: email.status, code: email.code, message: email.message},
   {status: name.status, code: name.code, message: name.message},
  );
+});
+
+test('invitation notes preserve multiline text and enforce the optional 2,000-character limit', () => {
+ const recipient = {name:'Fictional Guest',relationship:'Friend'};
+ assert.equal(inviteRecipients([recipient])[0].notes, null);
+ assert.equal(inviteRecipients([{...recipient,notes:' \r\n '}])[0].notes, null);
+ assert.equal(inviteRecipients([{...recipient,notes:'  First line\r\nSecond line  '}])[0].notes, 'First line\nSecond line');
+ const maxNotes = '界'.repeat(MAX_INVITATION_NOTES);
+ const batch = Array.from({length:10}, () => ({...recipient, notes:maxNotes}));
+ assert.equal(inviteRecipients(batch).every(item => item.notes === maxNotes), true);
+ for (const notes of [maxNotes+'a','Bad\u0000note',{text:'incorrect type'}]) {
+  assert.throws(() => inviteRecipients([{...recipient,notes}]), /up to 2000 characters/);
+ }
 });

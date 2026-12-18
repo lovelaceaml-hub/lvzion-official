@@ -191,13 +191,14 @@ async function senderInvitations(admin: Admin, input: Input) {
       .map(row => deliverConcertMail('registered', String(row.id))));
   });
   return {...(isNewBatch ? {batchProof:sessionProof('batch', sender, scope)} : {}),
-    invitations: invitations.map(({notification: _notification, ...row}) => ({...row, url: namedInviteUrl(String(row.id))}))};
+    invitations: invitations.map(({notification: _notification, notes: _notes, ...row}) => ({...row, url: namedInviteUrl(String(row.id))}))};
 }
 
 export async function POST(request: Request) {
   try {
     let input: Input;
-    try { input = await body(request,32_768); await verifyHuman(); }
+    // Ten notes of up to 2,000 characters can exceed the old byte limit in UTF-8.
+    try { input = await body(request,96 * 1024); await verifyHuman(); }
     catch { throw new ConcertError('Please reload the page and try again.', 403, 'verification'); }
 
     const key = input.email ? registrationEmail(input.email) : digest(String(input.challenge ?? input.proof ?? input.invitation ?? input.requestId ?? 'anonymous'));
