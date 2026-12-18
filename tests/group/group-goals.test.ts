@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ContractError,commandFailure,entrySummary,hours,isHubOp,parseCommand,parseHubCommand,percent,periodLabel} from '../lib/group-goals/contract.ts';
-import {moduleStyleFor} from '../lib/module-styles.ts';
+import {ContractError,commandFailure,entrySummary,hours,isHubOp,parseCommand,parseHubCommand,percent,periodLabel} from '../../lib/group-goals/contract.ts';
+import {moduleStyleFor} from '../../lib/module-styles.ts';
 
 const rid='51000000-0000-4000-8000-000000000001',gid='22222222-2222-4222-8222-000000000001',uid='33333333-3333-4333-8333-000000000001';
 const log={op:'log.save',requestId:rid,logId:null,expectedVersion:null,date:'2026-12-01',preachingTimes:1,preachingMinutes:90,peoplePreached:4,studies:1,fruits:0,note:null};

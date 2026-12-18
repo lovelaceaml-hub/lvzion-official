@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {parseMergeCommand,parseRosterCheck,reasonText,rosterLines,suggestedKeep,type PairMember} from '../lib/member-merge.ts';
+import {parseMergeCommand,parseRosterCheck,reasonText,rosterLines,suggestedKeep,type PairMember} from '../../lib/member-merge.ts';
 
 const A='11111111-1111-4111-8111-000000000001',B='11111111-1111-4111-8111-000000000002',R='22222222-2222-4222-8222-000000000001';
 const person=(id:string,extra:Partial<PairMember>={}):PairMember=>({id,name:'Ava Example',status:'active',place:'Demo Group A',hasLogin:false,...extra});

@@ -102,7 +102,7 @@ test('Group Goals database: scopes, goals, progress, board, unit chat and reacti
   // The other group sees none of this.
   const wb=await read(P.cara);eq(wb.goals,[]);eq(wb.activity,[]);eq(wb.posts,[]);
 
-  // The board and unit chats moved to Talk (tests/talk-database.test.ts); the old commands are retired.
+  // The board and unit chats moved to Talk; the old commands are retired.
   await denied(()=>cmd(P.gina,{op:'post.create',groupId:groupA,unitId:null,body:'Fictional encouragement',pinned:false}),'22023');
   await denied(()=>cmd(P.gina,{op:'react',targetType:'post',targetId:randomUUID(),kind:'heart',on:true}),'22023');
 

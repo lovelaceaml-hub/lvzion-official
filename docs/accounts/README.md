@@ -107,7 +107,7 @@ Migration `supabase/migrations/20261218171500_member_duplicate_merge.sql` (addit
 
 ## Checks
 
-`node --experimental-strip-types --test tests/accounts-onboarding-drive-database.test.ts tests/onboarding-drive.test.ts`, `npm run test:db`, `npx playwright test tests/browser/onboarding-drive.spec.ts` (fictional data). Duplicates: `node --experimental-strip-types --test tests/member-duplicate-merge-database.test.ts tests/member-merge.test.ts` and `npx playwright test tests/browser/member-merge.spec.ts`.
+`node --experimental-strip-types --test tests/accounts/accounts-onboarding-drive-database.test.ts tests/accounts/onboarding-drive.test.ts`, `npm run test:db`, `npx playwright test tests/browser/onboarding-drive.spec.ts` (fictional data). Duplicates: `node --experimental-strip-types --test tests/accounts/member-duplicate-merge-database.test.ts tests/accounts/member-merge.test.ts` and `npx playwright test tests/browser/member-merge.spec.ts`.
 
 ## Status
 

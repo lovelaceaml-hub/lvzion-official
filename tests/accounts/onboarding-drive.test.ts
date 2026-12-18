@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {loadBatches,namesFromPaste,parseDrive,parseMatchCommand,readinessLines} from '../lib/onboarding-drive.ts';
+import {loadBatches,namesFromPaste,parseDrive,parseMatchCommand,readinessLines} from '../../lib/onboarding-drive.ts';
 
 const id='aaaaaaaa-aaaa-4aaa-8aaa-000000000001',req='bbbbbbbb-bbbb-4bbb-8bbb-000000000001';
 

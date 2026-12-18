@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {resolveSettings} from '../lib/runtime-config.ts';import {demoWorkspace,demoCommand,demoInvitation,initialDemo,id}from'../lib/demo.ts';
-import type{Command}from'../lib/contracts.ts';
+import {resolveSettings} from '../../lib/runtime-config.ts';import {demoWorkspace,demoCommand,demoInvitation,initialDemo,id}from'../../lib/demo.ts';
+import type{Command}from'../../lib/contracts.ts';
 const command=(action:Command['action'],payload:Record<string,string>):Command=>({action,payload:{reason:'Documented synthetic change',...payload},requestId:crypto.randomUUID()});
 const local={LVZ_MEMBER_SYSTEM_ENABLED:'true',LVZ_DATABASE_ENV:'local',LVZ_LOCAL_INTEGRATION:'true',LVZ_APP_ORIGIN:'http://127.0.0.1:3000',NEXT_PUBLIC_SUPABASE_URL:'http://127.0.0.1:54321',NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'test'};
 test('default configuration fails closed',()=>assert.throws(()=>resolveSettings({})));
