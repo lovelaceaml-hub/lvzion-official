@@ -46,6 +46,9 @@ The accepted My Week design in the Home **Week** view and the **My Week** tab of
 
 The separate Morning Prayer Gathering app (lv-wm-prayer) has no dates after 2026-12-31, and lvz.app's Work Mission Morning Prayer is empty (1 series, 7 grant rows for one member, 0 dates, 0 materials; read 2026-12-18). This work makes lvz.app carry the gatherings from Monday 2027-01-04, one pull request per step; status table in [morning-prayer/README.md](morning-prayer/README.md#ready-for-2027). Step 1 (members get Join and Materials, migration `20261218100000_morning_prayer_member_view`) is built and tested on fictional data, not released. Each release, hosted migration and loading of real dates waits for Anthony's yes. Biggest practical risk: only 4 of 75 active members have a working sign-in (2026-12-18), so hosts need invitations before the switch.
 
+## iPhone Duo layouts · December 18, 2026 (merged in PR 153, not released)
+The shared frame fits both iPhone Duo screens: a side rail for the tabs on short or sideways touch screens, the bottom bar on the inner screen upright, fold-safe main action and sheets, even tile columns. Notes and checks: docs/design/iphone-duo/README.md. Needs a check on Anthony's phone after release.
+
 ## Production
 
 - Targets: https://lvz.app, Vercel project `lvzion-official`, Supabase `otecqlkqirncotytbfns` (details in [PLATFORM.md](PLATFORM.md#targets)).
