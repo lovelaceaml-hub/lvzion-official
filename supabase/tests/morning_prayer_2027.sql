@@ -183,5 +183,10 @@ select pg_temp.cmd(105,jsonb_build_object('type','schedule','occurrenceId',pg_te
  'startsAt',to_char((((now() at time zone 'America/Los_Angeles')::date+48)+time '07:00') at time zone 'America/Los_Angeles','YYYY-MM-DD"T"HH24:MI:SS"Z"'),
  'endsAt',to_char((((now() at time zone 'America/Los_Angeles')::date+48)+time '07:30') at time zone 'America/Los_Angeles','YYYY-MM-DD"T"HH24:MI:SS"Z"')));
 select pg_temp.pass((select bool_and(host_confirmed) from mpg_private.occurrences where id in (pg_temp.o('mv1'),pg_temp.o('mv2'))),'a moved date keeps a name-only host and a host without sign-in confirmed');
+-- A pending request for a date next month shows in Me and in review even while this month is open.
+insert into pg_temp.ids values('far',pg_temp.gathering(50));
+select pg_temp.cmd(107,jsonb_build_object('type','volunteer','occurrenceIds',jsonb_build_array(pg_temp.o('far'))));
+select pg_temp.pass(exists(select 1 from jsonb_array_elements(pg_temp.home(107)->'requests') e where (e->>'occurrenceId')::uuid=pg_temp.o('far') and (e->>'isMine')::boolean),'a member sees their pending request for a date beyond the month shown');
+select pg_temp.pass(exists(select 1 from jsonb_array_elements(pg_temp.home(105)->'requests') e where (e->>'occurrenceId')::uuid=pg_temp.o('far')),'a coordinator sees it too');
 -- ============================================================================ end
 rollback;

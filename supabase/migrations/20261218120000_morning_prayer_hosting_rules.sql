@@ -95,7 +95,8 @@ begin
  )order by o.starts_at)from mpg_private.occurrences o left join public.members m on m.id=o.host_id where o.series_id=p_series and o.local_date between p_from and p_to),'[]'::jsonb),
  'requests',coalesce((select jsonb_agg(jsonb_build_object('id',r.id,'occurrenceId',r.occurrence_id,'date',o.local_date,'kind',r.kind,'status',r.status,'revision',r.revision,'isMine',r.member_id=actor,'requester',case when reviewer then m.display_name else 'You' end,'note',coalesce(n.note,''))order by r.created_at desc)
  from mpg_private.host_requests r join mpg_private.occurrences o on o.id=r.occurrence_id join public.members m on m.id=r.member_id left join mpg_private.request_notes n on n.request_id=r.id
- where r.series_id=p_series and o.local_date between p_from and p_to and (r.member_id=actor or reviewer)),'[]'::jsonb));
+ where r.series_id=p_series and (o.local_date between p_from and p_to or (r.status='pending' and o.local_date>=(now() at time zone 'America/Los_Angeles')::date))
+ and (r.member_id=actor or reviewer)),'[]'::jsonb));
  if mpg_private.allowed(p_series,'view_materials',actor) then
   result=result||jsonb_build_object('materials',coalesce((select jsonb_agg(jsonb_build_object('key',m.material_key,'kind',m.kind,'revision',v.revision,'body',v.body))from mpg_private.materials m join mpg_private.material_publications p on p.material_id=m.id join mpg_private.material_versions v on v.id=p.version_id where m.series_id=p_series),'[]'::jsonb));
  end if;
