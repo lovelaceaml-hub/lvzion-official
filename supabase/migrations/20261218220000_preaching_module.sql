@@ -746,7 +746,11 @@ declare a uuid;ap public.member_placements;mgr boolean;led uuid[];result jsonb;w
   -- Partners from any group (pr-d04 c): a name only, no placement or availability.
   'members',case when ap.id is null then '[]'::jsonb else coalesce((select jsonb_agg(jsonb_build_object('id',m.id,'name',m.display_name,'self',m.id=a) order by m.display_name,m.id)
    from public.members m where m.status='active' and (app_private.preach_placement(m.id)).id is not null),'[]'::jsonb) end,
-  'led',coalesce((select jsonb_agg(jsonb_build_object('id',x.id,'name',app_private.preach_name(x.id))) from unnest(led) x(id)),'[]'::jsonb),
+  -- Members this person leads, with their availability (leaders may see and enter it, with how and why).
+  'led',coalesce((select jsonb_agg(jsonb_build_object('id',x.id,'name',app_private.preach_name(x.id),
+    'availability',coalesce((select jsonb_build_object('version',v.version,'ranges',coalesce((select jsonb_agg(r) from jsonb_array_elements(v.ranges) r
+      where r->>'kind'<>'date' or (r->>'date')::date>=app_private.preach_today()),'[]'::jsonb)) from app_private.preach_availability v where v.member_id=x.id),
+     jsonb_build_object('version',0,'ranges','[]'::jsonb)))) from unnest(led) x(id)),'[]'::jsonb),
   'availability',coalesce((select jsonb_build_object('version',x.version,'ranges',coalesce((select jsonb_agg(r) from jsonb_array_elements(x.ranges) r
      where r->>'kind'<>'date' or (r->>'date')::date>=app_private.preach_today()),'[]'::jsonb),'savedAt',x.saved_at,
     'enteredBy',case when x.entered_by=a then null else app_private.preach_name(x.entered_by) end)

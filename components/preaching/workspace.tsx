@@ -17,7 +17,7 @@ import {AvailabilityForm,PlaceForm,PlanForm,RejectForm,ResultForm,kindLabel} fro
 import './preaching.css';
 
 type Tab='preaching'|'schedule'|'places'|'manage';
-type SheetState={kind:'plan'}|{kind:'availability'}|{kind:'session';id:string}|{kind:'change'|'place'|'result'|'reject';session:Session}|{kind:'place-form';placeId?:string}|null;
+type SheetState={kind:'plan'}|{kind:'availability';memberId?:string}|{kind:'session';id:string}|{kind:'change'|'place'|'result'|'reject';session:Session}|{kind:'place-form';placeId?:string}|null;
 const saved:Partial<Record<Action,string>>={
  'availability.save':'Availability saved.','session.create':'Planned. Partners are asked to confirm.','session.revise':'Change saved. Everyone confirms the new version.',
  'session.publish':'Published. Partners are asked to confirm.','session.respond':'Your answer is saved.','session.cancel':'Session cancelled. Its history is kept.',
@@ -31,6 +31,9 @@ export default function PreachingWorkspace(){
  const [tab,setTab]=useState<Tab>('preaching'),[busy,setBusy]=useState(false),[notice,setNotice]=useState<Notice>(null);
  const [sheet,setSheet]=useState<SheetState>(null),[picked,setPicked]=useState<string|null>(null);
  const wide=useWide();
+ // The clock moves on while the page stays open, so a session that starts or ends changes its actions by itself.
+ const [tick,setTick]=useState(()=>Date.now()),received=useRef({server:0,client:0});
+ useEffect(()=>{const t=setInterval(()=>setTick(Date.now()),30000);return()=>clearInterval(t);},[]);
  const sequence=useRef(0),pending=useRef<{fingerprint:string;requestId:string}|null>(null),submitting=useRef(false);
 
  const load=useCallback(async(target:string)=>{
@@ -41,6 +44,7 @@ export default function PreachingWorkspace(){
    if(id!==sequence.current)return;
    if(!response.ok){if(response.status===401||response.status===403)setData(null);setError(new LoadError(result?.error??'Preaching is unavailable.',response.status));return;}
    if(!result?.me||typeof result.week!=='string')throw new Error('Invalid workspace');
+   received.current={server:Date.parse(result.now)||Date.now(),client:Date.now()};setTick(Date.now());
    setData(result as Workspace);setError(null);
   }catch{if(id===sequence.current)setError(new LoadError('Could not reach the server. Check your connection and try again.',0));}
  },[]);
@@ -90,7 +94,7 @@ export default function PreachingWorkspace(){
    </div>}>{error?.message??'Loading your sessions…'}</EmptyState>
  </main>;
 
- const now=Date.parse(data.now)||Date.now();
+ const now=received.current.server?received.current.server+(tick-received.current.client):Date.now();
  const all=[...data.mine,...(data.review??[])];
  const find=(id:string)=>all.find(s=>s.id===id)??null;
  const openSession=(id:string)=>{if(wide)setPicked(id);else setSheet({kind:'session',id});};
@@ -112,7 +116,7 @@ export default function PreachingWorkspace(){
    {notice&&!sheet&&<p role="status" className="ui-notice" data-tone={notice.tone}>{notice.text}</p>}
    {error&&<p role="alert" className="ui-notice" data-tone="warning">{error.message} The screen shows the last loaded version.</p>}
    {current==='preaching'&&<Mine data={data} now={now} picked={picked} onPick={openSession} detail={wide?detail(shown):null} week={week_} openAvailability={()=>setSheet({kind:'availability'})}/>}
-   {current==='schedule'&&<Schedule data={data} now={now} picked={picked} onPick={openSession} detail={wide?detail(shown):null} week={week_}/>}
+   {current==='schedule'&&<Schedule data={data} now={now} picked={picked} onPick={openSession} detail={wide?detail(shown):null} week={week_} onAvailability={id=>setSheet({kind:'availability',memberId:id})}/>}
    {current==='places'&&<Places data={data}/>}
    {current==='manage'&&data.manage&&<ManagePlaces data={data} busy={busy} send={send} onEdit={id=>setSheet({kind:'place-form',placeId:id})}/>}
   </main>
@@ -124,7 +128,8 @@ export default function PreachingWorkspace(){
   <Sheet open={sheet?.kind==='place'} title="Change the place" notice={notice} onClose={close}>{sheet?.kind==='place'&&<PlanForm data={data} session={sheet.session} placeOnly send={send} busy={busy} onDone={close}/>}</Sheet>
   <Sheet open={sheet?.kind==='result'} title="Record the result" notice={notice} onClose={close}>{sheet?.kind==='result'&&<ResultForm session={sheet.session} send={send} busy={busy} onDone={close}/>}</Sheet>
   <Sheet open={sheet?.kind==='reject'} title="Do not approve" notice={notice} onClose={close}>{sheet?.kind==='reject'&&<RejectForm session={sheet.session} send={send} busy={busy} onDone={close}/>}</Sheet>
-  <Sheet open={sheet?.kind==='availability'} title="My availability" notice={notice} onClose={close}>{sheet?.kind==='availability'&&<AvailabilityForm data={data} send={send} busy={busy} onDone={close}/>}</Sheet>
+  <Sheet open={sheet?.kind==='availability'} title={sheet?.kind==='availability'&&sheet.memberId?'Availability of '+(data.led.find(m=>m.id===sheet.memberId)?.name??'a member'):'My availability'} notice={notice} onClose={close}>
+   {sheet?.kind==='availability'&&<AvailabilityForm data={data} member={sheet.memberId?data.led.find(m=>m.id===sheet.memberId):undefined} send={send} busy={busy} onDone={close}/>}</Sheet>
   <Sheet open={sheet?.kind==='place-form'} title={sheet?.kind==='place-form'&&sheet.placeId?'Change place':'Add a place'} notice={notice} onClose={close}>
    {sheet?.kind==='place-form'&&<PlaceForm place={data.manage?.places.find(p=>p.id===sheet.placeId)} send={send} busy={busy} onDone={close}/>}</Sheet>
   <Sheet open={sheet?.kind==='session'} title="Session" notice={notice} onClose={close}>{sheetSession?detail(sheetSession):sheet?.kind==='session'&&<Empty>This session is no longer shown.</Empty>}</Sheet>
@@ -151,7 +156,7 @@ function Mine({data,now,picked,onPick,detail,week,openAvailability}:{data:Worksp
  </div>;
 }
 
-function Schedule({data,now,picked,onPick,detail,week}:{data:Workspace;now:number;picked:string|null;onPick:(id:string)=>void;detail:ReactNode;week:ReactNode}){
+function Schedule({data,now,picked,onPick,detail,week,onAvailability}:{data:Workspace;now:number;picked:string|null;onPick:(id:string)=>void;detail:ReactNode;week:ReactNode;onAvailability:(id:string)=>void}){
  const days=Array.from({length:7},(_,i)=>addDays(data.week,i));
  const review=(data.review??[]).filter(s=>s.phase==='proposal'||(s.phase==='published'&&!s.reviewed&&Date.parse(s.start)>now));
  const mineIds=new Set(data.mine.map(s=>s.id));
@@ -170,6 +175,9 @@ function Schedule({data,now,picked,onPick,detail,week}:{data:Workspace;now:numbe
       :<div className="pr-row"><ScheduleLine s={s}/></div>}</li>)}</ul>
     </div>:null;}):<Empty>No published sessions this week.</Empty>}
    </Section>
+   {data.led.length>0&&<Section title="Availability of members you lead"><ul className="pr-plain">{data.led.map(m=><li key={m.id} className="pr-place pr-place-manage">
+    <span><strong>{m.name}</strong><small>{m.availability?.ranges.length?m.availability.ranges.map(rangeLabel).join('; '):'Nothing entered yet'}</small></span>
+    <button type="button" className="ui-button ui-button-quiet" aria-label={'Enter availability for '+m.name} onClick={()=>onAvailability(m.id)}>Enter</button></li>)}</ul></Section>}
   </div>
   {detail&&<div className="pr-detail-pane">{detail}</div>}
  </div>;

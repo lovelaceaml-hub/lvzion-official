@@ -76,12 +76,15 @@ function offset(day:string){
  const diff=hour-12;return (diff<0?'-':'+')+String(Math.abs(diff)).padStart(2,'0')+':00';
 }
 
-export function AvailabilityForm({data,send,busy,onDone}:{data:Workspace;send:Send;busy:boolean;onDone:()=>void}){
+/** Your own availability, or (for a leader) a member you lead, with how they told you and why. */
+export function AvailabilityForm({data,member,send,busy,onDone}:{data:Workspace;member?:Workspace['led'][number];send:Send;busy:boolean;onDone:()=>void}){
+ const source=member?member.availability??{version:0,ranges:[]}:data.availability;
  // The version is taken with the ranges being edited, so a change made elsewhere meanwhile is never overwritten.
- const [ranges,setRanges]=useState<Range[]>(data.availability.ranges),[expected]=useState(data.availability.version);
+ const [ranges,setRanges]=useState<Range[]>(source.ranges),[expected]=useState(source.version);
+ const [method,setMethod]=useState('in-person'),[why,setWhy]=useState('');
  const [kind,setKind]=useState<'weekly'|'date'>('weekly'),[weekday,setWeekday]=useState('6'),[date,setDate]=useState(data.today),[time,setTime]=useState(blankTime());
  const add=()=>{if(time.to<=time.from)return;setRanges(r=>[...r,kind==='weekly'?{kind:'weekly',weekday:Number(weekday),...time}:{kind:'date',date,...time}]);};
- return <form className="pr-form" onSubmit={async e=>{e.preventDefault();if(!busy&&await send('availability.save',{expected,ranges}))onDone();}}>
+ return <form className="pr-form" onSubmit={async e=>{e.preventDefault();if(!busy&&await send('availability.save',member?{expected,ranges,memberId:member.id,method,reason:why}:{expected,ranges}))onDone();}}>
   {ranges.length?<ul className="pr-ranges">{ranges.map((r,i)=><li key={i}><span>{rangeLabel(r)}</span>
    <button type="button" className="pr-round" aria-label={'Remove '+rangeLabel(r)} onClick={()=>setRanges(list=>list.filter((_,j)=>j!==i))}><X size={18}/></button></li>)}</ul>
    :<p className="pr-empty">No times yet. Add when you can usually go preaching.</p>}
@@ -99,8 +102,12 @@ export function AvailabilityForm({data,send,busy,onDone}:{data:Workspace;send:Se
    </div>
    <button type="button" className="ui-button ui-button-secondary" disabled={ranges.length>=21||!time.from||!time.to||time.to<=time.from} onClick={add}><Plus size={18}/>Add</button>
   </fieldset>
-  <p className="ui-hint">Weekly times repeat until you change them. Only you and your leaders see them.</p>
-  <button type="submit" className="ui-button ui-button-block" disabled={busy}>{busy?'Saving…':'Save availability'}</button>
+  {member&&<>
+   <Picker label="How they told you" value={method} options={[{value:'in-person',label:'In person'},{value:'phone',label:'Phone'},{value:'message',label:'Message'},{value:'other',label:'Other'}]} onChange={setMethod}/>
+   <label className="ui-field">Why you are entering it<input className="ui-input" maxLength={300} required value={why} onChange={e=>setWhy(e.target.value)}/></label>
+  </>}
+  <p className="ui-hint">{member?member.name+' is told that you entered it.':'Weekly times repeat until you change them. Only you and your leaders see them.'}</p>
+  <button type="submit" className="ui-button ui-button-block" disabled={busy||Boolean(member&&!why.trim())}>{busy?'Saving…':'Save availability'}</button>
  </form>;
 }
 

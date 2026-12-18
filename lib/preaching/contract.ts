@@ -18,7 +18,7 @@ export type ScheduleItem={id:string;start:string;end:string;needsPartner:boolean
 export type Range={kind:'date';date:string;from:string;to:string}|{kind:'weekly';weekday:number;from:string;to:string};
 export type Workspace={week:string;today:string;now:string;
  me:{id:string;name:string;placed:boolean;groupId:string|null;groupName:string|null;leader:boolean;manager:boolean};
- places:Place[];members:{id:string;name:string;self:boolean}[];led:{id:string;name:string}[];
+ places:Place[];members:{id:string;name:string;self:boolean}[];led:{id:string;name:string;availability?:{version:number;ranges:Range[]}}[];
  availability:{version:number;ranges:Range[];savedAt:string|null;enteredBy:string|null};
  mine:Session[];schedule:ScheduleItem[];placeLoad?:{id:string;start:string;end:string;place:{id:string}}[];review:Session[]|null;manage:{places:Place[]}|null};
 

@@ -86,6 +86,20 @@ test('availability is saved and only the member and their leaders see it',async(
  await sheet.getByRole('button',{name:/^Save/}).click();
  await expect(status(page)).toContainText('Availability saved');
  await expect(page.locator('.pr-ranges li')).toHaveCount(1);
+ // Ava leads Gina's unit and adds a time for her, saying how she heard and why.
+ await pr.as(member.ava);
+ await page.locator('.app-frame-nav').getByRole('button',{name:'Schedule'}).click();
+ await page.getByRole('button',{name:'Enter availability for Gina Example'}).click();
+ const entry=page.getByRole('dialog',{name:'Availability of Gina Example'});
+ await expect(entry.locator('.pr-ranges li')).toHaveCount(1);
+ await entry.getByRole('button',{name:'Add',exact:true}).click();
+ await entry.getByLabel('Why you are entering it').fill('Told me after service');
+ await entry.getByRole('button',{name:/^Save/}).click();
+ await expect(status(page)).toContainText('Availability saved');
+ await pr.as(member.gina);
+ await page.locator('.app-frame-nav').getByRole('button',{name:'Preaching'}).click();
+ await expect(page.locator('.pr-ranges li')).toHaveCount(2);
+ await expect(page.getByText('Last entered for you by Ava Example')).toBeVisible();
  await pr.close();
 });
 

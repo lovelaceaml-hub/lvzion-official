@@ -87,6 +87,8 @@ select pg_temp.fails(101,'availability.save',jsonb_build_object('memberId',pg_te
 select pg_temp.fails(101,'availability.save',jsonb_build_object('memberId',pg_temp.m(107),'expected',1,'ranges','[]'::jsonb),'PR_INVALID','leader entry needs how and why');
 select pg_temp.pass((pg_temp.cmd(101,'availability.save',jsonb_build_object('memberId',pg_temp.m(107),'expected',1,'method','in-person','reason','Told me after service',
  'ranges',jsonb_build_array(jsonb_build_object('kind','date','date',pg_temp.day(3),'from','09:00','to','13:00'))))->>'version')='2','unit leader records availability for a member, with how and why');
+select pg_temp.pass((select (e->'availability'->>'version')::integer from jsonb_array_elements(pg_temp.ws(101)->'led') e where e->>'id'=pg_temp.m(107)::text)=2
+ and (select e->'availability' from jsonb_array_elements(pg_temp.ws(103)->'led') e where e->>'id'=pg_temp.m(107)::text) is null,'a leader reads the availability and version of members they lead, and only theirs');
 select pg_temp.pass(pg_temp.ws(107)->'availability'->>'enteredBy'='Ava Example' and pg_temp.notices(107,'preach:availability:')=1,'member sees who entered it and gets a notice');
 select pg_temp.fails(102,'availability.save',jsonb_build_object('expected',0,'ranges','[]'::jsonb,'method','in-person','reason','x'),'PR_INVALID','members cannot add how and why to their own entry');
 select pg_temp.cmd(109,'availability.save',jsonb_build_object('expected',0,'ranges',jsonb_build_array(jsonb_build_object('kind','date','date',pg_temp.day(-20),'from','09:00','to','10:00'),
