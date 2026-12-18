@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile,readdir} from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
-import {buildPayload,payloadParts,mapNames,namesIn,readBackup,type Person} from '../scripts/worship-import/import-plan.ts';
-import {compare,type LvzService} from '../scripts/worship-import/side-by-side.ts';
-import {backup,FAR,PAST,SOON} from './fixtures/worship-import-backup.ts';
+import {buildPayload,payloadParts,mapNames,namesIn,readBackup,type Person} from '../../scripts/worship-import/import-plan.ts';
+import {compare,type LvzService} from '../../scripts/worship-import/side-by-side.ts';
+import {backup,FAR,PAST,SOON} from '../fixtures/worship-import-backup.ts';
 // The one-time import rehearsed end to end on made-up data in disposable embedded PostgreSQL: dry run, real run,
 // a second run, the side by side check, and who may call the loader. No hosted project, no real names.
 const member=(n:number)=>`44444444-4444-4444-8444-${String(n).padStart(12,'0')}`;

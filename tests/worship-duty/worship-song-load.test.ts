@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {buildLoad,parseSeed,songKey} from '../lib/worship-duty/song-load.ts';
+import {buildLoad,parseSeed,songKey} from '../../lib/worship-duty/song-load.ts';
 // Made-up songs only. Real titles and lyrics never enter the repository.
 const SEED=`// header
 window.SONG_SEED = {

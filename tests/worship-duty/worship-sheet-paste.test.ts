@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {inferYear,matchName,matchPaste,nameKey,parseTable,sheetCells,sheetDate} from '../lib/worship-duty/sheet-paste.ts';
-import type {PlanData} from '../lib/worship-duty/plan-contract.ts';
-import type {Catalog} from '../lib/worship-duty/board-contract.ts';
+import {inferYear,matchName,matchPaste,nameKey,parseTable,sheetCells,sheetDate} from '../../lib/worship-duty/sheet-paste.ts';
+import type {PlanData} from '../../lib/worship-duty/plan-contract.ts';
+import type {Catalog} from '../../lib/worship-duty/board-contract.ts';
 // Drafting a month from pasted sheet rows (thread A1 Slice 5). Made-up people and dates only.
 const id=(n:number)=>`aaaaaaaa-aaaa-4aaa-8aaa-${String(n).padStart(12,'0')}`;
 

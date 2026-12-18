@@ -3,10 +3,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import type Anthropic from '@anthropic-ai/sdk';
-import {handleAssistantRequest,type AssistantRoute,type RpcClient} from '../lib/assistant/handler.ts';
-import type {AiRequest,AiResponse} from '../lib/assistant/planner.ts';
-import {AREAS} from '../lib/assistant/areas.ts';
-import {AssistantError,createAssistantTransport} from '../lib/worship-duty/assistant-client.ts';
+import {handleAssistantRequest,type AssistantRoute,type RpcClient} from '../../lib/assistant/handler.ts';
+import type {AiRequest,AiResponse} from '../../lib/assistant/planner.ts';
+import {AREAS} from '../../lib/assistant/areas.ts';
+import {AssistantError,createAssistantTransport} from '../../lib/worship-duty/assistant-client.ts';
 
 const chatId='cccccccc-cccc-4ccc-8ccc-000000000009',proposalId='bbbbbbbb-bbbb-4bbb-8bbb-000000000009',room='eeeeeeee-eeee-4eee-8eee-000000000009';
 const tomorrow=new Date(Date.now()+86400000).toISOString().slice(0,10);

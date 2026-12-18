@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {CATALOG,DEPARTMENTS,PRAYERS,TEACHERS,USHERS,allowedTogether,departmentOf,dutyLabel,hasChoir,hasDuty,hasThanks,pairKey} from '../lib/worship-duty/domain.ts';
-import {serviceLabel,vegasDate} from '../lib/worship-duty/service-time.ts';
-import type {Duty} from '../lib/worship-duty/domain.ts';
+import {CATALOG,DEPARTMENTS,PRAYERS,TEACHERS,USHERS,allowedTogether,departmentOf,dutyLabel,hasChoir,hasDuty,hasThanks,pairKey} from '../../lib/worship-duty/domain.ts';
+import {serviceLabel,vegasDate} from '../../lib/worship-duty/service-time.ts';
+import type {Duty} from '../../lib/worship-duty/domain.ts';
 test('worship catalog preserves 31 duties across nine departments without imported identities',()=>{assert.equal(CATALOG.length,31);assert.equal(DEPARTMENTS.length,9);assert.equal(new Set(CATALOG.map(d=>d.id)).size,31);});
 test('worship exhaustively preserves every ordered pair: only a prayer or a teacher place with an usher by default',()=>{
  const companion=(d:Duty)=>PRAYERS.includes(d)||TEACHERS.includes(d);

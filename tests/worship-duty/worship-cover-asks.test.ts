@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {askLine,parseCoverAsks,type CoverAskLed} from '../lib/worship-duty/cover-ask-contract.ts';
-import {READS,WRITES} from '../lib/worship-duty/board-handler.ts';
+import {askLine,parseCoverAsks,type CoverAskLed} from '../../lib/worship-duty/cover-ask-contract.ts';
+import {READS,WRITES} from '../../lib/worship-duty/board-handler.ts';
 const base:CoverAskLed={askId:'33333333-3333-4333-8333-000000000001',serviceId:'22222222-2222-4222-8222-000000000001',dutyId:'usher_1',startsAt:'2026-12-20T20:00:00Z',status:'asking',closedReason:null,asked:'Fictional B',expiresAt:'2026-12-19T20:00:00Z',waiting:2,tried:[]};
 test('the leader line says it the duty app way',()=>{
  assert.equal(askLine(base),'Asked Fictional B, waiting · 2 more after');

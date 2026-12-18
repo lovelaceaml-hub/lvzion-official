@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import type Anthropic from '@anthropic-ai/sdk';
-import {AREAS} from '../lib/assistant/areas.ts';
-import {AREA_FIELDS,projectArea,type ProjectedArea} from '../lib/assistant/field-lists.ts';
-import {answerQuestion} from '../lib/assistant/planner.ts';
-import {planForLittle,songsForLittle} from '../lib/assistant/worship-little.ts';
+import {AREAS} from '../../lib/assistant/areas.ts';
+import {AREA_FIELDS,projectArea,type ProjectedArea} from '../../lib/assistant/field-lists.ts';
+import {answerQuestion} from '../../lib/assistant/planner.ts';
+import {planForLittle,songsForLittle} from '../../lib/assistant/worship-little.ts';
 
 const PRIVATE='Fictional private value';
 const own='aaaaaaaa-aaaa-4aaa-8aaa-000000000001';

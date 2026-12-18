@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type Anthropic from '@anthropic-ai/sdk';
-import {handleAssistantRequest,type RpcClient} from '../lib/assistant/handler.ts';
-import {CONFIRM,outcomeText,type AiRequest,type AiResponse} from '../lib/assistant/planner.ts';
-import {AREAS} from '../lib/assistant/areas.ts';
-import {planCheck,planForLittle,repeatedSongs,songsForLittle,REPEAT_DAYS} from '../lib/assistant/worship-little.ts';
+import {handleAssistantRequest,type RpcClient} from '../../lib/assistant/handler.ts';
+import {CONFIRM,outcomeText,type AiRequest,type AiResponse} from '../../lib/assistant/planner.ts';
+import {AREAS} from '../../lib/assistant/areas.ts';
+import {planCheck,planForLittle,repeatedSongs,songsForLittle,REPEAT_DAYS} from '../../lib/assistant/worship-little.ts';
 // Little's planning in Worship Duty (thread A1 Slice 5): song picks with the repeat warning (sl-s03), month drafts
 // checked against the leader's plan, and feedback. Fictional ids and names only; no database, network or model.
 const id=(n:number)=>`aaaaaaaa-aaaa-4aaa-8aaa-${String(n).padStart(12,'0')}`;

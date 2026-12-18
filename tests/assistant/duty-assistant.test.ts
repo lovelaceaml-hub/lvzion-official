@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type Anthropic from '@anthropic-ai/sdk';
-import {handleAssistantRequest} from '../lib/assistant/handler.ts';
-import type {RpcClient} from '../lib/assistant/handler.ts';
-import {CONFIRM} from '../lib/assistant/planner.ts';
-import type {AiRequest,AiResponse} from '../lib/assistant/planner.ts';
-import {AREAS,areaForPage} from '../lib/assistant/areas.ts';
-import type {Workspace} from '../lib/worship-duty/api-contract.ts';
+import {handleAssistantRequest} from '../../lib/assistant/handler.ts';
+import type {RpcClient} from '../../lib/assistant/handler.ts';
+import {CONFIRM} from '../../lib/assistant/planner.ts';
+import type {AiRequest,AiResponse} from '../../lib/assistant/planner.ts';
+import {AREAS,areaForPage} from '../../lib/assistant/areas.ts';
+import type {Workspace} from '../../lib/worship-duty/api-contract.ts';
 // Fictional data only. No network, database or model is used.
 const me='44444444-4444-4444-8444-000000000101';
 const svc='dddddddd-dddd-4ddd-8ddd-000000000001',room='eeeeeeee-eeee-4eee-8eee-000000000001';

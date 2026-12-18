@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {freeRoomsNow,nextDuty,parseHidden} from '../lib/home/cards.ts';
+import {freeRoomsNow,nextDuty,parseHidden} from '../../lib/home/cards.ts';
 
 const base={day:'2026-12-15',today:'2026-12-15',nowMinute:600,open:540,close:1260,
  resources:[{id:'a',name:'Room A',kind:'room'},{id:'b',name:'Room B',kind:'room'},{id:'c',name:'Room C',kind:'room',active:false},{id:'t',name:'TV',kind:'tv'}],bookings:[],blocks:[]};

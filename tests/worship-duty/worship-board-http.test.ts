@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {handleBoardRequest,boardError,READS,WRITES} from '../lib/worship-duty/board-handler.ts';
+import {handleBoardRequest,boardError,READS,WRITES} from '../../lib/worship-duty/board-handler.ts';
 // The HTTP layer only routes to whitelisted database functions; it never adds an actor.
 type Call={name:string;args?:Record<string,unknown>};
 const client=(calls:Call[],reply:{data?:unknown;error?:{code?:string;message?:string}|null}={data:{ok:1},error:null})=>({rpc:(name:string,args?:Record<string,unknown>)=>{calls.push({name,args});return Promise.resolve({data:reply.data??null,error:reply.error??null});}});

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {handleSongIngest,ingestAuthorized,type IngestRpc} from '../lib/worship-duty/song-ingest-handler.ts';
-import {READS,WRITES} from '../lib/worship-duty/board-handler.ts';
+import {handleSongIngest,ingestAuthorized,type IngestRpc} from '../../lib/worship-duty/song-ingest-handler.ts';
+import {READS,WRITES} from '../../lib/worship-duty/board-handler.ts';
 
 const TOKEN='t'.repeat(40);
 const URL_='https://lvz.example.invalid/api/worship-duty/song-ingest';

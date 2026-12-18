@@ -1,8 +1,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {parseSetupCommand} from '../lib/worship-duty/setup-contract.ts';
-import {serviceInstant,serviceLocalTime} from '../lib/worship-duty/service-time.ts';
-import {parseCommand} from '../lib/worship-duty/api-contract.ts';
-import {handleSetupRequest} from '../lib/worship-duty/setup-handler.ts';
+import {parseSetupCommand} from '../../lib/worship-duty/setup-contract.ts';
+import {serviceInstant,serviceLocalTime} from '../../lib/worship-duty/service-time.ts';
+import {parseCommand} from '../../lib/worship-duty/api-contract.ts';
+import {handleSetupRequest} from '../../lib/worship-duty/setup-handler.ts';
 const id='aaaaaaaa-aaaa-4aaa-8aaa-000000000001';
 test('Las Vegas service times ignore the device timezone and reject DST gaps and folds',()=>{assert.equal(serviceInstant('2027-01-16T10:00'),'2027-01-16T18:00:00.000Z');assert.equal(serviceInstant('2027-07-17T10:00'),'2027-07-17T17:00:00.000Z');assert.equal(serviceLocalTime('2027-07-17T17:00:00Z'),'2027-07-17T10:00');assert.throws(()=>serviceInstant('2027-03-14T02:30'));assert.throws(()=>serviceInstant('2027-11-07T01:30'));});
 test('setup contracts reject actor fields, invalid versions and missing service times',()=>{const c={op:'access',memberId:id,enabled:true,expectedVersion:1};assert.equal(parseSetupCommand(c).op,'access');for(const bad of [{...c,role:'owner'},{...c,actorId:id},{...c,expectedVersion:'1'},{...c,enabled:null},{op:'create',worship:'Sabbath Day',period:'Morning',startsAt:null,endsAt:null}])assert.throws(()=>parseSetupCommand(bad));});

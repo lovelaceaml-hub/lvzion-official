@@ -3,8 +3,8 @@
 // Duty names are lvz.app's keys (Sermon is opening_prayer, Prayer of Thanks is thanks_prayer). Fictional people only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {fill,fillDuties,canTake,canAlsoServe,doubleDuties,prayerOf,rulesFromCatalog,workload,suggestReplacements,type FillProfile,type FillService} from '../lib/worship-duty/fill.ts';
-import {CATALOG,DEPARTMENTS,PRAYERS,USHERS,TEACHERS,hasDuty} from '../lib/worship-duty/domain.ts';
+import {fill,fillDuties,canTake,canAlsoServe,doubleDuties,prayerOf,rulesFromCatalog,workload,suggestReplacements,type FillProfile,type FillService} from '../../lib/worship-duty/fill.ts';
+import {CATALOG,DEPARTMENTS,PRAYERS,USHERS,TEACHERS,hasDuty} from '../../lib/worship-duty/domain.ts';
 
 const kindOf=(id:string)=>PRAYERS.includes(id as never)?'prayer':USHERS.includes(id as never)?'usher':TEACHERS.includes(id as never)?'teacher':id==='opening_prayer'?'opening':'ordinary';
 const catalog={departments:DEPARTMENTS.map(key=>({key,active:true,duties:CATALOG.filter(d=>d.department===key).map(d=>({id:d.id,kind:kindOf(d.id),active:true}))}))};
