@@ -4,7 +4,7 @@
 
 ## Current state
 
-- Built in the one app plan (thread A4, December 18, 2026). Slice 1 is merged (PR #186, migration `20261218220000_preaching_module`). Slice 2 adds favorites and place suggestions (migration `20261219000000_preaching_places`). Slice 3 adds Suggest teams, Cast lots and Publish week (migration `20261219010000_preaching_week`). Slice 4 adds the day-of check and joining a Partner needed session (migration `20261219020000_preaching_day`). No Preaching migration is **applied** to the hosted database; apply them in order. Release is the coordinator's call (Anthony's rule of 2026-12-18).
+- Built in the one app plan (thread A4, December 18, 2026). Slice 1 is merged (PR #186, migration `20261218220000_preaching_module`). Slice 2 adds favorites and place suggestions (migration `20261219000000_preaching_places`). Slice 3 adds Suggest teams, Cast lots and Publish week (migration `20261219010000_preaching_week`). Slice 4 adds the day-of check and joining a Partner needed session (migration `20261219021000_preaching_day`). No Preaching migration is **applied** to the hosted database; apply them in order. Release is the coordinator's call (Anthony's rule of 2026-12-18).
 - Production starts empty: no places, sessions or availability. The old Preaching Companion data was empty, so nothing moves.
 - My Preaching left Groups & Gospel Planning on 2026-12-18 (plan choice pr-d01 a). Gospel Planning keeps My Group and Manage; its dock links here. Its old preaching tables (`gp_private.sessions` and the rest) stay in place, unused and empty; B1 rebuilds the group parts.
 

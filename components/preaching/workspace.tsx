@@ -84,7 +84,7 @@ export default function PreachingWorkspace(){
   left:{label:'Schedule',icon:'calendar' as const,onClick:()=>go('schedule'),active:current==='schedule'},
   right:{label:'Places',icon:'room' as const,onClick:()=>go('places'),active:current==='places'},
   more:[...(data?.me.manager?[{label:'Manage places',icon:'more' as const,onClick:()=>go('manage'),active:current==='manage'}]:[]),
-   {label:'My Group and Gospel Planning',icon:'people' as const,href:'/modules/gospel-planning'}],
+   {label:'Our Group',icon:'people' as const,href:'/modules/group-goals?section=plan'}],
   moreActive:current==='manage'}),[current,data?.me.manager,go]);
 
  if(!data)return <main className="ui-main ui-narrow pr-app">

@@ -59,8 +59,7 @@ let seq=0;const nextId=()=>'l'+(++seq);
 export function suggestionsFor(path:string,canPreside:boolean,canManage=false):string[]{
  if(path.includes('study-rooms'))return['Which rooms are free today?','Reserve a room for me','Show my bookings','Cancel one of my bookings'];
  if(path.includes('contacts'))return['Who do I follow up with this week?','Add a contact','Schedule a follow-up'];
- if(path.includes('group-goals'))return['How is our group doing this week?','Log my preaching today','Show our goals'];
- if(path.includes('gospel-planning'))return['What is planned this week?','Plan a session','Who is free to preach with me?'];
+ if(path.includes('group-goals')||path.includes('gospel-planning'))return['How is our group doing this week?','Log my preaching today','What is our Gospel plan this week?'];
  if(path.includes('work-mission-prayer'))return['When is the next prayer meeting?','Join a gathering'];
  if(path.includes('worship-duty'))return['When am I serving next?','Request a change',...(canPreside?['Help me pick songs']:[]),...(canManage?['Fill the open duties this month']:[]),'Mark a day I can’t serve','Send feedback about Worship Duty'];
  return['What do I have this week?','When am I serving next?','Which study rooms are free today?','Request a change'];
