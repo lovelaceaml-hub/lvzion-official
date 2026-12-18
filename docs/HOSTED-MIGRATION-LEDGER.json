@@ -1,7 +1,7 @@
 {
  "project_ref": "otecqlkqirncotytbfns",
  "applied_via": "Supabase MCP apply_migration",
- "verified_on": "2026-10-24",
+ "verified_on": "2026-12-18",
  "fresh_start_verified_on": "2026-10-16",
  "verification_mode": "The original six foundation/runtime/owner entries have stored normalized definition comparisons. Later entries retain their entry-specific verification scope. The October 16 correction was tested, applied and read back; this update is not a complete re-hash of all hosted migrations.",
  "entries": [
@@ -1392,9 +1392,9 @@
    "source_sha256": "2b2c6a40a40facda380ddd33748e66fb817d0d2c628d8b3364876ef7ca825ca1"
   }
  ],
- "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",
- "metadata_reconciled_at": "2026-10-24T19:00:00Z",
- "metadata_reconciliation": "2026-10-24 full listing of hosted schema_migrations: 28 versions. The five Worship migrations were found already applied on 2026-10-15 and are now mapped; gospel_planning_core applied 2026-10-24. Every repository migration is applied.",
+ "warning": "Reconcile by hosted version, name and source before applying SQL. Never replay an applied change. If a historical file returns to the tree, move its existing record into entries with the original hosted version. Check both entries and unapplied_repository_migrations for held files. Do not infer current booking state from historical setup records.",
+ "metadata_reconciled_at": "2026-12-18T19:32:50Z",
+ "metadata_reconciliation": "Snapshot for fbe03f8. Of 112 hosted versions, 109 match applied entries in this tree by version and name. The three additional versions below each contain one statement whose SHA-256 matched the exact source bytes at the recorded Git commit. This verifies journal history only. Recheck the active definitions, grants and target before rollout.",
  "latest_correction_record": "docs/study-rooms/README.md#fresh-start-correction-october-16-2026",
  "owner_data_steps": [
   {
@@ -1427,5 +1427,35 @@
   "hosted_check": "Not performed on 2026-10-24: the supabase-lvz connector needed authorization. Last hosted evidence (2026-10-14): zero Worship modules, tables, RPCs and grants. Superseded by hosted_finding_2026_10_24.",
   "details": "docs/worship-duty/README.md",
   "hosted_finding_2026_10_24": "Already applied 2026-10-15 as 20261015020427-20261015020511 with the Oct 14 SQL; verified identical apart from comments and the tile accent. Nothing reapplied."
- }
+ },
+ "previous_metadata_reconciliation": {
+  "at": "2026-10-24T19:00:00Z",
+  "summary": "2026-10-24 full listing of hosted schema_migrations: 28 versions. The five Worship migrations were found already applied on 2026-10-15 and are now mapped; gospel_planning_core applied 2026-10-24. Every repository migration is applied."
+ },
+ "applied_outside_current_tree": [
+  {
+   "hosted_version": "20261121222821",
+   "name": "concert_invitation_important_notes",
+   "source_commit": "90bad22a955c569004d0971cc5c24034c8a07300",
+   "source": "supabase/migrations/20261121222231_concert_invitation_important_notes.sql",
+   "source_sha256": "1e00e71a6331007653aba195c754c209d475697290d9bfb6531f6b3b543f7902",
+   "status": "applied"
+  },
+  {
+   "hosted_version": "20261218044410",
+   "name": "media_team_hub",
+   "source_commit": "3f38eab0b08a9abe7901ab612312a033b81cf935",
+   "source": "supabase/migrations/20261218185000_media_team_hub.sql",
+   "source_sha256": "135585f65238c5aef240d45862a5b313c9bac3b358af284a27371efe1e4ced53",
+   "status": "applied"
+  },
+  {
+   "hosted_version": "20261218060907",
+   "name": "platform_cron_receipts",
+   "source_commit": "74f84f538edaa5470de51a64ac2d83710f794617",
+   "source": "supabase/migrations/20261218180000_platform_cron_receipts.sql",
+   "source_sha256": "20d2cca9250719c938519cc7a3f63daf34f9a3e60b9a54ebb984c1ebb443ca2e",
+   "status": "applied"
+  }
+ ]
 }

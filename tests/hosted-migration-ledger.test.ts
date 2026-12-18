@@ -15,12 +15,33 @@ type LedgerEntry = {
 const migrations = 'supabase/migrations';
 const ledger = JSON.parse(readFileSync('docs/HOSTED-MIGRATION-LEDGER.json', 'utf8')) as {
   entries: LedgerEntry[];
+  applied_outside_current_tree: {
+    hosted_version: string;
+    name: string;
+    status: string;
+    source_commit: string;
+    source: string;
+    source_sha256: string;
+  }[];
   unapplied_repository_migrations: LedgerEntry[];
 };
 
 test('the hosted migration ledger accounts for every repository migration once', () => {
   const files = new Set(readdirSync(migrations).filter(file => file.endsWith('.sql')));
   const hostedVersions = new Set<string>();
+  for (const historical of ledger.applied_outside_current_tree) {
+    const {hosted_version: version, source, name} = historical;
+    assert.equal(historical.status, 'applied', name);
+    assert.match(version, /^\d{14}$/, name);
+    assert.ok(!hostedVersions.has(version), 'Repeated hosted version ' + version);
+    hostedVersions.add(version);
+    assert.match(historical.source_commit, /^[a-f0-9]{40}$/, name);
+    assert.match(historical.source_sha256, /^[a-f0-9]{64}$/, name);
+    assert.match(source, /^supabase\/migrations\/\d{14}_[a-z0-9_]+\.sql$/, name);
+    assert.ok(source.endsWith('_' + name + '.sql'), name);
+    assert.ok(!files.has(source.slice(migrations.length + 1)),
+      'Restore the applied ledger mapping for ' + source + ' instead of replaying it');
+  }
   const entries = [...ledger.entries, ...ledger.unapplied_repository_migrations];
 
   for (const entry of entries) {
