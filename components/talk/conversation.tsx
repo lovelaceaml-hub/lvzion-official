@@ -95,6 +95,13 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
   setView(null);setOlder([]);olderRef.current=[];setHasOlder(false);setNewLine(undefined);setComposerKey(k=>k+1);setEditing(null);setThread(null);setPeople([]);stick.current=true;readSent.current='';
   void load();
  },[load]);
+ // Opened from the threads inbox (/talk/<space>#thread-<id>): open that thread's replies once.
+ useEffect(()=>{
+  const m=/^#thread-([0-9a-f-]{36})$/i.exec(window.location.hash);
+  if(!m)return;
+  setThread(m[1].toLowerCase());
+  history.replaceState(null,'',window.location.pathname+window.location.search);
+ },[spaceId]);
  // Refresh on return, and every minute while the live link is down.
  useEffect(()=>{
   const refresh=()=>{if(document.visibilityState==='visible')void load();};

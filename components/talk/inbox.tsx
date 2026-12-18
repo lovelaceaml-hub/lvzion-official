@@ -2,7 +2,8 @@
 import {useCallback,useEffect,useState} from 'react';
 import type {Inbox,InboxSpace} from '../../lib/talk/contract';
 import {timeOf,dayDivider,sameDay} from '../../lib/talk/contract';
-import {MessageCircle,UsersRound} from '../home-icons';
+import {CornerDownRight,MessageCircle,UsersRound} from '../home-icons';
+import {useThreads} from './threads';
 import {EmptyState,IconBox,Row} from '../ui-kit';
 import {signInFrom} from '../../lib/sign-in-return';
 import './talk.css';
@@ -32,6 +33,7 @@ const when=(iso:string|null)=>!iso?'No messages yet':sameDay(iso,new Date().toIS
 /** Every space the member can read, their own group first, with unread shown in bold and a count. */
 export default function TalkInbox(){
  const {inbox,error,load}=useInbox();
+ const {view:threads}=useThreads();
  if(!inbox)return <div className="ui-glass talk-empty"><EmptyState icon={<MessageCircle/>} title={error?'Not available right now':'Opening Talk'} role="status"
   action={error?.status===401?<a className="ui-button" href={signInFrom('/talk')}>Sign in</a>:error?<button type="button" className="ui-button" onClick={()=>{void load();}}>Try again</button>:undefined}>{error?.text??'One moment…'}</EmptyState></div>;
  if(!inbox.spaces.length)return <div className="talk-empty-box"><p>Talk opens once a leader places you in a group. Your group's board and your unit's chat will appear here.</p></div>;
@@ -43,7 +45,13 @@ export default function TalkInbox(){
     {s.forYou>0&&<span className="talk-count" data-for-you="true" aria-hidden="true">@{s.forYou>99?'99+':s.forYou}</span>}
     {s.unread>0&&<span className="talk-count" aria-hidden="true">{s.unread>99?'99+':s.unread}</span>}</span>:undefined}
    label={(s.kind==='group'?s.name+' board':s.name+' chat')+(s.unread?', '+s.unread+' new':'')+(s.forYou?', '+s.forYou+' for you':'')}/></li>;
- return <div className="talk-inbox">{groups.map(([id,name])=><section key={id} aria-label={name}>
+ const fresh=threads?.newThreads??0;
+ return <div className="talk-inbox">
+  <ul className="ui-list talk-threads-entry"><li data-unread={fresh>0?'true':undefined}>
+   <Row href="/talk/threads" lead={<IconBox><CornerDownRight size={20}/></IconBox>} title="Threads" detail="Replies to what you wrote, answered or were named in"
+    end={fresh>0?<span className="talk-ends"><span className="talk-count" aria-hidden="true">{fresh>99?'99+':fresh}</span></span>:undefined}
+    label={'Threads'+(fresh?', '+fresh+' with new replies':'')}/></li></ul>
+  {groups.map(([id,name])=><section key={id} aria-label={name}>
   {groups.length>1&&<h2 className="ui-section-title">{name}</h2>}
   <ul className="ui-list">{inbox.spaces.filter(s=>s.groupId===id).map(row)}</ul></section>)}</div>;
 }
