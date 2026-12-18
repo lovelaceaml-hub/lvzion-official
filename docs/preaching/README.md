@@ -4,7 +4,7 @@
 
 ## Current state
 
-- Built in the one app plan (thread A4, December 18, 2026). Slice 1 is merged (PR #186, migration `20261218220000_preaching_module`). Slice 2 adds favorites and place suggestions (migration `20261219000000_preaching_places`). Neither migration is **applied** to the hosted database; apply them in order. Release is the coordinator's call (Anthony's rule of 2026-12-18).
+- Built in the one app plan (thread A4, December 18, 2026). Slice 1 is merged (PR #186, migration `20261218220000_preaching_module`). Slice 2 adds favorites and place suggestions (migration `20261219000000_preaching_places`). Slice 3 adds Suggest teams, Cast lots and Publish week (migration `20261219010000_preaching_week`). No Preaching migration is **applied** to the hosted database; apply them in order. Release is the coordinator's call (Anthony's rule of 2026-12-18).
 - Production starts empty: no places, sessions or availability. The old Preaching Companion data was empty, so nothing moves.
 - My Preaching left Groups & Gospel Planning on 2026-12-18 (plan choice pr-d01 a). Gospel Planning keeps My Group and Manage; its dock links here. Its old preaching tables (`gp_private.sessions` and the rest) stay in place, unused and empty; B1 rebuilds the group parts.
 
@@ -31,6 +31,8 @@ Dock (icons only): Preaching, Schedule, Places, More (Manage places for managers
 
 **Schedule**: the published sessions of your group by day (names, time and place only). Leaders see "To review" for plans by members they lead.
 
+**Team suggestions** (leaders of two or more members): **Suggest teams** reads the availability of the members you lead for the rest of the week on screen and proposes teams with at least one shared continuous hour (up to two hours), everyone at most once, members with fewer sessions that week first, and a three only so that nobody is left out. **Cast lots** is the same rule with the order drawn at random. Suggestions are worked out on the leader's screen (`lib/preaching/suggest.ts`) and never stored; **Use** opens an ordinary plan for those members (choose a place), which starts as a proposal. **Publish week** in To review publishes every proposal of the week on screen in one step: all or none, each with the version the leader saw.
+
 **Places**: every member sees the list by region with kind and "teams at once". A member stars places and regions (private to them); starred ones come first in the place picker. **Suggest a place** sends a place to the managers, who add it (after any edits) or decline with a reason; the member gets a notice either way and can withdraw an open suggestion. Managers add, change and remove places. A full place only warns; it never blocks a plan. Kinds follow the public list Anthony reviews: grocery, discount store, big store, home improvement, mall, shopping center, library, international market, plus campus, strip, community and other.
 
 Leaders can also enter availability for a member they lead, with how they heard (in person, phone, message, other) and a reason; the member gets a notice.
@@ -46,17 +48,16 @@ Leaders can also enter availability for a member they lead, with how they heard 
 ## Checks
 
 - `tests/preaching-database.test.ts` (95+ database assertions on PGlite, fictional members)
-- `tests/preaching.test.ts` (contract)
+- `tests/preaching.test.ts` (contract) and `tests/preaching-suggest.test.ts` (Suggest teams and Cast lots)
 - `tests/browser/preaching.spec.ts` (real page, real SQL in PGlite)
 - `scripts/focused-checks.mjs` area `preaching`.
 
 ## Rollback
 
-Slice 2 alone: drop `preach_favorites`, `preach_place_requests`, the request and favorite handlers and the new `preach_workspace`, rename `preach_workspace_core` back, and restore the slice 1 kind check (only while no place uses a new kind). Whole module, before any session exists: `update app_private.app_modules set status='retired' where module_key='preaching'` hides it. The migration only adds objects; dropping `app_private.preach_*`, the two public functions and the module row removes it.
+Slice 3 alone: delete the `week.publish` row from `app_private.preach_actions` and drop `preach_act_week_publish`. Slice 2 alone: drop `preach_favorites`, `preach_place_requests`, the request and favorite handlers and the new `preach_workspace`, rename `preach_workspace_core` back, and restore the slice 1 kind check (only while no place uses a new kind). Whole module, before any session exists: `update app_private.app_modules set status='retired' where module_key='preaching'` hides it. The migration only adds objects; dropping `app_private.preach_*`, the two public functions and the module row removes it.
 
 ## Still to build
 
 - The 290 place list waits for Anthony's review (`/mnt/project-files/preaching/places-to-review.md` in the project files, sent to the coordinator as a named request). A loader comes after his yes.
-- Slice 3: Suggest teams and Cast lots (proposed sessions), publish a whole week.
 - Slice 4: day of check (Coming or Cannot), joining a Partner needed session.
 - Slice 5: counts in the result fill that day's Our Group number and lock it.

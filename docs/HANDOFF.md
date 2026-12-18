@@ -21,11 +21,15 @@ Every approved app is open to every signed-in member, including Unassigned membe
 | Guidance Teachers | [/modules/guidance-teachers](https://lvz.app/modules/guidance-teachers) | 2026-10-31 | [Guidance Teachers](guidance-teachers/README.md) | A real assignment |
 | Event Invitation and Registration | [/modules/concert](https://lvz.app/modules/concert), public [/concert/rsvp](https://lvz.app/concert/rsvp) | 2026-11-12 | [Concert](concert/README.md) | Whether the thank-you and survey went out after the December 6 concert |
 | Our Group | [/modules/group-goals](https://lvz.app/modules/group-goals) | 2026-12-02 | [Our Group](group-goals/README.md) | A real group using it |
-| Announcements | [/modules/announcements](https://lvz.app/modules/announcements), public feed [/api/announcements/feed](https://lvz.app/api/announcements/feed) | 2026-12-15 | [Announcements](announcements/README.md) | A first real post, and signed-in screens |
+| Announcements | [/modules/announcements](https://lvz.app/modules/announcements), public feed [/api/announcements/feed](https://lvz.app/api/announcements/feed) | 2026-12-15 | [Announcements](announcements/README.md) | A first real post, and signed-in screens. Audiences merged, not released |
 | Talk (header button, not an app tile) | [/talk](https://lvz.app/talk) | Released December 18, 2026 (`dpl_BnBCdoYVb8aorpcGFUVUaahVuK6Y`) | [Talk](talk/README.md) | Everything on the hosted app |
 | Lobby check-in stations (not an app tile) | [/qr](https://lvz.app/qr) | 2026-11-30 | [QR stations](qr/README.md) | |
 
 No physical phone check has been recorded for any app.
+
+## Announcements with audiences · December 18, 2026 (merged, not released)
+
+One app plan, Announcements tab (build thread A7). Built with the recommended answers to the unanswered an-d01 to an-d06: new notices start members only in the database and the screen; a notice is for everyone, a group, a unit or a department, checked by the database on every read; managers post to anyone and group leaders to their own group and units; pinning and an optional first day; the phone widget feed and a new server-only church TV list read only notices for everyone that carry their own switch. Migration `20261218204700_announcements_audiences` is not applied ([ledger](HOSTED-MIGRATION-LEDGER.json)); production held 0 announcements on December 18, so nothing needs review. Slice 2 adds the bad-language hold for public and TV notices (migration `20261219013000_announcements_hold`, not applied; needs the Mother's Love migration first). Still to come: Church Display reading the TV list (Display thread). Guide: [announcements/README.md](announcements/README.md).
 
 ## December 2026 redesign and sheep assistant · December 11, 2026 (released)
 
@@ -62,6 +66,8 @@ The shared frame fits both iPhone Duo screens: a side rail for the tabs on short
 
 ## Talk · December 18, 2026 (released)
 
+**Slice 2, replies and mentions (December 18, built, waiting for release):** replies one level deep in a side sheet, @Name, @leaders and @everyone (leaders only) with a picker, for you counts on the Talk page and header dot, follow and "Stop telling me about this", leaders close replies, 24 hour edits, 5 pins, removed messages with replies kept as a line. Migration `20261218200100_talk_replies_mentions` (pending, ledger). Checks on fictional data: 65 new database assertions, the 101 earlier ones, contract tests, both Talk phone specs and Our Group's.
+
 Anthony asked to "add "slack" to lvz.app" (December 17) and answered the Talk decisions on December 18. Slice 0 and Slice 1 of the Talk plan are built: one conversation engine (a board per group and a chat per unit, made automatically), a Talk button in the header with a new-message dot, the `/talk` page, any emoji as a reaction, pictures and files in a private bucket, unread marks with a New line, live updates through a text free signal on private Realtime topics, and nightly 90 day clean up. Our Group's board and unit chats now run on Talk. No private messages (his answer). Guide, his choices, release steps and the privacy review waiting for his approval: [talk/README.md](talk/README.md). Released December 18, 2026 about 02:58 UTC: migration `20261218150000_talk_engine` applied (45 spaces for 45 groups and units, private `talk-files` bucket, Realtime policy present, old board empty), then deployment `dpl_BnBCdoYVb8aorpcGFUVUaahVuK6Y` (see Production). Checks before release on fictional data: 101 database assertions, contract tests, the Talk and Our Group phone browser specs, seven automated review findings fixed. Not yet checked: a real live connection between two phones, a real upload, a physical phone, the 300 connection load check, and Anthony's approval of the privacy review.
 
 ## Notifications, calendar link and Home's Needs you · December 18, 2026 (built, not released)
@@ -78,7 +84,7 @@ One app plan build thread A2: The Words of Mother's Love rebuilt as a native mod
 
 ## Preaching module · December 18, 2026 (built, not released)
 
-Thread A4 of the one app plan. Preaching is its own module at `/modules/preaching` (plan choice pr-d01 a): availability, plans with partners from any group that are official at once and reviewed by leaders afterwards, partner answers, one shared result, a group schedule and a places list managed by managers. My Preaching left Groups & Gospel Planning, whose dock now links here. Slice 1 is merged (PR #186). Slice 2 adds favorite places and regions and member place suggestions that managers add or decline. Migrations `20261218220000_preaching_module` and `20261219000000_preaching_places` are not applied; release is the coordinator's call. Guide, choices and the slices still to build: [preaching/README.md](preaching/README.md).
+Thread A4 of the one app plan. Preaching is its own module at `/modules/preaching` (plan choice pr-d01 a): availability, plans with partners from any group that are official at once and reviewed by leaders afterwards, partner answers, one shared result, a group schedule and a places list managed by managers. My Preaching left Groups & Gospel Planning, whose dock now links here. Slice 1 is merged (PR #186). Slice 2 (PR #196) adds favorite places and regions and member place suggestions that managers add or decline. Slice 3 adds Suggest teams, Cast lots and Publish week for leaders. Migrations `20261218220000_preaching_module`, `20261219000000_preaching_places` and `20261219010000_preaching_week` are not applied; release is the coordinator's call. Guide, choices and the slices still to build: [preaching/README.md](preaching/README.md).
 
 ## Production
 

@@ -678,6 +678,15 @@
    "read_back": "45 talk_spaces for 45 groups and units; talk-files bucket private; policy talk_members_listen present; app_private.gg_posts 0; schema_migrations row present."
   },
   {
+   "name": "talk_replies_mentions",
+   "repository_version": "20261218200100",
+   "source": "supabase/migrations/20261218200100_talk_replies_mentions.sql",
+   "status": "pending",
+   "requires": "Applied after talk_engine (applied). Release decided by the project coordinator under Anthony's rule of 2026-12-18; apply before deploying the Slice 2 screens.",
+   "after_apply": "Read back: app_private.talk_mentions, talk_thread_reads and talk_thread_mutes exist with row security on and no browser grants; app_private.talk_messages.parent_id present; public.talk_thread executable by authenticated only; message count unchanged. Record hosted_version, applied_on and read_back here.",
+   "local_verification": "tests/talk-replies-database.test.ts (65 assertions), tests/talk-database.test.ts and tests/browser/talk.spec.ts on PGlite with fictional data, 2026-12-18"
+  },
+  {
    "name": "member_duplicate_merge",
    "hosted_version": "20261218171500",
    "repository_version": "20261218171500",
@@ -787,6 +796,13 @@
    "note": "Caps Little Assistant give-backs at 3 per member per Las Vegas day (PR #131). Depends on duty_assistant: apply it immediately after duty_assistant, in the same sitting. 2026-12-15 hosted check: no assistant_* tables or functions exist, so it cannot be applied before duty_assistant and the bypass it closes does not exist live yet."
   },
   {
+   "name": "announcements_audiences",
+   "repository_version": "20261218204700",
+   "source": "supabase/migrations/20261218204700_announcements_audiences.sql",
+   "status": "not applied",
+   "note": "Announcements audiences (one app plan an-p01, an-p03 to an-p05): members-only default, everyone/group/unit/department audiences checked on every read, group leaders post to their own group and units, pinning, first day, separate public and TV lists (tv_announcements, server only). Tested only in disposable PGlite (tests/announcements-database.test.ts, tests/announcements-audiences-database.test.ts). Count app_private.announcements just before applying (0 on 2026-12-18). Apply with the release that ships the new screen; the old screen keeps working on it (a post without audience is for everyone). Release is the coordinator's call."
+  },
+  {
    "name": "notification_channels",
    "repository_version": "20261218200500",
    "source": "supabase/migrations/20261218200500_notification_channels.sql",
@@ -883,6 +899,20 @@
    "source": "supabase/migrations/20261219000000_preaching_places.sql",
    "status": "not applied",
    "note": "One app plan thread A4 slice 2 (2026-12-18): wider place kinds (the public list's kinds), private favorite places and regions, member place suggestions that managers add or decline, and the workspace reader wrapped as preach_workspace_core plus preach_workspace_more. Needs 20261218220000_preaching_module first. Starts empty. Tested in disposable PGlite (tests/preaching-database.test.ts). Release is the coordinator's call (Anthony, 2026-12-18)."
+  },
+  {
+   "name": "preaching_week",
+   "repository_version": "20261219010000",
+   "source": "supabase/migrations/20261219010000_preaching_week.sql",
+   "status": "not applied",
+   "note": "One app plan thread A4 slice 3 (2026-12-18): week.publish, a leader publishes the week's proposals in one step (all or none, each with its version). Suggest teams and Cast lots run on the leader's screen and store nothing. Needs 20261219000000_preaching_places first. Tested in disposable PGlite (tests/preaching-database.test.ts). Release is the coordinator's call (Anthony, 2026-12-18)."
+  },
+  {
+   "name": "announcements_hold",
+   "repository_version": "20261219013000",
+   "source": "supabase/migrations/20261219013000_announcements_hold.sql",
+   "status": "not applied",
+   "note": "Announcements bad-language hold (one app plan an-p06): public or TV notices matching the shared public-page kit word list are held off the widget feed and TV list until a manager releases them; trigger on insert and on switching to public or TV. Needs 20261218204700_announcements_audiences and 20261218213000_mothers_love (public_text_needs_hold) first. Tested only in disposable PGlite (tests/announcements-audiences-database.test.ts). Release is the coordinator's call."
   }
  ],
  "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",

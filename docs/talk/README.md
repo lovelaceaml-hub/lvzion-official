@@ -18,6 +18,9 @@ Talk is lvz.app's one conversation layer, borrowed from a study of Slack (Decemb
 | tk-d15 Keep messages | 90 days | Removed nightly; pinned messages stay while pinned |
 | tk-d16 Who else reads | Leaders of the space (owner only from a report, which is Slice 2) | Each space says who can read it |
 | tk-d18 Pictures | From the start | Pictures and files (PDF, Word, Excel, PowerPoint, text), up to 15 MB each, 6 per message |
+| tk-d06 Replies | One level (recommended, his v7 answer) | Replies sit under a message in a side sheet; a reply cannot have replies |
+| tk-d07 @everyone | Leaders only (recommended) | Members can use @Name and @leaders; only a space's leaders can use @everyone |
+| Rules adopted with the recommendations | f13, f14, f20, f22, f28, f29, f48 | Edit for 24 hours; a removed message with replies stays as a "removed" line; you follow a thread you wrote, answered or were named in, with "Stop telling me about this"; leaders can close replies; asking before notifying 10 or more people; @leaders; up to 5 pins per space |
 
 Feature switches he turned on that belong to later slices: forward (tk-f17), a threads inbox (tk-f21), Seen by (tk-f45), Little summarising a space (tk-f57). One to one messages (tk-f23) were switched on in the page but he then answered "No private messages"; that answer wins and they are left out.
 
@@ -27,6 +30,9 @@ Feature switches he turned on that belong to later slices: forward (tk-f17), a t
 - **Talk page** (`/talk`): your spaces, your own group first. New messages show as a bold name and a count.
 - **A space** (`/talk/<id>`): newest message at the bottom, one name line for a run of messages from the same person, day dividers, a **New** line where you left off, **Newest** to jump back down, pinned messages at the top. Press and hold a message (or tap its **...** button) to react, copy, edit your own, pin (leaders) or remove (your own; leaders any in their space).
 - **Our Group, Talk tab**: the same conversation for the group's board and the unit chats you can read.
+- **Replies** (Slice 2): **Reply** in a message's actions opens a side sheet with the message and its replies (one level). Under the message: "3 replies, Last reply today 4:05 PM" and how many are new for you. Replies do not make the whole space unread; they count only for people who follow the thread (who wrote it, replied, were named, or lead the space when @leaders was used), until they open it. @everyone does not make the whole space follow, so an announcement's replies do not reach everyone. When two people share a name, only the one picked from the list is named. **Stop telling me about this** stops that; leaders can **Close replies** (leaders can still answer).
+- **@mentions**: type @ for a list of the people who can read the space, plus **@leaders** and (leaders only) **@everyone**. A message that names you is tinted and your name is highlighted. The Talk page shows **@2** beside a space when two things are for you. Asking first before notifying 10 or more people.
+- A removed message that has replies stays as "This message was removed." so the replies still make sense. Messages can be edited for 24 hours. Up to 5 pinned messages per space.
 
 ## Who can read and write
 
@@ -49,9 +55,13 @@ A unit leader appointed to a unit in another group reads only that unit's chat. 
 - **Retention.** `/api/talk/maintenance` runs nightly at 10:30 UTC (2:30 AM Pacific) from `vercel.json` with `CRON_SECRET`. It removes ordinary messages older than 90 days, removed messages' leftovers, uploads never sent within a day, retry receipts older than 30 days and history older than 400 days, then deletes the queued stored files and answers with counts only.
 - **Unread.** One read position per member per space (`talk_reads`). Opening a space does not mark it read; the page marks it read up to the newest message while it is on screen. Posting marks your own space read. Your own messages never count as new.
 - Limits: 2000 characters a message, 200 messages a member a day, 10 reactions a member on one message, 24 different emoji on one message.
+- **Replies and mentions** (Slice 2): migration `supabase/migrations/20261218200100_talk_replies_mentions.sql`. `talk_messages` gains `parent_id` (one level, never pinned), `replies_closed`, `mention_leaders`, `mention_all`; new tables `talk_mentions`, `talk_thread_reads`, `talk_thread_mutes` (row security on, no browser grants). New read `public.talk_thread(message)`; `talk_space` lists top level messages only, plus removed ones that still have replies, and its first page carries `people` (who can be named). `talk_inbox` and `talk_unread` add `forYou`. `message.post` takes optional `parentId`, `mentions` (up to 20, each must be able to read the space), `mentionLeaders`, `mentionAll` (leaders only); new ops `thread.close`, `thread.mute`, `thread.read`. New refusals: `TALK_CLOSED`, `TALK_MENTION`, `TALK_EDIT_LATE` (24 hours), `TALK_PIN_LIMIT` (5). The nightly clean up removes replies before the message they answer and drops mentions on removed messages. Screens: `components/talk/composer.tsx` (composer with the @ picker), `message.tsx`, `thread.tsx`; route `/api/talk/thread/<id>`.
 
 ## Release
 
+**Slice 2 (replies and mentions)** is ready to release: migration `20261218200100_talk_replies_mentions` first, then a deployment that includes its pull request. The new screens need the migration (they read `talk_thread` and the new fields). Read back after applying: `app_private.talk_mentions`, `talk_thread_reads`, `talk_thread_mutes` exist with row security on; `public.talk_thread` executable by `authenticated` only; `talk_messages.parent_id` present; existing messages unchanged. Rollback of the app alone is safe: the Slice 1 screens ignore the new fields.
+
+Slice 1:
 Released December 18, 2026 about 02:58 UTC: migration applied, then deployment `dpl_BnBCdoYVb8aorpcGFUVUaahVuK6Y` (details in [HANDOFF](../HANDOFF.md#production)). Steps 1 and 2 below are done; 3 and 4 are still open.
 
 ### Release steps
@@ -75,6 +85,6 @@ A short version is in the [member guide](../USER-MANUAL.md#talk).
 
 ## Checks
 
-- `node --experimental-strip-types --test tests/talk.test.ts tests/talk-database.test.ts` (contract, emoji, 101 database assertions on the real migrations: spaces, privacy, carry over, unread, files, live signal and its policy, retention, receipts).
-- `npx playwright test tests/browser/talk.spec.ts tests/browser/group-goals.spec.ts` (header button, inbox, posting, pin, links, a picture, any emoji, unread New line, edit rules, a member of another group refused; Our Group's tab and lost receipt retry).
+- `node --experimental-strip-types --test tests/talk.test.ts tests/talk-database.test.ts tests/talk-replies-database.test.ts` (contract, emoji, mention text; 101 database assertions on spaces, privacy, carry over, unread, files, live signal and its policy, retention, receipts; 65 more on replies one level deep, following, for you counts, @leaders and @everyone, closing, mute, 24 hour edits, 5 pins, removed messages with replies, the newest 500 replies of a long thread and the 90 day clean up).
+- `npx playwright test tests/browser/talk.spec.ts tests/browser/group-goals.spec.ts` (header button, inbox, posting, pin, links, a picture, any emoji, unread New line, edit rules, a member of another group refused; the @ picker, a reply in the side sheet, for you counts, @everyone for a leader, closed replies; Our Group's tab and lost receipt retry).
 - Fictional data only. Not yet checked: the hosted migration, a real Realtime connection, a real upload to the bucket, a physical phone.
