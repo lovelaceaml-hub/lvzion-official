@@ -9,7 +9,7 @@ export type DisplayRow={time:string;label:string};
 export type DisplaySlide={id:string;kind:DisplayKind;style:DisplayStyle;title:string;body?:string;duration:number;date?:string;time?:string;location?:string;rows?:DisplayRow[];startsAt?:string;endsAt?:string;media?:string;fit?:DisplayFit;rotate?:true};
 /** Today's study-room bookings for a rooms slide: room and time only, never who booked. */
 export type DisplayRoomBooking={room:string;start:string;end:string};
-export type DisplayRooms={date:string;bookings:DisplayRoomBooking[]};
+export type DisplayRooms={date:string;bookings:DisplayRoomBooking[];/** Every room in list order, so free rooms show as cards on the lobby screen. Absent from the old feed. */rooms?:string[]};
 /** The Words of Mother's Love: only the newest published recognition's id and time, never a name or message. */
 export type DisplayMothersLove={latestId:string|null;latestAt:string|null};
 export const MOTHERS_LOVE_TV='https://mothers-love.vercel.app/display';
@@ -88,14 +88,16 @@ const clock=/^([01]\d|2[0-3]):[0-5]\d$/;
 /** Room bookings reach the TV only as a room label and a start and end time. */
 export function parseDisplayRooms(value:unknown):DisplayRooms|null{
  if(value===null||value===undefined)return null;
- if(!isRecord(value)||!strict(value,['date','bookings'])||typeof value.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value.date)
+ if(!isRecord(value)||!strict(value,['date','bookings','rooms'])||typeof value.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value.date)
   ||!Array.isArray(value.bookings)||value.bookings.length>60)throw Error('Invalid room schedule.');
  const bookings=value.bookings.map(b=>{
   if(!isRecord(b)||!strict(b,['room','start','end'])||!text(b.room,40)||typeof b.start!=='string'||typeof b.end!=='string'
    ||!clock.test(b.start)||!clock.test(b.end))throw Error('Invalid room booking.');
   return{room:b.room,start:b.start,end:b.end};
  });
- return{date:value.date,bookings};
+ if(value.rooms===undefined)return{date:value.date,bookings};
+ if(!Array.isArray(value.rooms)||value.rooms.length>12||value.rooms.some(r=>!text(r,40)))throw Error('Invalid room list.');
+ return{date:value.date,bookings,rooms:value.rooms as string[]};
 }
 export function parseDisplaySnapshot(value:unknown):DisplaySnapshot{
  if(!isRecord(value)||value.paired!==true||!text(value.screen,80)||!isInt(value.version,0,10000000)||!safeInstant(value.serverTime)||!safeInstant(value.leaseUntil))throw Error('Invalid screen response.');

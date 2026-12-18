@@ -49,7 +49,7 @@ select pg_temp.denied($q$select pg_temp.book(3,630,690,jsonb_build_object('day',
 
 -- 2. Privacy: 101 shares a unit and group with 107, and is an ordinary member at this point.
 reset role;select pg_temp.login(101);set local role authenticated;
-select pg_temp.pass((select bool_and(b->>'label'='Reserved' and not b ?| array['purpose','detail']) and count(*)=2 from jsonb_array_elements(public.study_room_schedule(pg_temp.day())->'bookings') b),'same-group members also see only Reserved');
+select pg_temp.pass((select bool_and(b->>'label' not in ('Reserved','') and b->>'shared'='true' and b?'purpose' and (b->>'purpose'='other' or not b?'detail')) and count(*)=2 from jsonb_array_elements(public.study_room_schedule(pg_temp.day())->'bookings') b),'placed members see a short name and the purpose, never a contact''s name (Anthony, 2026-12-17)');
 select pg_temp.denied($q$select public.study_room_command(jsonb_build_object('requestId',gen_random_uuid(),'action','cancel','expectedVersion',1,'bookingId',current_setting('ready.first'),'reason','Not my booking'))$q$,'42501','a member cannot cancel another member''s booking');
 select pg_temp.denied('select public.study_room_settings(null)','42501','an ordinary member cannot read owner settings');
 
@@ -86,7 +86,8 @@ select public.study_room_command(jsonb_build_object('requestId',gen_random_uuid(
 reset role;select pg_temp.login(107);select app_private.test_set_clock('10:25');set local role authenticated;
 select public.study_room_command(jsonb_build_object('requestId',gen_random_uuid(),'action','end_early','expectedVersion',1,'bookingId',current_setting('ready.first'),'reason','Finished early today'));
 reset role;set local role service_role;
-select pg_temp.pass(pg_temp.tv()=jsonb_build_object('date',pg_temp.day()::text,'bookings',jsonb_build_array(
+select pg_temp.pass(pg_temp.tv()->'rooms'='["Room 1","Room 2","Room 3","Room 4"]'::jsonb,'the TV gets the room names for the lobby cards');
+select pg_temp.pass(pg_temp.tv()-'rooms'=jsonb_build_object('date',pg_temp.day()::text,'bookings',jsonb_build_array(
  jsonb_build_object('room','Room 1','start','10:00','end','10:30'),jsonb_build_object('room','Room 2','start','10:30','end','11:00'),
  jsonb_build_object('room','Room 4','start','11:00','end','12:00'),jsonb_build_object('room','Room 3','start','12:00','end','23:00'))),
  'the TV gets today''s rooms in order: room and time only, early end applied, cancelled and whiteboard bookings left out');

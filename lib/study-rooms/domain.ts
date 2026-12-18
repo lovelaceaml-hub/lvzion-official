@@ -5,9 +5,15 @@ export type Kind='room'|'whiteboard'|'tv';
 export type Purpose='contact'|'new-member'|'other';
 export type Resource={id:string;name:string;kind:Kind;active?:boolean;version?:number};
 export type Block={start:number;end:number;label:string;resourceId?:string|null};
-export type Booking={id:string;resourceId:string;resourceIds?:string[];resourceNames?:string[];createdAt?:string;cancelledAt?:string;cancelReason?:string;day:string;start:number;end:number;state:'confirmed'|'cancelled'|'ended';version?:number;originalEnd?:number;mine:boolean;label:string;purpose?:Purpose;detail?:string;hold:boolean};
-export type Schedule={day:string;today:string;nowMinute:number;open:number;close:number;step:number;horizon:number;resources:Resource[];bookings:Booking[];blocks:Block[];canManage:boolean;bookingsOpen?:boolean;/** Minutes a free slot stays open after it begins; absent means none. */startGrace?:number;/** First day that can be booked here, only while it is still ahead; null or absent means no limit. */firstDay?:string|null};
-export type BookingCommand={requestId:string;action:'reserve'|'cancel'|'hold'|'reschedule'|'end_early';resourceId?:string;resourceIds?:string[];day?:string;start?:number;end?:number;purpose?:Purpose;detail?:string;bookingId?:string;reason?:string;expectedVersion?:number};
+export type Booking={id:string;resourceId:string;resourceIds?:string[];resourceNames?:string[];createdAt?:string;cancelledAt?:string;cancelReason?:string;day:string;start:number;end:number;state:'confirmed'|'cancelled'|'ended';version?:number;originalEnd?:number;mine:boolean;label:string;purpose?:Purpose;detail?:string;hold:boolean;/** Manager-only private note. */note?:string;/** A placed member's view of someone else's booking: short name and purpose. */shared?:boolean};
+/** Something that happened to one of your bookings: a manager released or changed it, or a priority booking moved, shortened or replaced it. */
+export type StudyNotice={id:string;kind:'released'|'changed'|'moved'|'shortened'|'replaced';reason?:string|null;createdAt:string;day:string;start:number;end:number;resources?:string;releasedFrom?:number|null;newEnd?:number;from?:string};
+/** What a priority booking would do, as the server worked it out. Never names anyone. */
+export type TakeoverPreview={resourceIds:string[];planToken:string;affected:{outcome:'moved'|'shortened'|'replaced';resources:string;start:number;end:number;newEnd?:number;movesTo?:string}[]};
+export type Schedule={day:string;today:string;nowMinute:number;open:number;close:number;step:number;horizon:number;resources:Resource[];bookings:Booking[];blocks:Block[];canManage:boolean;bookingsOpen?:boolean;/** Minutes a free slot stays open after it begins; absent means none. */startGrace?:number;/** First day that can be booked here, only while it is still ahead; null or absent means no limit. */firstDay?:string|null;
+ /** Both switch guards are set (20261218100000). Absent before that migration, which means ready. */ready?:boolean;
+ /** Priority booking is on. */takeover?:boolean;/** The asker has a group placement, so they see short names. */placed?:boolean;notices?:StudyNotice[]};
+export type BookingCommand={requestId:string;action:'reserve'|'cancel'|'hold'|'reschedule'|'end_early'|'release'|'note'|'notice_seen'|'takeover_preview'|'takeover';resourceId?:string;resourceIds?:string[];day?:string;start?:number;end?:number;purpose?:Purpose;detail?:string;bookingId?:string;reason?:string;expectedVersion?:number;note?:string;noticeId?:string;planToken?:string};
 
 export const purposes=[{id:'contact',label:'Contact',detail:'Contact name'},{id:'new-member',label:'New Member',detail:'Member name'},{id:'other',label:'Other',detail:'Purpose'}] as const;
 export const kindLabels:Record<Kind,string>={room:'Room',whiteboard:'Whiteboard',tv:'TV'};
@@ -40,6 +46,39 @@ export function purposeLabel(id:Purpose|undefined):string|undefined{return purpo
 
 /** The database's refusal for an earlier day (20261217010000_study_rooms_first_day.sql). */
 export const STARTS_LATER='Booking here starts later';
+/** The database's refusal before both switch guards are set (20261218100000_study_rooms_switch_ready.sql). */
+export const NOT_READY='Booking here has not opened yet';
+/** Booking here is shut until the owner sets both switch dates. Older databases have no such gate. */
+export function notReady(s:Schedule):boolean{return s.ready===false;}
+const ranks:Record<Purpose,number>={contact:3,'new-member':2,other:1};
+/** Whether a booking of this purpose may ask to take a time held by that booking. The server decides. */
+export function outranks(mine:Purpose,theirs:Purpose|undefined):boolean{return mine!=='other'&&(!theirs||ranks[mine]>ranks[theirs]);}
+/** Times a priority booking may ask for: on the grid, not started (no grace), clear of service times and closures. */
+export function takeoverRange(s:Schedule,resourceId:string,start:number,end:number):boolean{
+ const onGrid=Number.isInteger(start)&&Number.isInteger(end)&&start>=s.open&&end<=s.close&&start<end&&start%s.step===0&&end%s.step===0;
+ const inWindow=s.day>=s.today&&s.day<addDay(s.today,s.horizon);
+ const notStarted=!(s.day===s.today&&start<s.nowMinute);
+ const blocked=s.blocks.some(b=>(!b.resourceId||b.resourceId===resourceId)&&overlap(start,end,b.start,b.end));
+ return onGrid&&inWindow&&notStarted&&!blocked&&!notOpenYet(s);
+}
+/** Plain words for what a priority booking does to one booking. */
+export function takeoverSentence(a:TakeoverPreview['affected'][number]):string{
+ const when=clock(a.start)+' to '+clock(a.end);
+ return a.outcome==='moved'?`The booking in ${a.resources} from ${when} moves to ${a.movesTo}.`
+  :a.outcome==='shortened'?`The booking in ${a.resources} from ${when}, already under way, ends at ${clock(a.newEnd!)}.`
+  :`The booking in ${a.resources} from ${when} is replaced. Its member is told.`;
+}
+/** Plain words for a notice. */
+export function noticeSentence(n:StudyNotice):string{
+ const what=`Your booking${n.resources?' in '+n.resources:''} on ${new Date(n.day+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',timeZone:'UTC'})}, ${clock(n.start)} to ${clock(n.end)}`;
+ switch(n.kind){
+  case 'released':return n.releasedFrom?`${what} was ended at ${clock(n.releasedFrom)} by a room manager.`:`${what} was released by a room manager.`;
+  case 'changed':return `${what} was changed by a room manager.`;
+  case 'moved':return `${what} was moved${n.from?' from '+n.from:''} for a Contact or New Member booking. Your time is the same.`;
+  case 'shortened':return `${what} was shortened to end at ${clock(n.newEnd??n.end)} for a Contact or New Member booking.`;
+  case 'replaced':return `${what} was replaced by a Contact or New Member booking.`;
+ }
+}
 /** True on a day before booking starts here. Viewing, cancelling and ending early stay possible. */
 export function notOpenYet(s:Schedule,day=s.day):boolean{return !!s.firstDay&&day<s.firstDay;}
 export function validRange(s:Schedule,selection:string|string[],start:number,end:number,excludeId?:string):boolean{
@@ -65,13 +104,18 @@ export function endOptions(s:Schedule,resourceId:string|string[],start:number,ex
 }
 
 const bookingFields:Record<string,string[]>={
+ release:['bookingId','reason','expectedVersion'],
+ note:['bookingId','note'],
+ notice_seen:['noticeId'],
+ takeover_preview:['resourceIds','day','start','end','purpose'],
+ takeover:['resourceIds','day','start','end','purpose','detail','planToken'],
  reserve:['resourceId','resourceIds','day','start','end','purpose','detail'],
  hold:['resourceId','resourceIds','day','start','end','reason'],
  cancel:['bookingId','reason','expectedVersion'],
  end_early:['bookingId','reason','expectedVersion'],
  reschedule:['bookingId','reason','expectedVersion','resourceId','resourceIds','day','start','end','purpose','detail']
 };
-const changesExisting=(action:string)=>action==='cancel'||action==='end_early'||action==='reschedule';
+const changesExisting=(action:string)=>action==='cancel'||action==='end_early'||action==='reschedule'||action==='release';
 export function parseBookingCommand(raw:unknown):BookingCommand{
  if(!isPlainObject(raw))throw Error('Invalid reservation request.');
  const p=raw,action=p.action;
@@ -79,6 +123,22 @@ export function parseBookingCommand(raw:unknown):BookingCommand{
  if(Object.keys(p).some(k=>!['requestId','action',...bookingFields[action]].includes(k)))throw Error('Unexpected reservation field.');
  if(changesExisting(action)){
   if(typeof p.bookingId!=='string'||!uuidPattern.test(p.bookingId)||!Number.isSafeInteger(p.expectedVersion)||(p.expectedVersion as number)<1)throw Error('Refresh the reservation before changing it.');
+ }
+ if(action==='note'){
+  if(typeof p.bookingId!=='string'||!uuidPattern.test(p.bookingId)||typeof p.note!=='string'||p.note.length>1000)throw Error('A note is up to 1,000 characters.');
+  return p as unknown as BookingCommand;
+ }
+ if(action==='notice_seen'){
+  if(typeof p.noticeId!=='string'||!uuidPattern.test(p.noticeId))throw Error('Invalid notice.');
+  return p as unknown as BookingCommand;
+ }
+ if(action==='takeover_preview'||action==='takeover'){
+  if(!Array.isArray(p.resourceIds)||p.resourceIds.length<1||p.resourceIds.length>3||new Set(p.resourceIds).size!==p.resourceIds.length||p.resourceIds.some(id=>typeof id!=='string'||!uuidPattern.test(id))||typeof p.day!=='string')throw Error('Choose one to three distinct resources and a date.');
+  dayKey(p.day);
+  if(!validServiceRange(p.start,p.end))throw Error('Choose a valid 30-minute time range.');
+  if(p.purpose!=='contact'&&p.purpose!=='new-member')throw Error('Only Contact and New Member bookings can take a time.');
+  if(action==='takeover'&&(typeof p.detail!=='string'||!p.detail.trim()||p.detail.length>120||typeof p.planToken!=='string'||!/^[a-f\d]{32}$/.test(p.planToken)))throw Error('Review the priority booking again.');
+  return p as unknown as BookingCommand;
  }
  if(action!=='reserve'&&!validReason(p.reason))throw Error('Give a reason (5 to 240 characters).');
  if(action==='reserve'||action==='hold'||action==='reschedule'){
@@ -109,11 +169,25 @@ export function demoSchedule(day:string,today=day,manager=false):Schedule{
 /** In-memory mirror of the database booking rules, used only by test fixtures. */
 export function simulate(s:Schedule,raw:unknown):Schedule{
  const p=parseBookingCommand(raw),next=structuredClone(s),ids=p.resourceIds??[p.resourceId!];
+ if(p.action==='notice_seen'){next.notices=(next.notices??[]).filter(n=>n.id!==p.noticeId);return next;}
+ if(p.action==='note'){
+  const b=next.bookings.find(x=>x.id===p.bookingId);
+  if(!b||!s.canManage)throw Error('Reservation-manager permission required.');
+  if(p.note!.trim())b.note=p.note!.trim();else delete b.note;
+  return next;
+ }
+ if(p.action==='takeover_preview'||p.action==='takeover')throw Error('Priority booking is answered by the test route.');
+ if(p.action==='release'){
+  const b=next.bookings.find(x=>x.id===p.bookingId);
+  if(!b||!s.canManage||b.mine||b.hold)throw Error('Only another member\'s booking can be released.');
+ }
  if(changesExisting(p.action)){
   const b=next.bookings.find(x=>x.id===p.bookingId);
   if(!b||(!b.mine&&!s.canManage)||(b.hold&&!s.canManage)||b.state!=='confirmed'||b.day<s.today||(b.day===s.today&&b.end<=s.nowMinute))throw Error('This reservation cannot be changed.');
   if(p.expectedVersion!==(b.version??1))throw Error('Reservation changed; refresh first.');
-  if(p.action==='cancel'){b.state='cancelled';b.cancelReason=p.reason?.trim();}
+  const releaseRunning=p.action==='release'&&b.day===s.today&&b.start<s.nowMinute;
+  if(p.action==='cancel'||(p.action==='release'&&!releaseRunning)){b.state='cancelled';b.cancelReason=p.reason?.trim();}
+  else if(releaseRunning){const release=nextSlot(s.nowMinute,s.step);if(release>=b.end)throw Error('No remaining full time slot can be released.');b.originalEnd=b.end;b.end=release;b.state='ended';}
   else if(p.action==='end_early'){
    const release=nextSlot(s.nowMinute,s.step);
    if(b.hold||b.day!==s.today||b.start>=s.nowMinute||release<=b.start||release>=b.end)throw Error('No remaining full time slot can be released.');

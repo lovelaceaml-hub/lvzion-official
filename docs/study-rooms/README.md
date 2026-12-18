@@ -13,7 +13,7 @@ Members reserve study rooms, whiteboards and TVs inside LV Zion Official. The mo
 | Reservation manager (explicit `manager` grant) and the owner | Holds, inventory, date closures, weekly service restrictions, special dates, other members' reservation details and history |
 | Owner only | **Study Rooms settings** on the Manage bookings screen: pause or open booking, the 20-minute grace, the first day to book here, and who manages Study Rooms |
 
-Other members' bookings show as Reserved, never with a name or purpose, also to members of the same group. Department, technical and pastoral titles give no management rights.
+What others see of a booking (Anthony's plan choices sr-d06 and f_sr-f13, 2026-12-17): a member who is placed in a group sees the short name ("John" or "John S" when two members share a first name that day) and taps a booking to see its purpose; the detail shows only for Other. Unassigned members see Reserved. Contact and New Member details are never shown to other members. Room managers also see the private manager note. The lobby screen and the rooms feed never show a name. Department, technical and pastoral titles give no management rights yet (Anthony chose all group leaders, unit leaders and pastoral staff as room managers, sr-d10; not built).
 
 Before the October 24 open-access decision, access followed Anthony's 2026-10-16 rules: unit leaders, group leaders and pastoral staff booked automatically while appointed, and group leaders turned booking on or off for members of their group. That code path still exists (`study_leader_access`, `study_group_access`, migration `20261016200000_study_rooms_leader_access.sql`), but every member with an account now shows as on automatically.
 
@@ -31,6 +31,11 @@ The server rechecks availability on every save. Changes carry the reservation's 
 - **Weekly service restrictions:** intervals on the half-hour grid when booking is blocked. An empty list is valid and the last interval can be removed.
 - **Special dates & service overrides:** replace the weekly restrictions for one date (or leave none). Restoring the normal schedule removes the override. Closures still apply.
 - **Holds** reserve time without a member booking.
+- **Release** (room managers, sr-d03): tap someone's booking, **Release this booking**, give a reason. A booking that has not started is cancelled; one under way ends at the next half hour. The member gets a notice with the reason. There is no Force override.
+- **Note for room managers:** a private note on any booking, seen only by managers; clearing it deletes it. History records that it changed, never the text.
+- **Notices:** when a manager releases, cancels, ends or moves a member's booking, or priority booking moves, shortens or replaces it, the member sees it at the top of **Bookings** (one line on the schedule points there) with the reason and **Reserve another time**, until they dismiss it. Notices older than 30 days are not shown.
+- **Priority booking** (sr-d02; owner switch, off until turned on, and only once booking here is ready): a member reserving for Contact or New Member may ask for a taken time held by a lower purpose (Contact over New Member over Other; holds and their own bookings never give way). The review shows exactly what happens before they confirm: the other booking moves to a free room of the same kind, or if already under way ends at the start, or else is replaced, and its member is told. The server recomputes the plan under the lock and refuses with "The schedule changed; review again" if anything moved.
+- **Clean-up after 56 days** (sr-d09): once a day the server removes notes, notices, request receipts and private details of bookings older than 56 days; the booking itself stays as history.
 - A booking pause (the owner's **Members can book** switch) stops new reservations and holds while cancellation and early release keep working. The page then says reservations are paused.
 - **First day to book here** (owner only, off unless a day is set) refuses every new booking, hold and reschedule to an earlier day, for managers and the owner too. Cancel and End early keep working, and an early booking can move to an allowed day. The page tells members when booking starts and to keep using the current booking page for earlier days. It names no other app and has no link, because the app may not point to other apps (`tests/fresh-start.test.ts`). The settings card counts confirmed bookings and holds dated before that day, so the owner can check each with the member and cancel it. The limit ends by itself when the day arrives in Las Vegas. It needs migration `20261217010000_study_rooms_first_day.sql`; without it the app works as before and the setting is hidden.
 
@@ -38,17 +43,26 @@ Every change needs a reason, is audited and is checked against the current versi
 
 ## Getting ready to replace the old booking page
 
-Plan: one church app (PR 133). Nothing switches by itself: members keep booking at the old address until Anthony picks a date. Migration `20261216200000_study_rooms_ready.sql` was applied and the app released on December 16, 2026: the 20-minute grace, Reserved labels and the owner settings card are live.
+Target switch: January 1, 2027 (Anthony's plan choice sr-d08). Go or no-go check: December 29, 2026. Nothing switches by itself, and each step marked (yes) needs Anthony's yes for that step.
 
-Before the switch:
+**Two guards** (migration `20261218100000_study_rooms_switch_ready.sql`, built, not applied): booking here stays shut, for managers and the owner too, until the owner has set both the **first day to book here** and the **old booking page's last day**, and the last day is earlier than the first day. Until then the page says "Booking here opens soon. For now, keep using the current booking page." Cancel, End early and Release keep working. Both are set under Manage bookings, Study Rooms settings.
 
-1. The server-checked first bookable day (PR 133, item 7) is built, not yet released: its migration is in the ledger's not-applied list. Once live, the owner sets the switch date under Manage bookings, Study Rooms settings, **before** members are sent here, and the old page's last bookable day is set to the day before. Then clear the earlier bookings the card counts.
-2. The owner names the managers under Manage bookings, Study Rooms settings. Nobody shares a PIN.
-3. Rename the boards under Resources & date closures if the notes are wanted: Board 1 to 3 "(Large)", Board 4 and 5 "(Vertical)".
-4. Members need an lvz.app account. Anyone can sign up at lvz.app. Until then a manager can place a hold for someone, with the name in the reason.
-5. On the switch day set `LVZ_ROOMS_TV_SOURCE=lvz` in Vercel and redeploy, so the Church Display rooms slide shows these bookings. Removing it and redeploying goes back to the old feed.
+Switch checklist:
 
-Not built: importing old bookings, priority takeover and Force override (Anthony has not decided). The iPhone rooms widget still reads the old booking page's public feed.
+1. (yes) Apply migration `20261218100000` and release the app.
+2. The owner enters the weekly service times and names the room managers (sr-d10: all group leaders, unit leaders and pastoral staff; until the automatic rule is built, by grant).
+3. (yes) Set the old page's last day to December 31, 2026 in lvrooms and here, then the first day to book here to January 1, 2027. Clear any earlier bookings the card counts.
+4. The old LV Zion app (lvzion.vercel.app) has its own Study Rooms and lobby TV page `/rooms/tv`. (yes) Count its future bookings (count only), re-enter or release them, and (yes) close its Rooms on the same switch day. Before the switch, check which lobby TV the church actually shows.
+5. (yes) On the switch day set `LVZ_ROOMS_TV_SOURCE=lvz` in Vercel and redeploy, so the Church Display rooms slide shows these bookings. Removing it and redeploying goes back to the old feed.
+6. Repoint the iPhone rooms widget to `https://lvz.app/api/study-rooms/feed`.
+7. Turn on **Priority booking** in the settings once members are booking here.
+8. Members need an lvz.app account. Until then a manager can place a hold for someone, with the name in the reason.
+
+**Rooms feed:** `GET /api/study-rooms/feed` (public, cached 60 seconds, open to any origin) returns today and the next three days: rooms, each booking's room and times, and closed times. No names, purposes or member details. It reads `study_rooms_feed()`, which only the server can call.
+
+**Lobby screen** (sr-d05): with the rooms source set to lvz.app, the Church Display rooms slide shows a card per room ("In use until 3:00 PM", "Free until 5:00 PM" or "Free for the rest of today"), a strip of the day, and "Reserve a room in lvz.app". Never a name.
+
+Not built yet: booking reminders (f_sr-f62), room managers by role (sr-d10), the Free now card on Home, calendar link, Little booking rooms, insights, holds for people without an account.
 
 ## Current production data
 
@@ -60,10 +74,10 @@ The owner required a self-contained fresh start. Migration `20261016180000_study
 
 ## How it is built
 
-- Screens: `app/modules/study-rooms/` (including `members/` for Who can book), `components/study-rooms/`. Liquid Opal material with the Lavender Softform palette (`study-rooms` in `lib/module-styles.ts`); side-by-side captures are `study-*` in the [design gallery](../design/atlas-build/README.md).
+- Screens: `app/modules/study-rooms/` (including `members/` for Who can book), `components/study-rooms/` (`booking-sheet.tsx` holds the booking sheet and notices). December 2026 look.
 - API: `app/api/study-rooms/` (`route.ts` for availability, plus `command`, `admin`, `operations`, `history`, `access` and the owner's `settings`). Signed-out requests get 401 with private, no-store caching.
 - Rules: `lib/study-rooms/` (`domain.ts` holds the service day and purposes). PostgreSQL is authoritative.
-- Database: the `study_rooms_*` and `study_room_*` migrations from `20261014221015` to `20261016200000` in `supabase/migrations/`, plus the open-access migration `20261024170000` and `20261216200000_study_rooms_ready.sql` (grace, Reserved labels, the TV read `study_rooms_tv_today()` for the server only, and `study_room_settings()` for the owner only) and `20261217010000_study_rooms_first_day.sql` (`study_first_day()`, checked inside the booking function; not applied yet). No double booking is enforced three ways: one lock for every change, a check in the booking function, and the primary key of `study_slots` (one resource, one day, one half-hour). Hosted versions are mapped in the [migration ledger](../HOSTED-MIGRATION-LEDGER.json).
+- Database: the `study_rooms_*` and `study_room_*` migrations from `20261014221015` to `20261016200000` in `supabase/migrations/`, plus the open-access migration `20261024170000` and `20261216200000_study_rooms_ready.sql` (grace, Reserved labels, the TV read `study_rooms_tv_today()` for the server only, and `study_room_settings()` for the owner only) and `20261217010000_study_rooms_first_day.sql` (`study_first_day()`, checked inside the booking function; applied December 16, 2026) and `20261218100000_study_rooms_switch_ready.sql` (the two guards, release, notes, notices, priority booking, short names, 56-day clean-up, `study_rooms_feed()`; not applied yet). No double booking is enforced three ways: one lock for every change, a check in the booking function, and the primary key of `study_slots` (one resource, one day, one half-hour). Hosted versions are mapped in the [migration ledger](../HOSTED-MIGRATION-LEDGER.json).
 
 ## Checks
 
@@ -73,7 +87,7 @@ Focused checks for a Study Rooms change:
 node --experimental-strip-types --test tests/study-*.test.ts
 npm run build
 npx playwright test tests/browser/study-*.spec.ts
-node scripts/study-rooms/test-races.mjs   # two members booking at the same moment; needs local PostgreSQL 16
+node scripts/study-rooms/test-races.mjs   # two members booking or taking over at the same moment; needs local PostgreSQL 16
 ```
 
 Browser tests use synthetic API data on the real module route with activation disabled. They do not prove a real signed-in booking or physical-phone behavior; report those separately.
