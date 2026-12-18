@@ -190,3 +190,7 @@ html[data-lvz-beside] .app-frame[data-rail="right"]{padding-right:calc(var(--bes
 html[data-lvz-beside] .app-frame[data-rail="right"]>.app-frame-header{right:calc(var(--beside-w) + var(--rail-w) + var(--rail-inset));padding-right:16px}
 html[data-lvz-beside] .app-frame[data-rail="right"] .ui-primary-dock{right:calc(var(--beside-w) + var(--rail-w) + var(--rail-inset) + 8px)}
 .app-frame[data-rail="right"] .wd-assist[data-beside]{right:calc(var(--rail-w) + var(--rail-inset))}
+
+.wd-assist-suggestions{margin:0;padding:0;list-style:none}
+.wd-assist-attachment{display:flex;align-items:center;gap:6px;margin:0 4px 6px;padding:0 4px 0 12px;border:1px solid var(--lvz-line);border-radius:16px;background:var(--lvz-surface);color:var(--lvz-ink-quiet)}
+.wd-assist-attachment-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.875rem}

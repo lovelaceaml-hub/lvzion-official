@@ -49,7 +49,19 @@ export function parseConfirm(v:unknown):ConfirmResult{const o=obj(v);if(typeof o
 const CODES:AssistantCode[]=['invalid','session','access','missing','stale','limit','disabled','unavailable'];
 const FALLBACK:Record<AssistantCode,string>={invalid:'That message could not be sent. Try rewording it.',session:'Sign in again to keep chatting.',access:'You cannot do that here.',missing:'That chat is no longer available.',stale:'That was already answered, or the schedule changed. Ask again for a fresh answer.',limit:'You have used all of today’s questions.',disabled:'Little Assistant is not turned on yet.',unavailable:'Little Assistant is unavailable right now. Nothing was saved.',connection:'Connection interrupted. Check the chat before trying again.'};
 
-export type AssistantTransport={ask:(message:string,chatId?:string,page?:string)=>Promise<AskResult>;confirm:(proposalId:string,answer:'yes'|'no')=>Promise<ConfirmResult>;chats:()=>Promise<ChatList>;chat:(id:string)=>Promise<Chat>};
+export type AssistantTransport={ask:(message:string,chatId?:string,page?:string,attachment?:File)=>Promise<AskResult>;confirm:(proposalId:string,answer:'yes'|'no')=>Promise<ConfirmResult>;chats:()=>Promise<ChatList>;chat:(id:string)=>Promise<Chat>};
+
+function readAttachment(file:File):Promise<{name:string;data:string}>{
+ return new Promise((resolve,reject)=>{
+  const reader=new FileReader();
+  reader.onerror=()=>reject(new AssistantError('This attachment could not be read.',400,'invalid'));
+  reader.onload=()=>{
+   if(typeof reader.result!=='string')return reject(new AssistantError('This attachment could not be read.',400,'invalid'));
+   resolve({name:file.name,data:reader.result.slice(reader.result.indexOf(',')+1)});
+  };
+  reader.readAsDataURL(file);
+ });
+}
 
 export function createAssistantTransport(fetcher:typeof fetch=fetch):AssistantTransport{
  async function send(path:string,body?:unknown):Promise<unknown>{
@@ -70,7 +82,7 @@ export function createAssistantTransport(fetcher:typeof fetch=fetch):AssistantTr
  }
  return{
   // page: the route the member is on, so the answer can start from that screen (docs/assistant-api.md).
-  ask:async(message,chatId,page)=>parseAsk(await send('/ask',{...(chatId?{chatId}:{}),message,...(page&&/^\/[\w\-/]{0,199}$/.test(page)?{page}:{})})),
+  ask:async(message,chatId,page,attachment)=>parseAsk(await send('/ask',{...(chatId?{chatId}:{}),message,...(page&&/^\/[\w\-/]{0,199}$/.test(page)?{page}:{}),...(attachment?{attachment:await readAttachment(attachment)}:{})})),
   confirm:async(proposalId,answer)=>parseConfirm(await send('/confirm',{proposalId,answer})),
   chats:async()=>parseChatList(await send('/chats')),
   chat:async id=>parseChat(await send('/chats/'+encodeURIComponent(id))),

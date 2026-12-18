@@ -5,7 +5,7 @@ import {contactsReleaseEnabled} from '../server/contacts';
 import {worshipOperationalEnabled} from '../worship-duty/activation';
 import {WorshipError} from '../worship-duty/validate';
 import {AREAS} from './areas';
-import {assistantConfigured,openaiAi} from './openai';
+import {assistantConfigured,openaiAi,openaiAttachmentAi} from './openai';
 import type {AssistantDependencies,RpcClient} from './handler';
 
 const assistantServerWrites=new Set(['assistant_reply_v2','assistant_release_v2','assistant_answer_v2','assistant_settle_v2','assistant_note_v2']);
@@ -30,4 +30,4 @@ function areas():ReadonlySet<string>{
  if(!contactsReleaseEnabled())off.add('contacts');
  return new Set(AREAS.map(a=>a.id).filter(id=>!off.has(id)));
 }
-export const assistantDependencies:AssistantDependencies={authorize,readBody:request=>body(request,8192),ai:openaiAi,areas};
+export const assistantDependencies:AssistantDependencies={authorize,readBody:body,ai:openaiAi,attachmentAi:openaiAttachmentAi,areas};

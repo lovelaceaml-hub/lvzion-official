@@ -161,6 +161,12 @@ Items the server offers on its own (today: `topics`) carry a `kind` so the inter
 
 Waiting decisions and coming duties are `reminder`; the member's own waiting request is `update`. `insight` is reserved for proactive suggestions. While a question is being answered the interface shows "Little is on it!"; the server sends no separate status text.
 
+## Attachment requests
+
+`POST /api/assistant/ask` accepts one optional `attachment` object with `name` and base64 `data`. The decoded file may be up to 2 MB. The server validates the bytes against the filename extension and sends a generic filename to OpenAI. Accepted types are PNG, JPEG, WebP, PDF, TXT, CSV, DOCX, XLSX and PPTX. A file-only UI submission sends a default prompt. The same question allowance applies.
+
+Little analyzes the supplied file and prompt without module tools, earlier messages, or save proposals on that turn. LVZ keeps the text question and reply. Those may become context in later turns. Raw attachment bytes and the filename stay out of chat history.
+
 ## Privacy and permissions
 
 - Little Assistant sees only what the member's own screens show, read through each module's own functions as that member. Other members' names stay hidden where the app hides them.

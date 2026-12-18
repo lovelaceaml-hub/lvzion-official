@@ -10,6 +10,12 @@ The [area field lists](../lib/assistant/field-lists.ts) cover both the current p
 
 Study Rooms sends times, resources, and the member's own reservation references. Room notes and reasons stay in Study Rooms. Worship Duty sends the schedule, eligible planning information, song metadata, and feedback status. Feedback text stays in Worship Duty. Contacts sends a nameless agenda from its dedicated owner-scoped read. Stored email addresses and phone numbers stay in their modules. A member's prompt and recent chat messages are also sent when needed for the conversation.
 
+## Images and files
+
+Use **Attach image or file** in the composer’s plus menu. Little accepts one PNG, JPEG, WebP, PDF, TXT, CSV, DOCX, XLSX or PPTX up to 2 MB per message. For a schedule screenshot, ask Little to transcribe or summarize it, then review the result in the app. Use PDF to preserve diagrams and page layout from Office documents.
+
+The attachment goes directly to OpenAI’s Responses API with response storage disabled. The original file and its name stay out of LVZ chat history. The question and answer are kept and may be used as context in later questions, including text the answer extracted from the file. Attachment turns have no app tools or save proposals. Upload only material you can share with OpenAI.
+
 ## Before you start
 
 - Done: PR #125 is merged into `main` and deployed (December 11, 2026).
@@ -61,7 +67,7 @@ Deploy the merged `main` to production in the usual way (automatic deploys stay 
 
 Little can count the nameless agenda and propose a new contact. Make changes to existing contacts, notes and follow-ups in Contacts. The new contact card shows the name, any optional details, and the preferred contact method before Yes.
 
-A phone number, note, or other detail typed into chat can be saved in the member's chat history and included in later model requests for that chat. The three-day recent window moves older chats into the archive. Use Contacts for information that should stay within the contact record.
+A phone number, note, or other detail typed into chat can be saved in the member's chat history and included in later model requests for that chat. The three-day recent window moves older chats into the archive. Chats remain readable in the archive until removed under the app’s data retention process. Use Contacts for information that should stay within the contact record.
 
 A repeated confirmation can check for a matching Contacts receipt if the original response was interrupted. Check the affected app if Little cannot verify the result.
 

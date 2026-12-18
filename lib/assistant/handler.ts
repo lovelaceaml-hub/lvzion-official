@@ -5,9 +5,11 @@ import {answerQuestion,outcomeText,proposalCall,worshipTopics} from './planner.t
 import {CONTACTS_COMMAND,isContactReceipt,savedContact} from './contacts.ts';
 import {parseWorkspace} from '../worship-duty/api-contract.ts';
 import type {Ai,HistoryItem,MemberRpc} from './planner.ts';
+import {ATTACHMENT_BODY_LIMIT,ATTACHMENT_ERROR,parseAttachment,type Attachment} from './attachments.ts';
 
 export type RpcClient={rpc:(name:string,args?:Record<string,unknown>)=>PromiseLike<{data:unknown;error:{code?:string}|null}>};
-export type AssistantDependencies={authorize:()=>Promise<RpcClient>;readBody:(request:Request)=>Promise<Record<string,unknown>>;ai:Ai;
+export type AssistantDependencies={authorize:()=>Promise<RpcClient>;readBody:(request:Request, maxBytes?:number)=>Promise<Record<string,unknown>>;ai:Ai;
+ attachmentAi?:(message:string, attachment:Attachment)=>Promise<string>;
  /** App areas switched on for this deployment (each module's own release switch). */
  areas:()=>ReadonlySet<string>;now?:()=>Date};
 export type AssistantRoute='ask'|'confirm'|'chats'|{chat:string};
@@ -34,10 +36,14 @@ const memberRpc=(client:RpcClient):MemberRpc=>async c=>{try{const {data,error}=a
 const page=(v:unknown)=>{if(v===undefined||v===null)return null;const s=trimmed(v,200);if(!/^\/[A-Za-z0-9\-._~\/?=&%#]*$/.test(s))fail();return s;};
 
 async function ask(client:RpcClient,input:Record<string,unknown>,deps:AssistantDependencies){
- keys(input,['message'],['chatId','page']);
+ keys(input,['message'],['chatId','page','attachment']);
  const message=trimmed(input.message,500);
  const chatId=input.chatId===undefined||input.chatId===null?null:uuid(input.chatId);
  const currentPage=page(input.page);
+ let attachment:Attachment|undefined;
+ try { attachment=parseAttachment(input.attachment); }
+ catch { throw new WorshipError(ATTACHMENT_ERROR,400,'invalid'); }
+ if(attachment&&!deps.attachmentAi)throw new WorshipError('Attachments are unavailable right now.',503,'unavailable');
  const begun=record(await call(client,'assistant_begin_v2',{p_chat:chatId,p_message:message}));
  const chat=uuid(begun.chatId);
  const question=begun.questionId;
@@ -46,7 +52,8 @@ async function ask(client:RpcClient,input:Record<string,unknown>,deps:AssistantD
  const history=(Array.isArray(begun.history)?begun.history:[]).map(record).map(h=>({role:h.role==='assistant'?'assistant':'member',text:String(h.text??''),at:String(h.at??'')})) as HistoryItem[];
  let answer:Awaited<ReturnType<typeof answerQuestion>>;
  try{
-  answer=await answerQuestion({question:message,page:currentPage,history,enabled:deps.areas(),ai:deps.ai,rpc:memberRpc(client),now:deps.now?.()});
+  if(attachment&&deps.attachmentAi)answer={reply:await deps.attachmentAi(message,attachment)};
+  else answer=await answerQuestion({question:message,page:currentPage,history,enabled:deps.areas(),ai:deps.ai,rpc:memberRpc(client),now:deps.now?.()});
  }catch{
   const released=await client.rpc('assistant_release_v2',questionArgs).then(result=>record(result.data),()=>({refunded:false}));
   throw new WorshipError(released.refunded===true?
@@ -139,7 +146,7 @@ export async function handleAssistantRequest(request:Request,route:AssistantRout
   const client=await deps.authorize();
   if(method==='POST'){
    let input:Record<string,unknown>;
-   try{input=object(await deps.readBody(request));}catch{throw new WorshipError('A same-origin JSON request within the size limit is required.',400,'invalid');}
+   try{input=object(await deps.readBody(request,route==='ask'?ATTACHMENT_BODY_LIMIT:8192));}catch{throw new WorshipError('A same-origin JSON request within the size limit is required.',400,'invalid');}
    return reply(route==='ask'?await ask(client,input,deps):await confirm(client,input,deps));
   }
   return reply(route==='chats'?await chats(client,deps):await chat(client,typeof route==='object'?route.chat:fail()));
