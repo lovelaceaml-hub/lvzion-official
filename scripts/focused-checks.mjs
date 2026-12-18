@@ -38,8 +38,8 @@ export const AREAS = [
   {key: 'members', src: /organization|onboarding|signup|sign[-_]in|enrollment|placement|member|roster|session/i,
     tests: /^(organization|onboarding|signup|sign-in-return|session-refresh|open-access-group-placement|member|enrollment|roster|readiness)/,
 },
-  {key: 'frame', src: /app[-_]frame|frame[-_]drawer|picker|ui[-_]kit|lvz-(tokens|ui)\.css|appearance|design/i,
-    tests: /^(app-frame|appearance|design-tokens|design-contract)/, extra: ['browser:frame']},
+  {key: 'frame', src: /app[-_]frame|frame[-_]drawer|lib\/frame\/|assistant\/host|picker|ui[-_]kit|lvz-(tokens|ui)\.css|appearance|design/i,
+    tests: /^(app-frame|frame-registry|appearance|design-tokens|design-contract)/, extra: ['browser:frame']},
 ];
 
 // Always run: quick checks that guard the whole app's runtime contract.
