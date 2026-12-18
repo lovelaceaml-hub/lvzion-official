@@ -1,6 +1,5 @@
 /* Settings > Open, pause or retire apps (hm-p03). */
 .switch-list{margin:0;padding:0;list-style:none}
-.switch-item+.switch-item{border-top:1px solid var(--lvz-line)}
 .switch-edit{display:grid;gap:var(--lvz-space-3);padding:0 16px 16px}
 .switch-edit .ui-hint{margin:0}
 .switch-reason{display:grid;gap:6px;font-size:13px;color:var(--lvz-ink-quiet)}

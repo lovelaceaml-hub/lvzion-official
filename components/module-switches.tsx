@@ -1,7 +1,8 @@
 'use client';
 import {Fragment,useCallback,useEffect,useState} from 'react';
 import {FrameControls} from './app-frame';
-import {EmptyState,PageHeading,Segmented} from './ui-kit';
+import {EmptyState,PageHeading} from './ui-kit';
+import Picker from './picker';
 import {Grid2X2} from './home-icons';
 import {ACTION_WORDS,STATUS_ORDER,STATUS_WORDS,parseSwitches,targetsFor,type SwitchModule,type SwitchTarget,type Switches} from '../lib/module-switches';
 import './appearance.css';
@@ -41,7 +42,7 @@ export default function ModuleSwitches(){
  const groups=data?STATUS_ORDER.map(s=>({status:s,modules:data.modules.filter(m=>m.status===s)})).filter(g=>g.modules.length):[];
  return <main className="ui-page"><div className="ui-main ui-narrow appearance-main notify-main switch-main">
   <FrameControls {...controls}/>
-  <PageHeading title="Open, pause or retire apps" lede="Only you see this page. A paused or retired app closes for everyone and keeps its records; opening it again brings back the same access. Every change is logged with your reason."/>
+  <PageHeading title="Open, pause or retire apps" lede="Only you see this page. A paused or retired app closes for every member and manager and keeps its records; opening it again brings back the same access. Public pages such as the church TV follow their own settings. Every change is logged with your reason."/>
   {error&&<div className="ui-glass"><EmptyState icon={<Grid2X2/>} title="Not available" role="alert">{error}</EmptyState></div>}
   {!data&&!error&&<p className="ui-hint" role="status">Loading…</p>}
   {data&&!data.modules.length&&<div className="ui-glass"><EmptyState icon={<Grid2X2/>} title="No apps yet">No apps have been added.</EmptyState></div>}
@@ -51,7 +52,7 @@ export default function ModuleSwitches(){
     <div className="notify-row"><span className="settings-text"><strong>{m.name}</strong><small>{STATUS_WORDS[m.status].detail}</small></span>
      {editing!==m.id&&<button type="button" className="ui-button ui-button-secondary" aria-label={'Change '+m.name} onClick={()=>start(m)}>Change</button>}</div>
     {editing===m.id&&<div className="switch-edit">
-     <Segmented label={'New status for '+m.name} options={targetsFor(m.status).map(t=>[t,ACTION_WORDS[t]] as const)} value={target} onChange={setTarget}/>
+     <Picker label="Change to" value={target} options={targetsFor(m.status).map(t=>({value:t,label:ACTION_WORDS[t]}))} onChange={v=>setTarget(v as SwitchTarget)}/>
      <p className="ui-hint">{STATUS_WORDS[target].detail}</p>
      <label className="switch-reason"><span>Reason</span><textarea rows={2} maxLength={300} value={reason} onChange={e=>setReason(e.target.value)} placeholder="Why, in a few words"/></label>
      <div className="switch-actions">

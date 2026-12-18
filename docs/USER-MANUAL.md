@@ -130,4 +130,4 @@ Organization, department, technical and app roles are separate: one never grants
 
 ### Open, pause or retire an app (owner only)
 
-**Settings › Open, pause or retire apps** lists every app by status. Tap **Change**, choose **Open**, **Pause** or **Retire**, write a short reason and confirm. A paused or retired app closes for everyone and keeps all its records; opening it again brings back the same access. Every change is listed under **Recent changes** with its reason.
+**Settings › Open, pause or retire apps** lists every app by status. Tap **Change**, choose **Open**, **Pause** or **Retire**, write a short reason and confirm. A paused or retired app closes for every member and manager and keeps all its records (public pages such as the church TV keep their own settings); opening it again brings back the same access. Every change is listed under **Recent changes** with its reason.

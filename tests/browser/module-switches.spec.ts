@@ -24,7 +24,8 @@ test('the owner pauses an app with a reason, and the change shows in the log',as
  await expect(page.getByRole('heading',{name:'Not opened yet',level:2,exact:true})).toBeVisible();
  await expect(page.getByRole('heading',{name:'Retired',level:2,exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Change Study Rooms'}).click();
- await page.getByRole('button',{name:'Pause',exact:true}).click();
+ await page.getByRole('button',{name:/Change to/}).click();
+ await page.getByRole('option',{name:'Pause'}).click();
  await page.getByRole('button',{name:'Pause Study Rooms'}).click();
  await expect(page.getByRole('status').filter({hasText:'Give a reason'})).toBeVisible();
  expect(posts).toHaveLength(0);
@@ -49,7 +50,9 @@ test('a draft can only be opened, and a stale change reloads the list',async({pa
  });
  await page.goto('/settings/apps');
  await page.getByRole('button',{name:'Change Worship Duty'}).click();
- await expect(page.getByRole('group',{name:'New status for Worship Duty'}).getByRole('button')).toHaveCount(1);
+ await page.getByRole('button',{name:/Change to/}).click();
+ await expect(page.getByRole('option')).toHaveCount(1);
+ await page.getByRole('option',{name:'Open'}).click();
  await page.getByLabel('Reason').fill('Ready for members');
  await page.getByRole('button',{name:'Open Worship Duty'}).click();
  await expect(page.getByRole('status').filter({hasText:'This module changed since you opened the page.'})).toBeVisible();

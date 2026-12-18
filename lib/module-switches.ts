@@ -19,8 +19,8 @@ const str=(v:unknown,max=300)=>typeof v==='string'&&v.length<=max?v:null;
 /** Plain words for each status, as the owner sees them. */
 export const STATUS_WORDS:Record<ModuleStatus,{label:string;detail:string}>={
  approved:{label:'Open',detail:'Every signed-in member can use it.'},
- paused:{label:'Paused',detail:'Closed for now. Its records stay as they are.'},
- retired:{label:'Retired',detail:'Closed for good. Its records stay as they are.'},
+ paused:{label:'Paused',detail:'Closed to members for now. Its records stay as they are.'},
+ retired:{label:'Retired',detail:'Closed to members for good. Its records stay as they are.'},
  draft:{label:'Not opened yet',detail:'Still being built or checked.'},
 };
 /** The button word for each change. */
