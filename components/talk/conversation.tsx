@@ -66,9 +66,17 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
    const response=await fetch('/api/talk/space/'+spaceId,{cache:'no-store'});
    const result=await response.json().catch(()=>null);
    if(id!==sequence.current)return;
+   const clearIfAccessLost=(status:number,text:unknown)=>{
+    if(![401,403,404].includes(status))return false;
+    olderRef.current=[];setView(null);setOlder([]);setHasOlder(false);setPeople([]);setNewLine(undefined);
+    setActions(null);setEditing(null);setPicker(null);setThread(null);setForwarding(null);setSaving(null);
+    setPolling(false);setScheduling(null);setNotice('');setComposerKey(k=>k+1);
+    setError({status,text:typeof text==='string'?text:'This conversation could not be opened.'});
+    return true;
+   };
    if(!response.ok||!result?.space){
     // Signed out, moved out of the group or unit, or the space is gone: drop everything already shown.
-    if([401,403,404].includes(response.status)){olderRef.current=[];setView(null);setOlder([]);setActions(null);setEditing(null);setPicker(null);setThread(null);setPeople([]);setComposerKey(k=>k+1);}
+    if(clearIfAccessLost(response.status,result?.error))return;
     setError({status:response.status,text:result?.error??'This conversation could not be opened.'});return;
    }
    // Earlier pages the member opened are fetched again too, so edits, removals and reactions show there as well.
@@ -78,7 +86,8 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
     earlier=[];let cursor:string=result.messages[0].createdAt;
     for(let page=0;page<20;page++){
      const more=await fetch('/api/talk/space/'+spaceId+'?before='+encodeURIComponent(cursor),{cache:'no-store'});
-     const got=await more.json().catch(()=>null) as SpaceView|null;
+     const got=await more.json().catch(()=>null);
+     if(id!==sequence.current||clearIfAccessLost(more.status,got?.error))return;
      if(!more.ok||!got?.messages){earlier=null;break;}
      earlier=[...got.messages,...earlier];
      if(!got.more||!got.messages.length||micros(got.messages[0].createdAt)<=micros(oldest))break;
@@ -111,13 +120,15 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
   setView(null);setOlder([]);olderRef.current=[];setHasOlder(false);setNewLine(undefined);setComposerKey(k=>k+1);setEditing(null);setThread(null);setPeople([]);stick.current=true;readSent.current='';
   void load();
  },[load]);
- // Refresh on return, and every minute while the live link is down.
+ // A live subscription can outlast a department membership. Recheck access even while connected.
+ const checkDepartmentAccess=view?.space.kind==='department';
  useEffect(()=>{
   const refresh=()=>{if(document.visibilityState==='visible')void load();};
   window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);
-  const timer=live?undefined:window.setInterval(refresh,POLL_MS);
-  return()=>{window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);window.clearInterval(timer);};
- },[load,live]);
+  window.addEventListener('online',refresh);
+  const timer=!live||checkDepartmentAccess?window.setInterval(refresh,POLL_MS):undefined;
+  return()=>{window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('online',refresh);window.clearInterval(timer);};
+ },[load,live,checkDepartmentAccess]);
 
  const messages=view?[...older.filter(o=>!view.messages.some(m=>m.id===o.id)),...view.messages]:[];
  // The New line is placed once, from where the member had read up to when the space opened.
