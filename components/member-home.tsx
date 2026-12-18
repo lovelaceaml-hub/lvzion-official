@@ -137,7 +137,7 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
  const needsCount=needs.length;
  // Needs you reads this week only: a browsed week never overwrites the count, and a week with a part that
  // failed to load is not proof that nothing waits, so it leaves the last count alone until it expires.
- const weekComplete=!myWeek.loading&&myWeek.isThisWeek&&myWeek.failures.length===0;
+ const weekComplete=myWeek.settled&&myWeek.isThisWeek&&myWeek.failures.length===0;
  // The app feed (notices and review queues) must have loaded too: an empty feed after a failure proves nothing.
  useEffect(()=>{if(!demo&&weekComplete&&experienceReady)publishNeeds(needsCount);},[demo,weekComplete,experienceReady,needsCount]);
  const weekNext=myWeek.loading?null:myWeek.items.find(i=>i.day>today||(i.day===today&&(!now||i.end>now)))??null;
