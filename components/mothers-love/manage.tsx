@@ -35,10 +35,10 @@ function DetailPane({id,onChanged,onClose}:{id:string;onChanged:()=>void;onClose
  const [d,setD]=useState<Detail|null>(null),[canDelete,setCanDelete]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const [reason,setReason]=useState<Reason|''>(''),[editing,setEditing]=useState<{submittedName:string;recipient:string;message:string;expressionIds:number[]}|null>(null);
  const load=useCallback(async()=>{
-  try{const r=await get<{recognition:Detail;canDelete:boolean}>({view:'detail',id});setD(r.recognition);setCanDelete(r.canDelete);setError('');}
+  try{const r=await get<{recognition:Detail;canDelete:boolean}>({view:'detail',id});setD(r.recognition);setCanDelete(r.canDelete);}
   catch(e){setError(e instanceof Error?e.message:'This recognition could not be loaded.');}
  },[id]);
- useEffect(()=>{setD(null);setEditing(null);setReason('');void load();},[load]);
+ useEffect(()=>{setD(null);setEditing(null);setReason('');setError('');void load();},[load]);
  async function act(op:string,extra:Record<string,unknown>={}){
   if(!d)return;setBusy(true);setError('');
   try{await command({op,id:d.id,expectedVersion:d.version,...(reason?{reason}:{}),...extra});setEditing(null);setReason('');

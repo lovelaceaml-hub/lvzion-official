@@ -85,7 +85,7 @@ test('a member who is not a reviewer is told so',async({page})=>{
  const ml=await openManage(page,{as:101});
  try{
   await ml.open();
-  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.locator('.ui-notice[role=alert]')).toContainText('not available');
  }finally{await ml.close();}
 });
 
