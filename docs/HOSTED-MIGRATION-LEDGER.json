@@ -771,6 +771,13 @@
    "source": "supabase/migrations/20261218143100_morning_prayer_import.sql",
    "status": "not applied",
    "note": "Yearly schedule and PWP import with a review step (plan mp-d03, recommended option: lvz.app is the schedule master, a reviewed file import each year). New host_key, import_plan, import_preview (public.mpg_import_preview, changes nothing) and import_command (public.mpg_import_command: schedule_import up to 62 dates a part, pwp_import up to 60 weeks as checked drafts, publish_checked). Dates changed in the app are kept and listed; dates are never deleted; a part that would take the host off 30 dates stops. No data in the file. Apply after morning_prayer_date_details, only with Anthony's yes. Loading the real 2027 file is a separate owner or manager action in the app and also needs his yes. Tested in PGlite."
+  },
+  {
+   "name": "media_team_hub",
+   "repository_version": "20261218185000",
+   "source": "supabase/migrations/20261218185000_media_team_hub.sql",
+   "status": "not applied",
+   "note": "Private Media Team hub; pilot migration needs separate approval. No team members or projects preloaded."
   }
  ],
  "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",
