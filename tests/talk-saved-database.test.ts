@@ -4,7 +4,7 @@ import {readFile,readdir} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import {PGlite} from '@electric-sql/pglite';
 
-// Talk saved items (migration 20261219050000_talk_saved) on the real migrations with the fictional seed only.
+// Talk saved items (migration 20261219075000_talk_saved) on the real migrations with the fictional seed only.
 // Never connects to Supabase or any hosted service.
 // Seed: Demo Group A has units A1 (Ava, Eira, Gina) and A2 (Ben, Isla); Demo Group B has unit B1 (Cara, Devin, Hugo).
 const mid=(n:number)=>'44444444-4444-4444-8444-'+String(n).padStart(12,'0');
@@ -33,7 +33,7 @@ test('Talk saved items: own list, reminders, due first, limits, removal and acce
  const sid=async(kind:'group'|'unit',id:string)=>(await db.query<{id:string}>(`select id from app_private.talk_spaces where kind=$1 and ${kind}_id=$2`,[kind,id])).rows[0].id;
  try{
   const all=(await readdir('supabase/migrations')).filter(p=>p.endsWith('.sql')&&p!=='20261014224708_contacts_private_owner_pilot_v1.sql'&&!/worship_duty_(live_activation|live_setup|operations)/.test(p)).sort();
-  ok(all.includes('20261219050000_talk_saved.sql'),'migration present');
+  ok(all.includes('20261219075000_talk_saved.sql'),'migration present');
   for(const path of ['supabase/tests/bootstrap.sql',...all.map(p=>'supabase/migrations/'+p),'supabase/seed/fictional_members.sql']){
    try{await db.exec(await readFile(path,'utf8'));}catch(e){throw Error(path+': '+(e as Error).message);}
   }
