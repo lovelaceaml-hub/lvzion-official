@@ -6,7 +6,10 @@ import {member,openGroupGoals} from './group-goals-route-fixture';
 const shots=process.env.LVZ_SCREENSHOT_DIR;
 async function capture(page:Page,name:string){if(shots)await page.screenshot({path:`${shots}/${name}.png`,fullPage:true});}
 const notice=(page:Page)=>page.locator('.gg-app > [role=status]');
-const tab=(page:Page,name:string)=>page.getByRole('tab',{name,exact:true}).click();
+const tab=async(page:Page,name:string)=>{
+ await page.locator('.gg-switchers').getByRole('button',{name:/^Section /}).click();
+ await page.getByRole('listbox').getByRole('option',{name,exact:true}).click();
+};
 
 test('students, prayer and care, calendar and attendance',async({page})=>{
  const gg=await openGroupGoals(page,{as:member.gina});
@@ -24,15 +27,15 @@ test('students, prayer and care, calendar and attendance',async({page})=>{
   await expect(notice(page)).toContainText('Student saved');
   await expect(page.locator('.ui-row',{hasText:'Fictional Student'})).toContainText('Studying');
 
-  // A prayer request for the group, and a leaders-only care need.
-  await tab(page,'Care');
+  // A prayer request for the group, and a leaders-only follow-up (Member Updates moved here in the group merge).
+  await tab(page,'Care and follow-ups');
   await page.getByRole('button',{name:/Prayer request/}).click();
   const prayer=page.getByRole('dialog',{name:'Prayer request'});
   await prayer.getByLabel('Title').fill('Fictional prayer request');
   await prayer.getByRole('button',{name:'Save',exact:true}).click();
   await expect(page.locator('.gg-post')).toContainText('Fictional prayer request');
-  await page.getByRole('button',{name:/Care need/}).click();
-  const need=page.getByRole('dialog',{name:'Care need'});
+  await page.getByRole('button',{name:/^Follow-up/}).click();
+  const need=page.getByRole('dialog',{name:'Follow-up'});
   await need.getByLabel('Title').fill('Fictional visit needed');
   await need.getByRole('button',{name:'Save',exact:true}).click();
   await expect(page.locator('.gg-post',{hasText:'Fictional visit needed'})).toContainText('Leaders only');
@@ -50,7 +53,7 @@ test('students, prayer and care, calendar and attendance',async({page})=>{
   await gg.as(member.ben);
   await tab(page,'Students');
   await expect(page.locator('.ui-row',{hasText:'Fictional Student'})).toContainText('Gina Example');
-  await tab(page,'Care');
+  await tab(page,'Care and follow-ups');
   await expect(page.getByText('Fictional prayer request')).toBeVisible();
   await expect(page.getByText('Fictional visit needed')).toHaveCount(0);
   await page.getByRole('button',{name:/^Praying/}).click();
@@ -61,8 +64,15 @@ test('students, prayer and care, calendar and attendance',async({page})=>{
 
   // The group leader sees the care need, adds a service and takes attendance.
   await gg.as(member.isla);
-  await tab(page,'Care');
-  await expect(page.locator('.gg-post',{hasText:'Fictional visit needed'})).toBeVisible();
+  await tab(page,'Care and follow-ups');
+  const followUp=page.locator('.gg-post',{hasText:'Fictional visit needed'});
+  await expect(followUp).toBeVisible();
+  // Only a leader over the member may take a leaders-only follow-up: Ben is not offered.
+  await followUp.getByRole('button',{name:/^Assign Fictional visit needed /}).click();
+  await expect(page.getByRole('listbox').getByRole('option',{name:'Ben Example'})).toHaveCount(0);
+  await page.getByRole('listbox').getByRole('option',{name:'Me',exact:true}).click();
+  await expect(notice(page)).toContainText('Assigned');
+  await expect(followUp).toContainText('Following up: you');
   await capture(page,'our-group-care-leader');
   await tab(page,'Calendar');
   await page.getByRole('button',{name:'Add service'}).click();
