@@ -794,6 +794,13 @@
    "note": "One app plan thread A1 foundation (2026-12-18): the shared church services list (church_services, list and manager command), Worship services linked to it, and the duty catalog as owner-editable settings with Children's Teachers (9 departments, 31 duties) and the old-name table. Adds the Children's Teachers row to public.departments. Tested in disposable PGlite (tests/worship-catalog-services-database.test.ts plus the existing Worship and My Week database tests). Release is the coordinator's call (Anthony, 2026-12-18)."
   },
   {
+   "name": "worship_board",
+   "repository_version": "20261218200000",
+   "source": "supabase/migrations/20261218200000_worship_board.sql",
+   "status": "not applied",
+   "note": "One app plan thread A1 Slice 1 (2026-12-18): worship_settings (swaps switch, off by default), worship_swaps, worship_board read for My Duties, Schedule and Tasks, worship_swap_options and worship_board_command (settings, swap ask, answer, withdraw, leader decide), audited and version-checked. Needs 20261218190000_worship_catalog_services first. Tested in disposable PGlite (tests/worship-board-database.test.ts). Release is the coordinator's call (Anthony, 2026-12-18)."
+  },
+  {
    "name": "mothers_love",
    "repository_version": "20261218213000",
    "source": "supabase/migrations/20261218213000_mothers_love.sql",

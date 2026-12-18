@@ -51,3 +51,34 @@ export function fixture(scenario:Scenario,now=Date.now()):Fixture{
   seen:{duties:seenDuties,requests:seenRequests},
  };
 }
+
+/** The rebuilt board (/api/worship-duty/board?read=board) for the same scenario, with fictional names only. */
+export function boardFixture(scenario:Scenario,now=Date.now(),options:{swaps?:boolean}={}):Record<string,unknown>{
+ const {workspace}=fixture(scenario,now);
+ const services=(workspace.services as {id:string;worship:string;period:string;startsAt:string;endsAt:string;status:string;version:number;canPlan:boolean;assignments:Assignment[]}[]);
+ const dept=(id:string)=>id.startsWith('usher_')&&['usher_door','usher_front','usher_back'].includes(id)?'Usher Sisters':'Usher Brothers';
+ const manages=(workspace.manageDepartments as string[]);
+ const vegas=(t:number)=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t));
+ const board={
+  now:new Date(now).toISOString(),from:vegas(now-40*DAY),to:vegas(now+90*DAY),
+  me:{memberId:MEMBER,name:'Fictional Member A',placed:true,owner:false,manages,departments:['Usher Sisters'],songEditor:false},
+  settings:{swaps:options.swaps??true,version:1},
+  catalog:{version:1,names:{},departments:[
+   {key:'Usher Sisters',label:'Usher Sisters',separate:false,active:true,duties:[['usher_door','Usher Door'],['usher_front','Usher Front'],['usher_back','Usher Back']].map(([id,label])=>({id,label,kind:'usher',applies:'always',active:true}))},
+   {key:'Usher Brothers',label:'Usher Brothers',separate:false,active:true,duties:[['usher_1','Usher #1'],['usher_2','Usher #2']].map(([id,label])=>({id,label,kind:'usher',applies:'always',active:true}))},
+  ]},
+  visibleDepartments:['Usher Sisters','Usher Brothers'],
+  services:services.map(s=>({id:s.id,churchServiceId:null,worship:s.worship,period:s.period,startsAt:s.startsAt,endsAt:s.endsAt,place:'Main Sanctuary',note:null,status:s.status,version:s.version,canPlan:s.canPlan,
+   duties:s.assignments.map(a=>({dutyId:a.dutyId,department:dept(a.dutyId),memberId:a.memberId,name:a.memberId?a.name:null,isMine:a.isMine,version:1,askedOff:false,needsCover:!a.memberId,
+    canCover:!a.memberId&&dept(a.dutyId)==='Usher Sisters'&&!s.assignments.some(x=>x.isMine),offered:false,conflict:false}))})),
+  requests:[] as Record<string,unknown>[],
+  swaps:[] as Record<string,unknown>[],
+  daysOff:[],availabilityVersion:1,
+ };
+ if(scenario==='manager'){
+  // A teammate asks Member A to swap, and a swap in Member A's department waits for approval.
+  board.swaps.push({id:rid(20),serviceId:sid(2),dutyId:'usher_door',returnServiceId:null,returnDutyId:null,status:'pending',fromMe:false,toMe:true,leader:false,fromName:'Fictional Member B',toName:'Fictional Member A',startsAt:services[1].startsAt,returnStartsAt:null,createdAt:new Date(now-3600000).toISOString()});
+ }
+ return board;
+}
+export const swapOptionsFixture=(serviceId:string,dutyId:string)=>({serviceId,dutyId,version:1,teammates:[{memberId:OTHER,name:'Fictional Member B',oneWay:true,returns:[]}]});

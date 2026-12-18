@@ -43,7 +43,7 @@ Managers prepare the lobby TV: add text, picture, video, study-room and Mother's
 
 ### Worship Duty
 
-**My Duties** shows your assigned duties; you can ask for a change (you stay assigned until a manager decides) and set the days you are available. Presiders plan the songs for their service; department managers schedule duties under Manage; the owner sets up services, people and songs. [Worship Duty guide](worship-duty/README.md)
+**My Duties** shows your duties month by month in your own color; tap **Can't make it** to ask your leader (with an optional reason, and teammates may offer to cover) or, when swaps are on, to swap with a teammate (they answer, then a leader approves). You stay on the duty until then. **Schedule** shows every service and who serves; tap a day to see it, offer to cover an open place, or mark yourself away. **Tasks** lists swaps to answer and duties you can cover. Pick your color at the bottom of My Duties. Presiders plan the songs for their service; department managers schedule duties under Manage; the owner sets up services, people and songs. [Worship Duty guide](worship-duty/README.md)
 
 ### Groups & Gospel Planning
 

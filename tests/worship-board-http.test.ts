@@ -33,3 +33,22 @@ test('database refusals become plain answers without leaking internals',()=>{
  assert.equal(boardError({code:'22P02',message:'invalid input syntax for type uuid: "x"'}).message,'That change is not allowed.');
  assert.equal(boardError({code:'XX000',message:'boom'}).status,503);
 });
+test('board and swap options reads check their dates, ids and duty keys',async()=>{
+ const calls:Call[]=[];
+ const get=(q:string)=>run(new Request('https://lvz.app/api/worship-duty/board'+q),calls);
+ assert.equal((await get('?read=board&from=2027-01-01&to=2027-02-28')).status,200);
+ assert.deepEqual(calls.at(-1),{name:'worship_board',args:{p_from:'2027-01-01',p_to:'2027-02-28'}});
+ assert.equal((await get('?read=swapOptions&serviceId=22222222-2222-4222-8222-000000000001&dutyId=usher_door')).status,200);
+ assert.deepEqual(calls.at(-1),{name:'worship_swap_options',args:{p_service:'22222222-2222-4222-8222-000000000001',p_duty:'usher_door'}});
+ for(const bad of ['?read=board&from=2027-01-01','?read=swapOptions&serviceId=x&dutyId=usher_door','?read=swapOptions&serviceId=22222222-2222-4222-8222-000000000001&dutyId=Usher Door'])assert.equal((await get(bad)).status,400);
+ assert.equal(calls.length,2);
+});
+test('swap commands pass only the named board operations',async()=>{
+ const calls:Call[]=[];
+ const post=(body:Record<string,unknown>)=>run(new Request('https://lvz.app/api/worship-duty/board',{method:'POST'}),calls,undefined,body);
+ for(const op of ['swap_ask','swap_answer','swap_withdraw','swap_decide','settings'])assert.equal((await post({group:'board',command:{op}})).status,200);
+ assert.ok(calls.every(c=>c.name==='worship_board_command'));
+ assert.equal((await post({group:'board',command:{op:'swap_force'}})).status,400);
+ assert.equal((await post({group:'cover',command:{op:'offer',serviceId:'x',dutyId:'usher_door'}})).status,200);
+ assert.equal(calls.at(-1)!.name,'worship_cover_command');
+});
