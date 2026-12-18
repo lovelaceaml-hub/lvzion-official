@@ -141,6 +141,8 @@
 [data-member-area] .ui-row{border-bottom:0}
 [data-member-area] .lvz-body{touch-action:pan-y}
 [data-member-area] .lvz-home-main,[data-member-area] .lvz-member-shortcuts{min-width:0}
+.lvz-talk-activity-entry{margin-bottom:var(--lvz-space-3)}
+.lvz-talk-activity-entry:empty{display:none}
 [data-member-area] .lvz-week-entry{margin-block:var(--lvz-space-3)}
 [data-member-area] .lvz-member-shortcuts{margin-top:var(--lvz-space-4)}
 [data-member-area] .lvz-favorite-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,4.6em),1fr))}
