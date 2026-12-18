@@ -27,9 +27,12 @@ Each name from the duty app sits next to the lvz.app member record it belongs to
 
 Contact details are never part of the list or its member picker: names, group and unit, and whether the person can sign in.
 
+## Invite several members (Manage › Access › Member invitations)
+
+**Invite several members** lists every active member in your scope who has no login. Type each person's verified personal email, add one reason, and send up to 25 at a time (the mail plan is free with a daily limit and overages off). Each row is one ordinary invitation, sent one after another, so every rule of a single invitation applies; a failed row can be sent again without sending twice. A member who already has an open invitation shows **Invited**; sending again replaces it. Sending to real people needs Anthony's yes for that send (first need: Morning Prayer hosts before Monday, January 4, 2027).
+
 ## Not built yet (next steps in the plan)
 
-- Bulk invitations (ac-p06): needs Anthony's approval to send, in batches within the free mail plan.
 - Merging duplicate records (ac-p05): before any duty history import.
 - Roster preflight and the written recovery plan (ac-p03), kept outside Git if they hold names.
 - Real signed-in checks on phones and the real TV (ac-p01).
@@ -45,4 +48,4 @@ Migration `supabase/migrations/20261218020000_accounts_onboarding_drive.sql` (ad
 
 ## Status
 
-Released December 18, 2026 with Anthony's yes: migration applied (ledger), main `9807143` deployed as `dpl_C8njnk9CqdLaJjc87EQoDTic3K5C`. Still to do: a real group leader opens Manage › Match list on a phone; loading real names and sending invitations each need Anthony's yes.
+Released December 18, 2026 with Anthony's yes: migration applied (ledger), main `9807143` deployed as `dpl_C8njnk9CqdLaJjc87EQoDTic3K5C`. Invite several members was merged after that release and goes live with the next one. Still to do: a real group leader opens Manage › Match list on a phone; loading real names and sending invitations each need Anthony's yes.

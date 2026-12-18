@@ -1,5 +1,6 @@
 'use client';
 import EnrollmentPanel from './enrollment-panel';
+import BulkInvite from './bulk-invite';
 import {useRef,useState} from 'react';
 import type {Action,Command,Workspace} from '../lib/contracts';
 import {unitPath} from '../lib/organization';
@@ -59,6 +60,8 @@ export default function OnboardingPanel({data:w,execute,invite,demo,view}:Props)
  {!!unlinked.length&&<form onSubmit={e=>void deliver(e)}><label>Existing member<select name="memberId" required>{unlinked.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label><label>Verified personal email<input type="email" name="email" maxLength={254} required placeholder={demo?'test-109@example.invalid':'Personal email'}/></label><Reason/>
  <button disabled={busy}>{demo?'Simulate invitation':'Send invitation'}</button><p className="fine-print">If delivery fails, retry the unchanged form. Changing the member, email, or reason creates a new invitation and revokes the previous one.</p></form>}
  {!unlinked.length&&<p className="member-quiet">No active unlinked members in your scope.</p>}
+ {!!unlinked.length&&<details className="member-disclosure"><summary>Invite several members</summary><BulkInvite people={unlinked} demo={demo} invite={invite} place={p=>unitPath(w,p.unitId)}
+  invited={new Set(data.invitations.filter(i=>!i.consumedAt&&!i.revokedAt&&new Date(i.expiresAt).getTime()>Date.now()).map(i=>i.memberId))}/></details>}
  {data.invitations.map(i=>{const person=w.managedMembers.find(m=>m.id===i.memberId);return <article className="sub-card" key={i.id}><Row lead={<IconBox>{initialsOf(person?.name??'Member')}</IconBox>} title={person?.name??'Authorized member'} detail={i.email} end={<Tag tone={i.consumedAt?'success':undefined}>{i.consumedAt?'Activated':i.revokedAt?'Revoked':i.delivery}</Tag>}/>{person&&<p className="fine-print">{unitPath(w,person.unitId)}</p>}<p className="fine-print">Expires {new Date(i.expiresAt).toLocaleString()}</p>{!i.consumedAt&&!i.revokedAt&&<form onSubmit={e=>void submit(e,'invitation.revoke',{id:i.id})}><Reason/><button className="secondary" disabled={busy}>Revoke invitation</button></form>}</article>;})}
  </Glass>}
  {w.permissions.technical&&<Glass className="member-card" aria-labelledby="accounts-title"><SectionHeader id="accounts-title" title="Sign-in account controls"/><p className="member-quiet">Technical access is separate from membership status. Names, contacts, and ministry details are not added to this account list.</p>
