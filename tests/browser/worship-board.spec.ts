@@ -105,3 +105,53 @@ test('the personal color is kept on this device',async({page})=>{
  await page.reload();
  await expect(page.locator('.wdb')).toHaveAttribute('data-pastel','mint');
 });
+
+test.describe('Manage: Fill, Checks and People',()=>{
+ const tools=(page:Page)=>page.getByRole('region',{name:'Fill, checks and people'});
+ const openTools=async(page:Page)=>{
+  const mock=await openWorship(page,'manager');
+  await dock(page).getByRole('button',{name:'Manage',exact:true}).click();
+  await expect(tools(page)).toBeVisible();
+  if(vegasMonth(Date.now()+DAY)!==vegasMonth(Date.now()))await tools(page).getByRole('button',{name:'Next month'}).click();
+  return mock;
+ };
+ test('Fill proposes with the duty app rules, a proposal can be left out, and Save sends one checked batch',async({page})=>{
+  const mock=await openTools(page);
+  await tools(page).getByRole('radio',{name:'Auto (fairest first)'}).click();
+  await expect(tools(page).getByText('People with the fewest duties this month go first.')).toBeVisible();
+  await tools(page).getByRole('button',{name:'Fill empty duties'}).click();
+  // Member A and B already serve at that service, so the open Usher Front goes to Member C.
+  const row=tools(page).locator('.wdb-fill-list li li').filter({hasText:'Usher Front'}).first();
+  await expect(row).toContainText('Fictional Member C');
+  await tools(page).getByRole('button',{name:/^Save \d+ dut/}).click();
+  await expect(page.getByText(/^Saved \d+ dut/)).toBeVisible();
+  const sent=mock.boardCommands.at(-1)!;
+  expect(sent.group).toBe('batch');
+  expect((sent.command as {changes:unknown[]}).changes).toContainEqual({serviceId:sid(1),dutyId:'usher_front',memberId:'11111111-1111-4111-8111-000000000003',expectedVersion:1});
+ });
+ test('Leave out keeps a proposal from the save',async({page})=>{
+  const mock=await openTools(page);
+  await tools(page).getByRole('button',{name:'Fill empty duties'}).click();
+  const rows=tools(page).locator('.wdb-fill-list li li:not([data-open])');
+  const count=await rows.count();
+  await rows.first().getByRole('button',{name:'Leave out'}).click();
+  if(count===1){await expect(tools(page).getByRole('button',{name:'Save 0 duties'})).toBeDisabled();return;}
+  await tools(page).getByRole('button',{name:/^Save \d+ dut/}).click();
+  expect(((mock.boardCommands.at(-1)!.command as {changes:unknown[]}).changes).length).toBe(count-1);
+ });
+ test('Checks lists the open duties ahead and each member’s load',async({page})=>{
+  await openTools(page);
+  await tools(page).getByRole('tab',{name:'Checks'}).click();
+  await expect(tools(page).getByRole('heading',{name:/Empty duties/})).toBeVisible();
+  await expect(tools(page).getByRole('heading',{name:'Load'})).toBeVisible();
+  await expect(tools(page).getByRole('list',{name:'Load per member'})).toContainText('Fictional Member C');
+ });
+ test('People: a leader changes who takes a duty, with the list version',async({page})=>{
+  const mock=await openTools(page);
+  await tools(page).getByRole('tab',{name:'People'}).click();
+  await tools(page).getByRole('list',{name:'Department members'}).locator('li').filter({hasText:'Fictional Member C'}).getByRole('button',{name:'Edit'}).click();
+  const sheet=page.getByRole('dialog',{name:'Fictional Member C'});
+  await sheet.getByRole('checkbox',{name:'Usher Door'}).click();
+  await expect.poll(()=>mock.boardCommands.at(-1)).toEqual({group:'manage',command:{op:'qualify',memberId:'11111111-1111-4111-8111-000000000003',dutyId:'usher_door',enabled:false,expectedVersion:3}});
+ });
+});

@@ -82,3 +82,15 @@ export function boardFixture(scenario:Scenario,now=Date.now(),options:{swaps?:bo
  return board;
 }
 export const swapOptionsFixture=(serviceId:string,dutyId:string)=>({serviceId,dutyId,version:1,teammates:[{memberId:OTHER,name:'Fictional Member B',oneWay:true,returns:[]}]});
+
+/** The Manage plan read (/api/worship-duty/board?read=plan) for a leader of Usher Sisters, fictional only. */
+export const THIRD='11111111-1111-4111-8111-000000000003';
+export function planFixture(scenario:Scenario,department:string,now=Date.now()):Record<string,unknown>{
+ const board=boardFixture(scenario,now) as {catalog:{departments:{key:string;duties:{id:string;label:string;kind:string;active:boolean}[]}[]};services:{id:string;worship:string;period:string;startsAt:string;status:string;version:number;duties:{dutyId:string;memberId:string|null}[]}[]};
+ const vegas=(t:number)=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t));
+ const duties=board.catalog.departments.find(d=>d.key===department)?.duties??[];
+ return{now:new Date(now).toISOString(),department,from:vegas(now-20*DAY),to:vegas(now+40*DAY),version:3,pairVersion:0,owner:false,duties,defaults:{},pairs:[],
+  roster:[[MEMBER,'Fictional Member A'],[OTHER,'Fictional Member B'],[THIRD,'Fictional Member C']].map(([memberId,name])=>({memberId,name,active:true,duties:duties.map(d=>d.id),manualOnly:false,weeklyAway:[],unavailable:[]})),
+  services:board.services.map(s=>({id:s.id,worship:s.worship,period:s.period,startsAt:s.startsAt,date:vegas(Date.parse(s.startsAt)),status:s.status,version:s.version,inRange:true,
+   applies:duties.map(d=>d.id),assignments:Object.fromEntries(s.duties.filter(d=>d.memberId).map(d=>[d.dutyId,d.memberId]))}))};
+}

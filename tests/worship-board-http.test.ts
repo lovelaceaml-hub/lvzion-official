@@ -52,3 +52,16 @@ test('swap commands pass only the named board operations',async()=>{
  assert.equal((await post({group:'cover',command:{op:'offer',serviceId:'x',dutyId:'usher_door'}})).status,200);
  assert.equal(calls.at(-1)!.name,'worship_cover_command');
 });
+test('the plan read checks its department and dates; manage and batch pass only their operations',async()=>{
+ const calls:Call[]=[];
+ const get=(q:string)=>run(new Request('https://lvz.app/api/worship-duty/board'+q),calls);
+ assert.equal((await get("?read=plan&department=Children's%20Teachers&from=2027-01-01&to=2027-01-31")).status,200);
+ assert.deepEqual(calls.at(-1),{name:'worship_plan_data',args:{p_department:"Children's Teachers",p_from:'2027-01-01',p_to:'2027-01-31'}});
+ for(const bad of ['?read=plan&department=x&from=2027-01-01&to=2027-01-31','?read=plan&department=Usher%20Sisters&from=1&to=2','?read=plan&department=%3Cb%3E&from=2027-01-01&to=2027-01-31'])assert.equal((await get(bad)).status,400);
+ const post=(body:Record<string,unknown>)=>run(new Request('https://lvz.app/api/worship-duty/board',{method:'POST'}),calls,undefined,body);
+ for(const op of ['qualify','manual','default','pair'])assert.equal((await post({group:'manage',command:{op}})).status,200);
+ assert.equal(calls.at(-1)!.name,'worship_manage_command');
+ assert.equal((await post({group:'batch',command:{op:'batch',changes:[]}})).status,200);
+ assert.equal(calls.at(-1)!.name,'worship_batch');
+ assert.equal((await post({group:'manage',command:{op:'grant'}})).status,400);
+});
