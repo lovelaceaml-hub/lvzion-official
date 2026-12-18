@@ -14,21 +14,21 @@ test('with both switches set, the TV route reads nothing outside lvz.app',async 
  }});
  t.after(()=>hook.deregister());
  const outside=t.mock.method(globalThis,'fetch',async()=>{throw Error('An outside read was attempted');});
- const contract=await import('../lib/continuous-display/live-contract.ts');
+ const contract=await import('../../lib/continuous-display/live-contract.ts');
  assert.equal(contract.MOTHERS_LOVE_NATIVE,true);
  assert.equal(contract.MOTHERS_LOVE_TV,'/mothers-love/tv');
- const {todaysRooms}=await import('../lib/server/rooms-feed.ts');
+ const {todaysRooms}=await import('../../lib/server/rooms-feed.ts');
  const now=Date.parse('2026-12-19T18:00:00Z');
  const own={date:'2026-12-19',bookings:[{room:'Room 1',start:'10:00',end:'11:00'}]};
  assert.deepEqual(await todaysRooms(now,async()=>own),own);
- const {tvNotices,tvServices}=await import('../lib/server/display-sources.ts');
+ const {tvNotices,tvServices}=await import('../../lib/server/display-sources.ts');
  await tvNotices(now,async()=>({items:[]}));await tvServices(now,async()=>({date:'2026-12-19',services:[]}));
  assert.equal(outside.mock.callCount(),0);
  // The Mother's Love feed module switches on the same flag: after the switch its only source is this app's records.
- const ml=await readFile(new URL('../lib/server/mothers-love-feed.ts',import.meta.url),'utf8');
+ const ml=await readFile(new URL('../../lib/server/mothers-love-feed.ts',import.meta.url),'utf8');
  assert.match(ml,/if\(MOTHERS_LOVE_NATIVE\)\{try\{return await tvLatest\(\);\}/);
  // The TV route imports no other reader.
- const route=await readFile(new URL('../app/api/display/device/route.ts',import.meta.url),'utf8');
+ const route=await readFile(new URL('../../app/api/display/device/route.ts',import.meta.url),'utf8');
  const readers=[...route.matchAll(/from '([^']+)'/g)].map(m=>m[1]).filter(p=>p.includes('/lib/server/'));
  assert.deepEqual(readers.sort(),['../../../../lib/server/config','../../../../lib/server/display','../../../../lib/server/display-sources',
   '../../../../lib/server/http','../../../../lib/server/mothers-love-feed','../../../../lib/server/rooms-feed','../../../../lib/server/supabase'].sort());

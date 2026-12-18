@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {aroundService,parseDisplayNotices,parseDisplayServices,parseDisplaySlides,slidePlayable,slideSeconds,SERVICE_MARGIN_MS} from '../lib/continuous-display/live-contract.ts';
-import {parseDisplaySnapshotR2} from '../lib/continuous-display/operations.ts';
+import {aroundService,parseDisplayNotices,parseDisplayServices,parseDisplaySlides,slidePlayable,slideSeconds,SERVICE_MARGIN_MS} from '../../lib/continuous-display/live-contract.ts';
+import {parseDisplaySnapshotR2} from '../../lib/continuous-display/operations.ts';
 // Church Display finish (one app plan B2). Fictional data only.
 const service={startsAt:'2026-12-19T17:00:00Z',endsAt:'2026-12-19T19:00:00Z',name:'Sabbath Day Worship',label:'Morning',place:'Main Sanctuary',departments:['Worship','Media']};
 test('notices and serving slides, and the Mother\'s Love service length',()=>{
@@ -68,7 +68,7 @@ test('the new sources read once a minute, and a failed read shows nothing',async
   return resolve(specifier,specifier==='server-only'?{...context,conditions:[...context.conditions,'react-server']}:context);
  }});
  t.after(()=>hook.deregister());
- const {tvNotices,tvServices}=await import('../lib/server/display-sources.ts');
+ const {tvNotices,tvServices}=await import('../../lib/server/display-sources.ts');
  const now=Date.parse('2026-12-19T18:00:00Z');
  let reads=0;
  const read=async()=>{reads++;return{items:[{id:'aaaaaaaa-1111',title:'Choir',body:null}]};};

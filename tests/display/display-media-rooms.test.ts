@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {parseDisplaySlides,parseDisplayRooms} from '../lib/continuous-display/live-contract.ts';
-import {parseDisplaySnapshotR2} from '../lib/continuous-display/operations.ts';
-import {churchToday,projectRooms} from '../lib/continuous-display/rooms.ts';
+import {parseDisplaySlides,parseDisplayRooms} from '../../lib/continuous-display/live-contract.ts';
+import {parseDisplaySnapshotR2} from '../../lib/continuous-display/operations.ts';
+import {churchToday,projectRooms} from '../../lib/continuous-display/rooms.ts';
 const media='0123456789abcdef0123456789abcdef';
 test('picture, video and rooms slides follow their own rules',()=>{
  const ok=parseDisplaySlides([
@@ -46,8 +46,8 @@ test('TV snapshot accepts room data and still rejects unknown fields',()=>{
  assert.throws(()=>parseDisplaySnapshotR2({...base,bookedBy:'x'}),/Unexpected private/);
 });
 test('Mother\'s Love: slide rules, and only the newest recognition id and time leave the feed',async()=>{
- const {latestRecognition}=await import('../lib/continuous-display/mothers-love.ts');
- const {parseDisplayMothersLove}=await import('../lib/continuous-display/live-contract.ts');
+ const {latestRecognition}=await import('../../lib/continuous-display/mothers-love.ts');
+ const {parseDisplayMothersLove}=await import('../../lib/continuous-display/live-contract.ts');
  assert.equal(parseDisplaySlides([{id:'ml-1',kind:'mothers-love',style:'editorial',title:"The Words of Mother's Love",duration:120}]).length,1);
  assert.throws(()=>parseDisplaySlides([{id:'ml-1',kind:'mothers-love',style:'editorial',title:'T',duration:10}]),/20 to 900 seconds/);
  assert.throws(()=>parseDisplaySlides([{id:'ml-1',kind:'mothers-love',style:'editorial',title:'T',duration:120,media:media+'.jpg'}]),/Only picture and video/);
@@ -63,7 +63,7 @@ test('Mother\'s Love: slide rules, and only the newest recognition id and time l
  assert.throws(()=>parseDisplayMothersLove({latestId:'x',latestAt:'2026-11-13T21:00:00Z',name:'Someone'}),/Invalid/);
 });
 test('take-turns groups play the next two each loop and every member comes around',async()=>{
- const {rotationView,MAX_DISPLAY_SLIDES}=await import('../lib/continuous-display/live-contract.ts');
+ const {rotationView,MAX_DISPLAY_SLIDES}=await import('../../lib/continuous-display/live-contract.ts');
  const s=(id:string,rotate=false)=>({id,kind:'announcement' as const,style:'editorial' as const,title:id,body:'b',duration:10,...(rotate?{rotate:true as const}:{})});
  const promos=Array.from({length:11},(_,i)=>s('promo-'+String(i+1).padStart(2,'0'),true));
  const list=[s('video'),s('ml'),...promos,s('rooms')];
@@ -88,7 +88,7 @@ test('TVs share one rooms read and show unavailable after a failed refresh',asyn
   return resolve(specifier,specifier==='server-only'?{...context,conditions:[...context.conditions,'react-server']}:context);
  }});
  t.after(()=>hook.deregister());
- const {todaysRooms}=await import('../lib/server/rooms-feed.ts');
+ const {todaysRooms}=await import('../../lib/server/rooms-feed.ts');
  const now=Date.parse('2026-11-14T18:00:00Z');
  const feed={config:{resources:{room:{units:[{id:'one',name:'Room 1'}]}}},
   bookings:[{date:'2026-11-14',room:'one',start:'10:00',end:'11:00'}]};

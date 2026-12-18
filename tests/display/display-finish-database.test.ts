@@ -21,7 +21,7 @@ test('display finish SQL: notices and serving slides, service length, services t
    create table app_private.worship_assignments(service_id uuid,duty_id text,member_id uuid);`);
   for(const path of ['20261014223341_continuous_display_live_schema.sql','20261014230147_continuous_display_operations.sql','20261015004620_continuous_display_motion_r4.sql',
    '20261113220000_display_media_rooms.sql','20261113235000_display_mothers_love.sql','20261115150000_display_rotation.sql','20261219030000_display_finish.sql'])
-   await db.exec(await readFile(new URL('../supabase/migrations/'+path,import.meta.url),'utf8'));
+   await db.exec(await readFile(new URL('../../supabase/migrations/'+path,import.meta.url),'utf8'));
   const valid=async(items:unknown)=>(await db.query<{v:boolean}>('select display_private.valid_items($1::jsonb) v',[JSON.stringify(items)])).rows[0].v;
   const base={style:'editorial',title:'Item'};
   // Earlier kinds keep their rules.

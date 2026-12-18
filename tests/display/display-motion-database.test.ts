@@ -9,7 +9,7 @@ test('display R4 SQL: device-only motion permission, independent grants, version
  try{
   await db.exec("create role anon;create role authenticated;create role service_role;create schema app_private;create table public.members(id uuid primary key,status text default 'active');create table app_private.app_modules(id uuid primary key,module_key text,status text,approved_at timestamptz);create table app_private.module_access_grants(module_id uuid,member_id uuid,permission text,ended_at timestamptz,granted_at timestamptz default now());create function app_private.current_member_id() returns uuid language sql stable as 'select nullif(current_setting(''display.actor'',true),'''')::uuid';");
   for(const path of ['20261014223341_continuous_display_live_schema.sql','20261014230147_continuous_display_operations.sql','20261015004620_continuous_display_motion_r4.sql'])
-   await db.exec(await readFile(new URL('../supabase/migrations/'+path,import.meta.url),'utf8'));
+   await db.exec(await readFile(new URL('../../supabase/migrations/'+path,import.meta.url),'utf8'));
   await db.query('insert into public.members(id) values($1),($2)',[owner,other]);
   await db.query("insert into display_private.screens(id,label) values($1,'Test lobby')",[screen]);
   await db.query("select set_config('display.actor',$1,false)",[owner]);

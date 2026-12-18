@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {parseDisplaySnapshotR2,parseOperatingHours,standardOperatingHours,withinOperatingHours,minuteValue,timeValue,overrideForDisplay} from '../lib/continuous-display/operations.ts';
+import {parseDisplaySnapshotR2,parseOperatingHours,standardOperatingHours,withinOperatingHours,minuteValue,timeValue,overrideForDisplay} from '../../lib/continuous-display/operations.ts';
 const demo={paired:true,screen:'Test TV',version:1,
  serverTime:'2026-10-14T18:00:00.000Z',leaseUntil:'2026-10-14T18:00:30.000Z',
  slides:[{id:'welcome',kind:'announcement',style:'editorial',title:'Synthetic',body:'Not church content',duration:12}]};
