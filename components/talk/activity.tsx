@@ -1,6 +1,6 @@
 'use client';
 import {useState} from 'react';
-import {FrameControls} from '../app-frame';
+import TalkFrameControls from './frame-controls';
 import {Bell,ChevronLeft,CornerDownRight,Heart,MessageCircle} from '../home-icons';
 import {IconBox,Row,Tag} from '../ui-kit';
 import {signInTo} from '../../lib/sign-in-return';
@@ -8,11 +8,6 @@ import {dayDivider,sameDay,timeOf} from '../../lib/talk/contract';
 import {useActivity} from './use-activity';
 import './activity.css';
 
-const controls={
- title:'Talk',module:'talk',
- left:{label:'My Week',icon:'calendar' as const,href:'/members'},
- right:{label:'Talk',icon:'chat' as const,href:'/talk',active:true},
-};
 const icons={mention:MessageCircle,reply:CornerDownRight,reaction:Heart,notice:Bell};
 const when=(iso:string)=>sameDay(iso,new Date().toISOString())?timeOf(iso):dayDivider(iso);
 
@@ -22,7 +17,7 @@ export default function TalkActivity(){
  const view=state.status==='ready'?state.view:null;
  const visible=view?.items.filter(item=>filter==='all'||item.kind!=='reaction')??[];
  return <main className="ui-main ui-narrow talk-activity">
-  <FrameControls {...controls}/>
+  <TalkFrameControls/>
   <header className="ui-heading">
    <a className="talk-activity-back" href="/talk"><ChevronLeft size={18}/>Talk</a>
    <h1>Activity</h1>
