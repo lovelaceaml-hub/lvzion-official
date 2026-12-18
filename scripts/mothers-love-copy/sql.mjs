@@ -134,3 +134,163 @@ export function reportMatches(report){
  return ['recognitions','expressions','hearts','history','archive'].every(k=>o[k]===l[k])&&report.checked===o.recognitions
   &&['missing','differentFields','differentExpressions','differentCounting','differentHearts','differentDays'].every(k=>report[k].length===0);
 }
+
+/**
+ * Catch-up on switch day (one app plan ml-p10): after the first copy, brings lvz.app's copied records in line with a
+ * newer export of the old site, in one transaction. New old recognitions are added, changed ones updated (fields,
+ * expressions, counting record through the same day-total rule the app uses), ones deleted on the old site removed,
+ * legacy hearts made equal, and new history and archive rows added. Records sent on lvz.app are never touched; an
+ * id that belongs to one stops the run. Afterwards compareSql on the same file must match.
+ */
+export function syncSql(exportText,{dryRun=false}={}){
+ const data=JSON.parse(exportText);
+ if(data?.format!=='mothers-love-copy-v1')throw Error('Not a Mother\'s Love copy file.');
+ return `begin;
+create temporary table ml_copy_src(j jsonb) on commit drop;
+insert into ml_copy_src values (${quoted(exportText)}::jsonb);
+do $sync$
+declare j jsonb;r jsonb;t app_private.ml_recognitions;c app_private.ml_contributions;v integer[];pday date;rid uuid;
+begin
+ select x.j into j from ml_copy_src x;
+ if not exists(select 1 from app_private.ml_recognitions where origin='copied') and not exists(select 1 from app_private.ml_archive) then
+  raise exception 'ML_COPY_NOT_DONE';end if;
+ if exists(select 1 from jsonb_array_elements(j->'recognitions') s join app_private.ml_recognitions x on x.id=(s->>'id')::uuid where x.origin<>'copied') then
+  raise exception 'ML_COPY_ID_CLASH';end if;
+ -- Gone from the old site: take its counts back, keep history rows without the link, then remove it.
+ for t in select * from app_private.ml_recognitions x where x.origin='copied'
+   and not exists(select 1 from jsonb_array_elements(j->'recognitions') s where (s->>'id')::uuid=x.id) loop
+  select * into c from app_private.ml_contributions where recognition_id=t.id;
+  if c.period_start is not null then perform app_private.ml_set_contribution(t.id,c.period_start,app_private.ml_zero());end if;
+  update app_private.ml_review_history set target_id=null where target_id=t.id;
+  delete from app_private.ml_recognitions where id=t.id;
+ end loop;
+ for r in select * from jsonb_array_elements(j->'recognitions') loop
+  rid:=(r->>'id')::uuid;
+  v:=case when jsonb_typeof(r->'contribution')='object' then array(select x::integer from jsonb_array_elements_text(r->'contribution'->'vector') x) else app_private.ml_zero() end;
+  pday:=(r->'contribution'->>'periodStart')::date;
+  select * into t from app_private.ml_recognitions where id=rid;
+  if not found then
+   insert into app_private.ml_recognitions(id,submitted_name,sender_member_id,recipient,message,status,reason_category,created_at,first_published_at,version,featured,updated_at,origin)
+    values(rid,r->>'submittedName',null,r->>'recipient',r->>'message',r->>'status',nullif(r->>'reason',''),(r->>'createdAt')::timestamptz,
+     (r->>'firstPublishedAt')::timestamptz,(r->>'version')::integer,(r->>'featured')::boolean,(r->>'updatedAt')::timestamptz,'copied');
+  else
+   update app_private.ml_recognitions set submitted_name=r->>'submittedName',recipient=r->>'recipient',message=r->>'message',status=r->>'status',
+    reason_category=nullif(r->>'reason',''),created_at=(r->>'createdAt')::timestamptz,first_published_at=(r->>'firstPublishedAt')::timestamptz,
+    version=(r->>'version')::integer,featured=(r->>'featured')::boolean,updated_at=(r->>'updatedAt')::timestamptz
+   where id=rid and (submitted_name,recipient,message,status,reason_category,created_at,first_published_at,version,featured)
+    is distinct from (r->>'submittedName',r->>'recipient',r->>'message',r->>'status',nullif(r->>'reason',''),(r->>'createdAt')::timestamptz,
+     (r->>'firstPublishedAt')::timestamptz,(r->>'version')::integer,(r->>'featured')::boolean);
+  end if;
+  delete from app_private.ml_recognition_expressions where recognition_id=rid
+   and expression_id not in (select x::smallint from jsonb_array_elements_text(r->'expressionIds') x);
+  insert into app_private.ml_recognition_expressions(recognition_id,expression_id)
+   select rid,x::smallint from jsonb_array_elements_text(r->'expressionIds') x
+   where not exists(select 1 from app_private.ml_recognition_expressions e where e.recognition_id=rid and e.expression_id=x::smallint);
+  -- Counting record: unchanged ones are left alone; a change moves the day totals by the difference.
+  select * into c from app_private.ml_contributions where recognition_id=rid;
+  if not found or c.period_start is distinct from pday or c.contribution<>v then
+   if found and c.period_start is not null then perform app_private.ml_set_contribution(rid,c.period_start,app_private.ml_zero());end if;
+   delete from app_private.ml_contributions where recognition_id=rid;
+   if pday is null then insert into app_private.ml_contributions(recognition_id,period_start,contribution) values(rid,null,v);
+   else perform app_private.ml_set_contribution(rid,pday,v);end if;
+  end if;
+ end loop;
+ delete from app_private.ml_hearts h where h.source='legacy' and not exists(select 1 from jsonb_array_elements(j->'hearts') s
+  where (s->>'recognitionId')::uuid=h.recognition_id and s->>'key'=h.heart_key);
+ insert into app_private.ml_hearts(recognition_id,source,heart_key,created_at)
+  select (s->>'recognitionId')::uuid,'legacy',s->>'key',(s->>'at')::timestamptz from jsonb_array_elements(j->'hearts') s
+  where not exists(select 1 from app_private.ml_hearts h where h.recognition_id=(s->>'recognitionId')::uuid and h.source='legacy' and h.heart_key=s->>'key');
+ insert into app_private.ml_review_history(legacy_actor_ref,legacy_actor_role,action,target_id,reason_category,outcome,version,created_at)
+  select h->>'actor',h->>'role',a,(h->>'targetId')::uuid,nullif(h->>'reason',''),coalesce(h->>'outcome','success'),(h->>'version')::integer,(h->>'at')::timestamptz
+  from jsonb_array_elements(j->'history') h,
+   lateral (select coalesce(left(nullif(btrim(regexp_replace(lower(coalesce(h->>'action','')),'[^a-z_]+','_','g'),'_'),''),40),'earlier_action') a) n
+  where not exists(select 1 from app_private.ml_review_history x where x.legacy_actor_ref is not distinct from h->>'actor' and x.action=a
+   and x.created_at=(h->>'at')::timestamptz and x.target_id is not distinct from (h->>'targetId')::uuid)
+   and ((h->>'targetId') is null or exists(select 1 from app_private.ml_recognitions x where x.id=(h->>'targetId')::uuid));
+ insert into app_private.ml_archive(id,submitted_name,recipient,message,status,reason_category,created_at,first_published_at,expires_at,version,featured,updated_at,expression_ids,heart_count,archived_at)
+  select (x->>'id')::uuid,x->>'submittedName',x->>'recipient',x->>'message',x->>'status',nullif(x->>'reason',''),(x->>'createdAt')::timestamptz,(x->>'firstPublishedAt')::timestamptz,
+   (x->>'expiresAt')::timestamptz,(x->>'version')::integer,(x->>'featured')::boolean,(x->>'updatedAt')::timestamptz,
+   array(select e::smallint from jsonb_array_elements_text(x->'expressionIds') e),(x->>'heartCount')::integer,(x->>'archivedAt')::timestamptz
+  from jsonb_array_elements(j->'archive') x where not exists(select 1 from app_private.ml_archive a where a.id=(x->>'id')::uuid);
+end $sync$;
+${dryRun?'rollback;':'commit;'}`;
+}
+
+/**
+ * Copy back, for a rollback after the switch (ml-p09): read on lvz.app, everything the old site does not have.
+ * Every recognition sent on lvz.app, every copied one changed on lvz.app after the switch time, and every heart
+ * given on lvz.app (as a one-way fingerprint the old site can store). Never the lvz.app member it came from.
+ */
+export function exportBackSql(since){
+ if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(\.\d+)?(Z|[+-]\d{2}:\d{2})$/.test(String(since)))throw Error('Give the switch time as an ISO time with a zone, for example 2027-01-10T18:00:00Z.');
+ return `select json_build_object('format','mothers-love-copy-back-v1','since',${quoted(since)}::timestamptz,'exportedAt',clock_timestamp(),
+ 'recognitions',coalesce((select json_agg(json_build_object('id',r.id,'origin',r.origin,'submittedName',r.submitted_name,'recipient',r.recipient,'message',r.message,
+   'status',r.status,'reason',r.reason_category,'createdAt',r.created_at,'firstPublishedAt',r.first_published_at,'version',r.version,'featured',r.featured,'updatedAt',r.updated_at,
+   'expressionIds',(select coalesce(json_agg(e.expression_id order by e.expression_id),'[]'::json) from app_private.ml_recognition_expressions e where e.recognition_id=r.id),
+   'contribution',(select json_build_object('periodStart',c.period_start,'vector',c.contribution) from app_private.ml_contributions c where c.recognition_id=r.id))
+   order by r.created_at,r.id) from app_private.ml_recognitions r where r.origin<>'copied' or r.updated_at>${quoted(since)}::timestamptz),'[]'::json),
+ 'hearts',coalesce((select json_agg(json_build_object('recognitionId',h.recognition_id,'key',encode(sha256(convert_to('lvz:'||h.source||':'||h.heart_key,'UTF8')),'hex'),'at',h.created_at)
+   order by h.recognition_id,h.created_at) from app_private.ml_hearts h where h.source<>'legacy'),'[]'::json)
+)::text as export`;
+}
+
+/**
+ * Writes the copy-back file into the old site in one transaction (rollback only, with Anthony's yes for that run).
+ * New ones are added with the old site's never-expire rule and counted through its own day-total function; a copied
+ * one is updated only when lvz.app holds a newer version; hearts are added once. Running it again changes nothing.
+ */
+export function importBackSql(text,{dryRun=false}={}){
+ const data=JSON.parse(text);
+ if(data?.format!=='mothers-love-copy-back-v1')throw Error('Not a Mother\'s Love copy-back file.');
+ return `begin;
+create temporary table ml_back_src(j jsonb) on commit drop;
+insert into ml_back_src values (${quoted(text)}::jsonb);
+do $back$
+declare j jsonb;r jsonb;o mothers_love.recognitions;c mothers_love.contribution_state;v integer[];pday date;rid uuid;d integer[];
+begin
+ select x.j into j from ml_back_src x;
+ for r in select * from jsonb_array_elements(j->'recognitions') loop
+  rid:=(r->>'id')::uuid;
+  v:=case when jsonb_typeof(r->'contribution')='object' then array(select x::integer from jsonb_array_elements_text(r->'contribution'->'vector') x) else array[0,0,0,0,0,0,0,0,0,0] end;
+  pday:=(r->'contribution'->>'periodStart')::date;
+  select * into o from mothers_love.recognitions where id=rid;
+  if found and o.version>=(r->>'version')::integer then continue;end if;
+  if not found then
+   insert into mothers_love.recognitions(id,submitted_name,recipient,message,status,reason_category,created_at,first_published_at,expires_at,version,featured,updated_at)
+    values(rid,r->>'submittedName',r->>'recipient',r->>'message',r->>'status',nullif(r->>'reason',''),(r->>'createdAt')::timestamptz,(r->>'firstPublishedAt')::timestamptz,
+     (r->>'createdAt')::timestamptz+interval '100 years',(r->>'version')::integer,(r->>'featured')::boolean,(r->>'updatedAt')::timestamptz);
+  else
+   update mothers_love.recognitions set submitted_name=r->>'submittedName',recipient=r->>'recipient',message=r->>'message',status=r->>'status',
+    reason_category=nullif(r->>'reason',''),first_published_at=(r->>'firstPublishedAt')::timestamptz,version=(r->>'version')::integer,
+    featured=(r->>'featured')::boolean,updated_at=(r->>'updatedAt')::timestamptz where id=rid;
+  end if;
+  delete from mothers_love.recognition_expressions where recognition_id=rid;
+  insert into mothers_love.recognition_expressions(recognition_id,expression_id) select rid,x::smallint from jsonb_array_elements_text(r->'expressionIds') x;
+  select * into c from mothers_love.contribution_state where recognition_id=rid;
+  if found and c.period_start is not null then
+   d:=array(select -c.contribution[i] from generate_series(1,10) i order by i);perform mothers_love.ml_apply_delta(c.period_start,d,d[1]);end if;
+  delete from mothers_love.contribution_state where recognition_id=rid;
+  insert into mothers_love.contribution_state(recognition_id,period_start,contribution) values(rid,pday,v);
+  if pday is not null then perform mothers_love.ml_apply_delta(pday,v,v[1]);end if;
+ end loop;
+ insert into mothers_love.recognition_reactions(recognition_id,visitor_hash,created_at)
+  select (h->>'recognitionId')::uuid,h->>'key',(h->>'at')::timestamptz from jsonb_array_elements(j->'hearts') h
+  where exists(select 1 from mothers_love.recognitions x where x.id=(h->>'recognitionId')::uuid)
+  on conflict do nothing;
+end $back$;
+${dryRun?'rollback;':'commit;'}`;
+}
+
+/** Read on the old site after a copy-back: which lvz.app records are there at the same version, ids only. */
+export function compareBackSql(text){
+ return `with src as (select ${quoted(text)}::jsonb j),
+b as (select r from src,jsonb_array_elements(j->'recognitions') r)
+select json_build_object(
+ 'checked',(select count(*) from b),
+ 'missing',(select coalesce(json_agg(r->>'id'),'[]') from b where not exists(select 1 from mothers_love.recognitions o where o.id=(r->>'id')::uuid)),
+ 'olderVersion',(select coalesce(json_agg(r->>'id'),'[]') from b join mothers_love.recognitions o on o.id=(r->>'id')::uuid where o.version<(r->>'version')::integer),
+ 'hearts',(select jsonb_array_length(j->'hearts') from src),
+ 'heartsMissing',(select count(*) from src,jsonb_array_elements(j->'hearts') h where not exists(select 1 from mothers_love.recognition_reactions x
+   where x.recognition_id=(h->>'recognitionId')::uuid and x.visitor_hash=h->>'key'))
+)::text as report`;
+}

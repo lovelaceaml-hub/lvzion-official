@@ -111,6 +111,8 @@ Steps, each run only after Anthony's yes for that run, asked for by the coordina
 
 Needs `psql` 15 or newer. Rollback before the module opens: delete the rows with origin `copied`, the `legacy` hearts, the history rows with a legacy reference, the archive, and subtract the old daily totals (or restore the nightly backup).
 
+Switch-day catch-up: `sync --in <newer file> [--dry-run]` brings lvz.app's copied records in line with a newer export (new, changed and deleted ones, hearts, history, archive) and never touches records sent on lvz.app; `compare` must match afterwards. Rollback after the switch: `export-back`, `import-back` and `compare-back` copy what lvz.app took back to the old site. Side-by-side checks, switch day and rollback, step by step: [SWITCH-PLAN.md](SWITCH-PLAN.md).
+
 Runs: none yet.
 
 ## Checks
@@ -125,6 +127,6 @@ Runs: none yet.
 - `node --experimental-strip-types --test tests/mothers-love-tv-database.test.ts` (TV snapshot contents and privacy, focus and goal, Quiet, TV settings rights, shapes and versions)
 - `npx playwright test tests/browser/mothers-love-tv.spec.ts` (the renderer shows published ones only, QR, song, Quiet, framing headers)
 
-- `node --experimental-strip-types --test tests/mothers-love-copy.test.ts` (copy rehearsal: fictional old tables, export, dry run, import next to a new day, one by one comparison, never twice, a changed record is caught by id)
+- `node --experimental-strip-types --test tests/mothers-love-copy.test.ts` (copy rehearsal: fictional old tables, export, dry run, import next to a new day, one by one comparison, never twice, a changed record is caught by id; switch-day catch-up leaving lvz.app records alone; copy-back run twice)
 
 All run from `scripts/focused-checks.mjs` when a Mother's Love file changes.
