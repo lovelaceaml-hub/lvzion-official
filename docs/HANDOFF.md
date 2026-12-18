@@ -135,7 +135,15 @@ Thread B1 of the one app plan. Our Group and the group parts of Groups & Gospel 
 
 ## Production
 
-**Current production, December 18, 2026.** Little Assistant defaults to GPT-6 Luna (`gpt-6-luna`) in [PR #336](https://github.com/lovelaceaml-hub/lvzion-official/pull/336). Both production domains point to [`dpl_BstGDAGX3TE6J4k3nT7J6pNu89k9`](https://vercel.com/lvzion/lvzion-official/BstGDAGX3TE6J4k3nT7J6pNu89k9), built from `525a79a` with the same tree as merged main `099be64`. [Focused checks](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/50407893740), the signed-out staged browser checks and all six production smoke checks passed. The assistant route returns `503 disabled`. No schema changes. The Luna tool test used a mocked OpenAI API. Rollback: `dpl_49PFCMnmXgpYoQJqKW7LvgA7iGoE`.
+**Current production, December 18, 2026.** Anthony enabled Little Assistant for all signed-in LVZ members. Both LVZ domains point to [`dpl_AMCtXM1yakEW9AreSbP3YDaYj6Lq`](https://vercel.com/lvzion/lvzion-official/AMCtXM1yakEW9AreSbP3YDaYj6Lq), built from `2ea60e4` with `LVZ_ASSISTANT_ACCESS_MODE=full` and `LVZ_ASSISTANT_ENABLED=true`. Existing module permissions apply, and proposed saves still require the member’s confirmation. Staged and production smoke checks passed, including the assistant’s signed-out 401. Rollback deployment: `dpl_9mhCbK1JebmqEnxjr7VDbL2VPqMQ`.
+
+**Previous production, December 18, 2026.** The [Little Assistant owner pilot](https://github.com/lovelaceaml-hub/lvzion-official/pull/338) is active on both production domains as [`dpl_9mhCbK1JebmqEnxjr7VDbL2VPqMQ`](https://vercel.com/lvzion/lvzion-official/9mhCbK1JebmqEnxjr7VDbL2VPqMQ), staged from `df96b5a` with the same tree as `2ea60e4` on main. The owner membership is configured server-side, and other memberships are denied at the HTTP routes. The pilot answers questions about the owner’s own published Worship Duty assignments and verified Study Rooms availability. Attachments use isolated GPT-6 Luna analysis and the pilot has no module writes.
+
+All three assistant migrations are applied. The [ledger](HOSTED-MIGRATION-LEDGER.json) records the hosted versions and the confirmation binding verification after its version collision. Readback confirmed four private RLS tables, capped refunds, latest-question binding, and restricted mutation grants. The three dedicated Contacts RPCs were already present. Worship Duty’s production activation guard was verified independently.
+
+The independent review used fictional data and covered permissions, retention, Yes/No, retries and attachment isolation. The Vercel production project key passed live fictional tool-call, PNG, TXT and PDF checks. The signed-in owner’s production TXT upload returned the verification phrase and no save card. The [final GitHub focused checks](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/50410236349), staged route checks, all six production smoke checks, and the signed-out 401 passed. Rollback: `dpl_BstGDAGX3TE6J4k3nT7J6pNu89k9`, with the pilot flag also set to false for subsequent deployments if a rollback is required.
+
+**Previous production, December 18, 2026.** Little Assistant defaults to GPT-6 Luna (`gpt-6-luna`) in [PR #336](https://github.com/lovelaceaml-hub/lvzion-official/pull/336). Both production domains point to [`dpl_BstGDAGX3TE6J4k3nT7J6pNu89k9`](https://vercel.com/lvzion/lvzion-official/BstGDAGX3TE6J4k3nT7J6pNu89k9), built from `525a79a` with the same tree as merged main `099be64`. [Focused checks](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/50407893740), the signed-out staged browser checks and all six production smoke checks passed. The assistant route returns `503 disabled`. No schema changes. The Luna tool test used a mocked OpenAI API. Rollback: `dpl_49PFCMnmXgpYoQJqKW7LvgA7iGoE`.
 
 **Previous production, December 18, 2026.** [Little Assistant's OpenAI provider](https://github.com/lovelaceaml-hub/lvzion-official/pull/334) is deployed to both production domains as [`dpl_49PFCMnmXgpYoQJqKW7LvgA7iGoE`](https://vercel.com/lvzion/lvzion-official/49PFCMnmXgpYoQJqKW7LvgA7iGoE) from `abbb457`, whose tree matches merged main `62780b5`. Vercel Production has the `OPENAI_API_KEY` secret. Little remains off pending the [activation review and three database migrations](assistant-release.md). No SQL was run, and the 132 hosted migration versions matched the ledger.
 
@@ -181,6 +189,10 @@ The production build and [GitHub focused checks](https://github.com/lovelaceaml-
 ## Release history
 
 Newest first. Each module guide has its own detail.
+
+- 2026-12-18 · Little Assistant opened to all signed-in LVZ members, deployment `dpl_AMCtXM1yakEW9AreSbP3YDaYj6Lq`. See [Production](#production).
+
+- 2026-12-18 · Little Assistant owner pilot and attachments (#338), deployment `dpl_9mhCbK1JebmqEnxjr7VDbL2VPqMQ`. Three assistant migrations applied. See [Production](#production).
 
 - 2026-12-18 · GPT-6 Luna default for Little Assistant (#336), deployment `dpl_BstGDAGX3TE6J4k3nT7J6pNu89k9`. See [Production](#production).
 
