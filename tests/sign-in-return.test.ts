@@ -17,10 +17,12 @@ test('the header link keeps the app being shown, and is plain anywhere else',()=
  assert.equal(signInFrom('/modules/study-rooms/members'),'/sign-in?continue=study-rooms');
  for(const path of [null,'/','/members','/modules/','/modules/study-rooms-old','/modules/unknown','//evil.example/modules/study-rooms'])assert.equal(signInFrom(path),'/sign-in',String(path));
 });
+const talkPages=new Map([
+ ['talk','/talk'],['talk-activity','/talk/activity'],['talk-saved','/talk/saved'],
+ ['talk-scheduled','/talk/scheduled'],['talk-threads','/talk/threads'],
+]);
 test('Talk returns to its inbox and named views using fixed destinations',()=>{
- for(const [name,path] of [
-  ['talk','/talk'],['talk-saved','/talk/saved'],['talk-scheduled','/talk/scheduled'],['talk-threads','/talk/threads'],
- ]){
+ for(const [name,path] of talkPages){
   assert.equal(returnPath(name),path);
   assert.equal(signInFrom(path),'/sign-in?continue='+name);
   assert.ok(existsSync('app'+path+'/page.tsx'),path);
@@ -35,7 +37,11 @@ test('every sign-in link in an app names a real page on the list',()=>{
  for(const file of files){
   const source=readFileSync(file,'utf8');
   assert.ok(!source.includes('/sign-in?continue='),file+' should use signInTo');
-  for(const [,name] of source.matchAll(/signInTo\('([^']*)'\)/g)){used.add(name);assert.equal(returnPath(name),'/modules/'+name,file);assert.equal(signInTo(name as ReturnApp),'/sign-in?continue='+name);}
+  for(const [,name] of source.matchAll(/signInTo\('([^']*)'\)/g)){
+   used.add(name);
+   assert.equal(returnPath(name),talkPages.get(name)??'/modules/'+name,file);
+   assert.equal(signInTo(name as ReturnApp),'/sign-in?continue='+name);
+ }
  }
  for(const name of ['announcements','concert','contacts','continuous-display','group-goals','guidance-teachers','mothers-love','preaching','study-rooms','work-mission-prayer','worship-duty']){
   assert.ok(used.has(name),name+' offers the return');
@@ -44,5 +50,6 @@ test('every sign-in link in an app names a real page on the list',()=>{
  // Gospel Planning joined Our Group (group merge): its old address only redirects, but stays on the list
  // so an older sign-in link still returns there and lands in Our Group.
  assert.ok(!used.has('gospel-planning'));assert.equal(returnPath('gospel-planning'),'/modules/gospel-planning');
- assert.equal(used.size,11);
+ assert.ok(used.has('talk-activity'));
+ assert.equal(used.size,12);
 });
