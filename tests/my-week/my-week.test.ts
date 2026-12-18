@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {buildWeek,calendarFile,hasStarted,isOver,nextItem,openItems,span,urgentOpen,weekSummary} from '../lib/my-week/week.ts';
-import {parseCoverCommand,parseCoverWeek} from '../lib/worship-duty/cover-contract.ts';
-import {handleCoverRequest} from '../lib/worship-duty/cover-handler.ts';
-import {handleContactsRequest} from '../lib/contacts/http-service.ts';
-import {parseWeekFollowUps} from '../lib/contacts/server-contract.ts';
-import {weekDays} from '../lib/member-experience.ts';
-import type {Workspace} from '../lib/worship-duty/api-contract.ts';
+import {buildWeek,calendarFile,hasStarted,isOver,nextItem,openItems,span,urgentOpen,weekSummary} from '../../lib/my-week/week.ts';
+import {parseCoverCommand,parseCoverWeek} from '../../lib/worship-duty/cover-contract.ts';
+import {handleCoverRequest} from '../../lib/worship-duty/cover-handler.ts';
+import {handleContactsRequest} from '../../lib/contacts/http-service.ts';
+import {parseWeekFollowUps} from '../../lib/contacts/server-contract.ts';
+import {weekDays} from '../../lib/member-experience.ts';
+import type {Workspace} from '../../lib/worship-duty/api-contract.ts';
 // Fictional data only.
 const id=(n:number)=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const days=weekDays('2026-12-15');

@@ -149,7 +149,7 @@ Released December 16, 2026 with migration `20261216213000_my_week_cover`. Withou
 - **In Talk** (migration `20261219090000_talk_departments`, Talk guide): opening a duty for cover also puts a live cover card with **I can cover** in the department's Talk team space; its button is this same offer. Every department also gets that space and a Sunday **This week** card that its leaders can switch off.
 - **I can cover** is an offer, not an assignment. The duty's leader sees it in Manage with **Choose (name)**, which uses the existing `resolve` or `assign` command and all its checks.
 - Leaders get the generic "Update available" line in Home, Updates. Nothing sends email, text or push.
-- Code: `components/my-week.tsx`, `lib/my-week/`, `lib/worship-duty/cover-contract.ts`, `cover-handler.ts`, `app/api/worship-duty/cover/route.ts`. Tests: `tests/my-week.test.ts`, `tests/my-week-database.test.ts`, `tests/browser/my-week.spec.ts`.
+- Code: `components/my-week.tsx`, `lib/my-week/`, `lib/worship-duty/cover-contract.ts`, `cover-handler.ts`, `app/api/worship-duty/cover/route.ts`. Tests: `tests/my-week/my-week.test.ts`, `tests/my-week-database.test.ts`, `tests/browser/my-week.spec.ts`.
 
 ## Duty rules
 
