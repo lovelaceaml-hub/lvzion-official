@@ -1280,6 +1280,14 @@
    "source_sha256": "247ab3052d763db7fc415d1ae16900afe3f4a241c9f725eaf9eeb2e7ec144add"
   },
   {
+   "name": "talk_alert_preferences",
+   "repository_version": "20261221080000",
+   "source": "supabase/migrations/20261221080000_talk_alert_preferences.sql",
+   "status": "not applied",
+   "note": "Member-owned quiet hours and ordinary-message preview opt-in. Depends on the Talk engine. Apply only with separate approval. No delivery integration.",
+   "source_sha256": "67ef4f51306ec882d20a11d7ddd743a942bc14c8550364768adf49ace9530878"
+  },
+  {
    "name": "talk_activity",
    "repository_version": "20261220200700",
    "source": "supabase/migrations/20261220200700_talk_activity.sql",

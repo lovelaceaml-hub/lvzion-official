@@ -4,6 +4,7 @@ import {readFile,readdir} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import {PGlite} from '@electric-sql/pglite';
 import type {TalkPreferences} from '../lib/talk/contract.ts';
+import type {TalkQuietHours} from '../lib/talk/settings.ts';
 
 const groupA='22222222-2222-4222-8222-000000000001';
 const unitA1='33333333-3333-4333-8333-000000000001';
@@ -81,8 +82,33 @@ test('Talk levels default to For me and are private to members with current spac
    await tx.exec('set local role anon');
    await tx.query('select public.talk_preferences()');
   }),denied);
+  const alerts=(actor:number)=>call<{ordinaryText:boolean;quietHours:TalkQuietHours}>(actor,'select public.talk_alert_preferences() result');
+  const setQuiet=(actor:number,enabled:boolean,start:string|null,end:string|null)=>call<TalkQuietHours>(actor,
+   'select public.talk_set_quiet_hours($1,$2,$3) result',[enabled,start,end]);
+  const optIn=(actor:number,enabled:boolean|null)=>call(actor,'select public.talk_set_ordinary_text($1) result',[enabled]);
+  const defaults={ordinaryText:false,quietHours:{enabled:false,start:null,end:null}};
+  assert.deepEqual(await alerts(107),defaults);
+  assert.deepEqual(await optIn(107,true),{ordinaryText:true});
+  assert.deepEqual(await setQuiet(107,true,'21:00','07:00'),{enabled:true,start:'21:00',end:'07:00'});
+  assert.deepEqual(await alerts(107),{ordinaryText:true,quietHours:{enabled:true,start:'21:00',end:'07:00'}});
+  assert.deepEqual(await alerts(109),defaults,'a group leader has no view of another member’s alert settings');
+  assert.deepEqual(await optIn(107,false),{ordinaryText:false});
+  for(const [start,end] of [[null,'07:00'],['24:00','07:00'],['21:00','21:00']]){
+   await assert.rejects(setQuiet(107,true,start,end),{code:'22023'});
+  }
+  await assert.rejects(optIn(107,null),{code:'22023'});
+  assert.deepEqual(await alerts(107),{ordinaryText:false,quietHours:{enabled:true,start:'21:00',end:'07:00'}});
+  await setQuiet(107,false,'21:00','07:00');
+  assert.deepEqual(await alerts(107),{ordinaryText:false,quietHours:{enabled:false,start:'21:00',end:'07:00'}});
+  await assert.rejects(call(109,'select * from app_private.talk_alert_preferences'),denied);
+  await assert.rejects(db.transaction(async tx=>{
+   await tx.exec('set local role anon');
+   await tx.query('select public.talk_set_ordinary_text(true)');
+  }),denied);
   await db.query('delete from app_private.account_links where member_id=$1',[memberId(107)]);
   await assert.rejects(list(107),denied);
+  await assert.rejects(alerts(107),denied);
+  await assert.rejects(optIn(107,true),denied);
  }finally{
   await db.close();
  }
