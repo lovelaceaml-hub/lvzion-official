@@ -72,6 +72,8 @@ Names only; values live in Vercel and Supabase, never in Git. `.env.example` lis
 | `LVZ_CALENDAR_LINK_ENABLED` | Members' private calendar links at `/api/calendar/<code>.ics` (off unless `true`) |
 | `LVZ_HOME_MANAGE_V1` | `true` enables the approved Home and Manage v1 on the member routes. Defaults off. See the [Home and Manage approval and checks](design/home-manage-preview/README.md). |
 | `LVZ_TALK_V2_ENABLED` | Enables the approved Talk layout, Settings and Activity. Defaults off. Home Activity requires both this and Home v1. |
+| `LVZ_GROUP_PRAYERS_ENABLED` | Enables shared prayer history and replies after their migrations. Defaults off. |
+| `LVZ_TALK_MODERATION_ENABLED` | Enables reports and case review after the reporting migration. Defaults off. |
 | `LVZ_TALK_PUSH_ENABLED` | Allows Talk delivery only with the separately enabled shared sender and reviewed database producer. Defaults off. See [delivery and rollback](notifications/README.md). |
 | `LVZ_ROOMS_TV_SOURCE` | `lvz` makes the Church Display rooms slide show lvz.app's own bookings; unset keeps the public lobby feed. Needs migration `20261216200000` |
 | `LVZ_BULK_INVITES_ENABLED` | `true` shows **Invite several members** in Manage › Access. Unset or anything else hides it (the default on live; Anthony said no to it on December 18, 2026). The fictional previews always show it |
