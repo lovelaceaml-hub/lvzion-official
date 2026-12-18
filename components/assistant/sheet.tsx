@@ -109,6 +109,22 @@ export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport
   if(!open)delete root.dataset.lvzBeside;
  },[open]);
  useEffect(()=>()=>{delete document.documentElement.dataset.lvzBeside;},[]);
+ // Folding or turning the phone while Little is open switches between beside and the modal sheet.
+ // node.close() fires a close event; swapping marks it so the sheet does not tell the page it was dismissed.
+ const swapping=useRef(false);
+ useEffect(()=>{
+  if(!open)return;
+  const query=window.matchMedia(BESIDE);
+  const swap=()=>{
+   const node=dialog.current,root=document.documentElement;if(!node||!node.open)return;
+   const beside=query.matches;if(beside===(node.dataset.beside==='true'))return;
+   swapping.current=true;node.close();
+   if(beside){node.dataset.beside='true';root.dataset.lvzBeside='true';node.show();}
+   else{delete node.dataset.beside;delete root.dataset.lvzBeside;node.showModal();}
+  };
+  query.addEventListener('change',swap);
+  return()=>query.removeEventListener('change',swap);
+ },[open]);
  const refreshHistory=useCallback(async()=>{
   try{const list=await transport.chats();setHistory(list);setRemaining(list.remaining);setBlocked('');setHistoryError('');}
   catch(e){const err=e instanceof AssistantError?e:null;if(err?.code==='disabled')setBlocked('disabled');else if(err?.code==='session')setBlocked('session');else setHistoryError(err?.message??'History is unavailable right now.');}
@@ -191,7 +207,7 @@ export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport
   </button></li>)}</ul>
  </section>;
 
- return <dialog ref={dialog} className="wd-assist" aria-label="Little Assistant" onClose={onClose} onCancel={e=>{if(topics){e.preventDefault();setTopics(false);}}} onKeyDown={e=>{if(e.key!=='Escape'||!dialog.current?.dataset.beside)return;e.preventDefault();if(topics)setTopics(false);else dialog.current.close();}}>
+ return <dialog ref={dialog} className="wd-assist" aria-label="Little Assistant" onClose={()=>{if(swapping.current){swapping.current=false;return;}onClose();}} onCancel={e=>{if(topics){e.preventDefault();setTopics(false);}}} onKeyDown={e=>{if(e.key!=='Escape'||!dialog.current?.dataset.beside)return;e.preventDefault();if(topics)setTopics(false);else dialog.current.close();}}>
   <div className="wd-assist-frame" data-thinking={thinking||undefined} data-welcome={!blocked&&lines.length===0||undefined}>
    <header className="wd-assist-header">
     <button type="button" className="wd-assist-round" aria-label="History and a little update" aria-expanded={topics} onClick={()=>{setTopics(true);void refreshHistory();}}><Clock3 size={20}/></button>
