@@ -24,6 +24,9 @@ import {useMyWeek} from '../lib/my-week/use-my-week';
 import {needsYou,reviewCounts,reviewDestination} from '../lib/home/needs-you';
 import type {NeedRow} from '../lib/home/needs-you';
 import MothersLoveHomeCard from './mothers-love/home-card';
+import {parseWorkspace as parseAnnouncements} from '../lib/announcements/contract';
+import type {Item as Announcement} from '../lib/announcements/contract';
+import {ANNOUNCEMENTS_ROUTE,pinnedNotice} from '../lib/home/pinned';
 
 type Props={
  workspace:Workspace;demo?:boolean;manageHref:string;experience?:ModuleFeed;
@@ -104,6 +107,20 @@ export default function MemberHome({workspace:w,demo=false,manageHref,experience
  const nowAt=listDay===today&&now?nowIndex(activities,now):-1;
  // The next activity: one still running today, or the first one after it.
  const next=allActivities.find(a=>a.date>today||(a.date===today&&(!now||a.endTime>now)))??null;
+ // The pinned announcement line (an-s02): read only when Announcements is open to this member; any failure shows nothing.
+ const hasAnnouncements=!demo&&apps.some(m=>m.route===ANNOUNCEMENTS_ROUTE&&m.status==='approved');
+ const [pinned,setPinned]=useState<Announcement|null>(null);
+ useEffect(()=>{
+  if(!hasAnnouncements||section!=='home'){setPinned(null);return;}
+  const controller=new AbortController();
+  const read=()=>fetch('/api/announcements',{cache:'no-store',credentials:'same-origin',signal:controller.signal})
+   .then(r=>r.ok?r.json():null).then(raw=>{if(!controller.signal.aborted){const w=raw?parseAnnouncements(raw):null;setPinned(w?pinnedNotice(w.items,w.today):null);}})
+   .catch(()=>{if(!controller.signal.aborted)setPinned(null);});
+  void read();
+  const again=()=>{if(!document.hidden)void read();};
+  window.addEventListener('focus',again);
+  return()=>{controller.abort();window.removeEventListener('focus',again);};
+ },[hasAnnouncements,section]);
  const myWeek=useMyWeek({activities:allActivities,modules:apps,enabled:section==='home'&&period!=='calendar',demo});
  // Needs you (hm-d01 a) and the manager review card (hm-s05): only things with one clear action.
  const managedApps=(experience?.modules??[]).filter(m=>m.canManage);
@@ -225,6 +242,9 @@ export default function MemberHome({workspace:w,demo=false,manageHref,experience
      <Segmented className="lvz-period-tabs" label="Activity time view" value={period} onChange={choosePeriod}
       options={[['today','Today'],['week','Week'],['calendar','Calendar']]}/>
      {period==='today'&&<>
+      {pinned&&<div className="ui-glass ui-glass-tight lvz-pinned-entry">
+       <Row onClick={()=>window.location.assign(ANNOUNCEMENTS_ROUTE)} lead={<IconBox><Pin size={20}/></IconBox>} title={pinned.title} detail="Pinned announcement"/>
+      </div>}
       {needs.length>0&&<section className="lvz-needs" aria-labelledby="lvz-needs-title">
        <SectionHeader title="Needs you" id="lvz-needs-title" note={String(needs.length)}/>
        <div className="ui-glass ui-glass-tight"><ul className="ui-list">{needs.slice(0,5).map(n=><li key={n.key}>

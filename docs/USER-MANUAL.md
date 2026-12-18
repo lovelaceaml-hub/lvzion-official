@@ -15,6 +15,7 @@ A new account starts **Unassigned** (no age category, group or unit) until a lea
 ## Getting around
 
 - **Home** shows your week, your notifications and your favorite apps (up to eight). Its dock has **Calendar** on the left and **Notifications** on the right.
+- A **pinned announcement** shows as one line at the top of Home; tap it to open Announcements.
 - **Needs you** at the top of Home lists what is waiting on you: hosting to confirm, a duty you can cover, an ask from an app. Tap a row to act. Leaders and managers also see a **To review** card with counts.
 - **Phone notifications**: Settings (the gear in the menu) › **Notifications**. On iPhone, add LV Zion to your Home Screen first. Choose what reaches your phone; **Show details** shows what and when for your own duty, booking or hosting on the lock screen. Anything about other people only says that something needs you. No email is sent.
 - **Calendar link**: Settings › **Calendar link** › **Make my link**, then **Add to calendar**. Your duties, bookings and hosting stay current in your phone's calendar with a reminder one hour before. Keep the link private; **Reset** makes a new one if you shared it by mistake.
