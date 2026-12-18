@@ -1294,6 +1294,14 @@
    "status": "not applied",
    "source_sha256": "bf2b87beace64865232fa446695a72afe67501a07929565b940c667f63959aff",
    "note": "Additive Announcements Got it storage and authenticated RPCs. Apply only with Anthony’s approval for the acknowledgment release."
+  },
+  {
+   "name": "contacts_little_scope",
+   "repository_version": "20261220161600",
+   "source": "supabase/migrations/20261220161600_contacts_little_scope.sql",
+   "status": "not applied",
+   "note": "Keeps the Little Contacts agenda and supported commands scoped to records owned by the signed-in member. Requires contacts_ministry first. Verify with the fictional Contacts database test before the Little release.",
+   "source_sha256": "fd5d18c1134191da588d97c8fde951350e273595099b38bae6afe37b69869404"
   }
  ],
  "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",
