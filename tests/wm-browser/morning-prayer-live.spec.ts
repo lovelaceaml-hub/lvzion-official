@@ -20,7 +20,7 @@ async function setup(page:Page,manager=true){
  });
  await page.goto('/modules/work-mission-prayer');
  await expect(page.getByRole('heading',{name:'Your next gathering'})).toBeVisible();
- return {commands,setData:(value:typeof data)=>{data=value;},get data(){return data;}};
+ return {commands,setData:(value:Record<string,unknown>)=>{data=value as typeof data;},get data(){return data;}};
 }
 async function useMonthTextFallback(page:Page){
  await page.addInitScript(()=>{
