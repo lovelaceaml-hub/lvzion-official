@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>LVZ fictional member area</title>
+<style>
+:root{color-scheme:light dark;font:16px system-ui;--paper:light-dark(#fff,#171717);--ink:light-dark(#212121,#f5f5f4);--sub:light-dark(#5e5e5b,#bbb);--soft:light-dark(#f3f3f0,#262625);--active:light-dark(#e2e2dd,#414140);--line:light-dark(#dededb,#494949);--edge:clamp(12px,4vw,28px);--rail:0px}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);padding-right:var(--rail)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+p{margin:0;color:var(--sub);line-height:1.45}h1{font-size:clamp(1.5rem,7vw,2.2rem);line-height:1.07;margin:4px 0 8px;letter-spacing:-.045em;overflow-wrap:anywhere}h2{font-size:.8rem;margin:0 0 6px;color:var(--sub);font-weight:650}h3{margin:0 0 8px;font-size:1rem}
+button,a,input{color:inherit;font:inherit}
+button{cursor:pointer}button,a{touch-action:manipulation}a{text-decoration:none}a:hover{text-decoration:underline}
+button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:3px solid #517be2;outline-offset:2px}
+button:disabled{opacity:.6;cursor:default}button,a,label{overflow-wrap:anywhere}
+header{background:var(--paper);padding:10px var(--edge);display:flex;gap:8px;align-items:center;position:sticky;top:0;z-index:2}
+.brand{font-weight:740;margin-right:auto;min-height:44px;display:grid;align-items:center}.tools{display:flex;background:var(--soft);border-radius:999px}
+.icon{border:0;background:var(--soft);border-radius:999px;display:inline-grid;place-items:center;width:44px;height:44px;flex:0 0 44px;padding:0}
+.icon[aria-current=page],.icon[aria-expanded=true]{background:var(--active)}
+svg{width:20px;height:20px;flex:none}
+main{max-width:900px;margin:auto;padding:12px var(--edge) 12px;max-height:calc(100dvh - 185px);overflow:auto;scroll-padding-block:8px}
+.eyebrow{font-size:.8rem;font-weight:620}.lead{margin:0 0 18px;font-size:.88rem}.flow,.area,.cards{display:grid;gap:14px;min-width:0;align-content:start}.area{gap:10px}
+.block{border-radius:16px;background:var(--soft);overflow:clip}
+.row{background:transparent;border:0;min-height:56px;display:flex;width:100%;gap:10px;text-align:left;padding:8px 12px;align-items:center}
+.row:focus-visible{outline-offset:-3px}.row:is(button,a):hover{background:var(--active);text-decoration:none}.row strong,.row small{display:block}.row strong{font-size:.93rem;line-height:1.2}.row small{font-size:.8rem;color:var(--sub);line-height:1.25;margin-top:3px}.row>span{min-width:0;flex:1}.row .end{flex:0 0 auto;width:16px}.empty{padding:12px;font-size:.9rem}
+.cardhead{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}.cardhead h2{margin:0}.cardhead button{background:transparent}.cardhead button:hover{background:var(--soft)}
+.chips{display:flex;gap:4px;background:var(--soft);border-radius:18px;padding:4px;flex-wrap:wrap}
+.chips button,.pill{min-height:44px;border-radius:999px;border:0;background:transparent;padding:6px 13px;font-size:.88rem;font-weight:650}
+.chips button{flex:1 1 auto}.chips [aria-current=page],.pill{background:var(--active)}
+.cta{background:var(--ink);color:var(--paper);width:100%;min-height:48px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.tile{background:var(--soft);border:0;border-radius:12px;display:grid;justify-items:center;align-content:center;gap:6px;padding:8px 4px;min-height:68px;font-size:.8rem}
+#dock{position:fixed;z-index:3;bottom:0;left:0;right:var(--rail);background:var(--paper);display:grid;grid-template-columns:repeat(4,1fr);padding:4px var(--edge) max(7px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+#dock .icon{justify-self:center;width:min(56px,100%);background:transparent}#dock .icon[aria-current=page]{background:var(--active)}
+#sheep:not(:empty){position:fixed;inset:auto var(--rail) 55px 0;height:66px;background:var(--paper);z-index:2;pointer-events:none}.sheep{pointer-events:auto;position:fixed;z-index:3;bottom:65px;right:calc(var(--edge) + var(--rail));box-shadow:0 2px 12px #0003;width:52px;height:52px}.sheep img{width:38px;height:38px;object-fit:contain}.counter{position:absolute;top:-4px;right:-4px;background:var(--ink);color:var(--paper);font:bold 12px system-ui;min-width:18px;padding:2px;border-radius:99px}
+dialog{color:var(--ink);background:var(--paper);border:1px solid var(--line);padding:14px;border-radius:20px;width:min(440px,calc(100% - 22px - var(--rail)));max-height:85dvh;max-height:85vh;overflow:auto}
+dialog::backdrop{background:#10101055}.sheethead{display:flex;justify-content:space-between;gap:6px;align-items:center;margin-bottom:8px}.sheethead h2{font-size:1rem;color:inherit;margin:0}.option{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;padding:6px 10px}.option input{width:22px;height:22px;flex:none;accent-color:var(--ink)}
+#littleSide{display:none}.app-line{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}.app-line .icon{background:transparent}.actions{display:flex;flex-wrap:wrap;gap:6px}
+[data-mode=before] .after,[data-mode=after] .before{display:none}
+@media(min-width:640px){.home-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:900px){.home-columns{gap:24px}}
+@media(min-width:900px){
+  [data-device=mouse] #dock{position:static;width:fit-content;max-width:100%;margin:0 auto;grid-template-columns:repeat(4,auto);padding:3px;background:var(--soft);border:0;border-radius:999px}
+  [data-device=mouse] #dock .icon{width:auto;padding:0 12px;display:flex;gap:6px}
+  [data-device=mouse] #dock .icon::after{content:attr(aria-label);font-size:.82rem}
+  [data-device=mouse] main{max-height:calc(100dvh - 125px);padding-bottom:66px}
+  [data-device=mouse] #sheep:not(:empty){bottom:0}
+  [data-device=mouse] .sheep{bottom:10px}
+}
+@media(max-height:760px) and (orientation:landscape){
+  :root[data-device=touch]{--rail:64px}
+  [data-device=touch] #dock{right:0;left:auto;top:0;width:var(--rail);grid-template-columns:1fr;align-content:end;gap:4px;padding:8px;border-top:0;border-left:1px solid var(--line)}
+  [data-device=touch] .sheep{bottom:12px}
+  [data-device=touch] #sheep:not(:empty){bottom:0}
+  [data-device=touch] main{max-height:calc(100dvh - 130px)}
+}
+@media(min-width:640px) and (max-width:899px) and (min-height:600px){
+  [data-device=touch][data-little=open] #littleSide{display:block;position:fixed;inset:0 0 0 50%;z-index:4;padding:14px;border-left:1px solid var(--line);background:var(--paper);overflow:auto}
+  [data-device=touch][data-little=open] body{margin-right:50%}
+  [data-device=touch][data-little=open] #dock,[data-device=touch][data-little=open] .sheep,[data-device=touch][data-little=open] #sheep{right:50%}
+  [data-device=touch][data-little=open] .home-columns{grid-template-columns:minmax(0,1fr)}
+}
+@media(horizontal-viewport-segments:2){
+  main{max-width:none}
+  .home-columns{grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0) + 2 * var(--edge))}
+  .little-fold{margin-inline-start:env(viewport-segment-left 1 0);max-width:env(viewport-segment-width 1 0)}
+}
+@media(max-width:355px){header{gap:4px}.brand{font-size:.88rem}}
+</style>
+<header id="header"></header>
+<nav id="dock" aria-label="Main navigation"></nav>
+<main id="main"></main>
+<div id="sheep"></div>
+<aside id="littleSide" class="little-fold" aria-label="Little Assistant"></aside>
+<dialog id="sheet" class="little-fold" aria-labelledby="sheet-title"></dialog>
+<script>
+const query = new URLSearchParams(location.search);
+const role = query.get('role') || 'member';
+const before = query.get('mode') === 'before';
+const approved = role !== 'signed-out';
+const placed = approved && role !== 'unassigned';
+const organizational = ['leader','owner'].includes(role);
+const appManager = ['manager','owner'].includes(role);
+const canManage = organizational || appManager;
+const root = document.documentElement;
+root.dataset.mode = before ? 'before' : 'after';
+root.dataset.theme = query.get('theme');
+root.dataset.device = query.get('device') || 'touch';
+if (query.get('scale') === '200') root.style.fontSize = '200%';
+let scenario = query.get('scenario') || 'busy';
+let weekOffset = 0;
+let current = '';
+let sectionName = '';
+let sheetName = '';
+let lastTrigger;
+let hidden = new Set();
+let favorites = ['duty','rooms','group','notice'];
+let savedCard = '';
+let weekIndex = 0;
+const $ = id => document.getElementById(id);
+const iconPaths = {
+  home:'<path d="m3 10 9-7 9 7v10h-6v-7H9v7H3z"/>',
+  calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4"/>',
+  bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/>',
+  more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+  menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',
+  search:'<circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/>',
+  apps:'<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>',
+  talk:'<path d="M20 11a8 8 0 0 1-8 8H5l1-4a8 8 0 1 1 14-4Z"/>',
+  close:'<path d="m6 6 12 12M18 6 6 18"/>',
+  next:'<path d="m9 5 7 7-7 7"/>',
+  back:'<path d="m15 5-7 7 7 7"/>',
+  people:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m1-15a3 3 0 0 1 0 6m1 3a5 5 0 0 1 4 5v1"/>',
+  person:'<circle cx="12" cy="7" r="3.5"/><path d="M5 21v-3a7 7 0 0 1 14 0v3"/>',
+  check:'<path d="m4 12 5 5L20 6"/>',
+  music:'<path d="M9 18V5l11-2v12M9 10l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="15" rx="3" ry="2"/>',
+  door:'<path d="M5 21V3h13v18M3 21h18m-7-9h.1"/>',
+  heart:'<path d="m12 20-8-8c-5-5 3-11 8-5 5-6 13 0 8 5z"/>',
+  pin:'<path d="m14 3 7 7-4 1-3 3-1 4-7-7 4-1 3-3zM9 15l-6 6"/>',
+  settings:'<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="var(--soft)"/><circle cx="16" cy="12" r="2" fill="var(--soft)"/><circle cx="9" cy="18" r="2" fill="var(--soft)"/>'
+};
+const icon = name => '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + iconPaths[name] + '</svg>';
+const apps = {
+  duty: ['Worship Duty','music','/modules/worship-duty'],
+  rooms: ['Study Rooms','door','/modules/study-rooms'],
+  group: ['Our Group','people','/modules/group-goals'],
+  notice: ['Announcements','bell','/modules/announcements'],
+  love: ['Mother’s Love','heart','/modules/mothers-love'],
+  prayer: ['Morning Prayer','calendar','/modules/work-mission-prayer'],
+  contacts: ['Contacts','person','/modules/contacts']
+};
+const cards = [
+  ['duty','Next duty','Music team','Sunday · 10:00 AM'],
+  ['rooms','Rooms free now','Cedar Room','Free until 7:00 PM'],
+  ['love','Mother’s Love','A thoughtful welcome','Published recognition']
+];
+const paths = {
+  home:'/members', week:'/members?view=week', calendar:'/members?view=week&mode=calendar', updates:'/members?view=notifications',
+  manage:'/members/manage?tab=manage', directory:'/members/manage?tab=people', profile:'/members/manage?tab=profile',
+  settings:'/settings', cards:'/settings/home', notifications:'/settings/notifications', calendarLink:'/settings/calendar',
+  talk:'/talk', placement:'/members/manage?tab=manage&view=placement', members:'/members/manage?tab=manage&view=members',
+  departments:'/members/manage?tab=manage&view=departments', access:'/members/manage?tab=manage&view=access',
+  drive:'/members/manage?tab=manage&view=drive', duplicates:'/members/manage?tab=manage&view=duplicates',
+  appsSwitch:'/settings/apps', organization:'/members/manage?tab=manage'
+};
+const names = {
+  placement:'Placement', members:'Members you manage', departments:'Departments',
+  access:'Account access', drive:'Match list', duplicates:'Duplicates', appsSwitch:'Open, pause or retire apps'
+};
+const managedPages = Object.keys(names);
+const allowed = page => {
+  if (page === 'manage' || page === 'organization') return canManage && (page !== 'organization' || organizational);
+  if (['access','drive'].includes(page)) return organizational;
+  if (['duplicates','departments','appsSwitch'].includes(page)) return role === 'owner';
+  if (['placement','members'].includes(page)) return organizational;
+  if (page === 'dutyManage') return appManager;
+  return page !== 'directory' || placed;
+};
+function link(page) {
+  if (before && page === 'workspaceWeek') return paths.manage.replace('tab=manage','tab=week');
+  if (page === 'dutyManage') return '/modules/worship-duty?tab=manage';
+  return paths[page] || apps[page]?.[2] || '/members';
+}
+function resolve(raw) {
+  try {
+    if (!raw.startsWith('/') || raw.startsWith('//')) return 'unknown';
+    const url = new URL(raw, 'https://preview.invalid');
+    if (url.origin !== 'https://preview.invalid') return 'unknown';
+    const p = url.pathname;
+    const q = url.searchParams;
+    if (p === '/members/manage') {
+      const tab = q.get('tab');
+      if (tab === 'week') return before ? 'workspaceWeek' : 'week';
+      if (tab === 'people') return 'directory';
+      if (tab === 'profile') return 'profile';
+      return managedPages.includes(q.get('view')) ? q.get('view') : 'manage';
+    }
+    if (p === '/members' || p === '/') {
+      if (q.get('view') === 'week') return q.get('mode') === 'calendar' ? 'calendar' : 'week';
+      return q.get('view') === 'notifications' ? 'updates' : 'home';
+    }
+    if (p === '/modules/worship-duty' && q.get('tab') === 'manage') return 'dutyManage';
+    return Object.keys(paths).find(key => paths[key] === p) || Object.keys(apps).find(key => apps[key][2] === p) || 'unknown';
+  } catch { return 'unknown'; }
+}
+const iconButton = (action,label,symbol,active = false) => '<button class="icon" type="button" title="' + label + '" aria-label="' + label + '" data-action="' + action + '"' + (active ? ' aria-current="page"' : '') + '>' + icon(symbol) + '</button>';
+const row = (title,note,symbol,page) => {
+  const tag = page ? 'a' : 'div';
+  return '<' + tag + ' class="row"' + (page ? ' href="#' + link(page) + '" data-go="' + page + '"' : '') + '>' + icon(symbol) + '<span><strong>' + title + '</strong>' + (note ? '<small>' + note + '</small>' : '') + '</span>' + (page ? '<span class="end">' + icon('next') + '</span>' : '') + '</' + tag + '>';
+};
+const group = (label,content) => '<section>' + (label ? '<h2>' + label + '</h2>' : '') + '<div class="block">' + content + '</div></section>';
+const empty = phrase => '<p class="empty">' + phrase + '</p>';
+const heading = (title,detail = '',eyebrow = '') => (eyebrow ? '<p class="eyebrow">' + eyebrow + '</p>' : '') + '<h1 tabindex="-1">' + title + '</h1>' + (detail ? '<p class="lead">' + detail + '</p>' : '');
+const pill = (label,action,primary = false) => '<button class="pill' + (primary ? ' cta' : '') + '" data-action="' + action + '">' + label + '</button>';
+const tiles = () => '<div class="grid">' + favorites.map(id => '<a class="tile" data-go="' + id + '" href="#' + link(id) + '">' + icon(apps[id][1]) + '<span>' + apps[id][0] + '</span></a>').join('') + '</div>';
+const periodTabs = page => '<nav class="chips" aria-label="Activity time view">' + [['Today','home'],['Week','week'],['Calendar','calendar']].map(([label,id]) => '<button data-action="go:' + id + '"' + (id === page ? ' aria-current="page"' : '') + '>' + label + '</button>').join('') + '</nav>';
+function home() {
+  const date = 'Friday, December 18';
+  const identity = role === 'unassigned' ? 'Unassigned · Awaiting placement' : 'Maple Group · Morning Unit';
+  const title = heading(before ? 'Good afternoon, Avery.' : 'Home', identity, date);
+  const reviewCount = role === 'owner' ? '2 items waiting' : '1 item waiting';
+  const reviewPage = before && appManager && !organizational ? 'dutyManage' : 'manage';
+  const review = canManage ? group('',row('To review',scenario === 'busy' ? reviewCount : 'Nothing waiting for your review','check',reviewPage)) : '';
+  const pinned = scenario === 'busy' ? group('',row('Winter service schedule','Pinned announcement','pin','notice')) : '';
+  const needs = scenario === 'busy' ? group('Needs you',row('Confirm your Sunday duty','Music team · Sunday at 10:00 AM','bell','duty')) : '';
+  const today = group('Today',scenario === 'busy' ? row('Evening study','6:00 PM · Cedar Room','calendar','rooms') : empty('Nothing scheduled today.'));
+  const week = group('',row('My Week',scenario === 'busy' ? 'Next: Music team · Sunday at 10:00 AM' : 'See your schedule','calendar','week'));
+  const quick = '<section><div class="cardhead"><h2>Quick access</h2>' + iconButton('apps','All apps','apps') + '</div>' + tiles() + '</section>';
+  const community = group('Your community', placed ? row('Group directory','Names only · Maple Group','people','directory') : empty('An authorized leader assigns your group.'));
+  const cardContent = scenario === 'busy' ? cards.filter(([id]) => !hidden.has(id)).map(([id,label,value,detail]) =>
+    '<section><div class="cardhead"><h2>' + label + '</h2>' + iconButton('hide:' + id,'Hide ' + label,'more') + '</div><div class="block">' + row(value,detail,apps[id][1],id) + '</div></section>').join('') : '';
+  const recovery = scenario === 'error' ? group('',empty('Some activity couldn’t load.') + pill('Retry activity','retry')) : scenario === 'loading' ? group('', '<p class="empty" role="status">Loading activity…</p>' + pill('Finish loading','retry')) : '';
+  const undoCard = savedCard ? '<div class="block" role="status">' + empty('Card hidden on this device.') + pill('Undo hide','undo-card') + '</div>' : '';
+  if (before && role === 'unassigned') return heading('Unassigned','You can already open the approved apps.') + '<div class="flow">' + community + group('',row('My profile','','person','profile')) + quick + '</div>';
+  const primary = before ? review + periodTabs('home') + pinned + needs + recovery + week + quick + today + undoCard + cardContent
+    : pinned + needs + review + recovery + week + today + undoCard + cardContent;
+  return title + '<div class="flow home-columns"><div class="flow">' + primary + '</div><div class="flow">' + (before ? '' : quick) + community + '</div></div>';
+}
+function week(page) {
+  const alternate = page === 'workspaceWeek';
+  const calendar = page === 'calendar';
+  const labels = ['Dec 7–13','Dec 14–20','Dec 21–27'];
+  const index = Math.max(0,Math.min(2,weekOffset + 1));
+  const tabs = before ? (alternate ? '<nav class="chips" aria-label="Member areas">' + pill('My Week','go:workspaceWeek') + pill('My Group','go:directory') + pill('Profile','go:profile') + '</nav>' : periodTabs(page)) : '';
+  const view = '<nav class="chips" aria-label="My Week view"><button data-action="go:week" ' + (!calendar ? 'aria-current="page"' : '') + '>Agenda</button><button data-action="go:calendar" ' + (calendar ? 'aria-current="page"' : '') + '>Calendar</button></nav>';
+  const range = '<div class="actions" aria-label="Week navigation">' + iconButton('prev-week','Previous week','back') + pill('This week','current-week') + iconButton('next-week','Next week','next') + '</div>';
+  const schedule = scenario === 'busy' && index === 1 ? group('Friday · Dec 18',row('Evening study','6:00 PM · Cedar Room','calendar','rooms')) +
+    group('Sunday · Dec 20',row('Music team','10:00 AM · Worship Duty','music','duty') + row('Welcome table','All day · Our Group','people','group'))
+    : group('',empty('No activities in this week.'));
+  const calendarRows = '<div class="grid" aria-label="Days this week">' + ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map((day,i) => '<button class="tile" data-action="day:' + i + '" aria-pressed="' + (weekIndex === i) + '">' + day + ' ' + ([7,14,21][index] + i) + '</button>').join('') + '</div>';
+  const daySchedule = scenario === 'busy' && index === 1 && [4,6].includes(weekIndex) ?
+    group('Selected day',weekIndex === 4 ? row('Evening study','6:00 PM · Cedar Room','calendar','rooms') :
+      row('Music team','10:00 AM · Worship Duty','music','duty') + row('Welcome table','All day · Our Group','people','group')) : group('Selected day',empty('No activities on this day.'));
+  return heading(before && calendar ? 'Calendar' : 'My Week','Las Vegas time',labels[index]) + '<div class="flow">' + tabs + ((!before || !calendar) ? view : '') +
+    range + (scenario === 'error' || scenario === 'loading' ? group('', '<p class="empty" role="status">' + (scenario === 'error' ? 'Some activity couldn’t load.' : 'Loading your week…') + '</p>' + pill('Retry activity','retry')) :
+      calendar ? calendarRows + daySchedule : schedule) + group('',row('Subscribe','Calendar link settings','settings','calendarLink')) + '</div>';
+}
+function manage(page) {
+  const wait = scenario === 'busy';
+  const queue = wait ? (organizational ? row('Placement requests','1 request awaiting your group','people','placement') : '') +
+    (appManager ? row('Worship Duty','1 cover request','music','dutyManage') : '') : empty('Nothing is waiting for your review.');
+  const tools = managedPages.filter(allowed).map(id => row(names[id],'','people',id)).join('') + (appManager ? row('Worship Duty tools','','music','dutyManage') : '');
+  const visibleTools = page === 'organization' && before ? group('Management areas',tools) : group('Tools you can use',tools);
+  return heading(page === 'organization' && before ? 'Member workspace' : 'Manage','Your responsibilities') + '<div class="flow">' + (page === 'organization' && before ? visibleTools :
+    group('To review',queue) + (before && organizational ? pill('Open management tools','go:organization',true) : visibleTools)) + '</div>';
+}
+function settings(page) {
+  if (page === 'cards') {
+    return heading('Home cards','Choose which cards appear on this device.') + '<div class="block">' + cards.map(([id,title]) =>
+      '<label class="option">' + title + '<input type="checkbox" data-card="' + id + '"' + (hidden.has(id) ? '' : ' checked') + '></label>').join('') + '</div>' +
+      '<p class="empty" id="card-status" role="status"></p>' + group('',row('Back to Home','','home','home'));
+  }
+  return heading('Settings') + '<div class="flow">' + group('Personal',row('Home cards','Show or hide cards','home','cards') +
+    row('Notifications','Manage phone notices','bell','notifications') + row('Calendar link','Subscribe to your activities','calendar','calendarLink') +
+    row('Profile','','person','profile')) + (role === 'owner' ? group('Owner',row(names.appsSwitch,'','apps','appsSwitch')) : '') + '</div>';
+}
+function detail(page) {
+  if (page === 'directory') return heading('Member directory','Names only · Maple Group') +
+    group('Your group',row('Rowan Finch','','person') + row('Morgan Vale','','person'));
+  if (page === 'profile') return heading('Profile',role === 'unassigned' ? 'Awaiting placement' : 'Maple Group · Morning Unit') +
+    group('Your account',row('Avery Reed','Fictional member','person')) +
+    (before && placed ? group('',row('My Week','Member workspace copy','calendar','workspaceWeek')) : '');
+  if (page === 'updates') return heading('Notifications','Updates from your apps') +
+    group('Recent',scenario === 'busy' ? row('Winter service schedule','Announcements','bell','notice') : empty('You’re up to date.')) +
+    group('',row('Notification settings','','settings','notifications'));
+  if (page === 'notifications') return heading('Notification settings') + group('',empty('Phone notice preferences are outside this design review.'));
+  if (page === 'calendarLink') return heading('Calendar link') + group('',empty('Calendar subscription settings are outside this design review.'));
+  if (page === 'talk') return heading('Talk') + group('',empty('Talk opens at its existing address.'));
+  if (page === 'dutyManage') return heading('Worship Duty','Manage') + group('To review',row('Sunday cover request','Fictional approval queue','check'));
+  if (managedPages.includes(page)) return heading(names[page],'Manage') + group('',empty('This destination keeps its existing tools and permissions.'));
+  if (apps[page]) return heading(apps[page][0]) + group('',empty('This fictional destination represents the existing app link.'));
+  return heading('Page unavailable') + group('',row('Back to Home','','home','home'));
+}
+function sheetHeader(name) {
+  return '<div class="sheethead"><h2 id="sheet-title">' + name + '</h2>' + iconButton('close','Close ' + name,'close') + '</div>';
+}
+const littleContent = () => group('',empty('Always here to lend a little help.')) + (scenario === 'busy' ?
+  group('Needs you',row('Confirm your Sunday duty','Music team · Sunday at 10:00 AM','bell','duty')) : group('',empty('Nothing needs your attention.')));
+function sheetContent(name) {
+  if (name === 'Apps') {
+    const ordered = [...favorites, ...Object.keys(apps).filter(id => !favorites.includes(id))];
+    return sheetHeader(name) + '<div class="block">' + ordered.map(id => {
+      const [label,symbol] = apps[id];
+      return '<div class="app-line">' + row(label,'',symbol,id) + '<div>' +
+        (favorites.indexOf(id) > 0 ? iconButton('up:' + id,'Move ' + label + ' earlier','back') : '') +
+        iconButton('pin:' + id,(favorites.includes(id) ? 'Unpin ' : 'Pin ') + label,'pin') + '</div></div>';
+    }).join('') + '</div>';
+  }
+  if (name === 'Little Assistant') return sheetHeader(name) + littleContent();
+  if (name === 'Hide card') return sheetHeader(name) + '<div class="flow">' +
+    pill('Hide ' + cards.find(([id]) => id === sectionName)[1], 'confirm-hide', true) +
+    row('Home card settings','','settings','cards') + '</div>';
+  if (name === 'Search') return sheetHeader(name) + group('',empty('Search is outside this design review.'));
+  return sheetHeader(name) + group('',row('Home','','home','home') + row('My Week','','calendar','week') +
+    (placed ? row('My Group','','people','directory') : '') + row('Profile','','person','profile') +
+    (canManage ? row('Manage','','check','manage') : '') + row('Settings','','settings','settings')) +
+    '<div class="actions">' + pill('Apps','apps') + pill('Little Assistant','little') + '</div>';
+}
+const beside = matchMedia('(min-width: 640px) and (max-width: 899px) and (min-height: 600px)');
+function syncSheet() {
+  const dialog = $('sheet');
+  const side = $('littleSide');
+  const together = sheetName === 'Little Assistant' && root.dataset.device === 'touch' && beside.matches;
+  root.dataset.little = together ? 'open' : '';
+  side.innerHTML = together ? '<div class="sheethead"><h2>Little Assistant</h2>' + iconButton('close','Close Little Assistant','close') + '</div>' + littleContent() : '';
+  const reopen = dialog.open && sheetName && dialog.dataset.name !== sheetName;
+  if (dialog.open && (!sheetName || together || reopen)) dialog.close();
+  if (sheetName && !together) {
+    dialog.dataset.name = sheetName;
+    dialog.innerHTML = sheetContent(sheetName);
+    if (!dialog.open) dialog.showModal();
+  }
+  if (together) side.querySelector('button').focus({preventScroll:true});
+}
+beside.addEventListener('change', () => { if (sheetName === 'Little Assistant') syncSheet(); });
+function go(page,focus = false) {
+  current = page;
+  let markup;
+  if (!approved) markup = heading('Sign in','Fictional sign-in return') + group('',empty('The requested page opens after sign-in and access verification.'));
+  else if (!allowed(page)) markup = heading('Access unavailable','This area isn’t available to this account.') + group('',row('Back to Home','','home','home'));
+  else if (page === 'home') markup = home();
+  else if (['week','workspaceWeek','calendar'].includes(page)) markup = week(page);
+  else if (['manage','organization'].includes(page)) markup = manage(page);
+  else if (['cards','settings'].includes(page)) markup = settings(page);
+  else markup = detail(page);
+  $('main').innerHTML = markup;
+  $('header').innerHTML = approved ? iconButton('menu','Menu','menu') + '<a class="brand" href="#/members" data-go="home" aria-label="LV Zion, go to Home">LV Zion</a>' +
+    '<div class="tools">' + iconButton('go:talk','Talk','talk') + iconButton('search','Search','search') + iconButton('apps','Apps','apps') + '</div>' : '';
+  const weekNav = before ? 'calendar' : 'week';
+  $('dock').hidden = !approved;
+  $('dock').style.display = approved ? '' : 'none';
+  $('dock').innerHTML = approved ? iconButton('go:home','Home','home',page === 'home') +
+    iconButton('go:' + weekNav,before ? 'Calendar' : 'My Week','calendar',['week','workspaceWeek','calendar'].includes(page)) +
+    iconButton('go:updates','Notifications','bell',page === 'updates') +
+    iconButton('menu','More','more',['manage','organization','directory','settings','profile','cards',...managedPages].includes(page)) : '';
+  const count = scenario === 'busy' ? '<span class="counter" aria-hidden="true">1</span>' : '';
+  $('sheep').innerHTML = approved ? '<button class="icon sheep" data-action="little" title="Little Assistant" aria-label="Little Assistant' +
+    (count ? ', 1 item needs you' : '') + '"><img src="data:image/webp;base64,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" alt="">' + count + '</button>' : '';
+  if (focus) $('main').querySelector('h1').focus({preventScroll:true});
+}
+function navigate(page) {
+  const hash = '#' + link(page);
+  if (location.hash !== hash) history.pushState({page}, '', hash);
+  else history.replaceState({page}, '', hash);
+  sheetName = '';
+  syncSheet();
+  go(page, true);
+  $('main').scrollTop = 0;
+}
+window.addEventListener('popstate', () => {
+  sheetName = '';
+  syncSheet();
+  go(history.state?.page || resolve(location.hash.slice(1) || query.get('route') || '/members'), true);
+});
+function closeSheet() {
+  sheetName = '';
+  syncSheet();
+  if (!lastTrigger) return;
+  const target = lastTrigger.isConnected ? lastTrigger : [...document.querySelectorAll('[data-action]')].find(control =>
+    control.dataset.action === lastTrigger.dataset.action && control.getAttribute('aria-label') === lastTrigger.getAttribute('aria-label'));
+  target?.focus();
+}
+document.addEventListener('click', event => {
+  const el = event.target.closest('[data-action],[data-go]');
+  if (!el) return;
+  event.preventDefault();
+  if (el.dataset.go) { navigate(el.dataset.go); return; }
+  const [action,id] = el.dataset.action.split(':');
+  if (action === 'go') { navigate(id); return; }
+  if (action === 'close') { closeSheet(); return; }
+  if (['menu','apps','little','search','hide'].includes(action)) {
+    if (!sheetName) lastTrigger = el;
+    sheetName = {menu:'Menu',apps:'Apps',little:'Little Assistant',search:'Search',hide:'Hide card'}[action];
+    sectionName = id;
+    syncSheet();
+    return;
+  }
+  if (action === 'pin' || action === 'up') {
+    const index = favorites.indexOf(id);
+    if (action === 'up') [favorites[index - 1], favorites[index]] = [favorites[index], favorites[index - 1]];
+    else if (index < 0) favorites.push(id);
+    else favorites.splice(index,1);
+    go(current);
+    syncSheet();
+    const controls = [...$('sheet').querySelectorAll('[data-action]')];
+    (controls.find(control => control.dataset.action === el.dataset.action) ||
+      controls.find(control => control.dataset.action === 'pin:' + id))?.focus();
+    return;
+  }
+  if (action === 'confirm-hide') {
+    savedCard = sectionName;
+    hidden.add(savedCard);
+    closeSheet();
+  }
+  if (action === 'undo-card') { hidden.delete(savedCard); savedCard = ''; }
+  if (action === 'retry') scenario = 'busy';
+  if (action === 'current-week') weekOffset = 0;
+  if (action === 'prev-week') weekOffset = Math.max(-1,weekOffset - 1);
+  if (action === 'next-week') weekOffset = Math.min(1,weekOffset + 1);
+  if (action === 'day') weekIndex = Number(id);
+  go(current);
+  const replacement = [...document.querySelectorAll('[data-action]')].find(control => control.dataset.action === el.dataset.action);
+  if (replacement) replacement.focus({preventScroll:true});
+  else if (action === 'confirm-hide') document.querySelector('[data-action="undo-card"]')?.focus({preventScroll:true});
+  else $('main').querySelector('h1').focus({preventScroll:true});
+});
+document.addEventListener('change', event => {
+  const id = event.target.dataset.card;
+  if (!id) return;
+  if (event.target.checked) hidden.delete(id);
+  else hidden.add(id);
+  $('card-status').textContent = cards.find(card => card[0] === id)[1] + (event.target.checked ? ' will show on Home.' : ' is hidden.');
+});
+$('sheet').addEventListener('cancel', event => { event.preventDefault(); closeSheet(); });
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && root.dataset.little === 'open') closeSheet();
+});
+const starts = {home:'home',manage:'manage',week:'week',directory:'directory',profile:'profile',apps:'home',settings:'cards',little:'home',updates:'updates'};
+const initialRoute = location.hash.slice(1) || query.get('route');
+const item = query.get('item');
+const initialPage = initialRoute ? resolve(initialRoute) : starts[item] || 'home';
+go(initialPage);
+const launchApps = initialRoute && initialRoute.split('?')[1] && new URLSearchParams(initialRoute.split('?')[1]).get('apps') === '1';
+if (approved && (launchApps || (!initialRoute && ['apps','little'].includes(item)))) {
+  lastTrigger = document.querySelector('[data-action="' + (item === 'little' ? 'little' : 'apps') + '"]');
+  sheetName = item === 'little' && !launchApps ? 'Little Assistant' : 'Apps';
+  syncSheet();
+}
+</script>
+</html>
