@@ -35,7 +35,7 @@ Your own private list of people you are reaching out to; nobody else, including 
 
 ### Work Mission · Morning Prayer
 
-**Schedule** shows the month's gatherings; open a date for its time, host and reading. Inside the joining window of a confirmed gathering, **Join the gathering** opens the meeting. Hosts use **Request to host this date**, then **Me** to **Confirm hosting**, **Request a change** or withdraw. **More** holds Overview, Materials and, for coordinators and the owner, Manage (dates, hosts, meeting links, materials and people). [Work Mission guide](morning-prayer/README.md)
+**Home** opens on this week's PWP card: the two weekly activities, **About this month** (the month's quote and activity) and **Record your PWP card**, which opens the Work Mission site. Below it is your next gathering with its event and reading; the reading opens on watv.org. **Schedule** shows the month's gatherings; open a date for its time, host, event and reading. Inside the joining window of a confirmed gathering, **Join the gathering** opens the Zoom meeting; every signed-in member can join. Any member placed in a group can ask to host an open date (**Request to host this date**, or the open dates list under Schedule) and a coordinator approves. In **Me** you **Confirm hosting**, **Request a change** (with an optional reason only coordinators see) or withdraw. **More** holds Overview, Materials and, for coordinators and the owner, Manage: dates, hosts (a member, or a name only for a guest), who can host, the recurring Zoom link, each date's event and reading, PWP week dates, and **Import the year's schedule** and **Import PWP weeks**, which show a review before anything is saved. [Work Mission guide](morning-prayer/README.md)
 
 ### Church Display
 
