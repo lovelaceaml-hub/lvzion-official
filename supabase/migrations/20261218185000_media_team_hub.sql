@@ -19,6 +19,7 @@ create table app_private.media_team_tasks (
  id uuid primary key default gen_random_uuid(), event_id uuid not null,
  title text not null check(char_length(btrim(title)) between 1 and 120),
  owner_id uuid not null, backup_id uuid, due_at timestamptz not null check(isfinite(due_at)),
+ kind text not null default 'deliverable' check(kind in ('checklist','deliverable')),
  state text not null default 'todo' check(state in ('todo','progress','review','approved','delivered')),
  foreign key(event_id,owner_id) references app_private.media_team_project_people(event_id,member_id),
  foreign key(event_id,backup_id) references app_private.media_team_project_people(event_id,member_id),
@@ -167,8 +168,8 @@ begin
    raise exception 'Choose assigned project participants.' using errcode='22023';
   end if;
   if p_action='task' then
-   insert into app_private.media_team_tasks(event_id,title,owner_id,backup_id,due_at)
-    values(e,btrim(p->>'title'),person,backup,(p->>'dueAt')::timestamptz);
+   insert into app_private.media_team_tasks(event_id,title,owner_id,backup_id,due_at,kind)
+    values(e,btrim(p->>'title'),person,backup,(p->>'dueAt')::timestamptz,coalesce(p->>'kind','deliverable'));
   else
    update app_private.media_team_tasks set title=btrim(p->>'title'),owner_id=person,backup_id=backup,due_at=(p->>'dueAt')::timestamptz
     where event_id=e and id=(p->>'task')::uuid and state in ('todo','progress');
@@ -176,15 +177,17 @@ begin
   end if;
  elsif p_action in ('discussion','decision') then
   insert into app_private.media_team_notes(event_id,author_id,kind,body) values(e,a,p_action,btrim(p->>'body'));
- elsif p_action in ('start','submit','decide','deliver') then
+ elsif p_action in ('start','submit','complete','decide','deliver') then
   select * into t from app_private.media_team_tasks where id=(p->>'task')::uuid and event_id=e for update;
   if not found then raise exception 'Not authorized.' using errcode='42501'; end if;
-  if p_action in ('start','submit') and a is distinct from t.owner_id and a is distinct from t.backup_id then
+  if p_action in ('start','submit','complete') and a is distinct from t.owner_id and a is distinct from t.backup_id then
    raise exception 'Not authorized.' using errcode='42501';
   end if;
   if p_action='start' and t.state='todo' then
    update app_private.media_team_tasks set state='progress' where id=t.id;
-  elsif p_action='submit' and t.state in ('todo','progress') then
+  elsif p_action='complete' and t.kind='checklist' and t.state in ('todo','progress') then
+   update app_private.media_team_tasks set state='delivered' where id=t.id;
+  elsif p_action='submit' and t.kind='deliverable' and t.state in ('todo','progress') then
    drive:=app_private.media_team_drive(p->>'drive');
    if drive is null then raise exception 'Add a Drive cut.' using errcode='22023';end if;
    insert into app_private.media_team_versions(task_id,version,drive_url,submitted_by)

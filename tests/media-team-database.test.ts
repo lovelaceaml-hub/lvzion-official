@@ -62,6 +62,7 @@ test('Media Team authorized workflow, versioned reviews, retries and outsider de
   const t=(await view(103,event)).tasks[0], task=t.id;
   assert.equal(t.backup_id,mid(105));
   assert.equal(t.due_at,'2027-01-09T02:30:00+00:00');
+  await denied(()=>command(103,'complete',{event,task}),'22023');
   await command(103,'start',{event,task});
   await command(103,'submit',{event,task,drive:drive(1)});
   await denied(()=>command(103,'decide',{event,task,version:1,decision:'approved'}));
@@ -78,6 +79,14 @@ test('Media Team authorized workflow, versioned reviews, retries and outsider de
   await command(103,'discussion',{event,body:'The shot list is ready.'});
   const final=await view(103,event);
   assert.equal(final.tasks[0].state,'delivered');
+  await command(102,'task',{event,title:'Charge batteries',kind:'checklist',owner:mid(103),backup:mid(105),dueAt:'2027-01-09T01:00:00.000Z'});
+  const checklist=(await view(103,event)).tasks.find(row=>row.title==='Charge batteries')!;
+  assert.equal(checklist.kind,'checklist');
+  await denied(()=>command(103,'submit',{event,task:checklist.id,drive:drive(1)}),'22023');
+  await command(105,'complete',{event,task:checklist.id});
+  const checklistView=await view(103,event);
+  assert.equal(checklistView.tasks.find(row=>row.id===checklist.id)?.state,'delivered');
+  assert.equal(checklistView.versions.filter(row=>row.task_id===checklist.id).length,0);
   assert.deepEqual(final.notes.map(n=>n.kind),['decision','discussion']);
   await command(101,'roster',{person:mid(103),role:'disabled'});
   await denied(()=>view(103,event));

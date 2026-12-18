@@ -5,7 +5,7 @@ Use **Apps → Media Team** to see **This Week**, **My Work** and **In Review**,
 ## Pilot
 1. The owner grants Media Team access from the roster picker. Only a confirmed, usable LV Zion account can enter; roles are Owner, Coordinator and Participant. This does not send an email or create an account.
 2. A coordinator creates an event, records the Pacific call time, location, brief and optional Drive folder, and adds only members assigned to that event. Existing team access alone does not grant access to another event.
-3. Assign a task with a primary owner, an optional backup and a due date. Either assigned person can post a cut. Only an event coordinator who did not submit the cut can request changes or approve that exact version. Approved work can then be marked delivered. A requested change requires written feedback and a new submission; old cuts retain their decisions.
+3. Assign a task with a primary owner, an optional backup and a due date. Choose Checklist / coverage for simple preparation or coverage; the owner or backup can complete it without a file. Choose Media deliverable for work that requires a Drive cut and separate approval. Either assigned person can post a cut. Only an event coordinator who did not submit the cut can request changes or approve that exact version. Approved work can then be marked delivered. A requested change requires written feedback and a new submission; old cuts retain their decisions.
 4. Write project updates in discussion. Pin production decisions separately from discussion. Brief/decisions are operational records, not temporary chat.
 
 ## Boundaries

@@ -54,8 +54,9 @@ function EventForm({save,event}:{save:Save;event?:MediaEvent}){
 }
 function TaskForm({save,event,people,task}:{save:Save;event:string;people:Person[];task?:MediaTask}){
  return <Form label={task?'Save assignment':'Add assignment'} send={d=>save(task?'edit-task':'task',{
-  event,...(task?{task:task.id}:{}),title:val(d,'title'),owner:val(d,'owner'),backup:val(d,'backup'),dueAt:date(d,'dueAt')
+  event,...(task?{task:task.id}:{kind:val(d,'kind')}),title:val(d,'title'),owner:val(d,'owner'),backup:val(d,'backup'),dueAt:date(d,'dueAt')
  })}>
+  {!task&&<label>Work type<select name="kind" defaultValue="checklist"><option value="checklist">Checklist / coverage</option><option value="deliverable">Media deliverable (requires review)</option></select></label>}
   <label>Assignment<input name="title" required maxLength={120} defaultValue={task?.title}/></label>
   <PersonSelect name="owner" label="Owner" people={people} value={task?.owner_id}/>
   <PersonSelect name="backup" label="Backup (optional)" people={people} value={task?.backup_id} optional/>
@@ -67,7 +68,7 @@ function TaskCard({task,view,event,people,save}:{task:MediaTask;view:MediaView;e
  const last=versions[0],mine=task.owner_id===view.actor||task.backup_id===view.actor,manager=view.role==='manager';
  const ids={event,task:task.id},name=(id:string|null)=>people.find(p=>p.id===id)?.name??'Not assigned';
  return <article className={styles.card}>
-  <div className={styles.taskHead}><h3>{task.title}</h3><span data-stage={task.state}>{taskStageLabel[task.state]}</span></div>
+  <div className={styles.taskHead}><h3>{task.title}</h3><span data-stage={task.state}>{task.kind==='checklist'&&task.state==='delivered'?'Complete':taskStageLabel[task.state]}</span></div>
   <p>Owner: {name(task.owner_id)}{task.backup_id?' · Backup: '+name(task.backup_id):''}</p>
   <p>Due <time dateTime={task.due_at}>{pacificDisplay(task.due_at)}</time></p>
   {versions.length>0&&<details open={task.state==='review'}><summary>Review cuts ({versions.length})</summary>
@@ -77,7 +78,8 @@ function TaskCard({task,view,event,people,save}:{task:MediaTask;view:MediaView;e
    {v.note&&<p className={styles.prose}>{v.note}</p>}
   </section>)}</details>}
   {mine&&task.state==='todo'&&<Form label="Start work" send={()=>save('start',ids)}/>}
-  {mine&&(task.state==='todo'||task.state==='progress')&&<details><summary>Submit a Drive cut</summary>
+  {mine&&task.kind==='checklist'&&(task.state==='todo'||task.state==='progress')&&<Form label="Mark complete" send={()=>save('complete',ids)}/>}
+  {mine&&task.kind==='deliverable'&&(task.state==='todo'||task.state==='progress')&&<details><summary>Submit a Drive cut</summary>
    <Form label="Send for review" send={d=>save('submit',{...ids,drive:url(d)})}>
     <label>Drive cut<input name="drive" type="url" required maxLength={320}/></label>
    </Form></details>}
@@ -113,13 +115,13 @@ export default function MediaTeamWorkspace({view,eventId}:{view:MediaView;eventI
   <section className={styles.card} aria-label="Work board">
    <div className={styles.tabs} aria-label="Task view">{([['week','This Week'],['work','My Work'],['review','In Review']] as const).map(([id,label])=><button key={id} aria-pressed={tab===id} onClick={()=>setTab(id)}>{label}</button>)}</div>
    {tasks.length===0?<p>No assignments in this view.</p>:<ul className={styles.rows}>{tasks.map(t=><li key={t.id}>
-    <Link href={project(t.event_id)}><strong>{t.title}</strong><span>{view.events.find(e=>e.id===t.event_id)?.title} · {taskStageLabel[t.state]}</span><time dateTime={t.due_at}>{pacificDisplay(t.due_at)}</time></Link>
+    <Link href={project(t.event_id)}><strong>{t.title}</strong><span>{view.events.find(e=>e.id===t.event_id)?.title} · {t.kind==='checklist'&&t.state==='delivered'?'Complete':taskStageLabel[t.state]}</span><time dateTime={t.due_at}>{pacificDisplay(t.due_at)}</time></Link>
    </li>)}</ul>}
   </section>
   <section><h2>Events and projects</h2>{view.events.length===0?<p>No assigned projects yet.</p>:<ul className={styles.rows}>{view.events.map(e=>{
    const checklist=view.tasks.filter(t=>t.event_id===e.id),delivered=checklist.filter(t=>t.state==='delivered').length;
    return <li key={e.id}><Link href={project(e.id)}><strong>{e.title}</strong><span>{pacificDisplay(e.call_at)}</span>
-    <span>{checklist.length?delivered+' of '+checklist.length+' delivered':'No assignments yet'}</span></Link></li>;
+    <span>{checklist.length?delivered+' of '+checklist.length+' complete or delivered':'No assignments yet'}</span></Link></li>;
   })}</ul>}</section>
   {manager&&<details className={styles.card}><summary>New event or project</summary><EventForm save={save}/></details>}
   {view.owner&&<details className={styles.card}><summary>Manage Media Team roster</summary>

@@ -2,10 +2,12 @@ import {memberClient} from '../../../lib/server/supabase';
 export const dynamic='force-dynamic';
 const json=(value:unknown,status:number)=>Response.json(value,{status,headers:{'Cache-Control':'private, no-store','Vary':'Cookie'}});
 const id=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const actions=new Set(['roster','create','edit','person','remove-person','task','edit-task','start','submit','decide','deliver','discussion','decision']);
+const actions=new Set(['roster','create','edit','person','remove-person','task','edit-task','start','submit','complete','decide','deliver','discussion','decision']);
 const stamp=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 export async function POST(req:Request){
- if(req.headers.get('origin')!==new URL(req.url).origin||!/^(application\/json)(?:$|;)/i.test(req.headers.get('content-type')??''))return json({error:'Invalid origin or content type.'},403);
+ // Next may reconstruct its request URL with an internal host behind a proxy.
+ const origin=process.env.LVZ_APP_ORIGIN;
+ if(!origin||req.headers.get('origin')!==origin||!/^(application\/json)(?:$|;)/i.test(req.headers.get('content-type')??''))return json({error:'Invalid origin or content type.'},403);
  const client=await memberClient();
  if(!client)return json({error:'Sign in required.'},401);
  let raw:unknown;
