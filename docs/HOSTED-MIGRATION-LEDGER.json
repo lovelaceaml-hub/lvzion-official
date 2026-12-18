@@ -792,6 +792,13 @@
    "source": "supabase/migrations/20261218190000_worship_catalog_services.sql",
    "status": "not applied",
    "note": "One app plan thread A1 foundation (2026-12-18): the shared church services list (church_services, list and manager command), Worship services linked to it, and the duty catalog as owner-editable settings with Children's Teachers (9 departments, 31 duties) and the old-name table. Adds the Children's Teachers row to public.departments. Tested in disposable PGlite (tests/worship-catalog-services-database.test.ts plus the existing Worship and My Week database tests). Release is the coordinator's call (Anthony, 2026-12-18)."
+  },
+  {
+   "name": "mothers_love",
+   "repository_version": "20261218213000",
+   "source": "supabase/migrations/20261218213000_mothers_love.sql",
+   "status": "not applied",
+   "note": "Mother's Love module (one app plan A2, slice 1): public-page kit (bad-language hold, per-minute limiter) and the module's records, counting rules, hearts and review commands. Registers the module as a DRAFT with collection closed, so applying it changes nothing members see. Tested only in disposable PGlite (tests/mothers-love-database.test.ts). Applying it, approving the module and opening collection are named requests to the project coordinator. Guide: docs/mothers-love/README.md."
   }
  ],
  "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",
