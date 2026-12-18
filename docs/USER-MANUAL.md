@@ -73,6 +73,7 @@ Your group's board and your unit's chat, in one place. Open it with the speech b
 **Forwarding.** Press and hold a message and choose **Forward** to show it in another conversation you can read, with a note if you like. Before you send, Talk tells you who will be able to see it. The forwarded card shows who wrote the message and where; if the message is changed or removed where it was written, the card changes too. Pictures and files stay with the original.
 
 **Threads.** The **Threads** row at the top of the Talk page lists every conversation you follow (messages you wrote, answered or were named in) across all your spaces, newest reply first, with a count of new replies. Tap one to open its replies.
+
 **Seen by.** Under your own messages, **Seen by** shows how many people have read up to that message; tap it for their names. Only you see this for your messages, and nobody sees it for anyone else's.
 
 House rules: each space says who can read it (the people placed there and their leaders). Keep it kind and about church life; share prayer and care needs in **Care** when they are private. Messages are kept for 90 days, pinned announcements while they stay pinned. There are no private messages between members. If something worries you, tell your group or unit leader. [Talk guide](talk/README.md)

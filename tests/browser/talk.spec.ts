@@ -268,6 +268,9 @@ test('threads inbox: followed threads across spaces open straight into their rep
   gg.use(member.eira);
   await page.goto('/talk/threads');
   await expect(page.getByText('No threads yet.')).toBeVisible();
+ }finally{await gg.close();}
+});
+
 test('Seen by shows only on your own messages, with names on tap',async({page})=>{
  const gg=await openGroupGoals(page,{as:member.gina,path:'/talk'});
  try{
