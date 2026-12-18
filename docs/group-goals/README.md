@@ -41,7 +41,7 @@ Checks (fictional data only): `tests/group-merge-database.test.ts` (30), `tests/
 `tests/group-hub-database.test.ts`, `tests/gospel-planning-database.test.ts` (leader parts, 58), `tests/gospel-planning.test.ts`,
 `npm run build`, and the browser specs `group-goals`, `group-hub`, `gospel-planning` (now Our Group's Gospel plan) and `preaching`.
 
-Slice 3 (migration `20261219044000_group_contacts_former`, not applied, after `20261219020000`): a student links only to
+Slice 3 (migration `20261219044000_group_contacts_former`, applied December 18, 2026 (released with dpl_2N9Ji1jvQqZ2dUoHyyB4BuhCfgNn), after `20261219020000`): a student links only to
 the teacher's own open Contacts record through a real foreign key (cleared if a record were ever removed; Contacts archives
 instead), and the lookups are plain SQL on `contacts_private.records` (og-p04). A shared record is never offered. Gospel
 history keeps a member who has left (status inactive) under the neutral label "Former member": overseer requests and their
@@ -49,7 +49,7 @@ history, the published plan's responsible person and the roles list (gp-d03 a). 
 responsible person. Checks: `tests/group-contacts-link-database.test.ts` (runs the real Contacts migrations) and the Gospel
 database test (60).
 
-Slice 4 (migration `20261219054000_group_services_calendar`, not applied, after `20261219044000`): a group leader can
+Slice 4 (migration `20261219054000_group_services_calendar`, applied December 18, 2026 (released with dpl_2N9Ji1jvQqZ2dUoHyyB4BuhCfgNn), after `20261219044000`): a group leader can
 open attendance for a service on the shared church services list (`app_private.church_services`, kept by Worship Duty);
 its date and name come from the list and follow it if it moves, a cancelled church service cancels the session, and the
 leader still opens each session by hand (og-d04 a, og-p07). Group gatherings

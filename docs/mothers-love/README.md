@@ -26,13 +26,13 @@ Plan tab: `mothers-love` in the one app plan. Review of the old app: the project
 
 | Slice | What | State |
 |---|---|---|
-| 1 | Public-page kit and the module's records and counting rules | Merged (PR #177), not applied to the hosted database |
+| 1 | Public-page kit and the module's records and counting rules | Merged (PR #177), applied December 18, 2026 (released with dpl_2N9Ji1jvQqZ2dUoHyyB4BuhCfgNn) |
 | 2 | Public pages and the member page | Merged (PR #183) |
 | 3 | Manage and the QR poster | Merged (PR #185) |
-| 4 | TV slide in Church Display | Merged (PR #191; migration `20261218223500_mothers_love_tv`, not applied) |
+| 4 | TV slide in Church Display | Merged (PR #191; migration `20261218223500_mothers_love_tv`, applied December 18, 2026 (released with dpl_2N9Ji1jvQqZ2dUoHyyB4BuhCfgNn)) |
 | 5 | Copy tool and one by one comparison | Merged (PR #191), rehearsed on fictional records only |
 | 6 | Home card and share as a picture | Merged (PR #193): each recognition card has a share button that makes a picture (1080 by 1350, warm look, recipient, message, expressions, no sender) and opens the phone's share sheet or downloads it; the Home card shows the newest published recognition to members only while Mother's Love is live and in Normal mode. |
-| 7 | Reviewer notices (s03, s09) | Daily waiting count and monthly totals through the shared notifications, and the waiting count on the sheep (migration `20261219050000_mothers_love_notices`, not applied). See below. |
+| 7 | Reviewer notices (s03, s09) | Daily waiting count and monthly totals through the shared notifications, and the waiting count on the sheep (migration `20261219050000_mothers_love_notices`, applied December 18, 2026). See below. |
 
 Switching on is a named request to the project coordinator, in this order: apply the three migrations (`mothers_love`, `mothers_love_tv`, `mothers_love_notices`, after the shared `notification_channels`), approve the module (`app_modules.status='approved'`), then a manager opens collection in Manage. Until then the module is a draft: nobody can use it, the public pages say it is not open, and nothing can be sent.
 
