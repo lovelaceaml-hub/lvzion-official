@@ -9,7 +9,7 @@ import {useCallback,useEffect,useMemo,useRef,useState,type ReactNode} from 'reac
 import {FrameControls} from '../app-frame';
 import {CalendarDays,Heart,MapPin,Plus} from '../home-icons';
 import {EmptyState,PageHeading,Tag} from '../ui-kit';
-import {clockLabel,vegasTime24,dayLabel,isCommandReceipt,mondayOf,nextAction,rangeLabel,sessionDay,timeRange,vegasDay,addDays,type Action,type PlaceRequest,type Session,type Workspace} from '../../lib/preaching/contract';
+import {PREACHING_CHANGED,clockLabel,vegasTime24,dayLabel,isCommandReceipt,mondayOf,nextAction,rangeLabel,sessionDay,timeRange,vegasDay,addDays,type Action,type PlaceRequest,type Session,type Workspace} from '../../lib/preaching/contract';
 import {signInTo} from '../../lib/sign-in-return';
 import {Empty,Section,Sheet,WeekBar,newRequestId,useWide,type Notice,type Send} from './shared';
 import {SessionDetail,SessionRow,type Open} from './session';
@@ -71,7 +71,7 @@ export default function PreachingWorkspace(){
     return false;
    }
    if(!isCommandReceipt(result))throw new Error('Missing receipt');
-   pending.current=null;setNotice({tone:'success',text:saved[action]??'Saved.'});await load(week);return true;
+   pending.current=null;setNotice({tone:'success',text:saved[action]??'Saved.'});await load(week);window.dispatchEvent(new Event(PREACHING_CHANGED));return true;
   }catch{setNotice({tone:'danger',text:'The save could not be confirmed. Retry the unchanged form or refresh to check.'});return false;}
   finally{submitting.current=false;setBusy(false);}
  },[data,load,week]);

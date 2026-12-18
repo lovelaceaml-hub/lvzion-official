@@ -42,6 +42,7 @@ test('a member plans with a partner from another group, the leader reviews after
  await expect(sessionSheet(page).getByRole('button',{name:'Confirm'})).toBeVisible();
  await expect(page).toHaveURL(/\/modules\/preaching$/);
  await sessionSheet(page).getByRole('button',{name:'Confirm'}).click();
+ await expect(page.getByRole('button',{name:'Ask Little Assistant: answer a preaching plan',exact:true})).toHaveCount(0);
  // The open session updates in place; the list behind it follows.
  await expect(sessionSheet(page).getByRole('button',{name:'Confirm'})).toHaveCount(0);
  await expect(sessionSheet(page)).toContainText('Everyone confirmed this version');

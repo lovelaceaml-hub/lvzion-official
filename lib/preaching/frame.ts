@@ -4,13 +4,13 @@
  */
 import type {FrameModule} from '../frame/registry.ts';
 import {ASSISTANT_SAVED} from '../frame/events.ts';
-import {mondayOf,vegasDay,type Workspace} from './contract.ts';
+import {PREACHING_CHANGED,mondayOf,vegasDay,type Workspace} from './contract.ts';
 import {alertSession,preachingAlerts} from './alerts.ts';
 
 export const preachingFrame:FrameModule={
  id:'preaching',
  sheep:{
-  changedEvents:[ASSISTANT_SAVED],
+  changedEvents:[PREACHING_CHANGED,ASSISTANT_SAVED],
   async load(){
    let data:Workspace;
    try{

@@ -4,6 +4,8 @@
  * convenience, never an authorization boundary. All days and times are Las Vegas time.
  */
 export const ZONE='America/Los_Angeles';
+/** Window event after a Preaching save, so the sheep reads Preaching again. */
+export const PREACHING_CHANGED='lvz:preaching-changed';
 
 export type Response='pending'|'accepted'|'declined';
 export const PLACE_KINDS=['grocery','discount','big-box','home-improvement','mall','shopping-center','library','international-market','campus','strip','community','other'] as const;
