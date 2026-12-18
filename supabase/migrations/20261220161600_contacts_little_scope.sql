@@ -1,0 +1,63 @@
+begin;
+
+-- Some isolated test stacks omit Contacts entirely.
+do $contacts$ begin
+ if to_regnamespace('contacts_private') is not null then
+  execute $migration$
+
+-- The generic Contacts agenda supplies Little. My Week uses contacts_week_r1.
+create or replace function contacts_private.agenda() returns jsonb
+language plpgsql stable security definer set search_path='' as $$
+declare
+ a uuid:=contacts_private.actor();
+begin
+ return coalesce((
+  select jsonb_agg(jsonb_build_object(
+   'id',f.id,'title','Private Contacts activity','href','/modules/contacts','delivery_enabled',false
+  ) order by f.due_at,f.id)
+  from (
+   select f.id,f.due_at from contacts_private.follow_ups f
+   join contacts_private.records r on r.id=f.contact_id
+   where r.owner_member_id=a and f.assigned_member_id=a and f.state='scheduled'
+    and r.archived_at is null and not r.do_not_contact and r.lifecycle in ('new','active')
+   order by f.due_at,f.id limit 100
+  ) f
+ ),'[]'::jsonb);
+end$$;
+
+create function contacts_private.little_command(p_id uuid,p_version bigint,p_request uuid,p_op text,p_data jsonb)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare
+ a uuid:=contacts_private.actor();
+begin
+ if p_op is null or p_op not in ('create','interact','log','schedule','complete','reschedule','cancel-followup') then
+  raise exception using errcode='22023',message='Invalid Contacts command';
+ end if;
+
+ -- Ownership is fixed at creation. The normal command still checks current access and
+ -- versions under its existing locks, and only creates a record under this member.
+ if p_op<>'create' and not exists(
+  select 1 from contacts_private.records r where r.id=p_id and r.owner_member_id=a
+ ) then
+  raise exception using errcode='42501',message='Contacts unavailable';
+ end if;
+
+ return contacts_private.command(p_id,p_version,p_request,p_op,p_data);
+end$$;
+
+create function public.contacts_little_command_r1(p_id uuid,p_version bigint,p_request uuid,p_op text,p_data jsonb)
+returns jsonb language sql security invoker set search_path='' as $$
+ select contacts_private.little_command(p_id,p_version,p_request,p_op,p_data)
+$$;
+
+revoke execute on function contacts_private.little_command(uuid,bigint,uuid,text,jsonb),
+ public.contacts_little_command_r1(uuid,bigint,uuid,text,jsonb) from public,anon,authenticated,service_role;
+grant execute on function contacts_private.little_command(uuid,bigint,uuid,text,jsonb),
+ public.contacts_little_command_r1(uuid,bigint,uuid,text,jsonb) to authenticated;
+
+$migration$;
+ end if;
+end $contacts$;
+
+notify pgrst,'reload schema';
+commit;
