@@ -83,7 +83,7 @@ Open Home, **More**, **Manage**, then **Open management tools** ([Member managem
 ### Other tasks
 
 - **Add a member record** (under **Members you manage**): only for a verified person who has no record yet. It creates a member without a login.
-- **Member invitations**: invite an existing member without a login at their verified personal email; they choose their own password. Never create a second record for someone who already signed up.
+- **Member invitations**: invite an existing member without a login at their verified personal email; they choose their own password. Never create a second record for someone who already signed up. **Invite several members** sends up to 25 at once: type each verified email, add one reason, then send.
 - **Change primary placement**: move a member. Moves into another group by a group or unit leader wait for the receiving group to accept; a member administrator can move directly. Earlier placements stay in history.
 - **Organizational leadership**: appoint a member as leader of any active group or unit, wherever they are placed. Appointments last until someone ends them; moving the member does not end them.
 - **Age categories, groups and units** (organization administrators): **Add a group** or **Add a unit** inside the right branch, **Rename or archive** beside an entry. Renaming keeps placements and history; only an empty entry can be archived.
