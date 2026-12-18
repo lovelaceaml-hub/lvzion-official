@@ -36,24 +36,45 @@ create table app_private.worship_import_held_availability (
 alter table app_private.worship_import_held_availability enable row level security;
 revoke all on app_private.worship_import_held_availability from public,anon,authenticated,service_role;
 
+-- Which service settings came from a held exception (and with what value), so they can follow the service if it moves.
+create table app_private.worship_import_applied (
+ member_id uuid not null references public.members on delete cascade,
+ service_id uuid not null references app_private.worship_services on delete cascade,
+ available boolean not null,
+ primary key(member_id,service_id)
+);
+alter table app_private.worship_import_applied enable row level security;
+revoke all on app_private.worship_import_applied from public,anon,authenticated,service_role;
+
 -- Puts the held exceptions for one service's church day on that service: per member the service's own time wins over
 -- the whole day. A setting already stored in lvz.app is kept. Returns how many settings were added.
 create function app_private.worship_import_apply_held(p_service uuid) returns integer language plpgsql volatile security definer set search_path='' as $$
 declare v_n integer;
 begin
- insert into app_private.worship_service_availability(member_id,service_id,available)
-  select distinct on (h.member_id) h.member_id,s.id,h.available
-  from app_private.worship_services s join app_private.worship_import_held_availability h
-   on h.day=(s.begins_at at time zone 'America/Los_Angeles')::date and h.period in ('*',s.period)
-  where s.id=p_service and s.status<>'cancelled'
-  order by h.member_id,(h.period='*')
-  on conflict(member_id,service_id) do nothing;
+ with added as (
+  insert into app_private.worship_service_availability(member_id,service_id,available)
+   select distinct on (h.member_id) h.member_id,s.id,h.available
+   from app_private.worship_services s join app_private.worship_import_held_availability h
+    on h.day=(s.begins_at at time zone 'America/Los_Angeles')::date and h.period in ('*',s.period)
+   where s.id=p_service and s.status<>'cancelled'
+   order by h.member_id,(h.period='*')
+   on conflict(member_id,service_id) do nothing
+   returning member_id,service_id,available)
+ insert into app_private.worship_import_applied(member_id,service_id,available) select member_id,service_id,available from added
+  on conflict(member_id,service_id) do update set available=excluded.available;
  get diagnostics v_n=row_count;return v_n;
 end $$;
 revoke all on function app_private.worship_import_apply_held(uuid) from public,anon,authenticated,service_role;
 
+-- A service that moves to another day or time drops the settings it got from the old day's exceptions (unless someone
+-- changed one since, which then stays) and takes the new day's.
 create function app_private.worship_import_held_on_service() returns trigger language plpgsql security definer set search_path='' as $$
 begin
+ if tg_op='UPDATE' and (old.begins_at is distinct from new.begins_at or old.period is distinct from new.period) then
+  delete from app_private.worship_service_availability a using app_private.worship_import_applied m
+   where m.service_id=new.id and a.service_id=new.id and a.member_id=m.member_id and a.available=m.available;
+  delete from app_private.worship_import_applied where service_id=new.id;
+ end if;
  perform app_private.worship_import_apply_held(new.id);return null;
 end $$;
 revoke all on function app_private.worship_import_held_on_service() from public,anon,authenticated,service_role;

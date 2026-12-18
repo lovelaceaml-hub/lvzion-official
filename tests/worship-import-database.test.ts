@@ -94,6 +94,13 @@ test('Worship Duty import: dry run, real run, second run and the side by side ch
    await db.exec(`insert into app_private.worship_services(worship_type,period,begins_at,ends_at,status) values('Sabbath Day','Afternoon',('${FAR} 15:00'::timestamp at time zone 'America/Los_Angeles'),('${FAR} 17:00'::timestamp at time zone 'America/Los_Angeles'),'published')`);
    assert.equal(await one<boolean>(`select a.available v from app_private.worship_service_availability a join app_private.worship_services s on s.id=a.service_id where a.member_id='${member(101)}' and s.period='Afternoon'`),false);
    assert.equal(await one<number>(`select count(*)::int v from app_private.worship_service_availability a join app_private.worship_services s on s.id=a.service_id where s.period='Afternoon'`),1,'only the member it belongs to');
+
+   const ava=`select count(*)::int v from app_private.worship_service_availability a join app_private.worship_services s on s.id=a.service_id where a.member_id='${member(101)}' and s.period='Afternoon'`;
+   const move=(days:number)=>db.exec(`update app_private.worship_services set begins_at=begins_at+interval '${days} days',ends_at=ends_at+interval '${days} days' where period='Afternoon'`);
+   await move(1);assert.equal(await one<number>(ava),0,'moved off that day, the old day\'s exception goes');
+   await move(-1);assert.equal(await one<boolean>(`select a.available v ${ava.slice(ava.indexOf('from'))}`),false,'moved back, it returns');
+   await db.exec(`update app_private.worship_service_availability a set available=true from app_private.worship_services s where s.id=a.service_id and s.period='Afternoon'`);
+   await move(1);assert.equal(await one<boolean>(`select a.available v ${ava.slice(ava.indexOf('from'))}`),true,'a setting changed in lvz.app since stays');
   });
   await t.test('the side by side check finds the one change made in lvz.app and nothing else',async()=>{
    await server();
