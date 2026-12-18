@@ -84,7 +84,8 @@ export function parseDisplaySnapshotR2(raw:unknown):DisplaySnapshotR2 {
  }
  return {...base,operatingHours:hours,motionMode,overrideSlideId:overrideId as string|null,
   overrideUntil:overrideUntil as string|null,rooms:parseDisplayRooms(raw.rooms),mothersLove:parseDisplayMothersLove(raw.mothersLove),
-  notices:parseDisplayNotices(raw.notices),services:parseDisplayServices(raw.services)};
+  // Only when sent: the TV route spreads this object, and a TV on an older release refuses fields it does not know.
+  ...(raw.notices!==undefined?{notices:parseDisplayNotices(raw.notices)}:{}),...(raw.services!==undefined?{services:parseDisplayServices(raw.services)}:{})};
 }
 export function overrideForDisplay(snapshot:DisplaySnapshotR2,nowMs:number):DisplaySlide|null {
  if(!snapshot.overrideSlideId||!snapshot.overrideUntil||!withinOperatingHours(snapshot.operatingHours,nowMs)||

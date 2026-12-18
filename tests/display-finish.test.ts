@@ -53,8 +53,9 @@ test('the TV accepts announcements and services only in their safe shapes, never
  assert.throws(()=>parseDisplayServices({date:'2026-12-19',services:[{...service,endsAt:service.startsAt}]}),/Invalid service/);
  const now=Date.now(),base={paired:true,screen:'Lobby',version:3,serverTime:new Date(now).toISOString(),leaseUntil:new Date(now+30000).toISOString(),
   slides:[{id:'news-1',kind:'notices',style:'editorial',title:'Announcements',duration:20}],operatingHours:[],overrideSlideId:null,overrideUntil:null,motionMode:'standard',rooms:null,mothersLove:null};
- // An older server answer without the new fields still parses.
- assert.equal(parseDisplaySnapshotR2(base).notices,null);
+ // An older server answer without the new fields still parses, and gains no new fields: the TV route spreads the
+ // parsed snapshot, and a TV still on the previous release refuses any field it does not know.
+ assert.deepEqual(Object.keys(parseDisplaySnapshotR2(base)).sort(),Object.keys(base).sort());
  const full=parseDisplaySnapshotR2({...base,notices:{items:[{id:'aaaaaaaa-1111',title:'Choir',body:null}]},services:{date:'2026-12-19',services:[service]}});
  assert.equal(full.notices?.items[0].title,'Choir');assert.equal(full.services?.services.length,1);
  assert.throws(()=>parseDisplaySnapshotR2({...base,release:'x'}),/Unexpected private/);
