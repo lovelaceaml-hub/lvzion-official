@@ -89,7 +89,7 @@ async function registrations(admin: Admin, input: Input) {
       id, eventId:identifier(input.eventId), digest:digest(ticketTokenFor(id)), intake,
     }));
     if (result.existing === true) {
-      throw new ConcertError('A member with this name and group leader already has a ticket. Ask concert staff to look up the registration.', 409);
+      throw new ConcertError('Review the details or ask concert staff for help with this registration.', 409);
     }
     scheduleConcertSheetSync();
     return {tickets:await displayTickets(result.tickets)};
@@ -140,7 +140,7 @@ async function registrationResult(result: Input) {
       hostParty && deliverConcertMail('host_party',hostParty),
     ]);
   });
-  return {tickets: await displayTickets(result.tickets), existing: result.existing === true, emailed: Boolean(delivery)};
+  return {tickets: await displayTickets(result.tickets), emailed: Boolean(delivery)};
 }
 
 async function senderInvitations(admin: Admin, input: Input) {

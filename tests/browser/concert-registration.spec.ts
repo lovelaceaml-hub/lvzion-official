@@ -623,7 +623,7 @@ test('a member can register with one name field and return from duplicate-ticket
       case 'register':
         registrations++;
         expect(input.member).toEqual({fullName:'Fictional Middle Member',leader:'Fictional Leader'});
-        return route.fulfill({json:{existing:true,tickets:[]}});
+        return route.fulfill({json:{tickets:[],emailed:false}});
       case 'emailLinks': return route.fulfill({json:{ok:true}});
       default: return route.fulfill({status:400,json:{error:'Unexpected operation'}});
     }
@@ -643,6 +643,7 @@ test('a member can register with one name field and return from duplicate-ticket
   await dialog.getByLabel('Email', {exact:true}).fill('member@example.invalid');
   await dialog.getByLabel('Group Leader').fill('Fictional Leader');
   await dialog.getByRole('button', {name:'Register me'}).click();
+  await expect(dialog.getByText('Use Find my tickets to request an email if a ticket is available.')).toBeVisible();
   await dialog.getByRole('button', {name:'Find my tickets'}).click();
   await dialog.getByLabel('Registration email').fill('member@example.invalid');
   await dialog.getByRole('button', {name:'Email my tickets'}).click();
@@ -899,4 +900,31 @@ test('a device remembers the registrant and fills in later registrations and inv
   await expect(dialog.getByLabel('Full Name', {exact:true})).toHaveValue('');
   await expect(dialog.getByLabel('Group Leader')).toHaveValue('');
   expect(await page.evaluate(() => localStorage.getItem('lvz.concert.me.v1'))).toBeNull();
+});
+
+test('the lobby offers a neutral walk-in review before confirmation', async ({page}) => {
+  const confirmations: boolean[] = [];
+  await page.route('**/api/qr/session', route => route.fulfill({json:{station:'Fictional Lobby'}}));
+  await page.route('**/api/qr/station', route => {
+    if (route.request().method() === 'GET') return route.fulfill({json:{
+      event:{title:'Fictional concert',date:'2030-12-06'}, station:'Fictional Lobby', expected:1, arrived:0, guests:[],
+    }});
+    const input = route.request().postDataJSON();
+    confirmations.push(input.confirm);
+    return route.fulfill({status:409,json:{code:'walk_in_review',error:'Review the details before adding this walk-in.'}});
+  });
+  await page.goto('/qr');
+  for (const digit of ['1', '2', '3', '4']) await page.getByRole('button', {name:digit,exact:true}).click();
+  await page.getByRole('button', {name:'Unlock',exact:true}).click();
+  await page.getByRole('button', {name:'Add a walk-in guest'}).click();
+  const dialog = page.getByRole('dialog', {name:'Walk-in guest'});
+  await dialog.getByLabel('Full name').fill('Fictional Guest');
+  await dialog.getByLabel('Email').fill('guest@example.invalid');
+  await dialog.getByLabel('Who invited them?').fill('Fictional Host');
+  const submit = dialog.getByRole('button', {name:'Add and check in'});
+  await submit.click();
+  await expect(dialog.getByRole('alert')).toHaveText('Check the guest list and review the details. If everything is correct, submit again.');
+  await submit.click();
+  await expect(dialog.getByRole('alert')).toHaveText('This walk-in could not be added. Check the details or ask a manager for help.');
+  expect(confirmations).toEqual([false, true]);
 });

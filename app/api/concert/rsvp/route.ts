@@ -37,9 +37,12 @@ export async function POST(request:Request){
   const ticketId=identifier(r.ticketId);
   if (r.created===true) scheduleConcertSheetSync();
   if ('invite' in rsvp) after(async () => { await deliverConcertMail('host_party',ticketId); });
+  if(r.created!==true){
+   // Keep inbox recovery available without returning the receipt outcome or a saved ticket.
+   after(async () => { await sendTicket(ticketId); });
+   return json({ok:true});
+  }
   const emailed=await sendTicket(ticketId);
-  // A repeat email never reveals the existing ticket; it is re-sent to the address on file instead.
-  if(r.created!==true)return json({ok:true,existing:true,emailed});
-  return json({ok:true,existing:false,emailed,ticketUrl:ticketUrl(ticketTokenFor(ticketId)),ticketPath:'/concert/ticket/'+ticketTokenFor(ticketId)});
+  return json({ok:true,emailed,ticketUrl:ticketUrl(ticketTokenFor(ticketId)),ticketPath:'/concert/ticket/'+ticketTokenFor(ticketId)});
  }catch(e){return failure(e);}
 }
