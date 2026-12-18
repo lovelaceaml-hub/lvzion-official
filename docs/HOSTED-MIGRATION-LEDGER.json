@@ -920,6 +920,13 @@
    "source": "supabase/migrations/20261219020000_group_merge.sql",
    "status": "not applied",
    "note": "One app plan thread B1 (2026-12-18): Our Group and the group parts of Gospel Planning become one module. Adds gg_logs source and preach_session_id with app_private.gg_fill_from_preaching (called only from Preaching's report save, never from a browser or the service role), locks Preaching-filled entries, makes leaders-only care follow-ups assignable only to leaders over them, points gp_private.module_id() at Our Group, ends Scheduler grants, refuses moved Gospel actions with GP_MOVED, rebuilds gp_private.workspace on Preaching's records (counts only), renames the tile Our Group and retires the gospel-planning tile (audited). Needs 20261218220000_preaching_module first; independent of 20261218010000_our_group_receipt_digest. Release with the app build that carries the merged screens. Tested only in disposable PGlite (tests/group-merge-database.test.ts and the Our Group, hub and Gospel database tests). Guide: docs/group-goals/README.md."
+  },
+  {
+   "name": "mothers_love_notices",
+   "repository_version": "20261219030000",
+   "source": "supabase/migrations/20261219030000_mothers_love_notices.sql",
+   "status": "not applied",
+   "note": "Mother's Love reviewer notices (one app plan A2, ml-s03 and ml-s09): from 7 AM Las Vegas a daily review notice to every reviewer while recognitions wait (marked read once none wait), last month's totals (counts only) to reviewers in the first week of a month, and the sheep's waiting count for reviewers. Runs hourly on pg_cron (job lvz-mothers-love-notices; a no-op where pg_cron is missing). Needs 20261218213000_mothers_love and 20261218200500_notification_channels first. Tested only in disposable PGlite (tests/mothers-love-notices-database.test.ts). Applying it is part of the Mother's Love switch-on named request."
   }
  ],
  "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",
