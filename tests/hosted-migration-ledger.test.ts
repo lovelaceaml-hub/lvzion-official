@@ -9,6 +9,7 @@ type LedgerEntry = {
   hosted_version?: string;
   status?: string;
   source?: string;
+  source_commit?: string;
   source_sha256?: string;
 };
 
@@ -50,6 +51,14 @@ test('the hosted migration ledger accounts for every repository migration once',
     assert.ok(files.delete(file), `Missing or repeated ledger mapping for ${file}`);
     const source = `${migrations}/${file}`;
     if (entry.source !== undefined) assert.equal(entry.source, source, file);
+
+    // Archived source restored to the tree must keep its applied identity and exact fingerprint.
+    if (entry.source_commit !== undefined) {
+      assert.equal(entry.status, 'applied', file);
+      assert.equal(entry.source, source, file);
+      assert.match(entry.source_commit, /^[a-f0-9]{40}$/, file);
+      assert.match(entry.source_sha256 ?? '', /^[a-f0-9]{64}$/, file);
+    }
 
     switch (entry.status) {
       case 'pending':
