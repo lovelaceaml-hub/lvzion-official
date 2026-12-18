@@ -678,6 +678,15 @@
    "read_back": "45 talk_spaces for 45 groups and units; talk-files bucket private; policy talk_members_listen present; app_private.gg_posts 0; schema_migrations row present."
   },
   {
+   "name": "talk_replies_mentions",
+   "repository_version": "20261218200000",
+   "source": "supabase/migrations/20261218200000_talk_replies_mentions.sql",
+   "status": "pending",
+   "requires": "Applied after talk_engine (applied). Release decided by the project coordinator under Anthony's rule of 2026-12-18; apply before deploying the Slice 2 screens.",
+   "after_apply": "Read back: app_private.talk_mentions, talk_thread_reads and talk_thread_mutes exist with row security on and no browser grants; app_private.talk_messages.parent_id present; public.talk_thread executable by authenticated only; message count unchanged. Record hosted_version, applied_on and read_back here.",
+   "local_verification": "tests/talk-replies-database.test.ts (65 assertions), tests/talk-database.test.ts and tests/browser/talk.spec.ts on PGlite with fictional data, 2026-12-18"
+  },
+  {
    "name": "member_duplicate_merge",
    "hosted_version": "20261218171500",
    "repository_version": "20261218171500",

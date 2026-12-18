@@ -68,6 +68,8 @@ For your group and its units. **Overview** shows your next steps and the group a
 
 Your group's board and your unit's chat, in one place. Open it with the speech bubble at the top of any page; a dot means something new. Write, add pictures or files (up to 15 MB), react with any emoji, and press and hold a message to edit or remove your own. Leaders can pin announcements and remove messages in their spaces.
 
+**Replies and mentions.** Press and hold a message and choose **Reply** to answer it in a side panel; the message then shows how many replies it has. You hear about new replies to messages you wrote, answered or were named in (choose **Stop telling me about this** to stop). Type **@** to name someone who can read the space, or **@leaders**; leaders can also use **@everyone**. Messages that name you are highlighted, and the Talk page shows **@** with a count. You can change a message for 24 hours after sending it. Leaders can close replies and pin up to 5 messages.
+
 House rules: each space says who can read it (the people placed there and their leaders). Keep it kind and about church life; share prayer and care needs in **Care** when they are private. Messages are kept for 90 days, pinned announcements while they stay pinned. There are no private messages between members. If something worries you, tell your group or unit leader. [Talk guide](talk/README.md)
 
 ### Announcements

@@ -36,11 +36,13 @@ export default function TalkInbox(){
   action={error?.status===401?<a className="ui-button" href={signInFrom('/talk')}>Sign in</a>:error?<button type="button" className="ui-button" onClick={()=>{void load();}}>Try again</button>:undefined}>{error?.text??'One moment…'}</EmptyState></div>;
  if(!inbox.spaces.length)return <div className="talk-empty-box"><p>Talk opens once a leader places you in a group. Your group's board and your unit's chat will appear here.</p></div>;
  const groups=[...new Map(inbox.spaces.map(s=>[s.groupId,s.groupName])).entries()];
- const row=(s:InboxSpace)=><li key={s.id} data-unread={s.unread>0?'true':undefined}>
+ const row=(s:InboxSpace)=><li key={s.id} data-unread={s.unread>0||s.forYou>0?'true':undefined}>
   <Row href={'/talk/'+s.id} lead={<IconBox>{s.kind==='group'?<UsersRound size={20}/>:<MessageCircle size={20}/>}</IconBox>}
    title={<>{s.kind==='group'?s.name+' board':s.name+' chat'}{s.leader&&<span className="talk-lead"> · You lead</span>}</>}
-   detail={when(s.lastAt)} end={s.unread>0?<span className="talk-count" aria-label={s.unread+' new'}>{s.unread>99?'99+':s.unread}</span>:undefined}
-   label={(s.kind==='group'?s.name+' board':s.name+' chat')+(s.unread?', '+s.unread+' new':'')}/></li>;
+   detail={when(s.lastAt)} end={s.unread>0||s.forYou>0?<span className="talk-ends">
+    {s.forYou>0&&<span className="talk-count" data-for-you="true" aria-hidden="true">@{s.forYou>99?'99+':s.forYou}</span>}
+    {s.unread>0&&<span className="talk-count" aria-hidden="true">{s.unread>99?'99+':s.unread}</span>}</span>:undefined}
+   label={(s.kind==='group'?s.name+' board':s.name+' chat')+(s.unread?', '+s.unread+' new':'')+(s.forYou?', '+s.forYou+' for you':'')}/></li>;
  return <div className="talk-inbox">{groups.map(([id,name])=><section key={id} aria-label={name}>
   {groups.length>1&&<h2 className="ui-section-title">{name}</h2>}
   <ul className="ui-list">{inbox.spaces.filter(s=>s.groupId===id).map(row)}</ul></section>)}</div>;

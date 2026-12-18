@@ -99,7 +99,40 @@
 .talk-inbox li[data-unread] .ui-row-body strong{font-weight:800}
 .talk-lead{color:var(--lvz-ink-quiet);font-weight:500}
 .talk-count{display:grid;place-items:center;min-width:24px;height:24px;padding:0 7px;border-radius:999px;background:var(--lvz-ink);color:var(--lvz-surface);font-size:var(--lvz-text-xs);font-weight:700}
+.talk-ends{display:flex;gap:6px}
+.talk-count[data-for-you]{background:var(--lvz-alert);color:#fff}
 .gg-talk{display:grid;gap:var(--lvz-space-3)}
+
+/* Replies and mentions (Slice 2). Named-you messages get a quiet tint; mentions are bold; replies open in a sheet,
+   which takes the right half on wide screens and the opened iPhone Duo (two pane rule, docs/design/iphone-duo). */
+.talk-mention{font-weight:700}
+.talk-mention[data-me]{padding:0 3px;border-radius:6px;background:var(--lvz-warning-soft,var(--lvz-sunken))}
+.talk-msg[data-for-me]{background:color-mix(in srgb,var(--lvz-warning-soft,var(--lvz-sunken)) 55%,transparent)}
+.talk-removed{margin:2px 0 0;color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm);font-style:italic}
+.talk-replies{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-height:36px;margin-top:4px;padding:4px 10px 4px 8px;border:0;border-radius:12px;background:none;color:var(--lvz-ink);font:inherit;font-size:var(--lvz-text-sm);text-align:left}
+.talk-replies:hover,.talk-replies:focus-visible{background:var(--lvz-sunken)}
+.talk-replies small{color:var(--lvz-ink-quiet)}
+.talk-replies .talk-count{height:20px;min-width:auto;background:var(--lvz-alert);color:#fff}
+.talk-mention-menu{display:grid;margin:0;padding:4px;max-height:240px;overflow-y:auto;border-radius:18px;background:var(--lvz-sunken);list-style:none}
+.talk-mention-menu button{display:flex;align-items:baseline;justify-content:space-between;gap:var(--lvz-space-3);width:100%;min-height:var(--lvz-tap);padding:0 var(--lvz-space-3);border:0;border-radius:12px;background:none;color:var(--lvz-ink);font:inherit;text-align:left}
+.talk-mention-menu [aria-selected="true"] button,.talk-mention-menu button:hover{background:var(--lvz-surface)}
+.talk-mention-menu small{color:var(--lvz-ink-quiet)}
+.talk-thread{max-height:92dvh}
+.talk-thread .ui-sheet-body{display:grid;gap:var(--lvz-space-3);padding-bottom:0}
+.talk-thread-head{display:flex;align-items:center;justify-content:space-between;gap:var(--lvz-space-3)}
+.talk-thread-head h2{margin:0;font-size:var(--lvz-text-lg)}
+.talk-thread-head small{color:var(--lvz-ink-quiet)}
+.talk-thread-tools{display:flex;flex-wrap:wrap;gap:var(--lvz-space-3)}
+.talk-thread-list .talk-msg[data-top] .talk-body{font-size:var(--lvz-text-md)}
+.talk-thread-list .talk-more{opacity:.55}
+.talk-thread-dock{position:sticky;bottom:0;padding:var(--lvz-space-2) 0 calc(var(--lvz-space-4) + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,var(--lvz-surface) 30%)}
+.talk-thread-notice{margin:0}
+.talk-closed{margin:0 0 var(--lvz-space-5);color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm);text-align:center}
+@media (min-width:640px){
+ .talk-thread{width:50vw;max-width:560px;height:100dvh;max-height:100dvh;margin:0 0 0 auto;border-radius:28px 0 0 28px}
+ .talk-thread[open]{animation:none}
+}
+@media (min-width:640px) and (max-width:899px){.talk-thread{width:50vw;max-width:none}}
 
 /* iPhone Duo outer screen and phones on their side (side rail): the composer sits beside the rail. */
 .app-frame[data-rail] .talk-jump{bottom:calc(var(--frame-dock,72px) + 92px)}

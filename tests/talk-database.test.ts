@@ -228,7 +228,9 @@ test('Talk database: spaces, privacy, messages, emoji, unread, files, live signa
   await denied(()=>post(110,boardA,'Hello'));
   actor=P.gina;await assert.rejects(call('select count(*) v from app_private.talk_messages'),(e:unknown)=>(e as {code?:string}).code==='42501');checks++;
   const rls=await db.query<{n:number}>("select count(*)::int n from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='app_private' and c.relname like 'talk\\_%' and c.relkind='r' and c.relrowsecurity");
-  eq(rls.rows[0].n,9);
+  ok(rls.rows[0].n>=9,'every Talk table has row security');
+  const open=await db.query<{n:number}>("select count(*)::int n from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='app_private' and c.relname like 'talk\\_%' and c.relkind='r' and not c.relrowsecurity");
+  eq(open.rows[0].n,0,'no Talk table without row security');
   const anon=await db.query<{n:number}>("select count(*)::int n from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','app_private') and p.proname like 'talk\\_%' and has_function_privilege('anon',p.oid,'execute')");
   eq(anon.rows[0].n,0,'nothing for signed-out visitors');
   const bucket=await db.query<{public:boolean}>("select public from storage.buckets where id='talk-files'");
