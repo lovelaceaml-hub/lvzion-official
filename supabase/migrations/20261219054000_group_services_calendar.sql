@@ -1,0 +1,106 @@
+-- Our Group, slice 4 of the Group merge (thread B1, 2026-12-18).
+-- 1. og-d04 a / og-p07: attendance can be taken for a service on the shared church services list
+--    (app_private.church_services, from 20261218190000_worship_catalog_services). The group leader picks it and still
+--    opens the attendance session by hand; date and name come from the shared list. Group-made gatherings stay as
+--    before (typed name and date).
+-- 2. og-s01: an Our Group event the member answered Going to appears in their private calendar link, through the
+--    shared module_activities rows the link already reads (title, place and time only; never details or who else goes).
+--    The row is cancelled when the answer changes or the event is cancelled.
+-- Rollback: drop the two triggers and app_private.gg_sync_event_activities; cancel module_activities rows whose
+-- external_reference starts with 'gg-event:'; restore group_hub_command and group_hub_workspace from their definitions
+-- before this file (20261202190000 as patched by 20261219020000); drop gg_services_church_one and the column.
+-- No data is added.
+begin;
+
+alter table app_private.gg_services add column church_service_id uuid references app_private.church_services(id) on delete restrict;
+create unique index gg_services_church_one on app_private.gg_services(group_id,church_service_id)
+ where church_service_id is not null and cancelled_at is null;
+
+do $patch$
+declare fn regprocedure;definition text;n integer;
+ old_create constant text:=$o$ elsif op='service.create' then
+  perform app_private.gg_keys(p,array['op','requestId','groupId','date','title']);
+  v_group:=app_private.gg_uuid(p->'groupId');v_day:=app_private.gg_day(p->'date');v_text:=app_private.gg_text(p->'title',80,false);
+  if not app_private.gg_group_leader(a,v_group) then raise exception 'GG_DENIED' using errcode='42501';end if;
+  if v_text is null or length(v_text)<2 then raise exception 'GG_EMPTY' using errcode='23514';end if;
+  if v_day not between today-60 and today+60 then raise exception 'GG_DATE' using errcode='23514';end if;
+  insert into app_private.gg_services(group_id,service_on,title,created_by) values(v_group,v_day,v_text,a) returning * into v_service;$o$;
+ new_create constant text:=$o$ elsif op='service.create' then
+  -- A church service from the shared list (date and name come from it), or a group gathering typed by hand.
+  if p ? 'churchServiceId' then
+   perform app_private.gg_keys(p,array['op','requestId','groupId','churchServiceId']);
+   v_group:=app_private.gg_uuid(p->'groupId');v_id:=app_private.gg_uuid(p->'churchServiceId');
+   if not app_private.gg_group_leader(a,v_group) then raise exception 'GG_DENIED' using errcode='42501';end if;
+   select (cs.starts_at at time zone 'America/Los_Angeles')::date,left(cs.kind||' '||cs.label,80) into v_day,v_text
+    from app_private.church_services cs where cs.id=v_id and cs.status='scheduled';
+   if v_day is null then raise exception 'GG_DENIED' using errcode='42501';end if;
+   if v_day not between today-60 and today+60 then raise exception 'GG_DATE' using errcode='23514';end if;
+   if exists(select 1 from app_private.gg_services where group_id=v_group and church_service_id=v_id and cancelled_at is null) then
+    raise exception 'GG_STALE' using errcode='40001';end if;
+   insert into app_private.gg_services(group_id,service_on,title,created_by,church_service_id) values(v_group,v_day,v_text,a,v_id) returning * into v_service;
+  else
+  perform app_private.gg_keys(p,array['op','requestId','groupId','date','title']);
+  v_group:=app_private.gg_uuid(p->'groupId');v_day:=app_private.gg_day(p->'date');v_text:=app_private.gg_text(p->'title',80,false);
+  if not app_private.gg_group_leader(a,v_group) then raise exception 'GG_DENIED' using errcode='42501';end if;
+  if v_text is null or length(v_text)<2 then raise exception 'GG_EMPTY' using errcode='23514';end if;
+  if v_day not between today-60 and today+60 then raise exception 'GG_DATE' using errcode='23514';end if;
+  insert into app_private.gg_services(group_id,service_on,title,created_by) values(v_group,v_day,v_text,a) returning * into v_service;
+  end if;$o$;
+ old_title constant text:=$o$'services',coalesce((select jsonb_agg(jsonb_build_object('id',s.id,'date',s.service_on,'title',s.title,$o$;
+ new_title constant text:=$o$'services',coalesce((select jsonb_agg(jsonb_build_object('id',s.id,'date',s.service_on,'title',s.title,'fromChurchList',s.church_service_id is not null,$o$;
+ old_manage constant text:=$o$'canManageServices',gl,$o$;
+ -- Group leaders pick from the shared list: scheduled services two weeks either side of today not yet opened here.
+ new_manage constant text:=$o$'canManageServices',gl,
+  'churchServices',case when gl then coalesce((select jsonb_agg(jsonb_build_object('id',cs.id,'date',(cs.starts_at at time zone 'America/Los_Angeles')::date,
+    'title',left(cs.kind||' '||cs.label,80),'startsAt',cs.starts_at) order by cs.starts_at,cs.id)
+   from app_private.church_services cs where cs.status='scheduled'
+    and (cs.starts_at at time zone 'America/Los_Angeles')::date between today-14 and today+14
+    and not exists(select 1 from app_private.gg_services g where g.group_id=cg and g.church_service_id=cs.id and g.cancelled_at is null)),'[]'::jsonb)
+   else '[]'::jsonb end,$o$;
+begin
+ fn:='app_private.group_hub_command(jsonb)'::regprocedure;definition:=pg_get_functiondef(fn);
+ n:=(length(definition)-length(replace(definition,old_create,'')))/length(old_create);
+ if n<>1 then raise exception 'Our Group reviewed function changed; manual review required: % (service create)',fn;end if;
+ execute replace(definition,old_create,new_create);
+
+ fn:='app_private.group_hub_workspace(uuid)'::regprocedure;definition:=pg_get_functiondef(fn);
+ n:=(length(definition)-length(replace(definition,old_title,'')))/length(old_title);
+ if n<>1 then raise exception 'Our Group reviewed function changed; manual review required: % (services)',fn;end if;
+ n:=(length(definition)-length(replace(definition,old_manage,'')))/length(old_manage);
+ if n<>1 then raise exception 'Our Group reviewed function changed; manual review required: % (church services)',fn;end if;
+ execute replace(replace(definition,old_title,new_title),old_manage,new_manage);
+end $patch$;
+
+-- og-s01: Going answers feed the private calendar link. Times are Las Vegas local; an event with no start time is
+-- shown as the whole day, and one with a start but no end as one hour.
+create function app_private.gg_sync_event_activities(p_event uuid) returns void language plpgsql set search_path='' as $$
+declare e app_private.gg_events;starts timestamptz;ends timestamptz;begin
+ select * into e from app_private.gg_events where id=p_event;
+ if e.id is null then return;end if;
+ update app_private.module_activities x set status='cancelled'
+  where x.module_id=app_private.gg_module_id() and x.external_reference like 'gg-event:'||e.id||':%' and x.status='scheduled'
+   and (e.cancelled_at is not null or not exists(select 1 from app_private.gg_rsvps r where r.event_id=e.id and r.answer='going'
+    and r.member_id::text=split_part(x.external_reference,':',3)));
+ if e.cancelled_at is not null then return;end if;
+ starts:=(e.starts_on+coalesce(e.start_time,time '00:00')) at time zone 'America/Los_Angeles';
+ ends:=case when e.start_time is null then ((e.starts_on+1)+time '00:00') at time zone 'America/Los_Angeles'
+  when e.end_time is not null then (e.starts_on+e.end_time) at time zone 'America/Los_Angeles'
+  else starts+interval '1 hour' end;
+ insert into app_private.module_activities(module_id,recipient_member_id,title,context,location_label,begins_at,ends_at,status,external_reference)
+ select app_private.gg_module_id(),r.member_id,e.title,'Our Group event',left(e.place,140),starts,ends,'scheduled','gg-event:'||e.id||':'||r.member_id
+  from app_private.gg_rsvps r where r.event_id=e.id and r.answer='going'
+ on conflict (module_id,external_reference) where external_reference is not null do update
+  set title=excluded.title,context=excluded.context,location_label=excluded.location_label,begins_at=excluded.begins_at,ends_at=excluded.ends_at,status='scheduled';
+end $$;
+create function app_private.gg_event_activity_trigger() returns trigger language plpgsql set search_path='' as $$
+begin
+ if tg_table_name='gg_rsvps' then perform app_private.gg_sync_event_activities(case when tg_op='DELETE' then old.event_id else new.event_id end);
+ else perform app_private.gg_sync_event_activities(new.id);end if;
+ return null;
+end $$;
+create trigger gg_rsvps_calendar after insert or update or delete on app_private.gg_rsvps
+ for each row execute function app_private.gg_event_activity_trigger();
+create trigger gg_events_calendar after update on app_private.gg_events
+ for each row execute function app_private.gg_event_activity_trigger();
+revoke all on function app_private.gg_sync_event_activities(uuid),app_private.gg_event_activity_trigger() from public,anon,authenticated,service_role;
+commit;
