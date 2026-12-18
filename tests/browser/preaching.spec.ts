@@ -171,6 +171,7 @@ test('a leader suggests teams from availability, uses one and publishes the week
  await pick(page,plan,/^Place/,'Fictional Library Lobby · North');
  await plan.getByRole('button',{name:'Propose it'}).click();
  await expect(status(page)).toContainText('Planned');
+ await expect(page.getByRole('list',{name:'Suggested teams'})).toHaveCount(0);
  page.once('dialog',d=>void d.accept());
  await page.getByRole('button',{name:'Publish week (1)'}).click();
  await expect(status(page)).toContainText('Published');

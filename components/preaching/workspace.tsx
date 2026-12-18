@@ -202,14 +202,17 @@ function Schedule({data,now,picked,onPick,detail,week,onAvailability,busy,send,o
 }
 /** Suggest teams and Cast lots for members the leader leads: shown here only; Use opens an ordinary plan. */
 function Suggestions({data,busy,onUse}:{data:Workspace;busy:boolean;onUse:(start:PlanStart)=>void}){
- const [result,setResult]=useState<(SuggestResult&{lots:boolean})|null>(null);
+ const [saved,setResult]=useState<(SuggestResult&{lots:boolean;from:Workspace})|null>(null);
+ // A list belongs to the data it was made from: any reload (a saved plan, a publish, another week) drops it,
+ // so a used team cannot be proposed twice.
+ const result=saved?.from===data?saved:null;
  const name=(id:string)=>data.led.find(m=>m.id===id)?.name??'A member';
  const run=(lots:boolean)=>{
   const busyItems=(data.review??[]).filter(s=>s.phase==='proposal'||s.phase==='published').map(s=>({start:s.start,end:s.end,members:s.participants.map(p=>p.id)}));
   // Today counts from a few minutes from now; earlier days of the week are skipped.
   const later=vegasTime24(new Date(Date.now()+10*60000).toISOString()),today=data.today>=data.week;
   setResult({...suggestTeams({week:data.week,from:today?data.today:data.week,notBefore:today?(later<vegasTime24(new Date().toISOString())?'23:59':later):undefined,members:data.led.map(m=>({id:m.id,name:m.name,ranges:m.availability?.ranges??[]})),
-   busy:busyItems,seed:lots?Math.floor(Math.random()*2**31):undefined}),lots});
+   busy:busyItems,seed:lots?Math.floor(Math.random()*2**31):undefined}),lots,from:data});
  };
  return <Section title="Team suggestions">
   <p className="pr-quiet">From the availability of members you lead: one shared hour or more, everyone at most once, fewer sessions first. Cast lots draws the order instead. Nothing is saved until you use a team and choose a place.</p>
