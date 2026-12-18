@@ -167,3 +167,4 @@
  .two{grid-template-columns:1fr}
  .days button{min-height:46px}
 }
+.subhead{margin:var(--lvz-space-5) 0 var(--lvz-space-2);font-size:var(--lvz-text-sm);font-weight:600;color:var(--lvz-ink-quiet)}

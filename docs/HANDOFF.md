@@ -46,6 +46,17 @@ The accepted My Week design in the Home **Week** view and the **My Week** tab of
 
 Phase 0 of the one app plan: sign-in basics and the member match list ([guide](accounts/README.md)). Sign-in no longer runs the Concert step (Concert links tickets when the member opens it) and the shared sign-in page has no Concert link or styles (Concert signs in at `/concert/sign-in`); leader forms reuse one request on retry; the header reads only initials; the owner's last administrator appointment cannot be ended. New **Manage › Match list** for group leaders, pastoral staff, member administrators and the owner: each duty app name matched to a member record, an exception queue, owner approval that locks the list, readiness counts and a printable lobby QR card (`/members/help-card`, opens Request access). Migration `20261218020000_accounts_onboarding_drive` is **not applied**; release needs Anthony's yes. No names have been loaded and no invitations sent. Checks: database test (54 assertions), `npm run test:db`, unit tests, typecheck, build, browser specs for the drive, sign-in return, member, enrollment, organization and app runtime (fictional data).
 
+## Morning Prayer ready for 2027 · December 18, 2026 (in progress, not released)
+
+The separate Morning Prayer Gathering app (lv-wm-prayer) has no dates after 2026-12-31, and lvz.app's Work Mission Morning Prayer is empty (1 series, 7 grant rows for one member, 0 dates, 0 materials; read 2026-12-18). This work makes lvz.app carry the gatherings from Monday 2027-01-04, one pull request per step; status table in [morning-prayer/README.md](morning-prayer/README.md#ready-for-2027). Built and tested on fictional data, not released: step 1 (members get Join and Materials, migration `20261218100000_morning_prayer_member_view`, PR #152) and step 2 (one recurring Zoom link, `20261218110000_morning_prayer_series_meeting`). Each release, hosted migration and loading of real dates waits for Anthony's yes. Biggest practical risk: only 4 of 75 active members have a working sign-in (2026-12-18), so hosts need invitations before the switch.
+
+## Nightly backup · December 18, 2026
+
+Phase 0 of the one app plan, Anthony's choice ov-d05 on December 17: every night at 2:23 AM Pacific a GitHub Actions job copies the whole database (sign-in records included), the migration history and every stored file into his Google Drive, encrypted, then downloads that copy and restores it into a throwaway database on the runner to prove it is complete. $0 a month. Guide: [BACKUP.md](BACKUP.md). Rehearsed end to end with fictional data on December 18 (166 tables and 2 files matched; a tampered copy failed as intended). Its secrets and a read-only database login `lvz_backup` were set up on December 18 at Anthony's request ("You just do it"). First real run passed on December 18 (Actions run 50193476236): 168 tables and 15 stored files encrypted to Drive, downloaded again and restored into a throwaway database with every row and file matching.
+
+## iPhone Duo layouts · December 18, 2026 (merged in PR 153, not released)
+The shared frame fits both iPhone Duo screens: a side rail for the tabs on short or sideways touch screens, the bottom bar on the inner screen upright, fold-safe main action and sheets, even tile columns. Notes and checks: docs/design/iphone-duo/README.md. Needs a check on Anthony's phone after release.
+
 ## Production
 
 - Targets: https://lvz.app, Vercel project `lvzion-official`, Supabase `otecqlkqirncotytbfns` (details in [PLATFORM.md](PLATFORM.md#targets)).

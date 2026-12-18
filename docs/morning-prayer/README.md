@@ -10,6 +10,7 @@ Scheduling and hosting for the Las Vegas Work Mission morning prayer gatherings,
 - The schedule starts empty. Real dates, hosts, materials, meeting links and grants are entered by the owner; nothing is inferred from the old app. Empty schedules are valid and show a neutral empty state.
 - Last hosted readback (2026-10-18): 15 private tables with row level security, one owner grant, zero occurrences, zero publications, zero meeting links. Not rechecked since.
 - Never yet verified: a real owner save, a member joining a real meeting, and a physical phone.
+- **Getting ready for 2027 (December 2026).** The separate Morning Prayer Gathering app has no dates after 2026-12-31, so this module is being made ready to carry the schedule from Monday 2027-01-04. Plan and status: [Ready for 2027](#ready-for-2027) below.
 
 ## What members see
 
@@ -28,7 +29,7 @@ Manage has Schedule, Materials and People sections.
 
 - **Dates:** add one date (Live gathering, Pray Daily app day or Cancelled), or preview weekdays between a first and last date (up to 62 dates, at most 180 days ahead, no background job). New dates are **Unverified** until **Confirm date**. Reschedule, app day, cancel and **Restore as unverified gathering** keep the same occurrence and its history; rescheduling clears meeting verification and host confirmation.
 - **Hosts:** approve or decline hosting requests (no self-approval; approval rechecks eligibility and supersedes competing requests), or **Assign host** from eligible members.
-- **Meeting link:** set the joining window (0 to 30 minutes before start), then **Save verified Zoom link** for one verified gathering. The link is stored encrypted in Supabase Vault, never listed again, never in schedules, history or logs, and returned only by the join call to a permitted member inside the window. **Revoke access** removes it.
+- **Meeting link:** set the joining window (0 to 30 minutes before start), then save the **Recurring Zoom link** once. Every confirmed gathering uses it. Under **One date**, a date can get its own link (**Save link for this date**), be stopped (**Stop joining this date**) or go back to the recurring link (**Use the recurring link**); **Stop recurring link** turns it off for every date without its own link. Links are stored encrypted in Supabase Vault, never listed again, never in schedules, history or logs, and returned only by the join call to a permitted member inside the window. Only `https://` Zoom join links (`zoom.us` or a subdomain, path `/j/` plus 8 to 12 digits, optional `pwd` of letters, digits, `_`, `-` and `.`) are accepted.
 - **Materials:** create a daily reading or PWP week (month and week) as a draft with title, summary and source; **Review draft** shows the full wording before **Publish**. Corrections ("Material to revise", "Create reviewable correction") make a new immutable version; publishing is a separate permission.
 - **People:** pick a member and an access level; **Customize access** sets individual capabilities. Leadership titles grant nothing here.
 - After every change the page refreshes before saying **Saved.** If the server accepted a change but the refresh failed, it says "Change accepted. Refresh to confirm the result." instead of claiming success.
@@ -43,18 +44,31 @@ Manage has Schedule, Materials and People sections.
 
 Not included, each needing its own approval: Google Sheet sync, GroupMe, Signal or email posting, Gmail ingestion, attendance or PWP completion tracking, prayer journals, rankings, AI-written lessons and recordings.
 
+## Ready for 2027
+
+Work in order, one pull request each (plan: PR 142 `docs/transfer/MORNING-PRAYER.md`; review of the old app: project file `integration-review/morning-prayer-app.md`). Each release and hosted migration waits for Anthony's yes.
+
+| Step | What changes for members | State |
+|---|---|---|
+| 1. Members get Join and Materials | Every member with use access sees **Join the gathering** inside the window and the Materials tab, without a grant. Before, the page listed only grant rows, so ordinary members saw neither (confirmed on the hosted function 2026-12-18). Migration `20261218100000_morning_prayer_member_view` | Built, not released |
+| 2. One recurring Zoom link | A manager saves the gathering's Zoom link once (Manage, Meeting link, Recurring Zoom link); every confirmed gathering uses it inside its joining window. One date can still have its own link, be stopped, or go back to the recurring link. Passcodes with a dot are accepted. Migration `20261218110000_morning_prayer_series_meeting` | Built, not released |
+| 3. Hosting rules | | Not started |
+| 4. Reading, event and PWP on Home | | Not started |
+| 5. Import with a review step | | Not started |
+| 7. Rehearsal and switch runbook | | Not started |
+
 ## How it is built
 
 - Screens: `app/modules/work-mission-prayer/page.tsx`, `components/morning-prayer/` (`MorningPrayerLive.tsx` shell, one file per tab, `MorningPrayerOperations.tsx` panels, `shared.ts`).
 - API: `app/api/morning-prayer/` (`route.ts` read, plus `command`, `batch`, `setup`, `meeting`, `join`, `access`). Signed out returns 401; responses are private and no-store.
 - Rules: `lib/morning-prayer/domain.ts` (request-shape checks for commands; the database derives the actor and enforces every permission), `server.ts` (shared private responses) and `time.ts` (one Las Vegas conversion; skipped and repeated daylight-saving times are rejected).
-- Database: schema `mpg_private`. Migrations `20261014224129_morning_prayer_live_core`, `20261014231657_morning_prayer_operations_r4`, `20261015004856_morning_prayer_completion_r5`, `20261015010421_morning_prayer_setup_lock_guard`, and the member defaults in `20261024170000_open_access_group_placement`. Hosted versions differ; see the [ledger](../HOSTED-MIGRATION-LEDGER.json). Writes use series locks, version checks and request IDs, and every change is audited.
+- Database: schema `mpg_private`. Migrations `20261014224129_morning_prayer_live_core`, `20261014231657_morning_prayer_operations_r4`, `20261015004856_morning_prayer_completion_r5`, `20261015010421_morning_prayer_setup_lock_guard`, and the member defaults in `20261024170000_open_access_group_placement`. December 2026: `20261218100000_morning_prayer_member_view`, `20261218110000_morning_prayer_series_meeting`. Database checks for the 2027 work: `tests/morning-prayer-2027-database.test.ts` with `supabase/tests/morning_prayer_2027.sql`. Hosted versions differ; see the [ledger](../HOSTED-MIGRATION-LEDGER.json). Writes use series locks, version checks and request IDs, and every change is audited.
 - [schema-review.sql](schema-review.sql) is the October 14 R2 review schema, not the production schema. `tests/morning-prayer-database.test.ts` still loads it.
 
 ## Checks
 
 ```sh
-node --experimental-strip-types --test tests/morning-prayer*.test.ts
+node --experimental-strip-types --test tests/morning-prayer*.test.ts   # includes the 2027 database checks
 npm run test:morning-prayer:browser
 npm run test:morning-prayer:races
 npm run build

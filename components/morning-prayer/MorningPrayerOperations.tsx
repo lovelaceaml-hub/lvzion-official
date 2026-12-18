@@ -166,32 +166,54 @@ function Reschedule({visible,busy,save,future,versioned,onNotice}:Panel){
 }
 
 function MeetingAccess({visible,data,busy,save,future,versioned}:Panel){
- const [windowMinutes,setWindowMinutes]=useState(String(data.joinWindowMinutes??10));
+ const [windowMinutes,setWindowMinutes]=useState(String(data.joinWindowMinutes??30));
+ const [seriesUrl,setSeriesUrl]=useState(''),[seriesVerified,setSeriesVerified]=useState(false);
  const [occurrence,setOccurrence]=useState(''),[url,setUrl]=useState(''),[sourceVerified,setSourceVerified]=useState(false);
- useEffect(()=>{setWindowMinutes(String(data.joinWindowMinutes??10));},[data.joinWindowMinutes]);
+ useEffect(()=>{setWindowMinutes(String(data.joinWindowMinutes??30));},[data.joinWindowMinutes]);
  if(!visible)return null;
  const minutes=Number(windowMinutes),validWindow=Number.isInteger(minutes)&&minutes>=0&&minutes<=30;
  const windowSet=data.joinWindowMinutes!==null&&data.joinWindowMinutes!==undefined;
- const configured=data.meetingStates?.some(x=>x.occurrenceId===occurrence&&x.configured);
+ const series=data.seriesMeeting;
+ const state=data.meetingStates?.find(x=>x.occurrenceId===occurrence);
  const canSave=!busy&&!!occurrence&&sourceVerified&&!!url&&windowSet&&!!future.find(o=>o.id===occurrence)?.verified;
+ const dateLine=!occurrence?'':state?.source==='stopped'?'Joining is stopped for this date.':state?.source==='date'?(state.configured?'This date uses its own link.':'This date has its own link, which needs saving again after the date changed.')
+  :series?.set?'This date uses the recurring link.':'No recurring link is set, so this date cannot be joined yet.';
  return <details className={css.disclosure} data-testid="wm-meeting-access">
   <CardSummary icon={<ShieldCheck size={22}/>} title="Meeting link"/><div className={css.disclosureBody}>
-   <p className={css.quiet}>Choose a confirmed gathering and add its Zoom link. Only people with joining access can open it.</p>
+   <p className={css.quiet}>Members see Join only on confirmed gatherings, from the joining window until the end time. The link is never shown on the page.</p>
    <label className="ui-field">Join window (0 to 30 minutes before start)<input className="ui-input" type="number" min="0" max="30" step="1" value={windowMinutes} onChange={e=>setWindowMinutes(e.target.value)}/></label>
    <button className="ui-button ui-button-secondary" disabled={busy||!validWindow} onClick={()=>void save('/api/morning-prayer/meeting',versioned({type:'set_window',windowMinutes:minutes}),'Joining window saved.')}>Save joining window</button>
-   <label className="ui-field">Verified upcoming gathering<select className="ui-input" value={occurrence} onChange={e=>{setOccurrence(e.target.value);setUrl('');setSourceVerified(false);}}>
-    <option value="">Select a gathering</option>{future.map(o=><option key={o.id} value={o.id}>{dayLabel(o.date)} · {o.verified?'Verified date':'Date unverified'}</option>)}
-   </select></label>
-   {occurrence&&<p className={css.quiet}>{configured?'Encrypted meeting access is configured.':'Meeting link not configured or has been revoked.'}</p>}
-   <label className="ui-field">Official Zoom join link<input className="ui-input" type="password" value={url} autoComplete="off" spellCheck={false} placeholder="https://us06web.zoom.us/j/..." onChange={e=>{setUrl(e.target.value);setSourceVerified(false);}}/></label>
-   <label className={css.check}><input type="checkbox" checked={sourceVerified} onChange={e=>setSourceVerified(e.target.checked)}/>I verified this link and the exact occurrence against an authorized source.</label>
+   {!windowSet&&<p className={css.quiet}>Save a joining window first. Nobody can join until one is set.</p>}
+
+   <h3 className={css.subhead}>Recurring Zoom link</h3>
+   <p className={css.quiet} data-testid="wm-series-state">{series?.set?'Set. Every confirmed gathering uses it unless a date has its own link.':'Not set.'}</p>
+   <label className="ui-field">Recurring Zoom join link<input className="ui-input" type="password" value={seriesUrl} autoComplete="off" spellCheck={false} placeholder="https://us02web.zoom.us/j/..." onChange={e=>{setSeriesUrl(e.target.value);setSeriesVerified(false);}}/></label>
+   <label className={css.check}><input type="checkbox" checked={seriesVerified} onChange={e=>setSeriesVerified(e.target.checked)}/>I checked this is the gathering's current Zoom link.</label>
    <div className={css.actions}>
-    <button className="ui-button" disabled={!canSave} onClick={()=>void save('/api/morning-prayer/meeting',versioned({type:'configure_meeting',occurrenceId:occurrence,url}),'Encrypted link saved for this occurrence.')
-     .then(saved=>{if(saved){setUrl('');setSourceVerified(false);}})}>Save verified Zoom link</button>
-    <button className="ui-button ui-button-secondary" disabled={busy||!occurrence} onClick={()=>{
-     if(window.confirm('Revoke joining access for this occurrence?'))void save('/api/morning-prayer/meeting',versioned({type:'revoke_meeting',occurrenceId:occurrence}),'Joining access revoked.');
-    }}>Revoke access</button>
+    <button className="ui-button" disabled={busy||!seriesUrl||!seriesVerified} onClick={()=>void save('/api/morning-prayer/meeting',versioned({type:'set_series_meeting',url:seriesUrl.trim()}),'Recurring link saved.')
+     .then(saved=>{if(saved){setSeriesUrl('');setSeriesVerified(false);}})}>Save recurring link</button>
+    <button className="ui-button ui-button-secondary" disabled={busy||!series?.set} onClick={()=>{
+     if(window.confirm('Stop the recurring link? Dates without their own link can no longer be joined.'))void save('/api/morning-prayer/meeting',versioned({type:'stop_series_meeting'}),'Recurring link stopped.');
+    }}>Stop recurring link</button>
    </div>
+
+   <h3 className={css.subhead}>One date</h3>
+   <label className="ui-field">Upcoming gathering<select className="ui-input" value={occurrence} onChange={e=>{setOccurrence(e.target.value);setUrl('');setSourceVerified(false);}}>
+    <option value="">Select a gathering</option>{future.map(o=><option key={o.id} value={o.id}>{dayLabel(o.date)} · {o.verified?'Confirmed date':'Date to confirm'}</option>)}
+   </select></label>
+   {occurrence&&<p className={css.quiet} data-testid="wm-date-meeting-state">{dateLine}</p>}
+   {occurrence&&<>
+    <label className="ui-field">A different Zoom link for this date<input className="ui-input" type="password" value={url} autoComplete="off" spellCheck={false} placeholder="https://us02web.zoom.us/j/..." onChange={e=>{setUrl(e.target.value);setSourceVerified(false);}}/></label>
+    <label className={css.check}><input type="checkbox" checked={sourceVerified} onChange={e=>setSourceVerified(e.target.checked)}/>I checked this link for this date.</label>
+    <div className={css.actions}>
+     <button className="ui-button" disabled={!canSave} onClick={()=>void save('/api/morning-prayer/meeting',versioned({type:'configure_meeting',occurrenceId:occurrence,url:url.trim()}),'Link saved for this date.')
+      .then(saved=>{if(saved){setUrl('');setSourceVerified(false);}})}>Save link for this date</button>
+     {state?.source!=='series'&&<button className="ui-button ui-button-secondary" disabled={busy} onClick={()=>void save('/api/morning-prayer/meeting',versioned({type:'restore_meeting',occurrenceId:occurrence}),'This date uses the recurring link again.')}>Use the recurring link</button>}
+     {state?.source!=='stopped'&&<button className="ui-button ui-button-secondary" disabled={busy} onClick={()=>{
+      if(window.confirm('Stop joining for this date?'))void save('/api/morning-prayer/meeting',versioned({type:'revoke_meeting',occurrenceId:occurrence}),'Joining stopped for this date.');
+     }}>Stop joining this date</button>}
+    </div>
+   </>}
   </div>
  </details>;
 }

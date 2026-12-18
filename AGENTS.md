@@ -23,6 +23,7 @@ Anthony's words on 2026-12-11: "Yes whole app same pr EXCEPT concert" and, on th
 - Sections are a small grey label then content; rows have no dividers; empty states are a soft grey box with one sentence; selectors use the popover picker (`components/picker.tsx`); a list page's main action is a black pill pinned above the bottom bar (`ui-primary-dock`).
 - The sheep button and Little Assistant ("Always here to lend a little help.", Little for short; formerly Duty Assistant) are on every member page. It knows Worship Duty now and Study Rooms next, and will grow to cover the whole app. Every save waits for the member's Yes.
 - Motion is small, CSS only, and off under Reduce Motion. Notes: `docs/design/redesign-2026-12/LVZ-APP.md`.
+- iPhone Duo (Anthony, 2026-12-17: "start designing for iphone duo since I use that"): every page fits both screens. Short or sideways touch screens put the four tabs in a side rail; the inner screen upright keeps the bottom bar; nothing important sits in the fold; even column counts. Notes: `docs/design/iphone-duo/README.md`.
 
 ## One app plan: dated exceptions (Anthony, 2026-12-17)
 
@@ -34,6 +35,10 @@ Anthony chose these in the One app plan page on 2026-12-17 (decisions ov-d01, wd
 ## Church Display: approved outside sources (Anthony, 2026-11-13)
 
 Anthony approved exceptions to the no-other-app boundary. First: the Church Display TV may read the public study-room lobby feed at https://lvrooms.web.app/api/lobby-schedule, read only, server side, to show today's bookings as room and time. Who booked a room never reaches the TV or the browser. No other link, import, sync or dependency on another app is approved beyond the two sources here; if a feed is down, the rooms slide shows a neutral "not available" line and nothing else changes. Second approved source (Anthony, 2026-11-13: "real mother's love. and when a new submission happens it auto shows that even if on another screen display"): a Mother's Love slide plays the public TV at https://mothers-love.vercel.app/display during its turn, and the server reads https://mothers-love.vercel.app/api/display/color-polish only for the newest recognition's id and time, to jump to that slide when one is published. Display pictures and videos live in the private `display-media` bucket on this app's own Supabase project. See docs/continuous-display/README.md.
+
+## Nightly backup export (Anthony, 2026-12-17; recorded 2026-12-18)
+
+Anthony chose "Nightly cloud backup, encrypted, to Google Drive" (one app plan, decision ov-d05). This is the one approved exception to keeping member records and Auth data out of exports: the nightly job copies the whole database (including `auth`), migration history and stored files into his own Google Drive, encrypted with a passphrase held only in the GitHub secret and his Mac Keychain. Nothing else may export member data. The job's log stays free of member data because this repository is public, and it never uploads workflow artifacts. A restore into production or into a new project needs his yes each time. Details: docs/BACKUP.md.
 
 ## Access and placement decisions (October 24, 2026)
 
@@ -48,7 +53,7 @@ Anthony's 2026-10-24 decisions supersede the earlier "module access only by expl
 
 Start with README.md, docs/README.md and docs/HANDOFF.md, then docs/PLATFORM.md for setup, release and checks, and the guide for the module you are changing. The scope above takes precedence over older installation receipts. For Contacts, use docs/contacts/README.md; for Organization, use docs/ORGANIZATION-WORKFLOW.md; member-facing content is in docs/USER-MANUAL.md. Reconcile hosted schema changes with docs/HOSTED-MIGRATION-LEDGER.json before applying SQL. Check current GitHub or production state when the requested change touches it, and preserve concurrent development.
 
-For Work Mission changes, use docs/morning-prayer/README.md. Real dates, materials, links and grants are owner-sourced. Choose the relevant focused checks, including `npm run test:morning-prayer:browser` and `npm run test:morning-prayer:races` when they cover the change. The races test uses local PostgreSQL binaries.
+For Work Mission changes, use docs/morning-prayer/README.md. Morning Prayer Gathering (the separate lv-wm-prayer app) joins lvz.app (Anthony, 2026-12-16; plan choice ov-d08 on 2026-12-17): its features are rebuilt in this module, with no runtime link to the old app. Until he answers mp-d03 to mp-d07 in the One app plan page, the recommended options stand: lvz.app is the schedule master with a reviewed file import for each new year, any placed member may ask to host, switch on Monday 2027-01-04 if ready. Loading real dates into the hosted database is an owner or manager action in the app, never a migration or a committed file. Real dates, materials, links and grants are owner-sourced. Choose the relevant focused checks, including `npm run test:morning-prayer:browser` and `npm run test:morning-prayer:races` when they cover the change. The races test uses local PostgreSQL binaries.
 
 For Study Rooms, use docs/study-rooms/README.md. Historical installation receipts are evidence of past tests rather than current scheduling requirements.
 
@@ -69,7 +74,7 @@ Use Node 24. For application code changes, run the checks relevant to the change
 - Target Supabase project `otecqlkqirncotytbfns` and validate the `https://lvz.app` origin.
 - Apply pending, tested schema migrations and reconcile `docs/HOSTED-MIGRATION-LEDGER.json` rather than replaying applied `CREATE` statements.
 - Module access follows the October 24, 2026 decisions above, preserving authorization checks. A booking pause is used for maintenance or local readiness.
-- Keep private emails, member records, credentials, Auth tokens, and secrets out of Git, logs, screenshots, and exports. The owner chooses his password, and account activation uses real organizational labels.
+- Keep private emails, member records, credentials, Auth tokens, and secrets out of Git, logs, screenshots, and exports (the encrypted nightly backup above is the one exception). The owner chooses his password, and account activation uses real organizational labels.
 - Store production credentials in provider stores and personal credentials in Apple Passwords or macOS Keychain.
 - Prefer included plans; share an estimate if a requested change introduces new paid services.
 - Report which tests ran and which deployment was verified, noting when checks are synthetic versus real hosted member transactions.
