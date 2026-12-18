@@ -12,7 +12,7 @@ test('the backup is read into services, rosters, settings and setlists; the rest
  const d=readBackup(backup());
  assert.deepEqual(d.services.map(s=>[s.date,s.label,s.time,s.duties.length]),[[PAST,'Morning','09:00',3],[PAST2,'Evening','19:30',2],[SOON,'Morning','09:00',3]]);
  assert.deepEqual(d.takes.map(t=>t.duty),['Usher #1','Usher #2','Usher #2']);
- assert.deepEqual(d.weeklyAway,[{name:'Ava Example',period:'Evening'}]);
+ assert.deepEqual(d.weeklyAway,[{name:'Ava Example',period:'Evening'},{name:'Ava Example',period:'Early Morning'}]);
  assert.deepEqual(d.daysOff.map(x=>x.day).sort(),[SOON,LATER].sort(),'"*" is the whole day');
  assert.deepEqual(d.serviceAvailability,[{name:'Ava Example',day:SOON,label:'Morning',available:true}],'one service keeps its own setting');
  assert.deepEqual(d.defaults,[{duty:'Usher #1',name:'Ava Example'}]);

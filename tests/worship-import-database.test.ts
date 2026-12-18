@@ -55,7 +55,7 @@ test('Worship Duty import: dry run, real run, second run and the side by side ch
    const r=await load(true);
    assert.equal(r.dryRun,true);
    assert.deepEqual({...r.counts},{servicesCreated:3,servicesFound:0,pastDuties:4,upcomingDuties:2,keptAsIs:0,unmatchedNames:1,refused:0,unknownNames:1,
-    takes:3,defaults:1,pairs:1,manualOnly:1,weeklyAway:1,daysOff:2,serviceAvailability:1,setlists:1,departmentPlacements:0});
+    takes:3,defaults:1,pairs:1,manualOnly:1,weeklyAway:2,daysOff:2,serviceAvailability:1,setlists:1,departmentPlacements:0});
    for(const table of ['worship_services','worship_assignments','worship_qualifications','worship_setlists','worship_duty_defaults'])assert.equal(await count(table),0,table);
    assert.equal(await count('worship_import_runs'),1);
   });

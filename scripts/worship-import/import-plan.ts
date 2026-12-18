@@ -22,7 +22,8 @@ export const PERIODS=['Early Morning','Morning','Afternoon','Evening','Commemora
 const DAY=/^\d{4}-\d{2}-\d{2}$/;
 const obj=(v:unknown):Doc=>v&&typeof v==='object'&&!Array.isArray(v)?v as Doc:{};
 const str=(v:unknown)=>typeof v==='string'?v.replace(/[\x00-\x1f\x7f]+/g,' ').replace(/\s+/g,' ').trim():'';
-const period=(v:unknown)=>PERIODS.find(p=>p.toLowerCase()===str(v).toLowerCase())??null;
+// The duty app keys service times as "early-morning"; labels say "Early Morning".
+const period=(v:unknown)=>{const k=str(v).toLowerCase().replace(/[-_]+/g,' ');return PERIODS.find(p=>p.toLowerCase()===k)??null;};
 const time=(v:unknown)=>{const m=str(v).match(/^(\d{1,2}):(\d{2})$/);return m&&+m[1]<24&&+m[2]<60?`${m[1].padStart(2,'0')}:${m[2]}`:null;};
 const cancelled=(d:Doc)=>['canceled','cancelled','deleted'].includes(str(d.status).toLowerCase());
 const DEFAULT_TIME:Record<string,string>={'Early Morning':'05:00','Morning':'09:00','Afternoon':'15:00','Evening':'19:30','Commemoration':'19:30'};
@@ -53,7 +54,7 @@ export function readBackup(backup:unknown):OldData{
      const status=str(raw).toLowerCase();if(status!=='available'&&status!=='unavailable')continue;
      const available=status==='available',k=str(key).toLowerCase();
      if(k==='*'){if(!available)out.daysOff.push({name,day});else out.serviceAvailability.push({name,day,label:null,available});continue;}
-     const p=period(k.replace(/-/g,' '));
+     const p=period(k);
      if(p)out.serviceAvailability.push({name,day,label:p,available});else skip('availability for an unknown service time');
     }
    }

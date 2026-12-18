@@ -9,7 +9,7 @@ export function backup(){
   [`schedule/${SOON}_morning`]:{date:SOON,time:'09:00',service:'Morning',worship:'Sabbath Day',assignments:{'Usher #1':'Ava Example','Usher #2':'Cara Example','Not A Duty':'Ava Example'}},
   [`schedule/${LATER}_morning`]:{date:LATER,time:'09:00',service:'Morning',worship:'Sabbath Day',status:'cancelled',assignments:{'Usher #1':'Ava Example'}},
   'departments/usher-brothers/members/u1':{memberUid:'u1',departmentId:'usher-brothers',memberName:'Ava Example',duties:['Usher #1','Usher #2'],active:true,
-   availability:{recurring:{evening:'unavailable','tuesday':'unavailable'},exceptions:{[LATER]:{'*':'unavailable'},[SOON]:{'*':'unavailable',morning:'available'}}}},
+   availability:{recurring:{evening:'unavailable','early-morning':'unavailable','tuesday':'unavailable'},exceptions:{[LATER]:{'*':'unavailable'},[SOON]:{'*':'unavailable',morning:'available'}}}},
   'departments/usher-brothers/members/u2':{memberUid:'u2',departmentId:'usher-brothers',memberName:'Cara Example',duties:['Usher #2'],active:true},
   'departments/usher-brothers/members/u3':{memberUid:'u3',departmentId:'usher-brothers',memberName:'Finn Example',duties:['Usher #1'],active:false},
   'app/settings':{dutyDefaults:{'Usher #1':'Ava Example'},okPairs:['Usher #1 + Lobby Security'],manualOnly:{'usher-brothers':['Cara Example']}},
