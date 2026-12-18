@@ -48,3 +48,23 @@ export async function publicFeed(beforeAt:string|null,beforeId:string|null){
  if(error)throw error;
  return parseFeed(data);
 }
+
+/**
+ * The TV snapshot (slice 4): one shared read every 2 seconds per server instance. Public on purpose (the same
+ * recipients and messages as the public page), never who sent them; Quiet and Neutral carry none.
+ */
+let tvCache:{at:number;value:Record<string,unknown>}|null=null;
+export async function tvSnapshot(now=Date.now()):Promise<Record<string,unknown>>{
+ if(tvCache&&now-tvCache.at<2000)return tvCache.value;
+ const {data,error}=await authAdminClient().rpc('ml_tv_snapshot');
+ if(error)throw error;
+ if(!data||typeof data!=='object')throw new KitError('Mother\'s Love is unavailable right now.',503,'unavailable');
+ tvCache={at:now,value:data as Record<string,unknown>};
+ return tvCache.value;
+}
+/** The newest published recognition, as id and time only, for Church Display's jump to the Mother's Love turn. */
+export async function tvLatest():Promise<{latestId:string|null;latestAt:string|null}>{
+ const s=await tvSnapshot();const items=Array.isArray(s.recognitions)?s.recognitions as {id?:unknown;firstPublishedAt?:unknown}[]:[];
+ const top=items[0];
+ return typeof top?.id==='string'&&typeof top.firstPublishedAt==='string'?{latestId:top.id,latestAt:new Date(top.firstPublishedAt).toISOString()}:{latestId:null,latestAt:null};
+}

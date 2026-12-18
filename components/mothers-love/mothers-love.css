@@ -122,3 +122,8 @@ html[data-lvz-beside] .mlm-layout[data-pane="closed"] .mlm-detail-pane{display:n
 html[data-lvz-beside] .mlm-detail-pane{position:static;max-height:none;overflow:visible;padding:0}
 html[data-lvz-beside] .mlm-back{display:inline-flex}
 html[data-lvz-beside] .mlm-pane-empty{display:none}
+.mlm-screens{list-style:none;margin:var(--lvz-space-3) 0;padding:0;display:grid;gap:6px}
+.mlm-screens li{display:grid;grid-template-columns:1fr 6.5rem auto;gap:var(--lvz-space-2);align-items:center}
+.mlm-screen-on{display:flex;gap:8px;align-items:center}
+.mlm-screen-secs{display:flex;gap:4px;align-items:center}.mlm-screen-secs .ui-input{min-height:40px;padding:6px 10px}
+.mlm-screen-move{display:flex}

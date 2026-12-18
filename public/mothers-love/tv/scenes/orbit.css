@@ -1,0 +1,310 @@
+/* Scene 10, Expression Orbit. Every rule in this file is scoped to #tv .scene[data-scene="10"]. Colors stay as shipped in renderer.css. */
+
+#tv .scene[data-scene="10"] .orbit-universe {
+  position: absolute;
+  left: 0;
+  top: 84px;
+  width: 1812px;
+  height: 552px;
+  perspective: 1200px;
+  perspective-origin: 50% 258px;
+  transform-style: preserve-3d;
+  isolation: isolate;
+}
+
+/* Plan 17, decision 4: the centre circle must fit the expression name, full
+   quote and description with a margin from the rim for every catalog entry,
+   not only the shortest ones. Catalog copy is fixed (9 entries, never from a
+   submitted record), so this is a bounded, static sizing problem: 480px
+   (up from the Plan 15 420px) with a wider content column gives every
+   catalog phrase and principle room at its rim-margin-respecting font sizes,
+   verified in orbit.spec.ts against all nine catalog ids. */
+#tv .scene[data-scene="10"] .orbit-sun {
+  position: absolute;
+  left: 666px;
+  top: 18px;
+  width: 480px;
+  height: 480px;
+  border-radius: 50%;
+  transform-style: preserve-3d;
+  z-index: 10000;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  flex-direction: column;
+  padding: 34px;
+  animation: orbitSunIdleSway 14s ease-in-out infinite;
+}
+
+@keyframes orbitSunIdleSway {
+  0%, 100% {
+    transform: rotateY(-3deg) rotateX(2deg);
+  }
+  50% {
+    transform: rotateY(3deg) rotateX(-2deg);
+  }
+}
+
+#tv .scene[data-scene="10"] .orbit-sun-halo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 506px;
+  height: 506px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 240, 166, 0.22) 0%, rgba(229, 182, 72, 0.12) 60%, transparent 72%);
+  border: 1px dashed rgba(255, 230, 143, 0.45);
+  box-shadow: 0 0 50px rgba(255, 240, 151, 0.3);
+  animation: orbitSunHaloRotate 28s linear infinite;
+  transform-style: preserve-3d;
+}
+
+@keyframes orbitSunHaloRotate {
+  0% {
+    transform: translate(-50%, -50%) rotateY(0deg);
+  }
+  100% {
+    transform: translate(-50%, -50%) rotateY(360deg);
+  }
+}
+
+#tv .scene[data-scene="10"] .orbit-sun-rays {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  animation: orbitSunRaysSpin 48s linear infinite;
+}
+
+@keyframes orbitSunRaysSpin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+#tv .scene[data-scene="10"] .orbit-sun-ray {
+  position: absolute;
+  left: -2px;
+  top: -240px;
+  width: 4px;
+  height: 480px;
+  background: linear-gradient(180deg, transparent, rgba(255, 248, 220, 0.35) 25%, rgba(255, 255, 255, 0.6) 50%, rgba(255, 248, 220, 0.35) 75%, transparent);
+  border-radius: 2px;
+  filter: blur(1px);
+  pointer-events: none;
+}
+
+#tv .scene[data-scene="10"] .orbit-sun-ray.ray-0 { transform: rotate(0deg); }
+#tv .scene[data-scene="10"] .orbit-sun-ray.ray-1 { transform: rotate(45deg); }
+#tv .scene[data-scene="10"] .orbit-sun-ray.ray-2 { transform: rotate(90deg); }
+#tv .scene[data-scene="10"] .orbit-sun-ray.ray-3 { transform: rotate(135deg); }
+
+#tv .scene[data-scene="10"] .orbit-sun-particles {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 5;
+}
+
+#tv .scene[data-scene="10"] .orbit-sun-spark {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff, #ffd05f);
+  box-shadow: 0 0 8px #ffe599;
+  pointer-events: none;
+  animation: orbitSparkFloat 7s ease-in-out infinite alternate;
+}
+
+#tv .scene[data-scene="10"] .orbit-sun-spark.spark-0 { left: 24%; top: 30%; animation-delay: 0s; }
+#tv .scene[data-scene="10"] .orbit-sun-spark.spark-1 { left: 72%; top: 26%; animation-delay: 1.2s; }
+#tv .scene[data-scene="10"] .orbit-sun-spark.spark-2 { left: 80%; top: 65%; animation-delay: 2.5s; }
+#tv .scene[data-scene="10"] .orbit-sun-spark.spark-3 { left: 30%; top: 75%; animation-delay: 3.8s; }
+#tv .scene[data-scene="10"] .orbit-sun-spark.spark-4 { left: 52%; top: 18%; animation-delay: 4.6s; }
+#tv .scene[data-scene="10"] .orbit-sun-spark.spark-5 { left: 48%; top: 82%; animation-delay: 5.4s; }
+
+@keyframes orbitSparkFloat {
+  0% { transform: translate(0, 0) scale(0.85); opacity: 0.4; }
+  50% { transform: translate(4px, -6px) scale(1.2); opacity: 0.95; }
+  100% { transform: translate(-3px, 5px) scale(0.9); opacity: 0.5; }
+}
+
+#tv .scene[data-scene="10"] .orbit-sun-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+#tv .scene[data-scene="10"] .orbit-sun-ring.ring-0 {
+  width: 480px;
+  height: 480px;
+  transform: translate(-50%, -50%) translateZ(0px);
+  border: 2px solid rgba(255, 244, 202, 0.65);
+  box-shadow: 0 0 32px rgba(255, 240, 151, 0.35);
+}
+
+#tv .scene[data-scene="10"] .orbit-sun-ring.ring-1 {
+  width: 444px;
+  height: 444px;
+  transform: translate(-50%, -50%) translateZ(26px);
+  border: 1.5px solid rgba(229, 182, 72, 0.55);
+  box-shadow: inset 0 0 20px rgba(255, 248, 213, 0.3);
+}
+
+#tv .scene[data-scene="10"] .orbit-sun-ring.ring-2 {
+  width: 408px;
+  height: 408px;
+  transform: translate(-50%, -50%) translateZ(52px);
+  border: 1.5px solid rgba(255, 255, 255, 0.8);
+  box-shadow: 0 0 16px rgba(229, 182, 72, 0.3);
+}
+
+#tv .scene[data-scene="10"] .orbit-sun-ring.ring-3 {
+  width: 372px;
+  height: 372px;
+  transform: translate(-50%, -50%) translateZ(78px);
+  border: 1px solid rgba(218, 175, 89, 0.7);
+}
+
+#tv .scene[data-scene="10"] .orbit-sun-content {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  width: 100%;
+  max-width: 396px;
+  transform-style: preserve-3d;
+  transform: translateZ(78px);
+}
+
+#tv .scene[data-scene="10"] .orbit-sun .medallion {
+  width: 72px;
+  height: 72px;
+  margin: 0 0 8px;
+  flex-shrink: 0;
+}
+
+#tv .scene[data-scene="10"] .orbit-sun h2,
+#tv .scene[data-scene="10"] .orbit-sun .orbit-sun-name {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #655e38;
+  margin: 0 0 8px;
+  line-height: 1.2;
+}
+
+#tv .scene[data-scene="10"] .orbit-sun p,
+#tv .scene[data-scene="10"] .orbit-sun .orbit-sun-phrase {
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #34463f;
+  margin: 0 0 10px;
+  font-family: Georgia, serif;
+}
+
+#tv .scene[data-scene="10"] .orbit-sun .sun-principle {
+  font-family: Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.3;
+  color: #655e38;
+  margin-top: 0;
+  max-width: 320px;
+}
+
+#tv .scene[data-scene="10"] .planet-system {
+  width: var(--d, 227px);
+  height: var(--d, 227px);
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 50% 50%;
+}
+
+/* Plan 17: a planet's fill must be fully opaque so the centre quote never shows
+   through its words as it passes the sun. The glassy bubble fill in
+   renderer.css lets a little show through, so a planet sits on a solid base.
+   Depth shows through scale alone: orbit.js no longer rebuilds a blur,
+   drop-shadow and tone filter on every frame, which made the scene choppy. */
+#tv .scene[data-scene="10"] .planet-system .orb {
+  background-color: #fffdf8;
+}
+
+/* Plan 17: a planet grows to the diameter its message needs, so orbit.js
+   sets the planet and its bubble to the same measured size inline. */
+#tv .scene[data-scene="10"] .planet-system .orb-slot {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+
+/* Plan 17 Lane 6 (Anthony, September 19, item 8): the medallions must
+   revolve around their recognition, passing in front of it on the near half
+   of their ring and behind it on the far half. renderer.css lifts a bubble
+   holding a long message to z-index 940, which is above every medallion, so
+   inside a planet the bubble stays on its own layer (2) between the far
+   medallion (1) and the near one (4). Scoped to this scene, so the drifting
+   bubbles of Welcome and Garden keep their own layering. */
+#tv .scene[data-scene="10"] .planet-system .orb-slot[data-long='true'] {
+  z-index: 2 !important;
+}
+
+/* The ring runs outside the rim, so a medallion is drawn past the planet's
+   own box; nothing in this scene may clip it. */
+#tv .scene[data-scene="10"] .planet-system {
+  overflow: visible;
+}
+
+#tv.still .scene[data-scene="10"] .orbit-sun,
+#tv.still .scene[data-scene="10"] .orbit-sun-halo,
+#tv.still .scene[data-scene="10"] .orbit-sun-rays,
+#tv.still .scene[data-scene="10"] .orbit-sun-spark,
+#tv.still .scene[data-scene="10"] .orbit-sun-ring {
+  animation: none !important;
+  transition: none !important;
+}
+
+#tv.still .scene[data-scene="10"] .orbit-sun {
+  transform: none !important;
+}
+
+#tv.still .scene[data-scene="10"] .orbit-sun-halo {
+  transform: translate(-50%, -50%) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #tv .scene[data-scene="10"] .orbit-sun,
+  #tv .scene[data-scene="10"] .orbit-sun-halo,
+  #tv .scene[data-scene="10"] .orbit-sun-rays,
+  #tv .scene[data-scene="10"] .orbit-sun-spark,
+  #tv .scene[data-scene="10"] .orbit-sun-ring {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  #tv .scene[data-scene="10"] .orbit-sun {
+    transform: none !important;
+  }
+
+  #tv .scene[data-scene="10"] .orbit-sun-halo {
+    transform: translate(-50%, -50%) !important;
+  }
+}

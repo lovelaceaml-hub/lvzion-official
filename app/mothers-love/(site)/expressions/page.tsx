@@ -1,4 +1,4 @@
-import {EXPRESSIONS} from '../../../lib/mothers-love/catalog';
+import {EXPRESSIONS} from '../../../../lib/mothers-love/catalog';
 export const metadata={title:'The nine expressions'};
 export default function Page(){
  return <section aria-labelledby="ml-ex-title">

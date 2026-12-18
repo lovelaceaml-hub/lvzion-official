@@ -5,7 +5,7 @@ import type {Page} from '@playwright/test';
 import {readFile,readdir} from 'node:fs/promises';
 import {createHash,randomUUID} from 'node:crypto';
 import {PGlite} from '@electric-sql/pglite';
-import {ContractError,failure,parseCommand,parseManage} from '../../lib/mothers-love/contract';
+import {ContractError,failure,parseCommand,parseManage,parseTvCommand} from '../../lib/mothers-love/contract';
 
 export const member={cara:103,devin:104,eira:105,gina:107} as const;
 const mid=(n:number)=>'44444444-4444-4444-8444-'+String(n).padStart(12,'0');
@@ -37,6 +37,17 @@ export async function openManage(page:Page,{as,path='/modules/mothers-love/manag
   return call('select public.ml_send_public($1::jsonb) v',[JSON.stringify({...body,requestKey:'browser-'+n+'-'+randomUUID().slice(0,8),payloadHash:hex(JSON.stringify(body))})],'service_role');
  }
  const fail=(error:unknown)=>{const f=failure(error as {message?:string;code?:string});return {status:f.status,json:f};};
+ // The TV snapshot as the server reads it (service role), for /mothers-love/tv.
+ await page.route('**/api/mothers-love/tv',async route=>{
+  try{await route.fulfill({json:await call('select public.ml_tv_snapshot() v',[],'service_role')});}
+  catch(e){await route.fulfill(fail(e));}
+ });
+ await page.route('**/api/mothers-love/tv/settings',async route=>{
+  try{
+   if(route.request().method()==='GET'){await route.fulfill({json:await call('select public.ml_tv_settings() v',[])});return;}
+   const c=parseTvCommand(route.request().postDataJSON());await route.fulfill({json:await call('select public.ml_tv_command($1::jsonb) v',[JSON.stringify(c)])});
+  }catch(e){await route.fulfill(e instanceof ContractError?{status:400,json:{code:'INVALID',error:e.message}}:fail(e));}
+ });
  await page.route('**/api/mothers-love/manage?**',async route=>{
   try{const q=parseManage(new URL(route.request().url()).searchParams);await route.fulfill({json:await call('select public.ml_manage($1::jsonb) v',[JSON.stringify(q)])});}
   catch(e){await route.fulfill(e instanceof ContractError?{status:400,json:{code:'INVALID',error:e.message}}:fail(e));}

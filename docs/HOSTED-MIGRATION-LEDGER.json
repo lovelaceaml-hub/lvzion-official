@@ -820,6 +820,13 @@
    "source": "supabase/migrations/20261218213000_mothers_love.sql",
    "status": "not applied",
    "note": "Mother's Love module (one app plan A2, slice 1): public-page kit (bad-language hold, per-minute limiter) and the module's records, counting rules, hearts and review commands. Registers the module as a DRAFT with collection closed, so applying it changes nothing members see. Tested only in disposable PGlite (tests/mothers-love-database.test.ts). Applying it, approving the module and opening collection are named requests to the project coordinator. Guide: docs/mothers-love/README.md."
+  },
+  {
+   "name": "mothers_love_tv",
+   "repository_version": "20261218223500",
+   "source": "supabase/migrations/20261218223500_mothers_love_tv.sql",
+   "status": "not applied",
+   "note": "Mother's Love TV (one app plan A2, slice 4): the TV snapshot for the slide inside Church Display (service role only; published recipients and messages, never senders; nothing in Quiet or Neutral) and the TV settings command for a manager grant or the owner. Needs 20261218213000_mothers_love first. Tested only in disposable PGlite (tests/mothers-love-tv-database.test.ts). Applying it is part of the Mother's Love switch-on named request."
   }
  ],
  "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",

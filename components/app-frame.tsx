@@ -81,7 +81,7 @@ export default function AppFrame({children}:{children:ReactNode}){
  const menu=useRef<HTMLDialogElement>(null),nav=useRef<HTMLElement>(null),pill=useRef<HTMLSpanElement>(null);
  const controls=registration?.path===path?registration.controls:null;
  const details=routeDetails(path);
- const immersive=path==='/display'||path==='/qr';
+ const immersive=path==='/display'||path==='/qr'||path==='/mothers-love/tv';
  const publicPage=isPublicRoute(path);
  const memberRoute=path.startsWith('/members')||path.startsWith('/modules')||path==='/appearance'||path==='/talk'||path.startsWith('/talk/');
  // A module that registered its controls has loaded a member view, so its

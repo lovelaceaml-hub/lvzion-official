@@ -6,7 +6,7 @@ import Picker from '../picker';
 import {ClipboardList,Heart} from '../home-icons';
 import {EmptyState,PageHeading,SearchField,Segmented,StatGrid,StatTile,Tag} from '../ui-kit';
 import {EXPRESSIONS,MAX_MESSAGE,MAX_NAME} from '../../lib/mothers-love/catalog';
-import {REASONS,REASON_LABELS,type AdminItem,type Detail,type Insights,type ListPage,type Overview,type Reason,type Report,type Settings} from '../../lib/mothers-love/contract';
+import {REASONS,REASON_LABELS,TV_SCENE_LABELS,type TvEntry,type TvMotion,type TvSettings,type AdminItem,type Detail,type Insights,type ListPage,type Overview,type Reason,type Report,type Settings} from '../../lib/mothers-love/contract';
 import {countGraphemes} from '../../lib/public-kit/graphemes';
 import {ExpressionChips,readJSON,when} from './parts';
 import {signInTo} from '../../lib/sign-in-return';
@@ -150,6 +150,49 @@ function SettingsView({settings,canManage,onSaved}:{settings:Settings;canManage:
   <h2 className="ui-section-title">QR poster</h2>
   <p className="ui-hint">A printable poster with a QR code to lvz.app/mothers-love/send, so new prints do not rely on the old address.</p>
   <a className="ui-button ui-button-quiet" href="/mothers-love/poster" target="_blank" rel="noopener">Open the poster</a>
+  <TvSettingsView/>
+ </section>;
+}
+
+/** TV settings (slice 4): which of the 11 screens show, in what order and for how long, motion and pauses. */
+function TvSettingsView(){
+ const [tv,setTv]=useState<TvSettings|null>(null),[canManage,setCanManage]=useState(false),[draft,setDraft]=useState<TvEntry[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[saved,setSaved]=useState(false);
+ const load=useCallback(async()=>{
+  try{const r=await readJSON(await fetch('/api/mothers-love/tv/settings',{cache:'no-store'})) as {tv:TvSettings;canManage:boolean};setTv(r.tv);setDraft(r.tv.playlist);setCanManage(r.canManage);}
+  catch(e){setError(e instanceof Error?e.message:'The TV settings could not be loaded.');}
+ },[]);
+ useEffect(()=>{void load();},[load]);
+ async function save(change:Record<string,unknown>){
+  if(!tv)return;setBusy(true);setError('');setSaved(false);
+  try{const r=await readJSON(await fetch('/api/mothers-love/tv/settings',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({requestId:crypto.randomUUID(),expectedVersion:tv.version,...change})})) as {tv:TvSettings};
+   setTv(r.tv);setDraft(r.tv.playlist);setSaved(true);}
+  catch(e){setError(e instanceof Error?e.message:'The TV settings could not be saved.');await load();}
+  finally{setBusy(false);}
+ }
+ if(!tv)return error?<p className="ui-notice" data-tone="danger" role="alert">{error}</p>:<p className="ui-hint" role="status">Loading TV settings…</p>;
+ const move=(i:number,d:number)=>{const n=[...draft];const j=i+d;if(j<0||j>=n.length)return;[n[i],n[j]]=[n[j],n[i]];setDraft(n);};
+ const changed=JSON.stringify(draft)!==JSON.stringify(tv.playlist);
+ return <section aria-label="TV">
+  <h2 className="ui-section-title">TV</h2>
+  {error&&<p className="ui-notice" data-tone="danger" role="alert">{error}</p>}
+  {saved&&<p className="ui-notice" data-tone="success" role="status">Saved. The TV picks it up within a few seconds.</p>}
+  {!canManage&&<p className="ui-hint">A manager or the owner changes the TV.</p>}
+  <Picker label="Motion" value={tv.motion} disabled={!canManage||busy} onChange={v=>void save({motion:v as TvMotion})}
+   options={[{value:'calm',label:'Calm'},{value:'standard',label:'Standard'},{value:'lively',label:'Lively'},{value:'still',label:'Still'}]}/>
+  <div className="mlm-actions">
+   <button type="button" className="ui-button ui-button-quiet" disabled={!canManage||busy} aria-pressed={tv.pauseArrivals} onClick={()=>void save({pauseArrivals:!tv.pauseArrivals})}>{tv.pauseArrivals?'Show new arrivals again':'Pause new arrivals'}</button>
+   <button type="button" className="ui-button ui-button-quiet" disabled={!canManage||busy} aria-pressed={tv.pauseRotation} onClick={()=>void save({pauseRotation:!tv.pauseRotation})}>{tv.pauseRotation?'Turn screens again':'Hold the current screen'}</button>
+  </div>
+  <ol className="mlm-screens">{draft.map((e,i)=><li key={e.id}>
+   <label className="mlm-screen-on"><input type="checkbox" checked={e.enabled} disabled={!canManage||busy} onChange={x=>setDraft(draft.map(d=>d.id===e.id?{...d,enabled:x.target.checked}:d))}/>{TV_SCENE_LABELS[e.id]}</label>
+   <label className="mlm-screen-secs"><span className="ui-visually-hidden">Seconds for {TV_SCENE_LABELS[e.id]}</span>
+    <input className="ui-input" type="number" min={12} max={180} step={1} value={e.durationSeconds} disabled={!canManage||busy} onChange={x=>setDraft(draft.map(d=>d.id===e.id?{...d,durationSeconds:Number(x.target.value)}:d))}/><span aria-hidden="true">s</span></label>
+   {canManage&&<span className="mlm-screen-move"><button type="button" className="ui-button ui-button-quiet" aria-label={`Move ${TV_SCENE_LABELS[e.id]} earlier`} disabled={busy||i===0} onClick={()=>move(i,-1)}>↑</button>
+    <button type="button" className="ui-button ui-button-quiet" aria-label={`Move ${TV_SCENE_LABELS[e.id]} later`} disabled={busy||i===draft.length-1} onClick={()=>move(i,1)}>↓</button></span>}
+  </li>)}</ol>
+  {canManage&&<div className="mlm-actions"><button type="button" className="ui-button" disabled={busy||!changed||!draft.some(d=>d.enabled)||draft.some(d=>!Number.isInteger(d.durationSeconds)||d.durationSeconds<12||d.durationSeconds>180)} onClick={()=>void save({playlist:draft})}>Save screens</button>
+   {changed&&<button type="button" className="ui-button ui-button-quiet" disabled={busy} onClick={()=>setDraft(tv.playlist)}>Undo changes</button>}</div>}
+  <p className="ui-hint">Each screen shows for 12 to 180 seconds. Keep at least one on.</p>
  </section>;
 }
 
