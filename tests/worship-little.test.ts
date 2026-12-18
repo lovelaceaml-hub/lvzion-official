@@ -25,7 +25,7 @@ test('the song book Little reads is small: recent songs, matches and rested song
  assert.equal(v.restedSuggestions[0].last,null);
  assert.deepEqual(v.categories,['Praise','Thanks']);
  assert.equal((songsForLittle(songBook,'7',today) as {matches:{id:string}[]}).matches[0].id,sid(7));
- assert.deepEqual(songsForLittle({not:'a book'},undefined,today),{not:'a book'});
+ assert.equal(songsForLittle({not:'a book'},undefined,today),null);
 });
 
 test(`a song sung in the last ${REPEAT_DAYS} days is pointed out with three rested songs of its category`,()=>{
@@ -55,8 +55,8 @@ test('a month draft is offered only when it fits what the leader read',()=>{
  assert.match((planCheck(c({memberId:id(9)}),plan()) as {error:string}).error,/not in this department/);
  assert.ok('changes' in planCheck(c({memberId:null}),plan()));
  assert.match((planCheck(c({}),{}) as {error:string}).error,/Read worship-planning/);
- const v=planForLittle(plan()) as {services:{id:string;serving:Record<string,string|null>}[];people:{name:string}[]};
- assert.deepEqual(v.services[0].serving,{usher_1:'Ben Example',usher_2:null});
+ const v=planForLittle(plan()) as {services:{id:string;serving:{dutyId:string;name:string|null}[]}[];people:{name:string}[]};
+ assert.deepEqual(v.services[0].serving,[{dutyId:'usher_1',name:'Ben Example'},{dutyId:'usher_2',name:null}]);
  assert.equal(v.people.length,2);
 });
 
