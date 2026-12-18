@@ -54,7 +54,7 @@ A notice for everyone switched to **Also show publicly** or **Show on the church
 
 ## Home
 
-Plan suggestion an-s02 (the newest pinned notice as one quiet line on Home) needs no new data: `GET /api/announcements` returns the member's notices with `pinned`, pinned first. Home is the notifications and Home thread's screen.
+Plan suggestion an-s02 is built: when a notice the member can read is pinned and showing today, Home puts its title on one line above **Needs you** (`lib/home/pinned.ts`); tapping it opens Announcements. It reads `GET /api/announcements` (pinned first) only when Announcements is open to the member, and shows nothing when nothing is pinned or the read fails.
 
 ## Database
 

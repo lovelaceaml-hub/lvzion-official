@@ -10,14 +10,18 @@ import {handleContactsRequest} from '../../lib/contacts/http-service';
 /** Tuesday, December 15, 2026, 10:00 AM in Las Vegas. */
 export const NOW='2026-12-15T18:00:00.000Z';
 export type Variant='ordinary'|'cover'|'empty';
-export type Options={variant?:Variant;actor?:number;migrated?:boolean;fail?:('worship'|'prayer')[];path?:string;twice?:boolean};
+export type Options={variant?:Variant;actor?:number;migrated?:boolean;fail?:('worship'|'prayer')[];path?:string;twice?:boolean;
+ /** A pinned announcement title: adds the Announcements app with that notice pinned. */
+ pinned?:string;
+ /** Adds a fictional all-day item today. */
+ allDay?:boolean};
 const uid=(n:number)=>'30000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const modules=[['Study Rooms','/modules/study-rooms'],['Worship Duty','/modules/worship-duty'],['Contacts','/modules/contacts'],['Morning Prayer','/modules/work-mission-prayer']].map(([name,route],i)=>({id:uid(i+1),name,shortName:name.slice(0,12),description:'Fictional example.',accent:'#111113',status:'approved',route,canManage:false}));
 type Cell={dutyId:string;mine:boolean;filled:boolean};
 type Service={id:string;worship:string;period:string;startsAt:string;endsAt:string;version:number;cells:Cell[]};
 export type Sent={url:string;body:Record<string,unknown>};
 
-export async function openMyWeek(page:Page,{variant='ordinary',actor=107,migrated=true,fail=[],path='/members',twice=false}:Options={}){
+export async function openMyWeek(page:Page,{variant='ordinary',actor=107,migrated=true,fail=[],path='/members',twice=false,pinned,allDay=false}:Options={}){
  const full=variant!=='empty',me=id(4,actor),sent:Sent[]=[];
  const mine=(dutyId:string):Cell=>({dutyId,mine:true,filled:true}),open=(dutyId:string):Cell=>({dutyId,mine:false,filled:false}),other=(dutyId:string):Cell=>({dutyId,mine:false,filled:true});
  const services:Service[]=[
@@ -69,11 +73,15 @@ export async function openMyWeek(page:Page,{variant='ordinary',actor=107,migrate
  };
  const worship={authorize:async()=>({rpc}),readBody:async(r:Request)=>await r.json() as Record<string,unknown>};
  await page.route('**/api/members',r=>r.fulfill({json:demoWorkspace(initialDemo(),me)}));
+ if(pinned)await page.route('**/api/announcements',r=>r.fulfill({json:{today:'2026-12-15',canPost:false,canPostEveryone:false,groups:[],departments:[],items:[
+  {id:uid(51),title:pinned,body:null,link:null,public:false,onTv:false,pinned:true,held:false,startsOn:null,endsOn:null,createdAt:NOW,audience:{kind:'everyone',id:null,name:null},canRemove:false,canPin:false},
+  {id:uid(52),title:'Not pinned',body:null,link:null,public:false,onTv:false,pinned:false,held:false,startsOn:null,endsOn:null,createdAt:NOW,audience:{kind:'everyone',id:null,name:null},canRemove:false,canPin:false}]}}));
  await page.route('**/api/members/avatar',r=>r.fulfill({json:{initials:'GE'}}));
- await page.route('**/api/members/experience',r=>r.fulfill({json:{modules,notifications:[],favorites:[],favoriteVersion:0,activities:full?[
+ await page.route('**/api/members/experience',r=>r.fulfill({json:{modules:pinned?[...modules,{...modules[0],id:uid(9),name:'Announcements',shortName:'Notices',route:'/modules/announcements'}]:modules,notifications:[],favorites:[],favoriteVersion:0,activities:full?[
   {id:uid(41),moduleId:uid(1),title:'Study Room Reservation · Room 2',date:'2026-12-16',startTime:'18:30',endTime:'20:00',context:'90-minute reservation',location:'Room 2',source:'approved-module'},
   {id:uid(42),moduleId:uid(1),title:'Study Room Reservation · Room 4',date:'2026-12-19',startTime:'12:30',endTime:'14:00',context:'90-minute reservation',location:'Room 4',source:'approved-module'},
-  {id:uid(43),moduleId:uid(2),title:'Usher Door',date:'2026-12-15',startTime:'19:30',endTime:'21:30',context:'Third Day · Evening',location:null,source:'approved-module'}]:[]}}));
+  {id:uid(43),moduleId:uid(2),title:'Usher Door',date:'2026-12-15',startTime:'19:30',endTime:'21:30',context:'Third Day · Evening',location:null,source:'approved-module'},
+  ...(allDay?[{id:uid(44),moduleId:uid(3),title:'Fictional all-day item',date:'2026-12-15',startTime:'00:00',endTime:'00:00',context:'Example',location:null,source:'approved-module',allDay:true}]:[])]:[]}}));
  await page.route(/\/api\/assistant\//,r=>r.fulfill({status:503,json:{error:'Little Assistant is not turned on.',code:'disabled'}}));
  await page.route(/\/api\/worship-duty(\?.*)?$/,r=>fail.includes('worship')?r.fulfill({status:503,json:{error:'Unavailable.',code:'unavailable'}}):answer(r,q=>handleWorshipRequest(q,worship)));
  await page.route(/\/api\/worship-duty\/cover(\?.*)?$/,r=>answer(r,q=>handleCoverRequest(q,worship)));

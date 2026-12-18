@@ -8,11 +8,12 @@ import {
 import type {Workspace} from '../lib/contracts';
 import ModuleIcon from './module-icon';
 import {
- actionNotices,activitiesForPreview,addCalendarDays,canManage,
- cleanFavorites,conceptModules,formatDay,greeting,localDay,localTime,monthCells,
+ actionNotices,addCalendarDays,canManage,
+ cleanFavorites,formatDay,greeting,localDay,localTime,monthCells,
  nowIndex,reorderFavorite,toggleFavorite
 } from '../lib/member-experience';
 import type{MemberActivity,ModuleEntry}from'../lib/member-experience';
+import type {SampleHome} from '../lib/demo-home';
 import type{ModuleFeed,ModuleNotice}from'../lib/app-runtime';
 import {useSwipeTabs} from '../lib/use-swipe-tabs';
 import {EmptyState,Hero,IconBox,PageHeading,Row,SearchField,SectionHeader,Segmented,StatGrid,StatTile,Tag,TextAction} from './ui-kit';
@@ -24,9 +25,14 @@ import {useMyWeek} from '../lib/my-week/use-my-week';
 import {needsYou,reviewCounts,reviewDestination} from '../lib/home/needs-you';
 import type {NeedRow} from '../lib/home/needs-you';
 import MothersLoveHomeCard from './mothers-love/home-card';
+import {parseWorkspace as parseAnnouncements} from '../lib/announcements/contract';
+import type {Item as Announcement} from '../lib/announcements/contract';
+import {ANNOUNCEMENTS_ROUTE,pinnedNotice} from '../lib/home/pinned';
 
 type Props={
- workspace:Workspace;demo?:boolean;manageHref:string;experience?:ModuleFeed;
+ workspace:Workspace;
+ /** Fictional content for the concept preview only (lib/demo-home.ts); the live Home passes nothing. */
+ sample?:SampleHome;manageHref:string;experience?:ModuleFeed;
  onFavoriteUpdate?:(ids:string[],version:number)=>Promise<{favorites:string[];favoriteVersion:number}>;
  onModuleNoticeRead?:(noticeId:string)=>Promise<void>;
 };
@@ -48,7 +54,8 @@ function nextMonth(day:string,offset:number){
 const longDay=(day:string)=>formatDay(day,{weekday:'long',month:'long',day:'numeric'});
 const plural=(n:number,one:string,many:string)=>n+' '+(n===1?one:many);
 
-export default function MemberHome({workspace:w,demo=false,manageHref,experience,onFavoriteUpdate,onModuleNoticeRead}:Props){
+export default function MemberHome({workspace:w,sample,manageHref,experience,onFavoriteUpdate,onModuleNoticeRead}:Props){
+ const demo=sample!==undefined;
  const[section,setSection]=useState<Section>('home');
  const[period,setPeriod]=useState<Period>('today');
  const[today,setToday]=useState(()=>localDay());
@@ -59,7 +66,7 @@ export default function MemberHome({workspace:w,demo=false,manageHref,experience
  const[appsView,setAppsView]=useState<AppsView>('all');
  const[appQuery,setAppQuery]=useState('');
  const[appsEditing,setAppsEditing]=useState(false);
- const[favorites,setFavorites]=useState<string[]>(demo?['concept-a','concept-b']:experience?.favorites??[]);
+ const[favorites,setFavorites]=useState<string[]>(sample?sample.favorites:experience?.favorites??[]);
  const[favoriteVersion,setFavoriteVersion]=useState(experience?.favoriteVersion??0);
  const[favoritesSaving,setFavoritesSaving]=useState(false);
  const[favoritesMessage,setFavoritesMessage]=useState('');
@@ -70,7 +77,7 @@ export default function MemberHome({workspace:w,demo=false,manageHref,experience
  const moduleSheet=useRef<HTMLDialogElement>(null);
  useEffect(()=>{
   const day=localDay();setToday(day);setAnchor(day);setSelectedDay(day);
-  const tick=()=>setNow(localTime());tick();
+  const tick=()=>{setNow(localTime());setToday(localDay());};tick();
   const timer=setInterval(tick,60000);return()=>clearInterval(timer);
  },[]);
  useEffect(()=>{if(!demo){setFavorites(experience?.favorites??[]);setFavoriteVersion(experience?.favoriteVersion??0);}},[demo,experience?.favorites,experience?.favoriteVersion]);
@@ -83,9 +90,9 @@ export default function MemberHome({workspace:w,demo=false,manageHref,experience
   appSheet.current?.showModal();
   window.history.replaceState(window.history.state,'',window.location.pathname+window.location.hash);
  },[]);
- const allActivities=useMemo(()=>(demo?activitiesForPreview(today):experience?.activities??[]).slice().sort(byStart),[demo,today,experience?.activities]);
+ const allActivities=useMemo(()=>(sample?sample.activities(today):experience?.activities??[]).slice().sort(byStart),[sample,today,experience?.activities]);
  // Future module services MUST scope this list server-side; no unapproved module is live.
- const apps=useMemo(()=>demo?conceptModules():experience?.modules??[],[demo,experience?.modules]);
+ const apps=useMemo(()=>sample?sample.modules:experience?.modules??[],[sample,experience?.modules]);
  const saved=cleanFavorites(favorites,apps);
  const favoriteApps=saved.map(x=>apps.find(a=>a.id===x)).filter((a):a is ModuleEntry=>Boolean(a));
  // Quick access shows the member's pinned apps, or their first authorized apps until they pin some.
@@ -103,7 +110,21 @@ export default function MemberHome({workspace:w,demo=false,manageHref,experience
  const activities=allActivities.filter(e=>e.date===listDay);
  const nowAt=listDay===today&&now?nowIndex(activities,now):-1;
  // The next activity: one still running today, or the first one after it.
- const next=allActivities.find(a=>a.date>today||(a.date===today&&(!now||a.endTime>now)))??null;
+ const next=allActivities.find(a=>a.date>today||(a.date===today&&(a.allDay||!now||a.endTime>now)))??null;
+ // The pinned announcement line (an-s02): read only when Announcements is open to this member; any failure shows nothing.
+ const hasAnnouncements=!demo&&apps.some(m=>m.route===ANNOUNCEMENTS_ROUTE&&m.status==='approved');
+ const [pinned,setPinned]=useState<Announcement|null>(null);
+ useEffect(()=>{
+  if(!hasAnnouncements||section!=='home'){setPinned(null);return;}
+  const controller=new AbortController();
+  const read=()=>fetch('/api/announcements',{cache:'no-store',credentials:'same-origin',signal:controller.signal})
+   .then(r=>r.ok?r.json():null).then(raw=>{if(!controller.signal.aborted){const w=raw?parseAnnouncements(raw):null;setPinned(w?pinnedNotice(w.items,w.today):null);}})
+   .catch(()=>{if(!controller.signal.aborted)setPinned(null);});
+  void read();
+  const again=()=>{if(!document.hidden)void read();};
+  window.addEventListener('focus',again);
+  return()=>{controller.abort();window.removeEventListener('focus',again);};
+ },[hasAnnouncements,section]);
  const myWeek=useMyWeek({activities:allActivities,modules:apps,enabled:section==='home'&&period!=='calendar',demo});
  // Needs you (hm-d01 a) and the manager review card (hm-s05): only things with one clear action.
  const managedApps=(experience?.modules??[]).filter(m=>m.canManage);
@@ -165,7 +186,7 @@ export default function MemberHome({workspace:w,demo=false,manageHref,experience
   </button>;
  }
  function activityRow(e:MemberActivity,i:number){
-  const t=clockParts(e.startTime);
+  const t=e.allDay?{clock:'All',half:'day'}:clockParts(e.startTime);
   const past=nowAt>i;
   return <li key={e.id}><button className={'ui-timeline-row lvz-activity'+(past?' lvz-past':'')} type="button" onClick={()=>setSelectedEvent(e)}>
    <span className="ui-timeline-time lvz-time-group"><span>{t.clock}</span><small>{t.half}</small></span>
@@ -193,10 +214,10 @@ export default function MemberHome({workspace:w,demo=false,manageHref,experience
   if(!next)return <Hero className="lvz-next" titleId="lvz-next-title" tag="Your schedule" title="Nothing scheduled yet."
    detail={demo?'No sample activities are planned.':'When an approved app schedules something for you, it appears here.'}
    art={<Sun/>} action={apps.length?<button type="button" className="ui-hero-action" onClick={openApps}>Browse your apps <ArrowRight size={18}/></button>:undefined}/>;
-  const running=next.date===today&&now!==''&&next.startTime<=now;
+  const running=next.date===today&&(next.allDay||now!==''&&next.startTime<=now);
   const when=next.date===today?'Today':next.date===addCalendarDays(today,1)?'Tomorrow':formatDay(next.date,{weekday:'long',month:'short',day:'numeric'});
   return <Hero className="lvz-next" titleId="lvz-next-title" tag={running?'Happening now':'Your next activity'} title={next.title}
-   detail={when+' · '+displayTime(next.startTime)+(next.location?' · '+next.location:'')} art={<Sun/>}
+   detail={when+' · '+(next.allDay?'All day':displayTime(next.startTime))+(next.location?' · '+next.location:'')} art={<Sun/>}
    action={<button type="button" className="ui-hero-action" onClick={()=>setSelectedEvent(next)}>View details <ArrowRight size={18}/></button>}/>;
  }
  const appIcon=(a:ModuleEntry,className:string)=><span className={className} aria-hidden="true"><ModuleIcon route={a.route}/></span>;
@@ -225,6 +246,9 @@ export default function MemberHome({workspace:w,demo=false,manageHref,experience
      <Segmented className="lvz-period-tabs" label="Activity time view" value={period} onChange={choosePeriod}
       options={[['today','Today'],['week','Week'],['calendar','Calendar']]}/>
      {period==='today'&&<>
+      {pinned&&<div className="ui-glass ui-glass-tight lvz-pinned-entry">
+       <Row onClick={()=>window.location.assign(ANNOUNCEMENTS_ROUTE)} lead={<IconBox><Pin size={20}/></IconBox>} title={pinned.title} detail="Pinned announcement"/>
+      </div>}
       {needs.length>0&&<section className="lvz-needs" aria-labelledby="lvz-needs-title">
        <SectionHeader title="Needs you" id="lvz-needs-title" note={String(needs.length)}/>
        <div className="ui-glass ui-glass-tight"><ul className="ui-list">{needs.slice(0,5).map(n=><li key={n.key}>
@@ -271,7 +295,7 @@ export default function MemberHome({workspace:w,demo=false,manageHref,experience
       <li><Row href={route('people')} label={'Open your group directory, '+group} lead={<IconBox><UsersRound size={22}/></IconBox>}
        title="Group directory" detail={'Names only · '+plural(w.directory.length,'visible member','visible members')}/></li>
       {next&&<li><Row onClick={()=>setSelectedEvent(next)} lead={<IconBox><Clock3 size={22}/></IconBox>} title={next.title}
-       detail={(next.date===today?'Today':formatDay(next.date,{weekday:'short',month:'short',day:'numeric'}))+' · '+displayTime(next.startTime)}/></li>}
+       detail={(next.date===today?'Today':formatDay(next.date,{weekday:'short',month:'short',day:'numeric'}))+' · '+(next.allDay?'All day':displayTime(next.startTime))}/></li>}
      </ul>
     </div>
    </aside>}
@@ -356,7 +380,7 @@ export default function MemberHome({workspace:w,demo=false,manageHref,experience
     <button type="button" className="lvz-sheet-close" onClick={closeActivity} aria-label="Close activity"><X size={22}/></button></div>
     <div className="ui-glass ui-glass-tight"><ul className="ui-list">
      <li><Row lead={<IconBox><CalendarDays size={20}/></IconBox>} title={longDay(selectedEvent.date)}/></li>
-     <li><Row lead={<IconBox><Clock3 size={20}/></IconBox>} title={displayTime(selectedEvent.startTime)+' to '+displayTime(selectedEvent.endTime)}/></li>
+     <li><Row lead={<IconBox><Clock3 size={20}/></IconBox>} title={selectedEvent.allDay?'All day':displayTime(selectedEvent.startTime)+' to '+displayTime(selectedEvent.endTime)}/></li>
      {selectedEvent.location&&<li><Row lead={<IconBox><MapPin size={20}/></IconBox>} title={selectedEvent.location}/></li>}
     </ul></div>
     <p className="lvz-detail-context">{selectedEvent.context}</p>

@@ -270,3 +270,57 @@ test('threads inbox: followed threads across spaces open straight into their rep
   await expect(page.getByText('No threads yet.')).toBeVisible();
  }finally{await gg.close();}
 });
+
+test('Seen by shows only on your own messages, with names on tap',async({page})=>{
+ const gg=await openGroupGoals(page,{as:member.gina,path:'/talk'});
+ try{
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  await page.getByPlaceholder('Message Demo Group A').fill('Fictional: practice at 7');
+  await page.getByRole('button',{name:'Send',exact:true}).click();
+  const msg=page.locator('.talk-msg').filter({hasText:'practice at 7'});
+  await expect(msg).toBeVisible();
+  await expect(msg.getByRole('button',{name:/^Seen by/})).toHaveCount(0);
+
+  // Ben opens the board, which reads up to Gina's message; he sees no count on it.
+  gg.use(member.ben);
+  await page.goto('/talk');
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  await expect(msg).toBeVisible();
+  await expect(msg.getByRole('button',{name:/^Seen by/})).toHaveCount(0);
+  await page.goto('/talk');
+
+  gg.use(member.gina);
+  await page.goto('/talk');
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  await msg.getByRole('button',{name:'Seen by 1'}).click();
+  const sheet=page.getByRole('dialog',{name:'Seen by'});
+  await expect(sheet.getByRole('listitem')).toHaveText(['Ben Example']);
+  await expect(sheet).toContainText('Only you see this.');
+  await capture(page,'talk-seen-by');
+  await sheet.getByRole('button',{name:'Close'}).click();
+
+  // Inside the Replies sheet, closing Seen by leaves the replies open.
+  await msg.getByRole('button',{name:/Actions for/}).click();
+  await page.getByRole('dialog',{name:'Message actions'}).getByRole('button',{name:'Reply'}).click();
+  const thread=page.getByRole('dialog',{name:'Replies'});
+  await thread.getByPlaceholder('Reply').fill('Fictional: and bring water');
+  await thread.getByRole('button',{name:'Send reply'}).click();
+  await expect(thread.locator('.talk-msg').filter({hasText:'and bring water'})).toBeVisible();
+  gg.use(member.ben);
+  await page.goto('/talk');
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  await msg.getByRole('button',{name:/^1 reply/}).click();
+  await expect(thread.locator('.talk-msg').filter({hasText:'and bring water'})).toBeVisible();
+  await page.goto('/talk');
+  gg.use(member.gina);
+  await page.goto('/talk');
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  await msg.getByRole('button',{name:/^1 reply/}).click();
+  const reply=thread.locator('.talk-msg').filter({hasText:'and bring water'});
+  await reply.getByRole('button',{name:'Seen by 1'}).click();
+  await expect(sheet.getByRole('listitem')).toHaveText(['Ben Example']);
+  await sheet.getByRole('button',{name:'Close'}).click();
+  await expect(sheet).toBeHidden();
+  await expect(thread).toBeVisible();
+ }finally{await gg.close();}
+});

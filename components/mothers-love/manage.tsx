@@ -10,6 +10,7 @@ import {REASONS,REASON_LABELS,TV_SCENE_LABELS,type TvEntry,type TvMotion,type Tv
 import {countGraphemes} from '../../lib/public-kit/graphemes';
 import {ExpressionChips,readJSON,when} from './parts';
 import {signInTo} from '../../lib/sign-in-return';
+import {ML_CHANGED} from '../../lib/mothers-love/frame';
 
 type Tab='review'|'all'|'insights'|'settings';
 const STATUS_LABEL:Record<string,string>={held:'Waiting',published:'Published',hidden:'Hidden',invalid:'Invalid'};
@@ -20,7 +21,9 @@ const get=async<T,>(q:Record<string,string|number|undefined>)=>{
  if(r.status===401){window.location.assign(signInTo('mothers-love'));throw Error('Sign in to review recognitions.');}
  return await readJSON(r) as T;
 };
-const command=(input:Record<string,unknown>)=>fetch('/api/mothers-love/command',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({requestId:crypto.randomUUID(),...input})}).then(readJSON);
+const command=(input:Record<string,unknown>)=>fetch('/api/mothers-love/command',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({requestId:crypto.randomUUID(),...input})}).then(readJSON)
+ // A review changes the waiting count: the sheep reads it again.
+ .then(r=>{window.dispatchEvent(new Event(ML_CHANGED));return r;});
 
 function Row({item,open,onOpen}:{item:AdminItem;open:boolean;onOpen:()=>void}){
  return <li><button type="button" className="mlm-row" aria-current={open||undefined} onClick={onOpen}>

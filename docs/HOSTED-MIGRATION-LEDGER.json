@@ -705,6 +705,15 @@
    "local_verification": "tests/talk-threads-database.test.ts (18 assertions) and tests/browser/talk.spec.ts on PGlite with fictional data, 2026-12-18"
   },
   {
+   "name": "talk_seen_by",
+   "repository_version": "20261219033000",
+   "source": "supabase/migrations/20261219033000_talk_seen_by.sql",
+   "status": "pending",
+   "requires": "Applied after talk_threads_inbox (20261219032000) and talk_forwarding (20261219031000). Release decided by the project coordinator under Anthony's rule of 2026-12-18; apply before deploying the Seen by screens.",
+   "after_apply": "Read back: public.talk_seen(uuid) and app_private.talk_seen(uuid) executable by authenticated only; app_private.talk_seen_ids not executable by authenticated; nothing new stored. Record hosted_version, applied_on and read_back here.",
+   "local_verification": "tests/talk-seen-database.test.ts (15 assertions), tests/talk-forwarding-database.test.ts and tests/browser/talk.spec.ts on PGlite with fictional data, 2026-12-18"
+  },
+  {
    "name": "member_duplicate_merge",
    "hosted_version": "20261218171500",
    "repository_version": "20261218171500",
@@ -842,6 +851,13 @@
    "note": "Enables pg_cron and pg_net and schedules app_private.push_wake every 5 minutes plus a wake after each queued message. Does nothing until the Vault secrets lvz_push_dispatch_url and lvz_push_dispatch_secret exist. Apply only when phone notifications are switched on. Not testable in PGlite (no-op there)."
   },
   {
+   "name": "all_day_activities",
+   "repository_version": "20261219061500",
+   "source": "supabase/migrations/20261219061500_all_day_activities.sql",
+   "status": "not applied",
+   "note": "Adds module_activities.all_day (one whole Las Vegas day per row) and redefines member_module_home, calendar_feed and push_queue_reminders to carry it (build thread A3, asked by the Group thread). Needs notification_channels and calendar_link first. Existing rows stay timed. Tested in disposable PGlite."
+  },
+  {
    "name": "worship_catalog_services",
    "repository_version": "20261218190000",
    "source": "supabase/migrations/20261218190000_worship_catalog_services.sql",
@@ -947,11 +963,25 @@
    "note": "One app plan thread A4 slice 4 (2026-12-18): the day-of check (Coming or Cannot, current version only, never cancels; tables preach_day_checks and history) and session.join for a Partner needed session; preach_session_json and preach_schedule_json re-created (day answers, schedule version); preach_notice sets kind 'reviews' on leader review notices (needs 20261218200500_notification_channels). Needs 20261219010000_preaching_week first; versioned after 20261219020000_group_merge. Tested in disposable PGlite (tests/preaching-database.test.ts). Release is the coordinator's call (Anthony, 2026-12-18)."
   },
   {
+   "name": "display_finish",
+   "repository_version": "20261219030000",
+   "source": "supabase/migrations/20261219030000_display_finish.sql",
+   "status": "not applied",
+   "note": "One app plan B2 Church Display finish (2026-12-19): slide kinds 'notices' (Announcements TV list, an-p07) and 'serving' (today's services and serving departments, no names, cd-d01 a), the Mother's Love slide's optional serviceDuration (ml-s05), and service_role-only public.display_tv_services_today(). Needs 20261218190000_worship_catalog_services applied first (church_services). Additive; existing playlists stay valid. Rollback in the file header."
+  },
+  {
    "name": "group_contacts_former",
    "repository_version": "20261219044000",
    "source": "supabase/migrations/20261219044000_group_contacts_former.sql",
    "status": "not applied",
    "note": "One app plan thread B1 slice 3 (2026-12-18). When contacts_private exists: clears student links to missing records, adds gg_students_contact_fk (ON DELETE SET NULL) and rewrites app_private.gg_my_contacts and gg_owns_contact as plain SQL (own open records only, og-p04). Adds gp_private.member_label and history_name and rebuilds gp_private.workspace so members who have left read as Former member (gp-d03 a). Needs 20261219020000_group_merge first. No data added. Tested only in disposable PGlite (tests/group-contacts-link-database.test.ts with the real Contacts migrations, and the Gospel database test). Guide: docs/group-goals/README.md."
+  },
+  {
+   "name": "mothers_love_notices",
+   "repository_version": "20261219050000",
+   "source": "supabase/migrations/20261219050000_mothers_love_notices.sql",
+   "status": "not applied",
+   "note": "Mother's Love reviewer notices (one app plan A2, ml-s03 and ml-s09): from 7 AM Las Vegas a daily review notice to every reviewer while recognitions wait (marked read once none wait), last month's totals (counts only) to reviewers in the first week of a month, and the sheep's waiting count for reviewers. Runs hourly on pg_cron (job lvz-mothers-love-notices; a no-op where pg_cron is missing). Needs 20261218213000_mothers_love and 20261218200500_notification_channels first. Tested only in disposable PGlite (tests/mothers-love-notices-database.test.ts). Applying it is part of the Mother's Love switch-on named request."
   },
   {
    "name": "group_services_calendar",

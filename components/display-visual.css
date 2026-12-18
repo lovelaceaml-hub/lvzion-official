@@ -155,3 +155,22 @@
 .cd-room-day i[data-past]{opacity:.35}
 .cd-room-day b{position:absolute;top:-.2cqw;bottom:-.2cqw;width:.3cqw;background:var(--lvz-time-marker,var(--lvz-accent))}
 .cd-rooms-reserve{margin:1.6cqw 0 0;font-size:1.9cqw;color:var(--lvz-ink-quiet)}
+/* Lobby QR code to book a free room (cd-s06). */
+.cd-rooms-reserve{display:flex;align-items:center;gap:1.4cqw}
+.cd-rooms-reserve p{margin:0}
+.cd-rooms-qr{display:block;width:7cqw;aspect-ratio:1;padding:.4cqw;border-radius:var(--lvz-radius-md,10px);background:#fff}
+.cd-rooms-qr svg{display:block;width:100%;height:100%}
+/* Announcements from the Announcements app (an-p07). */
+.cd-notices{display:flex;flex-direction:column;gap:1.4cqw;max-width:58cqw}
+.cd-notice{display:grid;gap:.5cqw;padding:1.4cqw 0;border-top:max(1px,.12cqw) solid var(--lvz-line)}
+.cd-notice strong{font-size:2.8cqw;font-weight:var(--lvz-weight-bold);line-height:1.2}
+.cd-notice span{font-size:2.1cqw;line-height:1.4;color:var(--lvz-ink-quiet);display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cd-notices[data-single] .cd-notice{border-top:0}
+.cd-notices[data-single] .cd-notice strong{font-size:4cqw}
+.cd-notices[data-single] .cd-notice span{font-size:2.8cqw;-webkit-line-clamp:4;line-clamp:4}
+/* Serving today: services and departments, no names (cd-f17). */
+.cd-serving-row{grid-template-columns:14cqw 1fr;row-gap:.4cqw}
+.cd-serving-row small{grid-column:2;font-size:2cqw;color:var(--lvz-ink-quiet)}
+/* Keep the serving list left of the slide art. */
+.cd-kind-serving .cd-rooms{max-width:58cqw}
+.cd-kind-serving .cd-serving-row span,.cd-kind-serving .cd-serving-row small{overflow-wrap:anywhere}

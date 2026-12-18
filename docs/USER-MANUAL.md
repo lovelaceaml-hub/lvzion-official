@@ -15,6 +15,7 @@ A new account starts **Unassigned** (no age category, group or unit) until a lea
 ## Getting around
 
 - **Home** shows your week, your notifications and your favorite apps (up to eight). Its dock has **Calendar** on the left and **Notifications** on the right.
+- A **pinned announcement** shows as one line at the top of Home; tap it to open Announcements.
 - **Needs you** at the top of Home lists what is waiting on you: hosting to confirm, a duty you can cover, an ask from an app. Tap a row to act. Leaders and managers also see a **To review** card with counts.
 - **Phone notifications**: Settings (the gear in the menu) › **Notifications**. On iPhone, add LV Zion to your Home Screen first. Choose what reaches your phone; **Show details** shows what and when for your own duty, booking or hosting on the lock screen. Anything about other people only says that something needs you. No email is sent.
 - **Calendar link**: Settings › **Calendar link** › **Make my link**, then **Add to calendar**. Your duties, bookings and hosting stay current in your phone's calendar with a reminder one hour before. Keep the link private; **Reset** makes a new one if you shared it by mistake.
@@ -42,7 +43,7 @@ Your own list of people you are reaching out to and studying with. Nobody else, 
 
 ### Church Display
 
-Managers prepare the lobby TV: add text, picture, video, study-room and Mother's Love slides, approve and publish the playlist, and manage screens. Other members see a notice that their account cannot manage displays. The TV page is [lvz.app/display](https://lvz.app/display). [Church Display guide](continuous-display/README.md)
+Managers prepare the lobby TV: add text, picture, video, study-room, Mother's Love, Announcements (from the Announcements app) and Serving today (departments, no names) slides, approve and publish the playlist, and manage screens. Other members see a notice that their account cannot manage displays. The TV page is [lvz.app/display](https://lvz.app/display). [Church Display guide](continuous-display/README.md)
 
 ### Worship Duty
 
@@ -74,6 +75,8 @@ Your group's board and your unit's chat, in one place. Open it with the speech b
 
 **Threads.** The **Threads** row at the top of the Talk page lists every conversation you follow (messages you wrote, answered or were named in) across all your spaces, newest reply first, with a count of new replies. Tap one to open its replies.
 
+**Seen by.** Under your own messages, **Seen by** shows how many people have read up to that message; tap it for their names. Only you see this for your messages, and nobody sees it for anyone else's.
+
 House rules: each space says who can read it (the people placed there and their leaders). Keep it kind and about church life; share prayer and care needs in **Care** when they are private. Messages are kept for 90 days, pinned announcements while they stay pinned. There are no private messages between members. If something worries you, tell your group or unit leader. [Talk guide](talk/README.md)
 
 ### Announcements
@@ -82,7 +85,7 @@ Church notices for you, your group and the whole church. **Pinned** notices come
 
 ### Mother's Love (not open yet)
 
-The Words of Mother's Love: thank someone for showing one of the nine expressions. Open **Mother's Love** in Apps, or the public page lvz.app/mothers-love (no account needed, for visitors too). Tap **Send a recognition**, write who you are thanking, pick one or more expressions and a message (up to 500 characters), check the preview and send. Signed-in members are named with their member name; your name is seen only by reviewers, never on the page or the TV. It appears at once; only one with bad language waits for a reviewer. Tap the heart to thank a recognition (once each). Tap **Share** on a recognition to send it as a picture (who it thanks, the message and the expressions; never who sent it). Home shows the newest recognition once the app is open. **The nine expressions** and **Sharing guide** explain the campaign and privacy. Group leaders and pastoral staff review recognitions in **Manage** (the clipboard tab): **Review** lists the ones waiting, **All** finds any recognition, and each one shows its details, hearts and history with Publish, Hide, Invalidate, Restore, Feature and Edit (most need a reason). **Insights** shows the totals for this week, this month and all time and downloads a totals-only spreadsheet; **Settings** has Normal, Quiet and Neutral, a printable QR poster and the TV (which screens show and for how long, motion, pausing new arrivals; managers and the owner change it). The church TV shows Mother's Love as one of its turns, with the campaign song only during that turn. Not open yet: the app opens when the owner switches it on.
+The Words of Mother's Love: thank someone for showing one of the nine expressions. Open **Mother's Love** in Apps, or the public page lvz.app/mothers-love (no account needed, for visitors too). Tap **Send a recognition**, write who you are thanking, pick one or more expressions and a message (up to 500 characters), check the preview and send. Signed-in members are named with their member name; your name is seen only by reviewers, never on the page or the TV. It appears at once; only one with bad language waits for a reviewer. Tap the heart to thank a recognition (once each). Tap **Share** on a recognition to send it as a picture (who it thanks, the message and the expressions; never who sent it). Home shows the newest recognition once the app is open. **The nine expressions** and **Sharing guide** explain the campaign and privacy. Group leaders and pastoral staff review recognitions in **Manage** (the clipboard tab): **Review** lists the ones waiting, **All** finds any recognition, and each one shows its details, hearts and history with Publish, Hide, Invalidate, Restore, Feature and Edit (most need a reason). **Insights** shows the totals for this week, this month and all time and downloads a totals-only spreadsheet; **Settings** has Normal, Quiet and Neutral, a printable QR poster and the TV (which screens show and for how long, motion, pausing new arrivals; managers and the owner change it). Reviewers also get one notice each morning while recognitions wait (and the sheep shows how many), and a short message with last month's totals at the start of each month. The church TV shows Mother's Love as one of its turns, with the campaign song only during that turn. Not open yet: the app opens when the owner switches it on.
 
 ### Event Invitation and Registration
 

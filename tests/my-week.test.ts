@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {buildWeek,calendarFile,hasStarted,isOver,nextItem,openItems,urgentOpen,weekSummary} from '../lib/my-week/week.ts';
+import {buildWeek,calendarFile,hasStarted,isOver,nextItem,openItems,span,urgentOpen,weekSummary} from '../lib/my-week/week.ts';
 import {parseCoverCommand,parseCoverWeek} from '../lib/worship-duty/cover-contract.ts';
 import {handleCoverRequest} from '../lib/worship-duty/cover-handler.ts';
 import {handleContactsRequest} from '../lib/contacts/http-service.ts';
@@ -82,4 +82,14 @@ test('follow-ups for the week stay inside Contacts rules and strip anything extr
 test('My Week sends nothing outside the app',async()=>{
  const source=(await Promise.all(['supabase/migrations/20261216213000_my_week_cover.sql','lib/my-week/use-my-week.ts','components/my-week.tsx','lib/worship-duty/cover-handler.ts'].map(p=>readFile(p,'utf8')))).join('\n');
  assert.doesNotMatch(source,/nodemailer|sendMail|web-push|net\.http|pg_net|https?:\/\//i);
+});
+
+test('an all-day activity says All day and downloads as a date',()=>{
+ const items=buildWeek({days:weekDays('2026-12-14'),modules:[{id:'m',name:'Our Group'}],
+  activities:[{id:'a1',moduleId:'m',title:'Group picnic',date:'2026-12-19',startTime:'00:00',endTime:'00:00',context:'Our Group event',source:'approved-module',allDay:true}]});
+ assert.equal(items[0].allDay,true);
+ assert.equal(span(items[0]),'All day');
+ assert.equal(isOver(items[0],'2026-12-19','23:00'),false,'still today until midnight');
+ const file=calendarFile(items,Date.parse('2026-12-15T00:00:00Z'));
+ assert.ok(file.includes('DTSTART;VALUE=DATE:20261219\r\n')&&file.includes('DTEND;VALUE=DATE:20261220\r\n'));
 });

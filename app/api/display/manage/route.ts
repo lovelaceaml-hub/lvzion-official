@@ -43,7 +43,8 @@ export async function POST(request:Request){
    if(end<=now||start>=end||end-now>90*86400000||end-start>90*86400000)return reply({error:'Schedule the display for no more than 90 days.'},400);
    let slides;try{slides=parseDisplaySlides(input.slides);}catch(e){return reply({error:e instanceof Error?e.message:'Invalid slide'},400);}
    r=await client.rpc('display_save_draft',{p_screen:screenId,p_expected_version:version,p_items:slides,p_from:input.startsAt,p_until:input.endsAt});
-   if(r.error)return reply({error:'Draft rejected. Reload if another operator made changes.'},status(r));
+   // Access ending and another operator's newer draft are different refusals and say so (cd-f22).
+   if(r.error)return reply({error:r.error.code==='42501'?'You can no longer change this display. Ask the display owner for access.':'Draft rejected. Reload if another operator made changes.'},status(r));
    return reply({draftVersion:Number(r.data)});
   }
   if(action==='approve'||action==='publish'){
