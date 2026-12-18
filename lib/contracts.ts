@@ -3,6 +3,8 @@ export type Entry = { id: string; name: string; parentId?: string; canManage?: b
 export type Onboarding = { requests: {id:string;name:string;email:string;status:string;memberId?:string;createdAt:string;reason?:string}[]; invitations:{id:string;memberId:string;email:string;delivery:string;expiresAt:string;consumedAt?:string;revokedAt?:string}[]; accounts:{memberId:string;username:string;enabled:boolean}[];linkedMemberIds:string[] };
 export type Workspace = {
  onboarding?:Onboarding;
+ /** Server switches the page needs. bulkInvites: LVZ_BULK_INVITES_ENABLED (off unless "true"). */
+ features?:{bulkInvites?:boolean};
  self: Omit<Person,'groupId'|'unitId'> & { groupId: string | null; unitId: string | null; firstName?:string|null; lastName?:string|null };
  enrollment?: {state:'unassigned'|'assigned';placementHistory:{id:string;startedAt:string;endedAt:string|null;reason:string|null}[]};
  unassignedMembers?: {id:string;name:string;firstName?:string|null;lastName?:string|null;email:string|null;createdAt:string}[];

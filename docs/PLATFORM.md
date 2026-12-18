@@ -62,6 +62,7 @@ Names only; values live in Vercel and Supabase, never in Git. `.env.example` lis
 | `LVZ_CONCERT_TOKEN_SECRET`, `LVZ_CONCERT_SETUP_PIN`, `LVZ_CONCERT_SMTP_PASSWORD`, `LVZ_CONCERT_SHEET_WEBHOOK`, `LVZ_CONCERT_ATTENDANCE_SHEET`, `LVZ_CONCERT_PROMO_URL`, `LVZ_CONCERT_PROMO_POSTER_URL`, `CRON_SECRET` | Concert tickets, account setup, mail, sheet sync, film and the outreach cron |
 | `LVZ_QR_STATION_PIN` | Lobby check-in stations (also needs the concert token secret) |
 | `LVZ_ROOMS_TV_SOURCE` | `lvz` makes the Church Display rooms slide show lvz.app's own bookings; unset keeps the public lobby feed. Needs migration `20261216200000` |
+| `LVZ_BULK_INVITES_ENABLED` | `true` shows **Invite several members** in Manage › Access. Unset or anything else hides it (the default on live; Anthony said no to it on December 18, 2026). The fictional previews always show it |
 
 ## Checks
 
