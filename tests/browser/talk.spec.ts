@@ -79,9 +79,15 @@ test('header button, inbox, posting, any emoji, a picture, unread and privacy',a
   await expect(sheet.getByRole('button',{name:'Remove'})).toHaveCount(0);
   await sheet.getByRole('button',{name:'Cancel'}).click();
 
-  // Cara (group B) cannot open group A's board by its address.
+  // Losing access while the board is open (here: another account) clears what was shown on the next refresh.
   const board=new URL(page.url()).pathname;
   gg.use(member.cara);
+  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  await expect(page.getByText('Not available right now')).toBeVisible();
+  await expect(page.getByText('Fictional welcome')).toHaveCount(0);
+  await expect(page.getByPlaceholder('Message Demo Group A')).toHaveCount(0);
+
+  // Cara (group B) cannot open group A's board by its address.
   await page.goto(board);
   await expect(page.getByText('Not available right now')).toBeVisible();
   await expect(page.getByText('Fictional welcome')).toHaveCount(0);

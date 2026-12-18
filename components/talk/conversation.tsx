@@ -85,7 +85,11 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
    const response=await fetch('/api/talk/space/'+spaceId,{cache:'no-store'});
    const result=await response.json().catch(()=>null);
    if(id!==sequence.current)return;
-   if(!response.ok||!result?.space){setError({status:response.status,text:result?.error??'This conversation could not be opened.'});return;}
+   if(!response.ok||!result?.space){
+    // Signed out, moved out of the group or unit, or the space is gone: drop everything already shown.
+    if([401,403,404].includes(response.status)){olderRef.current=[];setView(null);setOlder([]);setActions(null);setEditing(null);setPicker(null);setDraft('');setFiles([]);}
+    setError({status:response.status,text:result?.error??'This conversation could not be opened.'});return;
+   }
    // Earlier pages the member opened are fetched again too, so edits, removals and reactions show there as well.
    const oldest=olderRef.current[0]?.createdAt;
    let earlier:Message[]|null=null;
@@ -131,7 +135,7 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
   if(view.readAt&&micros(view.readAt)>=micros(newest)){readSent.current=newest;return;}
   readSent.current=newest;
   // The database's own time string, so the read position keeps all six fraction digits.
-  void send('read',{spaceId,at:newest},true);
+  void send('read',{spaceId,at:newest},true).then(done=>{if(!done&&readSent.current===newest)readSent.current='';});
  },[view,newest,send,spaceId]);
  // Stay at the newest message unless the member has scrolled up to read.
  useLayoutEffect(()=>{if(stick.current)window.scrollTo({top:document.documentElement.scrollHeight});},[messages.length,view]);
