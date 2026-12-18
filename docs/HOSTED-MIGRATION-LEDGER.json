@@ -1270,6 +1270,14 @@
    "status": "not applied",
    "note": "Refreshes generated location labels on upcoming Preaching activities when a place is renamed. Leaves history, cancelled activities and custom labels intact. Tested in disposable PGlite. Apply only with release approval.",
    "source_sha256": "98a8278c7e266056bfc49344150d89b95841792b02a433051e51f7694bffc138"
+  },
+  {
+   "name": "talk_preferences",
+   "repository_version": "20261220080000",
+   "source": "supabase/migrations/20261220080000_talk_preferences.sql",
+   "status": "not applied",
+   "note": "Adds member-owned Talk notification levels with For me as the default. Requires talk_departments. Apply only with separate approval.",
+   "source_sha256": "247ab3052d763db7fc415d1ae16900afe3f4a241c9f725eaf9eeb2e7ec144add"
   }
  ],
  "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",
