@@ -10,6 +10,7 @@ export function usePrayerRequest<T>(endpoint:string,read:(value:unknown)=>T,refr
  const [state,setState]=useState<State<T>>({data:null,notice:null,busy:true,denied:false});
  const active=useRef<AbortController|null>(null);
  const saving=useRef(false);
+ const recheckAfterSave=useRef(false);
  const attempt=useRef<{key:string;id:string}|null>(null);
 
  const begin=useCallback(()=>{
@@ -20,6 +21,7 @@ export function usePrayerRequest<T>(endpoint:string,read:(value:unknown)=>T,refr
  },[]);
 
  const denied=useCallback((text:string)=>{
+  recheckAfterSave.current=false;
   attempt.current=null;
   setState({data:null,busy:false,denied:true,notice:{error:true,text}});
  },[]);
@@ -27,6 +29,7 @@ export function usePrayerRequest<T>(endpoint:string,read:(value:unknown)=>T,refr
  const load=useCallback(async(notice:Notice|null=null,before?:string,append?:(previous:T,next:T)=>T,silent=false)=>{
   const request=begin();
   saving.current=false;
+  recheckAfterSave.current=false;
   if(!silent)setState(previous=>({data:before?previous.data:null,notice,busy:true,denied:false}));
   try{
    const response=await fetch(endpoint+(before?'?before='+encodeURIComponent(before):''),{cache:'no-store',signal:request.signal});
@@ -49,17 +52,23 @@ export function usePrayerRequest<T>(endpoint:string,read:(value:unknown)=>T,refr
 
  useEffect(()=>{
   void load();
+  const conceal=()=>setState({data:null,notice:null,busy:true,denied:false});
   const returnToPage=()=>{
+   if(document.visibilityState!=='visible')return;
+   if(saving.current){
+    recheckAfterSave.current=true;
+    conceal();
+   }else void load();
+  };
+  const interval=refreshMs?window.setInterval(()=>{
    if(document.visibilityState==='visible'&&!saving.current)void load(null,undefined,undefined,true);
-  };
-  const interval=refreshMs?window.setInterval(returnToPage,refreshMs):undefined;
+  },refreshMs):undefined;
   const visibility=()=>{
-   if(document.visibilityState==='visible'){void load();return;}
-   active.current?.abort();
-   saving.current=false;
-   setState({data:null,notice:null,busy:true,denied:false});
+   if(document.visibilityState==='visible'){returnToPage();return;}
+   if(!saving.current)active.current?.abort();
+   conceal();
   };
-  const restored=(event:PageTransitionEvent)=>{if(event.persisted)void load();};
+  const restored=(event:PageTransitionEvent)=>{if(event.persisted)returnToPage();};
   window.addEventListener('focus',returnToPage);
   window.addEventListener('pageshow',restored);
   document.addEventListener('visibilitychange',visibility);
@@ -79,6 +88,7 @@ export function usePrayerRequest<T>(endpoint:string,read:(value:unknown)=>T,refr
   const key=JSON.stringify(input);
   if(attempt.current?.key!==key)attempt.current={key,id:newRequestId()};
   setState(previous=>({...previous,notice:null,busy:true}));
+  let failure:Notice|null=null;
   try{
    const response=await fetch(endpoint,{method:'POST',cache:'no-store',signal:request.signal,
     headers:{'Content-Type':'application/json'},body:JSON.stringify({...input,requestId:attempt.current.id})});
@@ -91,9 +101,9 @@ export function usePrayerRequest<T>(endpoint:string,read:(value:unknown)=>T,refr
    if(!response.ok){
     if(response.status>=500)throw new Error();
     attempt.current=null;
-    const notice={error:true,text:value?.error??'This could not be saved. Try again.'};
-    if(response.status===409&&refreshOnConflict){await load(notice);return false;}
-    setState(previous=>({...previous,busy:false,notice}));
+    failure={error:true,text:value?.error??'This could not be saved. Try again.'};
+    if(response.status===409&&refreshOnConflict){await load(failure);return false;}
+    setState(previous=>({...previous,busy:false,notice:failure}));
     return false;
    }
    if(!value||typeof value!=='object')throw new Error();
@@ -102,12 +112,14 @@ export function usePrayerRequest<T>(endpoint:string,read:(value:unknown)=>T,refr
    await load({error:false,text:success});
    return true;
   }catch{
-   if(!request.signal.aborted)setState(previous=>({...previous,busy:false,notice:{
-    error:true,text:'The save could not be confirmed. Retry to check the result.',
-   }}));
+   failure={error:true,text:'The save could not be confirmed. Retry to check the result.'};
+   if(!request.signal.aborted)setState(previous=>({...previous,busy:false,notice:failure}));
    return false;
   }finally{
-   if(active.current===request)saving.current=false;
+   if(active.current===request){
+    saving.current=false;
+    if(recheckAfterSave.current&&document.visibilityState==='visible')void load(failure);
+   }
   }
  }
  return {...state,load,save};

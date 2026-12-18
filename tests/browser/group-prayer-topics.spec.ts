@@ -11,9 +11,13 @@ const capture=async(page:Page,name:string)=>{
 
 test('a member corrects their own daily prayers and replies after Answered',async({page})=>{
  let loseSave=true;
+ let holdSave: (()=>Promise<void>)|null=null;
+ let releaseSave:()=>void=()=>{};
  const workspace=await openGroupGoals(page,{as:member.gina,path:carePath,prayer:{
   onCounts:async({method})=>{
    if(method==='POST'&&loseSave){loseSave=false;return {status:503,json:{error:'Fictional interruption'}};}
+   if(method==='POST'&&holdSave)await holdSave();
+   return undefined;
   },
  }});
  try{
@@ -70,7 +74,15 @@ test('a member corrects their own daily prayers and replies after Answered',asyn
   await expect(panel.getByText('Count saved.')).toBeVisible();
   await expect(panel.getByLabel('Topic totals')).toContainText('2 days · 10 prayers');
   await count.fill('0');
+  const heldSave=new Promise<void>(resolve=>{
+   holdSave=()=>new Promise<void>(finish=>{releaseSave=finish;resolve();});
+  });
   await panel.getByRole('button',{name:'Save count'}).click();
+  await heldSave;
+  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  await expect(panel.getByRole('status')).toContainText('Loading prayer counts');
+  await expect(panel.getByRole('region',{name:'Contributors'})).toHaveCount(0);
+  releaseSave();
   await expect(panel.getByText('Count cleared.')).toBeVisible();
   await expect(panel.getByLabel('Topic totals')).toContainText('2 days · 9 prayers');
   await panel.getByRole('button',{name:'Close',exact:true}).click();
@@ -84,12 +96,15 @@ test('a member corrects their own daily prayers and replies after Answered',asyn
   await replies.getByRole('button',{name:'Post reply'}).click();
   await expect(replies.getByText('We are thinking of you.')).toBeVisible();
   await expect(replies.getByText('Reply posted.')).toBeVisible();
- }finally{await workspace.close();}
+ }finally{releaseSave();await workspace.close();}
 });
 
 test('named prayer counts disappear on access changes and never appear for row-scoped readers',async({page})=>{
  let pauseNext=false,failRead=false,release:()=>void=()=>{},entered:()=>void=()=>{};
- const waiting=new Promise<void>(resolve=>{entered=resolve;});
+ const holdNextRead=()=>{
+  pauseNext=true;
+  return new Promise<void>(resolve=>{entered=resolve;});
+ };
  const workspace=await openGroupGoals(page,{as:member.gina,path:carePath,prayer:{
   onCounts:async({method})=>{
    if(method==='GET'&&failRead){failRead=false;return {status:503,json:{error:'Fictional refresh failure'}};}
@@ -112,18 +127,26 @@ test('named prayer counts disappear on access changes and never appear for row-s
   await workspace.as(member.gina);
   await page.getByRole('button',{name:'Prayer counts'}).click();
   await expect(page.getByRole('region',{name:'Contributors'})).toContainText('Eira Example');
+  const sharedPanel=page.getByRole('region',{name:'Prayer count'});
+  const focusRead=holdNextRead();
+  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  await focusRead;
+  await expect(sharedPanel.getByRole('status')).toContainText('Loading prayer counts');
+  await expect(sharedPanel.getByText('Eira Example',{exact:true})).toHaveCount(0);
+  release();
+  await expect(sharedPanel.getByText('Eira Example',{exact:true})).toBeVisible();
+
   failRead=true;
   await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
-  const sharedPanel=page.getByRole('region',{name:'Prayer count'});
   await expect(sharedPanel.getByRole('alert')).toContainText('Prayer details could not load');
   await expect(sharedPanel.getByText('Eira Example',{exact:true})).toHaveCount(0);
   await sharedPanel.getByRole('button',{name:'Try again'}).click();
   await expect(sharedPanel.getByText('Eira Example',{exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Close',exact:true}).click();
 
-  pauseNext=true;
+  const earlierRead=holdNextRead();
   await page.getByRole('button',{name:'Prayer counts'}).click();
-  await waiting;
+  await earlierRead;
   await workspace.as(member.cara);
   release();
   await expect(page.getByText('Eira Example',{exact:true})).toHaveCount(0);
