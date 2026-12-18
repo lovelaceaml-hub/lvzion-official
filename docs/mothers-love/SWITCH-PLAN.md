@@ -16,7 +16,7 @@ While the two run side by side:
 
 - Send and review only on the old site. A review action taken on lvz.app on a copied recognition is replaced by the old site's version at the catch-up.
 - Hearts given on lvz.app are real and stay (they are lvz.app's own and are never replaced).
-- To refresh lvz.app with what happened on the old site since, run `sync` with a new export, then `compare` (each run needs Anthony's yes). Do this at least once before the TV check.
+- To refresh lvz.app with what happened on the old site since, run `sync` with a new export, then `compare` (each run needs Anthony's yes). Do this at least once before the TV check. If a recognition removed on the old site still has hearts given on lvz.app, both forms of `sync` stop before writing. Resolve the affected recognition and hearts privately before authorizing another run.
 
 ### What Anthony and the reviewers check on their phones
 
@@ -59,9 +59,9 @@ Nothing sent or hearted on lvz.app is dropped: it is copied back to the old site
 The same steps apply whenever lvz.app has been open, before or after switch day, because hearts can be given on lvz.app from the side-by-side weeks on (one named request, each copy run with Anthony's yes):
 
 1. In lvz.app's Manage, Settings: close sending and switch to **Neutral**. Neutral stops hearts as well, so nothing new arrives while the copy-back runs. Leave it there until step 5 is done.
-2. `export-back --since <switch time> --out <file>` reads lvz.app (read only): every recognition sent on lvz.app, every copied one changed there after the switch time, and every heart given there (as a one-way fingerprint, never the member). Before switch day, use the time the first copy ran; the file then holds only hearts.
+2. Use the read-only old-site `export --out <baseline-file>` while the old site is frozen, before the first copy-back attempt. Keep that same baseline for retries. Then `export-back --since <switch time> --out <file>` reads lvz.app (read only): every recognition sent on lvz.app, every copied one changed there after the switch time, and every heart given there (as a one-way fingerprint, never the member). Before switch day, use the time the first copy ran; the file then holds only hearts.
 3. `import-back --in <file> --dry-run`, then `import-back --in <file>` writes the old site in one transaction (`OLD_WRITE_DATABASE_URL`, a login that can write the `mothers_love` tables, strict TLS). New ones get the old site's never-expire rule and are counted through its own day-total function; a copied one is updated only if lvz.app holds a newer version. Running it twice changes nothing.
-4. `compare-back --in <file>` must report `matches: true`.
+4. `compare-back --in <file> --baseline <baseline-file>` must report `matches: true`. It checks recognition fields, expressions, contributions, hearts and the stored day totals against the frozen baseline plus the copy-back changes. Keep both files owner-only until reconciliation passes, then remove them. If a comparison or copy guard fails, keep sending closed and reconcile the difference before reopening.
 5. Remove the old site's redirect (if it was set) and the notice date, and reopen its sending; unset `NEXT_PUBLIC_LVZ_MOTHERS_LOVE_TV` and release lvz.app (Church Display plays the old slide again); set lvz.app's module back to draft.
 
 Not carried back, and why: lvz.app's review history (the old site's history needs an old admin login; it stays in lvz.app and its nightly backup), a heart taken back on lvz.app (it stays on the old site), and a recognition the owner deleted on lvz.app (the history shows each `delete`; repeat it on the old site's admin page).
