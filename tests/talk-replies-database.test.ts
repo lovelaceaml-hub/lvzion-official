@@ -106,6 +106,11 @@ test('Talk replies and mentions: one level, following, for you counts, closing, 
   const toLeaders=await post(P.ben,boardA,'Fictional question for @leaders',{mentionLeaders:true});
   eq(await forYou(P.isla,'Demo Group A'),1,'the group leader is named');
   eq(await forYou(P.eira,'Demo Group A'),0,'members are not');
+  await post(P.ben,boardA,'Fictional more detail',{parentId:toLeaders.id});
+  eq(await forYou(P.isla,'Demo Group A'),2,'a leader named by @leaders follows the thread');
+  eq(await forYou(P.eira,'Demo Group A'),0);
+  await cmd(P.isla,{op:'thread.read',messageId:toLeaders.id,at:new Date().toISOString()});
+  eq(await forYou(P.isla,'Demo Group A'),0);
   const everyone=await post(P.isla,boardA,'@everyone Example rehearsal moved',{mentionAll:true});
   eq(await forYou(P.eira,'Demo Group A'),1,'everyone is named');
   eq(await forYou(P.isla,'Demo Group A'),0,'posting reads the space, and your own message is not for you');

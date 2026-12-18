@@ -88,6 +88,13 @@ test('mention text: what is being typed, who is still named, and what shows in b
  assert.equal(mentionQuery('Hi there',8),null);
  const people=[{id:'a',name:'Ava Example'},{id:'b',name:'Ben Example'}];
  assert.deepEqual(namedIn('@Ava Example and Ben',people),['a']);
+ // A shared name names only the person picked; a longer name does not name the shorter one.
+ const twins=[{id:'a',name:'Ava Example'},{id:'c',name:'Ava Example'},{id:'d',name:'Ava Exampleton'}];
+ assert.deepEqual(namedIn('hi @Ava Example',twins,'',new Set(['c'])),['c']);
+ assert.deepEqual(namedIn('hi @Ava Example',twins),[],'nobody guessed for a shared name');
+ assert.deepEqual(namedIn('hi @Ava Exampleton!',twins),['d']);
+ assert.deepEqual(namedIn('@Ava Exampleton',[{id:'a',name:'Ava Example'}]),[]);
+ assert.deepEqual(namedIn('@Ava Example',people,'a'),[],'not yourself');
  const pieces=mentionPieces('@Ava Example ask @leaders and @everyone',{mentions:people,mentionLeaders:true,mentionAll:false},'a');
  assert.deepEqual(pieces.map(p=>[p.text,p.mention??'']),[['@Ava Example','me'],[' ask ',''],['@leaders','group'],[' and @everyone','']]);
  assert.equal(replyLabel(1),'1 reply');assert.equal(replyLabel(3),'3 replies');

@@ -58,11 +58,14 @@ end $$;
 -- Everyone who can read the space and may use Talk. Worked out each time, never stored (tk-f62).
 create function app_private.talk_people(s app_private.talk_spaces) returns setof uuid language sql stable set search_path='' as $$
  select m.id from public.members m where app_private.talk_reads_space(m.id,s) and app_private.gg_has_access(m.id) $$;
--- A member follows a thread when they wrote it, replied in it or were named in it, and has not muted it.
+-- A member follows a thread when they wrote it, replied in it, were named in it by name, or lead the space and
+-- @leaders was used in it; and has not muted it. @everyone does not make the whole space follow: an announcement
+-- would otherwise tell everyone about every reply (the @everyone message itself is still for everyone).
 create function app_private.talk_follows(p_member uuid,p_parent uuid) returns boolean language sql stable set search_path='' as $$
  select coalesce(not exists(select 1 from app_private.talk_thread_mutes x where x.member_id=p_member and x.message_id=p_parent)
   and exists(select 1 from app_private.talk_messages t where (t.id=p_parent or t.parent_id=p_parent)
-   and (t.author_id=p_member or exists(select 1 from app_private.talk_mentions n where n.message_id=t.id and n.member_id=p_member))),false) $$;
+   and (t.author_id=p_member or exists(select 1 from app_private.talk_mentions n where n.message_id=t.id and n.member_id=p_member)
+    or (t.mention_leaders and app_private.talk_moderates(p_member,(select s from app_private.talk_spaces s where s.id=t.space_id))))),false) $$;
 -- Does this message name the member (by name, as a leader, or as everyone)?
 create function app_private.talk_names(p_member uuid,m app_private.talk_messages,s app_private.talk_spaces) returns boolean language sql stable set search_path='' as $$
  select coalesce(m.mention_all or (m.mention_leaders and app_private.talk_moderates(p_member,s))

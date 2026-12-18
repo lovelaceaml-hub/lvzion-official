@@ -208,9 +208,22 @@ export function firstUnread(messages:Message[],readAt:string|null,meId:string):s
 // ---- Mentions ----
 /** A name as typed in a message: @ followed by the person's display name. */
 export const mentionText=(name:string)=>'@'+name;
-/** The people still named in the text (an edit that deletes "@Name" drops that mention, as the database does). */
-export function namedIn(body:string,people:Mention[]):string[]{
- return people.filter(p=>body.includes(mentionText(p.name))).map(p=>p.id);
+/** Is "@Name" in the text as a whole name (so "@Anna Example" does not match inside "@Anna Exampleton")? */
+export function hasName(body:string,name:string):boolean{
+ const needle=mentionText(name);
+ for(let i=body.indexOf(needle);i>=0;i=body.indexOf(needle,i+1)){
+  const after=body.slice(i+needle.length,i+needle.length+2);
+  if(!after||!/^[\p{L}\p{N}]/u.test(after))return true;
+ }
+ return false;
+}
+/**
+ * Who a message names. A name shared by two people names only the ones picked from the list (picked holds their
+ * ids), so typing or picking one never notifies the other. Your own name never counts.
+ */
+export function namedIn(body:string,people:Mention[],meId='',picked:ReadonlySet<string>=new Set()):string[]{
+ return people.filter(p=>p.id!==meId&&hasName(body,p.name)
+  &&(picked.has(p.id)||!people.some(o=>o.id!==p.id&&o.name===p.name))).map(p=>p.id);
 }
 /** The word being typed after an @ at the cursor, or null when the cursor is not in a mention. */
 export function mentionQuery(body:string,cursor:number):{start:number;query:string}|null{

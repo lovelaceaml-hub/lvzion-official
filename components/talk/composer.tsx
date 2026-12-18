@@ -1,6 +1,6 @@
 'use client';
 import {useLayoutEffect,useRef,useState} from 'react';
-import {ACCEPT,FILE_TYPES,MANY_PEOPLE,MAX_FILE_BYTES,MAX_FILES,MAX_TEXT,mentionQuery,mentionText,type Person,type TalkInput,type TalkOp} from '../../lib/talk/contract';
+import {ACCEPT,FILE_TYPES,MANY_PEOPLE,MAX_FILE_BYTES,MAX_FILES,MAX_TEXT,mentionQuery,mentionText,namedIn,type Person,type TalkInput,type TalkOp} from '../../lib/talk/contract';
 import {newRequestId} from '../gospel-planning/shared';
 import {FileText,Paperclip,SendUp,X} from '../home-icons';
 
@@ -9,10 +9,9 @@ type Pending={key:string;name:string;size:number;kind:'image'|'file';preview:str
 type Option={key:string;insert:string;label:string;detail:string};
 
 const word=(text:string,tag:string)=>new RegExp('(^|\\s)@'+tag+'(?![\\p{L}\\p{N}])','u').test(text);
-/** Who a message names, worked out from its text: @Name for anyone who can read the space, @leaders, and @everyone for leaders. */
-export function mentionsIn(text:string,people:Person[],meId:string,leader:boolean){
- const mentions=people.filter(p=>p.id!==meId&&text.includes(mentionText(p.name))).map(p=>p.id);
- return {mentions,mentionLeaders:word(text,'leaders'),mentionAll:leader&&word(text,'everyone')};
+/** Who a message names: @Name for anyone who can read the space (picked from the list when two share a name), @leaders, and @everyone for leaders. */
+export function mentionsIn(text:string,people:Person[],meId:string,leader:boolean,picked:ReadonlySet<string>=new Set()){
+ return {mentions:namedIn(text,people,meId,picked),mentionLeaders:word(text,'leaders'),mentionAll:leader&&word(text,'everyone')};
 }
 
 /**
@@ -25,7 +24,7 @@ export default function Composer({id,spaceId,name,people,meId,leader,parentId,se
  send:Send;onNotice:(text:string)=>void;onSent?:()=>void;docked?:boolean;
 }){
  const [draft,setDraft]=useState(''),[pinNext,setPinNext]=useState(false),[files,setFiles]=useState<Pending[]>([]),[sending,setSending]=useState(false);
- const [cursor,setCursor]=useState(0),[active,setActive]=useState(0);
+ const [cursor,setCursor]=useState(0),[active,setActive]=useState(0),[picked,setPicked]=useState<ReadonlySet<string>>(new Set());
  const fileInput=useRef<HTMLInputElement>(null),box=useRef<HTMLTextAreaElement>(null),place=useRef<number|null>(null);
  // After a pick, put the cursor after the inserted name in the same paint, before anything else is typed.
  useLayoutEffect(()=>{const at=place.current;if(at===null||!box.current)return;place.current=null;box.current.focus();box.current.setSelectionRange(at,at);},[draft]);
@@ -42,6 +41,7 @@ export default function Composer({id,spaceId,name,people,meId,leader,parentId,se
   if(!typing)return;
   const next=draft.slice(0,typing.start)+o.insert+' '+draft.slice(cursor).replace(/^\S*/,'').replace(/^\s/,'');
   const at=typing.start+o.insert.length+1;
+  if(o.key!=='leaders'&&o.key!=='everyone')setPicked(p=>new Set([...p,o.key]));
   place.current=at;setDraft(next);setCursor(at);setActive(0);
  };
 
@@ -73,7 +73,7 @@ export default function Composer({id,spaceId,name,people,meId,leader,parentId,se
  async function post(){
   const ready=files.filter(f=>f.state==='ready'&&f.id).map(f=>f.id as string);
   if(sending||(!draft.trim()&&!ready.length)||files.some(f=>f.state==='uploading'))return;
-  const text=draft,named=mentionsIn(text,people,meId,leader);
+  const text=draft,named=mentionsIn(text,people,meId,leader,picked);
   // Ask before telling many people at once (plan rule f28).
   const count=named.mentionAll?people.filter(p=>p.id!==meId).length:new Set([...named.mentions,...(named.mentionLeaders?people.filter(p=>p.leader&&p.id!==meId).map(p=>p.id):[])]).size;
   if(count>=MANY_PEOPLE&&!window.confirm('This will notify '+count+' people. Send it?'))return;
@@ -88,6 +88,7 @@ export default function Composer({id,spaceId,name,people,meId,leader,parentId,se
   setSending(false);
   if(done){
    setDraft(d=>d===text?'':d.startsWith(text)?d.slice(text.length).replace(/^\s+/,''):d);
+   if(draft===text)setPicked(new Set());
    setFiles(f=>{f.filter(p=>sentKeys.has(p.key)).forEach(p=>p.preview&&URL.revokeObjectURL(p.preview));return f.filter(p=>!sentKeys.has(p.key));});
    setPinNext(false);if(box.current)box.current.style.height='';onSent?.();
   }
