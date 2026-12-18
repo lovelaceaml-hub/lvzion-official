@@ -22,6 +22,7 @@ Every approved app is open to every signed-in member, including Unassigned membe
 | Event Invitation and Registration | [/modules/concert](https://lvz.app/modules/concert), public [/concert/rsvp](https://lvz.app/concert/rsvp) | 2026-11-12 | [Concert](concert/README.md) | Whether the thank-you and survey went out after the December 6 concert |
 | Our Group | [/modules/group-goals](https://lvz.app/modules/group-goals) | 2026-12-02 | [Our Group](group-goals/README.md) | A real group using it |
 | Announcements | [/modules/announcements](https://lvz.app/modules/announcements), public feed [/api/announcements/feed](https://lvz.app/api/announcements/feed) | 2026-12-15 | [Announcements](announcements/README.md) | A first real post, and signed-in screens |
+| Talk (header button, not an app tile) | [/talk](https://lvz.app/talk) | Not released (built December 18, 2026) | [Talk](talk/README.md) | Everything on the hosted app |
 | Lobby check-in stations (not an app tile) | [/qr](https://lvz.app/qr) | 2026-11-30 | [QR stations](qr/README.md) | |
 
 No physical phone check has been recorded for any app.
@@ -56,6 +57,10 @@ Phase 0 of the one app plan, Anthony's choice ov-d05 on December 17: every night
 
 ## iPhone Duo layouts · December 18, 2026 (released)
 The shared frame fits both iPhone Duo screens: a side rail for the tabs on short or sideways touch screens, the bottom bar on the inner screen upright, fold-safe main action and sheets, even tile columns. Notes and checks: docs/design/iphone-duo/README.md. Released December 18, 2026 (first as `dpl_CVPvsimkbufbtpHBgQgsauvWVgWN`, then with the Phase 0 release below). Needs a check on Anthony's phone.
+
+## Talk · December 18, 2026 (built, not released)
+
+Anthony asked to "add "slack" to lvz.app" (December 17) and answered the Talk decisions on December 18. Slice 0 and Slice 1 of the Talk plan are built: one conversation engine (a board per group and a chat per unit, made automatically), a Talk button in the header with a new-message dot, the `/talk` page, any emoji as a reaction, pictures and files in a private bucket, unread marks with a New line, live updates through a text free signal on private Realtime topics, and nightly 90 day clean up. Our Group's board and unit chats now run on Talk. No private messages (his answer). Guide, his choices, release steps and the privacy review waiting for his approval: [talk/README.md](talk/README.md). Migration `20261218150000_talk_engine` is not applied; applying it and deploying need his yes and go together. Checks on fictional data only: 101 database assertions, contract tests, the Talk and Our Group phone browser specs. Not yet checked: the hosted migration, a real live connection, a real upload, a physical phone, the 300 connection load check.
 
 ## Production
 
