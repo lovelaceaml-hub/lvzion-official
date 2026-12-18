@@ -77,4 +77,8 @@ test('the sheep shows how many things need you, and never a stale count (hm-s01)
  await page.evaluate(()=>sessionStorage.setItem('lvz:needs-count',JSON.stringify({count:5,at:Date.now()-31*60*1000})));
  await page.evaluate(()=>window.dispatchEvent(new Event('lvz:needs-changed')));
  await expect(sheep.locator('.wd-sheep-count')).toHaveCount(0);
+ // The count belongs to one member: the sign-in page forgets it, so the next member never sees it.
+ await page.evaluate(()=>sessionStorage.setItem('lvz:needs-count',JSON.stringify({count:4,at:Date.now()})));
+ await page.goto('/sign-in');
+ await expect.poll(()=>page.evaluate(()=>sessionStorage.getItem('lvz:needs-count'))).toBeNull();
 });

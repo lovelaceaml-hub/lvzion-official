@@ -8,6 +8,7 @@ import {Bell,CalendarDays,ClipboardList,Clock3,Contrast,Grid2X2,Heart,House,Info
 import {moduleStyleFor} from '../lib/module-styles';
 import './app-frame.css';
 import {signInFrom} from '../lib/sign-in-return';
+import {clearNeeds} from '../lib/frame/needs';
 const icons={home:House,calendar:CalendarDays,clock:Clock3,apps:Grid2X2,people:UsersRound,user:UserRound,display:Monitor,room:DoorOpen,bell:Bell,info:Info,more:MoreHorizontal,sun:Sun,contrast:Contrast,heart:Heart,music:Music,clipboard:ClipboardList,target:Target,chat:MessageCircle};
 type IconName=keyof typeof icons;
 /** short: an optional shorter visible dock label; the accessible name stays label. */
@@ -90,6 +91,9 @@ export default function AppFrame({children}:{children:ReactNode}){
  // without controls shows Sign in instead. Outside the member pages the member bar waits for a confirmed member.
  const signedOut=publicPage||(session==='signed-out'&&!controls)||(!memberRoute&&session!=='member'&&!controls);
  const moduleKey=controls?.module===undefined?moduleStyleFor(path)?.key:controls.module;
+ // The sheep's Needs you count belongs to one member: a signed-out tab, or one on its way to signing in, forgets it.
+ const forgetNeeds=session==='signed-out'||path==='/sign-in'||path==='/sign-up'||path==='/signup'||path.startsWith('/auth');
+ useEffect(()=>{if(forgetNeeds)clearNeeds();},[forgetNeeds]);
  useEffect(()=>{
   if(!checkSession){setName('');setSession('unknown');return;}
   let active:AbortController|undefined;
