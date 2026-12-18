@@ -6,6 +6,16 @@
  "verification_mode": "The original six foundation/runtime/owner entries have stored normalized definition comparisons. Later entries retain their entry-specific verification scope. The October 16 correction was tested, applied and read back; this update is not a complete re-hash of all hosted migrations.",
  "entries": [
   {
+   "name": "internalize_legacy_display_management_state",
+   "repository_version": "20261218211655",
+   "source": "supabase/migrations/20261218211655_internalize_legacy_display_management_state.sql",
+   "status": "applied",
+   "note": "Verified one hosted statement. Only authenticated EXECUTE on the legacy helper changed; the existing authenticated R2, anonymous, service role and postgres owner permissions stayed unchanged.",
+   "hosted_version": "20261218212453",
+   "applied_on": "2026-12-18",
+   "applied_via": "Supabase MCP apply_migration on production, explicitly approved for PR #326."
+  },
+  {
    "name": "member_system_foundation",
    "hosted_version": "20261014051733",
    "repository_version": "20261014020617",

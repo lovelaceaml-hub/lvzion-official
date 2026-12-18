@@ -8,7 +8,7 @@ test('display R4 SQL: device-only motion permission, independent grants, version
  const owner=id(1),other=id(2),moduleId=id(3),screen=id(4),digest='a'.repeat(64),token='b'.repeat(64);
  try{
   await db.exec("create role anon;create role authenticated;create role service_role;create schema app_private;create table public.members(id uuid primary key,status text default 'active');create table app_private.app_modules(id uuid primary key,module_key text,status text,approved_at timestamptz);create table app_private.module_access_grants(module_id uuid,member_id uuid,permission text,ended_at timestamptz,granted_at timestamptz default now());create function app_private.current_member_id() returns uuid language sql stable as 'select nullif(current_setting(''display.actor'',true),'''')::uuid';");
-  for(const path of ['20261014223341_continuous_display_live_schema.sql','20261014230147_continuous_display_operations.sql','20261015004620_continuous_display_motion_r4.sql'])
+  for(const path of ['20261014223341_continuous_display_live_schema.sql','20261014230147_continuous_display_operations.sql','20261015004620_continuous_display_motion_r4.sql','20261218211655_internalize_legacy_display_management_state.sql'])
    await db.exec(await readFile(new URL('../../supabase/migrations/'+path,import.meta.url),'utf8'));
   await db.query('insert into public.members(id) values($1),($2)',[owner,other]);
   await db.query("insert into display_private.screens(id,label) values($1,'Test lobby')",[screen]);
@@ -41,6 +41,13 @@ test('display R4 SQL: device-only motion permission, independent grants, version
   await assert.rejects(db.query("select public.display_set_motion($1,2,'calm')",[screen]),/permission denied/i);
   await db.exec('reset role');
   await db.exec('set role authenticated');
+  await assert.rejects(db.query('select public.display_management_state()'),/permission denied/i);
+  const empty=(await db.query<{v:{screens:unknown[]}}>('select public.display_management_state_r2() v')).rows[0].v;
+  assert.equal(empty.screens.length,0,'manager must not see an unassigned screen');
+  await db.query("select set_config('display.actor',$1,false)",[owner]);
+  const visible=(await db.query<{v:{screens:{motionMode:string}[]}}>('select public.display_management_state_r2() v')).rows[0].v;
+  assert.equal(visible.screens.length,1);
+  assert.equal(visible.screens[0].motionMode,'still');
   await assert.rejects(db.query('select public.display_device_snapshot_r2($1)',[token]),/permission denied/i);
   await db.exec('reset role');
   assert.equal((await db.query<{n:number}>("select count(*)::int n from display_private.audit_events where action='motion_updated'")).rows[0].n,2);
