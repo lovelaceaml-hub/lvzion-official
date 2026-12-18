@@ -1299,6 +1299,14 @@
    "source_sha256": "33d26ed87eeeb8e3bdb445e62403c42b8585cd62c773503b530fcf92c6e49c32"
   },
   {
+   "name": "group_hub_prayer_counts",
+   "repository_version": "20261222150000",
+   "source": "supabase/migrations/20261222150000_group_hub_prayer_counts.sql",
+   "status": "not applied",
+   "note": "Adds private daily totals on group-visible Care prayer topics and a separate group aggregate. Requires group_hub_care_appointments. No prior reactions become counts. Apply only with prayer count release approval.",
+   "source_sha256": "0745a225bef9ba0000012c0ce5c3248787e207c019f0d30747e2901374293307"
+  },
+  {
    "name": "preaching_place_activity_labels",
    "repository_version": "20261220151500",
    "source": "supabase/migrations/20261220151500_preaching_place_activity_labels.sql",
