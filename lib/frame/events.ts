@@ -12,3 +12,5 @@ export const WORSHIP_CHANGED='lvz:worship-changed';
 export const WORSHIP_GOTO='lvz:worship-goto';
 /** Open the assistant on a chat, a new chat, or a new chat that asks `ask` straight away. */
 export function openAssistant(chatId?:string,ask?:string){window.dispatchEvent(new CustomEvent(ASSISTANT_OPEN,{detail:{chatId,ask}}));}
+/** Home worked out a new Needs you count (lib/frame/needs.ts); the sheep shows it. */
+export const NEEDS_CHANGED='lvz:needs-changed';

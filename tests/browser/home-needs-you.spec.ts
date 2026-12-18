@@ -59,3 +59,17 @@ test('an all-day item says All day on Home and in My Week',async({page})=>{
  await page.locator('.lvz-period-tabs').getByRole('button',{name:'Week',exact:true}).click();
  await expect(page.locator('.mw-item',{hasText:'Fictional all-day item'})).toContainText('All day');
 });
+
+test('the sheep shows how many things need you, and never a stale count (hm-s01)',async({page})=>{
+ await openMyWeek(page);
+ await page.locator('.lvz-period-tabs').getByRole('button',{name:'Today',exact:true}).click();
+ await expect(page.getByRole('region',{name:'Needs you'})).toBeVisible();
+ const sheep=page.locator('.wd-sheep-button');
+ await expect(sheep.locator('.wd-sheep-count')).toHaveText('2');
+ await expect(sheep).toHaveAttribute('aria-label',/2 things need you$/);
+ await page.screenshot({path:'test-results/home-sheep-count.png'});
+ // Another tab of the same session has no count until its own Home loads; a stale count is never shown.
+ await page.evaluate(()=>sessionStorage.setItem('lvz:needs-count',JSON.stringify({count:5,at:Date.now()-31*60*1000})));
+ await page.evaluate(()=>window.dispatchEvent(new Event('lvz:needs-changed')));
+ await expect(sheep.locator('.wd-sheep-count')).toHaveCount(0);
+});

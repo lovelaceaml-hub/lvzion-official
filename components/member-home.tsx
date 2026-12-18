@@ -28,6 +28,7 @@ import MothersLoveHomeCard from './mothers-love/home-card';
 import {parseWorkspace as parseAnnouncements} from '../lib/announcements/contract';
 import type {Item as Announcement} from '../lib/announcements/contract';
 import {ANNOUNCEMENTS_ROUTE,pinnedNotice} from '../lib/home/pinned';
+import {publishNeeds} from '../lib/frame/needs';
 
 type Props={
  workspace:Workspace;
@@ -132,6 +133,9 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,onF
  const reviewTotal=reviews.reduce((n,r)=>n+r.count,0);
  const needs=demo?[]:needsYou({notices:experience?.notifications??[],open:myWeek.open,items:myWeek.items,today,tomorrow:addCalendarDays(today,1),
   now:myWeek.now,reviewTotal,managed:new Set(managedApps.map(m=>m.id))});
+ // The sheep shows the count on every page (hm-s01). Only once the week has loaded, so a half answer never shows.
+ const needsCount=needs.length;
+ useEffect(()=>{if(!demo&&!myWeek.loading&&experience)publishNeeds(needsCount);},[demo,myWeek.loading,experience,needsCount]);
  const weekNext=myWeek.loading?null:myWeek.items.find(i=>i.day>today||(i.day===today&&(!now||i.end>now)))??null;
  const route=(tab:string)=>manageHref+'?tab='+tab;
  const firstName=w.self.firstName??w.self.name.split(' ')[0];
