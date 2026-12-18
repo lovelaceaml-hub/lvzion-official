@@ -39,12 +39,13 @@ self.addEventListener('fetch',event=>{
 // nothing is stored. A tap opens only a page of this app.
 self.addEventListener('push',event=>{
  let data={};
- try{data=event.data?event.data.json():{};}catch{data={};}
+ try{data=event.data?event.data.json()??{}:{};}catch{data={};}
+ if(typeof data.expiresAt==='number'&&data.expiresAt<=Date.now())return;
  const title=typeof data.title==='string'&&data.title?data.title.slice(0,80):'LV Zion';
  const body=typeof data.body==='string'?data.body.slice(0,180):'You have an update.';
  const url=typeof data.url==='string'&&/^\/(?!\/)[A-Za-z0-9/_?=&.-]*$/.test(data.url)?data.url:'/members';
  const tag=typeof data.tag==='string'?data.tag.slice(0,60):undefined;
- event.waitUntil(self.registration.showNotification(title,{body,tag,icon:'/icons/lvz-192.png',badge:'/icons/lvz-192.png',data:{url}}));
+ event.waitUntil(self.registration.showNotification(title,{body,tag,renotify:false,icon:'/icons/lvz-192.png',badge:'/icons/lvz-192.png',data:{url}}));
 });
 self.addEventListener('notificationclick',event=>{
  event.notification.close();

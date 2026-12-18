@@ -1296,6 +1296,14 @@
    "source_sha256": "80d685205aedaf5703923cc1b78aabcf013d86a00c3d0c7ee151c6792201b5e9"
   },
   {
+   "name": "notification_delivery_recovery",
+   "repository_version": "20261220110100",
+   "source": "supabase/migrations/20261220110100_notification_delivery_recovery.sql",
+   "status": "not applied",
+   "note": "Adds delivery deadlines, claim-attempt reports and standalone queue cleanup. Requires notification_claim_access. Release with the matching application while push remains off. No scheduler change.",
+   "source_sha256": "b7650a8418f7627f390d91f39bbf3d52d3bc3a0d0cc46271a0abaf44ca5d099f"
+  },
+  {
    "name": "announcements_acknowledgments",
    "repository_version": "20261220131300",
    "source": "supabase/migrations/20261220131300_announcements_acknowledgments.sql",
