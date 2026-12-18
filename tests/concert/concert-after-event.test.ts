@@ -1,7 +1,7 @@
 import test from'node:test';
 import assert from'node:assert/strict';
 import{readFileSync,existsSync}from'node:fs';
-import{afterConcert,concertIsOver}from'../lib/concert/after-event.ts';
+import{afterConcert,concertIsOver}from'../../lib/concert/after-event.ts';
 
 test('a concert is over from the Las Vegas day after its date',()=>{
  assert.equal(concertIsOver('2026-12-06','2026-12-05'),false);

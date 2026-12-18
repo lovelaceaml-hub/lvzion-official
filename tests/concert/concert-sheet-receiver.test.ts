@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 
-const receiver = readFileSync(new URL('../docs/concert/google-sheets/Code.gs', import.meta.url), 'utf8');
+const receiver = readFileSync(new URL('../../docs/concert/google-sheets/Code.gs', import.meta.url), 'utf8');
 
 const HEADINGS: Record<string, string[]> = {
   Attendance: ['Arrived', 'Attendee', 'Member or guest', 'VIP', 'Party', 'Invited by', 'Group leader', 'Invitation', 'Registered · Pacific', 'Checked in · Pacific'],

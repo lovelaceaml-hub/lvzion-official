@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {feedbackRating} from '../lib/concert/feedback-options.ts';
-import {dueKinds} from '../lib/concert/outreach-schedule.ts';
-import {nudgeHtml, nudgeSubject, secondNudgeHtml, secondNudgeSubject, secondNudgeText, reminderHtml, reminderSubject, reminderText, thankYouHtml, thankYouText} from '../lib/concert/email.ts';
+import {feedbackRating} from '../../lib/concert/feedback-options.ts';
+import {dueKinds} from '../../lib/concert/outreach-schedule.ts';
+import {nudgeHtml, nudgeSubject, secondNudgeHtml, secondNudgeSubject, secondNudgeText, reminderHtml, reminderSubject, reminderText, thankYouHtml, thankYouText} from '../../lib/concert/email.ts';
 
 const at = (iso: string) => new Date(iso);
 const event = {title: 'The Words of Mother’s Love', date: '2026-12-06', startTime: '16:30', doorsTime: null,

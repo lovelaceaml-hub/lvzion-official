@@ -39,7 +39,7 @@ test('public RSVP opens a new ticket and gives a neutral acknowledgment for a re
     export async function sendTicket(id) { state.receipts.push(id); return state.emailed; }
   `,
  };
- const routeUrl = new URL('../app/api/concert/rsvp/route.ts', import.meta.url).href;
+ const routeUrl = new URL('../../app/api/concert/rsvp/route.ts', import.meta.url).href;
  const hook = registerHooks({
   resolve(specifier, context, resolve) {
    if (context.parentURL !== routeUrl) return resolve(specifier, context);
@@ -51,7 +51,7 @@ test('public RSVP opens a new ticket and gives a neutral acknowledgment for a re
  });
  t.after(() => hook.deregister());
  const {state} = await import(stateUrl);
- const {POST} = await import('../app/api/concert/rsvp/route.ts');
+ const {POST} = await import('../../app/api/concert/rsvp/route.ts');
  const submit = () => POST(new Request(origin + '/api/concert/rsvp', {
   method:'POST', headers:{'Content-Type':'application/json'},
   body:JSON.stringify({eventId,name:'Fictional Guest',email:'guest@example.invalid',inviterName:'Fictional Host',partySize:1,attendeeNames:[]}),
