@@ -176,6 +176,15 @@ test('notifications: preferences, phones, lock screen text, sender and calendar 
    assert.equal(await admin<number>(`select app_private.push_queue_reminders(${at('18:30')}) v`),0,'once');
    assert.equal(await admin<string>('select detail v from app_private.push_outbox'),'Tomorrow 7:30 PM: Usher 1');
    assert.equal(await admin<string>('select body v from app_private.push_outbox'),'You have something tomorrow in Announcements.');
+   // Cancelled or moved after it was queued: given up, never sent for the old time.
+   const ref=await admin<string>('select reference v from app_private.push_outbox');
+   assert.equal(await admin<boolean>('select app_private.push_reminder_current($1,$2) v',[mid(103),ref]),true);
+   assert.equal(await admin<boolean>('select app_private.push_reminder_current($1,$2) v',[mid(104),ref]),false,'another member');
+   await db.exec("update app_private.module_activities set begins_at=begins_at+interval '1 hour',ends_at=ends_at+interval '1 hour' where title='Usher 1'");
+   assert.equal(await admin<boolean>('select app_private.push_reminder_current($1,$2) v',[mid(103),ref]),false,'moved');
+   assert.deepEqual(await claim(),[]);
+   assert.ok(await admin<string>('select failed_at::text v from app_private.push_outbox'));
+   await db.exec("update app_private.module_activities set begins_at=begins_at-interval '1 hour',ends_at=ends_at-interval '1 hour' where title='Usher 1'");
   });
 
   await t.test('calendar link: create keeps one link, reset replaces it, remove ends it',async()=>{

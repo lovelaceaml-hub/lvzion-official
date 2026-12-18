@@ -116,6 +116,8 @@ export default function MemberHome({workspace:w,demo=false,manageHref,experience
  function choosePeriod(key:Period){
   setPeriod(key);
   if(key!=='today'){setAnchor(today);setSelectedDay(today);}
+  // Today's Needs you and My Week line always read this week, whatever week was browsed last.
+  if(key!=='week')myWeek.showToday();
  }
  const swipe=useSwipeTabs(periods,period,choosePeriod);
  function resetHome(){setSection('home');setPeriod('today');window.scrollTo({top:0,behavior:'instant'});}
@@ -147,7 +149,7 @@ export default function MemberHome({workspace:w,demo=false,manageHref,experience
   if(to&&'section' in to)switchSection('manage');else if(to)window.location.assign(to.href);
  }
  function openNeed(n:NeedRow){
-  if(n.target==='week'){choosePeriod('week');window.scrollTo({top:0,behavior:'instant'});return;}
+  if(n.target==='week'){choosePeriod('week');myWeek.showToday();window.scrollTo({top:0,behavior:'instant'});return;}
   if(n.target==='manage'){openReviews();return;}
   const notice=(experience?.notifications??[]).find(x=>x.id===n.noticeId);
   if(notice){void openNotice(notice);return;}

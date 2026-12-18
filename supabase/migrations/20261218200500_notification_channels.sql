@@ -203,7 +203,7 @@ begin
   select a.recipient_member_id,'reminders',left(m.display_name,80),
    left(app_private.push_text('reminders',m.display_name,null,false),180),
    app_private.push_detail('reminders','Tomorrow '||trim(to_char(a.begins_at at time zone 'America/Los_Angeles','FMHH12:MI AM'))||': '||a.title),
-   m.route_path,'reminder:'||a.id||':'||tomorrow
+   m.route_path,'reminder:'||a.id||':'||extract(epoch from a.begins_at)::bigint||':'||left(md5(a.title),8)
   from app_private.module_activities a
   join app_private.app_modules m on m.id=a.module_id
   left join app_private.member_notification_settings s on s.member_id=a.recipient_member_id
@@ -218,7 +218,7 @@ begin
    select o.host_id,'reminders',left(m.display_name,80),
     left(app_private.push_text('reminders',m.display_name,null,false),180),
     app_private.push_detail('reminders','Tomorrow '||trim(to_char(o.starts_at at time zone 'America/Los_Angeles','FMHH12:MI AM'))||': you host morning prayer'),
-    m.route_path,'reminder:prayer:'||o.id||':'||tomorrow
+    m.route_path,'reminder:prayer:'||o.id||':'||extract(epoch from o.starts_at)::bigint
    from mpg_private.occurrences o
    join mpg_private.series r on r.id=o.series_id and r.enabled
    join app_private.app_modules m on m.id=r.module_id
@@ -230,6 +230,25 @@ begin
   get diagnostics c=row_count;added:=added+c;
  end if;
  return added;
+end $$;
+
+-- A queued reminder still matches its source: the same item, still the member's, still scheduled, same start
+-- (and same title). The reference carries those, so a cancelled or moved item is given up and, if it is still
+-- tomorrow, queued again with its new time on the next run.
+create function app_private.push_reminder_current(p_member uuid,p_reference text) returns boolean language plpgsql stable security definer set search_path='' as $$
+declare parts text[]:=string_to_array(p_reference,':'); ok boolean;
+begin
+ if parts[1]<>'reminder' then return true;end if;
+ if parts[2]='prayer' then
+  if to_regclass('mpg_private.occurrences') is null or parts[3] !~ '^[0-9a-f-]{36}$' or parts[4] !~ '^[0-9]+$' then return false;end if;
+  execute 'select exists(select 1 from mpg_private.occurrences o join mpg_private.series r on r.id=o.series_id and r.enabled
+    where o.id=$1::uuid and o.host_id=$2 and o.kind=''gathering'' and extract(epoch from o.starts_at)::bigint=$3::bigint)'
+   into ok using parts[3],p_member,parts[4];
+  return ok;
+ end if;
+ if parts[2] !~ '^[0-9a-f-]{36}$' or parts[3] !~ '^[0-9]+$' then return false;end if;
+ return exists(select 1 from app_private.module_activities a where a.id=parts[2]::uuid and a.recipient_member_id=p_member
+  and a.status='scheduled' and extract(epoch from a.begins_at)::bigint=parts[3]::bigint and left(md5(a.title),8)=parts[4]);
 end $$;
 
 -- The sender (server only): claim a batch with each member's phones, then report what happened.
@@ -244,6 +263,8 @@ begin
  update app_private.push_outbox o set failed_at=now() where o.sent_at is null and o.failed_at is null
   and (o.created_at<now()-interval '1 day' or o.attempts>=5 or not app_private.has_member_account(o.member_id)
    or not exists(select 1 from app_private.push_subscriptions p where p.member_id=o.member_id)
+   -- The reminder's item was cancelled, moved or renamed after it was queued.
+   or (o.kind='reminders' and not app_private.push_reminder_current(o.member_id,o.reference))
    -- The member turned this kind off after it was queued.
    or not app_private.push_kind_on((select s from app_private.member_notification_settings s where s.member_id=o.member_id),o.kind));
  with picked as (
@@ -357,7 +378,7 @@ create function public.push_report(p_results jsonb) returns integer language sql
 do $$
 declare f text;
 begin
- foreach f in array array['app_private.push_text(text,text,text,boolean)','app_private.push_kind_on(app_private.member_notification_settings,text)','app_private.push_detail(text,text)',
+ foreach f in array array['app_private.push_text(text,text,text,boolean)','app_private.push_kind_on(app_private.member_notification_settings,text)','app_private.push_detail(text,text)','app_private.push_reminder_current(uuid,text)',
   'app_private.notice_to_push()','app_private.notification_settings()','app_private.notification_command(jsonb)',
   'app_private.push_queue_reminders(timestamptz)','app_private.push_claim(integer)','app_private.push_report(jsonb)',
   'public.notification_settings()','public.notification_command(jsonb)','public.push_claim(integer)','public.push_report(jsonb)'] loop
