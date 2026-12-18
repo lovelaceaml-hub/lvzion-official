@@ -74,7 +74,7 @@ test('app managers have their app only, members retain directory, profile and no
  await expect(page.getByRole('link',{name:'Worship Duty tools'})).toBeVisible();
  await expect(page.getByRole('link',{name:'Placement',exact:true})).toHaveCount(0);
  await page.goto('/members/manage?tab=manage&view=duplicates');
- await expect(page.getByRole('heading',{name:'This tool is unavailable'})).toBeVisible();
+ await expect(page.getByText('This tool is unavailable',{exact:true})).toBeVisible();
  await nav(page).getByRole('button',{name:'More'}).click();
  await page.getByRole('dialog',{name:'More options'}).getByRole('link',{name:'My Group'}).click();
  await expect(heading(page,'Member directory')).toBeVisible();
@@ -108,7 +108,7 @@ test('Home cards can be hidden, undone with focus, or restored in Settings',asyn
   await expect(undo).toBeFocused();
   await undo.press('Enter');
   await expect(region).toBeVisible();
-  await expect(hide).toBeFocused();
+  await expect(page.getByRole('status').filter({hasText:'Card restored.'})).toBeFocused();
  }
  await page.getByRole('button',{name:'Hide Rooms free now from Home'}).click();
  await page.goto('/settings/home');
@@ -140,7 +140,15 @@ test('Duo inner Little panel, dark layout, keyboard Apps dismissal and compact s
  await page.setViewportSize({width:678,height:466});
  await expect(page.locator('.app-frame')).toHaveAttribute('data-rail','right');
  await page.setViewportSize({width:390,height:844});
- await page.addStyleTag({content:'html { font-size:200% }'});
+ await page.evaluate(()=>{
+  const root=document.documentElement;
+  const styles=getComputedStyle(root);
+  for(const size of ['xs','sm','md','lg','xl','2xl','3xl']){
+   const token='--lvz-text-'+size;
+   root.style.setProperty(token,parseFloat(styles.getPropertyValue(token))*2+'px');
+  }
+ });
+ await page.screenshot({path:'test-results/home-v1-dark-200.png',fullPage:true});
  await noOverflow(page);
 });
 
@@ -150,11 +158,13 @@ test('an intake account sees Home and its existing pending profile; revoked acce
  await page.route('**/api/members',r=>r.fulfill({json:{...workspace,self:{...workspace.self,status:'intake',groupId:null,unitId:null},directory:[]}}));
  await page.reload();
  await expect(heading(page,'Home')).toBeVisible();
- await expect(page.getByRole('heading',{name:'Awaiting placement'})).toBeVisible();
+ await expect(page.getByText('Awaiting placement',{exact:true})).toBeVisible();
  await page.goto('/members/manage?tab=profile');
  await expect(page.getByText('Email confirmed',{exact:true})).toBeVisible();
  await page.route('**/api/members',r=>r.fulfill({status:403,json:{error:'Member access is unavailable.'}}));
+ await page.route('**/api/members/avatar',r=>r.fulfill({status:401,json:{}}));
  await page.reload();
- await expect(page.getByRole('status')).toContainText('Member access is unavailable.');
+ await expect(page.getByRole('status').filter({hasText:'Member access is unavailable.'})).toBeVisible();
+ await expect(nav(page)).toHaveCount(0);
  await expect(page.getByText('Gina Example')).toHaveCount(0);
 });

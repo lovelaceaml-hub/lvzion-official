@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import HomeCardShell from './card-shell';
 import MothersLoveHomeCard from '../mothers-love/home-card';
 import {HOME_CARDS_CHANGED,HOME_CARD_LIST,freeRoomsNow,nextDuty,readHidden,setHidden,type FreeRoom,type HomeCardId} from '../../lib/home/cards';
@@ -21,7 +21,13 @@ export default function HomeCards({routes,items,itemsReady,today,now,undo=false}
  const [lastHide,setLastHide]=useState<HomeCardId|null>(null);
  const [notice,setNotice]=useState('');
  const undoButton=useRef<HTMLButtonElement>(null);
- const cards=useRef<HTMLDivElement>(null);
+ const restoredStatus=useRef<HTMLSpanElement>(null);
+ const pendingFocus=useRef<'undo'|'status'|null>(null);
+ useLayoutEffect(()=>{
+  if(pendingFocus.current==='undo')undoButton.current?.focus();
+  if(pendingFocus.current==='status')restoredStatus.current?.focus();
+  pendingFocus.current=null;
+ },[hidden,notice]);
  useEffect(()=>{
   const read=()=>setHiddenList(readHidden());
   const changed=(event:Event)=>{
@@ -32,10 +38,10 @@ export default function HomeCards({routes,items,itemsReady,today,now,undo=false}
    setNotice(change.saved?(change.hidden?'Card hidden on this device.':'Card restored.'): 'Card settings could not be saved on this device.');
    if(change.hidden&&change.saved){
     setLastHide(change.id);
-    requestAnimationFrame(()=>undoButton.current?.focus());
+    pendingFocus.current='undo';
    }else if(!change.hidden&&change.saved){
     setLastHide(null);
-    requestAnimationFrame(()=>cards.current?.querySelector<HTMLElement>('[data-card="'+change.id+'"] .lvz-home-card-hide')?.focus());
+    pendingFocus.current='status';
    }
   };
   read();
@@ -44,9 +50,9 @@ export default function HomeCards({routes,items,itemsReady,today,now,undo=false}
  },[undo]);
  if(hidden===null)return null;
  const on=(id:HomeCardId)=>!hidden.includes(id)&&routes.has(card(id).route);
- return <div className="lvz-home-cards" ref={cards}>
+ return <div className="lvz-home-cards">
   {undo&&notice&&<div className="ui-notice lvz-home-card-undo">
-   <span role="status">{notice}</span>
+   <span role="status" tabIndex={-1} ref={restoredStatus}>{notice}</span>
    {lastHide&&hidden.includes(lastHide)&&<button type="button" className="ui-text-action" ref={undoButton} onClick={()=>setHidden(lastHide,false)}>Undo hide</button>}
   </div>}
   {on('next-duty')&&itemsReady&&<NextDutyCard items={items} today={today} now={now}/>}

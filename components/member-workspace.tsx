@@ -159,8 +159,7 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite,areaPa
  {unified&&tab==='manage'&&!requestedTool&&<MemberManageOverview workspace={w} feed={areaFeed}
   tools={views.map(([id,label,icon])=>({id,label,icon}))} owner={owner} loading={manage&&!toolsReady} feedReady={areaFeedReady} feedFailed={areaFeedFailed}/>}
  {unified&&tab==='manage'&&requestedTool&&!area&&<EmptyState icon={<ShieldCheck/>}
-  title={manage&&!toolsReady?'Checking access…':'This tool is unavailable'} role={manage&&!toolsReady?'status':undefined}
-  action={<a className="ui-button ui-button-secondary" href={MANAGE}>Back to Manage</a>}/>}
+  title={manage&&!toolsReady?'Checking access…':'This tool is unavailable'} role={manage&&!toolsReady?'status':undefined}/>}
  {tab==='manage'&&(!unified||area)&&<div className="member-view">
   {!unified&&views.length>1&&<QuickGrid label="Management areas" items={views.map(([key,label,icon])=>({key,label,icon,current:area===key,onClick:()=>{setView(key);setMessage('');}}))}/>}
   {area==='members'&&<>
