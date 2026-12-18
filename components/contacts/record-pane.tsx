@@ -31,9 +31,9 @@ export default function RecordPane({record,memberId,busy,headingRef,justCalled,o
  const scheduled=record.followUps.filter(f=>f.state==='scheduled'),past=record.followUps.filter(f=>f.state!=='scheduled');
  const tel=open?phoneHref('tel',record.phone):null,sms=open?phoneHref('sms',record.phone):null;
  const count=counters(record.activities),started=startedCourses(record.progress);
- async function saveNote(e:FormEvent){e.preventDefault();if(!note.trim())return;
-  // The draft stays until the save is confirmed, so a failed save can be tried again.
-  if(await onChange('interact',{text:note.trim(),visibility:record.sharedCount>0||!owner?'collaborators':'author'}))setNote('');}
+ async function saveNote(e:FormEvent){e.preventDefault();const sent=note;if(!sent.trim())return;
+  // The draft stays until the save is confirmed, so a failed save can be tried again; text typed meanwhile is kept.
+  if(await onChange('interact',{text:sent.trim(),visibility:record.sharedCount>0||!owner?'collaborators':'author'}))setNote(current=>current===sent?'':current);}
  return <article>
   <button type="button" className="ui-button ui-button-quiet ct-back" onClick={onBack}><ChevronLeft/>Back</button>
   <Heading level={2} headingRef={headingRef} eyebrow={owner?(record.sharedCount?`Your contact · shared with ${plural(record.sharedCount,'person','people')}`:'Your contact'):`Shared with you by ${record.ownerName}`} title={record.name}/>
