@@ -61,7 +61,7 @@ let seq=0;const nextId=()=>'l'+(++seq);
 /** Starter questions for the app the member is in (the server reads that area first). */
 export function suggestionsFor(path:string,canPreside:boolean,canManage=false):string[]{
  if(path.includes('study-rooms'))return['Which rooms are free today?','Reserve a room for me','Show my bookings','Cancel one of my bookings'];
- if(path.includes('contacts'))return['Who do I follow up with this week?','Add a contact','Schedule a follow-up'];
+ if(path.includes('contacts'))return['How many follow-ups are in my Contacts agenda?','Add a contact'];
  if(path.includes('group-goals')||path.includes('gospel-planning'))return['How is our group doing this week?','Log my preaching today','What is our Gospel plan this week?'];
  if(path.startsWith('/talk'))return['Summarise what I missed in Talk','Is anyone asking me something?','What did my group board decide this week?'];
  if(path.includes('work-mission-prayer'))return['When is the next prayer meeting?','Join a gathering'];
