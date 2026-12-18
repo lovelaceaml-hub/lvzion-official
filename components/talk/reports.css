@@ -1,0 +1,29 @@
+.talk-reports-page{max-width:65rem}
+.talk-reports-layout{display:grid;gap:var(--lvz-space-4)}
+.talk-reports-layout>section{min-width:0}
+.talk-report-queue a[aria-current="page"]{background:var(--lvz-sunken)}
+.talk-report-queue .ui-row-body strong,.talk-report-card,.talk-report-facts{overflow-wrap:anywhere}
+.talk-report-card{padding:var(--lvz-space-4);border-radius:var(--lvz-radius-md);background:var(--lvz-surface)}
+.talk-report-card h3,.talk-report-confirm h2{margin:0;font-size:var(--lvz-text-lg)}
+.talk-report-card blockquote{margin:var(--lvz-space-2) 0 0;padding:var(--lvz-space-3);border-radius:var(--lvz-radius-md);background:var(--lvz-sunken);white-space:pre-wrap}
+.talk-report-facts{display:grid;gap:var(--lvz-space-2);margin:var(--lvz-space-3) 0 0}
+.talk-report-facts dt{font-weight:var(--lvz-weight-strong)}
+.talk-report-facts dd{margin:0;color:var(--lvz-ink-quiet);white-space:pre-wrap}
+.talk-report-actions{display:flex;flex-wrap:wrap;gap:var(--lvz-space-2);margin-top:var(--lvz-space-3)}
+.talk-report-danger{color:var(--lvz-danger);border-color:currentColor}
+.talk-report-status{min-height:1.5em;color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm)}
+.talk-report-status[data-error]{color:var(--lvz-danger)}
+@media (max-width:639px){
+ .talk-reports-layout[data-case-open] .talk-report-queue,
+ .talk-reports-layout:not([data-case-open]) .talk-report-panel{display:none}
+}
+@media (min-width:640px){
+ .talk-reports-layout{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--lvz-space-6)}
+ .talk-report-panel .talk-back{display:none}
+ .talk-report-confirm{width:calc(50% - 1rem);margin:auto 1rem auto auto;border-radius:var(--lvz-radius-xl)}
+}
+@media (min-width:900px){.talk-reports-layout{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}}
+@media (horizontal-viewport-segments:2) and (min-width:640px){
+ .talk-reports-layout{column-gap:max(var(--lvz-space-6),calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0) + var(--lvz-space-3)))}
+ .talk-report-confirm{width:min(calc(50% - 1rem),calc(env(viewport-segment-width 1 0) - 2rem))}
+}

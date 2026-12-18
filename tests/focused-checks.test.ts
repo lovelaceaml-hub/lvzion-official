@@ -220,3 +220,17 @@ test('nested examples outside a module folder select only tests that reference t
   assert.deepEqual(selected.unit, ['tests/consumer/uses-story.test.ts']);
   assert.deepEqual(selected.specs, ['tests/browser/consumer/uses-story.spec.ts']);
 });
+
+test('Talk report changes cover the gated queue and both Home layouts', () => {
+  const spec = 'tests/browser/home-talk-report-need.spec.ts';
+  for (const file of [spec, 'components/talk/report-need.tsx', 'app/talk/reports/page.tsx',
+    'app/api/talk/reports/count/route.ts', 'lib/server/talk-moderation.ts', 'lib/talk/moderation.ts',
+    'tests/talk-review-browser/review.spec.ts', 'supabase/migrations/20261222020000_talk_reports.sql']) {
+    const p = plan([file]);
+    assert.ok(p.specs.includes(spec), file);
+    for (const key of ['browser:talk-review', 'browser:reports-home', 'browser:reports-home-v1']) {
+      assert.ok(p.extra.includes(key), file);
+    }
+  }
+  assert.ok(!plan(['tests/qr/qr-session.test.ts']).extra.includes('browser:talk-review'));
+});

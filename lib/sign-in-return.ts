@@ -10,6 +10,7 @@ const TALK_RETURNS=[
  ['talk-scheduled','/talk/scheduled'],
  ['talk-threads','/talk/threads'],
  ['talk-settings','/talk/settings'],
+ ['talk-reports','/talk/reports'],
 ] as const;
 export type ReturnApp=typeof APPS[number]|typeof TALK_RETURNS[number][0];
 /** The sign-in link for an app's own page. */

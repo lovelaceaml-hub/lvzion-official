@@ -98,7 +98,12 @@ const HOME_V1_BROWSER_SOURCE = /^(?:app\/(?:members|settings\/(?:home|calendar|n
 const ACTIVITY_SPEC = 'tests/browser/home-talk-activity.spec.ts';
 const TALK_PRIVACY_SOURCE = /^(?:app\/(?:api\/)?talk\/(?:settings|saved)\/|components\/talk\/(?:settings|saved|use-talk-refresh)\.|lib\/(?:server\/talk-v2|talk\/settings)\.|supabase\/migrations\/\d+_talk_(?:alert_preferences|preferences|saved)\.sql$)/;
 const ACTIVITY_SOURCE = /^(?:app\/(?:api\/)?talk\/activity\/|components\/talk\/(?:home-activity|activity|use-activity)\.|lib\/(?:talk|announcements)\/activity|tests\/talk-activity-browser\/|scripts\/test-talk-activity-browser\.mjs$)/;
+const REPORT_SPEC = 'tests/browser/home-talk-report-need.spec.ts';
+const REPORT_SOURCE = /^(?:app\/(?:api\/)?talk\/reports\/|components\/talk\/report|lib\/(?:server\/talk-moderation|talk\/moderation)\.|tests\/talk-review-browser\/|supabase\/migrations\/\d+_talk_reports\.sql$)/;
 const HARNESS = {
+  'browser:talk-review': ['node', ['tests/talk-review-browser/run.mjs']],
+  'browser:reports-home': ['npx', ['playwright', 'test', '--workers=2', REPORT_SPEC], {LVZ_TALK_MODERATION_ENABLED:'true'}],
+  'browser:reports-home-v1': ['npx', ['playwright', 'test', '--workers=2', REPORT_SPEC], {LVZ_TALK_MODERATION_ENABLED:'true', LVZ_HOME_V1_BROWSER:'true'}],
   'browser:activity': ['node', ['scripts/test-talk-activity-browser.mjs']],
   'browser:home-talk': ['npx', ['playwright', 'test', '--workers=2', ACTIVITY_SPEC], {LVZ_HOME_V1_BROWSER: 'true', LVZ_TALK_V2_ENABLED: 'true'}],
   'browser:home-v1': ['npx', ['playwright', 'test', '--workers=2', HOME_V1_BROWSER_SPEC], {LVZ_HOME_V1_BROWSER: 'true'}],
@@ -140,6 +145,14 @@ export function plan(files, root = process.cwd()) {
 
   for (const file of code) {
     const harnessChange = file === 'scripts/focused-checks.mjs' || file === 'playwright.config.ts';
+    if (REPORT_SOURCE.test(file) || file === REPORT_SPEC) {
+      extra.add('browser:talk-review');
+      if (specFiles.includes(REPORT_SPEC)) {
+        specs.add(REPORT_SPEC);
+        extra.add('browser:reports-home');
+        extra.add('browser:reports-home-v1');
+      }
+    }
     if (ACTIVITY_SOURCE.test(file) || TALK_PRIVACY_SOURCE.test(file) || harnessChange) extra.add('browser:activity');
     if (file === ACTIVITY_SPEC || ACTIVITY_SOURCE.test(file) || HOME_V1_BROWSER_SOURCE.test(file) || harnessChange) {
       if (specFiles.includes(ACTIVITY_SPEC)) {

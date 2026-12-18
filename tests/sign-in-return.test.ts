@@ -19,7 +19,7 @@ test('the header link keeps the app being shown, and is plain anywhere else',()=
 });
 const talkPages=new Map([
  ['talk','/talk'],['talk-activity','/talk/activity'],['talk-saved','/talk/saved'],
- ['talk-scheduled','/talk/scheduled'],['talk-threads','/talk/threads'],['talk-settings','/talk/settings'],
+ ['talk-scheduled','/talk/scheduled'],['talk-threads','/talk/threads'],['talk-settings','/talk/settings'],['talk-reports','/talk/reports'],
 ]);
 test('Talk returns to its inbox and named views using fixed destinations',()=>{
  for(const [name,path] of talkPages){
@@ -30,6 +30,7 @@ test('Talk returns to its inbox and named views using fixed destinations',()=>{
  assert.equal(returnPath('/talk/saved'),null);
  assert.equal(signInFrom('/talk/saved/extra'),'/sign-in');
  assert.equal(returnPath('/talk/settings'),null);
+ assert.equal(returnPath('/talk/reports'),null);
  assert.equal(signInFrom('/talk/settings/extra'),'/sign-in');
 });
 
