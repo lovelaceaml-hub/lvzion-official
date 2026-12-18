@@ -43,6 +43,8 @@ test('empty notices and finished services are skipped, other slides always play'
  assert.equal(slidePlayable(serve,{services:{date:'2026-12-19',services:[service]}},end-1),true);
  assert.equal(slidePlayable(serve,{services:{date:'2026-12-19',services:[service]}},end),false);
  assert.equal(slidePlayable(text,{},end),true);
+ // A service from yesterday evening, sent for the Mother's Love length, never fills today's serving board.
+ assert.equal(slidePlayable(serve,{services:{date:'2026-12-20',services:[service]}},end-1),false);
 });
 test('the TV accepts announcements and services only in their safe shapes, never names',()=>{
  assert.deepEqual(parseDisplayNotices({items:[{id:'aaaaaaaa-1111',title:'Choir practice',body:'Saturday 3 PM'}]})?.items.length,1);

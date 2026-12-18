@@ -45,17 +45,19 @@ test('display finish SQL: notices and serving slides, service length, services t
   await db.exec(`insert into app_private.worship_departments values('Worship','Worship',1),('Lobby','Lobby',4),('Media','Media',6);
    insert into app_private.worship_duties values('presider','Worship'),('lobby_1','Lobby'),('media_1','Media');`);
   const today=(await db.query<{d:string}>(`select (now() at time zone 'America/Los_Angeles')::date::text d`)).rows[0].d;
-  const at=(hour:number)=>`(('${today}'::date+make_interval(hours=>${hour}))::timestamp at time zone 'America/Los_Angeles')`;
+  const at=(hour:number)=>`(('${today}'::date+make_interval(mins=>${Math.round(hour*60)}))::timestamp at time zone 'America/Los_Angeles')`;
   const one=(await db.query<{id:string}>(`insert into app_private.church_services(kind,label,starts_at,ends_at) values('Sabbath Day Worship','Morning',${at(9)},${at(11)}) returning id`)).rows[0].id;
   const two=(await db.query<{id:string}>(`insert into app_private.church_services(kind,label,starts_at,ends_at,place) values('Sabbath Day Worship','Afternoon',${at(15)},${at(17)},'Chapel') returning id`)).rows[0].id;
   await db.exec(`insert into app_private.church_services(kind,label,starts_at,ends_at,status) values('Cancelled Worship','Evening',${at(19)},${at(21)},'cancelled');
-   insert into app_private.church_services(kind,label,starts_at,ends_at) values('Tomorrow Worship','Morning',${at(33)},${at(35)});`);
+   insert into app_private.church_services(kind,label,starts_at,ends_at) values('Tomorrow Worship','Morning',${at(33)},${at(35)});
+   insert into app_private.church_services(kind,label,starts_at,ends_at) values('Late Worship','Evening',${at(-3)},${at(-0.5)});`);
   const w1=(await db.query<{id:string}>(`insert into app_private.worship_services(church_service_id,status) values($1,'published') returning id`,[one])).rows[0].id;
   const w2=(await db.query<{id:string}>(`insert into app_private.worship_services(church_service_id,status) values($1,'draft') returning id`,[two])).rows[0].id;
   await db.query(`insert into app_private.worship_assignments values($1,'media_1',$3),($1,'presider',$3),($1,'lobby_1',null),($2,'presider',$3)`,[w1,w2,member]);
   const out=(await db.query<{v:{date:string;services:{name:string;label:string;place:string;departments:string[];startsAt:string;endsAt:string}[]}}>('select public.display_tv_services_today() v')).rows[0].v;
   assert.equal(out.date,today);
   assert.deepEqual(out.services.map(s=>[s.name,s.label,s.place,s.departments]),[
+   ['Late Worship','Evening','Main Sanctuary',[]],
    ['Sabbath Day Worship','Morning','Main Sanctuary',['Worship','Media']],
    ['Sabbath Day Worship','Afternoon','Chapel',[]],
   ]);

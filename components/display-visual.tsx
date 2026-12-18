@@ -183,7 +183,9 @@ function NoticesSlide({slide,notices,preview}:{slide:DisplaySlide;notices?:Displ
 function ServingSlide({slide,services,nowClock,preview}:{slide:DisplaySlide;services?:DisplayServices|null;nowClock?:string;preview:boolean}){
  const date=services?dateParts(services.date):null;
  // Services that have ended drop off (Las Vegas clock; a service ends on the day it starts).
- const left=(services?.services??[]).filter(v=>!nowClock||churchLocal(v.endsAt).slice(0,10)!==services!.date||churchLocal(v.endsAt).slice(11,16)>nowClock);
+ // Only services that start today; the list may also hold one just across midnight for the Mother's Love length.
+ const left=(services?.services??[]).filter(v=>churchLocal(v.startsAt).slice(0,10)===services!.date
+  &&(!nowClock||churchLocal(v.endsAt).slice(0,10)!==services!.date||churchLocal(v.endsAt).slice(11,16)>nowClock));
  return <section className="cd-slide cd-kind-serving" aria-label={slide.title}>
   <div className="cd-art" aria-hidden="true"><i/><i/><i/></div>
   <div className="cd-copy cd-rooms-copy">

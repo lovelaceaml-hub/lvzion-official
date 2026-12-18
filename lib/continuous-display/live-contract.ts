@@ -75,7 +75,7 @@ export function slideSeconds(s:DisplaySlide,services:DisplayServices|null|undefi
  */
 export function slidePlayable(s:DisplaySlide,data:{notices?:DisplayNotices|null;services?:DisplayServices|null},nowMs:number):boolean{
  if(s.kind==='notices')return!!data.notices?.items.length;
- if(s.kind==='serving')return!!data.services?.services.some(v=>Date.parse(v.endsAt)>nowMs);
+ if(s.kind==='serving')return!!data.services?.services.some(v=>Date.parse(v.endsAt)>nowMs&&churchLocal(v.startsAt).slice(0,10)===data.services!.date);
  return true;
 }
 export type DisplayDevice={id:string;lastSeen:string|null;pairedAt:string;revoked:boolean};

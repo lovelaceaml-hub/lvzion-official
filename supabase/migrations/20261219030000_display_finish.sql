@@ -4,7 +4,7 @@
 --    8 to 60 seconds.
 -- 2. An optional 'serviceDuration' on the Mother's Love slide only (ml-s05): its length from one hour before a
 --    service until one hour after it, in the same 20 to 900 second range.
--- 3. public.display_tv_services_today(): today's scheduled services from the shared church services list with the
+-- 3. public.display_tv_services_today(): today's scheduled services (and any within an hour of today) from the shared church services list with the
 --    departments that have someone on duty in a published Worship Duty service. Times, names of services and
 --    departments only; no member, no duty, no id. service_role only (the TV route reads it on the server).
 -- Depends on 20261218190000_worship_catalog_services (church_services, worship_departments.label) and is
@@ -89,8 +89,12 @@ CREATE FUNCTION public.display_tv_services_today() RETURNS jsonb
  LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
  WITH today AS (SELECT (now() AT TIME ZONE 'America/Los_Angeles')::date d),
  todays AS (
+  -- Today's services, plus any whose hour before or after reaches into today (a service ending near midnight),
+  -- so the Mother's Love service length holds across midnight. The serving board shows only today's.
   SELECT c.* FROM today JOIN app_private.church_services c
-   ON (c.starts_at AT TIME ZONE 'America/Los_Angeles')::date=today.d AND c.status='scheduled'
+   ON c.status='scheduled'
+   AND c.starts_at < ((today.d+1)::timestamp AT TIME ZONE 'America/Los_Angeles')+interval '1 hour'
+   AND c.ends_at > (today.d::timestamp AT TIME ZONE 'America/Los_Angeles')-interval '1 hour'
   ORDER BY c.starts_at,c.place LIMIT 12
  )
  SELECT jsonb_build_object('date',(SELECT d::text FROM today),'services',coalesce((SELECT jsonb_agg(jsonb_build_object(
