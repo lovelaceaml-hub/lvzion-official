@@ -785,6 +785,14 @@
    "source": "supabase/migrations/20261216120000_assistant_release_cap.sql",
    "status": "not applied",
    "note": "Caps Little Assistant give-backs at 3 per member per Las Vegas day (PR #131). Depends on duty_assistant: apply it immediately after duty_assistant, in the same sitting. 2026-12-15 hosted check: no assistant_* tables or functions exist, so it cannot be applied before duty_assistant and the bypass it closes does not exist live yet."
+  },
+  {
+   "name": "media_team_hub",
+   "repository_version": "20261218185000",
+   "source": "supabase/migrations/20261218185000_media_team_hub.sql",
+   "hosted_version": "20261218044410",
+   "status": "applied",
+   "note": "Owner-only pilot approved and released 2026-12-18 UTC. Vercel deployment dpl_EZNWiNTZZVQkm3HQj7VqVk8EfgPy at 14c9a6e653604046b70a2ae0afbf40b7967d3796. Verified seven RLS tables, anonymous RPC denial, exactly one authorized member, and the real signed-in owner view. No roster, event, invitation or Drive access changes; signed-in collaborator test pending."
   }
  ],
  "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",

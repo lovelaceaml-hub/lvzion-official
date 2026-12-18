@@ -1,0 +1,96 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile,readdir} from 'node:fs/promises';
+import {randomUUID} from 'node:crypto';
+import {PGlite} from '@electric-sql/pglite';
+import type {MediaView} from '../lib/media-team/model.ts';
+
+const mid=(n:number)=>'44444444-4444-4444-8444-'+String(n).padStart(12,'0');
+const aid=(n:number)=>'99999999-9999-4999-8999-'+String(n).padStart(12,'0');
+const sid=(n:number)=>'aaaaaaaa-aaaa-4aaa-8aaa-'+String(n).padStart(12,'0');
+const unpublishedOwners=/contacts_private_owner_pilot|worship_duty_(live_activation|live_setup|operations)/;
+const drive=(v:number)=>'https://drive.google.com/file/d/FictionalCut000'+v+'/view';
+test('Media Team authorized workflow, versioned reviews, retries and outsider denial',async()=>{
+ const db=new PGlite();
+ const actor=async<T>(who:number,sql:string,args:unknown[]=[])=>db.transaction(async tx=>{
+  await tx.query("select set_config('request.jwt.claim.sub',$1,true),set_config('request.jwt.claims',$2,true)",[aid(who),JSON.stringify({session_id:sid(who)})]);
+  await tx.exec('set local role authenticated');
+  return (await tx.query<{v:T}>(sql,args)).rows[0]?.v;
+ });
+ const command=(who:number,a:string,data:Record<string,unknown>,request=randomUUID())=>
+  actor<{event:string|null}>(who,'select public.media_team_command($1,$2::jsonb,$3::uuid) v',[a,JSON.stringify(data),request]);
+ const view=(who:number,event:string|null=null)=>actor<MediaView>(who,'select public.media_team_view($1::uuid) v',[event]);
+ const tiles=(who:number)=>actor<{modules:{route:string}[]}>(who,'select public.member_module_home() v');
+ const denied=(x:()=>Promise<unknown>,code='42501')=>assert.rejects(x,{code});
+ const info={title:'Fictional launch',brief:'Two-camera coverage.',location:'Example Hall',callAt:'2027-01-08T22:00:00.000Z',drive:'https://drive.google.com/drive/folders/FictionalFolder001'};
+ try{
+  const migrations=(await readdir('supabase/migrations')).filter(x=>x.endsWith('.sql')&&!unpublishedOwners.test(x)).sort();
+  for(const p of ['supabase/tests/bootstrap.sql',...migrations.map(x=>'supabase/migrations/'+x),'supabase/seed/fictional_members.sql']){
+   try{await db.exec(await readFile(p,'utf8'));}catch(e){throw new Error(p+': '+(e as Error).message);}
+  }
+  for(const n of [101,102,103,104,105]){
+   await db.query("insert into auth.users(id,email,email_confirmed_at) values($1,$2,now()-interval '1 day')",[aid(n),'media-'+n+'@example.invalid']);
+   await db.query("insert into auth.sessions(id,user_id,created_at) values($1,$2,now()-interval '1 hour')",[sid(n),aid(n)]);
+   await db.query("insert into app_private.account_links(member_id,auth_user_id,username) values($1,$2,$3)",[mid(n),aid(n),'media_'+n]);
+  }
+  await db.query('insert into app_private.bootstrap_receipts(auth_user_id) values($1)',[aid(101)]);
+  await db.query("insert into app_private.role_assignments(member_id,role_key,appointed_at) values($1,'technical_admin',now()-interval '1 day')",[mid(101)]);
+  assert.equal((await view(101)).owner,true);
+  assert.ok((await tiles(101)).modules.some(m=>m.route==='/modules/media-team'));
+  assert.ok(!(await tiles(104)).modules.some(m=>m.route==='/modules/media-team'));
+  await denied(()=>view(104));
+  await denied(()=>db.transaction(async tx=>{await tx.exec('set local role anon');return tx.query('select public.media_team_view()');}));
+  await denied(()=>actor(101,'select count(*) v from app_private.media_team_events'));
+  for(const [p,role] of [[102,'manager'],[103,'participant'],[105,'participant']] as const)await command(101,'roster',{person:mid(p),role});
+  await denied(()=>command(102,'roster',{person:mid(104),role:'participant'}));
+  await denied(()=>command(103,'create',info));
+  await denied(()=>command(102,'create',{...info,drive:'https://drive.google.com.example.invalid/file/d/FictionalCut1/view'}),'22023');
+  const request=randomUUID();
+  const event=(await command(102,'create',info,request)).event!;
+  assert.ok(event);
+  assert.equal((await command(102,'create',info,request)).event,event);
+  assert.equal((await view(102)).events.length,1);
+  await denied(()=>command(102,'create',{...info,title:'other'},request),'22023');
+  const other=(await command(101,'create',{...info,title:'Fictional other project'})).event!;
+  await command(102,'person',{event,person:mid(103)});
+  await command(102,'person',{event,person:mid(105)});
+  assert.deepEqual((await view(103)).events.map(e=>e.id),[event]);
+  await denied(()=>view(103,other));
+  await denied(()=>command(103,'discussion',{event:other,body:'No.'}));
+  await denied(()=>command(104,'discussion',{event,body:'No.'}));
+  await command(102,'task',{event,title:'Camera lead',owner:mid(103),backup:mid(105),dueAt:'2027-01-09T02:30:00.000Z'});
+  const t=(await view(103,event)).tasks[0], task=t.id;
+  assert.equal(t.backup_id,mid(105));
+  assert.equal(t.due_at,'2027-01-09T02:30:00+00:00');
+  await denied(()=>command(103,'complete',{event,task}),'22023');
+  await command(103,'start',{event,task});
+  await command(103,'submit',{event,task,drive:drive(1)});
+  await denied(()=>command(103,'decide',{event,task,version:1,decision:'approved'}));
+  await denied(()=>command(102,'decide',{event,task,version:2,decision:'approved'}),'22023');
+  await command(102,'decide',{event,task,version:1,decision:'changes',note:'Cut the first hold.'});
+  assert.equal((await view(103,event)).tasks[0].state,'progress');
+  await command(105,'submit',{event,task,drive:drive(2)});
+  await command(102,'decide',{event,task,version:2,decision:'approved'});
+  const approved=await view(103,event);
+  assert.equal(approved.tasks[0].state,'approved');
+  assert.deepEqual(approved.versions.map(v=>[v.version,v.decision]),[[1,'changes'],[2,'approved']]);
+  await command(102,'deliver',{event,task});
+  await command(102,'decision',{event,body:'Deliver version two.'});
+  await command(103,'discussion',{event,body:'The shot list is ready.'});
+  const final=await view(103,event);
+  assert.equal(final.tasks[0].state,'delivered');
+  await command(102,'task',{event,title:'Charge batteries',kind:'checklist',owner:mid(103),backup:mid(105),dueAt:'2027-01-09T01:00:00.000Z'});
+  const checklist=(await view(103,event)).tasks.find(row=>row.title==='Charge batteries')!;
+  assert.equal(checklist.kind,'checklist');
+  await denied(()=>command(103,'submit',{event,task:checklist.id,drive:drive(1)}),'22023');
+  await command(105,'complete',{event,task:checklist.id});
+  const checklistView=await view(103,event);
+  assert.equal(checklistView.tasks.find(row=>row.id===checklist.id)?.state,'delivered');
+  assert.equal(checklistView.versions.filter(row=>row.task_id===checklist.id).length,0);
+  assert.deepEqual(final.notes.map(n=>n.kind),['decision','discussion']);
+  await command(101,'roster',{person:mid(103),role:'disabled'});
+  await denied(()=>view(103,event));
+  await denied(()=>command(103,'discussion',{event,body:'Removed.'}));
+  assert.ok(!(await tiles(103)).modules.some(m=>m.route==='/modules/media-team'));
+ }finally{await db.close();}
+});
