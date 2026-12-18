@@ -66,6 +66,8 @@ Names only; values live in Vercel and Supabase, never in Git. `.env.example` lis
 
 Use Node 24 and `npm_config_cache=/tmp/npm-cache`. Run the focused checks for the change; a full suite (`npm test`, `npm run test:db`, all of `npm run test:browser`) needs Anthony's explicit approval for that run (rule of 2026-10-17).
 
+GitHub runs the same split (plan decision ss-d04, 2026-12-17). Every pull request runs **Application checks** (`.github/workflows/check.yml`), which calls `node scripts/focused-checks.mjs`: the type check and build, four quick runtime smoke tests, and only the unit, database and browser tests (and module harnesses) of the areas whose files changed. A pull request that only touches docs or Markdown runs nothing. Run `node scripts/focused-checks.mjs --base origin/main` to see the plan for your branch, or add `--run` to run it. The full suite runs only from **Full suite (approved run)** (`.github/workflows/full-suite.yml`): Actions, Run workflow, tick `full_suite_approved` and paste Anthony's words and the date, once per approved run. It never starts from a push, pull request, merge or schedule.
+
 | Command | What it runs |
 |---|---|
 | `npm ci --ignore-scripts` | Install from the lockfile |
