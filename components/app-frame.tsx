@@ -9,6 +9,7 @@ import {moduleStyleFor} from '../lib/module-styles';
 import './app-frame.css';
 import {signInFrom} from '../lib/sign-in-return';
 import {clearNeeds} from '../lib/frame/needs';
+import {APPS_OPEN} from '../lib/frame/events';
 const icons={home:House,calendar:CalendarDays,clock:Clock3,apps:Grid2X2,people:UsersRound,user:UserRound,display:Monitor,room:DoorOpen,bell:Bell,info:Info,more:MoreHorizontal,sun:Sun,contrast:Contrast,heart:Heart,music:Music,clipboard:ClipboardList,target:Target,chat:MessageCircle};
 type IconName=keyof typeof icons;
 /** short: an optional shorter visible dock label; the accessible name stays label. */
@@ -130,6 +131,17 @@ export default function AppFrame({children}:{children:ReactNode}){
   return()=>{active?.abort();window.removeEventListener('focus',check);document.removeEventListener('visibilitychange',onVisible);};
  },[memberRoute,session,path]);
  useEffect(()=>{setApps(false);setMore(false);setDrawer(false);},[path]);
+ // One Apps sheet (hm-p04): pages open it with openAppsSheet(), and an address ending ?apps=1 opens it on arrival.
+ useEffect(()=>{
+  const show=()=>setApps(true);
+  window.addEventListener(APPS_OPEN,show);
+  const params=new URLSearchParams(window.location.search);
+  if(params.get('apps')==='1'){
+   setApps(true);params.delete('apps');
+   window.history.replaceState(window.history.state,'',window.location.pathname+(params.size?'?'+params:'')+window.location.hash);
+  }
+  return()=>window.removeEventListener(APPS_OPEN,show);
+ },[path]);
  // One pill element slides (transform) to the active dock item; it hides when nothing in the dock is current.
  // The same pill moves down the side rail when the tabs stand vertically (iPhone Duo and phones on their side).
  useLayoutEffect(()=>{

@@ -91,3 +91,28 @@ test('the sheep keeps its last count when the app feed failed to load (hm-s01)',
  await expect(page.getByRole('button',{name:/^My Week/})).toBeVisible();
  await expect(page.locator('.wd-sheep-button .wd-sheep-count')).toHaveText('3');
 });
+
+test('one Apps sheet: pinning from the header saves favorites and Quick access follows (hm-p04)',async({page})=>{
+ await openMyWeek(page);
+ await page.locator('.lvz-period-tabs').getByRole('button',{name:'Today',exact:true}).click();
+ let saved:unknown=null;
+ await page.route('**/api/members/experience/favorites',async r=>{saved=r.request().postDataJSON();const ids=(saved as {moduleIds:string[]}).moduleIds;await r.fulfill({json:{favorites:ids,favoriteVersion:1}});});
+ await page.getByRole('banner').getByRole('button',{name:'Open apps'}).click();
+ const sheet=page.getByRole('dialog',{name:'Apps',exact:true});
+ await sheet.getByRole('button',{name:'Pin Contacts'}).click();
+ await expect(sheet.getByRole('button',{name:'Unpin Contacts'})).toHaveAttribute('aria-pressed','true');
+ expect(saved).toEqual({moduleIds:[expect.any(String)],expectedVersion:0});
+ await sheet.getByRole('button',{name:'Close apps'}).click();
+ await expect(page.locator('.lvz-favorite-grid .lvz-favorite-item')).toHaveText(['Contacts']);
+ // Home's own "All apps" opens the same sheet.
+ await page.getByRole('button',{name:'All apps'}).click();
+ await expect(sheet).toBeVisible();
+ await expect(sheet.getByRole('button',{name:/Pin Contacts$/})).toBeVisible();
+});
+
+test('an address ending ?apps=1 opens the Apps sheet once and tidies the address',async({page})=>{
+ await openMyWeek(page);
+ await page.goto('/members?apps=1');
+ await expect(page.getByRole('dialog',{name:'Apps',exact:true})).toBeVisible();
+ await expect(page).toHaveURL(/\/members$/);
+});
