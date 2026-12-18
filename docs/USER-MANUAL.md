@@ -127,3 +127,7 @@ Open Home, **More**, **Manage**, then **Open management tools** ([Member managem
 If a change could not be saved, keep the form as it is and try again; a repeated request never creates a second entry. If the message says an entry still has members or children, move them first. Never erase history to remove an entry.
 
 Organization, department, technical and app roles are separate: one never grants another.
+
+### Open, pause or retire an app (owner only)
+
+**Settings › Open, pause or retire apps** lists every app by status. Tap **Change**, choose **Open**, **Pause** or **Retire**, write a short reason and confirm. A paused or retired app closes for every member and manager and keeps all its records (public pages such as the church TV keep their own settings); opening it again brings back the same access. Every change is listed under **Recent changes** with its reason.

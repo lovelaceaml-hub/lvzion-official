@@ -13,6 +13,7 @@ export const ArrowLeft=make(<><path d="m12 19-7-7 7-7M5 12h14"/></>);
 export const ArrowRight=make(<><path d="M5 12h14m-7-7 7 7-7 7"/></>);
 export const ChevronLeft=make(<path d="m15 18-6-6 6-6"/>);
 export const ChevronRight=make(<path d="m9 18 6-6-6-6"/>);
+export const SlidersHorizontal=make(<><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></>);
 export const Bell=make(<><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></>);
 export const CalendarDays=make(<><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4m8-4v4M3 10h18M8 14h2m4 0h2m-8 4h2"/></>);
 export const Check=make(<path d="m4 12 5 5L20 6"/>);

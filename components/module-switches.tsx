@@ -1,0 +1,73 @@
+'use client';
+import {Fragment,useCallback,useEffect,useState} from 'react';
+import {FrameControls} from './app-frame';
+import {EmptyState,PageHeading} from './ui-kit';
+import Picker from './picker';
+import {Grid2X2} from './home-icons';
+import {ACTION_WORDS,STATUS_ORDER,STATUS_WORDS,parseSwitches,targetsFor,type SwitchModule,type SwitchTarget,type Switches} from '../lib/module-switches';
+import './appearance.css';
+import './notification-settings.css';
+import './module-switches.css';
+
+const controls={title:'App switches',left:{label:'Home',icon:'calendar' as const,href:'/members'},right:{label:'Settings',icon:'contrast' as const,href:'/appearance'}};
+const when=(iso:string)=>new Date(iso).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
+
+/** Settings > Open, pause or retire apps (owner only, plan hm-p03). Every change needs a reason and is logged. */
+export default function ModuleSwitches(){
+ const [data,setData]=useState<Switches|null>(null),[error,setError]=useState(''),[status,setStatus]=useState('');
+ const [editing,setEditing]=useState<string|null>(null),[target,setTarget]=useState<SwitchTarget>('approved'),[reason,setReason]=useState(''),[busy,setBusy]=useState(false);
+ const load=useCallback(async()=>{
+  try{
+   const response=await fetch('/api/module-switches',{cache:'no-store',credentials:'same-origin'}),raw=await response.json();
+   if(!response.ok){setError(raw?.error??'The app list is unavailable right now.');return;}
+   setData(parseSwitches(raw));setError('');
+  }catch{setError('The app list is unavailable right now. Check your connection.');}
+ },[]);
+ useEffect(()=>{void load();},[load]);
+ function start(m:SwitchModule){setEditing(m.id);setTarget(targetsFor(m.status)[0]);setReason('');setStatus('');}
+ async function save(m:SwitchModule){
+  if(busy)return;
+  const why=reason.replace(/\s+/g,' ').trim();
+  if(why.length<5){setStatus('Give a reason of at least 5 characters.');return;}
+  setBusy(true);setStatus('');
+  try{
+   const response=await fetch('/api/module-switches',{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({requestId:crypto.randomUUID(),moduleId:m.id,status:target,expectedStatus:m.status,reason:why})});
+   const raw=await response.json();
+   if(!response.ok){setStatus(raw?.error??'That did not work. Nothing was changed.');if(response.status===409)void load();return;}
+   setEditing(null);setStatus(m.name+' is now '+STATUS_WORDS[target].label.toLowerCase()+'.');void load();
+  }catch{setStatus('The connection dropped. Reload to check whether it changed.');}
+  finally{setBusy(false);}
+ }
+ const groups=data?STATUS_ORDER.map(s=>({status:s,modules:data.modules.filter(m=>m.status===s)})).filter(g=>g.modules.length):[];
+ return <main className="ui-page"><div className="ui-main ui-narrow appearance-main notify-main switch-main">
+  <FrameControls {...controls}/>
+  <PageHeading title="Open, pause or retire apps" lede="Only you see this page. A paused or retired app closes for every member and manager and keeps its records; opening it again brings back the same access. Public pages such as the church TV follow their own settings. Every change is logged with your reason."/>
+  {error&&<div className="ui-glass"><EmptyState icon={<Grid2X2/>} title="Not available" role="alert">{error}</EmptyState></div>}
+  {!data&&!error&&<p className="ui-hint" role="status">Loading…</p>}
+  {data&&!data.modules.length&&<div className="ui-glass"><EmptyState icon={<Grid2X2/>} title="No apps yet">No apps have been added.</EmptyState></div>}
+  {groups.map(g=><Fragment key={g.status}>
+   <h2 className="settings-label">{STATUS_WORDS[g.status].label}</h2>
+   <ul className="settings-card switch-list">{g.modules.map(m=><li key={m.id} className="switch-item">
+    <div className="notify-row"><span className="settings-text"><strong>{m.name}</strong><small>{STATUS_WORDS[m.status].detail}</small></span>
+     {editing!==m.id&&<button type="button" className="ui-button ui-button-secondary" aria-label={'Change '+m.name} onClick={()=>start(m)}>Change</button>}</div>
+    {editing===m.id&&<div className="switch-edit">
+     <Picker label="Change to" value={target} options={targetsFor(m.status).map(t=>({value:t,label:ACTION_WORDS[t]}))} onChange={v=>setTarget(v as SwitchTarget)}/>
+     <p className="ui-hint">{STATUS_WORDS[target].detail}</p>
+     <label className="switch-reason"><span>Reason</span><textarea rows={2} maxLength={300} value={reason} onChange={e=>setReason(e.target.value)} placeholder="Why, in a few words"/></label>
+     <div className="switch-actions">
+      <button type="button" className="ui-button" disabled={busy} onClick={()=>void save(m)}>{ACTION_WORDS[target]+' '+m.name}</button>
+      <button type="button" className="ui-button ui-button-secondary" disabled={busy} onClick={()=>setEditing(null)}>Cancel</button>
+     </div>
+    </div>}
+   </li>)}</ul>
+  </Fragment>)}
+  <p className="ui-hint notify-status" role="status" aria-live="polite">{status}</p>
+  {data&&<>
+   <h2 className="settings-label">Recent changes</h2>
+   {data.log.length?<ul className="settings-card switch-list" aria-label="Recent changes">{data.log.map(e=><li key={e.id} className="notify-row"><span className="settings-text">
+    <strong>{e.module}: {STATUS_WORDS[e.from].label} to {STATUS_WORDS[e.to].label}</strong><small>{e.reason} · {when(e.at)}</small></span></li>)}</ul>
+   :<div className="ui-empty-state"><p>No changes yet.</p></div>}
+  </>}
+ </div></main>;
+}
