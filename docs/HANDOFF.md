@@ -135,7 +135,9 @@ Thread B1 of the one app plan. Our Group and the group parts of Groups & Gospel 
 
 ## Production
 
-**Current production, December 18, 2026.** The [Little Assistant owner pilot](https://github.com/lovelaceaml-hub/lvzion-official/pull/338) is active on both production domains as [`dpl_9mhCbK1JebmqEnxjr7VDbL2VPqMQ`](https://vercel.com/lvzion/lvzion-official/9mhCbK1JebmqEnxjr7VDbL2VPqMQ), staged from `df96b5a` with the same tree as `2ea60e4` on main. The owner membership is configured server-side, and other memberships are denied at the HTTP routes. The pilot answers questions about the owner’s own published Worship Duty assignments and verified Study Rooms availability. Attachments use isolated GPT-6 Luna analysis and the pilot has no module writes.
+**Current production, December 18, 2026.** Anthony enabled Little Assistant for all signed-in LVZ members. Both LVZ domains point to [`dpl_AMCtXM1yakEW9AreSbP3YDaYj6Lq`](https://vercel.com/lvzion/lvzion-official/AMCtXM1yakEW9AreSbP3YDaYj6Lq), built from `2ea60e4` with `LVZ_ASSISTANT_ACCESS_MODE=full` and `LVZ_ASSISTANT_ENABLED=true`. Existing module permissions apply, and proposed saves still require the member’s confirmation. Staged and production smoke checks passed, including the assistant’s signed-out 401. Rollback deployment: `dpl_9mhCbK1JebmqEnxjr7VDbL2VPqMQ`.
+
+**Previous production, December 18, 2026.** The [Little Assistant owner pilot](https://github.com/lovelaceaml-hub/lvzion-official/pull/338) is active on both production domains as [`dpl_9mhCbK1JebmqEnxjr7VDbL2VPqMQ`](https://vercel.com/lvzion/lvzion-official/9mhCbK1JebmqEnxjr7VDbL2VPqMQ), staged from `df96b5a` with the same tree as `2ea60e4` on main. The owner membership is configured server-side, and other memberships are denied at the HTTP routes. The pilot answers questions about the owner’s own published Worship Duty assignments and verified Study Rooms availability. Attachments use isolated GPT-6 Luna analysis and the pilot has no module writes.
 
 All three assistant migrations are applied. The [ledger](HOSTED-MIGRATION-LEDGER.json) records the hosted versions and the confirmation binding verification after its version collision. Readback confirmed four private RLS tables, capped refunds, latest-question binding, and restricted mutation grants. The three dedicated Contacts RPCs were already present. Worship Duty’s production activation guard was verified independently.
 
@@ -187,6 +189,8 @@ The production build and [GitHub focused checks](https://github.com/lovelaceaml-
 ## Release history
 
 Newest first. Each module guide has its own detail.
+
+- 2026-12-18 · Little Assistant opened to all signed-in LVZ members, deployment `dpl_AMCtXM1yakEW9AreSbP3YDaYj6Lq`. See [Production](#production).
 
 - 2026-12-18 · Little Assistant owner pilot and attachments (#338), deployment `dpl_9mhCbK1JebmqEnxjr7VDbL2VPqMQ`. Three assistant migrations applied. See [Production](#production).
 
