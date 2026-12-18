@@ -31,10 +31,34 @@ Contact details are never part of the list or its member picker: names, group an
 
 **Invite several members** lists every active member in your scope who has no login. Type each person's verified personal email, add one reason, and send up to 25 at a time (the mail plan is free with a daily limit and overages off). Each row is one ordinary invitation, sent one after another, so every rule of a single invitation applies; a failed row can be sent again without sending twice. A member who already has an open invitation shows **Invited**; sending again replaces it. Sending to real people needs Anthony's yes for that send (first need: Morning Prayer hosts before Monday, January 4, 2027).
 
+## Duplicates and the roster check (Manage › Duplicates)
+
+Pastoral staff, member administrators and the owner see **Manage › Duplicates** (plan ac-p03 and ac-p05). It holds:
+
+- **Roster check:** active records and how many can sign in, possible duplicates, new signups waiting for a leader, active records with no group, and records with no private email or phone.
+- **Possible duplicates:** pairs of active or unassigned records with the same name, the same private email or the same phone number (punctuation ignored). Contacts are compared in the database and never sent to the screen. A pair is only a hint: check with the person before merging.
+- **Merge:** choose the record to keep (by default the active one, then the one with a login), say how you know it is the same person, and merge. The kept record must be active.
+- **Merged** and **Undone:** every merge, who made it and why; tap one to undo it with a reason.
+
+What a merge does, all in one step: the login moves to the kept record (the person signs in again); private contacts move when the kept record has none; Healing Concert tickets and registrations move; match list rows move; open invitations on the merged record end (and on the kept record when it now has the login); a pending signup leaves the leaders' queue; the merged record's group placement ends; the merged record becomes inactive. Nothing is deleted. History (audit, past placements, invitations, signup names, the person's past actions) stays on the merged record.
+
+What a merge refuses: two records that both have a login (ask the person which one they use, then suspend the other); a switched-off login; the owner's record; a record with a current appointment or a pending move; two Concert tickets for the same event; and a merged-away record that already has its own entries anywhere else in the app (bookings, duties, contacts and so on). The message names the place, so the entry can be moved or ended first. Merges do not chain: undo one before merging either record again. While the Match list is approved, a merge or undo that would change a matched row is refused until the owner withdraws the approval.
+
+### Recovery plan (how to undo a wrong match or merge)
+
+Written before any real roster change, as the written rules require. It holds no names.
+
+1. **Wrong match on the Match list:** open the row and tap **Start over** (or **Not this person or not sure**). If the list was approved, the owner withdraws the approval first, with a reason. Every change is in the audit log.
+2. **Wrong merge:** Manage › Duplicates › Merged, open it and **Undo merge** with a reason. Undo moves the login, contacts, Concert tickets and registrations and match list rows back, puts a pending signup back in the leaders' queue, gives a placed record a new placement in the same group and unit, and restores its status. Invitations that the merge ended stay ended: send a new one. Undo is refused when something changed since (for example the login was replaced or switched off, or the merged record was reactivated by hand); then check the audit log for that member and fix it by hand with a leader.
+3. **Several wrong merges, or a mistake undo cannot fix:** the nightly encrypted backup ([BACKUP.md](../BACKUP.md)) holds the whole database as it was before. A restore needs Anthony's yes each time; restore into a new project, read the affected rows, and correct production by hand rather than restoring over it.
+4. **Before any history import** (the Worship Duty move): run the roster check, merge or explain every pair, and approve the Match list. The import script reads only confirmed rows.
+
+### Roster check on the live records (December 18, 2026)
+
+Read-only, counts only, run against the hosted database before the Duplicates screen exists there: 75 active records (all placed in a group), 3 new signups waiting for a leader, 0 inactive; 1 active record has a working login; 74 active records have no private email or phone on file, so duplicates can only be found by name for now. **2 possible duplicates, both by name:** in each, an active record with no login and a new signup with the same name and a login, waiting for a leader. Neither pair has two logins. One pair can be merged as soon as the screen is live; in the other, the new signup holds Healing Concert tickets and a registration, which the merge now moves with it. Neither pair has been merged: a merge is a live data change and waits for the release and a leader who has checked with the person.
+
 ## Not built yet (next steps in the plan)
 
-- Merging duplicate records (ac-p05): before any duty history import.
-- Roster preflight and the written recovery plan (ac-p03), kept outside Git if they hold names.
 - Real signed-in checks on phones and the real TV (ac-p01).
 - Moving demo code out of the live app (ac-f30): checked on December 18, 2026; it is only imported by the preview pages, which production redirects to sign-in, so it was left as it is.
 
@@ -42,10 +66,12 @@ Contact details are never part of the list or its member picker: names, group an
 
 Migration `supabase/migrations/20261218020000_accounts_onboarding_drive.sql` (additive). Tables `app_private.onboarding_matches` and `app_private.onboarding_match_approvals` (no browser access); functions `public.onboarding_drive()`, `public.onboarding_match_command(jsonb)`, `public.member_initials()`; trigger `role_assignments_keep_owner`. Rollback: redeploy the earlier build; it ignores all of this.
 
+Migration `supabase/migrations/20261218171500_member_duplicate_merge.sql` (additive, not applied yet). Table `app_private.member_merges` (what each merge moved, for undo; no browser access); functions `public.member_duplicates()` and `public.member_merge_command(jsonb)` (`merge`, `undo`). Rollback: undo any live merge in the app, then redeploy the earlier build.
+
 ## Checks
 
-`node --experimental-strip-types --test tests/accounts-onboarding-drive-database.test.ts tests/onboarding-drive.test.ts`, `npm run test:db`, `npx playwright test tests/browser/onboarding-drive.spec.ts` (fictional data).
+`node --experimental-strip-types --test tests/accounts-onboarding-drive-database.test.ts tests/onboarding-drive.test.ts`, `npm run test:db`, `npx playwright test tests/browser/onboarding-drive.spec.ts` (fictional data). Duplicates: `node --experimental-strip-types --test tests/member-duplicate-merge-database.test.ts tests/member-merge.test.ts` and `npx playwright test tests/browser/member-merge.spec.ts`.
 
 ## Status
 
-Released December 18, 2026 with Anthony's yes: migration applied (ledger), main `9807143` deployed as `dpl_C8njnk9CqdLaJjc87EQoDTic3K5C`. Invite several members was merged after that release and goes live with the next one. Still to do: a real group leader opens Manage › Match list on a phone; loading real names and sending invitations each need Anthony's yes.
+Released December 18, 2026 with Anthony's yes: migration applied (ledger), main `9807143` deployed as `dpl_C8njnk9CqdLaJjc87EQoDTic3K5C`. Invite several members was merged after that release and is held back from releases (Anthony said no to releasing it on December 18, 2026). Manage › Duplicates (migration `20261218171500_member_duplicate_merge`) is built and not released. Still to do: a real group leader opens Manage › Match list on a phone; loading real names and sending invitations each need Anthony's yes.

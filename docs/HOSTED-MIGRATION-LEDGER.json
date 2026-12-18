@@ -678,6 +678,15 @@
    "read_back": "45 talk_spaces for 45 groups and units; talk-files bucket private; policy talk_members_listen present; app_private.gg_posts 0; schema_migrations row present."
   },
   {
+   "name": "member_duplicate_merge",
+   "repository_version": "20261218171500",
+   "source": "supabase/migrations/20261218171500_member_duplicate_merge.sql",
+   "status": "pending",
+   "requires": "A release decision (since 2026-12-18 the coordinator decides releases for Anthony), applied together with the production deploy that carries Manage › Duplicates. Additive: it changes no record until someone merges a pair in the app.",
+   "after_apply": "Read back: app_private.member_merges exists and is empty; public.member_duplicates and public.member_merge_command executable by authenticated only; member_duplicates() as the owner returns the same counts as the read-only roster check in docs/accounts/README.md.",
+   "local_verification": "tests/member-duplicate-merge-database.test.ts on PGlite with fictional data, 2026-12-18"
+  },
+  {
    "name": "accounts_onboarding_drive",
    "hosted_version": "20261218020000",
    "repository_version": "20261218020000",
