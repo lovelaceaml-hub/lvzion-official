@@ -56,6 +56,10 @@ test('Our Group areas: students, care, attendance and events accept only their o
  assert.throws(()=>parseHubCommand({...student,teacherId:gid}),ContractError);
  assert.throws(()=>parseHubCommand({...student,stage:'graduated'}),ContractError);
  assert.throws(()=>parseHubCommand({...student,name:'A'}),/at least 2/);
+ // A service from the shared church list carries only its id (og-d04); typed gatherings keep date and name.
+ assert.deepEqual(parseHubCommand({op:'service.create',requestId:rid,groupId:gid,churchServiceId:gid}),{op:'service.create',requestId:rid,groupId:gid,churchServiceId:gid});
+ assert.throws(()=>parseHubCommand({op:'service.create',requestId:rid,groupId:gid,churchServiceId:gid,title:'Fictional'}),ContractError);
+ assert.equal(parseHubCommand({op:'service.create',requestId:rid,groupId:gid,date:'2026-12-19',title:'Fictional gathering'}).op,'service.create');
  const care={op:'care.save',requestId:rid,careId:null,expectedVersion:null,groupId:gid,kind:'prayer',aboutMemberId:null,title:'Fictional request',details:null,visibility:'group'};
  assert.equal(parseHubCommand(care).op,'care.save');
  assert.throws(()=>parseHubCommand({...care,visibility:'public'}),ContractError);
