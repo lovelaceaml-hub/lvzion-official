@@ -74,7 +74,7 @@ One app plan build thread A2: The Words of Mother's Love rebuilt as a native mod
 
 ## Preaching module · December 18, 2026 (built, not released)
 
-Thread A4 of the one app plan. Preaching is its own module at `/modules/preaching` (plan choice pr-d01 a): availability, plans with partners from any group that are official at once and reviewed by leaders afterwards, partner answers, one shared result, a group schedule and a places list managed by managers. My Preaching left Groups & Gospel Planning, whose dock now links here. Slice 1 is merged (PR #186). Slice 2 adds favorite places and regions and member place suggestions that managers add or decline. Migrations `20261218220000_preaching_module` and `20261219000000_preaching_places` are not applied; release is the coordinator's call. Guide, choices and the slices still to build: [preaching/README.md](preaching/README.md).
+Thread A4 of the one app plan. Preaching is its own module at `/modules/preaching` (plan choice pr-d01 a): availability, plans with partners from any group that are official at once and reviewed by leaders afterwards, partner answers, one shared result, a group schedule and a places list managed by managers. My Preaching left Groups & Gospel Planning, whose dock now links here. Slice 1 is merged (PR #186). Slice 2 (PR #196) adds favorite places and regions and member place suggestions that managers add or decline. Slice 3 adds Suggest teams, Cast lots and Publish week for leaders. Migrations `20261218220000_preaching_module`, `20261219000000_preaching_places` and `20261219010000_preaching_week` are not applied; release is the coordinator's call. Guide, choices and the slices still to build: [preaching/README.md](preaching/README.md).
 
 ## Production
 

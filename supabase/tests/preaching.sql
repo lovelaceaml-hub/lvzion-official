@@ -229,4 +229,17 @@ select pg_temp.pass(jsonb_array_length(pg_temp.ws(103)->'manage'->'requests')=0,
 select pg_temp.pass(not has_function_privilege('authenticated','app_private.preach_workspace_core(date)','execute')
  and not has_table_privilege('authenticated','app_private.preach_place_requests','select'),'the new tables and the inner reader stay private');
 
+
+-- 15. Slice 3: a leader publishes the week's proposals in one step, all or none.
+insert into t select 'w1',pg_temp.cmd(103,'session.create',pg_temp.plan(array[104,108],20,'10:00','11:00'))->>'id';
+insert into t select 'w2',pg_temp.cmd(103,'session.create',pg_temp.plan(array[104,108],21,'10:00','11:00'))->>'id';
+select pg_temp.fails(107,'week.publish',jsonb_build_object('sessions',jsonb_build_array(jsonb_build_object('id',(select v from t where k='w1'),'expected',1))),'PR_DENIED','only a leader of the members publishes their week');
+select pg_temp.fails(103,'week.publish',jsonb_build_object('sessions',jsonb_build_array(jsonb_build_object('id',(select v from t where k='w1'),'expected',1),jsonb_build_object('id',(select v from t where k='w2'),'expected',9))),'PR_STALE','one changed proposal stops the whole step');
+select pg_temp.pass(pg_temp.find(pg_temp.ws(103)->'review',(select v from t where k='w1'))->>'phase'='proposal','nothing is published when one item fails');
+select pg_temp.fails(103,'week.publish',jsonb_build_object('sessions',jsonb_build_array(jsonb_build_object('id',(select v from t where k='w1'),'expected',1),jsonb_build_object('id',(select v from t where k='w1'),'expected',1))),'PR_INVALID','a session listed twice is refused');
+select pg_temp.fails(103,'week.publish','{"sessions":[]}','PR_INVALID','an empty week is refused');
+select pg_temp.pass((pg_temp.cmd(103,'week.publish',jsonb_build_object('sessions',jsonb_build_array(jsonb_build_object('id',(select v from t where k='w1'),'expected',1),jsonb_build_object('id',(select v from t where k='w2'),'expected',1))))->>'version')='2','the leader publishes both');
+select pg_temp.pass(pg_temp.activity(108,(select v from t where k='w1'))='scheduled' and pg_temp.activity(108,(select v from t where k='w2'))='scheduled','both are on My Week and partners are asked');
+select pg_temp.pass(not has_function_privilege('authenticated','app_private.preach_act_week_publish(uuid,jsonb,boolean)','execute'),'the week handler stays private');
+
 rollback;

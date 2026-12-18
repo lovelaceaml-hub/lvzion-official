@@ -149,6 +149,37 @@ test('a manager adds a place and every member sees it by region',async({page})=>
  await pr.close();
 });
 
+test('a leader suggests teams from availability, uses one and publishes the week',async({page})=>{
+ const pr=await openPreaching(page,{as:member.cara});
+ await page.locator('.app-frame-nav').getByRole('button',{name:'Schedule'}).click();
+ // Cara leads Devin and Hugo and enters Saturday mornings for both.
+ for(const name of ['Devin Example','Hugo Example']){
+  await page.getByRole('button',{name:'Enter availability for '+name}).click();
+  const entry=page.getByRole('dialog',{name:'Availability of '+name});
+  await entry.getByRole('button',{name:'Add',exact:true}).click();
+  await entry.getByLabel('Why you are entering it').fill('Said so at the meeting');
+  await entry.getByRole('button',{name:/^Save/}).click();
+  await expect(status(page)).toContainText('Availability saved');
+ }
+ await page.getByRole('button',{name:/^Next week/}).click();
+ await page.getByRole('button',{name:'Suggest teams'}).click();
+ const team=page.getByRole('list',{name:'Suggested teams'}).getByRole('listitem').filter({hasText:'Devin Example'});
+ await expect(team).toContainText('Hugo Example');
+ await expect(team).toContainText('10:00 AM to 12:00 PM');
+ await team.getByRole('button',{name:/^Use team/}).click();
+ const plan=page.getByRole('dialog',{name:'Plan a session'});
+ await pick(page,plan,/^Place/,'Fictional Library Lobby · North');
+ await plan.getByRole('button',{name:'Propose it'}).click();
+ await expect(status(page)).toContainText('Planned');
+ page.once('dialog',d=>void d.accept());
+ await page.getByRole('button',{name:'Publish week (1)'}).click();
+ await expect(status(page)).toContainText('Published');
+ await expect(page.getByRole('button',{name:/^Publish week/})).toHaveCount(0);
+ await page.getByRole('button',{name:'Cast lots'}).click();
+ await expect(page.getByText('No two members you lead share an hour')).toBeVisible();
+ await pr.close();
+});
+
 test('wide screens keep the list on the left and the open session on the right',async({page})=>{
  const pr=await openPreaching(page,{as:member.gina});
  await page.getByRole('button',{name:'Plan a session'}).click();

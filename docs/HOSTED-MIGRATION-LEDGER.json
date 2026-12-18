@@ -855,6 +855,13 @@
    "source": "supabase/migrations/20261219000000_preaching_places.sql",
    "status": "not applied",
    "note": "One app plan thread A4 slice 2 (2026-12-18): wider place kinds (the public list's kinds), private favorite places and regions, member place suggestions that managers add or decline, and the workspace reader wrapped as preach_workspace_core plus preach_workspace_more. Needs 20261218220000_preaching_module first. Starts empty. Tested in disposable PGlite (tests/preaching-database.test.ts). Release is the coordinator's call (Anthony, 2026-12-18)."
+  },
+  {
+   "name": "preaching_week",
+   "repository_version": "20261219010000",
+   "source": "supabase/migrations/20261219010000_preaching_week.sql",
+   "status": "not applied",
+   "note": "One app plan thread A4 slice 3 (2026-12-18): week.publish, a leader publishes the week's proposals in one step (all or none, each with its version). Suggest teams and Cast lots run on the leader's screen and store nothing. Needs 20261219000000_preaching_places first. Tested in disposable PGlite (tests/preaching-database.test.ts). Release is the coordinator's call (Anthony, 2026-12-18)."
   }
  ],
  "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",

@@ -9,22 +9,23 @@ import {useCallback,useEffect,useMemo,useRef,useState,type ReactNode} from 'reac
 import {FrameControls} from '../app-frame';
 import {CalendarDays,Heart,MapPin,Plus} from '../home-icons';
 import {EmptyState,PageHeading,Tag} from '../ui-kit';
-import {dayLabel,isCommandReceipt,mondayOf,nextAction,rangeLabel,sessionDay,timeRange,vegasDay,addDays,type Action,type PlaceRequest,type Session,type Workspace} from '../../lib/preaching/contract';
+import {clockLabel,dayLabel,isCommandReceipt,mondayOf,nextAction,rangeLabel,sessionDay,timeRange,vegasDay,addDays,type Action,type PlaceRequest,type Session,type Workspace} from '../../lib/preaching/contract';
 import {signInTo} from '../../lib/sign-in-return';
 import {Empty,Section,Sheet,WeekBar,newRequestId,useWide,type Notice,type Send} from './shared';
 import {SessionDetail,SessionRow,type Open} from './session';
-import {AvailabilityForm,DeclineForm,PlaceForm,PlanForm,RejectForm,RequestForm,ResultForm,kindLabel} from './forms';
+import {AvailabilityForm,DeclineForm,PlaceForm,PlanForm,RejectForm,RequestForm,ResultForm,kindLabel,type PlanStart} from './forms';
+import {suggestTeams,type SuggestResult} from '../../lib/preaching/suggest';
 import './preaching.css';
 
 type Tab='preaching'|'schedule'|'places'|'manage';
-type SheetState={kind:'plan'}|{kind:'availability';memberId?:string}|{kind:'session';id:string}|{kind:'change'|'place'|'result'|'reject';session:Session}|{kind:'place-form';placeId?:string}|{kind:'request'}|{kind:'add-request'|'decline';request:PlaceRequest}|null;
+type SheetState={kind:'plan';initial?:PlanStart}|{kind:'availability';memberId?:string}|{kind:'session';id:string}|{kind:'change'|'place'|'result'|'reject';session:Session}|{kind:'place-form';placeId?:string}|{kind:'request'}|{kind:'add-request'|'decline';request:PlaceRequest}|null;
 const saved:Partial<Record<Action,string>>={
  'availability.save':'Availability saved.','session.create':'Planned. Partners are asked to confirm.','session.revise':'Change saved. Everyone confirms the new version.',
  'session.publish':'Published. Partners are asked to confirm.','session.respond':'Your answer is saved.','session.cancel':'Session cancelled. Its history is kept.',
  'session.review':'Marked as reviewed.','session.reject':'Not approved. The partners see your reason.','report.save':'Shared result saved.',
  'place.add':'Place added.','place.edit':'Place saved.','place.retire':'Place removed from the list.',
  'favorite.place':'Favorites saved.','favorite.region':'Favorites saved.','request.add':'Suggestion sent to the managers.',
- 'request.withdraw':'Suggestion withdrawn.','request.decide':'Done. The member is told.'};
+ 'request.withdraw':'Suggestion withdrawn.','request.decide':'Done. The member is told.','week.publish':'Published. Partners are asked to confirm.'};
 
 class LoadError extends Error{constructor(message:string,readonly status:number){super(message);}}
 
@@ -118,7 +119,8 @@ export default function PreachingWorkspace(){
    {notice&&!sheet&&<p role="status" className="ui-notice" data-tone={notice.tone}>{notice.text}</p>}
    {error&&<p role="alert" className="ui-notice" data-tone="warning">{error.message} The screen shows the last loaded version.</p>}
    {current==='preaching'&&<Mine data={data} now={now} picked={picked} onPick={openSession} detail={wide?detail(shown):null} week={week_} openAvailability={()=>setSheet({kind:'availability'})}/>}
-   {current==='schedule'&&<Schedule data={data} now={now} picked={picked} onPick={openSession} detail={wide?detail(shown):null} week={week_} onAvailability={id=>setSheet({kind:'availability',memberId:id})}/>}
+   {current==='schedule'&&<Schedule data={data} now={now} picked={picked} onPick={openSession} detail={wide?detail(shown):null} week={week_} onAvailability={id=>setSheet({kind:'availability',memberId:id})}
+    busy={busy} send={send} onUse={initial=>setSheet({kind:'plan',initial})}/>}
    {current==='places'&&<Places data={data} busy={busy} send={send}/>}
    {current==='manage'&&data.manage&&<ManagePlaces data={data} busy={busy} send={send} onEdit={id=>setSheet({kind:'place-form',placeId:id})}
     onAdd={r=>setSheet({kind:'add-request',request:r})} onDecline={r=>setSheet({kind:'decline',request:r})}/>}
@@ -127,7 +129,7 @@ export default function PreachingWorkspace(){
   {current==='places'&&data.me.placed&&<div className="ui-primary-dock"><button type="button" className="ui-button" disabled={busy} onClick={()=>setSheet({kind:'request'})}><Plus size={20}/>Suggest a place</button></div>}
   {current==='manage'&&<div className="ui-primary-dock"><button type="button" className="ui-button" disabled={busy} onClick={()=>setSheet({kind:'place-form'})}><Plus size={20}/>Add a place</button></div>}
 
-  <Sheet open={sheet?.kind==='plan'} title="Plan a session" notice={notice} onClose={close}>{sheet?.kind==='plan'&&<PlanForm data={data} send={send} busy={busy} onDone={close}/>}</Sheet>
+  <Sheet open={sheet?.kind==='plan'} title="Plan a session" notice={notice} onClose={close}>{sheet?.kind==='plan'&&<PlanForm data={data} initial={sheet.initial} send={send} busy={busy} onDone={close}/>}</Sheet>
   <Sheet open={sheet?.kind==='change'} title="Change the session" notice={notice} onClose={close}>{sheet?.kind==='change'&&<PlanForm data={data} session={sheet.session} send={send} busy={busy} onDone={close}/>}</Sheet>
   <Sheet open={sheet?.kind==='place'} title="Change the place" notice={notice} onClose={close}>{sheet?.kind==='place'&&<PlanForm data={data} session={sheet.session} placeOnly send={send} busy={busy} onDone={close}/>}</Sheet>
   <Sheet open={sheet?.kind==='result'} title="Record the result" notice={notice} onClose={close}>{sheet?.kind==='result'&&<ResultForm session={sheet.session} send={send} busy={busy} onDone={close}/>}</Sheet>
@@ -163,13 +165,19 @@ function Mine({data,now,picked,onPick,detail,week,openAvailability}:{data:Worksp
  </div>;
 }
 
-function Schedule({data,now,picked,onPick,detail,week,onAvailability}:{data:Workspace;now:number;picked:string|null;onPick:(id:string)=>void;detail:ReactNode;week:ReactNode;onAvailability:(id:string)=>void}){
+function Schedule({data,now,picked,onPick,detail,week,onAvailability,busy,send,onUse}:{data:Workspace;now:number;picked:string|null;onPick:(id:string)=>void;detail:ReactNode;week:ReactNode;
+ onAvailability:(id:string)=>void;busy:boolean;send:Send;onUse:(start:PlanStart)=>void}){
  const days=Array.from({length:7},(_,i)=>addDays(data.week,i));
  const review=(data.review??[]).filter(s=>s.phase==='proposal'||(s.phase==='published'&&!s.reviewed&&Date.parse(s.start)>now));
  const mineIds=new Set(data.mine.map(s=>s.id));
+ // Proposals this leader can publish in the week on screen, all at once (all or none on the server).
+ const toPublish=review.filter(s=>s.phase==='proposal'&&s.leads&&Date.parse(s.start)>now&&sessionDay(s)>=data.week&&sessionDay(s)<addDays(data.week,7));
+ const publishWeek=()=>{if(window.confirm('Publish '+toPublish.length+(toPublish.length===1?' session':' sessions')+' in this week? Partners are asked to confirm.'))
+  void send('week.publish',{sessions:toPublish.map(s=>({id:s.id,expected:s.version}))});};
  return <div className="pr-layout">
   <div className="pr-list-pane">
-   {data.review&&<Section title="To review">{review.length?<div className="pr-rows">{review.map(s=><SessionRow key={s.id} session={s} now={now} selected={picked===s.id} onOpen={()=>onPick(s.id)}/>)}</div>
+   {data.led.length>1&&<Suggestions data={data} busy={busy} onUse={onUse}/>}
+   {data.review&&<Section title="To review" action={toPublish.length>0?<button type="button" className="ui-button ui-button-quiet" disabled={busy} onClick={publishWeek}>Publish week ({toPublish.length})</button>:undefined}>{review.length?<div className="pr-rows">{review.map(s=><SessionRow key={s.id} session={s} now={now} selected={picked===s.id} onOpen={()=>onPick(s.id)}/>)}</div>
     :<Empty>Nothing waiting. New plans by members you lead show here.</Empty>}</Section>}
    {data.review&&(()=>{const reviewIds=new Set(review.map(s=>s.id)),led=(data.review??[]).filter(s=>!reviewIds.has(s.id));
     return <Section title="Members you lead">{led.length?<div className="pr-rows">{led.map(s=><SessionRow key={s.id} session={s} now={now} selected={picked===s.id} onOpen={()=>onPick(s.id)}/>)}</div>
@@ -188,6 +196,27 @@ function Schedule({data,now,picked,onPick,detail,week,onAvailability}:{data:Work
   </div>
   {detail&&<div className="pr-detail-pane">{detail}</div>}
  </div>;
+}
+/** Suggest teams and Cast lots for members the leader leads: shown here only; Use opens an ordinary plan. */
+function Suggestions({data,busy,onUse}:{data:Workspace;busy:boolean;onUse:(start:PlanStart)=>void}){
+ const [result,setResult]=useState<(SuggestResult&{lots:boolean})|null>(null);
+ const name=(id:string)=>data.led.find(m=>m.id===id)?.name??'A member';
+ const run=(lots:boolean)=>{
+  const busyItems=(data.review??[]).filter(s=>s.phase==='proposal'||s.phase==='published').map(s=>({start:s.start,end:s.end,members:s.participants.map(p=>p.id)}));
+  const tomorrow=addDays(data.today,1);
+  setResult({...suggestTeams({week:data.week,from:tomorrow>data.week?tomorrow:data.week,members:data.led.map(m=>({id:m.id,name:m.name,ranges:m.availability?.ranges??[]})),
+   busy:busyItems,seed:lots?Math.floor(Math.random()*2**31):undefined}),lots});
+ };
+ return <Section title="Team suggestions">
+  <p className="pr-quiet">From the availability of members you lead: one shared hour or more, everyone at most once, fewer sessions first. Cast lots draws the order instead. Nothing is saved until you use a team and choose a place.</p>
+  <div className="pr-actions"><button type="button" className="ui-button ui-button-quiet" disabled={busy} onClick={()=>run(false)}>Suggest teams</button>
+   <button type="button" className="ui-button ui-button-quiet" disabled={busy} onClick={()=>run(true)}>Cast lots</button></div>
+  {result&&(result.teams.length?<ul className="pr-plain" aria-label={result.lots?'Teams by lot':'Suggested teams'}>{result.teams.map((t,i)=><li key={i} className="pr-place pr-place-manage">
+   <span><strong>{t.members.map(name).join(', ')}</strong><small>{dayLabel(t.date,'long')} · {clockLabel(t.from)} to {clockLabel(t.to)}</small></span>
+   <button type="button" className="ui-button ui-button-quiet" disabled={busy} aria-label={'Use team '+t.members.map(name).join(', ')} onClick={()=>onUse(t)}>Use</button></li>)}</ul>
+   :<Empty>No two members you lead share an hour in the rest of this week.</Empty>)}
+  {result&&result.left.length>0&&<p className="pr-quiet">Not placed: {result.left.map(name).join(', ')}. Nobody shares an hour with them, or their availability is empty.</p>}
+ </Section>;
 }
 function ScheduleLine({s}:{s:Workspace['schedule'][number]}){
  return <><span className="pr-when"><strong>{timeRange(s.start,s.end)}</strong></span>
