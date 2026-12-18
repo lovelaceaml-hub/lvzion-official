@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';
-import {courses} from '../lib/contacts/courses.ts';
-import {counters,courseProgress,progressLine,lessonsLabel,parseLessonInput,activityLine,quietLabel,phoneHref} from '../lib/contacts/ministry.ts';
-import {parseDatabaseCommand,parseListRequest,parseList,parseRecord,parseSettingsRequest,parsePeople} from '../lib/contacts/server-contract.ts';
+import {courses} from '../../lib/contacts/courses.ts';
+import {counters,courseProgress,progressLine,lessonsLabel,parseLessonInput,activityLine,quietLabel,phoneHref} from '../../lib/contacts/ministry.ts';
+import {parseDatabaseCommand,parseListRequest,parseList,parseRecord,parseSettingsRequest,parsePeople} from '../../lib/contacts/server-contract.ts';
 const uid=(n:number)=>`00000000-0000-4000-9000-${String(n).padStart(12,'0')}`;
 test('three courses match the migration exactly (keys, names and lesson counts)',async()=>{
  const sql=await readFile('supabase/migrations/20261218194500_contacts_ministry.sql','utf8');

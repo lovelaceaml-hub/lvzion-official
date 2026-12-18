@@ -71,7 +71,7 @@ Little is off until its migration and switch are released; this is what it may t
 ## Checks
 
 ```sh
-node --experimental-strip-types --test tests/contacts-*.test.ts   # includes contacts-ministry-database (PGlite)
+node --experimental-strip-types --test 'tests/contacts/*.test.ts'   # includes contacts-ministry-database (PGlite)
 npm run build
 ```
 

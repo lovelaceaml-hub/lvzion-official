@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {contactCounts,dueTag,findLoadedContacts} from '../lib/contacts/presentation.ts';
-import type {ContactSummary} from '../lib/contacts/server-contract.ts';
+import {contactCounts,dueTag,findLoadedContacts} from '../../lib/contacts/presentation.ts';
+import type {ContactSummary} from '../../lib/contacts/server-contract.ts';
 const owner='00000000-0000-4000-9000-000000000001',other='00000000-0000-4000-9000-000000000002';
 const record=(id:number,name:string,lifecycle:ContactSummary['lifecycle'],archived=false,ownerId=owner):ContactSummary=>({
  id:'00000000-0000-4000-9000-'+String(id).padStart(12,'0'),ownerId,name,lifecycle,archived,

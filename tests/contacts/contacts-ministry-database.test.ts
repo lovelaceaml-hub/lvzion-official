@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile,readdir} from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
-import {parseList,parseRecord,parseToday,parseStudies,parsePeople} from '../lib/contacts/server-contract.ts';
+import {parseList,parseRecord,parseToday,parseStudies,parsePeople} from '../../lib/contacts/server-contract.ts';
 // Contacts, the Bible study half (migration 20261218194500_contacts_ministry): activity log, lessons, quiet days,
 // planned studies, server search and counts, phone history and sharing with chosen members.
 // Disposable embedded PostgreSQL with fictional people only. No URL, password or hosted project is used.
