@@ -9,7 +9,7 @@
 //   node scripts/focused-checks.mjs --base origin/main --run  print the plan and run it
 //   node scripts/focused-checks.mjs --files a.ts,b.ts         plan for a given file list (self-check)
 import {execFileSync, spawnSync} from 'node:child_process';
-import {readdirSync, existsSync} from 'node:fs';
+import {readdirSync, existsSync, readFileSync} from 'node:fs';
 
 const args = process.argv.slice(2);
 const flag = name => args.includes(name);
@@ -69,6 +69,13 @@ export function plan(files) {
     if (file.startsWith('tests/frame-browser/') || file.startsWith('tests/design-sweep/')) extra.add('browser:frame');
     if (file.startsWith('tests/wm-browser/')) extra.add('browser:morning-prayer');
     for (const area of AREAS) if (area.src.test(file)) areas.add(area.key);
+  }
+  // A test that names a changed file by path (for example proxy.ts or public/sw.js) runs too.
+  const read = path => {try {return readFileSync(path, 'utf8');} catch {return '';}};
+  const sources = [...unitFiles.map(f => ['unit', f, read(`tests/${f}`)]), ...specFiles.map(f => ['spec', f, read(`tests/browser/${f}`)])];
+  for (const file of code.filter(f => !f.startsWith('tests/'))) {
+    const needles = [file, file.replace(/\.[^./]+$/, ''), file.replace(/^public\//, '')].filter(n => n.length >= 5);
+    for (const [kind, name, text] of sources) if (needles.some(n => text.includes(n))) (kind === 'unit' ? unit : specs).add(name);
   }
   for (const area of AREAS.filter(a => areas.has(a.key))) {
     unitFiles.filter(f => area.tests.test(f)).forEach(f => unit.add(f));
