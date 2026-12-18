@@ -75,12 +75,12 @@ test('switch rehearsal: a whole fictional 2027 year loads through the review',{t
   }
   const schedule=parseSchedule(lines.join('\n'));
   assert.equal(schedule.rows.length,261);assert.deepEqual(schedule.problems,[]);
-  const review=await one<{rows:{status:string;match:string|null}[];missing:string[];version:number}>('select public.mpg_import_preview($1) v',[JSON.stringify(schedule.rows)]);
+  const review=await one<{rows:{status:string;match:string|null;reviewKey:string}[];missing:string[];version:number}>('select public.mpg_import_preview($1) v',[JSON.stringify(schedule.rows)]);
   assert.equal(review.rows.filter(r=>r.status==='new').length,261);assert.deepEqual(review.missing,[]);
   assert.equal(review.rows.filter(r=>r.match==='member').length,3*44);
   let version=review.version,added=0;
-  for(const chunk of parts(schedule.rows)){
-   const saved=await one<{version:number;added:number}>('select public.mpg_import_command($1,gen_random_uuid(),$2) v',[version,JSON.stringify({type:'schedule_import',rows:chunk,checked:true})]);
+  for(const chunk of parts(schedule.rows.map((row,i)=>({row,key:review.rows[i].reviewKey})))){
+   const saved=await one<{version:number;added:number}>('select public.mpg_import_command($1,gen_random_uuid(),$2) v',[version,JSON.stringify({type:'schedule_import',rows:chunk.map(c=>c.row),reviewed:chunk.map(c=>c.key),checked:true})]);
    version=saved.version;added+=saved.added;
   }
   assert.equal(added,261);
