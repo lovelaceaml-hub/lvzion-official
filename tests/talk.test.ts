@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ContractError,dayDivider,firstEmoji,firstUnread,isEmoji,parseTalkCommand,startsGroup,talkFailure,type Message} from '../lib/talk/contract.ts';
+import {ContractError,dayDivider,firstEmoji,firstUnread,isEmoji,micros,parseTalkCommand,startsGroup,talkFailure,type Message} from '../lib/talk/contract.ts';
 
 const rid='51000000-0000-4000-8000-000000000001',sid='52000000-0000-4000-8000-000000000002',mid='53000000-0000-4000-8000-000000000003';
 
@@ -53,4 +53,13 @@ test('grouping, day dividers and the New line',()=>{
  assert.equal(firstUnread([a,b,c,d],'2026-12-17T18:10:00Z','ben'),'3','after the read position, from someone else');
  assert.equal(firstUnread([a,d],null,'ava'),'4','your own messages are never new');
  assert.equal(firstUnread([a],'2026-12-18T00:00:00Z','ben'),null);
+});
+
+test('read positions keep the database time to the microsecond',()=>{
+ assert.ok(micros('2026-12-17T18:00:00.123456+00:00')>micros('2026-12-17T18:00:00.123+00:00'));
+ assert.equal(micros('2026-12-17T18:00:00.1234+00:00'),micros('2026-12-17T18:00:00.123400Z'));
+ assert.equal(micros('2026-12-17T18:00:00Z'),Date.parse('2026-12-17T18:00:00Z')*1000);
+ const m={id:'1',authorId:'ava',createdAt:'2026-12-17T18:00:00.123456+00:00'} as Message;
+ assert.equal(firstUnread([m],'2026-12-17T18:00:00.123456+00:00','ben'),null,'read up to that exact message');
+ assert.equal(firstUnread([m],'2026-12-17T18:00:00.123+00:00','ben'),'1','a millisecond read position is still before it');
 });

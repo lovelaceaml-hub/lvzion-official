@@ -155,8 +155,14 @@ export function fileSize(bytes:number):string{
  if(bytes<1024*1024)return Math.round(bytes/1024)+' KB';
  return (Math.round(bytes/1024/1024*10)/10)+' MB';
 }
+/** A database time in microseconds: JavaScript dates stop at milliseconds, the database keeps six digits. */
+export function micros(iso:string):number{
+ const ms=Date.parse(iso);
+ const extra=/\.\d{3}(\d{1,3})/.exec(iso)?.[1]??'';
+ return ms*1000+(extra?Number(extra.padEnd(3,'0')):0);
+}
 /** Where the New line goes: the first message from someone else after the read position. */
 export function firstUnread(messages:Message[],readAt:string|null,meId:string):string|null{
- const since=readAt?Date.parse(readAt):-Infinity;
- return messages.find(m=>m.authorId!==meId&&Date.parse(m.createdAt)>since)?.id??null;
+ const since=readAt?micros(readAt):-Infinity;
+ return messages.find(m=>m.authorId!==meId&&micros(m.createdAt)>since)?.id??null;
 }

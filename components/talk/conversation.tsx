@@ -1,6 +1,6 @@
 'use client';
 import {Fragment,useCallback,useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
-import {ACCEPT,FILE_TYPES,MAX_FILE_BYTES,MAX_FILES,MAX_TEXT,dayDivider,fileSize,firstUnread,isSavedReceipt,sameDay,startsGroup,timeOf,
+import {ACCEPT,FILE_TYPES,MAX_FILE_BYTES,MAX_FILES,MAX_TEXT,dayDivider,fileSize,firstUnread,micros,isSavedReceipt,sameDay,startsGroup,timeOf,
  type Message,type SpaceView,type TalkInput,type TalkOp} from '../../lib/talk/contract';
 import {newRequestId} from '../gospel-planning/shared';
 import {ArrowDown,FileText,MessageCircle,Paperclip,Pin,Smile,SendUp,X} from '../home-icons';
@@ -77,7 +77,7 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
  const [actions,setActions]=useState<Message|null>(null),[picker,setPicker]=useState<string|null>(null);
  const [newLine,setNewLine]=useState<string|null|undefined>(undefined),[away,setAway]=useState(false);
  const sequence=useRef(0),list=useRef<HTMLOListElement>(null),fileInput=useRef<HTMLInputElement>(null),sheet=useRef<HTMLDialogElement>(null);
- const stick=useRef(true),readSent=useRef('');
+ const stick=useRef(true),readSent=useRef(''),olderRef=useRef<Message[]>([]);
 
  const load=useCallback(async()=>{
   const id=++sequence.current;
@@ -86,14 +86,31 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
    const result=await response.json().catch(()=>null);
    if(id!==sequence.current)return;
    if(!response.ok||!result?.space){setError({status:response.status,text:result?.error??'This conversation could not be opened.'});return;}
+   // Earlier pages the member opened are fetched again too, so edits, removals and reactions show there as well.
+   const oldest=olderRef.current[0]?.createdAt;
+   let earlier:Message[]|null=null;
+   if(oldest&&result.messages?.length){
+    earlier=[];let cursor:string=result.messages[0].createdAt;
+    for(let page=0;page<20;page++){
+     const more=await fetch('/api/talk/space/'+spaceId+'?before='+encodeURIComponent(cursor),{cache:'no-store'});
+     const got=await more.json().catch(()=>null) as SpaceView|null;
+     if(!more.ok||!got?.messages){earlier=null;break;}
+     earlier=[...got.messages,...earlier];
+     if(!got.more||!got.messages.length||micros(got.messages[0].createdAt)<=micros(oldest))break;
+     cursor=got.messages[0].createdAt;
+    }
+    if(id!==sequence.current)return;
+    if(earlier)earlier=earlier.filter(m=>micros(m.createdAt)>=micros(oldest));
+   }
    setView(result as SpaceView);setError(null);
+   if(earlier){olderRef.current=earlier;setOlder(earlier);}
   }catch{if(id===sequence.current)setError({status:0,text:'Could not reach the server. Check your connection and try again.'});}
  },[spaceId]);
  const send=useSend(setNotice,load);
  const live=useTalkLive(view?spaceId:null,load);
 
  useEffect(()=>{
-  setView(null);setOlder([]);setHasOlder(false);setNewLine(undefined);setDraft('');setFiles([]);setEditing(null);stick.current=true;readSent.current='';
+  setView(null);setOlder([]);olderRef.current=[];setHasOlder(false);setNewLine(undefined);setDraft('');setFiles([]);setEditing(null);stick.current=true;readSent.current='';
   void load();
  },[load]);
  // Refresh on return, and every minute while the live link is down.
@@ -111,9 +128,10 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
  const newest=view?.messages.at(-1)?.createdAt??null;
  useEffect(()=>{
   if(!view||!newest||document.visibilityState!=='visible'||readSent.current===newest)return;
-  if(view.readAt&&Date.parse(view.readAt)>=Date.parse(newest)){readSent.current=newest;return;}
+  if(view.readAt&&micros(view.readAt)>=micros(newest)){readSent.current=newest;return;}
   readSent.current=newest;
-  void send('read',{spaceId,at:new Date(newest).toISOString()},true);
+  // The database's own time string, so the read position keeps all six fraction digits.
+  void send('read',{spaceId,at:newest},true);
  },[view,newest,send,spaceId]);
  // Stay at the newest message unless the member has scrolled up to read.
  useLayoutEffect(()=>{if(stick.current)window.scrollTo({top:document.documentElement.scrollHeight});},[messages.length,view]);
@@ -131,7 +149,7 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
   const result=await response.json().catch(()=>null) as SpaceView|null;
   if(!response.ok||!result?.messages){setNotice('Older messages could not be loaded.');return;}
   stick.current=false;
-  setOlder(o=>[...result.messages,...o]);setHasOlder(result.more);
+  olderRef.current=[...result.messages,...olderRef.current];setOlder(olderRef.current);setHasOlder(result.more);
   requestAnimationFrame(()=>window.scrollBy({top:document.documentElement.scrollHeight-height}));
  }
  useEffect(()=>{if(view&&!older.length)setHasOlder(view.more);},[view,older.length]);
