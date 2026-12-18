@@ -1,0 +1,227 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile,readdir} from 'node:fs/promises';
+import {PGlite} from '@electric-sql/pglite';
+
+// Notifications and the personal calendar link (docs/notifications/PRIVACY.md) on the real migrations with the
+// fictional seed only. Never connects to Supabase or any push service.
+const mid=(n:number)=>'44444444-4444-4444-8444-'+String(n).padStart(12,'0');
+const phone=(n:number)=>({op:'subscribe',endpoint:'https://fcm.googleapis.com/fcm/send/test-'+n,p256dh:'B'+'a'.repeat(86),auth:'c'.repeat(22),label:'Test phone '+n});
+type Settings={settings:Record<string,boolean|number>;devices:{id:string;label:string;key:string}[];manages:boolean};
+type Claimed={id:string;kind:string;title:string;body:string;url:string;subscriptions:{id:string;endpoint:string}[]};
+type Item={uid:string;title:string;location:string|null;app:string;startsAt:string;endsAt:string};
+
+test('notifications: preferences, phones, lock screen text, sender and calendar link follow the privacy note',async t=>{
+ const db=new PGlite();
+ let actor=0;
+ const call=async<T>(sql:string,params:unknown[]=[],role='authenticated'):Promise<T>=>db.transaction(async tx=>{
+  await tx.query(`select set_config('request.jwt.claim.sub',$1,true),set_config('request.jwt.claims',$2,true)`,
+   ['99999999-9999-4999-8999-'+String(actor).padStart(12,'0'),JSON.stringify({session_id:'aaaaaaaa-aaaa-4aaa-8aaa-'+String(actor).padStart(12,'0')})]);
+  await tx.exec('set local role '+role);
+  return (await tx.query<{v:T}>(sql,params)).rows[0].v;
+ });
+ const as=<T>(n:number,sql:string,params:unknown[]=[])=>{actor=n;return call<T>(sql,params);};
+ const cmd=(n:number,c:Record<string,unknown>)=>as<Settings>(n,'select public.notification_command($1::jsonb) v',[JSON.stringify(c)]);
+ const settings=(n:number)=>as<Settings>(n,'select public.notification_settings() v');
+ const claim=()=>call<Claimed[]>('select public.push_claim(50) v',[],'service_role');
+ const report=(r:unknown[])=>call<number>('select public.push_report($1::jsonb) v',[JSON.stringify(r)],'service_role');
+ const admin=async<T>(sql:string,params:unknown[]=[])=>(await db.query<{v:T}>(sql,params)).rows[0]?.v;
+ const denied=async(fn:()=>Promise<unknown>,code='42501')=>assert.rejects(fn(),(e:unknown)=>{assert.equal((e as {code?:string}).code,code,String(e));return true;});
+ const link=(n:number,op:string)=>as<{token:string|null}>(n,'select public.calendar_link_command($1::jsonb) v',[JSON.stringify({op})]);
+ const feed=(token:string|null)=>call<Item[]|null>('select public.calendar_feed($1) v',[token],'service_role');
+ try{
+  const migrations=(await readdir('supabase/migrations')).filter(p=>p.endsWith('.sql')&&p!=='20261014224708_contacts_private_owner_pilot_v1.sql'&&!/worship_duty_(live_activation|live_setup|operations)/.test(p)).sort();
+  for(const path of ['supabase/tests/bootstrap.sql',...migrations.map(p=>'supabase/migrations/'+p),'supabase/seed/fictional_members.sql']){
+   try{await db.exec(await readFile(path,'utf8'));}catch(e){throw Error(path+': '+(e as Error).message);}
+  }
+  for(const table of ['member_notification_settings','push_subscriptions','push_outbox','member_calendar_links'])
+   assert.equal(await admin<number>(`select count(*)::int v from app_private.${table}`),0,table+' starts empty');
+  await db.exec(`
+   insert into auth.users(id,email,email_confirmed_at) select ('99999999-9999-4999-8999-'||lpad(n::text,12,'0'))::uuid,'nt-'||n||'@example.invalid',now()-interval '1 day' from generate_series(101,104)n;
+   insert into auth.sessions(id,user_id,created_at) select ('aaaaaaaa-aaaa-4aaa-8aaa-'||lpad(n::text,12,'0'))::uuid,('99999999-9999-4999-8999-'||lpad(n::text,12,'0'))::uuid,now()-interval '1 hour' from generate_series(101,104)n;
+   insert into app_private.account_links(member_id,auth_user_id,username) select ('44444444-4444-4444-8444-'||lpad(n::text,12,'0'))::uuid,('99999999-9999-4999-8999-'||lpad(n::text,12,'0'))::uuid,'nt_'||n from generate_series(101,104)n;`);
+  const app=await admin<string>("select id::text v from app_private.app_modules where module_key='announcements'");
+  const notice=(n:number,extra='')=>db.exec(`insert into app_private.module_notices(module_id,recipient_member_id,requires_action${extra?','+extra.split('|')[0]:''}) values('${app}','${mid(n)}',${extra?extra.split('|')[1]:'false'})`);
+
+  await t.test('browser roles and signed-out callers cannot reach the tables or the sender',async()=>{
+   actor=101;
+   for(const table of ['member_notification_settings','push_subscriptions','push_outbox','member_calendar_links','notification_audit'])
+    await denied(()=>call(`select count(*) v from app_private.${table}`));
+   await denied(()=>call('select public.push_claim(5) v'));
+   await denied(()=>call('select public.calendar_feed($1) v',['0'.repeat(64)]));
+   await denied(()=>call('select public.notification_settings() v',[],'anon'));
+   await denied(()=>call('select public.calendar_link() v',[],'anon'));
+  });
+
+  await t.test('defaults are on, saving is checked and versioned',async()=>{
+   let s=await settings(101);
+   assert.deepEqual(s.settings,{reminders:true,asks:true,changes:true,announcements:true,reviews:true,showDetails:true,version:0});
+   assert.deepEqual(s.devices,[]);
+   const off={op:'save',expectedVersion:0,reminders:true,asks:true,changes:true,announcements:false,reviews:true,showDetails:true};
+   s=await cmd(101,off);assert.equal(s.settings.announcements,false);assert.equal(s.settings.version,1);
+   await denied(()=>cmd(101,off),'40001');
+   await denied(()=>cmd(101,{...off,expectedVersion:1,extra:1}),'22023');
+   await denied(()=>cmd(101,{...off,expectedVersion:1,asks:'yes'}),'22023');
+   s=await cmd(101,{...off,expectedVersion:1,announcements:true});assert.equal(s.settings.version,2);
+  });
+
+  await t.test('no phone means nothing is queued; a phone gets its own items with details and others generic',async()=>{
+   await notice(101,'kind,summary|false,\'changes\',\'Your booking in Room 2 moved to 7:00 PM\'');
+   assert.equal(await admin<number>('select count(*)::int v from app_private.push_outbox'),0);
+   let s=await cmd(101,phone(1));assert.equal(s.devices.length,1);assert.equal(s.devices[0].label,'Test phone 1');
+   // The key lets the page tell which listed phone it is on: the first 16 hex digits of SHA-256 of the push address.
+   const {createHash}=await import('node:crypto');
+   assert.equal(s.devices[0].key,createHash('sha256').update(phone(1).endpoint).digest('hex').slice(0,16));
+   s=await cmd(101,phone(1));assert.equal(s.devices.length,1,'the same phone twice is one phone');
+   await denied(()=>cmd(101,{...phone(2),p256dh:'short'}),'23514');
+   for(const endpoint of ['https://push.example.invalid/x','https://fcm.googleapis.com:8443/x','https://10.0.0.1/x'])
+    await denied(()=>cmd(101,{...phone(2),endpoint}),'23514');
+   await notice(101,'kind,summary|false,\'changes\',\'Your booking in Room 2 moved to 7:00 PM\'');
+   await notice(101,'summary|true,\'Ava asked off for travel\'');
+   await notice(101,'kind|false,\'reviews\'');
+   const bodies=(await db.query<{kind:string;body:string;detail:string|null}>('select kind,body,detail from app_private.push_outbox order by created_at,id')).rows;
+   assert.deepEqual(bodies.map(b=>b.kind),['changes','asks','reviews']);
+   assert.equal(bodies[0].body,'You have an update in Announcements.');
+   assert.equal(bodies[0].detail,'Your booking in Room 2 moved to 7:00 PM');
+   assert.equal(bodies[1].body,'Something in Announcements needs you.','an ask never shows its line');
+   assert.equal(bodies[1].detail,null,'an ask never keeps its line');
+   assert.match(bodies[2].body,/^An item waits for your review in /);assert.equal(bodies[2].detail,null);
+   const sent=await claim();
+   assert.deepEqual(sent.map(b=>b.body),['Your booking in Room 2 moved to 7:00 PM','Something in Announcements needs you.',bodies[2].body]);
+   await db.exec('update app_private.push_outbox set claimed_until=null,attempts=0');
+   // The in-app list shows the own line, never an ask's.
+   const home=await as<{notifications:{description:string;requiresAction:boolean}[]}>(101,'select public.member_module_home() v');
+   assert.ok(home.notifications.some(n=>n.description==='Your booking in Room 2 moved to 7:00 PM'));
+   assert.ok(!JSON.stringify(home).includes('travel'));
+  });
+
+  await t.test('Show details off and kinds off are respected',async()=>{
+   await db.exec('delete from app_private.push_outbox');
+   const base={op:'save',reminders:true,asks:true,changes:true,announcements:true,reviews:true};
+   // Queued with details on, then turned off before sending: the phone gets the generic line.
+   await notice(101,'kind,summary|false,\'changes\',\'Your booking in Room 2 moved to 7:00 PM\'');
+   await cmd(101,{...base,expectedVersion:2,showDetails:false});
+   assert.deepEqual((await claim()).map(b=>b.body),['You have an update in Announcements.']);
+   await db.exec('update app_private.push_outbox set claimed_until=null,attempts=0');
+   // A kind turned off is not queued, and what was queued for it is given up rather than sent.
+   await cmd(101,{...base,expectedVersion:3,showDetails:true,changes:false});
+   await notice(101,'kind,summary|false,\'changes\',\'Your booking moved again\'');
+   assert.equal(await admin<number>('select count(*)::int v from app_private.push_outbox'),1);
+   assert.deepEqual(await claim(),[]);
+   assert.ok(await admin<string>('select failed_at::text v from app_private.push_outbox'));
+   await cmd(101,{...base,expectedVersion:4,showDetails:true});
+   await db.exec('update app_private.push_outbox set failed_at=null,claimed_until=null,attempts=0');
+  });
+
+  await t.test('a notice for a module the member may not use, or a broken settings row, never fails the module',async()=>{
+   await db.exec("update app_private.account_links set enabled=false where member_id='"+mid(101)+"'");
+   await notice(101,'kind|false,\'changes\'');
+   await db.exec("update app_private.account_links set enabled=true where member_id='"+mid(101)+"'");
+   assert.equal(await admin<number>('select count(*)::int v from app_private.push_outbox'),1);
+  });
+
+  await t.test('the sender claims once, records results and forgets phones that are gone',async()=>{
+   await cmd(102,phone(3));await cmd(102,phone(4));
+   await cmd(102,{op:'test'});
+   await denied(()=>cmd(103,{op:'test'}),'22023');
+   let batch=await claim();
+   assert.equal(batch.length,2);
+   assert.deepEqual(await claim(),[],'claimed items are not handed out twice');
+   const test=batch.find(b=>b.kind==='test')!;assert.equal(test.subscriptions.length,2);assert.equal(test.url,'/settings/notifications');
+   const own=batch.find(b=>b.kind!=='test')!;
+   await report([{id:own.id,sent:[own.subscriptions[0].id]},{id:test.id,sent:[test.subscriptions[0].id],gone:[test.subscriptions[1].id]}]);
+   assert.equal(await admin<number>('select count(*)::int v from app_private.push_outbox where sent_at is not null'),2);
+   assert.equal((await settings(102)).devices.length,1,'the gone phone is forgotten');
+   // Two phones, one delivered and one failed: only the failed phone is tried again, then the item is done.
+   await cmd(102,phone(5));
+   await db.exec("insert into app_private.push_outbox(member_id,kind,title,body,url,reference) values('"+mid(102)+"','changes','X','Two','/','partial:1')");
+   let two=(await claim()).find(b=>b.body==='Two')!;
+   assert.equal(two.subscriptions.length,2);
+   await report([{id:two.id,sent:[two.subscriptions[0].id],failed:[two.subscriptions[1].id]}]);
+   assert.equal(await admin<string|null>("select sent_at::text v from app_private.push_outbox where reference='partial:1'"),null);
+   two=(await claim()).find(b=>b.body==='Two')!;
+   assert.deepEqual(two.subscriptions.map(x=>x.id),[two.subscriptions[0].id]);
+   assert.notEqual(two.subscriptions[0].id,undefined);
+   await report([{id:two.id,sent:[two.subscriptions[0].id]}]);
+   assert.ok(await admin<string>("select sent_at::text v from app_private.push_outbox where reference='partial:1'"));
+   await cmd(102,{op:'unsubscribe',endpoint:phone(5).endpoint});
+   // A failed send is tried again later, and given up after five tries.
+   await cmd(102,{op:'test'}).catch(()=>{});
+   await db.exec("insert into app_private.push_outbox(member_id,kind,title,body,url,reference) values('"+mid(102)+"','changes','X','Y','/','retry:1')");
+   batch=await claim();const retry=batch.find(b=>b.body==='Y')!;
+   await report([{id:retry.id,failed:[retry.subscriptions[0].id]}]);
+   await db.exec("update app_private.push_outbox set claimed_until=null,attempts=5 where reference='retry:1'");
+   await claim();
+   assert.ok(await admin<string>("select failed_at::text v from app_private.push_outbox where reference='retry:1'"));
+   await denied(()=>report([{}].concat(Array(200).fill({}))),'22023');
+  });
+
+  await t.test('turning a phone off removes it',async()=>{
+   const s=await settings(102);
+   await cmd(102,{op:'unsubscribe',id:s.devices[0].id});
+   assert.equal((await settings(102)).devices.length,0);
+   // The same phone signed in by another member moves to them.
+   await cmd(103,phone(1));
+   assert.equal((await settings(101)).devices.length,0);assert.equal((await settings(103)).devices.length,1);
+  });
+
+  await t.test('reminders go out at 6 PM the evening before, once, for own activities only',async()=>{
+   await db.exec('delete from app_private.push_outbox');
+   await db.exec(`insert into app_private.module_activities(module_id,recipient_member_id,title,context,begins_at,ends_at)
+    values('${app}','${mid(103)}','Usher 1','Third Day',(((now() at time zone 'America/Los_Angeles')::date+2)::timestamp+time '19:30') at time zone 'America/Los_Angeles',
+     (((now() at time zone 'America/Los_Angeles')::date+2)::timestamp+time '21:00') at time zone 'America/Los_Angeles'),
+     ('${app}','${mid(104)}','Usher 2','Third Day',(((now() at time zone 'America/Los_Angeles')::date+2)::timestamp+time '19:30') at time zone 'America/Los_Angeles',
+     (((now() at time zone 'America/Los_Angeles')::date+2)::timestamp+time '21:00') at time zone 'America/Los_Angeles')`);
+   const at=(hour:string)=>`((((now() at time zone 'America/Los_Angeles')::date+1)::timestamp+time '${hour}') at time zone 'America/Los_Angeles')`;
+   assert.equal(await admin<number>(`select app_private.push_queue_reminders(${at('17:59')}) v`),0);
+   assert.equal(await admin<number>(`select app_private.push_queue_reminders(${at('18:00')}) v`),1,'only the member with a phone');
+   assert.equal(await admin<number>(`select app_private.push_queue_reminders(${at('18:30')}) v`),0,'once');
+   assert.equal(await admin<string>('select detail v from app_private.push_outbox'),'Tomorrow 7:30 PM: Usher 1');
+   assert.equal(await admin<string>('select body v from app_private.push_outbox'),'You have something tomorrow in Announcements.');
+   // Cancelled or moved after it was queued: given up, never sent for the old time.
+   const ref=await admin<string>('select reference v from app_private.push_outbox');
+   assert.equal(await admin<boolean>('select app_private.push_reminder_current($1,$2,'+at('18:30')+') v',[mid(103),ref]),true);
+   assert.equal(await admin<boolean>('select app_private.push_reminder_current($1,$2,'+at('23:59')+') v',[mid(103),ref]),true);
+   const afterMidnight=`((((now() at time zone 'America/Los_Angeles')::date+2)::timestamp+time '00:01') at time zone 'America/Los_Angeles')`;
+   assert.equal(await admin<boolean>('select app_private.push_reminder_current($1,$2,'+afterMidnight+') v',[mid(103),ref]),false,'"Tomorrow" is no longer true after midnight');
+   assert.equal(await admin<boolean>('select app_private.push_reminder_current($1,$2,'+at('18:30')+') v',[mid(104),ref]),false,'another member');
+   await db.exec("update app_private.module_activities set begins_at=begins_at+interval '1 hour',ends_at=ends_at+interval '1 hour' where title='Usher 1'");
+   assert.equal(await admin<boolean>('select app_private.push_reminder_current($1,$2,'+at('18:30')+') v',[mid(103),ref]),false,'moved');
+   assert.deepEqual(await claim(),[]);
+   assert.ok(await admin<string>('select failed_at::text v from app_private.push_outbox'));
+   await db.exec("update app_private.module_activities set begins_at=begins_at-interval '1 hour',ends_at=ends_at-interval '1 hour' where title='Usher 1'");
+  });
+
+  await t.test('calendar link: create keeps one link, reset replaces it, remove ends it',async()=>{
+   assert.equal((await as<{token:string|null}>(103,'select public.calendar_link() v')).token,null);
+   const first=(await link(103,'create')).token!;assert.match(first,/^[0-9a-f]{64}$/);
+   assert.equal((await link(103,'create')).token,first,'a second tap keeps the link');
+   const items=(await feed(first))!;
+   assert.deepEqual(items.map(i=>i.title),['Usher 1'],'own items only');
+   assert.equal(items[0].app,'Announcements');
+   assert.ok(!JSON.stringify(items).includes(mid(103)),'no member id in the feed');
+   const second=(await link(103,'reset')).token!;assert.notEqual(second,first);
+   assert.equal(await feed(first),null,'the old link stops');
+   assert.equal((await feed(second))!.length,1);
+   assert.equal(await feed('not-a-token'),null);
+   await denied(()=>link(103,'steal'),'22023');
+   await db.exec("update public.members set status='inactive' where id='"+mid(103)+"'");
+   assert.equal(await feed(second),null,'stops when the sign-in stops');
+   await db.exec("update public.members set status='active' where id='"+mid(103)+"'");
+   assert.equal((await link(103,'remove')).token,null);
+   assert.equal(await feed(second),null);
+  });
+
+  await t.test('notification rows never block merging a duplicate member',async()=>{
+   await link(103,'create');
+   const blockers=await admin<string[]>('select app_private.merge_blockers($1::uuid) v',[mid(103)]);
+   for(const table of ['member_notification_settings','push_subscriptions','push_outbox','notification_audit','member_calendar_links'])
+    assert.ok(!blockers.includes('app_private.'+table),table+' blocks a merge');
+  });
+
+  await t.test('the audit keeps operations only',async()=>{
+   const cols=(await db.query<{column_name:string}>("select column_name from information_schema.columns where table_schema='app_private' and table_name='notification_audit' order by 1")).rows.map(r=>r.column_name);
+   assert.deepEqual(cols,['at','id','member_id','operation']);
+  });
+ }finally{await db.close();}
+});

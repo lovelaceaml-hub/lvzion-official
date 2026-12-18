@@ -96,7 +96,8 @@ test('Mother\'s Love database: kit, sending, hold, hearts, counting rules, revie
   // Sending: published at once, or held for bad language; safe retry; changed retry refused.
   const a=rec();const first=await sendPublic(a);eq([first.status,first.repeat],['published',false]);
   eq((await sendPublic(a)).id,first.id,'the same send key returns the first recognition');
-  await rejects(()=>sendPublic({...a,payloadHash:hex('other')}),'ML_RETRY_CONFLICT');
+  eq((await sendPublic({...a,payloadHash:hex('other')})).id,first.id,'a caller-supplied hash is ignored; the database fingerprints the content');
+  await rejects(()=>sendPublic({...a,message:'Changed fictional words.'}),'ML_RETRY_CONFLICT');
   const held=await sendPublic(rec({message:'You are a shit hot cook, thank you.',expressionIds:[3]}));eq(held.status,'held');
   await rejects(()=>sendPublic(rec({expressionIds:[]})),'ML_INVALID');
   await rejects(()=>sendPublic(rec({expressionIds:[10]})),'ML_INVALID');
@@ -156,8 +157,10 @@ test('Mother\'s Love database: kit, sending, hold, hearts, counting rules, revie
   settings=(await command(105,{op:'settings',expectedVersion:settings.version,mode:'normal'})).settings!;
   eq((await feedPublic()).items.length,3);
   // Delete: owner only, with a reason; counts come off; history keeps no names or messages.
-  await rejects(()=>command(107,{op:'delete',id:mine.id,expectedVersion:1,reason:'test'}),'ML_OWNER');
-  ok((await command(104,{op:'delete',id:mine.id,expectedVersion:1,reason:'test'})).deleted);
+  const mv=(await command(107,{op:'feature',id:mine.id,expectedVersion:1})).recognition!.version;
+  await rejects(()=>command(107,{op:'delete',id:mine.id,expectedVersion:mv,reason:'test'}),'ML_OWNER');
+  ok((await command(104,{op:'delete',id:mine.id,expectedVersion:mv,reason:'test'})).deleted);
+  eq((await db.query("select 1 from app_private.ml_receipts where result->'recognition'->>'id'=$1",[String(mine.id)])).rows.length,0,'receipts keep no copy of a deleted recognition');
   eq((await all()).expressionCounts,[0,0,1,1,1,1,0,0,0]);
   const hist=(await detail(held.id)).history;eq(hist.map(h=>h.action),['restore','invalidate','restore','hide','publish']);
   ok(hist.every(h=>h.by==='Cara Example'||h.by==='Eira Example'));

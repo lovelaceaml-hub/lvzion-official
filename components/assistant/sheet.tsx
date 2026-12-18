@@ -56,12 +56,12 @@ const time=(iso:string)=>{const d=new Date(iso);return Number.isNaN(d.getTime())
 const day=(iso:string)=>{const d=new Date(iso);return Number.isNaN(d.getTime())?'':d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'America/Los_Angeles'});};
 let seq=0;const nextId=()=>'l'+(++seq);
 /** Starter questions for the app the member is in (the server reads that area first). */
-export function suggestionsFor(path:string,canPreside:boolean):string[]{
+export function suggestionsFor(path:string,canPreside:boolean,canManage=false):string[]{
  if(path.includes('study-rooms'))return['Which rooms are free today?','Reserve a room for me','Show my bookings','Cancel one of my bookings'];
  if(path.includes('contacts'))return['Who do I follow up with this week?','Add a contact','Schedule a follow-up'];
  if(path.includes('group-goals')||path.includes('gospel-planning'))return['How is our group doing this week?','Log my preaching today','What is our Gospel plan this week?'];
  if(path.includes('work-mission-prayer'))return['When is the next prayer meeting?','Join a gathering'];
- if(path.includes('worship-duty'))return['Request a change','When am I serving next?',...(canPreside?['Help me pick songs']:[]),'Mark a day I can’t serve'];
+ if(path.includes('worship-duty'))return['When am I serving next?','Request a change',...(canPreside?['Help me pick songs']:[]),...(canManage?['Fill the open duties this month']:[]),'Mark a day I can’t serve','Send feedback about Worship Duty'];
  return['What do I have this week?','When am I serving next?','Which study rooms are free today?','Request a change'];
 }
 
@@ -78,7 +78,7 @@ function WordHeading({text}:{text:string}){
 /** request: open a given chat (chatId) or a new one; n changes on every request. context: the app the member is in, shown as a chip. */
 export type AssistantRequest={chatId?:string;ask?:string;n:number};
 /** onReplyWhileClosed: a reply came in after the member closed the sheet (lights the pink mail sheep). */
-export type AssistantProps={open:boolean;onClose:()=>void;onReplyWhileClosed?:()=>void;alerts:Alerts;transport:AssistantTransport;canPreside:boolean;onSaved:()=>void;onGoTo:(item:AlertItem)=>void;request?:AssistantRequest|null;context?:string};
+export type AssistantProps={open:boolean;onClose:()=>void;onReplyWhileClosed?:()=>void;alerts:Alerts;transport:AssistantTransport;canPreside:boolean;canManage?:boolean;onSaved:()=>void;onGoTo:(item:AlertItem)=>void;request?:AssistantRequest|null;context?:string};
 type Recognition={lang:string;interimResults:boolean;onresult:((e:{results:ArrayLike<ArrayLike<{transcript:string}>>})=>void)|null;onend:(()=>void)|null;start:()=>void;stop:()=>void};
 const speech=()=>{if(typeof window==='undefined')return null;const w=window as unknown as Record<string,unknown>;return (w.SpeechRecognition??w.webkitSpeechRecognition) as (new()=>Recognition)|undefined??null;};
 
@@ -86,7 +86,7 @@ const speech=()=>{if(typeof window==='undefined')return null;const w=window as u
  * (the inner screen sideways, which also has the side rail) keep the sheet: page layouts from 900px up would not
  * fit in what is left beside Little. */
 const BESIDE='(min-width:640px) and (max-width:899px) and (min-height:600px) and (pointer:coarse)';
-export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport,canPreside,onSaved,onGoTo,request,context='LV Zion'}:AssistantProps){
+export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport,canPreside,canManage=false,onSaved,onGoTo,request,context='LV Zion'}:AssistantProps){
  const dialog=useRef<HTMLDialogElement>(null),scroller=useRef<HTMLDivElement>(null),input=useRef<HTMLInputElement>(null);
  const [lines,setLines]=useState<Line[]>([]),[chatId,setChatId]=useState<string|undefined>();
  const [draft,setDraft]=useState(''),[thinking,setThinking]=useState(false),[busy,setBusy]=useState('');
@@ -197,7 +197,7 @@ export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport
  // The page path is only known in the browser; read it after mount so server and browser render the same.
  const [path,setPath]=useState('');
  useEffect(()=>{setPath(window.location.pathname);},[open]);
- const suggestions=suggestionsFor(path,canPreside);
+ const suggestions=suggestionsFor(path,canPreside,canManage);
  const lastMember=lines.map(l=>l.role).lastIndexOf('member');
  const status=thinking?'Little is on it!':busy&&busy!=='chat'?'Saving…':'';
  const whatsNew=alerts.items.length>0&&<section className="wd-assist-new" aria-labelledby="wd-assist-new-title">

@@ -21,6 +21,9 @@ import './member-home.css';
 import {FrameControls} from './app-frame';
 import MyWeek,{weekRange} from './my-week';
 import {useMyWeek} from '../lib/my-week/use-my-week';
+import {needsYou,reviewCounts,reviewDestination} from '../lib/home/needs-you';
+import type {NeedRow} from '../lib/home/needs-you';
+import MothersLoveHomeCard from './mothers-love/home-card';
 
 type Props={
  workspace:Workspace;demo?:boolean;manageHref:string;experience?:ModuleFeed;
@@ -48,10 +51,10 @@ const plural=(n:number,one:string,many:string)=>n+' '+(n===1?one:many);
 export default function MemberHome({workspace:w,demo=false,manageHref,experience,onFavoriteUpdate,onModuleNoticeRead}:Props){
  const[section,setSection]=useState<Section>('home');
  const[period,setPeriod]=useState<Period>('today');
- const[today,setToday]=useState('2026-10-13');
+ const[today,setToday]=useState(()=>localDay());
  const[now,setNow]=useState('');
- const[anchor,setAnchor]=useState('2026-10-13');
- const[selectedDay,setSelectedDay]=useState('2026-10-13');
+ const[anchor,setAnchor]=useState(()=>localDay());
+ const[selectedDay,setSelectedDay]=useState(()=>localDay());
  const[noticeFilter,setNoticeFilter]=useState<NoticeFilter>('all');
  const[appsView,setAppsView]=useState<AppsView>('all');
  const[appQuery,setAppQuery]=useState('');
@@ -101,12 +104,21 @@ export default function MemberHome({workspace:w,demo=false,manageHref,experience
  const nowAt=listDay===today&&now?nowIndex(activities,now):-1;
  // The next activity: one still running today, or the first one after it.
  const next=allActivities.find(a=>a.date>today||(a.date===today&&(!now||a.endTime>now)))??null;
- const myWeek=useMyWeek({activities:allActivities,modules:apps,enabled:section==='home'&&period==='week',demo});
+ const myWeek=useMyWeek({activities:allActivities,modules:apps,enabled:section==='home'&&period!=='calendar',demo});
+ // Needs you (hm-d01 a) and the manager review card (hm-s05): only things with one clear action.
+ const managedApps=(experience?.modules??[]).filter(m=>m.canManage);
+ const reviews=reviewCounts({leadership:actionNotices(w).length,notices:experience?.notifications??[],modules:managedApps});
+ const reviewTotal=reviews.reduce((n,r)=>n+r.count,0);
+ const needs=demo?[]:needsYou({notices:experience?.notifications??[],open:myWeek.open,items:myWeek.items,today,tomorrow:addCalendarDays(today,1),
+  now:myWeek.now,reviewTotal,managed:new Set(managedApps.map(m=>m.id))});
+ const weekNext=myWeek.loading?null:myWeek.items.find(i=>i.day>today||(i.day===today&&(!now||i.end>now)))??null;
  const route=(tab:string)=>manageHref+'?tab='+tab;
  const firstName=w.self.firstName??w.self.name.split(' ')[0];
  function choosePeriod(key:Period){
   setPeriod(key);
   if(key!=='today'){setAnchor(today);setSelectedDay(today);}
+  // Today's Needs you and My Week line always read this week, whatever week was browsed last.
+  if(key!=='week')myWeek.showToday();
  }
  const swipe=useSwipeTabs(periods,period,choosePeriod);
  function resetHome(){setSection('home');setPeriod('today');window.scrollTo({top:0,behavior:'instant'});}
@@ -133,6 +145,17 @@ export default function MemberHome({workspace:w,demo=false,manageHref,experience
   window.location.assign(notice.route);
  }
  function switchSection(view:Section){setSection(view);window.scrollTo({top:0,behavior:'instant'});}
+ function openReviews(){
+  const to=reviewDestination(reviews,userManages);
+  if(to&&'section' in to)switchSection('manage');else if(to)window.location.assign(to.href);
+ }
+ function openNeed(n:NeedRow){
+  if(n.target==='week'){choosePeriod('week');myWeek.showToday();window.scrollTo({top:0,behavior:'instant'});return;}
+  if(n.target==='manage'){openReviews();return;}
+  const notice=(experience?.notifications??[]).find(x=>x.id===n.noticeId);
+  if(notice){void openNotice(notice);return;}
+  if(n.href)window.location.assign(n.href);
+ }
  function dateCell(date:string,inMonth:boolean){
   const hasActivity=allActivities.some(a=>a.date===date);
   return <button type="button" className={'lvz-day '+(inMonth?'':'lvz-outside ')+(selectedDay===date?'lvz-day-active ':'')+(date===today?'lvz-day-today':'')}
@@ -193,16 +216,27 @@ export default function MemberHome({workspace:w,demo=false,manageHref,experience
     {period==='week'?<PageHeading eyebrow={weekRange(myWeek.days)} title="My Week" lede={myWeek.summary}/>
      :<PageHeading eyebrow={formatDay(today,{weekday:'long',month:'long',day:'numeric'})} title={<>{greeting(now||'09:00')}, {firstName}.</>}
      lede={group==='Unassigned'&&unit==='Unassigned'?'Your day, your apps and your group in one place.':group+' · '+unit}/>}
-    {userManages&&<div className="ui-glass ui-glass-tight lvz-manage-entry">
-     <Row onClick={()=>switchSection('manage')} lead={<IconBox><ShieldCheck size={22}/></IconBox>} title="Manage"
-      detail={notices.length?plural(notices.length,'item needs','items need')+' your review':'Nothing waiting for your review'}
-      end={notices.length?<span className="ui-count">{notices.length}</span>:undefined}/>
+    {(userManages||reviews.length>0)&&period!=='week'&&<div className="ui-glass ui-glass-tight lvz-manage-entry" aria-label="To review">
+     <Row onClick={openReviews} lead={<IconBox><ShieldCheck size={22}/></IconBox>} title="To review"
+      detail={reviewTotal?reviews.map(r=>r.name+' '+r.count).join(' · '):'Nothing waiting for your review'}
+      end={reviewTotal?<span className="ui-count">{reviewTotal}</span>:undefined}/>
     </div>}
     <section className="lvz-feature-section" aria-labelledby="lvz-period-title" {...swipe}>
      <Segmented className="lvz-period-tabs" label="Activity time view" value={period} onChange={choosePeriod}
       options={[['today','Today'],['week','Week'],['calendar','Calendar']]}/>
      {period==='today'&&<>
+      {needs.length>0&&<section className="lvz-needs" aria-labelledby="lvz-needs-title">
+       <SectionHeader title="Needs you" id="lvz-needs-title" note={String(needs.length)}/>
+       <div className="ui-glass ui-glass-tight"><ul className="ui-list">{needs.slice(0,5).map(n=><li key={n.key}>
+        <Row onClick={()=>openNeed(n)} lead={<IconBox><Bell size={20}/></IconBox>} title={n.title} detail={n.detail} end={<span className="lvz-review">{n.action}</span>}/>
+       </li>)}</ul></div>
+       {needs.length>5&&<p className="lvz-hint">{plural(needs.length-5,'more item','more items')} in My Week and Notifications.</p>}
+      </section>}
       {hero()}
+      {!demo&&!myWeek.loading&&<div className="ui-glass ui-glass-tight lvz-week-entry">
+       <Row onClick={()=>choosePeriod('week')} lead={<IconBox><CalendarDays size={22}/></IconBox>} title="My Week"
+        detail={myWeek.summary.replace(' Las Vegas time.','')+(weekNext?' · Next: '+weekNext.title:'')}/>
+      </div>}
       <SectionHeader title="Quick access" action={apps.length?<TextAction onClick={openApps}>All apps</TextAction>:undefined}/>
       {quickApps.length?<ul className="ui-quick-grid lvz-favorite-grid" aria-label="Quick access apps">{quickApps.map(a=><li key={a.id}>
        <button type="button" className="ui-quick lvz-favorite-item" onClick={()=>openModule(a)}><ModuleIcon route={a.route} size={26}/><span>{a.name}</span></button>
@@ -211,6 +245,7 @@ export default function MemberHome({workspace:w,demo=false,manageHref,experience
       {demo&&<p className="lvz-hint">Favorites in this example are temporary and do not sync to an account.</p>}
       <SectionHeader title="Today at a glance" id="lvz-period-title" note={formatDay(today,{month:'short',day:'numeric'})}/>
       {agenda(emptyDay(today))}
+      {!demo&&<MothersLoveHomeCard/>}
      </>}
      {period==='week'&&<MyWeek week={myWeek}/>}
      {period==='calendar'&&<>
@@ -255,11 +290,14 @@ export default function MemberHome({workspace:w,demo=false,manageHref,experience
      <Row href={route('manage')} lead={<IconBox><Bell size={20}/></IconBox>} title={n.title} detail={n.description} end={<span className="lvz-review">Review</span>}/></li>)}</ul>:
      <EmptyState icon={<Check/>} title="Nothing waiting">There are no pending items in this authorized view.</EmptyState>}
    </div>
+   {reviews.some(r=>r.route&&r.count>0)&&<><SectionHeader title="In your apps"/>
+    <div className="ui-glass ui-glass-tight"><ul className="ui-list lvz-manage-actions">{reviews.filter(r=>r.route&&r.count>0).map(r=><li key={r.key}>
+     <Row href={r.route} lead={<IconBox><Bell size={20}/></IconBox>} title={r.name} detail={r.count===1?'1 item waits for your review':r.count+' items wait for your review'} end={<span className="lvz-review">Review</span>}/></li>)}</ul></div></>}
    <a href={route('manage')} className="ui-button ui-button-block lvz-primary-link"><ShieldCheck size={18}/> Open management tools <ArrowRight size={18}/></a>
    <p className="lvz-hint">Account verification, department changes, member transfers and appointments are managed in their authorized sections.</p>
   </section>}
   {section==='notifications'&&<section className="lvz-notifications">
-    <PageHeading eyebrow="Stay in the loop" title="Notifications" lede="Updates from your authorized apps. Push notifications are not active."/>
+    <PageHeading eyebrow="Stay in the loop" title="Notifications" lede={<>Updates from your apps. Choose what reaches your phone in <a href="/settings/notifications">notification settings</a>.</>}/>
     <Segmented label="Show" value={noticeFilter} onChange={setNoticeFilter}
      options={[['all','All updates'],['unread','Unread'],['action','Action needed']]}/>
     {noticeFilter!=='unread'&&<>

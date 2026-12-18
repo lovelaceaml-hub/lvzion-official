@@ -113,6 +113,18 @@ test('a manager turns a TV screen off and changes its seconds; a reviewer only r
   expect(saved.at(-2)!.id).toBe('live-feed');
   await tv.getByRole('button',{name:'Pause new arrivals'}).click();
   await expect(tv.getByRole('button',{name:'Show new arrivals again'})).toBeVisible();
+  // Both settings sections share one version: a TV save does not make the next mode change stale, nor the reverse.
+  await page.getByRole('group',{name:'Mode'}).getByRole('button',{name:'Quiet'}).click();
+  await expect.poll(async()=>(await ml.db.query<{mode:string}>('select mode from app_private.ml_settings')).rows[0].mode).toBe('quiet');
+  await tv.getByRole('button',{name:'Show new arrivals again'}).click();
+  await expect(tv.getByRole('button',{name:'Pause new arrivals'})).toBeVisible();
+  await expect(page.locator('.ui-notice[data-tone=danger]')).toHaveCount(0);
+  // An unsaved screen change survives a mode change made before saving it.
+  await tv.getByLabel('Seconds for Garden').fill('90');
+  await page.getByRole('group',{name:'Mode'}).getByRole('button',{name:'Normal'}).click();
+  await expect.poll(async()=>(await ml.db.query<{mode:string}>('select mode from app_private.ml_settings')).rows[0].mode).toBe('normal');
+  await expect(tv.getByLabel('Seconds for Garden')).toHaveValue('90');
+  await expect(tv.getByRole('button',{name:'Save screens'})).toBeEnabled();
   ml.as(member.eira);await page.reload();
   await page.getByRole('group',{name:'Manage views'}).getByRole('button',{name:/^Settings/}).click();
   await expect(page.getByText('A manager or the owner changes the TV.')).toBeVisible();

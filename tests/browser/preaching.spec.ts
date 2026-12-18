@@ -118,8 +118,66 @@ test('a manager adds a place and every member sees it by region',async({page})=>
  await page.locator('.app-frame-nav').getByRole('button',{name:'Places'}).click();
  await expect(page.getByRole('heading',{name:'South'})).toBeVisible();
  await expect(page.getByText('Fictional Town Square')).toBeVisible();
+ // A member stars a place and suggests a new one.
+ await page.getByRole('button',{name:'Add Fictional Town Square to favorites'}).click();
+ await expect(page.getByRole('heading',{name:'My favorites'})).toBeVisible();
+ await page.getByRole('button',{name:'Suggest a place'}).click();
+ const suggest=page.getByRole('dialog',{name:'Suggest a place'});
+ await suggest.getByLabel('Name').fill('Fictional Corner');
+ await suggest.getByLabel('Why it is a good place (optional)').fill('Busy on Saturdays');
+ await suggest.getByRole('button',{name:'Send suggestion'}).click();
+ await expect(status(page)).toContainText('Suggestion sent');
+ await expect(page.getByText('Waiting for a manager')).toBeVisible();
  await page.locator('.app-frame-nav').getByRole('button',{name:'More'}).click();
  await expect(page.getByRole('button',{name:'Manage places'})).toHaveCount(0);
+ await page.keyboard.press('Escape');
+ // The manager adds it with a kind.
+ await pr.as(member.devin);
+ await page.locator('.app-frame-nav').getByRole('button',{name:'More'}).click();
+ await page.getByRole('button',{name:'Manage places'}).click();
+ await page.getByRole('button',{name:'Add',exact:true}).click();
+ const decide=page.getByRole('dialog',{name:'Add the suggested place'});
+ await expect(decide.getByLabel('Name')).toHaveValue('Fictional Corner');
+ await pick(page,decide,/^Kind/,'Grocery');
+ await decide.getByRole('button',{name:'Add place'}).click();
+ await expect(status(page)).toContainText('The member is told');
+ await expect(page.getByText('No suggestions waiting')).toBeVisible();
+ await pr.as(member.gina);
+ await page.locator('.app-frame-nav').getByRole('button',{name:'Places'}).click();
+ await expect(page.getByText('Added to the list')).toBeVisible();
+ await capture(page,'preaching-places-phone');
+ await pr.close();
+});
+
+test('a leader suggests teams from availability, uses one and publishes the week',async({page})=>{
+ const pr=await openPreaching(page,{as:member.cara});
+ await page.locator('.app-frame-nav').getByRole('button',{name:'Schedule'}).click();
+ // Cara leads Devin and Hugo and enters Saturday mornings for both.
+ for(const name of ['Devin Example','Hugo Example']){
+  await page.getByRole('button',{name:'Enter availability for '+name}).click();
+  const entry=page.getByRole('dialog',{name:'Availability of '+name});
+  await entry.getByRole('button',{name:'Add',exact:true}).click();
+  await entry.getByLabel('Why you are entering it').fill('Said so at the meeting');
+  await entry.getByRole('button',{name:/^Save/}).click();
+  await expect(status(page)).toContainText('Availability saved');
+ }
+ await page.getByRole('button',{name:/^Next week/}).click();
+ await page.getByRole('button',{name:'Suggest teams'}).click();
+ const team=page.getByRole('list',{name:'Suggested teams'}).getByRole('listitem').filter({hasText:'Devin Example'});
+ await expect(team).toContainText('Hugo Example');
+ await expect(team).toContainText('10:00 AM to 12:00 PM');
+ await team.getByRole('button',{name:/^Use team/}).click();
+ const plan=page.getByRole('dialog',{name:'Plan a session'});
+ await pick(page,plan,/^Place/,'Fictional Library Lobby · North');
+ await plan.getByRole('button',{name:'Propose it'}).click();
+ await expect(status(page)).toContainText('Planned');
+ await expect(page.getByRole('list',{name:'Suggested teams'})).toHaveCount(0);
+ page.once('dialog',d=>void d.accept());
+ await page.getByRole('button',{name:'Publish week (1)'}).click();
+ await expect(status(page)).toContainText('Published');
+ await expect(page.getByRole('button',{name:/^Publish week/})).toHaveCount(0);
+ await page.getByRole('button',{name:'Cast lots'}).click();
+ await expect(page.getByText('No two members you lead share an hour')).toBeVisible();
  await pr.close();
 });
 

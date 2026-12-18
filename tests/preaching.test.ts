@@ -36,7 +36,21 @@ test('a result correction needs a reason; rejecting needs one too',()=>{
  assert.throws(()=>cmd('report.save',{...base,expectedReport:1}),ContractError);
  assert.ok(cmd('report.save',{...base,expectedReport:1,reason:'Wrong outcome'}));
  assert.throws(()=>cmd('session.reject',{id:id(5),expected:1,reason:''}),ContractError);
- assert.throws(()=>cmd('place.add',{label:'X',region:'',area:'',address:'',kind:'mall',teamLimit:null}),ContractError);
+ assert.throws(()=>cmd('place.add',{label:'X',region:'',area:'',address:'',kind:'casino',teamLimit:null}),ContractError);
+});
+
+test('favorites and place suggestions: strict fields; a decision either adds a place or gives a reason',()=>{
+ assert.deepEqual(cmd('favorite.place',{placeId:id(9),on:true}).payload,{placeId:id(9),on:true});
+ assert.throws(()=>cmd('favorite.place',{placeId:id(9),on:'yes'}),ContractError);
+ assert.throws(()=>cmd('favorite.region',{region:'',on:true}),ContractError);
+ assert.ok(cmd('request.add',{label:'Fictional Corner',region:'',area:'',address:'',note:''}));
+ assert.throws(()=>cmd('request.add',{label:'X',region:'',area:'',address:'',note:''}),ContractError);
+ assert.throws(()=>cmd('request.add',{label:'Fictional Corner',region:'',area:'',address:'',note:'',memberId:id(1)}),ContractError);
+ const add={id:id(5),expected:1,decision:'add',label:'Fictional Corner',region:'',area:'',address:'',kind:'grocery',teamLimit:null};
+ assert.equal(cmd('request.decide',add).payload.kind,'grocery');
+ assert.throws(()=>cmd('request.decide',{...add,reason:'x'}),ContractError);
+ assert.throws(()=>cmd('request.decide',{id:id(5),expected:1,decision:'decline',reason:''}),ContractError);
+ assert.throws(()=>cmd('request.decide',{id:id(5),expected:1,decision:'maybe',reason:'x'}),ContractError);
 });
 
 test('database errors map to plain replies without details',()=>{
@@ -88,4 +102,12 @@ test('the module has its own route, style and sign-in return; the old Gospel Pla
  assert.doesNotMatch(gospel,/gospel-planning\/preaching/);
  const route=await readFile('app/api/preaching/command/route.ts','utf8');
  assert.match(route,/parseCommand/);assert.match(route,/memberClient/);
+});
+
+test('publishing a week takes 1 to 40 distinct sessions with their versions',()=>{
+ const id='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222',rid='33333333-3333-4333-8333-333333333333';
+ const ok=parseCommand({action:'week.publish',requestId:rid,payload:{sessions:[{id,expected:1},{id:other,expected:2}]}});
+ assert.deepEqual(ok.payload,{sessions:[{id,expected:1},{id:other,expected:2}]});
+ for(const sessions of [[],[{id,expected:1},{id,expected:1}],[{id,expected:1,phase:'published'}],Array.from({length:41},()=>({id,expected:1}))])
+  assert.throws(()=>parseCommand({action:'week.publish',requestId:rid,payload:{sessions}}),ContractError);
 });

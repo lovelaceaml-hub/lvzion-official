@@ -6,7 +6,10 @@
 export const ZONE='America/Los_Angeles';
 
 export type Response='pending'|'accepted'|'declined';
-export type PlaceKind='campus'|'strip'|'community'|'other';
+export const PLACE_KINDS=['grocery','discount','big-box','home-improvement','mall','shopping-center','library','international-market','campus','strip','community','other'] as const;
+export type PlaceKind=typeof PLACE_KINDS[number];
+export type PlaceRequest={id:string;version:number;label:string;region:string;area:string;address:string;note:string;
+ status:'open'|'added'|'declined'|'withdrawn';reason:string|null;createdAt:string;decidedAt:string|null;placeId:string|null;from?:string};
 export type Place={id:string;version:number;label:string;region:string;area:string;address:string;kind:PlaceKind;teamLimit:number|null;active:boolean};
 export type Participant={id:string;name:string;self:boolean;response:Response;responseVersion:number;reconfirm:boolean;free:boolean|null};
 export type Report={version:number;outcome:'completed'|'not-held';note:string;counts:Record<string,number>|null;recordedAt:string;author:string;authorSelf:boolean;corrected:boolean};
@@ -20,7 +23,8 @@ export type Workspace={week:string;today:string;now:string;
  me:{id:string;name:string;placed:boolean;groupId:string|null;groupName:string|null;leader:boolean;manager:boolean};
  places:Place[];members:{id:string;name:string;self:boolean}[];led:{id:string;name:string;availability?:{version:number;ranges:Range[]}}[];
  availability:{version:number;ranges:Range[];savedAt:string|null;enteredBy:string|null};
- mine:Session[];schedule:ScheduleItem[];placeLoad?:{id:string;start:string;end:string;place:{id:string}}[];review:Session[]|null;manage:{places:Place[]}|null};
+ mine:Session[];schedule:ScheduleItem[];placeLoad?:{id:string;start:string;end:string;place:{id:string}}[];review:Session[]|null;manage:{places:Place[];requests?:PlaceRequest[]}|null;
+ favorites?:{places:string[];regions:string[]};requests?:PlaceRequest[]};
 
 export class ContractError extends Error{}
 const fail=(message='Check the details and try again.'):never=>{throw new ContractError(message);};
@@ -71,11 +75,12 @@ function placeFields(p:Json){
  let teamLimit:number|null=null;
  if(p.teamLimit!==null){teamLimit=natural(p.teamLimit);if(teamLimit<1||teamLimit>20)fail('A team limit is 1 to 20.');}
  return {label,region:text(p.region,60,false,'region'),area:text(p.area,80,false,'area'),address:text(p.address,200,false,'address'),
-  kind:choice(p.kind,['campus','strip','community','other'] as const),teamLimit};
+  kind:choice(p.kind,PLACE_KINDS),teamLimit};
 }
 
 export const ACTIONS=['availability.save','session.create','session.revise','session.publish','session.respond','session.cancel',
- 'session.review','session.reject','report.save','place.add','place.edit','place.retire'] as const;
+ 'session.review','session.reject','report.save','place.add','place.edit','place.retire',
+ 'favorite.place','favorite.region','request.add','request.withdraw','request.decide','week.publish'] as const;
 export type Action=typeof ACTIONS[number];
 export type Command={action:Action;requestId:string;payload:Json};
 export function isCommandReceipt(value:unknown):boolean{
@@ -122,6 +127,24 @@ export function parseCommand(input:unknown):Command{
   case 'place.add':keys(p,['label','region','area','address','kind','teamLimit']);payload=placeFields(p);break;
   case 'place.edit':keys(p,['id','expected','label','region','area','address','kind','teamLimit']);payload={...id(),...placeFields(p)};break;
   case 'place.retire':keys(p,['id','expected']);payload=id();break;
+  case 'favorite.place':keys(p,['placeId','on']);if(typeof p.on!=='boolean')fail();payload={placeId:uuid(p.placeId),on:p.on};break;
+  case 'favorite.region':keys(p,['region','on']);if(typeof p.on!=='boolean')fail();payload={region:text(p.region,60,true,'region'),on:p.on};break;
+  case 'request.add':{
+   keys(p,['label','region','area','address','note']);
+   const label=text(p.label,120,true,'place name');if(label.length<2)fail('Use at least two characters.');
+   payload={label,region:text(p.region,60,false,'region'),area:text(p.area,80,false,'area'),address:text(p.address,200,false,'address'),note:text(p.note,600,false,'note')};
+   break;}
+  case 'request.withdraw':keys(p,['id','expected']);payload=id();break;
+  case 'week.publish':{
+   keys(p,['sessions']);
+   if(!Array.isArray(p.sessions)||p.sessions.length<1||p.sessions.length>40)fail('Publish 1 to 40 sessions at a time.');
+   const sessions=(p.sessions as unknown[]).map(x=>{const o=object(x);keys(o,['id','expected']);return {id:uuid(o.id),expected:natural(o.expected)};});
+   if(new Set(sessions.map(x=>x.id)).size!==sessions.length)fail();
+   payload={sessions};break;}
+  case 'request.decide':
+   if(p.decision==='add'){keys(p,['id','expected','decision','label','region','area','address','kind','teamLimit']);payload={...id(),decision:'add',...placeFields(p)};}
+   else{keys(p,['id','expected','decision','reason']);if(p.decision!=='decline')fail();payload={...id(),decision:'decline',reason:text(p.reason,600,true,'reason')};}
+   break;
  }
  return {action,requestId,payload};
 }

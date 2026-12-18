@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ContractError,dayDivider,firstEmoji,firstUnread,isEmoji,micros,parseTalkCommand,startsGroup,talkFailure,type Message} from '../lib/talk/contract.ts';
+import {ContractError,dayDivider,firstEmoji,firstUnread,isEmoji,mentionPieces,mentionQuery,micros,namedIn,parseTalkCommand,replyLabel,startsGroup,talkFailure,type Message} from '../lib/talk/contract.ts';
 
 const rid='51000000-0000-4000-8000-000000000001',sid='52000000-0000-4000-8000-000000000002',mid='53000000-0000-4000-8000-000000000003';
 
@@ -43,7 +43,8 @@ test('database errors map to plain messages without details',()=>{
  assert.doesNotMatch(talkFailure({message:'internal detail'}).error,/internal/);
 });
 test('grouping, day dividers and the New line',()=>{
- const m=(id:string,author:string,at:string):Message=>({id,spaceId:sid,kind:'message',body:'x',pinned:false,authorId:author,authorName:author,createdAt:at,edited:false,mine:false,canEdit:false,canRemove:false,canPin:false,files:[],reactions:[]});
+ const m=(id:string,author:string,at:string):Message=>({id,spaceId:sid,kind:'message',body:'x',pinned:false,authorId:author,authorName:author,createdAt:at,edited:false,mine:false,canEdit:false,canRemove:false,canPin:false,files:[],reactions:[],
+  removed:false,parentId:null,canReply:true,canClose:false,repliesClosed:false,replyCount:0,lastReplyAt:null,replyNew:0,muted:false,mentions:[],mentionLeaders:false,mentionAll:false,forMe:false});
  const a=m('1','ava','2026-12-17T18:00:00Z'),b=m('2','ava','2026-12-17T18:03:00Z'),c=m('3','ava','2026-12-17T18:30:00Z'),d=m('4','ben','2026-12-17T18:31:00Z');
  assert.equal(startsGroup(undefined,a),true);assert.equal(startsGroup(a,b),false);assert.equal(startsGroup(b,c),true);assert.equal(startsGroup(c,d),true);
  const now=new Date('2026-12-18T20:00:00Z');
@@ -62,4 +63,39 @@ test('read positions keep the database time to the microsecond',()=>{
  const m={id:'1',authorId:'ava',createdAt:'2026-12-17T18:00:00.123456+00:00'} as Message;
  assert.equal(firstUnread([m],'2026-12-17T18:00:00.123456+00:00','ben'),null,'read up to that exact message');
  assert.equal(firstUnread([m],'2026-12-17T18:00:00.123+00:00','ben'),'1','a millisecond read position is still before it');
+});
+
+test('replies, mentions and thread actions are checked before the database sees them',()=>{
+ const post={op:'message.post',requestId:rid,spaceId:sid,body:'@Ava Example hi',fileIds:[],pinned:false};
+ const reply=parseTalkCommand({...post,parentId:mid,mentions:[mid,mid],mentionLeaders:true,mentionAll:false});
+ assert.deepEqual(reply,{...post,parentId:mid,mentions:[mid],mentionLeaders:true,mentionAll:false});
+ assert.deepEqual(parseTalkCommand(post),post,'the new keys are optional');
+ assert.throws(()=>parseTalkCommand({...post,parentId:mid,pinned:true}),/cannot be pinned/);
+ assert.throws(()=>parseTalkCommand({...post,mentions:Array(21).fill(mid)}),/up to 20/);
+ assert.throws(()=>parseTalkCommand({...post,mentions:['ava']}),ContractError);
+ assert.throws(()=>parseTalkCommand({...post,mentionAll:'yes'}),ContractError);
+ assert.equal(parseTalkCommand({op:'thread.close',requestId:rid,messageId:mid,closed:true}).op,'thread.close');
+ assert.equal(parseTalkCommand({op:'thread.mute',requestId:rid,messageId:mid,muted:false}).op,'thread.mute');
+ assert.equal(parseTalkCommand({op:'thread.read',requestId:rid,messageId:mid,at:'2026-12-18T01:00:00.123456+00:00'}).op,'thread.read');
+ assert.throws(()=>parseTalkCommand({op:'thread.read',requestId:rid,messageId:mid,at:'soon'}),ContractError);
+ assert.throws(()=>parseTalkCommand({op:'thread.close',requestId:rid,messageId:mid}),ContractError);
+ for(const code of ['TALK_CLOSED','TALK_MENTION','TALK_EDIT_LATE','TALK_PIN_LIMIT'])assert.equal(talkFailure({message:code,code:'23514'}).code,code);
+});
+test('mention text: what is being typed, who is still named, and what shows in bold',()=>{
+ assert.deepEqual(mentionQuery('Hi @Av',6),{start:3,query:'Av'});
+ assert.deepEqual(mentionQuery('@',1),{start:0,query:''});
+ assert.equal(mentionQuery('me@home',7),null,'an email-like word is not a mention');
+ assert.equal(mentionQuery('Hi there',8),null);
+ const people=[{id:'a',name:'Ava Example'},{id:'b',name:'Ben Example'}];
+ assert.deepEqual(namedIn('@Ava Example and Ben',people),['a']);
+ // A shared name names only the person picked; a longer name does not name the shorter one.
+ const twins=[{id:'a',name:'Ava Example'},{id:'c',name:'Ava Example'},{id:'d',name:'Ava Exampleton'}];
+ assert.deepEqual(namedIn('hi @Ava Example',twins,'',new Set(['c'])),['c']);
+ assert.deepEqual(namedIn('hi @Ava Example',twins),[],'nobody guessed for a shared name');
+ assert.deepEqual(namedIn('hi @Ava Exampleton!',twins),['d']);
+ assert.deepEqual(namedIn('@Ava Exampleton',[{id:'a',name:'Ava Example'}]),[]);
+ assert.deepEqual(namedIn('@Ava Example',people,'a'),[],'not yourself');
+ const pieces=mentionPieces('@Ava Example ask @leaders and @everyone',{mentions:people,mentionLeaders:true,mentionAll:false},'a');
+ assert.deepEqual(pieces.map(p=>[p.text,p.mention??'']),[['@Ava Example','me'],[' ask ',''],['@leaders','group'],[' and @everyone','']]);
+ assert.equal(replyLabel(1),'1 reply');assert.equal(replyLabel(3),'3 replies');
 });
