@@ -35,7 +35,8 @@ const when=(iso:string)=>sameDay(iso,new Date().toISOString())?timeOf(iso):dayDi
 /** A forwarded original, as it is now. Opening it is offered only to people who can read where it came from. */
 export function ForwardCard({forward:f}:{forward:Forward}){
  if(f.removed)return <div className="talk-forward" data-removed="true"><p>The original message was removed.</p></div>;
- const open='/talk/'+f.spaceId+'#m-'+(f.parentId??f.id);
+ // A reply opens its thread; a message is found in its space, loading earlier pages if needed.
+ const open='/talk/'+f.spaceId+(f.parentId?'#thread-'+f.parentId:'#m-'+f.id);
  return <div className="talk-forward" role="group" aria-label={'Forwarded from '+f.spaceName}>
   <small>Forwarded from {f.spaceName}</small>
   <small><strong>{f.authorName??'Member'}</strong> · <time dateTime={f.createdAt}>{when(f.createdAt)}</time>{f.edited?' (edited)':''}</small>

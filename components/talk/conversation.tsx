@@ -139,6 +139,9 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
  async function openPin(event:ReactMouseEvent,id:string){
   if(document.getElementById('m-'+id))return;
   event.preventDefault();
+  await goTo(id);
+ }
+ async function goTo(id:string){
   let loaded=[...olderRef.current,...(view?.messages??[])];
   for(let page=0;page<20&&!loaded.some(m=>m.id===id);page++){
    const first=loaded[0];if(!first)break;
@@ -150,8 +153,24 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
    setOlder(olderRef.current);setHasOlder(result.more);
    if(!result.more)break;
   }
+  if(!loaded.some(m=>m.id===id)){setNotice('That message is no longer here.');return;}
   requestAnimationFrame(()=>document.getElementById('m-'+id)?.scrollIntoView({block:'center'}));
  }
+ // Opened from a link (a forwarded card or the threads inbox): #m-<id> goes to a message, #thread-<id> opens its
+ // replies. Handled once per space, after the first page has loaded.
+ const linkDone=useRef('');
+ useEffect(()=>{
+  if(!view||linkDone.current===spaceId)return;
+  linkDone.current=spaceId;
+  const hit=/^#(m|thread)-([0-9a-f-]{36})$/i.exec(window.location.hash);
+  if(!hit)return;
+  history.replaceState(null,'',window.location.pathname+window.location.search);
+  const id=hit[2].toLowerCase();
+  if(hit[1]==='thread'){setThread(id);return;}
+  stick.current=false;
+  void goTo(id);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once when the space first shows
+ },[view,spaceId]);
  useEffect(()=>{if(view&&!older.length)setHasOlder(view.more);},[view,older.length]);
 
  async function saveEdit(){
@@ -218,7 +237,7 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
     </div>
     <div className="talk-action-list">
      {actions.canReply&&!actions.parentId&&thread!==actions.id&&<button type="button" onClick={()=>{setNotice('');setThread(actions.id);setActions(null);}}><CornerDownRight size={18}/> Reply</button>}
-     {actions.kind==='message'&&<button type="button" onClick={()=>{setForwarding(actions);setActions(null);}}>Forward</button>}
+     {actions.kind==='message'&&<button type="button" onClick={()=>{setNotice('');setForwarding(actions);setActions(null);}}>Forward</button>}
      {actions.body&&<button type="button" onClick={()=>{void navigator.clipboard?.writeText(actions.body??'');setActions(null);}}>Copy text</button>}
      {actions.canEdit&&<button type="button" onClick={()=>{setEditing({id:actions.id,body:actions.body??''});setActions(null);}}>Edit</button>}
      {actions.canPin&&<button type="button" onClick={()=>{void send('message.pin',{messageId:actions.id,pinned:!actions.pinned});setActions(null);}}>{actions.pinned?'Unpin':'Pin as an announcement'}</button>}
@@ -233,7 +252,7 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
   <ThreadSheet messageId={thread} spaceId={spaceId} meId={view.me.id} people={people} leader={space.leader} version={version} send={send} notice={notice} onNotice={setNotice}
    onChanged={()=>void load()} onClose={()=>{setThread(null);setNotice('');}} onActions={setActions} react={react} openPicker={setPicker}
    editing={editing} setEditing={setEditing} saveEdit={()=>void saveEdit()} who={who}/>
-  <ForwardSheet message={forwarding} spaceId={spaceId} who={forwarding?who(forwarding):''} send={send} onDone={setNotice} onClose={()=>setForwarding(null)}/>
+  <ForwardSheet message={forwarding} spaceId={spaceId} who={forwarding?who(forwarding):''} send={send} notice={forwarding?notice:''} onDone={setNotice} onClose={()=>setForwarding(null)}/>
   <EmojiPicker open={picker!==null} onClose={()=>setPicker(null)} onPick={e=>{const m=picker;setPicker(null);if(m)react(m,e);}}/>
  </div>;
 }

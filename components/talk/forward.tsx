@@ -7,8 +7,8 @@ import type {Send} from './composer';
  * Forward a message into another space the member can read (tk-f22). The card there always shows the original
  * as it is now, so an edit or a removal of the original shows on the card too. Files stay with the original.
  */
-export default function ForwardSheet({message,spaceId,who,send,onDone,onClose}:{
- message:Message|null;spaceId:string;who:string;send:Send;onDone:(text:string)=>void;onClose:()=>void;
+export default function ForwardSheet({message,spaceId,who,send,notice,onDone,onClose}:{
+ message:Message|null;spaceId:string;who:string;send:Send;notice:string;onDone:(text:string)=>void;onClose:()=>void;
 }){
  const ref=useRef<HTMLDialogElement>(null);
  const [spaces,setSpaces]=useState<InboxSpace[]|null>(null),[error,setError]=useState(''),[to,setTo]=useState(''),[note,setNote]=useState(''),[busy,setBusy]=useState(false);
@@ -54,6 +54,8 @@ export default function ForwardSheet({message,spaceId,who,send,onDone,onClose}:{
    </fieldset>
    <label className="ui-field">Add a note (optional)
     <textarea className="ui-input" rows={2} maxLength={MAX_TEXT} value={note} onChange={e=>setNote(e.target.value)}/></label>
+   {/* A failed forward explains itself here, not behind the sheet. */}
+   {notice&&<p role="status" className="ui-notice talk-notice" data-tone="warning">{notice}</p>}
    {target&&<p className="talk-forward-hint" role="note">Everyone who can read {target.name} will see this message, who wrote it and where it came from. If it is removed where it came from, it disappears here too.</p>}
    <div className="talk-edit-actions">
     <button type="submit" className="ui-button" disabled={!target||busy}>{busy?'Forwarding…':'Forward'}</button>

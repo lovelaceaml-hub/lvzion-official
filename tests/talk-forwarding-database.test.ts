@@ -49,9 +49,13 @@ test('Talk forwarding: cards follow the original, who may forward where, retries
   const card=async(as:number,spaceId:string,id:string)=>(await space(as,spaceId)).messages.find(m=>m.id===id);
 
   // Ava forwards a unit chat message to the group board with a note.
+  const unreadOn=async(as:number,id:string)=>{actor=as;return (await call<{spaces:{id:string;unread:number}[]}>('select public.talk_inbox(null) v')).spaces.find(x=>x.id===id)?.unread;};
+  await post(P.isla,boardA,'Fictional: unread on the board');
+  eq(await unreadOn(P.ava,boardA),1);
   const orig=await post(P.ava,chatA1,'Fictional: rehearsal moved to 7 PM');
   const c1=await fwd(P.ava,orig.id,boardA,'For everyone');
   ok(c1.ok,'forwarded');
+  eq(await unreadOn(P.ava,boardA),1,'forwarding leaves the board unread for Ava');
   let seen=await card(P.ben,boardA,c1.id);
   eq([seen?.body,seen?.forward?.removed,seen?.forward?.id,seen?.forward?.body,seen?.forward?.authorName,seen?.forward?.canOpen],
    ['For everyone',false,orig.id,'Fictional: rehearsal moved to 7 PM','Ava Example',false],'Ben sees the card but cannot open the unit chat');
