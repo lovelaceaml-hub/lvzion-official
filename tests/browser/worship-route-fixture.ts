@@ -1,12 +1,12 @@
 // Answers /api/worship-duty and /api/assistant for the Worship Duty preview route with fictional data
 // (worship-fixture.ts). Shared by the redesign tests and the screenshot run; nothing reaches a server.
 import {expect,type Page} from '@playwright/test';
-import {MEMBER,boardFixture,fixture,planFixture,swapOptionsFixture,type Scenario} from './worship-fixture';
+import {MEMBER,boardFixture,coverAsksFixture,coverCandidatesFixture,fixture,planFixture,setlistsFixture,songBookFixture,swapOptionsFixture,type Scenario} from './worship-fixture';
 
 /** Fictional app list for the drawer and the Apps sheet. */
 const APPS:[number,string,string][]=[[1,'Worship Duty','/modules/worship-duty'],[2,'Study Rooms','/modules/study-rooms'],[3,'Contacts','/modules/contacts'],[4,'Morning Prayer','/modules/work-mission-prayer'],[5,'Our Group','/modules/group-goals'],[6,'Gospel Planning','/modules/gospel-planning'],[7,'Church Display','/modules/continuous-display']];
 export type Mock={commands:Record<string,unknown>[];boardCommands:{group:string;command:Record<string,unknown>}[];boardLoads:number;asks:string[];confirms:{proposalId:string;answer:string}[];workspaceLoads:number;remaining:number;disabled:boolean};
-export type Options={swaps?:boolean;remaining?:number;disabled?:boolean;limitOnAsk?:boolean;songsDelay?:number;askDelay?:number};
+export type Options={songEditor?:boolean;swaps?:boolean;remaining?:number;disabled?:boolean;limitOnAsk?:boolean;songsDelay?:number;askDelay?:number};
 
 export async function openWorship(page:Page,scenario:Scenario,options:Options={}):Promise<Mock>{
  const f=fixture(scenario);
@@ -16,6 +16,12 @@ export async function openWorship(page:Page,scenario:Scenario,options:Options={}
  await page.route(/\/api\/worship-duty\/board(\?.*)?$/,async route=>{
   const req=route.request(),q=new URL(req.url()).searchParams;
   if(req.method()==='POST'){mock.boardCommands.push(req.postDataJSON());return route.fulfill({json:{ok:true}});}
+  if(q.get('read')==='coverAsks')return route.fulfill({json:coverAsksFixture()});
+  if(q.get('read')==='coverCandidates')return route.fulfill({json:coverCandidatesFixture(q.get('serviceId')??'',q.get('dutyId')??'')});
+  if(q.get('read')==='songBook')return route.fulfill({json:songBookFixture(Date.now(),!!options.songEditor)});
+  if(q.get('read')==='songHistory'){const d=new Date(Date.now()-4*86400000).toLocaleDateString('en-CA',{timeZone:'America/Los_Angeles'});return route.fulfill({json:{key:q.get('key'),entries:q.get('key')==='ns-4'?[]:[{setlist:d+'_morning',date:d,label:'Morning',worship:'Sabbath Day',source:'signal'}]}});}
+  if(q.get('read')==='setlists')return route.fulfill({json:setlistsFixture(q.get('from')??'',q.get('to')??'')});
+  if(q.get('read')==='lyricsSearch')return route.fulfill({json:{query:q.get('q'),matches:[{key:'ns-3',line:'a made up line about the morning light'}]}});
   if(q.get('read')==='plan')return route.fulfill({json:planFixture(scenario,q.get('department')??'')});
   if(q.get('read')==='catalog')return route.fulfill({json:(boardFixture(scenario) as {catalog:unknown}).catalog});
   if(q.get('read')==='swapOptions')return route.fulfill({json:swapOptionsFixture(q.get('serviceId')??'',q.get('dutyId')??'')});

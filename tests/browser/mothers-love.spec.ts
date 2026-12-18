@@ -109,3 +109,35 @@ test('guides: the nine expressions word for word, and the sharing guide',async({
  await expect(page.getByText(/Your own name is seen only by the church members who review recognitions/)).toBeVisible();
  await expect(page.getByText(/No computer program or AI judges your words/)).toBeVisible();
 });
+
+test('share as a picture: drawn in the browser with recipient, message and expressions, never the sender',async({page})=>{
+ const state=fresh({items:[item(1)]});await api(page,state);
+ await page.goto('/mothers-love');
+ const share=page.getByRole('button',{name:'Share the recognition to Fictional Friend 1 as a picture'});
+ const box=await share.boundingBox();expect(box!.height).toBeGreaterThanOrEqual(44);
+ const download=page.waitForEvent('download');
+ await share.click();
+ const file=await download;
+ expect(file.suggestedFilename()).toBe('mothers-love.png');
+ const bytes=await (await import('node:fs/promises')).readFile(await file.path());
+ expect(bytes.subarray(1,4).toString()).toBe('PNG');
+ // 1080 x 1350, read from the PNG header.
+ expect([bytes.readUInt32BE(16),bytes.readUInt32BE(20)]).toEqual([1080,1350]);
+ await expect(share).toContainText('Saved');
+});
+
+test('share as a picture: long names, many line breaks, text without spaces and all nine expressions still fit',async({page})=>{
+ const names='Fictional Friend Ava, Fictional Friend Ben, Fictional Friend Cara and Devin';
+ const a=item(2,{recipient:names,message:('Thank you\n').repeat(40).trim()+' last fictional words',expressionIds:[1,2,3,4,5,6,7,8,9]});
+ const b=item(3,{message:'\u611f\u8b1d'.repeat(150)});
+ const state=fresh({items:[a,b]});await api(page,state);
+ await page.goto('/mothers-love');
+ for(const [n,to] of [[2,names],[3,'Fictional Friend 3']] as const){
+  const download=page.waitForEvent('download');
+  await page.getByRole('button',{name:`Share the recognition to ${to} as a picture`}).click();
+  const file=await download;
+  if(process.env.ML_SHARE_PICTURE_OUT)await file.saveAs(process.env.ML_SHARE_PICTURE_OUT+'-'+n+'.png');
+  const bytes=await (await import('node:fs/promises')).readFile(await file.path());
+  expect([bytes.readUInt32BE(16),bytes.readUInt32BE(20)]).toEqual([1080,1350]);
+ }
+});

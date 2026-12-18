@@ -29,11 +29,11 @@ Plan tab: `mothers-love` in the one app plan. Review of the old app: the project
 | 1 | Public-page kit and the module's records and counting rules | Merged (PR #177), not applied to the hosted database |
 | 2 | Public pages and the member page | Merged (PR #183) |
 | 3 | Manage and the QR poster | Merged (PR #185) |
-| 4 | TV slide in Church Display | Built (migration `20261218223500_mothers_love_tv`, not applied) |
-| 5 | Copy tool and one by one comparison | Built, rehearsed on fictional records only |
-| 6 | Home card and share as a picture | Not started |
+| 4 | TV slide in Church Display | Merged (PR #191; migration `20261218223500_mothers_love_tv`, not applied) |
+| 5 | Copy tool and one by one comparison | Merged (PR #191), rehearsed on fictional records only |
+| 6 | Home card and share as a picture | Merged (PR #193): each recognition card has a share button that makes a picture (1080 by 1350, warm look, recipient, message, expressions, no sender) and opens the phone's share sheet or downloads it; the Home card shows the newest published recognition to members only while Mother's Love is live and in Normal mode. Daily waiting count (s03) and monthly totals (s09) wait on the notifications work (A3). |
 
-Switching on is a named request to the project coordinator, in this order: apply the migration, approve the module (`app_modules.status='approved'`), then a manager opens collection in Manage. Until then the module is a draft: nobody can use it, the public pages say it is not open, and nothing can be sent.
+Switching on is a named request to the project coordinator, in this order: apply both migrations, approve the module (`app_modules.status='approved'`), then a manager opens collection in Manage. Until then the module is a draft: nobody can use it, the public pages say it is not open, and nothing can be sent.
 
 ## Public-page kit (shared)
 

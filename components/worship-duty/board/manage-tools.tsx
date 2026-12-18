@@ -12,10 +12,11 @@ import {ChevronLeft,ChevronRight,Check,CalendarDays,UsersRound} from '../../home
 import {EmptyState,Glass,Tag} from '../../ui-kit';
 import Picker from '../../picker';
 import {Sheet} from './sheet';
+import {LeaderCover} from './cover-asks';
 import {createBoardClient,type BoardClient} from './client';
 import './board.css';
 
-type View='fill'|'checks'|'people';
+type View='fill'|'checks'|'people'|'cover';
 const monthEnd=(m:string)=>new Date(Date.UTC(Number(m.slice(0,4)),Number(m.slice(5,7)),0)).toISOString().slice(0,10);
 
 export default function ManageTools({departments,client,onSaved}:{departments:string[];client?:BoardClient;onSaved?:()=>void}){
@@ -53,7 +54,7 @@ export default function ManageTools({departments,client,onSaved}:{departments:st
    </div>
   </div>
   <div className="ui-segmented wdb-segmented" role="tablist" aria-label="Manage tools">
-   {([['fill','Fill'],['checks','Checks'],['people','People']] as const).map(([k,l])=><button key={k} type="button" role="tab" aria-selected={view===k} onClick={()=>setView(k)}>{l}</button>)}
+   {([['fill','Fill'],['checks','Checks'],['cover','Cover'],['people','People']] as const).map(([k,l])=><button key={k} type="button" role="tab" aria-selected={view===k} onClick={()=>setView(k)}>{l}</button>)}
   </div>
   {message&&<p className="ui-notice" data-tone="success" role="status">{message}</p>}
   {issue&&<p className="ui-notice" data-tone="danger" role="alert">{issue}</p>}
@@ -61,6 +62,7 @@ export default function ManageTools({departments,client,onSaved}:{departments:st
   :<fieldset className="wdb-controls" disabled={pending}>
    {view==='fill'&&<FillView key={plan.department+plan.from} plan={plan} catalog={catalog} act={act} api={api}/>}
    {view==='checks'&&<ChecksView plan={plan} catalog={catalog}/>}
+   {view==='cover'&&<LeaderCover key={department} client={api} catalog={catalog} department={department}/>}
    {view==='people'&&<PeopleView plan={plan} catalog={catalog} act={act} api={api}/>}
   </fieldset>}
  </section>;

@@ -65,8 +65,9 @@ begin
   'presentation',jsonb_build_object('version','color-polish-v6','enabled',app_private.ml_live(),'playlist',app_private.ml_tv_settings_json()->'playlist'),
   'recognitions',case when normal then coalesce((select jsonb_agg(jsonb_build_object('id',r.id,'recipient',r.recipient,'message',r.message,
     'expressionIds',to_jsonb(app_private.ml_ids(r.id)),'status','published','createdAt',r.created_at,'firstPublishedAt',r.first_published_at,
-    -- Kept forever; the TV only needs an expiry inside its safe window, so it is always a week ahead.
-    'expiresAt',now_at+interval '7 days','hearts',app_private.ml_heart_count(r.id)) order by r.first_published_at desc,r.id desc)
+    -- Kept forever. The TV wants an expiry; a fixed one far ahead keeps each record the same between polls,
+    -- so screens and arrivals are not rebuilt every five seconds.
+    'expiresAt',r.first_published_at+interval '100 years','hearts',app_private.ml_heart_count(r.id)) order by r.first_published_at desc,r.id desc)
    from (select * from app_private.ml_recognitions where status='published' order by first_published_at desc,id desc limit 100) r),'[]'::jsonb) else '[]'::jsonb end,
   'arrivals',case when normal then coalesce((select jsonb_agg(jsonb_build_object('eventId','ml-'||r.id,'recognitionId',r.id,'publishedAt',r.first_published_at) order by r.first_published_at)
    from app_private.ml_recognitions r where r.status='published' and r.first_published_at>now_at-interval '15 minutes'),'[]'::jsonb) else '[]'::jsonb end,

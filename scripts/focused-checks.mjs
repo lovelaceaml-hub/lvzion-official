@@ -24,6 +24,7 @@ export const AREAS = [
   {key: 'morning-prayer', src: /morning[-_]?prayer|work[-_]mission|wm[-_]/i, tests: /^morning-prayer/,
     extra: ['browser:morning-prayer', 'races:morning-prayer']},
   {key: 'gospel-planning', src: /gospel/i, tests: /^gospel/, extra: ['races:gospel-planning']},
+  {key: 'preaching', src: /preach/i, tests: /^preaching/},
   {key: 'concert', src: /concert|outreach|rsvp|qr/i, tests: /^(concert|qr-session)/},
   {key: 'contacts', src: /contacts/i, tests: /^contacts/, extra: ['browser:frame']},
   {key: 'announcements', src: /announcement/i, tests: /^announcements/, extra: ['browser:frame']},

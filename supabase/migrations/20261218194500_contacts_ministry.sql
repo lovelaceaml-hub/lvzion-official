@@ -273,8 +273,8 @@ begin
     order by f.due_at desc,f.id)
    from (select * from contacts_private.follow_ups g where g.contact_id=r.id order by g.due_at desc,g.id limit 100) f),'[]'::jsonb),
   'phone_changes',coalesce((select jsonb_agg(jsonb_build_object('at',p.changed_at,'old',p.old_phone,
-    'by_name',contacts_private.member_name(p.changed_by)) order by p.changed_at desc)
-   from contacts_private.phone_changes p where p.contact_id=r.id),'[]'::jsonb),
+    'by_name',contacts_private.member_name(p.changed_by)) order by p.changed_at desc,p.id)
+   from (select * from contacts_private.phone_changes q where q.contact_id=r.id order by q.changed_at desc,q.id limit 200) p),'[]'::jsonb),
   -- Who has this contact: the owner sees the list; a shared member sees only the owner's name (in the summary).
   'shares',case when role='owner' then coalesce((select jsonb_agg(jsonb_build_object('member',s.member_id,
     'name',contacts_private.member_name(s.member_id),'since',s.starts_at) order by s.starts_at,s.id)

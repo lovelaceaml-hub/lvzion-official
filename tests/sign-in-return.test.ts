@@ -25,9 +25,9 @@ test('every sign-in link in an app names a real page on the list',()=>{
   assert.ok(!source.includes('/sign-in?continue='),file+' should use signInTo');
   for(const [,name] of source.matchAll(/signInTo\('([^']*)'\)/g)){used.add(name);assert.equal(returnPath(name),'/modules/'+name,file);assert.equal(signInTo(name as ReturnApp),'/sign-in?continue='+name);}
  }
- for(const name of ['announcements','concert','contacts','continuous-display','gospel-planning','group-goals','guidance-teachers','mothers-love','study-rooms','work-mission-prayer','worship-duty']){
+ for(const name of ['announcements','concert','contacts','continuous-display','gospel-planning','group-goals','guidance-teachers','mothers-love','preaching','study-rooms','work-mission-prayer','worship-duty']){
   assert.ok(used.has(name),name+' offers the return');
   assert.ok(existsSync(`app/modules/${name}/page.tsx`),name);
  }
- assert.equal(used.size,11);
+ assert.equal(used.size,12);
 });

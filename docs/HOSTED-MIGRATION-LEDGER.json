@@ -836,11 +836,32 @@
    "note": "One app plan thread A1 Slice 2 (2026-12-18): duty defaults, a version per department list and for pairs, worship_plan_data (the leaders' Fill and Checks read) and worship_manage_command (qualify, manual, default, owner pair), audited. Needs 20261218190000 and 20261218200000 first. Tested in disposable PGlite (tests/worship-manage-database.test.ts). Release is the coordinator's call (Anthony, 2026-12-18)."
   },
   {
+   "name": "worship_songs",
+   "repository_version": "20261218233000",
+   "source": "supabase/migrations/20261218233000_worship_songs.sql",
+   "status": "not applied",
+   "note": "One app plan thread A1 Slice 3 (2026-12-18): song keys and categories, private lyrics, setlists that stand alone, history once per service (confirmed plans count 3 hours after the start), reads for presiders, song editors and the owner, the song editors' record and remove, and the Signal song tool's server-only ingest, counts and catalog plus the owner's catalog and lyrics load. Adds no songs or lyrics. Needs 20261218190000 to 20261218223000 first. Tested in disposable PGlite (tests/worship-songs-database.test.ts). Release is the coordinator's call (Anthony, 2026-12-18)."
+  },
+  {
+   "name": "worship_cover_asks",
+   "repository_version": "20261218235500",
+   "source": "supabase/migrations/20261218235500_worship_cover_asks.sql",
+   "status": "not applied",
+   "note": "One app plan thread A1 Slice 4 (2026-12-18): asking members to cover (one, or up to five in order; a day each, never later than 2 hours before), worship_cover_ask_command (ask, stop, answer), reads, candidates and a sweep scheduled with pg_cron as lvz-worship-cover-sweep every 5 minutes when pg_cron is available (it creates the extension). Needs 20261218190000 to 20261218233000 first. Tested in disposable PGlite (tests/worship-cover-asks-database.test.ts). Release is the coordinator's call (Anthony, 2026-12-18)."
+  },
+  {
    "name": "mothers_love",
    "repository_version": "20261218213000",
    "source": "supabase/migrations/20261218213000_mothers_love.sql",
    "status": "not applied",
    "note": "Mother's Love module (one app plan A2, slice 1): public-page kit (bad-language hold, per-minute limiter) and the module's records, counting rules, hearts and review commands. Registers the module as a DRAFT with collection closed, so applying it changes nothing members see. Tested only in disposable PGlite (tests/mothers-love-database.test.ts). Applying it, approving the module and opening collection are named requests to the project coordinator. Guide: docs/mothers-love/README.md."
+  },
+  {
+   "name": "preaching_module",
+   "repository_version": "20261218220000",
+   "source": "supabase/migrations/20261218220000_preaching_module.sql",
+   "status": "not applied",
+   "note": "One app plan thread A4 slice 1 (2026-12-18): the Preaching module (app_private.preach_* tables, preaching_workspace and preaching_command), registered approved at /modules/preaching, starts empty. Tested in disposable PGlite (tests/preaching-database.test.ts, 74 assertions; tests/browser/preaching.spec.ts). Release is the coordinator's call (Anthony, 2026-12-18)."
   },
   {
    "name": "mothers_love_tv",
