@@ -343,8 +343,9 @@ test('save for later with a reminder; the Saved page lists it, due reminders fir
   await sheet.getByRole('radio',{name:'In 1 hour'}).check();
   await capture(page,'talk-save-sheet');
   await sheet.getByRole('button',{name:'Save',exact:true}).click();
-  await expect(page.getByRole('status').filter({hasText:/^Saved\. Reminder today at/})).toBeVisible();
-  await expect(msg.locator('.talk-saved-mark')).toContainText('Saved · reminder today at');
+  // In an hour is still today, or tomorrow late in the evening (Las Vegas time).
+  await expect(page.getByRole('status').filter({hasText:/^Saved\. Reminder (today|\w+day, \w+ \d+) at \d/})).toBeVisible();
+  await expect(msg.locator('.talk-saved-mark')).toHaveText(/^Saved · reminder (today|\w+day, \w+ \d+) at \d/);
 
   // Nobody else sees it.
   gg.use(member.ben);
