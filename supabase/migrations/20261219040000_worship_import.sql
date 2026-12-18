@@ -239,7 +239,16 @@ begin
     v_refused:=v_refused||jsonb_build_object('date',v_item->>'date','label',v_item->>'label','reason','setlist details');c_refused:=c_refused+1;continue;
    end if;
    v_key:=app_private.worship_setlist_key((v_item->>'date')::date,v_item->>'label');
-   if exists(select 1 from app_private.worship_setlists where setlist_key=v_key) then continue;end if;
+   -- A list already recorded in lvz.app keeps its songs and order; songs from the backup it lacks are added after them
+   -- (like a song editor's record), so a partial record never loses the rest of that service's history.
+   if exists(select 1 from app_private.worship_setlists where setlist_key=v_key) then
+    insert into app_private.worship_setlist_songs(setlist_key,position,song_key)
+     select v_key,(select coalesce(max(position),0) from app_private.worship_setlist_songs where setlist_key=v_key)+row_number() over(order by o),x
+     from (select distinct on (x) x,o from jsonb_array_elements_text(v_item->'songs') with ordinality t(x,o) order by x,o) d
+     where not exists(select 1 from app_private.worship_setlist_songs e where e.setlist_key=v_key and e.song_key=d.x);
+    get diagnostics v_n=row_count;if v_n>0 then c_setlists:=c_setlists+1;end if;
+    continue;
+   end if;
    insert into app_private.worship_setlists(setlist_key,sung_on,service_label,worship_type,source)
     values(v_key,(v_item->>'date')::date,v_item->>'label',left(coalesce(nullif(btrim(v_item->>'worship'),''),'Worship'),120),'import');
    insert into app_private.worship_setlist_songs(setlist_key,position,song_key)

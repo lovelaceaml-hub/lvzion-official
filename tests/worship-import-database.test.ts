@@ -102,6 +102,15 @@ test('Worship Duty import: dry run, real run, second run and the side by side ch
    await db.exec(`update app_private.worship_service_availability a set available=true from app_private.worship_services s where s.id=a.service_id and s.period='Afternoon'`);
    await move(1);assert.equal(await one<boolean>(`select a.available v ${ava.slice(ava.indexOf('from'))}`),true,'a setting changed in lvz.app since stays');
   });
+  await t.test('a song list already partly recorded in lvz.app keeps its songs and gains the missing ones',async()=>{
+   await admin();
+   await db.exec(`delete from app_private.worship_setlist_songs where song_key='002'`);
+   await db.exec(`insert into app_private.worship_setlist_songs(setlist_key,position,song_key) select setlist_key,9,'009' from app_private.worship_setlists limit 1`);
+   const r=await load(false);assert.equal(r.counts.setlists,1);
+   await admin();
+   assert.deepEqual((await db.query<{k:string}>(`select song_key k from app_private.worship_setlist_songs order by position`)).rows.map(x=>x.k),['001','009','002']);
+   assert.equal((await load(false)).counts.setlists,0,'a second run adds nothing');
+  });
   await t.test('a time that does not exist or repeats in Las Vegas is refused and reported, never shifted',async()=>{
    await server();
    const svc=(date:string,time:string)=>({date,time,label:'Early Morning',worship:'Sabbath Day',duties:[]});
