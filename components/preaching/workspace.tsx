@@ -116,7 +116,7 @@ export default function PreachingWorkspace(){
    {current==='places'&&<Places data={data}/>}
    {current==='manage'&&data.manage&&<ManagePlaces data={data} busy={busy} send={send} onEdit={id=>setSheet({kind:'place-form',placeId:id})}/>}
   </main>
-  {(current==='preaching'||current==='schedule')&&data.me.placed&&<div className="ui-primary-dock"><button type="button" className="ui-button" disabled={busy} onClick={()=>setSheet({kind:'plan'})}><Plus size={20}/>Plan a session</button></div>}
+  {(current==='preaching'||current==='schedule')&&(data.me.placed||data.me.leader)&&<div className="ui-primary-dock"><button type="button" className="ui-button" disabled={busy} onClick={()=>setSheet({kind:'plan'})}><Plus size={20}/>Plan a session</button></div>}
   {current==='manage'&&<div className="ui-primary-dock"><button type="button" className="ui-button" disabled={busy} onClick={()=>setSheet({kind:'place-form'})}><Plus size={20}/>Add a place</button></div>}
 
   <Sheet open={sheet?.kind==='plan'} title="Plan a session" notice={notice} onClose={close}>{sheet?.kind==='plan'&&<PlanForm data={data} send={send} busy={busy} onDone={close}/>}</Sheet>
@@ -136,7 +136,7 @@ function Mine({data,now,picked,onPick,detail,week,openAvailability}:{data:Worksp
  const next=data.mine.find(s=>s.phase==='published'&&Date.parse(s.end)>now&&s.participants.find(p=>p.self)?.response!=='declined');
  // The next session is shown once, under Next; My week lists the rest of the week on screen.
  const inWeek=data.mine.filter(s=>s.id!==next?.id&&sessionDay(s)>=data.week&&sessionDay(s)<addDays(data.week,7));
- if(!data.me.placed)return <EmptyState icon={<CalendarDays/>} title="Not placed in a group yet">Preaching opens once a leader places you in a group.</EmptyState>;
+ if(!data.me.placed)return <EmptyState icon={<CalendarDays/>} title="Not placed in a group yet">{data.me.leader?'You can still plan sessions for members you lead, and review them under Schedule.':'Preaching opens once a leader places you in a group.'}</EmptyState>;
  return <div className="pr-layout">
   <div className="pr-list-pane">
    <Section title="Next">{next?<SessionRow session={next} now={now} selected={picked===next.id} onOpen={()=>onPick(next.id)}/>:<Empty>No session planned yet.</Empty>}</Section>

@@ -16,7 +16,8 @@ export function PlanForm({data,session,send,busy,onDone,placeOnly}:{data:Workspa
  const [date,setDate]=useState(start.date),[from,setFrom]=useState(start.from),[to,setTo]=useState(start.to);
  const [place,setPlace]=useState(session?.place?.id??''),[reason,setReason]=useState('');
  const others=session?session.participants.filter(p=>!p.self).map(p=>p.id):[];
- const [self,setSelf]=useState(session?session.mine:true);
+ // A leader who is not placed plans only for members they lead.
+ const [self,setSelf]=useState(session?session.mine:me.placed);
  const [partners,setPartners]=useState<string[]>(others.length?others:session&&!session.mine?session.participants.map(p=>p.id):['']);
  const [needs,setNeeds]=useState(session?.needsPartner??false);
  // Partners from any group (pr-d04 c). Planning for others is only for members you lead.
@@ -39,7 +40,7 @@ export function PlanForm({data,session,send,busy,onDone,placeOnly}:{data:Workspa
  }
  return <form className="pr-form" onSubmit={e=>{e.preventDefault();if(valid&&!busy)void submit();}}>
   {!placeOnly&&<>
-   {me.leader&&!session&&<label className="pr-check"><input type="checkbox" checked={self} onChange={e=>{setSelf(e.target.checked);setPartners(['']);setNeeds(false);}}/>
+   {me.leader&&me.placed&&!session&&<label className="pr-check"><input type="checkbox" checked={self} onChange={e=>{setSelf(e.target.checked);setPartners(['']);setNeeds(false);}}/>
     <span><strong>I am taking part</strong><small>Turn this off to plan for members you lead. A plan for others is proposed until you publish it.</small></span></label>}
    <label className="ui-field">Day<input className="ui-input" type="date" required min={data.today} value={date} onChange={e=>setDate(e.target.value)}/></label>
    <div className="pr-two">

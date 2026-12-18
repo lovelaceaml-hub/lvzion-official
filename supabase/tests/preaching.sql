@@ -126,6 +126,7 @@ select pg_temp.pass((pg_temp.cmd(108,'session.revise',pg_temp.plan(array[107,108
 select pg_temp.pass((select (e->>'reconfirm')::boolean from jsonb_array_elements(pg_temp.find(pg_temp.ws(107)->'mine',(select v from t where k='a'))->'participants') e where (e->>'self')::boolean)
  and pg_temp.find(pg_temp.ws(107)->'mine',(select v from t where k='a'))->>'changeReason'='Rain expected at the campus' and pg_temp.notices(107,'preach:change:')=1,'the planner is asked to confirm again and sees why');
 select pg_temp.pass((select count(*) from app_private.preach_commitments where session_id=(select v from t where k='a')::uuid)=2,'the time stays held for both while they reconfirm');
+select pg_temp.pass(not (pg_temp.find(pg_temp.ws(101)->'review',(select v from t where k='a'))->>'reviewed')::boolean,'a changed session needs a new review');
 
 -- 9. A leader plans for members they lead: a proposal they publish.
 select pg_temp.fails(101,'session.create',pg_temp.plan(array[107,102],5,'10:00','11:00'),'PR_DENIED','a unit leader cannot plan for someone outside their unit');

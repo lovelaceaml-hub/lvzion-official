@@ -484,8 +484,9 @@ declare s app_private.preach_sessions;r app_private.preach_revisions;ids uuid[];
  perform app_private.preach_place_ok(place);
  perform app_private.preach_no_overlap(ids,during,s.id);
  v:=s.version+1;
+ -- A new version needs a new review: approval of the earlier details does not carry over.
  update app_private.preach_sessions set version=v,starts_at=lower(during),ends_at=upper(during),place_id=place,
-  needs_partner=s.needs_partner and cardinality(ids)=1,updated_at=clock_timestamp() where id=s.id;
+  needs_partner=s.needs_partner and cardinality(ids)=1,reviewed_at=null,reviewed_by=null,updated_at=clock_timestamp() where id=s.id;
  -- Remaining partners keep their old commitment as a hold until they answer the new version.
  delete from app_private.preach_commitments where session_id=s.id and not(member_id=any(ids));
  perform app_private.preach_write_version(s.id,v,during,place,ids,a,reason);
