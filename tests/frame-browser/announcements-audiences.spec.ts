@@ -119,7 +119,7 @@ test('Got it retries a lost response, confirms once, and clears a notice after a
  await expect(page.getByText('14 acknowledgments')).toHaveCount(0);
  await buttons.nth(1).click();
  await expect(page.getByText('Fictional notice 2',{exact:true})).toHaveCount(0);
- await expect(page.getByRole('alert')).toHaveText('That announcement is no longer available for acknowledgment.');
+ await expect(page.getByRole('main').getByRole('alert')).toHaveText('That announcement is no longer available for acknowledgment.');
  expect(requests.at(-1)).toEqual({op:'acknowledge',id:id(2)});
 });
 
@@ -146,7 +146,7 @@ test('Got it counts stay within the current manager workspace and missing migrat
  await expect(page.getByText('Fictional notice 1',{exact:true})).toBeVisible();
  status=403;
  await page.getByRole('button',{name:'Refresh'}).click();
- await expect(page.getByRole('alert')).toHaveText('Announcements are not available for this account.');
+ await expect(page.getByRole('main').getByRole('alert')).toHaveText('Announcements are not available for this account.');
  await expect(page.getByText('Fictional notice 1',{exact:true})).toHaveCount(0);
  await expect(page.getByRole('button',{name:'New announcement'})).toHaveCount(0);
 });
