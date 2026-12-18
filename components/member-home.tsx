@@ -1,22 +1,22 @@
 'use client';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {
- ArrowDown,ArrowRight,ArrowUp,Bell,CalendarDays,Check,
+ ArrowRight,Bell,CalendarDays,Check,
  ChevronLeft,ChevronRight,Clock3,Grid2X2,Info,MapPin,
- Pencil,Pin,ShieldCheck,Sun,UsersRound,X
+ Pin,ShieldCheck,Sun,UsersRound,X
 } from './home-icons';
 import type {Workspace} from '../lib/contracts';
 import ModuleIcon from './module-icon';
 import {
  actionNotices,addCalendarDays,canManage,
  cleanFavorites,formatDay,greeting,localDay,localTime,monthCells,
- nowIndex,reorderFavorite,toggleFavorite
+ nowIndex
 } from '../lib/member-experience';
 import type{MemberActivity,ModuleEntry}from'../lib/member-experience';
 import type {SampleHome} from '../lib/demo-home';
 import type{ModuleFeed,ModuleNotice}from'../lib/app-runtime';
 import {useSwipeTabs} from '../lib/use-swipe-tabs';
-import {EmptyState,Hero,IconBox,PageHeading,Row,SearchField,SectionHeader,Segmented,StatGrid,StatTile,Tag,TextAction} from './ui-kit';
+import {EmptyState,Hero,IconBox,PageHeading,Row,SectionHeader,Segmented,StatGrid,StatTile,Tag,TextAction} from './ui-kit';
 import './app-switcher.css';
 import './member-home.css';
 import {FrameControls} from './app-frame';
@@ -29,18 +29,19 @@ import {parseWorkspace as parseAnnouncements} from '../lib/announcements/contrac
 import type {Item as Announcement} from '../lib/announcements/contract';
 import {ANNOUNCEMENTS_ROUTE,pinnedNotice} from '../lib/home/pinned';
 import {publishNeeds} from '../lib/frame/needs';
+import {FAVORITES_CHANGED,openAppsSheet} from '../lib/frame/events';
+import AppSwitcher from './app-switcher';
+import type {FavoritesDetail} from './app-switcher';
 
 type Props={
  workspace:Workspace;
  /** Fictional content for the concept preview only (lib/demo-home.ts); the live Home passes nothing. */
  sample?:SampleHome;manageHref:string;experience?:ModuleFeed;experienceReady?:boolean;
- onFavoriteUpdate?:(ids:string[],version:number)=>Promise<{favorites:string[];favoriteVersion:number}>;
  onModuleNoticeRead?:(noticeId:string)=>Promise<void>;
 };
 type Section='home'|'manage'|'notifications';
 type Period='today'|'week'|'calendar';
 type NoticeFilter='all'|'unread'|'action';
-type AppsView='all'|'favorites';
 const periods=['today','week','calendar'] as const;
 const labels=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const byStart=(a:MemberActivity,b:MemberActivity)=>(a.date+'T'+a.startTime).localeCompare(b.date+'T'+b.startTime);
@@ -55,7 +56,7 @@ function nextMonth(day:string,offset:number){
 const longDay=(day:string)=>formatDay(day,{weekday:'long',month:'long',day:'numeric'});
 const plural=(n:number,one:string,many:string)=>n+' '+(n===1?one:many);
 
-export default function MemberHome({workspace:w,sample,manageHref,experience,experienceReady=false,onFavoriteUpdate,onModuleNoticeRead}:Props){
+export default function MemberHome({workspace:w,sample,manageHref,experience,experienceReady=false,onModuleNoticeRead}:Props){
  const demo=sample!==undefined;
  const[section,setSection]=useState<Section>('home');
  const[period,setPeriod]=useState<Period>('today');
@@ -64,16 +65,10 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
  const[anchor,setAnchor]=useState(()=>localDay());
  const[selectedDay,setSelectedDay]=useState(()=>localDay());
  const[noticeFilter,setNoticeFilter]=useState<NoticeFilter>('all');
- const[appsView,setAppsView]=useState<AppsView>('all');
- const[appQuery,setAppQuery]=useState('');
- const[appsEditing,setAppsEditing]=useState(false);
  const[favorites,setFavorites]=useState<string[]>(sample?sample.favorites:experience?.favorites??[]);
- const[favoriteVersion,setFavoriteVersion]=useState(experience?.favoriteVersion??0);
- const[favoritesSaving,setFavoritesSaving]=useState(false);
- const[favoritesMessage,setFavoritesMessage]=useState('');
+ const[sampleApps,setSampleApps]=useState(false);
  const[selectedEvent,setSelectedEvent]=useState<MemberActivity|null>(null);
  const[selectedApp,setSelectedApp]=useState<ModuleEntry|null>(null);
- const appSheet=useRef<HTMLDialogElement>(null);
  const activitySheet=useRef<HTMLDialogElement>(null);
  const moduleSheet=useRef<HTMLDialogElement>(null);
  useEffect(()=>{
@@ -81,16 +76,15 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
   const tick=()=>{setNow(localTime());setToday(localDay());};tick();
   const timer=setInterval(tick,60000);return()=>clearInterval(timer);
  },[]);
- useEffect(()=>{if(!demo){setFavorites(experience?.favorites??[]);setFavoriteVersion(experience?.favoriteVersion??0);}},[demo,experience?.favorites,experience?.favoriteVersion]);
+ useEffect(()=>{if(!demo)setFavorites(experience?.favorites??[]);},[demo,experience?.favorites]);
+ // The one Apps sheet (hm-p04) saves favorites; Quick access follows at once.
+ useEffect(()=>{
+  if(demo)return;
+  const follow=(e:Event)=>{const d=(e as CustomEvent<FavoritesDetail>).detail;if(Array.isArray(d?.favorites))setFavorites(d.favorites);};
+  window.addEventListener(FAVORITES_CHANGED,follow);return()=>window.removeEventListener(FAVORITES_CHANGED,follow);
+ },[demo]);
  useEffect(()=>{if(selectedEvent&&!activitySheet.current?.open)activitySheet.current?.showModal();},[selectedEvent]);
  useEffect(()=>{if(selectedApp&&!moduleSheet.current?.open)moduleSheet.current?.showModal();},[selectedApp]);
- // Apps links from modules return here and open the same authorized app switcher.
- useEffect(()=>{
-  const params=new URLSearchParams(window.location.search);
-  if(params.get('apps')!=='1')return;
-  appSheet.current?.showModal();
-  window.history.replaceState(window.history.state,'',window.location.pathname+window.location.hash);
- },[]);
  const allActivities=useMemo(()=>(sample?sample.activities(today):experience?.activities??[]).slice().sort(byStart),[sample,today,experience?.activities]);
  // Future module services MUST scope this list server-side; no unapproved module is live.
  const apps=useMemo(()=>sample?sample.modules:experience?.modules??[],[sample,experience?.modules]);
@@ -153,21 +147,11 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
  function resetHome(){setSection('home');setPeriod('today');window.scrollTo({top:0,behavior:'instant'});}
  function closeActivity(){activitySheet.current?.close();setSelectedEvent(null);}
  function closeModule(){moduleSheet.current?.close();setSelectedApp(null);}
- function openApps(){appSheet.current?.showModal();}
- function openModule(module:ModuleEntry){appSheet.current?.close();
+ /** The one Apps sheet: the frame's for members, the same sheet with sample apps in the concept preview. */
+ function openApps(){if(demo)setSampleApps(true);else openAppsSheet();}
+ function openModule(module:ModuleEntry){
   if(!demo && module.status==='approved' && module.route?.startsWith('/modules/')){window.location.assign(module.route);return;}
   if(demo)setSelectedApp(module);
- }
- async function saveFavorites(nextIds:string[]){
-  if(demo){setFavorites(nextIds);return;}
-  if(!onFavoriteUpdate || favoritesSaving)return;
-  setFavoritesSaving(true);setFavoritesMessage('');
-  try{
-   const response=await onFavoriteUpdate(nextIds,favoriteVersion);
-   setFavorites(response.favorites);setFavoriteVersion(response.favoriteVersion);
-   setFavoritesMessage('Favorites synced to your member account.');
-  }catch{setFavoritesMessage('Favorites were not changed. Refresh the page and try again.');}
-  finally{setFavoritesSaving(false);}
  }
  async function openNotice(notice:ModuleNotice){
   if(onModuleNoticeRead && notice.readAt===null)await onModuleNoticeRead(notice.id).catch(()=>{});
@@ -229,12 +213,10 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
    action={<button type="button" className="ui-hero-action" onClick={()=>setSelectedEvent(next)}>View details <ArrowRight size={18}/></button>}/>;
  }
  const appIcon=(a:ModuleEntry,className:string)=><span className={className} aria-hidden="true"><ModuleIcon route={a.route}/></span>;
- const query=appQuery.trim().toLowerCase();
- const sheetApps=(appsView==='favorites'?favoriteApps:apps).filter(a=>!query||a.name.toLowerCase().includes(query));
  const unreadNotices=recentNotices.filter(n=>n.readAt===null);
  const shownRecent=noticeFilter==='unread'?unreadNotices:recentNotices;
  return <div className="lvz-experience">
-  <FrameControls name={w.self.name} profileHref={route('profile')} onHome={resetHome} onApps={openApps}
+  <FrameControls name={w.self.name} profileHref={route('profile')} onHome={resetHome} onApps={demo?openApps:undefined}
    left={{label:'Calendar',icon:'calendar',onClick:()=>{setSection('home');choosePeriod('calendar');},active:section==='home'&&period==='calendar'}}
    right={{label:'Notifications',short:'Updates',icon:'bell',onClick:()=>switchSection('notifications'),active:section==='notifications'}}
    more={userManages?[{label:'Manage',icon:'people',onClick:()=>switchSection('manage')}]:[]}/>
@@ -353,36 +335,7 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
     </>}
    </section>}
   </main>
-  <dialog className="lvz-apps-dialog ui-sheet" ref={appSheet} onClose={()=>{setAppsEditing(false);setAppQuery('');}} aria-label="Applications">
-   <div className="lvz-sheet-heading"><div><p className="ui-eyebrow">Your community toolkit</p><h2>Applications</h2></div>
-    <button type="button" className="lvz-sheet-close" onClick={()=>appSheet.current?.close()} aria-label="Close applications"><X size={22}/></button></div>
-   <p className="lvz-sheet-description">{demo?'These tiles are fictional navigation concepts, not approved official apps.':'Only apps assigned to your account appear here.'}</p>
-   {apps.length?<>
-    <SearchField label="Find an app" placeholder="Find an app" value={appQuery} onChange={e=>setAppQuery(e.target.value)} autoComplete="off"/>
-    <Segmented label="Apps view" value={appsView} onChange={setAppsView} options={[['all','All apps'],['favorites','Favorites']]}/>
-    <div className="lvz-apps-sheet-header"><h3>{appsView==='favorites'?'Your favorites':demo?'Available in this concept':'Available to you'}</h3>
-     <button type="button" className="lvz-edit-link" onClick={()=>setAppsEditing(v=>!v)}><Pencil size={15}/>{appsEditing?'Done':'Edit favorites'}</button></div>
-    {appsEditing&&<div className="ui-glass lvz-reorder-box"><h3>Reorder your favorites</h3><p>Pin up to eight. Use the arrows to change their order.</p>
-     {favoriteApps.length?favoriteApps.map((a,i)=><div key={a.id} className="lvz-reorder-row"><span>{i+1}. {a.name}</span>
-      <button type="button" disabled={i===0} aria-label={'Move '+a.name+' up'} onClick={()=>{void saveFavorites(reorderFavorite(favorites,a.id,-1,apps));}}><ArrowUp size={17}/></button>
-      <button type="button" disabled={i===favoriteApps.length-1} aria-label={'Move '+a.name+' down'} onClick={()=>{void saveFavorites(reorderFavorite(favorites,a.id,1,apps));}}><ArrowDown size={17}/></button></div>)
-      :<p>Pin an app to add it to your favorites.</p>}
-    </div>}
-    {sheetApps.length?<ul className="lvz-app-grid">{sheetApps.map(a=>{
-     const inFavorites=saved.includes(a.id);
-     return <li className="ui-glass lvz-app-tile" key={a.id}>
-      {appIcon(a,'ui-icon-box lvz-app-symbol')}
-      <button type="button" className="lvz-app-open" onClick={()=>openModule(a)}>
-       <strong>{a.name}</strong><small>{a.description}</small><span className="lvz-app-go">Open app <ArrowRight size={16}/></span>
-      </button>
-      <button type="button" className={'lvz-pin-button'+(inFavorites?' lvz-pin-on':'')} aria-label={(inFavorites?'Unpin ':'Pin ')+a.name} aria-pressed={inFavorites}
-       disabled={favoritesSaving} onClick={()=>{void saveFavorites(toggleFavorite(favorites,a.id,apps));}}><Pin size={19}/></button>
-     </li>;
-    })}</ul>:<p className="lvz-sheet-empty">{query?'No app matches that name.':'No favorites yet. Pin an app to keep it close.'}</p>}
-   </>:<div className="ui-glass"><EmptyState icon={<Grid2X2/>} title="No apps assigned yet">Apps appear here only after they are approved and assigned to your account.</EmptyState></div>}
-   {favoritesMessage&&<p role="status" className="lvz-sheet-footnote">{favoritesMessage}</p>}
-   <p className="lvz-sheet-footnote">{demo?'Favorites reset with the demo. No cross-device sync is claimed.':'Favorites sync between your signed-in devices.'}</p>
-  </dialog>
+  {demo&&<AppSwitcher open={sampleApps} onClose={()=>setSampleApps(false)} sample={{modules:apps,favorites,onFavorites:ids=>setFavorites(ids),onOpen:openModule}}/>}
   <dialog className="lvz-detail-dialog ui-sheet" ref={activitySheet} onClose={()=>setSelectedEvent(null)} aria-label="Activity details">
    {selectedEvent&&<><div className="lvz-sheet-heading"><div><p className="ui-eyebrow">{selectedEvent.source==='fictional'?'Fictional activity':'Activity details'}</p><h2>{selectedEvent.title}</h2></div>
     <button type="button" className="lvz-sheet-close" onClick={closeActivity} aria-label="Close activity"><X size={22}/></button></div>
