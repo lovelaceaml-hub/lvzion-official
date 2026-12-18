@@ -45,6 +45,8 @@ export function useMemberWorkspace() {
 
 export function useMemberFeed(workspace: Workspace | null) {
   const [feed, setFeed] = useState<ModuleFeed>(emptyModuleFeed);
+  // True once the feed really loaded; an empty feed after a failure is not an answer (the sheep count waits for it).
+  const [ready, setReady] = useState(false);
   useEffect(() => {
     if (!workspace) return;
     const controller = new AbortController();
@@ -52,13 +54,13 @@ export function useMemberFeed(workspace: Workspace | null) {
       try {
         const response = await fetch('/api/members/experience', {cache: 'no-store', signal: controller.signal});
         const next = response.ok ? parseModuleFeed(await response.json()) : emptyModuleFeed();
-        if (!controller.signal.aborted) setFeed(next);
+        if (!controller.signal.aborted) {setFeed(next); setReady(response.ok);}
       } catch {
-        if (!controller.signal.aborted) setFeed(emptyModuleFeed());
+        if (!controller.signal.aborted) {setFeed(emptyModuleFeed()); setReady(false);}
       }
     }
     void load();
     return () => controller.abort();
   }, [workspace]);
-  return [feed, setFeed] as const;
+  return [feed, setFeed, ready] as const;
 }

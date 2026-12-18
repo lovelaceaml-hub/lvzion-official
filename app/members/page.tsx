@@ -17,8 +17,8 @@ export default function Members(){
 }
 
 function HomeWithFeed({data}:{data:Workspace}){
- const [experience,setExperience]=useMemberFeed(data);
- return <MemberHome workspace={data} manageHref="/members/manage" experience={experience}
+ const [experience,setExperience,experienceReady]=useMemberFeed(data);
+ return <MemberHome workspace={data} manageHref="/members/manage" experience={experience} experienceReady={experienceReady}
  onFavoriteUpdate={async(moduleIds,expectedVersion)=>{
   const response=await postJson('/api/members/experience/favorites',{moduleIds,expectedVersion});
   if(!response.ok)throw new Error('Favorites could not be updated.');

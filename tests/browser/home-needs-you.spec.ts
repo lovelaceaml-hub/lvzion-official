@@ -82,3 +82,12 @@ test('the sheep shows how many things need you, and never a stale count (hm-s01)
  await page.goto('/sign-in');
  await expect.poll(()=>page.evaluate(()=>sessionStorage.getItem('lvz:needs-count'))).toBeNull();
 });
+
+test('the sheep keeps its last count when the app feed failed to load (hm-s01)',async({page})=>{
+ await openMyWeek(page);
+ await page.route('**/api/members/experience',r=>r.fulfill({status:503,json:{error:'Unavailable'}}));
+ await page.addInitScript(()=>sessionStorage.setItem('lvz:needs-count',JSON.stringify({count:3,at:Date.now()})));
+ await page.reload();
+ await expect(page.getByRole('button',{name:/^My Week/})).toBeVisible();
+ await expect(page.locator('.wd-sheep-button .wd-sheep-count')).toHaveText('3');
+});
