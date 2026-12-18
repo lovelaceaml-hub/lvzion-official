@@ -790,8 +790,9 @@
    "name": "platform_cron_receipts",
    "repository_version": "20261218180000",
    "source": "supabase/migrations/20261218180000_platform_cron_receipts.sql",
-   "status": "not applied",
-   "note": "Counts-only receipt for existing Vercel schedules. Apply only with production approval before the matching app deployment."
+   "hosted_version": "20261218060907",
+   "status": "applied",
+   "note": "Approved and activated 2026-12-18 UTC in the Las Vegas Zion project. Verified RLS and service-role-only receipt access before Vercel dpl_5UnUWSbPVTUNUEgEuTTa1FJ7rEQ5 at 4705b23f54d5e7f273a598ceac74efdb1ca54353. No schedules changed, jobs invoked, or analytics enabled during release. First natural job receipts pending."
   }
  ],
  "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",
