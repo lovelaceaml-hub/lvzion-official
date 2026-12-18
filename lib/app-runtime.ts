@@ -30,6 +30,7 @@ export function parseModuleFeed(payload:unknown):ModuleFeed{
   if(!uuid.test(id)||!allowed.has(moduleId)||!isValidDate(date)||!clock.test(startTime)||!clock.test(endTime)||a.source!=='approved-module')throw new Error('Invalid module activity');
   const activity:MemberActivity={id,moduleId,title:str(a.title,150),date,startTime,endTime,context:str(a.context,300),source:'approved-module'};
   if(a.location!==null && a.location!==undefined)activity.location=str(a.location,140);
+  if(a.allDay===true)activity.allDay=true;
   return activity;
  });
  const notifications=arr(p.notifications).slice(0,40).map(raw=>{

@@ -2,7 +2,9 @@
  * The personal calendar link's file (docs/notifications/PRIVACY.md section 3). Pure, so tests and the route share it.
  * Each entry: title, time, place and the app's name, with a reminder one hour before (plan suggestion ss-s01).
  */
-export type FeedItem={uid:string;title:string;location:string|null;app:string;startsAt:string;endsAt:string};
+export type FeedItem={uid:string;title:string;location:string|null;app:string;startsAt:string;endsAt:string;allDay?:boolean};
+/** The Las Vegas calendar date of an instant, as YYYYMMDD. */
+const vegasDate=(ms:number)=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(ms)).replace(/-/g,'');
 
 const stamp=(ms:number)=>new Date(ms).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
 export const escapeText=(s:string)=>s.replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
@@ -26,10 +28,12 @@ export function calendarFeed(items:readonly FeedItem[],made=Date.now()):string{
  for(const i of items){
   const from=Date.parse(i.startsAt),to=Date.parse(i.endsAt);
   if(!uidPattern.test(i.uid)||!Number.isFinite(from)||!Number.isFinite(to)||to<=from||!i.title)continue;
-  lines.push('BEGIN:VEVENT','UID:'+i.uid+'@lvz.app','DTSTAMP:'+stamp(made),'DTSTART:'+stamp(from),'DTEND:'+stamp(to),
+  // A whole day is a date, so phones show it as all day in any time zone; its reminder is 6 PM the evening before.
+  const when=i.allDay?['DTSTART;VALUE=DATE:'+vegasDate(from),'DTEND;VALUE=DATE:'+vegasDate(to)]:['DTSTART:'+stamp(from),'DTEND:'+stamp(to)];
+  lines.push('BEGIN:VEVENT','UID:'+i.uid+'@lvz.app','DTSTAMP:'+stamp(made),...when,
    'SUMMARY:'+escapeText(i.title.slice(0,150)),...(i.location?['LOCATION:'+escapeText(i.location.slice(0,140))]:[]),
    'DESCRIPTION:'+escapeText(i.app.slice(0,80)),
-   'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+escapeText(i.title.slice(0,150)),'TRIGGER:-PT1H','END:VALARM','END:VEVENT');
+   'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+escapeText(i.title.slice(0,150)),'TRIGGER:'+(i.allDay?'-PT6H':'-PT1H'),'END:VALARM','END:VEVENT');
  }
  return [...lines,'END:VCALENDAR'].map(fold).join('\r\n')+'\r\n';
 }

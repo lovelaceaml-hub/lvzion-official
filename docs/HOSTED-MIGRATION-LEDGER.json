@@ -705,6 +705,42 @@
    "local_verification": "tests/talk-threads-database.test.ts (18 assertions) and tests/browser/talk.spec.ts on PGlite with fictional data, 2026-12-18"
   },
   {
+   "name": "talk_seen_by",
+   "repository_version": "20261219033000",
+   "source": "supabase/migrations/20261219033000_talk_seen_by.sql",
+   "status": "pending",
+   "requires": "Applied after talk_threads_inbox (20261219032000) and talk_forwarding (20261219031000). Release decided by the project coordinator under Anthony's rule of 2026-12-18; apply before deploying the Seen by screens.",
+   "after_apply": "Read back: public.talk_seen(uuid) and app_private.talk_seen(uuid) executable by authenticated only; app_private.talk_seen_ids not executable by authenticated; nothing new stored. Record hosted_version, applied_on and read_back here.",
+   "local_verification": "tests/talk-seen-database.test.ts (15 assertions), tests/talk-forwarding-database.test.ts and tests/browser/talk.spec.ts on PGlite with fictional data, 2026-12-18"
+  },
+  {
+   "name": "talk_saved",
+   "repository_version": "20261219075000",
+   "source": "supabase/migrations/20261219075000_talk_saved.sql",
+   "status": "pending",
+   "requires": "Applied after talk_seen_by (20261219033000). Release decided by the project coordinator under Anthony's rule of 2026-12-18; apply before deploying the Saved screens.",
+   "after_apply": "Read back: app_private.talk_saved exists with row security on and no browser grants; app_private.talk_cmd_forward and talk_cmd_save exist and authenticated cannot execute them; public.talk_saved_list() executable by authenticated only; a member can still forward. Record hosted_version, applied_on and read_back here.",
+   "local_verification": "tests/talk-saved-database.test.ts (24 assertions), tests/talk-forwarding-database.test.ts, tests/talk.test.ts and tests/browser/talk.spec.ts on PGlite with fictional data, 2026-12-18"
+  },
+  {
+   "name": "talk_polls",
+   "repository_version": "20261219080000",
+   "source": "supabase/migrations/20261219080000_talk_polls.sql",
+   "status": "pending",
+   "requires": "Applied after talk_saved (20261219075000), whose command list it extends. Release decided by the project coordinator under Anthony's rule of 2026-12-18; apply before deploying the poll screens.",
+   "after_apply": "Read back: app_private.talk_polls and app_private.talk_poll_votes exist with row security on and no browser grants; app_private.talk_cmd_poll exists and authenticated cannot execute it; public.talk_poll_voters(uuid) executable by authenticated only; triggers talk_signal on both poll tables and talk_poll_clear on app_private.talk_messages. Record hosted_version, applied_on and read_back here.",
+   "local_verification": "tests/talk-polls-database.test.ts (40 assertions), tests/talk.test.ts and tests/browser/talk.spec.ts on PGlite with fictional data, 2026-12-18"
+  },
+  {
+   "name": "talk_scheduled",
+   "repository_version": "20261219081000",
+   "source": "supabase/migrations/20261219081000_talk_scheduled.sql",
+   "status": "pending",
+   "requires": "Applied after talk_polls (20261219080000), whose command list it extends. Needs pg_cron on the hosted project (already used by notification_sender_schedule). Release decided by the project coordinator under Anthony's rule of 2026-12-18; apply before deploying the Send later screens.",
+   "after_apply": "Read back: app_private.talk_scheduled exists with row security on and no browser grants; app_private.talk_cmd_schedule and app_private.talk_send_scheduled exist and authenticated cannot execute them; public.talk_scheduled_list() executable by authenticated only; cron.job has lvz-talk-scheduled every minute. Record hosted_version, applied_on and read_back here.",
+   "local_verification": "tests/talk-scheduled-database.test.ts (28 assertions), tests/talk.test.ts and tests/browser/talk.spec.ts on PGlite with fictional data, 2026-12-18"
+  },
+  {
    "name": "member_duplicate_merge",
    "hosted_version": "20261218171500",
    "repository_version": "20261218171500",
@@ -842,6 +878,13 @@
    "note": "Enables pg_cron and pg_net and schedules app_private.push_wake every 5 minutes plus a wake after each queued message. Does nothing until the Vault secrets lvz_push_dispatch_url and lvz_push_dispatch_secret exist. Apply only when phone notifications are switched on. Not testable in PGlite (no-op there)."
   },
   {
+   "name": "all_day_activities",
+   "repository_version": "20261219061500",
+   "source": "supabase/migrations/20261219061500_all_day_activities.sql",
+   "status": "not applied",
+   "note": "Adds module_activities.all_day (one whole Las Vegas day per row) and redefines member_module_home, calendar_feed and push_queue_reminders to carry it (build thread A3, asked by the Group thread). Needs notification_channels and calendar_link first. Existing rows stay timed. Tested in disposable PGlite."
+  },
+  {
    "name": "worship_catalog_services",
    "repository_version": "20261218190000",
    "source": "supabase/migrations/20261218190000_worship_catalog_services.sql",
@@ -889,6 +932,20 @@
    "source": "supabase/migrations/20261219001000_worship_feedback.sql",
    "status": "not applied",
    "note": "One app plan thread A1 Slice 5 (2026-12-18): Worship Duty feedback (private worship_feedback, worship_feedback_command send/mark, worship_feedback_read; owner reads all, members their own, 10 a day, audited without the text). Needs 20261218190000 to 20261218235500 first. Tested in disposable PGlite (tests/worship-feedback-database.test.ts). Release is the coordinator's call (Anthony, 2026-12-18)."
+  },
+  {
+   "name": "worship_import",
+   "repository_version": "20261219070000",
+   "source": "supabase/migrations/20261219070000_worship_import.sql",
+   "status": "not applied",
+   "note": "One app plan thread A1 (2026-12-18): server-key-only loader for the one-time Worship Duty move (worship_import_people, worship_import_load with dry run by default, worship_import_compare for the side by side check, worship_import_runs), and the assignment guard letting only that loader write past duties as history. Moves no data itself; the move is scripts/worship-import.mjs and needs Anthony's yes for each hosted run. Needs 20261218190000 to 20261219001000 first. Tested in disposable PGlite on made-up data (tests/worship-import-database.test.ts). Release is the coordinator's call (Anthony, 2026-12-18)."
+  },
+  {
+   "name": "worship_notice_kinds",
+   "repository_version": "20261219071000",
+   "source": "supabase/migrations/20261219071000_worship_notice_kinds.sql",
+   "status": "not applied",
+   "note": "One app plan thread A1 (2026-12-18), at the notifications thread's request: a trigger on module_notices, limited to Worship Duty rows with no kind whose reference starts swap-accepted: or cover-end:, sets kind reviews (leaders' review queue switch). Needs 20261218200500_notification_channels and 20261218235500_worship_cover_asks. Tested in PGlite (worship-board-database, worship-cover-asks-database). Release is the coordinator's call."
   },
   {
    "name": "mothers_love",
@@ -961,9 +1018,30 @@
    "note": "One app plan thread B1 slice 3 (2026-12-18). When contacts_private exists: clears student links to missing records, adds gg_students_contact_fk (ON DELETE SET NULL) and rewrites app_private.gg_my_contacts and gg_owns_contact as plain SQL (own open records only, og-p04). Adds gp_private.member_label and history_name and rebuilds gp_private.workspace so members who have left read as Former member (gp-d03 a). Needs 20261219020000_group_merge first. No data added. Tested only in disposable PGlite (tests/group-contacts-link-database.test.ts with the real Contacts migrations, and the Gospel database test). Guide: docs/group-goals/README.md."
   },
   {
-   "name": "preaching_counts",
+   "name": "mothers_love_notices",
    "repository_version": "20261219050000",
-   "source": "supabase/migrations/20261219050000_preaching_counts.sql",
+   "source": "supabase/migrations/20261219050000_mothers_love_notices.sql",
+   "status": "not applied",
+   "note": "Mother's Love reviewer notices (one app plan A2, ml-s03 and ml-s09): from 7 AM Las Vegas a daily review notice to every reviewer while recognitions wait (marked read once none wait), last month's totals (counts only) to reviewers in the first week of a month, and the sheep's waiting count for reviewers. Runs hourly on pg_cron (job lvz-mothers-love-notices; a no-op where pg_cron is missing). Needs 20261218213000_mothers_love and 20261218200500_notification_channels first. Tested only in disposable PGlite (tests/mothers-love-notices-database.test.ts). Applying it is part of the Mother's Love switch-on named request."
+  },
+  {
+   "name": "group_services_calendar",
+   "repository_version": "20261219054000",
+   "source": "supabase/migrations/20261219054000_group_services_calendar.sql",
+   "status": "not applied",
+   "note": "One app plan thread B1 slice 4 (2026-12-18). Adds gg_services.church_service_id (shared church services list, og-d04 a) with a one-per-group index; patches group_hub_command (service.create takes churchServiceId) and group_hub_workspace (churchServices pick list for group leaders, fromChurchList) by checked text replacement; adds app_private.gg_sync_event_activities with triggers on gg_rsvps and gg_events, plus re-check triggers on public.member_placements and app_private.role_assignments, so Going answers on timed events the member can still see become module_activities rows (external_reference gg-event:) that the calendar link reads (og-s01). Also a trigger on app_private.church_services so opened sessions follow a moved or cancelled church service, and a one-time sync of existing Going answers on upcoming events. Needs 20261219044000_group_contacts_former and 20261218190000_worship_catalog_services first. No data added. Tested only in disposable PGlite (tests/group-services-calendar-database.test.ts) and the group-hub browser spec. Guide: docs/group-goals/README.md."
+  },
+  {
+   "name": "group_all_day_events",
+   "repository_version": "20261219073000",
+   "source": "supabase/migrations/20261219073000_group_all_day_events.sql",
+   "status": "not applied",
+   "note": "One app plan thread B1 slice 5 (2026-12-18). Replaces app_private.gg_sync_event_activities so an Our Group event with no start time becomes an all-day module_activities row (all_day true, Las Vegas midnight to midnight) instead of staying out of the calendar link; then syncs existing Going answers on upcoming untimed events. Needs 20261219054000_group_services_calendar and 20261219061500_all_day_activities first. No member data added. Tested only in disposable PGlite (tests/group-services-calendar-database.test.ts). Guide: docs/group-goals/README.md."
+  },
+  {
+   "name": "preaching_counts",
+   "repository_version": "20261219090000",
+   "source": "supabase/migrations/20261219090000_preaching_counts.sql",
    "status": "not applied",
    "note": "One app plan thread A4 slice 5 (2026-12-18): people preached to in 20 categories saved with each result version (preach_reports.counts), and every saved result fills that day's Our Group numbers for each partner who confirmed and did not answer Cannot (1 time, the minutes, the people) through app_private.gg_fill_from_preaching; Not held removes them. Needs 20261219021000_preaching_day and 20261219020000_group_merge first. Tested in disposable PGlite (tests/preaching-database.test.ts). Release is the coordinator's call (Anthony, 2026-12-18)."
   }

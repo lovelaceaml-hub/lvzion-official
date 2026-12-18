@@ -84,7 +84,10 @@ function FillView({plan,catalog,act,api}:{plan:PlanData;catalog:Catalog;act:Act;
  const ids=result?[...new Set([...result.proposals.map(p=>p.serviceId),...result.unfilled.map(u=>u.serviceId)])].sort((a,b)=>Date.parse(service(a).startsAt)-Date.parse(service(b).startsAt)):[];
  const save=async()=>{
   const chunks=saveChunks(plan,kept);
-  if(await act(async()=>{for(const changes of chunks)await api.write('batch',{op:'batch',changes});},`Saved ${kept.length} ${kept.length===1?'duty':'duties'}.`)){setResult(null);setDropped(new Set());}
+  // Success or not, the proposals end here: after a failed save the plan reloads, and old proposals checked
+  // against the new versions could overwrite a change another leader just made. The leader runs Fill again.
+  await act(async()=>{for(const changes of chunks)await api.write('batch',{op:'batch',changes});},`Saved ${kept.length} ${kept.length===1?'duty':'duties'}.`);
+  setResult(null);setDropped(new Set());
  };
  return <div className="wdb-fill">
   <div className="wdb-chips" role="radiogroup" aria-label="How to fill">
@@ -129,7 +132,9 @@ function PasteView({plan,catalog,act,api}:{plan:PlanData;catalog:Catalog;act:Act
  const ids=result?[...new Set(result.proposals.map(p=>p.serviceId))].sort((a,b)=>Date.parse(service(a).startsAt)-Date.parse(service(b).startsAt)):[];
  const save=async()=>{
   const chunks=saveChunks(plan,kept);
-  if(await act(async()=>{for(const changes of chunks)await api.write('batch',{op:'batch',changes});},`Saved ${kept.length} ${kept.length===1?'duty':'duties'} from the sheet.`)){setResult(null);setText('');}
+  // As in Fill: a failed save drops these proposals (the pasted text stays) so the leader checks again on the fresh plan.
+  if(await act(async()=>{for(const changes of chunks)await api.write('batch',{op:'batch',changes});},`Saved ${kept.length} ${kept.length===1?'duty':'duties'} from the sheet.`))setText('');
+  setResult(null);setDropped(new Set());
  };
  return <div className="wdb-paste">
   <h3 className="ui-section-title">From a sheet</h3>

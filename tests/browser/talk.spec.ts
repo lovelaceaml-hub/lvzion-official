@@ -270,3 +270,235 @@ test('threads inbox: followed threads across spaces open straight into their rep
   await expect(page.getByText('No threads yet.')).toBeVisible();
  }finally{await gg.close();}
 });
+
+test('Seen by shows only on your own messages, with names on tap',async({page})=>{
+ const gg=await openGroupGoals(page,{as:member.gina,path:'/talk'});
+ try{
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  await page.getByPlaceholder('Message Demo Group A').fill('Fictional: practice at 7');
+  await page.getByRole('button',{name:'Send',exact:true}).click();
+  const msg=page.locator('.talk-msg').filter({hasText:'practice at 7'});
+  await expect(msg).toBeVisible();
+  await expect(msg.getByRole('button',{name:/^Seen by/})).toHaveCount(0);
+
+  // Ben opens the board, which reads up to Gina's message; he sees no count on it.
+  gg.use(member.ben);
+  await page.goto('/talk');
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  await expect(msg).toBeVisible();
+  await expect(msg.getByRole('button',{name:/^Seen by/})).toHaveCount(0);
+  await page.goto('/talk');
+
+  gg.use(member.gina);
+  await page.goto('/talk');
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  await msg.getByRole('button',{name:'Seen by 1'}).click();
+  const sheet=page.getByRole('dialog',{name:'Seen by'});
+  await expect(sheet.getByRole('listitem')).toHaveText(['Ben Example']);
+  await expect(sheet).toContainText('Only you see this.');
+  await capture(page,'talk-seen-by');
+  await sheet.getByRole('button',{name:'Close'}).click();
+
+  // Inside the Replies sheet, closing Seen by leaves the replies open.
+  await msg.getByRole('button',{name:/Actions for/}).click();
+  await page.getByRole('dialog',{name:'Message actions'}).getByRole('button',{name:'Reply'}).click();
+  const thread=page.getByRole('dialog',{name:'Replies'});
+  await thread.getByPlaceholder('Reply').fill('Fictional: and bring water');
+  await thread.getByRole('button',{name:'Send reply'}).click();
+  await expect(thread.locator('.talk-msg').filter({hasText:'and bring water'})).toBeVisible();
+  gg.use(member.ben);
+  await page.goto('/talk');
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  await msg.getByRole('button',{name:/^1 reply/}).click();
+  await expect(thread.locator('.talk-msg').filter({hasText:'and bring water'})).toBeVisible();
+  await page.goto('/talk');
+  gg.use(member.gina);
+  await page.goto('/talk');
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  await msg.getByRole('button',{name:/^1 reply/}).click();
+  const reply=thread.locator('.talk-msg').filter({hasText:'and bring water'});
+  await reply.getByRole('button',{name:'Seen by 1'}).click();
+  await expect(sheet.getByRole('listitem')).toHaveText(['Ben Example']);
+  await sheet.getByRole('button',{name:'Close'}).click();
+  await expect(sheet).toBeHidden();
+  await expect(thread).toBeVisible();
+ }finally{await gg.close();}
+});
+
+// A phone outside Las Vegas: reminders are picked and shown on the phone's own clock.
+test.describe(()=>{test.use({timezoneId:'America/New_York'});
+test('save for later with a reminder; the Saved page lists it, due reminders first with Done',async({page})=>{
+ const gg=await openGroupGoals(page,{as:member.gina,path:'/talk'});
+ try{
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  await page.getByPlaceholder('Message Demo Group A').fill('Fictional: bring chairs Saturday');
+  await page.getByRole('button',{name:'Send',exact:true}).click();
+  const msg=page.locator('.talk-msg').filter({hasText:'bring chairs Saturday'});
+  await expect(msg).toBeVisible();
+
+  gg.use(member.eira);
+  await page.goto('/talk');
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  await msg.getByRole('button',{name:/Actions for/}).click();
+  await page.getByRole('dialog',{name:'Message actions'}).getByRole('button',{name:'Save for later'}).click();
+  const sheet=page.getByRole('dialog',{name:'Save for later'});
+  await sheet.getByRole('radio',{name:'In 1 hour'}).check();
+  await capture(page,'talk-save-sheet');
+  const now=new Date(),reminder=new Date(now.getTime()+3600e3);
+  await page.clock.setFixedTime(now);
+  const zone={timeZone:'America/New_York'};
+  const day=new Intl.DateTimeFormat('en-CA',{...zone,year:'numeric',month:'2-digit',day:'2-digit'});
+  const label=(day.format(now)===day.format(reminder)?'today':new Intl.DateTimeFormat('en-US',{...zone,weekday:'long',month:'long',day:'numeric'}).format(reminder))+
+   ' at '+new Intl.DateTimeFormat('en-US',{...zone,hour:'numeric',minute:'2-digit'}).format(reminder);
+  await sheet.getByRole('button',{name:'Save',exact:true}).click();
+  const status=page.getByRole('status').filter({hasText:'Saved. Reminder '+label+'.'});
+  await expect(status).toBeVisible();
+  await expect(status).toHaveText('Saved. Reminder '+label+'.');
+  await expect(msg.locator('.talk-saved-mark')).toHaveText('Saved · reminder '+label);
+
+  // Nobody else sees it.
+  gg.use(member.ben);
+  await page.goto('/talk');
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  await expect(msg).toBeVisible();
+  await expect(msg.locator('.talk-saved-mark')).toHaveCount(0);
+
+  // The reminder comes due: Talk shows it, and Done clears it but keeps it saved.
+  await gg.db.exec(`update app_private.talk_saved set remind_at=now()-interval '1 minute'`);
+  gg.use(member.eira);
+  await page.goto('/talk');
+  await page.getByRole('link',{name:'Saved, 1 reminder due'}).click();
+  const row=page.getByRole('listitem').filter({hasText:'bring chairs Saturday'});
+  await expect(row).toContainText('Reminder due');
+  await capture(page,'talk-saved');
+  await row.getByRole('button',{name:/^Done with the reminder/}).click();
+  await expect(row).toContainText('Demo Group A board · Saved');
+  await row.getByRole('link').click();
+  await expect(msg).toBeVisible();
+  await expect(msg.locator('.talk-saved-mark')).toHaveText('Saved');
+ }finally{await gg.close();}
+});
+});
+
+test('a small poll: make it, vote and change, names on tap, closing',async({page})=>{
+ const gg=await openGroupGoals(page,{as:member.gina,path:'/talk'});
+ try{
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  await page.getByRole('button',{name:'Make a poll'}).click();
+  const sheet=page.getByRole('dialog',{name:'Make a poll'});
+  await sheet.getByLabel('Question').fill('Fictional: which day suits?');
+  await sheet.getByRole('textbox',{name:'Choice 1'}).fill('Saturday');
+  await sheet.getByRole('textbox',{name:'Choice 2'}).fill('Sunday');
+  await sheet.getByRole('button',{name:'Add a choice'}).click();
+  await sheet.getByRole('textbox',{name:'Choice 3'}).fill('Monday');
+  await sheet.getByRole('radio',{name:'In 1 week'}).check();
+  await capture(page,'talk-poll-make');
+  await sheet.getByRole('button',{name:'Send poll'}).click();
+  await expect(sheet).toBeHidden();
+  const msg=page.locator('.talk-msg').filter({hasText:'which day suits?'});
+  const poll=msg.getByRole('group',{name:'Poll'});
+  await expect(poll).toContainText('0 people voted · Choose one · Closes');
+
+  // Ava votes, then changes her mind; one choice only.
+  gg.use(member.ava);
+  await page.goto('/talk');
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  await poll.getByRole('button',{name:/^Saturday/}).click();
+  await expect(poll.getByRole('button',{name:'Saturday, 1 vote, your choice'})).toHaveAttribute('aria-pressed','true');
+  await poll.getByRole('button',{name:/^Sunday/}).click();
+  await expect(poll.getByRole('button',{name:'Sunday, 1 vote, your choice'})).toBeVisible();
+  await expect(poll.getByRole('button',{name:'Saturday, 0 votes'})).toHaveAttribute('aria-pressed','false');
+
+  gg.use(member.eira);
+  await page.goto('/talk');
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  await poll.getByRole('button',{name:/^Sunday/}).click();
+  await expect(poll).toContainText('2 people voted');
+  await capture(page,'talk-poll');
+  await poll.getByRole('button',{name:'Who voted'}).click();
+  const names=page.getByRole('dialog',{name:'Who voted'});
+  await expect(names.locator('section').filter({hasText:'Sunday'})).toContainText('Ava Example');
+  await expect(names.locator('section').filter({hasText:'Sunday'})).toContainText('Eira Example');
+  await names.getByRole('button',{name:'Close'}).click();
+  await expect(names).toBeHidden();
+  // Only the writer or a leader can close it.
+  await msg.getByRole('button',{name:/Actions for/}).click();
+  await expect(page.getByRole('dialog',{name:'Message actions'}).getByRole('button',{name:'Close poll'})).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  gg.use(member.gina);
+  await page.goto('/talk');
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  await msg.getByRole('button',{name:/Actions for/}).click();
+  page.once('dialog',d=>void d.accept());
+  await page.getByRole('dialog',{name:'Message actions'}).getByRole('button',{name:'Close poll'}).click();
+  await expect(poll).toContainText('Closed');
+  await expect(poll.getByRole('button',{name:/^Monday/})).toBeDisabled();
+
+  // Choose any: two quick taps while the first vote is still saving keep both choices.
+  await page.getByRole('button',{name:'Make a poll'}).click();
+  await sheet.getByLabel('Question').fill('Fictional: what can you bring?');
+  await sheet.getByRole('textbox',{name:'Choice 1'}).fill('Chairs');
+  await sheet.getByRole('textbox',{name:'Choice 2'}).fill('Tables');
+  await sheet.getByRole('checkbox',{name:'People can choose more than one'}).check();
+  await sheet.getByRole('button',{name:'Send poll'}).click();
+  await expect(sheet).toBeHidden();
+  const any=page.locator('.talk-msg').filter({hasText:'what can you bring?'}).getByRole('group',{name:'Poll'});
+  await expect(any).toContainText('Choose any');
+  const slow=async(r:import('@playwright/test').Route)=>{await new Promise(res=>setTimeout(res,500));await r.fallback();};
+  await page.route('**/api/talk/command',slow);
+  await any.getByRole('button',{name:/^Chairs/}).click();
+  await any.getByRole('button',{name:/^Tables/}).click();
+  await expect(any.getByRole('button',{name:'Chairs, 1 vote, your choice'})).toBeVisible();
+  await expect(any.getByRole('button',{name:'Tables, 1 vote, your choice'})).toBeVisible();
+  await page.unroute('**/api/talk/command',slow);
+  await page.reload();
+  await expect(any.getByRole('button',{name:'Chairs, 1 vote, your choice'})).toBeVisible();
+  await expect(any.getByRole('button',{name:'Tables, 1 vote, your choice'})).toBeVisible();
+ }finally{await gg.close();}
+});
+
+test('send later: a scheduled post waits on the Scheduled page, goes out as the writer, and can be cancelled',async({page})=>{
+ const gg=await openGroupGoals(page,{as:member.gina,path:'/talk'});
+ try{
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  const box=page.getByPlaceholder('Message Demo Group A');
+  await expect(page.getByRole('button',{name:'Send later'})).toHaveCount(0);
+  await box.fill('Fictional: choir practice moved to 6');
+  await page.getByRole('button',{name:'Send later'}).click();
+  const sheet=page.getByRole('dialog',{name:'Send later'});
+  await expect(sheet).toContainText('choir practice moved to 6');
+  await sheet.getByRole('radio',{name:'In 1 hour'}).check();
+  await capture(page,'talk-schedule-sheet');
+  await sheet.getByRole('button',{name:'Schedule',exact:true}).click();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByRole('status').filter({hasText:/^Scheduled\. It goes out/})).toBeVisible();
+  await expect(box).toHaveValue('');
+  await expect(page.locator('.talk-msg').filter({hasText:'choir practice moved to 6'})).toHaveCount(0);
+
+  await box.fill('Fictional: cancel me');
+  await page.getByRole('button',{name:'Send later'}).click();
+  await sheet.getByRole('radio',{name:'Tomorrow morning, 9 AM'}).check();
+  await sheet.getByRole('button',{name:'Schedule',exact:true}).click();
+  await expect(sheet).toBeHidden();
+
+  await page.goto('/talk');
+  await page.getByRole('link',{name:'Scheduled, 2 waiting'}).click();
+  const list=page.getByRole('list',{name:'Scheduled posts'});
+  await expect(list.getByRole('listitem')).toHaveCount(2);
+  await expect(list.getByRole('listitem').first()).toContainText('Demo Group A board · Goes out');
+  await capture(page,'talk-scheduled');
+  await list.getByRole('button',{name:'Cancel Fictional: cancel me'}).click();
+  await expect(list.getByRole('listitem')).toHaveCount(1);
+
+  // Nobody else sees it waiting; when it comes due it goes out as Gina's message.
+  gg.use(member.ava);
+  await page.goto('/talk');
+  await expect(page.getByRole('link',{name:/^Scheduled/})).toHaveCount(0);
+  await gg.db.exec(`update app_private.talk_scheduled set send_at=now()-interval '1 second'`);
+  await gg.db.query('select app_private.talk_send_scheduled()');
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  const sent=page.locator('.talk-msg').filter({hasText:'choir practice moved to 6'});
+  await expect(sent).toContainText('Gina Example');
+ }finally{await gg.close();}
+});

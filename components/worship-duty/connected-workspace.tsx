@@ -5,7 +5,7 @@
  * service, assignment and song comes from the authorized workspace; empty is valid.
  */
 import {useCallback,useEffect,useMemo,useRef,useState,type CSSProperties} from 'react';
-import {DEPARTMENTS,departmentOf,dutyLabel as title,hasChoir,hasThanks} from '../../lib/worship-duty/domain';
+import {allDepartments,departmentOf,dutyLabel as title,hasChoir,hasThanks} from '../../lib/worship-duty/domain';
 import type {Duty} from '../../lib/worship-duty/domain';
 import {WorshipError,firstSuggestion,isClosed} from '../../lib/worship-duty/api-contract';
 import type {CandidateList,Command,ProgramItem,ProgramView,ServiceView,SongList,Workspace} from '../../lib/worship-duty/api-contract';
@@ -43,6 +43,8 @@ const asError=(error:unknown)=>error instanceof WorshipError?error:new WorshipEr
 export default function ConnectedWorkspace({canSetup=false,transport,board}:{canSetup?:boolean;transport?:WorshipTransport;board?:BoardClient}){
  const api=useMemo(()=>transport??createHttpTransport(),[transport]);
  const songsApi=useMemo(()=>board??createBoardClient(),[board]);
+ // Song editors and recent presiders may read the song book even with no service to plan right now.
+ const {book:songAccess}=useSongBook(songsApi);
  const {markDirty,permitNavigation}=useUnsavedPlan();
  const [data,setData]=useState<Workspace|null>(null),[tab,setTab]=useState<Tab>('mine'),[selected,setSelected]=useState('');
  const [detail,setDetail]=useState('');
@@ -82,7 +84,7 @@ export default function ConnectedWorkspace({canSetup=false,transport,board}:{can
  // The shared Little Assistant (components/assistant/host.tsx) reloads this view after it saves.
  useEffect(()=>{const reload=()=>void load();window.addEventListener(ASSISTANT_SAVED,reload);return()=>window.removeEventListener(ASSISTANT_SAVED,reload);},[load]);
  const service=data?.services.find(s=>s.id===selected),planServices=data?.services.filter(s=>s.canPlan)??[];
- const canManage=!!data?.manageDepartments.length,canPreside=planServices.length>0;
+ const canManage=!!data?.manageDepartments.length,canPreside=planServices.length>0||!!songAccess;
  const safeTab=tab==='manage'&&!canManage||tab==='presider'&&!canPreside?'mine':tab;
  const tabs:Tab[]=['schedule','mine','tasks',...(canPreside?['presider' as const]:[]),...(canManage?['manage' as const]:[])];
  // The service detail opens from the calendar or a duty card and closes with any section change.
@@ -141,7 +143,7 @@ export default function ConnectedWorkspace({canSetup=false,transport,board}:{can
       <Glass className="wd-next">
        <p className="ui-eyebrow">Service to prepare</p>
        {service?.canPlan&&<><h2>{service.worship} · {service.period}</h2><p>{label(service)} · Las Vegas time</p><PlanTag program={data.programs.find(p=>p.serviceId===service.id)}/></>}
-       {serviceSelect(planServices)}
+       {planServices.length?serviceSelect(planServices):<p className="ui-hint">No service to plan right now. Songs below are still yours to look through.</p>}
       </Glass>
       {service&&service.canPlan&&<ProgramEditor key={`${service.id}:${service.version}:${data.programs.find(p=>p.serviceId===service.id)?.version??0}`} service={service} program={data.programs.find(p=>p.serviceId===service.id)} api={api} board={songsApi} act={act} onError={error} onDirty={markDirty} now={data.now}/>}
       <SongsSection client={songsApi}/>
@@ -166,7 +168,7 @@ function PlanTag({program}:{program?:ProgramView}){
 /** Atlas worship-service: time strip and availability, then assignments by department. */
 function ServiceDetail({service:s,data,act}:{service:ServiceView;data:Workspace;act:Act}){
  const date=vegasDate(s.startsAt),off=data.daysOff.includes(date);
- const groups=DEPARTMENTS.map(d=>[d,s.assignments.filter(a=>departmentOf(a.dutyId)===d)] as const).filter(([,list])=>list.length);
+ const groups=allDepartments().map(d=>[d,s.assignments.filter(a=>departmentOf(a.dutyId)===d)] as const).filter(([,list])=>list.length);
  const mine=s.assignments.filter(a=>a.isMine);
  return <>
   <Glass tight className="wd-service-card">
@@ -208,7 +210,11 @@ function ProgramEditor({service,program,api,board,act,onError,onDirty,now}:{serv
  const book:SongBook|null=useMemo(()=>{
   if(!catalog)return null;
   const stats=new Map((full?.songs??[]).map(s=>[s.id,s]));
-  return{now,canEdit:full?.canEdit??false,lyrics:full?.lyrics??0,songs:catalog.songs.map(s=>stats.get(s.id)??{id:s.id,key:s.code.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'song',code:s.code,title:s.title,seconds:s.seconds,category:null,active:true,times:0,last:null})};
+  // The plan's own catalog stops at 500 songs; the full book (when readable) adds every other active song.
+  const listed=new Set(catalog.songs.map(s=>s.id));
+  const songs=[...catalog.songs.map(s=>stats.get(s.id)??{id:s.id,key:s.code.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'song',code:s.code,title:s.title,seconds:s.seconds,category:null,active:true,times:0,last:null}),
+   ...(full?.songs??[]).filter(s=>s.active&&!listed.has(s.id))];
+  return{now,canEdit:full?.canEdit??false,lyrics:full?.lyrics??0,songs};
  },[catalog,full,now]);
  const today=vegasDate(now);
  useEffect(()=>{let cancelled=false;api.songs(service.id).then(result=>{if(!cancelled)setCatalog(result);}).catch(e=>{if(!cancelled)onError(e);});return()=>{cancelled=true;};},[api,service.id,onError]);
@@ -217,7 +223,7 @@ function ProgramEditor({service,program,api,board,act,onError,onDirty,now}:{serv
  const dirty=normalize(items)!==normalize(program?.items??[]);
  useEffect(()=>{onDirty(dirty);return()=>onDirty(false);},[dirty,onDirty]);
  const statusLabel=dirty?'Unsaved draft':program?.status==='confirmed'?'Confirmed':program?.status==='sung'?'Sung':'Draft';
- const name=(id:string)=>catalog?.songs.find(s=>s.id===id)?.title??'Song not available in current catalog';
+ const name=(id:string)=>songOf(id)?.title??catalog?.songs.find(s=>s.id===id)?.title??'Song not available in current catalog';
  const update=(section:ProgramItem['section'],position:number,songId:string)=>{setItems(old=>[...old.filter(i=>!(i.section===section&&i.position===position)),...(songId?[{section,position,songId}]:[])]);setShare('');};
  const setPreparation=(next:ProgramItem[])=>{setItems(old=>[...old.filter(i=>i.section!=='preparation'),...next.map((i,n)=>({...i,position:n+1}))]);setShare('');};
  const reorder=(index:number,by:number)=>{const ordered=[...preparation],to=index+by;if(to<0||to>=ordered.length)return;[ordered[index],ordered[to]]=[ordered[to],ordered[index]];setPreparation(ordered);};
@@ -231,7 +237,7 @@ function ProgramEditor({service,program,api,board,act,onError,onDirty,now}:{serv
   </div>;};
  const pick=(id:string)=>{if(!slot)return;if(slot==='preparation'){if(preparation.length<20)setPreparation([...preparation,{section:'preparation',position:preparation.length+1,songId:id}]);}else{update(slot,1,id);setSlot('');}};
  const save=(status:'draft'|'confirmed')=>act({op:'program',serviceId:service.id,expectedVersion:service.version,expectedProgramVersion:program?.version??0,status,items});
- const seconds=items.reduce((n,i)=>n+(catalog?.songs.find(s=>s.id===i.songId)?.seconds??0),0);
+ const seconds=items.reduce((n,i)=>n+(songOf(i.songId)?.seconds??catalog?.songs.find(s=>s.id===i.songId)?.seconds??0),0);
  const copy=async()=>{const lines=['Worship service plan',service.worship,label(service)+' · Las Vegas',`Status: ${statusLabel} · review selected songs before sharing`,...(['preparation','glory','thanks','choir'] as const).filter(section=>section!=='thanks'||hasThanks(service)).filter(section=>section!=='choir'||hasChoir(service.worship)).map(section=>`${section[0].toUpperCase()+section.slice(1)}: ${items.filter(i=>i.section===section).sort((a,b)=>a.position-b.position).map(i=>name(i.songId)).join('; ')||'Not selected'}`),'Copied for review only. Nothing was sent.'];const value=lines.join('\n');setShare(value);try{await navigator.clipboard.writeText(value);}catch{/* Read-only text below is the manual fallback. */}};
  const has=(section:ProgramItem['section'])=>items.some(i=>i.section===section);
  const checks:[string,boolean][]=[

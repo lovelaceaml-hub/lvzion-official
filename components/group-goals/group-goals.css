@@ -19,9 +19,6 @@
 .gg-round:disabled{opacity:.45}
 .gg-actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--lvz-space-2)}
 .gg-actions .ui-hint{flex-basis:100%;margin:0}
-/* The sheet's rise must not leave a transform behind: a transformed dialog becomes the containing block for the
-   picker's fixed popover, which then opens off the sheet and cannot be tapped. */
-.gg-sheet[open]{animation-fill-mode:backwards}
 .gg-sheet-head{display:flex;align-items:center;justify-content:space-between;gap:var(--lvz-space-3);margin-bottom:var(--lvz-space-4)}
 .gg-sheet-head h2{margin:0;font-size:var(--lvz-text-lg)}
 .gg-confirm h2{margin:0 0 var(--lvz-space-2);font-size:var(--lvz-text-lg)}

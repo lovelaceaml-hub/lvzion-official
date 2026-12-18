@@ -29,6 +29,7 @@
 .wd-sheep-button{position:fixed;z-index:41;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));display:grid;transition:transform .38s var(--lvz-ease-rise,ease);place-items:center;width:66px;height:66px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .wd-sheep-button .wd-sheep-figure{position:relative;width:52px;height:52px;animation:wd-float 4s ease-in-out infinite}
 .wd-sheep-button:not([data-sheep="white"]) .wd-sheep-figure{animation:wd-bob 1.4s var(--wd-ease-out) infinite}
+.wd-sheep-count{position:absolute;top:2px;right:2px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;display:grid;place-items:center;background:var(--lvz-ink);color:var(--lvz-surface);font:600 12px/1 var(--lvz-font-sans);font-variant-numeric:tabular-nums;box-shadow:0 0 0 2px var(--lvz-ground);pointer-events:none}
 .wd-sheep-button .wd-sheep-badge{animation:wd-badge 2.4s ease-in-out infinite}
 .wd-sheep-disc,.wd-sheep-ring{position:absolute;inset:4px;border-radius:50%}
 .wd-sheep-disc{background:var(--lvz-surface);border:2px solid var(--lvz-line);box-shadow:0 8px 24px rgb(0 0 0 / 12%)}

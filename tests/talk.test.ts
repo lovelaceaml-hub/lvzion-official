@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ContractError,dayDivider,firstEmoji,firstUnread,isEmoji,mentionPieces,mentionQuery,micros,namedIn,parseTalkCommand,replyLabel,startsGroup,talkFailure,type Message} from '../lib/talk/contract.ts';
+import {ContractError,dayDivider,firstEmoji,firstUnread,isEmoji,mentionPieces,mentionQuery,micros,namedIn,parseTalkCommand,pollChoices,pollShare,replyLabel,voteLabel,startsGroup,talkFailure,type Message} from '../lib/talk/contract.ts';
 
 const rid='51000000-0000-4000-8000-000000000001',sid='52000000-0000-4000-8000-000000000002',mid='53000000-0000-4000-8000-000000000003';
 
@@ -107,4 +107,47 @@ test('forwarding names a message and a space, with an optional note',()=>{
  assert.throws(()=>parseTalkCommand({...f,spaceId:'nope'}),ContractError);
  assert.throws(()=>parseTalkCommand({...f,fileIds:[]}),ContractError,'files are not forwarded');
  assert.throws(()=>parseTalkCommand({op:'message.forward',requestId:rid,messageId:mid}),ContractError);
+});
+test('saving names a message, saved on or off, and an optional reminder time',()=>{
+ const s={op:'message.save',requestId:rid,messageId:mid,saved:true};
+ assert.deepEqual(parseTalkCommand(s),s);
+ assert.deepEqual(parseTalkCommand({...s,remindAt:'2026-12-19T17:00:00.000Z'}),{...s,remindAt:'2026-12-19T17:00:00.000Z'});
+ assert.deepEqual(parseTalkCommand({...s,remindAt:null}),{...s,remindAt:null});
+ assert.throws(()=>parseTalkCommand({...s,remindAt:'tomorrow'}),ContractError);
+ assert.throws(()=>parseTalkCommand({...s,saved:'yes'}),ContractError);
+ assert.throws(()=>parseTalkCommand({...s,saved:false,remindAt:'2026-12-19T17:00:00.000Z'}),ContractError);
+});
+test('polls: a question, 2 to 6 different choices, votes by choice number, and closing',()=>{
+ const p={op:'poll.create',requestId:rid,spaceId:sid,question:'Which day suits?',options:['Saturday','Sunday'],multi:false};
+ assert.deepEqual(parseTalkCommand(p),p);
+ assert.deepEqual(parseTalkCommand({...p,question:'  Which day suits? ',options:[' Saturday','Sunday ']}),p);
+ assert.deepEqual(parseTalkCommand({...p,closesAt:'2026-12-20T01:00:00.000Z'}),{...p,closesAt:'2026-12-20T01:00:00.000Z'});
+ for(const bad of [{question:'  '},{options:['Only']},{options:['A','B','C','D','E','F','G']},{options:['Same','same']},{options:['A','']},
+  {options:['A','x'.repeat(81)]},{question:'x'.repeat(301)},{multi:'no'},{closesAt:'soon'},{options:['A','B\nC']}])
+  assert.throws(()=>parseTalkCommand({...p,...bad}),ContractError,JSON.stringify(bad));
+ const v={op:'poll.vote',requestId:rid,messageId:mid,choices:[0,2]};
+ assert.deepEqual(parseTalkCommand(v),v);
+ assert.deepEqual(parseTalkCommand({...v,choices:[1,1]}),{...v,choices:[1]});
+ assert.deepEqual(parseTalkCommand({...v,choices:[]}),{...v,choices:[]});
+ for(const choices of [[-1],[6],[0.5],['0'],null])assert.throws(()=>parseTalkCommand({...v,choices}),ContractError);
+ assert.deepEqual(parseTalkCommand({op:'poll.close',requestId:rid,messageId:mid}),{op:'poll.close',requestId:rid,messageId:mid});
+ const opts=(mine:number[])=>[0,1,2].map(i=>({text:String(i),count:0,mine:mine.includes(i)}));
+ assert.deepEqual(pollChoices({multi:false,options:opts([])},1),[1]);
+ assert.deepEqual(pollChoices({multi:false,options:opts([1])},2),[2],'one choice swaps');
+ assert.deepEqual(pollChoices({multi:false,options:opts([1])},1),[],'tapping it again takes it back');
+ assert.deepEqual(pollChoices({multi:true,options:opts([2])},0),[0,2]);
+ assert.deepEqual(pollChoices({multi:true,options:opts([0,2])},2),[0]);
+ assert.equal(pollShare(1,3),33);assert.equal(pollShare(0,0),0);
+ assert.equal(voteLabel(1),'1 vote');assert.equal(voteLabel(2),'2 votes');
+ assert.equal(talkFailure({message:'TALK_POLL_CLOSED'}).status,409);
+});
+test('scheduled posts: text and a time, cancelled by id',()=>{
+ const c={op:'schedule.create',requestId:rid,spaceId:sid,body:'See you Sunday',sendAt:'2026-12-20T17:00:00.000Z'};
+ assert.deepEqual(parseTalkCommand(c),c);
+ assert.deepEqual(parseTalkCommand({...c,body:'  See you Sunday '}),c);
+ for(const bad of [{body:'  '},{body:null},{sendAt:'Sunday'},{sendAt:null},{fileIds:[]},{spaceId:'x'}])
+  assert.throws(()=>parseTalkCommand({...c,...bad}),ContractError,JSON.stringify(bad));
+ assert.deepEqual(parseTalkCommand({op:'schedule.cancel',requestId:rid,scheduleId:mid}),{op:'schedule.cancel',requestId:rid,scheduleId:mid});
+ assert.throws(()=>parseTalkCommand({op:'schedule.cancel',requestId:rid}),ContractError);
+ assert.equal(talkFailure({message:'TALK_SCHEDULE_GONE'}).status,409);
 });

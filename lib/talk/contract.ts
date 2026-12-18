@@ -7,6 +7,11 @@ export const MAX_FILES=6;
 export const MAX_FILE_BYTES=15*1024*1024;
 export const MAX_MENTIONS=20;
 export const MAX_PINS=5;
+/** Small polls: the question, 2 to 6 choices, and an optional closing time up to 30 days ahead. */
+export const POLL_QUESTION=300;
+export const POLL_OPTION=80;
+export const POLL_MAX=6;
+export const POLL_DAYS=30;
 /** Asking before naming this many people or more at once (plan rule f28). */
 export const MANY_PEOPLE=10;
 /** What may be attached, and how it shows. Matches the talk-files bucket and app_private.talk_command. */
@@ -29,7 +34,20 @@ export type Message={id:string;spaceId:string;kind:'message'|'milestone';body:st
  replyCount:number;lastReplyAt:string|null;replyNew:number;muted:boolean;
  mentions:Mention[];mentionLeaders:boolean;mentionAll:boolean;forMe:boolean;
  /** Set when this message is a forwarded card. It always shows the original as it is now. */
- forward?:Forward|null};
+ forward?:Forward|null;
+ /** Only on your own messages: how many others have read up to it (tk-f45). */
+ seenBy?:number;
+ /** The reader's own saved mark and reminder. */
+ saved?:boolean;remindAt?:string|null;
+ /** A small poll: the message text is the question. */
+ poll?:Poll|null};
+export type Poll={options:{text:string;count:number;mine:boolean}[];multi:boolean;closesAt:string|null;closed:boolean;voters:number;canClose:boolean};
+/** Your own posts waiting to go out, soonest first, then any that could not be sent. */
+export type ScheduledView={items:{id:string;spaceId:string;spaceKind:'group'|'unit';spaceName:string;body:string;sendAt:string;createdAt:string;notSent:'access'|'limit'|null}[]};
+export const SCHEDULE_DAYS=30;
+export type PollVoters={options:{text:string;people:{id:string;name:string}[]}[]};
+export type SavedView={items:{spaceId:string;spaceKind:'group'|'unit';spaceName:string;savedAt:string;remindAt:string|null;due:boolean;message:Message}[];due:number};
+export type Seen={people:{id:string;name:string}[];of:number};
 /** A forwarded original: its text, who wrote it and where. canOpen when the reader can open that space. */
 export type Forward={removed:true}|{removed:false;id:string;parentId:string|null;spaceId:string;spaceName:string;authorName:string|null;
  createdAt:string;edited:boolean;body:string|null;files:number;canOpen:boolean};
@@ -55,6 +73,12 @@ export type TalkCommand=
  |{op:'react';requestId:string;messageId:string;emoji:string;on:boolean}
  |{op:'read';requestId:string;spaceId:string;at:string}
  |{op:'message.forward';requestId:string;messageId:string;spaceId:string;body?:string|null}
+ |{op:'message.save';requestId:string;messageId:string;saved:boolean;remindAt?:string|null}
+ |{op:'poll.create';requestId:string;spaceId:string;question:string;options:string[];multi:boolean;closesAt?:string|null}
+ |{op:'poll.vote';requestId:string;messageId:string;choices:number[]}
+ |{op:'poll.close';requestId:string;messageId:string}
+ |{op:'schedule.create';requestId:string;spaceId:string;body:string;sendAt:string}
+ |{op:'schedule.cancel';requestId:string;scheduleId:string}
  |{op:'thread.close';requestId:string;messageId:string;closed:boolean}
  |{op:'thread.mute';requestId:string;messageId:string;muted:boolean}
  |{op:'thread.read';requestId:string;messageId:string;at:string}
@@ -103,6 +127,16 @@ export function firstEmoji(input:string):string|null{
  return parts.find(isEmoji)??null;
 }
 
+/** A poll question or choice: one line, trimmed, not empty. */
+function pollText(value:unknown,max:number,empty:string):string{
+ if(typeof value!=='string'||value.length>max+200)fail();
+ const v=(value as string).trim();
+ if(!v)fail(empty);
+ if(v.length>max)fail('Shorten it to '+max+' characters or fewer.');
+ if(/[\u0000-\u001f\u007f]/.test(v))fail();
+ return v;
+}
+
 function fileName(value:unknown):string{
  if(typeof value!=='string')fail();
  const name=(value as string).trim().slice(0,120);
@@ -146,6 +180,36 @@ export function parseTalkCommand(input:unknown):TalkCommand{
    if('body' in p)out.body=text(p.body);
    return out;
   }
+  case 'message.save':{
+   keys(p,['op','requestId','messageId','saved'],['remindAt']);
+   const out:TalkCommand={op:'message.save',requestId,messageId:uuid(p.messageId),saved:bool(p.saved)};
+   if('remindAt' in p)out.remindAt=p.remindAt===null?null:time(p.remindAt);
+   if(!out.saved&&out.remindAt)fail();
+   return out;
+  }
+  case 'poll.create':{
+   keys(p,['op','requestId','spaceId','question','options','multi'],['closesAt']);
+   const question=pollText(p.question,POLL_QUESTION,'Write the question first.');
+   if(!Array.isArray(p.options)||p.options.length<2||p.options.length>POLL_MAX)fail('Give 2 to '+POLL_MAX+' choices.');
+   const options=(p.options as unknown[]).map(o=>pollText(o,POLL_OPTION,'Fill in every choice or remove the empty ones.'));
+   if(new Set(options.map(o=>o.toLowerCase())).size!==options.length)fail('Each choice needs to be different.');
+   const out:TalkCommand={op:'poll.create',requestId,spaceId:uuid(p.spaceId),question,options,multi:bool(p.multi)};
+   if('closesAt' in p)out.closesAt=p.closesAt===null?null:time(p.closesAt);
+   return out;
+  }
+  case 'poll.vote':{
+   keys(p,['op','requestId','messageId','choices']);
+   if(!Array.isArray(p.choices)||p.choices.length>POLL_MAX||(p.choices as unknown[]).some(c=>!Number.isInteger(c)||(c as number)<0||(c as number)>=POLL_MAX))fail();
+   return {op:'poll.vote',requestId,messageId:uuid(p.messageId),choices:[...new Set(p.choices as number[])]};
+  }
+  case 'poll.close':keys(p,['op','requestId','messageId']);return {op:'poll.close',requestId,messageId:uuid(p.messageId)};
+  case 'schedule.create':{
+   keys(p,['op','requestId','spaceId','body','sendAt']);
+   const body=text(p.body);
+   if(!body)fail('Write something first.');
+   return {op:'schedule.create',requestId,spaceId:uuid(p.spaceId),body:body as string,sendAt:time(p.sendAt)};
+  }
+  case 'schedule.cancel':keys(p,['op','requestId','scheduleId']);return {op:'schedule.cancel',requestId,scheduleId:uuid(p.scheduleId)};
   case 'thread.close':keys(p,['op','requestId','messageId','closed']);return {op:'thread.close',requestId,messageId:uuid(p.messageId),closed:bool(p.closed)};
   case 'thread.mute':keys(p,['op','requestId','messageId','muted']);return {op:'thread.mute',requestId,messageId:uuid(p.messageId),muted:bool(p.muted)};
   case 'thread.read':keys(p,['op','requestId','messageId','at']);return {op:'thread.read',requestId,messageId:uuid(p.messageId),at:time(p.at)};
@@ -174,6 +238,12 @@ const messages:Record<string,[number,string]>={
  TALK_INVALID:[400,'Check the details and try again.'],
  TALK_CLOSED:[409,'Replies to this message are closed.'],
  TALK_MENTION:[400,'Only people who can read this conversation can be named.'],
+ TALK_POLL:[400,'A poll needs a question and 2 to 6 different choices.'],
+ TALK_POLL_TIME:[400,'Choose a closing time from a few minutes to 30 days ahead.'],
+ TALK_POLL_CLOSED:[409,'This poll is closed.'],
+ TALK_SCHEDULE_TIME:[400,'Choose a time from a minute to 30 days ahead.'],
+ TALK_SCHEDULE_GONE:[409,'That post has already gone out or was cancelled.'],
+ TALK_REMIND:[400,'Choose a reminder time from now to a year ahead.'],
  TALK_EDIT_LATE:[409,'Messages can be changed for 24 hours after they are sent.'],
  TALK_PIN_LIMIT:[409,'Up to '+MAX_PINS+' messages can be pinned. Unpin one first.'],
  GG_INVALID:[400,'Check the details and try again.'],
@@ -264,6 +334,16 @@ export function mentionPieces(body:string,m:Pick<Message,'mentions'|'mentionLead
  for(const x of marks){if(x.at>i)out.push({text:body.slice(i,x.at)});out.push({text:body.slice(x.at,x.at+x.len),mention:x.kind});i=x.at+x.len;}
  if(i<body.length)out.push({text:body.slice(i)});
  return out;
+}
+/** "1 vote" or "4 votes". */
+export const voteLabel=(n:number)=>n===1?'1 vote':n+' votes';
+/** A choice's share of the people who voted, as a whole percent. */
+export const pollShare=(count:number,voters:number)=>voters?Math.round(count*100/voters):0;
+/** The choices after tapping one: a single-choice poll swaps (or clears) it, a several-choice poll toggles it. */
+export function pollChoices(p:Pick<Poll,'options'|'multi'>,tapped:number):number[]{
+ const mine=p.options.flatMap((o,i)=>o.mine?[i]:[]);
+ if(!p.multi)return mine.length===1&&mine[0]===tapped?[]:[tapped];
+ return mine.includes(tapped)?mine.filter(i=>i!==tapped):[...mine,tapped].sort((a,b)=>a-b);
 }
 /** "1 reply" or "4 replies". */
 export const replyLabel=(n:number)=>n===1?'1 reply':n+' replies';

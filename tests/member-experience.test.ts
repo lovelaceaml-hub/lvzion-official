@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {actionNotices,activitiesForPreview,addCalendarDays,cleanFavorites,conceptModules,greeting,initials,localDay,localTime,mondayOf,nowIndex,monthCells,reorderFavorite,toggleFavorite,weekDays} from '../lib/member-experience.ts';
+import {actionNotices,addCalendarDays,cleanFavorites,greeting,initials,localDay,localTime,mondayOf,nowIndex,monthCells,reorderFavorite,toggleFavorite,weekDays} from '../lib/member-experience.ts';
 import {demoWorkspace,id,initialDemo}from'../lib/demo.ts';
+import {activitiesForPreview,conceptModules} from '../lib/demo-home.ts';
 
 test('Las Vegas local day differs correctly from UTC around midnight',()=>{
  assert.equal(localDay(new Date('2026-10-14T05:00:00Z')),'2026-10-13');

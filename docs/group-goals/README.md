@@ -49,9 +49,20 @@ history, the published plan's responsible person and the roles list (gp-d03 a). 
 responsible person. Checks: `tests/group-contacts-link-database.test.ts` (runs the real Contacts migrations) and the Gospel
 database test (60).
 
-Still to come (later slices): a field list that keeps care notes, student notes and overseer request text away from Little
-(sent to the frame thread for its redact hook), the shared services list for attendance (og-d04) and group events in the
-calendar link.
+Slice 4 (migration `20261219054000_group_services_calendar`, not applied, after `20261219044000`): a group leader can
+open attendance for a service on the shared church services list (`app_private.church_services`, kept by Worship Duty);
+its date and name come from the list and follow it if it moves, a cancelled church service cancels the session, and the
+leader still opens each session by hand (og-d04 a, og-p07). Group gatherings
+are still typed in. The pick list shows scheduled services two weeks either side of today that the group has not opened yet.
+An event a member answers Going to appears in their private calendar link (og-s01) with its title, place and time only
+(no details, nobody else), and only while the member can still see the event: answering otherwise, cancelling the event
+or moving to another group or unit removes it (a placement or leadership change re-checks the member's events). One with
+no end shows as one hour; one with no start time is an all-day item (slice 5, migration `20261219073000_group_all_day_events`, after
+`20261219061500_all_day_activities`): Home and My Week say All day and the calendar link writes it as a date. Checks: `tests/group-services-calendar-database.test.ts`, the contract test and the
+`group-hub` browser spec.
+
+Little: the assistant's redact hook (frame thread) never reads care titles and details, student notes, log notes or
+overseer request text from Our Group.
 
 ## What it does
 

@@ -6,8 +6,10 @@
 import type {FrameModule} from './registry.ts';
 import {preachingFrame} from '../preaching/frame.ts';
 import {worshipDutyFrame} from '../worship-duty/frame.ts';
+import {mothersLoveFrame} from '../mothers-love/frame.ts';
 
 export const FRAME_MODULES:readonly FrameModule[]=[
  preachingFrame,
  worshipDutyFrame,
+ mothersLoveFrame,
 ];

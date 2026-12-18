@@ -18,7 +18,11 @@ export async function openWorship(page:Page,scenario:Scenario,options:Options={}
   if(req.method()==='POST'){mock.boardCommands.push(req.postDataJSON());return route.fulfill({json:{ok:true}});}
   if(q.get('read')==='coverAsks')return route.fulfill({json:coverAsksFixture()});
   if(q.get('read')==='coverCandidates')return route.fulfill({json:coverCandidatesFixture(q.get('serviceId')??'',q.get('dutyId')??'')});
-  if(q.get('read')==='songBook')return route.fulfill({json:songBookFixture(Date.now(),!!options.songEditor)});
+  // As the database: presiders (a service to plan), song editors and the owner read the song book; other members are refused.
+  if(q.get('read')==='songBook'){
+   const reader=options.songEditor||options.owner||(f.workspace.services as {canPlan:boolean}[]).some(s=>s.canPlan);
+   return route.fulfill(reader?{json:songBookFixture(Date.now(),!!options.songEditor)}:{status:403,json:{error:'Presiders and song editors only'}});
+  }
   if(q.get('read')==='songHistory'){const d=new Date(Date.now()-4*86400000).toLocaleDateString('en-CA',{timeZone:'America/Los_Angeles'});return route.fulfill({json:{key:q.get('key'),entries:q.get('key')==='ns-4'?[]:[{setlist:d+'_morning',date:d,label:'Morning',worship:'Sabbath Day',source:'signal'}]}});}
   if(q.get('read')==='setlists')return route.fulfill({json:setlistsFixture(q.get('from')??'',q.get('to')??'')});
   if(q.get('read')==='lyricsSearch')return route.fulfill({json:{query:q.get('q'),matches:[{key:'ns-3',line:'a made up line about the morning light'}]}});

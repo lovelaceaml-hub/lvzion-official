@@ -28,6 +28,7 @@ For module builders:
 
 - Write `app_private.module_notices` as before. Add `kind` (`asks`, `changes`, `announcements`, `reviews`) when `requires_action` alone does not say it, and `summary` (at most 140 characters) only for the recipient's **own** item, never another member's name, notes, reasons or contact details. Asks and reviews always show generic text on the lock screen.
 - Put the member's own scheduled things in `app_private.module_activities`: they appear in My Week, the calendar link and the evening reminders without more work.
+- A thing with no start time goes in with `all_day=true`, from Las Vegas midnight to the next Las Vegas midnight (one day per row, checked by the table; a thing that lasts several days is one row per day; migration `20261219061500_all_day_activities`). Home and My Week say "All day", the calendar link writes a date (`DTSTART;VALUE=DATE`) with a reminder at 6 PM the evening before, and the phone reminder reads "Tomorrow: title".
 - The trigger on `module_notices` never makes a module's change fail.
 - Talk's own message notifications (tk-d10, message text) are Talk's to build on this sender after its own review.
 

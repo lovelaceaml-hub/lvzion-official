@@ -17,15 +17,8 @@ export default function Members(){
 }
 
 function HomeWithFeed({data}:{data:Workspace}){
- const [experience,setExperience]=useMemberFeed(data);
- return <MemberHome workspace={data} manageHref="/members/manage" experience={experience}
- onFavoriteUpdate={async(moduleIds,expectedVersion)=>{
-  const response=await postJson('/api/members/experience/favorites',{moduleIds,expectedVersion});
-  if(!response.ok)throw new Error('Favorites could not be updated.');
-  const result=await response.json();
-  setExperience(current=>({...current,favorites:result.favorites,favoriteVersion:result.favoriteVersion}));
-  return result;
- }}
+ const [experience,setExperience,experienceReady]=useMemberFeed(data);
+ return <MemberHome workspace={data} manageHref="/members/manage" experience={experience} experienceReady={experienceReady}
  onModuleNoticeRead={async noticeId=>{
   const response=await postJson('/api/members/experience/notices',{noticeId});
   if(!response.ok)throw new Error('Notification update failed.');

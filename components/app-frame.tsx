@@ -8,6 +8,8 @@ import {Bell,CalendarDays,ClipboardList,Clock3,Contrast,Grid2X2,Heart,House,Info
 import {moduleStyleFor} from '../lib/module-styles';
 import './app-frame.css';
 import {signInFrom} from '../lib/sign-in-return';
+import {clearNeeds} from '../lib/frame/needs';
+import {APPS_OPEN} from '../lib/frame/events';
 const icons={home:House,calendar:CalendarDays,clock:Clock3,apps:Grid2X2,people:UsersRound,user:UserRound,display:Monitor,room:DoorOpen,bell:Bell,info:Info,more:MoreHorizontal,sun:Sun,contrast:Contrast,heart:Heart,music:Music,clipboard:ClipboardList,target:Target,chat:MessageCircle};
 type IconName=keyof typeof icons;
 /** short: an optional shorter visible dock label; the accessible name stays label. */
@@ -84,12 +86,17 @@ export default function AppFrame({children}:{children:ReactNode}){
  const immersive=path==='/display'||path==='/qr'||path==='/mothers-love/tv';
  const publicPage=isPublicRoute(path);
  const memberRoute=path.startsWith('/members')||path.startsWith('/modules')||path==='/appearance'||path==='/talk'||path.startsWith('/talk/');
- // A module that registered its controls has loaded a member view, so its
- // navigation stays; a signed-out shell without controls shows Sign in instead.
- const signedOut=publicPage||(session==='signed-out'&&!controls);
+ // Every page that is not public asks who is signed in (an unknown address included, plan hm-p01).
+ const checkSession=!publicPage&&!immersive;
+ // A module that registered its controls has loaded a member view, so its navigation stays; a signed-out shell
+ // without controls shows Sign in instead. Outside the member pages the member bar waits for a confirmed member.
+ const signedOut=publicPage||(session==='signed-out'&&!controls)||(!memberRoute&&session!=='member'&&!controls);
  const moduleKey=controls?.module===undefined?moduleStyleFor(path)?.key:controls.module;
+ // The sheep's Needs you count belongs to one member: a signed-out tab, or one on its way to signing in, forgets it.
+ const forgetNeeds=session==='signed-out'||path==='/sign-in'||path==='/sign-up'||path==='/signup'||path.startsWith('/auth');
+ useEffect(()=>{if(forgetNeeds)clearNeeds();},[forgetNeeds]);
  useEffect(()=>{
-  if(!memberRoute){setName('');setSession('unknown');return;}
+  if(!checkSession){setName('');setSession('unknown');return;}
   let active:AbortController|undefined;
   async function refresh(){
    active?.abort();
@@ -107,7 +114,7 @@ export default function AppFrame({children}:{children:ReactNode}){
   }
   void refresh();window.addEventListener('focus',refresh);
   return()=>{active?.abort();window.removeEventListener('focus',refresh);};
- },[memberRoute,path]);
+ },[checkSession,path]);
  // Talk (header button, Anthony's choice tk-d03 of 2026-12-18): a dot when any of the member's spaces has something new.
  const [talkNew,setTalkNew]=useState(0);
  useEffect(()=>{
@@ -124,6 +131,17 @@ export default function AppFrame({children}:{children:ReactNode}){
   return()=>{active?.abort();window.removeEventListener('focus',check);document.removeEventListener('visibilitychange',onVisible);};
  },[memberRoute,session,path]);
  useEffect(()=>{setApps(false);setMore(false);setDrawer(false);},[path]);
+ // One Apps sheet (hm-p04): pages open it with openAppsSheet(), and an address ending ?apps=1 opens it on arrival.
+ useEffect(()=>{
+  const show=()=>setApps(true);
+  window.addEventListener(APPS_OPEN,show);
+  const params=new URLSearchParams(window.location.search);
+  if(params.get('apps')==='1'){
+   setApps(true);params.delete('apps');
+   window.history.replaceState(window.history.state,'',window.location.pathname+(params.size?'?'+params:'')+window.location.hash);
+  }
+  return()=>window.removeEventListener(APPS_OPEN,show);
+ },[path]);
  // One pill element slides (transform) to the active dock item; it hides when nothing in the dock is current.
  // The same pill moves down the side rail when the tabs stand vertically (iPhone Duo and phones on their side).
  useLayoutEffect(()=>{
