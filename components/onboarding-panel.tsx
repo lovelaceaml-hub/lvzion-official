@@ -49,7 +49,7 @@ export default function OnboardingPanel({data:w,execute,invite,demo,view}:Props)
  <Row lead={<IconBox>{initialsOf(r.name)}</IconBox>} title={r.name} detail={r.email} end={<Tag>Pending</Tag>}/>
  <dl className="ui-pairs"><dt>Requested</dt><dd>{day(r.createdAt)}</dd><dt>Verification</dt><dd>Not yet recorded</dd></dl>
  <label>Decision<select name="decision" value={decisions[r.id]??'approved'} onChange={e=>setDecisions({...decisions,[r.id]:e.target.value})}><option value="approved">Approve after verification</option><option value="rejected">Reject request</option></select></label>
- <label>Existing unlinked member<select name="memberId" required={decisions[r.id]!=='rejected'} disabled={decisions[r.id]==='rejected'}>{unlinked.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
+ <label>Existing unlinked member<select name="memberId" defaultValue="" required={decisions[r.id]!=='rejected'} disabled={decisions[r.id]==='rejected'}><option value="" disabled>Choose the verified member</option>{unlinked.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
  <label>Identity verified<select name="verified"><option value="no">Not yet verified</option><option value="yes">I independently verified this person's identity</option></select></label><Reason/>
  <button disabled={busy||(!unlinked.length&&decisions[r.id]!=='rejected')}>Record review</button></form>)}
  {!pending.length&&<div className="ui-glass ui-glass-tight"><p className="member-quiet member-pad">No pending requests.</p></div>}
