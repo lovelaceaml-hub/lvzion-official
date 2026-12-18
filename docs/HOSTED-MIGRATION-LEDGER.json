@@ -686,6 +686,13 @@
    "note": "Caps Little Assistant give-backs at 3 per member per Las Vegas day (PR #131). Depends on duty_assistant: apply it immediately after duty_assistant, in the same sitting. 2026-12-15 hosted check: no assistant_* tables or functions exist, so it cannot be applied before duty_assistant and the bypass it closes does not exist live yet."
   },
   {
+   "name": "accounts_onboarding_drive",
+   "repository_version": "20261218020000",
+   "source": "supabase/migrations/20261218020000_accounts_onboarding_drive.sql",
+   "status": "not applied",
+   "note": "Phase 0 accounts and onboarding drive (docs/accounts/README.md): owner appointment guard, member_initials(), onboarding match list and drive counts. Additive; tested only in disposable PGlite (tests/accounts-onboarding-drive-database.test.ts). Apply only with Anthony's yes for that release, without the outer begin/commit. The app works before it is applied (the avatar falls back; the Match list tile stays hidden)."
+  },
+  {
    "name": "morning_prayer_member_view",
    "repository_version": "20261218100000",
    "source": "supabase/migrations/20261218100000_morning_prayer_member_view.sql",

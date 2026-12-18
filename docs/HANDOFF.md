@@ -1,6 +1,6 @@
 # LV Zion Official: handoff
 
-Status as of December 11, 2026. [AGENTS.md](../AGENTS.md) holds the standing rules and Anthony's dated decisions; this page says what is live, what has never been checked and where to start. Hosting, release steps, settings and checks are in [PLATFORM.md](PLATFORM.md).
+Status as of December 18, 2026. [AGENTS.md](../AGENTS.md) holds the standing rules and Anthony's dated decisions; this page says what is live, what has never been checked and where to start. Hosting, release steps, settings and checks are in [PLATFORM.md](PLATFORM.md).
 
 ## Pull request checks (December 18, 2026)
 
@@ -42,6 +42,10 @@ Anthony asked for iPhone Home Screen widgets for his next worship duty, today's 
 
 The accepted My Week design in the Home **Week** view and the **My Week** tab of the member workspace (no tab added). Duties, rooms and morning prayer turns for a week, "I can't make it", open duties for trained members, own follow-ups and a calendar file. Details: [worship-duty/README.md](worship-duty/README.md#asking-off-and-covering-my-week). Released with Anthony's yes in chat; migration `20261216213000_my_week_cover` is applied. Never yet checked: a signed-in hosted member, adding the calendar file on a real phone.
 
+## Accounts and onboarding drive · December 18, 2026 (merged, not released)
+
+Phase 0 of the one app plan: sign-in basics and the member match list ([guide](accounts/README.md)). Sign-in no longer runs the Concert step (Concert links tickets when the member opens it) and the shared sign-in page has no Concert link or styles (Concert signs in at `/concert/sign-in`); leader forms reuse one request on retry; the header reads only initials; the owner's last administrator appointment cannot be ended. New **Manage › Match list** for group leaders, pastoral staff, member administrators and the owner: each duty app name matched to a member record, an exception queue, owner approval that locks the list, readiness counts and a printable lobby QR card (`/members/help-card`, opens Request access). Migration `20261218020000_accounts_onboarding_drive` is **not applied**; release needs Anthony's yes. No names have been loaded and no invitations sent. Checks: database test (54 assertions), `npm run test:db`, unit tests, typecheck, build, browser specs for the drive, sign-in return, member, enrollment, organization and app runtime (fictional data).
+
 ## Morning Prayer ready for 2027 · December 18, 2026 (in progress, not released)
 
 The separate Morning Prayer Gathering app (lv-wm-prayer) has no dates after 2026-12-31, and lvz.app's Work Mission Morning Prayer is empty (1 series, 7 grant rows for one member, 0 dates, 0 materials; read 2026-12-18). This work makes lvz.app carry the gatherings from Monday 2027-01-04, one pull request per step; status table in [morning-prayer/README.md](morning-prayer/README.md#ready-for-2027). Built and tested on fictional data, not released: step 1 (members get Join and Materials, migration `20261218100000_morning_prayer_member_view`, PR #152) and step 2 (one recurring Zoom link, `20261218110000_morning_prayer_series_meeting`). Each release, hosted migration and loading of real dates waits for Anthony's yes. Biggest practical risk: only 4 of 75 active members have a working sign-in (2026-12-18), so hosts need invitations before the switch.
@@ -66,6 +70,7 @@ The shared frame fits both iPhone Duo screens: a side rail for the tabs on short
 
 ## Open items
 
+- Accounts drive: apply `accounts_onboarding_drive` and deploy (Anthony's yes), then the owner pastes the duty app names into Manage › Match list and group leaders verify them. Bulk invitations, duplicate merge and the roster preflight come next ([guide](accounts/README.md#not-built-yet-next-steps-in-the-plan)).
 - Our Group privacy fix waiting for Anthony's yes: migration `20261218010000_our_group_receipt_digest` (not applied) stops keeping members' typed text in the Our Group retry log and removes the stored copies, keeping only a fingerprint. Steps after applying: [Our Group guide](group-goals/README.md#typed-text-in-the-retry-log-december-18-2026).
 - One app plan (merging the separate apps into lvz.app): Anthony's dated exceptions for one-time data moves and the Worship Duty look are in [AGENTS.md](../AGENTS.md) ("One app plan: dated exceptions"). Every move run on the hosted database still needs his yes for that run.
 - Study Rooms is being made ready to replace the old booking page on January 1, 2027 (go or no-go check December 29): [switch checklist](study-rooms/README.md#getting-ready-to-replace-the-old-booking-page). The **first day to book here** setting is live (December 16, 2026, PR #146) and still empty. Built and merged, not released: migration `20261218120000_study_rooms_switch_ready` (not applied; booking here stays shut until the first day and the old page's last day are both set), manager release and notes, member notices, priority booking, short names for placed members, 56-day clean-up, the public rooms feed `/api/study-rooms/feed` and the lobby room cards. The Church Display still reads the old page's feed until `LVZ_ROOMS_TV_SOURCE=lvz`. A third rooms system, the old LV Zion app's Study Rooms with its own lobby TV page, also has to close on the switch day.

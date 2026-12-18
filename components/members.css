@@ -175,3 +175,14 @@
 .auth-box form{margin:var(--lvz-space-6) 0 var(--lvz-space-4);padding:var(--lvz-space-5);background:var(--lvz-surface);border:1px solid var(--lvz-line);border-radius:var(--lvz-radius-lg)}
 .auth-box form button:last-child{margin-bottom:0}
 .auth-box details form{margin-top:var(--lvz-space-3)}
+
+/* Manage › Match list (onboarding drive). December 2026 rules: grey labels, rows without dividers. */
+.drive{display:grid;gap:var(--lvz-space-5)}
+.drive section{display:grid;gap:var(--lvz-space-3)}
+.drive-filter{justify-self:start}
+.drive-rows>li{display:grid;gap:var(--lvz-space-2)}
+.drive-editor{display:grid;gap:var(--lvz-space-3);padding:var(--lvz-space-4);margin:0 0 var(--lvz-space-3)}
+.drive-actions{display:flex;flex-wrap:wrap;gap:var(--lvz-space-2);align-items:center}
+.drive-actions .ui-input{flex:1 1 12rem}
+.drive-paste{min-height:7rem;resize:vertical;font:inherit}
+.drive .ui-row-end .ui-tag+.ui-tag{margin-left:var(--lvz-space-1)}

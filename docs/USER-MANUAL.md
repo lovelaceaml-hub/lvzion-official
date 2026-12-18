@@ -76,6 +76,10 @@ Open Home, **More**, **Manage**, then **Open management tools** ([Member managem
 3. Choose the age category, then the group, then a unit or **No unit (group only)**. The full placement shows below the choices. Changing the category or group clears the choices under it.
 4. Tick **I independently verified membership and identity**, enter the reason and select **Verify and assign member**.
 
+### Match list (group leaders, pastoral staff, member administrators)
+
+**Manage › Match list** pairs each name from the old duty app with the member record it belongs to. A **Suggested** record only means the names are the same; check that it is really the same person, then tap **Confirm**, or pick the right record and tap **Match to this record**. If you are not sure, write a short reason and tap **Not this person or not sure**: the name waits in the **Queue** for another leader. The owner adds the names, can leave a name out and approves the finished list, which locks it. The top of the page shows how many members can already sign in. **Lobby help card** prints a QR that opens **Request access** for members who have no login yet.
+
 ### Other tasks
 
 - **Add a member record** (under **Members you manage**): only for a verified person who has no record yet. It creates a member without a login.

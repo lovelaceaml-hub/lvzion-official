@@ -12,6 +12,8 @@ import './members.css';
 import {FrameControls} from './app-frame';
 import {useSwipeTabs} from '../lib/use-swipe-tabs';
 import OnboardingPanel from './onboarding-panel';
+import OnboardingDrive from './onboarding-drive';
+import {parseDrive,type Drive} from '../lib/onboarding-drive';
 import type {InvitationInput} from './onboarding-panel';
 import OrganizationPanel from './organization-panel';
 import PlacementPicker from './placement-picker';
@@ -23,11 +25,11 @@ import {useMyWeek} from '../lib/my-week/use-my-week';
 import {useMemberFeed} from '../lib/use-member-workspace';
 import {postJson} from '../lib/post-json';
 import {EmptyState,Glass,IconBox,PageHeading,QuickGrid,Row,SearchField,SectionHeader,Segmented,Tag,initialsOf} from './ui-kit';
-import {ChevronRight,ClipboardList,Contrast,FileText,MapPin,ShieldCheck,UsersRound} from './home-icons';
+import {ChevronRight,ClipboardCheck,ClipboardList,Contrast,FileText,MapPin,ShieldCheck,UsersRound} from './home-icons';
 
 type Props={data:Workspace;execute:(command:Command)=>Promise<void>;demo?:boolean;invite?:(p:InvitationInput)=>Promise<void>};
 type Tab='week'|'people'|'manage'|'profile';
-type View='members'|'placement'|'departments'|'access';
+type View='members'|'placement'|'departments'|'access'|'drive';
 type Circle='group'|'departments'|'unassigned';
 
 const roleName=(role:string)=>role.replaceAll('_',' ');
@@ -42,6 +44,7 @@ const viewCopy:Record<View,{title:string;lede:string}>={
  placement:{title:'Find the right place.',lede:'Verify each member before placing them.'},
  departments:{title:'Departments',lede:'Teams you are authorized to look after.'},
  access:{title:'Access review',lede:'Verify each person before deciding on access.'},
+ drive:{title:'Match list',lede:'Match each duty app name to the right member record.'},
 };
 
 export default function MemberWorkspace({data:w,execute,demo=false,invite}:Props){
@@ -53,11 +56,15 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite}:Props
  const [opened,setOpened]=useState(false); // the address decides the first tab, so My Week waits for it
  const week=useMyWeek({activities:feed.activities,modules:feed.modules,enabled:opened&&tab==='week',demo});
  const commandRetry=useRef<{body:string;id:string}|null>(null);
+ // The onboarding match list: shown only when the database says this person verifies it.
+ const [drive,setDrive]=useState<Drive|null>(null);
+ const loadDrive=async()=>{if(demo)return;try{const r=await fetch('/api/members/drive',{cache:'no-store'});setDrive(r.ok?parseDrive(await r.json()):null);}catch{setDrive(null);}};
  const manage=canManage(w);const perms=w.permissions;
  const dialog=useRef<HTMLDialogElement>(null);useEffect(()=>{if(selected)dialog.current?.showModal();},[selected]);
  useEffect(()=>{const params=new URLSearchParams(window.location.search);const requested=params.get('tab');const area=params.get('view');
   if(requested&&['week','people','manage','profile'].includes(requested))setTab(requested as Tab);else if(manage&&window.location.pathname==='/members/manage')setTab('manage');
-  if(area&&['members','placement','departments','access'].includes(area))setView(area as View);setOpened(true);},[manage]);
+  if(area&&['members','placement','departments','access','drive'].includes(area))setView(area as View);setOpened(true);},[manage]);
+ useEffect(()=>{if(manage)void loadDrive();},[manage]);
  async function send(action:Action,payload:Record<string,string>){const body=JSON.stringify({action,payload});if(commandRetry.current?.body!==body)commandRetry.current={body,id:crypto.randomUUID()};setBusy(true);setMessage('');try{await execute({action,payload,requestId:commandRetry.current.id});commandRetry.current=null;setMessage(demo?'Fictional change saved for this session.':'Change saved.');setSelectedId(null);}catch(e){setMessage(e instanceof Error?e.message:'Change failed.');}finally{setBusy(false);}}
  function submit(e:React.FormEvent<HTMLFormElement>,action:Action,extra:Record<string,string>={}){e.preventDefault();void send(action,{...Object.fromEntries(new FormData(e.currentTarget).entries()) as Record<string,string>,...extra});}
  const placement=shortPlace(w,w.self.unitId,w.self.groupId);const groupName=w.groups.find(g=>g.id===w.self.groupId)?.name;
@@ -68,6 +75,7 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite}:Props
   ['placement','Placement',<MapPin key="i"/>,perms.organization||w.transfers.length>0],
   ['departments','Departments',<ClipboardList key="i"/>,perms.departmentAdmin||managedDepartments.length>0],
   ['access','Access',<ShieldCheck key="i"/>,perms.organization||perms.memberManagement||perms.technical],
+  ['drive','Match list',<ClipboardCheck key="i"/>,drive!==null],
  ] as const).filter(v=>v[3]);
  const area:View=views.some(v=>v[0]===view)?view!:(views[0]?.[0]??'members');
  const tabKeys:Tab[]=['week','people',...(manage?['manage' as const]:[]),'profile'];
@@ -143,6 +151,7 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite}:Props
    </DepartmentCard>)}
    <OnboardingPanel view="departments" data={w} execute={execute} demo={demo} invite={invite??(async()=>{throw new Error('Invitation delivery unavailable.');})}/>
   </>}
+  {area==='drive'&&drive&&<OnboardingDrive drive={drive} reload={loadDrive}/>}
   {area==='access'&&<>
    <OnboardingPanel view="access" data={w} execute={execute} demo={demo} invite={invite??(async()=>{throw new Error('Invitation delivery unavailable.');})}/>
    {perms.technical&&<Glass className="member-card member-callout" aria-labelledby="members-technical-title"><ShieldCheck size={24}/><div><h2 id="members-technical-title">Technical administration</h2><p>Your technical appointment does not grant access to church member management or department records. A separate scoped appointment is required.</p></div></Glass>}

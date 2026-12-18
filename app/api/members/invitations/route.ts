@@ -19,7 +19,7 @@ export async function POST(request:Request){
   const generated=await admin.auth.admin.generateLink({type:'magiclink',email,options:{data:signupTicket?{lvz_signup_ticket:signupTicket}:{}}});
   if(generated.error||!generated.data.properties?.hashed_token)throw new Error('Identity link unavailable.');
   const link=confirmationLink(generated.data.properties.hashed_token,generated.data.properties.verification_type,ticket);
-  await sendAccountEmail(email,'Activate your LV Zion Official account',`An authorized leader invited you to activate your existing member record.\n\nOpen this link, then confirm that you wish to continue:\n${link}\n\nChoose your own username and password. Do not forward this message. The invitation expires in 24 hours; the identity confirmation may expire sooner. If you did not expect this invitation, do not continue.`);
+  await sendAccountEmail(email,'Activate your LV Zion Official account',`An authorized leader invited you to activate your existing member record.\n\nOpen this link, then confirm that you wish to continue:\n${link}\n\nChoose your own username and password. Do not forward this message. The invitation ends after 24 hours, and for your safety the link itself can stop working sooner, so open it soon. If it no longer works, ask your leader to send a new one. If you did not expect this invitation, do not continue.`);
   const recorded=await client.rpc('invitation_delivery',{p_request_id:requestId,p_attempt_id:attemptId,p_state:'sent'});
   if(recorded.error)return reply({error:'Email accepted by the mail server, but delivery-status recording failed. Check status before retrying.'},503);
   return reply({ok:true});
