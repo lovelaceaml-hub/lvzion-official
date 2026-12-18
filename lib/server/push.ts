@@ -24,7 +24,7 @@ export function senderAuthorized(header:string|null):boolean{
  return a.length===b.length&&timingSafeEqual(a,b);
 }
 
-type Claimed={id:string;attempt:number;expiresAt:number;kind:string;title:string;body:string;url:string;subscriptions:{id:string;endpoint:string;p256dh:string;auth:string}[]};
+type Claimed={id:string;attempt:number;expiresAt:number;talk?:boolean;kind:string;title:string;body:string;url:string;subscriptions:{id:string;endpoint:string;p256dh:string;auth:string}[]};
 type Outcome={id:string;attempt:number;expired:boolean;sent:string[];gone:string[];failed:string[]};
 
 /** One run: claim what is due, deliver to every phone of each member, report back. Counts only in the answer. */
@@ -32,19 +32,41 @@ export async function dispatchPush(limit=50):Promise<{claimed:number;delivered:n
  const keys=pushKeys();
  if(!keys)return {claimed:0,delivered:0,gone:0,failed:0};
  const admin=authAdminClient();
- const {data,error}=await admin.rpc('push_claim',{p_limit:limit});
+ const talkEnabled=process.env.LVZ_TALK_PUSH_ENABLED==='true';
+ let claim=await admin.rpc(talkEnabled?'push_claim_for_delivery':'push_claim',
+  talkEnabled?{p_limit:limit,p_talk_enabled:true}:{p_limit:limit});
+ // An older schema can still deliver existing non-Talk notifications.
+ if(talkEnabled&&(claim.error?.code==='PGRST202'||claim.error?.code==='42883')){
+  claim=await admin.rpc('push_claim',{p_limit:limit});
+ }
+ const {data,error}=claim;
  if(error)throw new Error('Claim failed');
  const batch=(Array.isArray(data)?data:[]) as Claimed[];
  // A sender deployed before its matching migration must skip provider submission.
  if(batch.some(item=>!Number.isInteger(item.attempt)||item.attempt<1||!Number.isSafeInteger(item.expiresAt)))throw new Error('Missing claim version or deadline');
  const subject=settings().origin;
- const outcomes:Outcome[]=await Promise.all(batch.map(async item=>{
+ const dispatched=await Promise.all(batch.map(async item=>{
   const out:Outcome={id:item.id,attempt:item.attempt,expired:false,sent:[],gone:[],failed:[]};
+  let body=item.body;
+  let subscriptions=item.subscriptions;
+  if(item.talk===true||(typeof item.talk!=='boolean'&&item.title==='Talk')){
+   // Only a matching sender schema can revalidate Talk immediately before delivery.
+   if(!talkEnabled||item.talk!==true)return null;
+   try{
+    const {data,error}=await admin.rpc('push_talk_payload',{p_id:item.id,p_attempt:item.attempt});
+    if(error||typeof data?.body!=='string'||!Array.isArray(data.subscriptions))return null;
+    const active=new Set<string>(data.subscriptions);
+    subscriptions=subscriptions.filter(device=>active.has(device.id));
+    body=data.body;
+   }catch{
+    return null;
+   }
+  }
   const tag=item.kind==='test'?'lvz-test':'lvz-'+item.id;
   // A stable provider topic replaces an outstanding copy. The worker uses the corresponding display tag.
   const topic=createHash('sha256').update(tag).digest('base64url').slice(0,32);
-  const payload=JSON.stringify({title:item.title,body:item.body,url:item.url,tag,expiresAt:item.expiresAt});
-  await Promise.all(item.subscriptions.map(async s=>{
+  const payload=JSON.stringify({title:item.title,body,url:item.url,tag,expiresAt:item.expiresAt});
+  await Promise.all(subscriptions.map(async s=>{
    const ttl=Math.min(item.kind==='reminders'?43200:21600,Math.floor((item.expiresAt-Date.now())/1000));
    if(ttl<=0){out.expired=true;return;}
    // Only the browsers' push services, checked again here: anything else is forgotten, never contacted.
@@ -60,6 +82,7 @@ export async function dispatchPush(limit=50):Promise<{claimed:number;delivered:n
   }));
   return out;
  }));
+ const outcomes=dispatched.filter((outcome):outcome is Outcome=>outcome!==null);
  if(outcomes.length){
   let saved=false;
   // Retry the same report once before relying on lease recovery. Never send again in this dispatch.

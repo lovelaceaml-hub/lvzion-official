@@ -1304,6 +1304,14 @@
    "source_sha256": "b7650a8418f7627f390d91f39bbf3d52d3bc3a0d0cc46271a0abaf44ca5d099f"
   },
   {
+   "name": "talk_push_delivery",
+   "repository_version": "20261221110100",
+   "source": "supabase/migrations/20261221110100_talk_push_delivery.sql",
+   "status": "not applied",
+   "note": "Adds current Talk recipient checks and optional ordinary message text for explicitly classified content. Requires notification_delivery_recovery and talk_preferences. Missing Talk alert preferences leave previews generic. No producer, release switch or scheduler is enabled by this migration.",
+   "source_sha256": "73aa2dca747b98c817fc1789ac6c52d4f50542b7f64a9e63c6aaee34f474925d"
+  },
+  {
    "name": "announcements_acknowledgments",
    "repository_version": "20261220131300",
    "source": "supabase/migrations/20261220131300_announcements_acknowledgments.sql",
