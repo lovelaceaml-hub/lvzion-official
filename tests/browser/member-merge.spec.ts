@@ -1,5 +1,5 @@
 // Manage › Duplicates with fictional data. The member workspace and roster check answers are made up here
-// (the database rules are tested in tests/member-duplicate-merge-database.test.ts); this checks the screen.
+// (the database rules are tested in tests/accounts/member-duplicate-merge-database.test.ts); this checks the screen.
 import {expect,test,type Page} from '@playwright/test';
 import {demoWorkspace,id,initialDemo} from '../../lib/demo';
 

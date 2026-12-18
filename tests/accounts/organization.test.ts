@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {groupPath,unitPath,placementChoice,placementPath,unitLabel} from '../lib/organization.ts';
+import {groupPath,unitPath,placementChoice,placementPath,unitLabel} from '../../lib/organization.ts';
 const w={categories:[{id:'a',name:'Category A'},{id:'b',name:'Category B'}],groups:[{id:'ga',name:'Group 1',parentId:'a'},{id:'gb',name:'Group 1',parentId:'b'}],units:[{id:'ua',name:'Unit 1',parentId:'ga',canManage:true},{id:'ub',name:'Unit 1',parentId:'gb',canManage:false}]};
 test('repeated group and unit names retain their full category path',()=>{assert.equal(groupPath(w,'gb'),'Category B / Group 1');assert.equal(unitPath(w,'ua'),'Category A / Group 1 / Unit 1');assert.equal(unitPath(w,'ub'),'Category B / Group 1 / Unit 1');assert.equal(unitPath(w,null),'Unassigned');});
 test('a placement cannot retain a unit from another category or an archived parent',()=>{

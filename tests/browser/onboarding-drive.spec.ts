@@ -1,5 +1,5 @@
 // Manage › Match list with fictional data. The member workspace and the match list answers are made up here
-// (the database rules are tested in tests/accounts-onboarding-drive-database.test.ts); this checks the screen.
+// (the database rules are tested in tests/accounts/accounts-onboarding-drive-database.test.ts); this checks the screen.
 import {expect,test,type Page} from '@playwright/test';
 import {demoWorkspace,id,initialDemo} from '../../lib/demo';
 import type {MatchRow} from '../../lib/onboarding-drive';
