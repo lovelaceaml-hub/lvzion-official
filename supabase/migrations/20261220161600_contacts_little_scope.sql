@@ -29,6 +29,7 @@ create function contacts_private.little_command(p_id uuid,p_version bigint,p_req
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare
  a uuid:=contacts_private.actor();
+ record_owner uuid;
 begin
  if p_op is null or p_op not in ('create','interact','log','schedule','complete','reschedule','cancel-followup') then
   raise exception using errcode='22023',message='Invalid Contacts command';
@@ -36,9 +37,8 @@ begin
 
  -- Ownership is fixed at creation. The normal command still checks current access and
  -- versions under its existing locks, and only creates a record under this member.
- if p_op<>'create' and not exists(
-  select 1 from contacts_private.records r where r.id=p_id and r.owner_member_id=a
- ) then
+ select r.owner_member_id into record_owner from contacts_private.records r where r.id=p_id;
+ if (p_op<>'create' or found) and record_owner is distinct from a then
   raise exception using errcode='42501',message='Contacts unavailable';
  end if;
 

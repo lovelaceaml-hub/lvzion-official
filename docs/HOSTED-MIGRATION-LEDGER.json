@@ -1261,7 +1261,7 @@
    "source": "supabase/migrations/20261220161600_contacts_little_scope.sql",
    "status": "not applied",
    "note": "Keeps the Little Contacts agenda and supported commands scoped to records owned by the signed-in member. Requires contacts_ministry first. Verify with the fictional Contacts database test before the Little release.",
-   "source_sha256": "45322d641d673fabd2e22aad871e5a40f893a7e96b8be1f5e31e72e134748ea2"
+   "source_sha256": "fd5d18c1134191da588d97c8fde951350e273595099b38bae6afe37b69869404"
   }
  ],
  "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",

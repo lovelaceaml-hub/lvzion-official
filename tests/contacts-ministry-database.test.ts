@@ -228,17 +228,23 @@ test('Contacts Bible study half: log, lessons, quiet days, studies, search, phon
    const ownData={name:'Fictional Little contact',phone:'702-555-0111'};
    const created=await little(own,'create',ownData,createRequest);
    assert.deepEqual(await little(own,'create',ownData,createRequest,0),created);
+   await denied(()=>little(own,'create',{...ownData,name:'Changed fictional request'},createRequest,0),'40001');
+   assert.equal((await record(own)).role,'owner');
+   assert.equal((await record(own)).version,created.version);
    await little(own,'interact',{text:'Fictional private note',visibility:'author'});
    await little(own,'schedule',{target:member(PARTNER),due:soon(3),text:'Fictional private plan',kind:'study'});
    const ownStep=(await record(own)).next!.id;
    await denied(()=>little(own,'share',{target:member(STRANGER)}),'22023');
 
    await as(OWNER);
-   await cmd(shared,'create',{name:'Fictional shared study contact'});
+   const sharedData={name:'Fictional shared study contact'};
+   const sharedRequest=id(++request);
+   await little(shared,'create',sharedData,sharedRequest);
    await cmd(shared,'share',{target:member(PARTNER)});
    await cmd(shared,'share',{target:member(SECOND)});
 
    await as(PARTNER);
+   await denied(()=>little(shared,'create',sharedData,sharedRequest,0));
    await cmd(shared,'interact',{text:'Fictional collaborator note',visibility:'collaborators'});
    await cmd(shared,'schedule',{target:member(PARTNER),due:soon(2),text:'Fictional shared plan',kind:'study'});
    const sharedStep=(await record(shared)).next!.id;
