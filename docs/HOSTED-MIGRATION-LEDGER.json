@@ -1235,8 +1235,8 @@
   },
   {
    "name": "preaching_counts",
-   "repository_version": "20261219090000",
-   "source": "supabase/migrations/20261219090000_preaching_counts.sql",
+   "repository_version": "20261219090500",
+   "source": "supabase/migrations/20261219090500_preaching_counts.sql",
    "status": "not applied",
    "note": "One app plan thread A4 slice 5 (2026-12-18): people preached to in 20 categories saved with each result version (preach_reports.counts), and every saved result fills that day's Our Group numbers for each partner who confirmed and did not answer Cannot (1 time, the minutes, the people) through app_private.gg_fill_from_preaching; Not held removes them. Needs 20261219021000_preaching_day and 20261219020000_group_merge first. Tested in disposable PGlite (tests/preaching-database.test.ts). Release is the coordinator's call (Anthony, 2026-12-18)."
   }
