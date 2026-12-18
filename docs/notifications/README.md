@@ -47,7 +47,7 @@ Focused area `notifications` in `scripts/focused-checks.mjs`: `tests/notificatio
 
 ## Home cards
 
-Home can show the next duty after today in the current week, Study Rooms availability, and the newest published Mother's Love recognition. Cards show when the member can open the app and there is something to display. Study Rooms also honors the booking pause and switch dates. Use **Hide** on a card and **Settings › Home cards** to bring it back in the same browser. The `home-cards` focused checks cover the card logic and fictional browser flows.
+Released on December 18, 2026 ([production record](../HANDOFF.md#production)). Home can show the next duty after today in the current week, Study Rooms availability, and the newest published Mother's Love recognition. Cards show when the member can open the app and there is something to display. Study Rooms also honors the booking pause and switch dates. Use **Hide** on a card and **Settings › Home cards** to bring it back in the same browser. The `home-cards` focused checks cover the card logic and fictional browser flows.
 
 ## Not yet done
 - Old Worship Duty calendar links show a "moved" entry at the Worship Duty switch (named request then).
