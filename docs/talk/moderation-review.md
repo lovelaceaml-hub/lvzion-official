@@ -8,4 +8,4 @@ An opened case presents only the authorized report projection. The queue include
 
 Run `node tests/talk-review-browser/run.mjs` with Node 24 and Chromium installed. Set `LVZ_CHROMIUM_PATH` to a local browser executable where needed. The isolated harness mounts the real pages and API with a fictional membership fixture. It covers the default-off gate, keyboard and responsive behavior, access revocation, open and closed projections, and removal and dismissal.
 
-The server gate stays off until a separately approved rollout.
+The [December 18 release](../HANDOFF.md#production) enabled reporting. A signed-in check opened the queue. No report was submitted or resolved in production for testing.

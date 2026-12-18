@@ -17,6 +17,6 @@ Use **Apps → Media Team** to see **This Week**, **My Work** and **In Review**,
 ## Release and checks
 This restoration brings back the application code for the existing Media Team workspace. The [migration ledger](../HOSTED-MIGRATION-LEDGER.json) records the historical schema at hosted version `20261218044410` and the verified SHA-256 of the exact SQL restored in the repository. Do not replay the migration, reseed the module, add grants, or widen access as part of this change.
 
-A separately approved application release should verify existing owner, coordinator, participant and outsider access and leave the Media Team records and Drive permissions in place. If the application release is rolled back, preserve the schema, project records and access grants. Any change to tile visibility is a separate decision.
+The December 18 application release restored the workspace. A signed-in browser verified This Week, My Work and In Review. Role-specific live writes and real Drive sharing were not tested. If the application release is rolled back, preserve the schema, project records and access grants. Any change to tile visibility is a separate decision.
 
 Focused checks: `node --experimental-strip-types --test tests/media-team-model.test.ts tests/media-team-database.test.ts tests/sign-in-return.test.ts tests/migration-versions.test.ts`. The role and lifecycle exercise uses the restored Media Team schema in disposable PGlite with fictional identities. A hosted signed-in phone test is a separate step.

@@ -6,7 +6,7 @@ A private outreach notebook inside LV Zion Official. Since Anthony's 2026-10-24 
 
 ## What works
 
-The screens below are built (December 18, 2026) and need migration `20261218194500_contacts_ministry` on the hosted database before they are released. Until then lvz.app runs the earlier screens.
+The Contacts screens and `20261218194500_contacts_ministry` were released on December 18. The dedicated Little Contacts operations were also applied, with Little still disabled.
 
 - **Today** (calendar tab): this week's studies and calls, open people, the next steps planned for the next two weeks, and the people quiet for longer than your reminder, each with Call and Text buttons. **Log something** is pinned above the tab bar.
 - **People** (people tab): search by name or phone digits on the server, filters (Open, New, Active, Paused, Closed, Archived, All, Shared with me, Quiet, Do not contact), pages of 100 with **Load more**, **Add contact**.
