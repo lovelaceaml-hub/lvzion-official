@@ -217,7 +217,9 @@ begin
     if coalesce(p_action->>'startsAt','')!~'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$' or coalesce(p_action->>'endsAt','')!~'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$' then raise exception 'INVALID_TIME' using errcode='22023';end if;
     new_start=(p_action->>'startsAt')::timestamptz;new_end=(p_action->>'endsAt')::timestamptz;
     if new_start<=clock_timestamp() or new_end<=new_start then raise exception 'INVALID_TIME' using errcode='22023';end if;
-    update mpg_private.occurrences set local_date=(new_start at time zone timezone)::date,starts_at=new_start,ends_at=new_end,host_confirmed=false,schedule_verified=false,access_epoch=access_epoch+1,origin='app',revision=revision+1 where id=o.id;
+    -- A name-only host or a host who cannot sign in cannot reconfirm, so a move keeps their confirmation.
+    update mpg_private.occurrences set local_date=(new_start at time zone timezone)::date,starts_at=new_start,ends_at=new_end,
+     host_confirmed=host_label is not null or (host_id is not null and not exists(select 1 from app_private.account_links a where a.member_id=host_id and a.enabled and a.technical_enabled)),schedule_verified=false,access_epoch=access_epoch+1,origin='app',revision=revision+1 where id=o.id;
    elsif mode='restore' then
     if o.kind='gathering' then raise exception 'ALREADY_A_GATHERING' using errcode='22023';end if;
     update mpg_private.occurrences set kind='gathering',host_id=null,host_confirmed=false,

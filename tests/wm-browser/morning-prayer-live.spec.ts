@@ -22,6 +22,11 @@ async function setup(page:Page,manager=true){
  await expect(page.getByRole('heading',{name:'Your next gathering'})).toBeVisible();
  return {commands,setData:(value:Record<string,unknown>)=>{data=value as typeof data;},get data(){return data;}};
 }
+/** Opens a popover picker by its label and chooses one option. */
+async function pick(scope:Page|ReturnType<Page['getByTestId']>,label:string,option:string){
+ await scope.getByRole('button',{name:new RegExp('^'+label+' ')}).click();
+ await scope.getByRole('option',{name:option}).click();
+}
 async function useMonthTextFallback(page:Page){
  await page.addInitScript(()=>{
   const descriptor=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'type')!;
@@ -288,7 +293,7 @@ test('a manager saves one recurring Zoom link with a dotted passcode and can sto
  await expect(panel.getByLabel('Recurring Zoom join link')).toHaveValue('');
  f.setData({...f.data,seriesMeeting:{set:true,setAt:new Date().toISOString()},meetingStates:[{occurrenceId:id(1),ready:false,configured:true,source:'series'}]});
  await page.getByRole('button',{name:'Schedule',exact:true}).first().click();
- await panel.getByLabel('Upcoming gathering').selectOption(id(1));
+ await pick(panel,'Upcoming gathering','Confirmed date');
  await expect(panel.getByTestId('wm-date-meeting-state')).toHaveText(/recurring link/);
  page.once('dialog',d=>d.accept());
  await panel.getByRole('button',{name:'Stop joining this date'}).click();
@@ -304,21 +309,23 @@ test('hosting: change request carries a reason, a coordinator assigns a name onl
  await expect(page.getByRole('heading',{name:'Your next gathering'})).toBeVisible();
  await page.getByRole('button',{name:'Me',exact:true}).click();
  await page.getByRole('button',{name:'Request a change'}).click();
- await page.getByLabel('Reason (optional, only coordinators see it)').fill('Fictional trip');
+ await page.getByLabel('Reason (optional, only coordinators see it)').fill('Fictional\ntrip  ');
  await page.getByRole('button',{name:'Send request'}).click();
  await expect.poll(()=>f.commands.length).toBe(1);
  expect(f.commands[0].action).toEqual({type:'request_change',occurrenceId:id(1),note:'Fictional trip'});
  await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'More',exact:true}).click();
  await page.getByRole('dialog',{name:'More options'}).getByRole('button',{name:'Manage',exact:true}).click();
  await page.locator('summary').filter({hasText:/Tue|Wed|Thu|Fri|Sat|Sun|Mon/}).first().click();
- await expect(page.getByRole('option',{name:'Fictional Host (cannot sign in yet)'})).toBeAttached();
+ await page.getByRole('button',{name:/^Host /}).click();
+ await expect(page.getByRole('option',{name:'Fictional Host (cannot sign in yet)'})).toBeVisible();
+ await page.keyboard.press('Escape');
  await page.getByLabel('Or a name only, for someone not in LV Zion').fill('Fictional Guest');
  await page.getByRole('button',{name:'Assign name'}).click();
  await expect.poll(()=>f.commands.length).toBe(2);
  expect(f.commands[1].action).toEqual({type:'assign',occurrenceId:id(1),hostName:'Fictional Guest'});
  const pause=page.getByTestId('wm-host-pause');
  await pause.locator('summary').click();
- await pause.getByLabel('Member').selectOption(id(20));
+ await pick(pause,'Member','Fictional Host');
  await pause.getByRole('button',{name:'Pause hosting'}).click();
  await expect.poll(()=>f.commands.length).toBe(3);
  expect(f.commands[2].action).toEqual({type:'pause_host',memberId:id(20)});

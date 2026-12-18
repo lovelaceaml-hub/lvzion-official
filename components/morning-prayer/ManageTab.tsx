@@ -4,6 +4,7 @@ import {vegasInstant,vegasToday} from '../../lib/morning-prayer/time';
 import {CalendarDays,ClipboardList,FileText,Plus,ShieldCheck,UsersRound} from '../home-icons';
 import {EmptyState,IconBox,PageHeading,SectionHeader,Segmented,Tag} from '../ui-kit';
 import styles from './morning-prayer.module.css';
+import Picker from '../picker';
 import MorningPrayerOperations from './MorningPrayerOperations';
 import {CardSummary} from './parts';
 import {MONTH_PATTERN,ZONE,dayLabel,lines,statusTag} from './shared';
@@ -39,9 +40,8 @@ function HostAssign({o,hosts,busy,post}:{o:Occurrence;hosts:Workspace['eligibleH
  const field='ui-field',input='ui-input';
  return <div className={styles.hostAssign}>
   <div className={styles.actions}>
-   <label className={field}>Host<select className={input} value={member} onChange={e=>setMember(e.target.value)}>
-    <option value="">Choose a member</option>{hosts.map(h=><option key={h.id} value={h.id}>{h.name}{h.canSignIn===false?' (cannot sign in yet)':''}</option>)}
-   </select></label>
+   <Picker label="Host" value={member} placeholder="Choose a member" onChange={setMember}
+    options={hosts.map(h=>({value:h.id,label:h.name+(h.canSignIn===false?' (cannot sign in yet)':'')}))}/>
    <button type="button" className="ui-button ui-button-secondary" disabled={!member||busy} onClick={()=>void post({type:'assign',occurrenceId:o.id,memberId:member}).then(ok=>{if(ok)setMember('');})}>Assign host</button>
   </div>
   <div className={styles.actions}>

@@ -14,7 +14,7 @@ function ChangeRequest({id,busy,post}:{id:string;busy:boolean;post:Screen['post'
  return <div className={styles.changeForm}>
   <label className="ui-field">Reason (optional, only coordinators see it)<textarea className="ui-input" rows={2} maxLength={200} value={note} onChange={e=>setNote(e.target.value)}/></label>
   <div className={styles.actions}>
-   <button type="button" className="ui-button" disabled={busy} onClick={()=>void post({type:'request_change',occurrenceId:id,note:note.trim()}).then(ok=>{if(ok){setOpen(false);setNote('');}})}>Send request</button>
+   <button type="button" className="ui-button" disabled={busy} onClick={()=>void post({type:'request_change',occurrenceId:id,note:note.replace(/\s+/g,' ').trim()}).then(ok=>{if(ok){setOpen(false);setNote('');}})}>Send request</button>
    <button type="button" className="ui-button ui-button-secondary" disabled={busy} onClick={()=>{setOpen(false);setNote('');}}>Keep the date</button>
   </div>
  </div>;

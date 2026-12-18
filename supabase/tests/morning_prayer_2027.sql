@@ -172,5 +172,16 @@ select pg_temp.cmd(105,jsonb_build_object('type','unassign','occurrenceId',pg_te
 select pg_temp.pass((select host_id is null from mpg_private.occurrences where id=pg_temp.o('h3')),'a coordinator can make a date open again');
 select pg_temp.pass((select count(*)>=2 from jsonb_array_elements(pg_temp.home(107)->'openDates')),'open dates for this month and next are listed for members');
 select pg_temp.pass(jsonb_array_length(pg_temp.home(107)->'eligibleHosts')=0 and jsonb_array_length(pg_temp.home(105)->'eligibleHosts')>=8,'only coordinators see who can host');
+-- Moving a date keeps the confirmation of a name-only host and of a host who cannot sign in (neither can reconfirm).
+insert into pg_temp.ids values('mv1',pg_temp.gathering(45)),('mv2',pg_temp.gathering(47));
+select pg_temp.cmd(105,jsonb_build_object('type','assign','occurrenceId',pg_temp.o('mv1'),'hostName','Fictional Guest'));
+select pg_temp.cmd(105,jsonb_build_object('type','assign','occurrenceId',pg_temp.o('mv2'),'memberId',pg_temp.m(102)));
+select pg_temp.cmd(105,jsonb_build_object('type','schedule','occurrenceId',pg_temp.o('mv1'),'mode','move',
+ 'startsAt',to_char((((now() at time zone 'America/Los_Angeles')::date+46)+time '07:00') at time zone 'America/Los_Angeles','YYYY-MM-DD"T"HH24:MI:SS"Z"'),
+ 'endsAt',to_char((((now() at time zone 'America/Los_Angeles')::date+46)+time '07:30') at time zone 'America/Los_Angeles','YYYY-MM-DD"T"HH24:MI:SS"Z"')));
+select pg_temp.cmd(105,jsonb_build_object('type','schedule','occurrenceId',pg_temp.o('mv2'),'mode','move',
+ 'startsAt',to_char((((now() at time zone 'America/Los_Angeles')::date+48)+time '07:00') at time zone 'America/Los_Angeles','YYYY-MM-DD"T"HH24:MI:SS"Z"'),
+ 'endsAt',to_char((((now() at time zone 'America/Los_Angeles')::date+48)+time '07:30') at time zone 'America/Los_Angeles','YYYY-MM-DD"T"HH24:MI:SS"Z"')));
+select pg_temp.pass((select bool_and(host_confirmed) from mpg_private.occurrences where id in (pg_temp.o('mv1'),pg_temp.o('mv2'))),'a moved date keeps a name-only host and a host without sign-in confirmed');
 -- ============================================================================ end
 rollback;
