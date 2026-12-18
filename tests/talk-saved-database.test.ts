@@ -85,9 +85,11 @@ test('Talk saved items: own list, reminders, due first, limits, removal and acce
   const unit=(await db.query<{id:string}>(`select id from app_private.talk_spaces where kind='unit' and unit_id='33333333-3333-4333-8333-000000000001'`)).rows[0].id;
   ok((await cmd(P.eira,{op:'message.forward',messageId:a.id,spaceId:unit})).ok,'forward still works');
 
-  // Removed messages and lost access drop off the list.
+  // Removed messages and lost access drop off the list, and can still be taken off it.
   await cmd(P.isla,{op:'message.remove',messageId:b.id});
   eq(await ids(P.eira),[a.id]);
+  ok((await save(P.eira,b.id,false)).ok,'a removed message can still be unsaved');
+  eq(Number((await db.query<{n:number}>(`select count(*)::int n from app_private.talk_saved where message_id='${b.id}'`)).rows[0].n),0);
   await db.exec(`delete from app_private.account_links where member_id='${mid(P.eira)}'`);
   await denied(()=>list(P.eira));
 
@@ -95,6 +97,10 @@ test('Talk saved items: own list, reminders, due first, limits, removal and acce
   for(let i=0;i<200;i++)await db.exec(`insert into app_private.talk_messages(space_id,author_id,kind,body) values('${boardA}','${mid(P.ben)}','message','Fictional ${i}')`);
   await db.exec(`insert into app_private.talk_saved(member_id,message_id) select '${mid(P.gina)}',id from app_private.talk_messages where body like 'Fictional %' and author_id='${mid(P.ben)}' and body~'^Fictional [0-9]+$' limit 200`);
   await denied(()=>save(P.gina,c.id,true),'23514','TALK_LIMIT');
+  // Saved rows the page no longer shows never count toward the 200.
+  await db.exec(`update app_private.talk_messages set deleted_at=now(),body=null where id=(select message_id from app_private.talk_saved where member_id='${mid(P.gina)}' limit 1)`);
+  ok((await save(P.gina,c.id,true)).ok,'a removed saved message frees its place');
+  eq(Number((await db.query<{n:number}>(`select count(*)::int n from app_private.talk_saved where member_id='${mid(P.gina)}'`)).rows[0].n),200);
 
   await denied(()=>db.transaction(async tx=>{await tx.exec('set local role authenticated');await tx.query('select * from app_private.talk_saved');}));
   await denied(()=>db.transaction(async tx=>{await tx.exec('set local role authenticated');await tx.query(`select app_private.talk_cmd_save(null,'{}'::jsonb)`);}));

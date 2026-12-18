@@ -25,6 +25,13 @@ export function useSaved(){
   window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);
   return()=>{window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);};
  },[load]);
+ // Reload when the next reminder comes due, so the count and Done show without leaving the page.
+ useEffect(()=>{
+  const next=Math.min(...(view?.items??[]).filter(i=>i.remindAt&&!i.due).map(i=>Date.parse(i.remindAt as string)));
+  if(!Number.isFinite(next))return;
+  const timer=window.setTimeout(()=>{if(document.visibilityState==='visible')void load();},Math.min(Math.max(next-Date.now()+1000,1000),2**31-1));
+  return()=>window.clearTimeout(timer);
+ },[view,load]);
  return {view,error,load};
 }
 

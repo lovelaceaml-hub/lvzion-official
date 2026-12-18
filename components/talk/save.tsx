@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
-import {dayDivider,sameDay,timeOf,type Message} from '../../lib/talk/contract';
+import {type Message} from '../../lib/talk/contract';
 import type {Send} from './composer';
 
 type Choice='none'|'hour'|'evening'|'morning'|'pick';
@@ -15,7 +15,11 @@ function remindFor(choice:Choice,picked:string,now=new Date()):Date|null{
 }
 const pad=(n:number)=>String(n).padStart(2,'0');
 const localInput=(d:Date)=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-export const reminderLabel=(iso:string)=>(sameDay(iso,new Date().toISOString())?'today':dayDivider(iso))+' at '+timeOf(iso);
+/** "today at 5:00 PM" or "Saturday, December 19 at 9:00 AM" on the phone's own clock, the same clock the times are picked on. */
+export function reminderLabel(iso:string,now=new Date()):string{
+ const d=new Date(iso),day=(x:Date)=>x.toLocaleDateString('en-CA');
+ return (day(d)===day(now)?'today':d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}))+' at '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+}
 
 /** Save a message for later, with an optional reminder. Only the member sees what they saved. */
 export default function SaveSheet({message,send,notice,onDone,onClose}:{

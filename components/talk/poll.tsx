@@ -1,10 +1,10 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
-import {POLL_DAYS,POLL_MAX,POLL_OPTION,POLL_QUESTION,dayDivider,pollChoices,pollShare,sameDay,timeOf,voteLabel,type Message,type PollVoters} from '../../lib/talk/contract';
+import {POLL_DAYS,POLL_MAX,POLL_OPTION,POLL_QUESTION,pollChoices,pollShare,voteLabel,type Message,type PollVoters} from '../../lib/talk/contract';
+import {reminderLabel} from './save';
 import {Check,Plus,X} from '../home-icons';
 import type {Send} from './composer';
 
-const when=(iso:string)=>(sameDay(iso,new Date().toISOString())?'today':dayDivider(iso))+' at '+timeOf(iso);
 
 /** A poll under its question: tap a choice to vote, tap again to take it back. Counts for everyone, names on tap. */
 export function PollCard({message:m,vote}:{message:Message;vote?:(m:Message,choices:number[])=>void}){
@@ -28,7 +28,7 @@ export function PollCard({message:m,vote}:{message:Message;vote?:(m:Message,choi
   <small className="talk-poll-foot">
    {p.voters===1?'1 person':p.voters+' people'} voted
    {p.multi?' · Choose any':' · Choose one'}
-   {p.closed?' · Closed':p.closesAt?' · Closes '+when(p.closesAt):''}
+   {p.closed?' · Closed':p.closesAt?' · Closes '+reminderLabel(p.closesAt):''}
    {p.voters>0&&<> · <button type="button" className="ui-text-action" onClick={()=>setNames(true)}>Who voted</button></>}
   </small>
   {names&&<Voters id={m.id} onClose={()=>setNames(false)}/>}
