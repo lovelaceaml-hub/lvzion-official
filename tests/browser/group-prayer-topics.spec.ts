@@ -88,10 +88,11 @@ test('a member corrects their own daily prayers and replies after Answered',asyn
 });
 
 test('named prayer counts disappear on access changes and never appear for row-scoped readers',async({page})=>{
- let pauseNext=false,release:()=>void=()=>{},entered:()=>void=()=>{};
+ let pauseNext=false,failRead=false,release:()=>void=()=>{},entered:()=>void=()=>{};
  const waiting=new Promise<void>(resolve=>{entered=resolve;});
  const workspace=await openGroupGoals(page,{as:member.gina,path:carePath,prayer:{
   onCounts:async({method})=>{
+   if(method==='GET'&&failRead){failRead=false;return {status:503,json:{error:'Fictional refresh failure'}};}
    if(method==='GET'&&pauseNext){
     pauseNext=false;
     await new Promise<void>(resolve=>{release=resolve;entered();});
@@ -111,6 +112,13 @@ test('named prayer counts disappear on access changes and never appear for row-s
   await workspace.as(member.gina);
   await page.getByRole('button',{name:'Prayer counts'}).click();
   await expect(page.getByRole('region',{name:'Contributors'})).toContainText('Eira Example');
+  failRead=true;
+  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  const sharedPanel=page.getByRole('region',{name:'Prayer count'});
+  await expect(sharedPanel.getByRole('alert')).toContainText('Prayer details could not load');
+  await expect(sharedPanel.getByText('Eira Example',{exact:true})).toHaveCount(0);
+  await sharedPanel.getByRole('button',{name:'Try again'}).click();
+  await expect(sharedPanel.getByText('Eira Example',{exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Close',exact:true}).click();
 
   pauseNext=true;
@@ -137,7 +145,8 @@ test('named prayer counts disappear on access changes and never appear for row-s
 
   await workspace.db.query("update app_private.role_assignments set ended_at=now() where member_id=$1 and role_key='unit_leader' and unit_id=$2",
    [mid(member.hugo),unitA1]);
-  await workspace.as(member.hugo);
+  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  await expect(page.getByRole('heading',{name:'Not available right now'})).toBeVisible();
   await expect(panel).toHaveCount(0);
   await expect.poll(()=>page.evaluate(url=>fetch(url).then(response=>response.status),namedURL)).toBe(403);
  }finally{release();await workspace.close();}
