@@ -794,6 +794,13 @@
    "note": "One app plan thread A1 foundation (2026-12-18): the shared church services list (church_services, list and manager command), Worship services linked to it, and the duty catalog as owner-editable settings with Children's Teachers (9 departments, 31 duties) and the old-name table. Adds the Children's Teachers row to public.departments. Tested in disposable PGlite (tests/worship-catalog-services-database.test.ts plus the existing Worship and My Week database tests). Release is the coordinator's call (Anthony, 2026-12-18)."
   },
   {
+   "name": "contacts_ministry",
+   "repository_version": "20261218194500",
+   "source": "supabase/migrations/20261218194500_contacts_ministry.sql",
+   "status": "not applied",
+   "note": "Contacts, the Bible study half (one app plan A5): activity log, three courses, per-member quiet days, planned studies, server search and counts, phone edit with history, sharing one contact with several chosen members. Adds tables and functions only; existing reads (contacts_workspace_r3, contacts_detail_r3) and the command keep working for the released screens. Tested only in disposable PGlite (tests/contacts-ministry-database.test.ts). Release is the coordinator's call; apply before deploying the new Contacts screens."
+  },
+  {
    "name": "worship_board",
    "repository_version": "20261218200000",
    "source": "supabase/migrations/20261218200000_worship_board.sql",
