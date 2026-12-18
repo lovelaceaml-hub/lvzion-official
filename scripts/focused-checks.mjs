@@ -87,7 +87,11 @@ const NO_CODE = /(\.(md|txt|png|jpe?g|gif|webp|svg|pdf|mov|mp4)$|^LICENSE$|^\.gi
 const HOME_V1_BROWSER_SPEC = 'tests/browser/home-manage-v1.spec.ts';
 const HOME_V1_BROWSER_SOURCE = /^(?:app\/(?:members|settings\/(?:home|calendar|notifications))\/|components\/(?:member-(?:area|home|workspace|manage-overview)|members\.css|my-week|home\/|app-frame|app-switcher|frame-drawer|assistant\/(?:host|sheet))|lib\/(?:home\/|my-week\/|frame\/|use-member-workspace\.ts)|tests\/browser\/my-week-fixture\.ts)/;
 
+const ACTIVITY_SPEC = 'tests/browser/home-talk-activity.spec.ts';
+const ACTIVITY_SOURCE = /^(?:app\/(?:api\/)?talk\/activity\/|components\/talk\/(?:home-activity|activity|use-activity)\.|lib\/(?:talk|announcements)\/activity|tests\/talk-activity-browser\/|scripts\/test-talk-activity-browser\.mjs$)/;
 const HARNESS = {
+  'browser:activity': ['node', ['scripts/test-talk-activity-browser.mjs']],
+  'browser:home-talk': ['npx', ['playwright', 'test', '--workers=2', ACTIVITY_SPEC], {LVZ_HOME_V1_BROWSER: 'true', LVZ_TALK_V2_ENABLED: 'true'}],
   'browser:home-v1': ['npx', ['playwright', 'test', '--workers=2', HOME_V1_BROWSER_SPEC], {LVZ_HOME_V1_BROWSER: 'true'}],
   'browser:frame': ['node', ['scripts/test-app-frame-browser.mjs']],
   'browser:morning-prayer': ['npm', ['run', 'test:morning-prayer:browser']],
@@ -119,6 +123,14 @@ export function plan(files, root = process.cwd()) {
   ]).filter(reference => reference.length >= 5);
 
   for (const file of code) {
+    const harnessChange = file === 'scripts/focused-checks.mjs' || file === 'playwright.config.ts';
+    if (ACTIVITY_SOURCE.test(file) || harnessChange) extra.add('browser:activity');
+    if (file === ACTIVITY_SPEC || ACTIVITY_SOURCE.test(file) || HOME_V1_BROWSER_SOURCE.test(file) || harnessChange) {
+      if (specFiles.includes(ACTIVITY_SPEC)) {
+        specs.add(ACTIVITY_SPEC); // Existing member navigation with both flags off.
+        extra.add('browser:home-talk');
+      }
+    }
     if (file === HOME_V1_BROWSER_SPEC || HOME_V1_BROWSER_SOURCE.test(file)) extra.add('browser:home-v1');
     if (file.startsWith('tests/frame-browser/') || file.startsWith('tests/design-sweep/')) extra.add('browser:frame');
     if (file.startsWith('tests/wm-browser/')) extra.add('browser:morning-prayer');

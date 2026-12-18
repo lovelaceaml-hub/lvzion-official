@@ -85,6 +85,21 @@ test('docs-only PRs skip code checks and check configuration selects the planner
   assert.ok(plan(['.github/workflows/check.yml']).unit.includes('tests/focused-checks.test.ts'));
 });
 
+test('Talk Activity runs its gated views and checks Home in both modes', () => {
+  const spec = 'tests/browser/home-talk-activity.spec.ts';
+  for (const file of [spec, 'app/members/page.tsx', 'components/talk/home-activity.tsx', 'lib/announcements/activity.ts']) {
+    const p = plan([file]);
+    assert.ok(p.specs.includes(spec), file);
+    assert.ok(p.extra.includes('browser:home-talk'), file);
+  }
+  for (const file of ['scripts/test-talk-activity-browser.mjs', 'app/api/talk/activity/view/route.ts',
+    'tests/talk-activity-browser/member-fixture.ts', 'components/talk/use-activity.ts']) {
+    assert.ok(plan([file]).extra.includes('browser:activity'), file);
+  }
+  const other = plan(['tests/qr/qr-session.test.ts']);
+  assert.ok(!other.extra.includes('browser:activity') && !other.extra.includes('browser:home-talk'));
+});
+
 test('git changes preserve paths from both sides of a rename and a deletion', t => {
   const root = fixture(t, {'tests/old module/case.test.ts': '', 'tests/deleted.test.ts': ''});
   const git = (...args: string[]) => execFileSync('git', [
