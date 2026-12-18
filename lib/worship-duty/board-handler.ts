@@ -20,6 +20,10 @@ export const READS:Record<string,{rpc:string;params:string[];args:(q:Record<stri
   if(!day.test(q.from??'')||!day.test(q.to??''))throw new WorshipError('Choose a date range.');
   return{p_from:q.from,p_to:q.to};
  }},
+ plan:{rpc:'worship_plan_data',params:['department','from','to'],args:q=>{
+  if(!day.test(q.from??'')||!day.test(q.to??'')||!/^[A-Za-z0-9 '&.,()#-]{2,60}$/.test(q.department??''))throw new WorshipError('Choose a department and a date range.');
+  return{p_department:q.department,p_from:q.from,p_to:q.to};
+ }},
  swapOptions:{rpc:'worship_swap_options',params:['serviceId','dutyId'],args:q=>{
   if(!uuid.test(q.serviceId??'')||!/^[a-z][a-z0-9_]{2,40}$/.test(q.dutyId??''))throw new WorshipError('Choose one of your duties.');
   return{p_service:q.serviceId,p_duty:q.dutyId};
@@ -32,6 +36,8 @@ export const WRITES:Record<string,{rpc:string;ops:string[]}>={
  duty:{rpc:'worship_command',ops:['request','withdraw','availability']},
  cover:{rpc:'worship_cover_command',ops:['ask','offer','take_back']},
  board:{rpc:'worship_board_command',ops:['swap_ask','swap_answer','swap_withdraw','swap_decide','settings']},
+ manage:{rpc:'worship_manage_command',ops:['qualify','manual','default','pair']},
+ batch:{rpc:'worship_batch',ops:['batch']},
 };
 
 // Messages written in our own SQL are plain sentences meant for people; anything else gets a general line.

@@ -26,6 +26,7 @@ import type {AlertItem} from '../../lib/worship-duty/alerts';
 import {STATUS,STATUS_TONE,Strip,longDate} from './parts';
 import './worship-duty.css';
 import WorshipBoard from './board/board';
+import ManageTools from './board/manage-tools';
 import type {BoardClient} from './board/client';
 import {signInTo} from '../../lib/sign-in-return';
 const label=(s:ServiceView)=>serviceLabel(s.startsAt);
@@ -142,6 +143,7 @@ export default function ConnectedWorkspace({canSetup=false,transport,board}:{can
       {service&&service.canPlan&&<ProgramEditor key={`${service.id}:${service.version}:${data.programs.find(p=>p.serviceId===service.id)?.version??0}`} service={service} program={data.programs.find(p=>p.serviceId===service.id)} api={api} act={act} onError={error} onDirty={markDirty} now={data.now}/>}
      </div>}
      {safeTab==='manage'&&<>
+      <ManageTools departments={data.manageDepartments} client={board} onSaved={()=>void load()}/>
       <ManageBoard key={data.now} data={data} act={act} loadCover={api.leaderCover} onPlan={()=>document.getElementById('wd-planner')?.scrollIntoView?.({behavior:'smooth',block:'start'})}
        picker={({service,dutyId,currentId,excludeId,onSave})=><CandidateForm key={`${service.id}:${dutyId}:${service.version}`} service={service} dutyId={dutyId} api={api} onError={error} currentId={currentId} excludeId={excludeId} onSave={onSave}/>}/>
       <section id="wd-planner" className="wd-planner-section" aria-label="Plan the month"><MonthlyPlanner key={data.now} data={data} api={api} act={act} onError={error} onDirty={markDirty}/></section>

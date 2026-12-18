@@ -808,6 +808,13 @@
    "note": "One app plan thread A1 Slice 1 (2026-12-18): worship_settings (swaps switch, off by default), worship_swaps, worship_board read for My Duties, Schedule and Tasks, worship_swap_options and worship_board_command (settings, swap ask, answer, withdraw, leader decide), audited and version-checked. Needs 20261218190000_worship_catalog_services first. Tested in disposable PGlite (tests/worship-board-database.test.ts). Release is the coordinator's call (Anthony, 2026-12-18)."
   },
   {
+   "name": "worship_manage",
+   "repository_version": "20261218223000",
+   "source": "supabase/migrations/20261218223000_worship_manage.sql",
+   "status": "not applied",
+   "note": "One app plan thread A1 Slice 2 (2026-12-18): duty defaults, a version per department list and for pairs, worship_plan_data (the leaders' Fill and Checks read) and worship_manage_command (qualify, manual, default, owner pair), audited. Needs 20261218190000 and 20261218200000 first. Tested in disposable PGlite (tests/worship-manage-database.test.ts). Release is the coordinator's call (Anthony, 2026-12-18)."
+  },
+  {
    "name": "mothers_love",
    "repository_version": "20261218213000",
    "source": "supabase/migrations/20261218213000_mothers_love.sql",

@@ -1,0 +1,161 @@
+'use client';
+/**
+ * Manage, Slice 2 (one app plan, thread A1): Fill, Checks and People for one department and month.
+ * Fill runs here with the duty app's rules (lib/worship-duty/fill.ts) and proposes; nothing changes until
+ * the leader saves, and the database checks every rule again (worship_batch and the assignment guard).
+ */
+import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
+import {FILL_MODES,UNFILLED_REASONS,type FillMode} from '../../../lib/worship-duty/fill';
+import {checks,runFill,saveChunks,type FillResult,type PlanData} from '../../../lib/worship-duty/plan-contract';
+import {addMonths,dayShort,dutyName,monthName,vegasClock,vegasDay,WorshipError,type Catalog} from '../../../lib/worship-duty/board-contract';
+import {ChevronLeft,ChevronRight,Check,CalendarDays,UsersRound} from '../../home-icons';
+import {EmptyState,Glass,Tag} from '../../ui-kit';
+import Picker from '../../picker';
+import {Sheet} from './sheet';
+import {createBoardClient,type BoardClient} from './client';
+import './board.css';
+
+type View='fill'|'checks'|'people';
+const monthEnd=(m:string)=>new Date(Date.UTC(Number(m.slice(0,4)),Number(m.slice(5,7)),0)).toISOString().slice(0,10);
+
+export default function ManageTools({departments,client,onSaved}:{departments:string[];client?:BoardClient;onSaved?:()=>void}){
+ const api=useMemo(()=>client??createBoardClient(),[client]);
+ const [department,setDepartment]=useState(departments[0]??'');
+ const [month,setMonth]=useState(()=>vegasDay(Date.now()).slice(0,7));
+ const [view,setView]=useState<View>('fill');
+ const [plan,setPlan]=useState<PlanData|null>(null),[catalog,setCatalog]=useState<Catalog|null>(null);
+ const [issue,setIssue]=useState(''),[message,setMessage]=useState(''),[pending,setPending]=useState(false);
+ const known=useRef<Catalog|null>(null);
+ const load=useCallback(async()=>{
+  if(!department)return;
+  try{
+   const [p,c]=await Promise.all([api.plan(department,`${month}-01`,monthEnd(month)),known.current?Promise.resolve(known.current):api.catalog()]);
+   known.current=c;setPlan(p);setCatalog(c);setIssue('');
+  }catch(e){setIssue(e instanceof WorshipError?e.message:'The plan could not be loaded.');}
+ },[api,department,month]);
+ useEffect(()=>{setPlan(null);void load();},[load]);
+ const act=async(run:()=>Promise<unknown>,done:string)=>{
+  if(pending)return false;setPending(true);setIssue('');setMessage('');
+  try{await run();setMessage(done);await load();onSaved?.();return true;}
+  catch(e){setIssue(e instanceof WorshipError?e.message:'Nothing was saved. Try again.');await load();return false;}
+  finally{setPending(false);}
+ };
+ if(!departments.length)return null;
+ return <section className="wdb wdb-manage" aria-label="Fill, checks and people" data-pastel="sky">
+  <h2 className="ui-section-title">Fill, checks and people</h2>
+  <div className="wdb-manage-bar">
+   {departments.length>1&&<Picker label="Department" hideLabel value={department} options={departments.map(d=>({value:d,label:d}))} onChange={setDepartment}/>}
+   {departments.length===1&&<strong className="wdb-manage-dept">{department}</strong>}
+   <div className="wdb-monthbar wdb-monthbar-small">
+    <h3>{monthName(month)}</h3>
+    <button type="button" className="wdb-round" aria-label="Previous month" onClick={()=>setMonth(addMonths(month,-1))}><ChevronLeft size={20}/></button>
+    <button type="button" className="wdb-round" aria-label="Next month" onClick={()=>setMonth(addMonths(month,1))}><ChevronRight size={20}/></button>
+   </div>
+  </div>
+  <div className="ui-segmented wdb-segmented" role="tablist" aria-label="Manage tools">
+   {([['fill','Fill'],['checks','Checks'],['people','People']] as const).map(([k,l])=><button key={k} type="button" role="tab" aria-selected={view===k} onClick={()=>setView(k)}>{l}</button>)}
+  </div>
+  {message&&<p className="ui-notice" data-tone="success" role="status">{message}</p>}
+  {issue&&<p className="ui-notice" data-tone="danger" role="alert">{issue}</p>}
+  {!plan||!catalog?<p className="wdb-note" role="status">{issue?'':'Loading the plan…'}</p>
+  :<fieldset className="wdb-controls" disabled={pending}>
+   {view==='fill'&&<FillView key={plan.department+plan.from} plan={plan} catalog={catalog} act={act} api={api}/>}
+   {view==='checks'&&<ChecksView plan={plan} catalog={catalog}/>}
+   {view==='people'&&<PeopleView plan={plan} catalog={catalog} act={act} api={api}/>}
+  </fieldset>}
+ </section>;
+}
+
+type Act=(run:()=>Promise<unknown>,done:string)=>Promise<boolean>;
+
+function FillView({plan,catalog,act,api}:{plan:PlanData;catalog:Catalog;act:Act;api:BoardClient}){
+ const [mode,setMode]=useState<FillMode>('pattern');
+ const [result,setResult]=useState<FillResult|null>(null);
+ const [dropped,setDropped]=useState<Set<string>>(new Set());
+ const names=new Map(plan.roster.map(m=>[m.memberId,m.name]));
+ const service=(id:string)=>plan.services.find(s=>s.id===id)!;
+ const kept=result?result.proposals.filter(p=>!dropped.has(p.serviceId+p.duty)):[];
+ const ids=result?[...new Set([...result.proposals.map(p=>p.serviceId),...result.unfilled.map(u=>u.serviceId)])].sort((a,b)=>Date.parse(service(a).startsAt)-Date.parse(service(b).startsAt)):[];
+ const save=async()=>{
+  const chunks=saveChunks(plan,kept);
+  if(await act(async()=>{for(const changes of chunks)await api.write('batch',{op:'batch',changes});},`Saved ${kept.length} ${kept.length===1?'duty':'duties'}.`)){setResult(null);setDropped(new Set());}
+ };
+ return <div className="wdb-fill">
+  <div className="wdb-chips" role="radiogroup" aria-label="How to fill">
+   {FILL_MODES.map(([k,l])=><button key={k} type="button" role="radio" aria-checked={mode===k} className="wdb-chip" aria-pressed={mode===k} onClick={()=>{setMode(k);setResult(null);}}>{l}</button>)}
+  </div>
+  <p className="wdb-note">{FILL_MODES.find(m=>m[0]===mode)![2]}</p>
+  {!result&&<button type="button" className="ui-button ui-button-block" onClick={()=>{setDropped(new Set());setResult(runFill(plan,catalog,mode));}}>Fill empty duties</button>}
+  {result&&ids.length===0&&<Glass className="wdb-empty"><EmptyState icon={<Check/>} title="Nothing to fill">Every duty this month is filled.</EmptyState></Glass>}
+  {result&&ids.length>0&&<>
+   <ul className="wdb-fill-list" aria-label="Proposals">{ids.map(id=>{const s=service(id);return <li key={id}>
+    <p className="wdb-team-title">{dayShort(s.date)} · {vegasClock(s.startsAt)} · {s.worship} {s.period}</p>
+    <ul className="wdb-team">
+     {result.proposals.filter(p=>p.serviceId===id).map(p=>{const off=dropped.has(p.serviceId+p.duty);return <li key={p.duty} data-dropped={off||undefined}>
+      <span>{dutyName(catalog,p.duty)}</span><strong>{names.get(p.key)??p.name}</strong>
+      <button type="button" className="wdb-text-button" onClick={()=>{const n=new Set(dropped);if(off)n.delete(p.serviceId+p.duty);else n.add(p.serviceId+p.duty);setDropped(n);}}>{off?'Keep':'Leave out'}</button>
+     </li>;})}
+     {result.unfilled.filter(u=>u.serviceId===id).map(u=><li key={u.duty} data-open="">
+      <span>{dutyName(catalog,u.duty)}</span><strong title={UNFILLED_REASONS[u.reason][1]}>{UNFILLED_REASONS[u.reason][0]}</strong>
+     </li>)}
+    </ul>
+   </li>;})}</ul>
+   <div className="wdb-actions">
+    <button type="button" className="ui-button" disabled={!kept.length} onClick={()=>void save()}>Save {kept.length} {kept.length===1?'duty':'duties'}</button>
+    <button type="button" className="ui-button ui-button-secondary" onClick={()=>{setResult(null);setDropped(new Set());}}>Discard</button>
+   </div>
+   <p className="wdb-note">Members get their new duties once the service is published. Duties already saved never move.</p>
+  </>}
+ </div>;
+}
+
+function ChecksView({plan,catalog}:{plan:PlanData;catalog:Catalog}){
+ const {list,load}=checks(plan,catalog);
+ const groups=[['double','Double duties'],['empty','Empty duties'],['away','On duty while away']] as const;
+ const who=(c:{name:string|null})=>c.name??'A member of another department';
+ return <div className="wdb-checks">
+  <p className="wdb-note">The next four weeks.</p>
+  {list.length===0&&<Glass className="wdb-empty"><EmptyState icon={<Check/>} title="All clear">No double duties, empty duties or members away.</EmptyState></Glass>}
+  {groups.map(([kind,title])=>{const rows=list.filter(c=>c.kind===kind);return rows.length>0&&<div key={kind} className="wdb-task-group">
+   <h3 className="ui-section-title">{title} <Tag tone={kind==='empty'?'warning':'danger'}>{rows.length}</Tag></h3>
+   <ul className="wdb-task-list">{rows.map((c,i)=><li key={i}><div><strong>{c.duties.map(d=>dutyName(catalog,d)).join(' and ')}</strong>
+    <small>{dayShort(c.date)} · {vegasClock(c.startsAt)} · {c.worship} {c.period}{c.kind!=='empty'?' · '+who(c):''}</small></div></li>)}</ul>
+  </div>;})}
+  <h3 className="ui-section-title">Load</h3>
+  {load.length===0?<Glass className="wdb-empty"><EmptyState icon={<UsersRound/>} title="No one on the list yet">Members join a department in Organization.</EmptyState></Glass>
+  :<ul className="wdb-load" aria-label="Load per member">{load.map(m=><li key={m.memberId}><span>{m.name}</span><small>{m.past4} in 4 weeks · {m.upcoming} coming{m.last?` · last ${dayShort(m.last)}`:''}</small></li>)}</ul>}
+ </div>;
+}
+
+function PeopleView({plan,catalog,act,api}:{plan:PlanData;catalog:Catalog;act:Act;api:BoardClient}){
+ const [open,setOpen]=useState<string|null>(null);
+ const member=plan.roster.find(m=>m.memberId===open);
+ const send=(command:Record<string,unknown>,done:string)=>act(()=>api.write('manage',{...command,expectedVersion:plan.version}),done);
+ return <div className="wdb-people">
+  <h3 className="ui-section-title">Defaults</h3>
+  <p className="wdb-note">A duty with a default goes to that person whenever Fill runs and they are free, and to no one else.</p>
+  <ul className="wdb-defaults">{plan.duties.filter(d=>d.active).map(d=>{const takers=plan.roster.filter(m=>m.active&&m.duties.includes(d.id));return <li key={d.id}>
+   <Picker label={dutyName(catalog,d.id)} value={plan.defaults[d.id]??''} placeholder="No default"
+    options={[{value:'',label:'No default'},...takers.map(m=>({value:m.memberId,label:m.name}))]}
+    onChange={v=>void send({op:'default',dutyId:d.id,memberId:v||null},v?'Default saved.':'Default cleared.')}/>
+  </li>;})}</ul>
+  <h3 className="ui-section-title">Who takes which duty</h3>
+  {plan.roster.length===0?<Glass className="wdb-empty"><EmptyState icon={<UsersRound/>} title="No one on the list yet">Members join a department in Organization.</EmptyState></Glass>
+  :<ul className="wdb-task-list" aria-label="Department members">{plan.roster.map(m=><li key={m.memberId}>
+   <div><strong>{m.name}</strong><small>{m.duties.length?m.duties.map(d=>dutyName(catalog,d)).join(', '):'No duties yet'}</small></div>
+   <div className="wdb-row-actions">{m.manualOnly&&<Tag>Manual only</Tag>}{!m.active&&<Tag tone="warning">Not active</Tag>}
+    <button type="button" className="ui-button ui-button-secondary" onClick={()=>setOpen(m.memberId)}>Edit</button></div>
+  </li>)}</ul>}
+  <Sheet open={!!member} title={member?.name??'Member'} onClose={()=>setOpen(null)}>
+   {member&&<>
+    <p className="wdb-label">Duties they take</p>
+    {plan.duties.filter(d=>d.active).map(d=><label key={d.id} className="wdb-check"><input type="checkbox" checked={member.duties.includes(d.id)}
+     onChange={e=>void send({op:'qualify',memberId:member.memberId,dutyId:d.id,enabled:e.target.checked},'Saved.')}/>{dutyName(catalog,d.id)}</label>)}
+    <p className="wdb-label">Fill</p>
+    <label className="wdb-check"><input type="checkbox" checked={member.manualOnly} onChange={e=>void send({op:'manual',memberId:member.memberId,department:plan.department,enabled:e.target.checked},'Saved.')}/>Manual only: Fill never proposes them</label>
+    {member.weeklyAway.length>0&&<p className="wdb-note">Away every week: {member.weeklyAway.join(', ')}.</p>}
+    <p className="wdb-note"><CalendarDays size={14}/> Days away are set by the member on their Schedule.</p>
+   </>}
+  </Sheet>
+ </div>;
+}
