@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {ContractError,audienceLabel,audienceOptions,commandFailure,newRequestId,parseCommand,parseWorkspace,toFeed} from '../lib/announcements/contract.ts';
+import {ContractError,audienceLabel,audienceOptions,commandFailure,newRequestId,parseCommand,parseWorkspace,toFeed} from '../../lib/announcements/contract.ts';
 
-import {readAnnouncementsWorkspace} from '../lib/announcements/workspace.ts';
+import {readAnnouncementsWorkspace} from '../../lib/announcements/workspace.ts';
 
 const req='11111111-1111-4111-8111-111111111111';
 const post=(extra:Record<string,unknown>={})=>({op:'post',requestId:req,title:'  Choir practice moved ',body:'',link:null,public:true,endsOn:null,...extra});

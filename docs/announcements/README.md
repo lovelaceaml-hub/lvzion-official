@@ -74,9 +74,9 @@ Commands (`POST /api/announcements/command`, idempotent by `requestId`): `post` 
 
 ## Checks
 
-- `node --experimental-strip-types --test tests/announcements.test.ts` (contract, feed shape, server-only TV list, form defaults)
-- `node --experimental-strip-types --test tests/announcements-database.test.ts` (PGlite on the real migrations: read, post, remove, expiry, public feed, refusals)
-- `node --experimental-strip-types --test tests/announcements-audiences-database.test.ts` (PGlite: each audience, who may post, public and TV lists, first day, pinning)
+- `node --experimental-strip-types --test tests/announcements/announcements.test.ts` (contract, feed shape, server-only TV list, form defaults)
+- `node --experimental-strip-types --test tests/announcements/announcements-database.test.ts` (PGlite on the real migrations: read, post, remove, expiry, public feed, refusals)
+- `node --experimental-strip-types --test tests/announcements/announcements-audiences-database.test.ts` (PGlite: each audience, who may post, public and TV lists, first day, pinning)
 - `node scripts/test-app-frame-browser.mjs list-pages.spec.ts` and `announcements-audiences.spec.ts` (phone, Duo inner and desktop sizes: sections, audience picker, switches, confirmation sheet)
 
 ## Got it review
