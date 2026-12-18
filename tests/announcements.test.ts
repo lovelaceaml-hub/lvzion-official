@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {ContractError,audienceLabel,audienceOptions,commandFailure,newRequestId,parseCommand,parseWorkspace,toFeed} from '../lib/announcements/contract.ts';
 
+import {readAnnouncementsWorkspace} from '../lib/announcements/workspace.ts';
+
 const req='11111111-1111-4111-8111-111111111111';
 const post=(extra:Record<string,unknown>={})=>({op:'post',requestId:req,title:'  Choir practice moved ',body:'',link:null,public:true,endsOn:null,...extra});
 
@@ -39,7 +41,7 @@ test('Announcements contract: labels and audience choices',()=>{
 });
 
 test('Announcements contract: the public feed keeps only safe fields',()=>{
- const feed=toFeed({today:'2026-12-16',items:[{id:'a',title:'T',body:null,link:null,endsOn:null,postedAt:'2026-12-16T00:00:00Z',authorId:'secret',public:true}]});
+ const feed=toFeed({today:'2026-12-16',items:[{id:'a',title:'T',body:null,link:null,endsOn:null,postedAt:'2026-12-16T00:00:00Z',authorId:'secret',canAcknowledge:true,acknowledged:true,acknowledgmentCount:7,public:true}]});
  assert.deepEqual(feed,{version:1,today:'2026-12-16',items:[{id:'a',title:'T',body:null,link:null,endsOn:null,postedAt:'2026-12-16T00:00:00Z'}]});
  assert.equal(parseWorkspace({today:'2026-12-16',canPost:'true',items:[]}).canPost,false);
 });
@@ -75,4 +77,43 @@ test('Announcements: the TV list is server only, and nothing new starts public b
  const hold=await readFile('supabase/migrations/20261219013000_announcements_hold.sql','utf8');
  assert.match(hold,/public_text_needs_hold/);
  assert.equal((hold.match(/and public_review='clear'/g)??[]).length,2,'both outside lists skip held notices');
+});
+
+
+test('Got it command identifies only the announcement and repeated requests have the same natural key',()=>{
+ const parsed=parseCommand({op:'acknowledge',id:req.toUpperCase()});
+ assert.deepEqual(parsed,{op:'acknowledge',id:req});
+ for(const bad of [{op:'acknowledge',id:'bad'},{op:'acknowledge',id:req,memberId:req},
+  {op:'acknowledge',id:req,acknowledgmentCount:4}]){
+  assert.throws(()=>parseCommand(bad),ContractError);
+ }
+});
+
+test('Got it workspace exposes counts only in a manager workspace and preserves old responses',()=>{
+ const item={id:req,canAcknowledge:true,acknowledged:true,acknowledgmentCount:0,readerIds:[req]};
+ const member=parseWorkspace({items:[item]}).items[0];
+ assert.equal(member.acknowledged,true);
+ assert.equal(member.acknowledgmentCount,undefined);
+ assert.equal('readerIds' in member,false);
+ const manager=parseWorkspace({canPostEveryone:true,items:[item,{...item,canAcknowledge:false,acknowledgmentCount:2}]}).items;
+ assert.deepEqual(manager.map(i=>[i.canAcknowledge,i.acknowledged,i.acknowledgmentCount]),[[true,true,0],[false,false,2]]);
+ const legacy=parseWorkspace({canPostEveryone:true,items:[{id:req}]}).items[0];
+ assert.deepEqual([legacy.canAcknowledge,legacy.acknowledged,legacy.acknowledgmentCount],[false,false,undefined]);
+});
+
+test('The acknowledgment workspace uses the legacy read only when the RPC is missing',async()=>{
+ const old={data:{items:[]},error:null};
+ for(const code of ['PGRST202','42883','42501','XX000',null]){
+  const calls:string[]=[];
+  const result=await readAnnouncementsWorkspace(async name=>{
+   calls.push(name);
+   return name==='announcements_workspace'?old:{data:null,error:code?{code}:null};
+  },true);
+  const missing=code==='PGRST202'||code==='42883';
+  assert.deepEqual(calls,missing?['announcements_acknowledgment_workspace','announcements_workspace']:['announcements_acknowledgment_workspace']);
+  assert.deepEqual(result,missing?old:{data:null,error:code?{code}:null});
+ }
+ const calls:string[]=[];
+ assert.deepEqual(await readAnnouncementsWorkspace(async name=>{calls.push(name);return old;},false),old);
+ assert.deepEqual(calls,['announcements_workspace']);
 });

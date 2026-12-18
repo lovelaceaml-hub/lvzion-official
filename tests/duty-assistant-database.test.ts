@@ -132,5 +132,60 @@ test('Little Assistant: ownership, Yes/No gating, daily limit and archive',async
    await as(101);const after=await rpc('public.assistant_chat_list()');
    assert.ok(ids(after.recent).includes(String(old.chatId)));assert.equal(ids(after.archived).length,0);
   });
+  await t.test('confirmed commands are tied to the outstanding question and can be claimed only once',async()=>{
+   await admin();await db.exec(await readFile('supabase/migrations/20261220120000_assistant_confirm_binding.sql','utf8'));
+   await db.query('delete from app_private.assistant_daily_usage where member_id=$1',[member(102)]);
+   const begin=async(chat:unknown=null)=>{await as(102);return rpc('public.assistant_begin_v2($1,$2)',[chat,'Which room?']);};
+   const server=async()=>{await admin();await db.exec('set role service_role');};
+   const payload=JSON.stringify({summary:'Reserve Room A',changes:[{label:'Room A from 10 to 11'}],
+    command:{area:'study-rooms',command:{action:'reserve'},validated:{rpc:'study_room_command',args:{p_command:{action:'reserve'}}}}});
+   const reply=(q:Json)=>rpc('public.assistant_reply_v2($1,$2,$3,$4,$5)',[member(102),q.chatId,q.questionId,'Review this change',payload]);
+   const answer=(proposal:unknown,decision:string,actor=member(102))=>rpc('public.assistant_answer_v2($1,$2,$3)',[actor,proposal,decision]);
+   const release=(q:Json,actor=member(102))=>rpc('public.assistant_release_v2($1,$2,$3)',[actor,q.chatId,q.questionId]);
+
+   const first=await begin();
+   await deny(()=>reply(first),'42501');
+   await deny(()=>rpc('public.assistant_reply($1,$2,$3)',[first.chatId,'Review',payload]),'42501');
+   await deny(()=>release(first),'42501');
+   const newer=await begin(first.chatId);
+   await server();
+   await deny(()=>reply(first),'LVZ09');
+   await deny(()=>reply({...newer,chatId:member(102)}),'LVZ04');
+   const declined=await reply(newer);
+   await deny(()=>reply(newer),'LVZ09');
+   await deny(()=>answer(declined.proposalId,'yes',member(101)),'LVZ04');
+   assert.equal((await answer(declined.proposalId,'no')).status,'declined');
+   await deny(()=>answer(declined.proposalId,'yes'),'LVZ09');
+
+   const stale=await begin(first.chatId);
+   await server();
+   const staleReply=await reply(stale);
+   const latest=await begin(first.chatId);
+   await server();
+   await deny(()=>answer(staleReply.proposalId,'yes'),'LVZ09');
+   const {proposalId}=await reply(latest);
+   const attempts=await Promise.all([answer(proposalId,'yes'),answer(proposalId,'yes')]);
+   assert.equal(attempts.filter(result=>result.claimed===true).length,1);
+   assert.deepEqual(attempts[0].command,JSON.parse(payload).command);
+   await deny(()=>answer(proposalId,'no'),'LVZ09');
+   await rpc('public.assistant_settle_v2($1,$2,null)',[member(102),proposalId]);
+   const replay=await answer(proposalId,'yes');
+   assert.equal(replay.status,'accepted');assert.equal(replay.claimed,false);
+   await deny(()=>rpc('public.assistant_settle_v2($1,$2,null)',[member(102),proposalId]),'LVZ09');
+
+   assert.equal((await release(latest)).refunded,false);
+   for(let index=0;index<4;index++){
+    const question=await begin(first.chatId);
+    await server();
+    await deny(()=>release(question,member(101)),'LVZ04');
+    assert.equal((await release(question)).refunded,index<3);
+    assert.equal((await release(question)).refunded,false);
+    await deny(()=>reply(question),'LVZ09');
+   }
+   const before=await begin(first.chatId);
+   let remaining=Number(before.remaining);
+   while(remaining>0)remaining=Number((await begin(first.chatId)).remaining);
+   await deny(()=>begin(first.chatId),'LVZ29');
+  });
  }finally{await db.close();}
 });

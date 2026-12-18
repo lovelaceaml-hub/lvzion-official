@@ -66,4 +66,4 @@ The same steps apply whenever lvz.app has been open, before or after switch day,
 
 Not carried back, and why: lvz.app's review history (the old site's history needs an old admin login; it stays in lvz.app and its nightly backup), a heart taken back on lvz.app (it stays on the old site), and a recognition the owner deleted on lvz.app (the history shows each `delete`; repeat it on the old site's admin page).
 
-All of this is rehearsed on made-up records in `tests/mothers-love-copy.test.ts` (copy, switch-day catch-up with lvz.app's own records left alone, copy-back run twice). No rehearsal on real records has run yet; that is the next named request.
+All of this is rehearsed on made-up records in `tests/mothers-love/mothers-love-copy.test.ts` (copy, switch-day catch-up with lvz.app's own records left alone, copy-back run twice). No rehearsal on real records has run yet; that is the next named request.

@@ -32,6 +32,15 @@ export function songsForLittle(raw:unknown,query:string|undefined,today:string){
   restedSuggestions:rested.slice(0,25).map(line)};
 }
 
+export function songDetails(items:readonly ProgramItem[],raw:unknown):Drafted[]|null{
+ if(!items.length)return [{kind:'song',area:'worship-duty',label:'Clear the song list'}];
+ const byId=new Map(book(raw)?.songs.map(song=>[song.id,song]));
+ return items.every(item=>byId.has(item.songId))?items.map(item=>{
+  const song=byId.get(item.songId)!;
+  return {kind:'song',area:'worship-duty',label:`${item.section} ${item.position}: ${song.code} ${song.title}`};
+ }):null;
+}
+
 /** Songs in a plan that were sung in the last 10 days, each with up to three rested songs of the same category. */
 export function repeatedSongs(items:readonly ProgramItem[],raw:unknown,today:string):Repeat[]{
  const b=book(raw);if(!b)return[];

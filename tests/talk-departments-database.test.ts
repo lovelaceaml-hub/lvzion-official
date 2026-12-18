@@ -153,6 +153,36 @@ test('Talk department spaces: who reads them, live cover cards, the weekly post 
   eq(w.weekStart,sunday(7).slice(0,10));
   eq(w.services.map(s=>[s.serviceId,s.places,s.mine]),[[S1,3,[]],[S2,3,['Usher #1']]],'the week, with the reader\'s own duties');
   ok(w.services.every(s=>s.open>=1),'open places');
+  // A service edit invalidates only matching private department topics and leaves existing card IDs intact.
+  const choir=await spaceOf('Fictional Choir');
+  const listeners=async(as:number,id:string)=>{actor=as;return call<boolean>('select public.talk_can_listen($1) v',['talk:'+id]);};
+  eq(await listeners(109,ushers),true);
+  eq(await listeners(104,ushers),false,'a different department cannot listen');
+  eq(await listeners(109,teachers),false,'an usher cannot listen to teachers');
+  const relevantSignals=async()=> (await db.query<{topic:string;event:string;payload:{space:string};private:boolean}>(`
+   select topic,event,payload,private from realtime.messages where topic in ($1,$2)
+   or topic in (select 'talk:'||id from app_private.talk_spaces where kind<>'department')`,
+   ['talk:'+ushers,'talk:'+choir])).rows;
+  const serviceSignal={topic:'talk:'+ushers,event:'changed',payload:{space:ushers},private:true};
+  const ids=(await cards(109)).map(m=>m.id).sort();
+  await db.exec(`delete from realtime.messages;
+   update app_private.worship_services set begins_at=begins_at+interval '8 days',ends_at=ends_at+interval '8 days' where id='${S1}'`);
+  eq(await relevantSignals(),[serviceSignal],'moving sends a single private signal and skips unrelated rooms');
+  eq((await space(109,ushers)).space.department?.next?.serviceId,S2);
+  eq(((await cards(109)).find(m=>m.card?.card==='week')!.card as Extract<Card,{card:'week'}>).services.map(s=>s.serviceId),[S2]);
+  await db.exec(`delete from realtime.messages; update app_private.worship_services set version=version+1 where id='${S1}'`);
+  eq(await relevantSignals(),[],'a version-only update is quiet');
+  await db.exec(`delete from realtime.messages; update app_private.worship_services set status='cancelled' where id='${S1}'`);
+  eq(await relevantSignals(),[serviceSignal],'cancellation signals the department losing the service');
+  eq((await cards(109)).map(m=>m.id).sort(),ids,'signals do not create additional cards');
+  const cancelled=(await cards(109)).find(m=>m.card?.card==='cover')!.card as Extract<Card,{card:'cover'}>;
+  eq([cancelled.state,(cancelled as {canOffer?:boolean}).canOffer],['gone',false]);
+  await denied(()=>cover(109,{op:'offer',serviceId:S1,dutyId:'usher_1'}),'40001');
+  await db.exec(`update public.department_memberships set ended_at=now() where member_id='${member(109)}'`);
+  eq(await listeners(109,ushers),false,'ended membership cannot rejoin');
+  await denied(()=>space(109,ushers));
+  await db.exec(`update public.department_memberships set ended_at=null where member_id='${member(109)}'`);
+
   // Every service of that week cancelled: the card says so instead of showing an empty row.
   await db.exec(`update app_private.worship_services set status='cancelled'`);
   eq(((await cards(109)).find(m=>m.card?.card==='week')!.card as Extract<Card,{card:'week'}>).services,[],'no phantom service');

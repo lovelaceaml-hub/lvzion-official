@@ -41,7 +41,7 @@ Apps, Church Display. Tabs: **Content**, **Playlist**, **Publish**, **Screens**.
 
 Only the two Anthony approved on 2026-11-13 (see AGENTS.md): the study-room lobby feed and the Mother's Love TV plus its color-polish feed. Mother's Love allows lvz.app to frame its renderer (mothers-love PR #57). Announcements and Serving today read only this app's own records.
 
-Each outside source goes on its own switch day (plan cd-d04 a), and after both the TV reads nothing outside lvz.app (checked by `tests/display-own-sources.test.ts`, which fails if the TV route reaches any outside address with both switches set):
+Each outside source goes on its own switch day (plan cd-d04 a), and after both the TV reads nothing outside lvz.app (checked by `tests/display/display-own-sources.test.ts`, which fails if the TV route reaches any outside address with both switches set):
 
 1. **Study Rooms switch, January 1, 2027** (not before): set `LVZ_ROOMS_TV_SOURCE=lvz` in Vercel production and release. Then remove `ROOMS_FEED_URL`, `projectRooms` and the lobby-feed branch from `lib/continuous-display/rooms.ts` and `lib/server/rooms-feed.ts`, and the rooms paragraph from AGENTS.md "Church Display: approved outside sources".
 2. **Mother's Love switch** (a named request to the coordinator, after the new slide passes on the real TV): set `NEXT_PUBLIC_LVZ_MOTHERS_LOVE_TV=native` and release. Then remove `MOTHERS_LOVE_FEED_URL`, `latestRecognition` and the old-site branch of `lib/server/mothers-love-feed.ts` and `MOTHERS_LOVE_TV`, and the Mother's Love paragraph from that AGENTS.md section. When both are gone, remove the section.
@@ -61,7 +61,7 @@ Pair the church TV (Screens, then lvz.app/display?pair=1 on the TV), play the cu
 - Rules: `lib/continuous-display/live-contract.ts` (slides, durations, rotation, announcements and services shapes, the service length), `operations.ts`, `rooms.ts` (projects the lobby feed to room and time for today) and `mothers-love.ts`; `lib/server/rooms-feed.ts` reads the lobby feed at most once a minute and only when a published slide needs it; `lib/server/display-sources.ts` reads the Announcements TV list and today's services the same way, and names the release.
 - Database: private schema `display_private` (row level security, no browser table grants; device calls are `service_role` only). Migrations `20261014223341` (schema), `20261014230147` (operations), `20261015004620` (motion), `20261024170000` (open access), `20261113220000` (media and rooms), `20261113233000` (open link, `display_public_snapshot()`), `20261113235000` (Mother's Love), `20261115150000` (rotation), `20261219030000` (announcements and serving slides, service length, `display_tv_services_today()`; not applied yet, needs `20261218190000_worship_catalog_services` first).
 - Uploads go to the private `display-media` bucket with no storage policies; a manager gets a one-time upload link after `display_media_authorize(screen,'upload')`, and file names are random and chosen by the server.
-- [live-schema-review.sql](live-schema-review.sql) is a copy of the first migration that `tests/display-live-db.test.ts` and `tests/display-operations-db.test.ts` read.
+- [live-schema-review.sql](live-schema-review.sql) is a copy of the first migration that `tests/display/display-live-db.test.ts` and `tests/display/display-operations-db.test.ts` read.
 - [live-activation.sql](live-activation.sql) is the owner-only script that registered the module and created the Lobby Display after the first deployment. No migration does this, so keep it as the record; it reads the existing bootstrap owner and holds no account details.
 
 Supabase Security Advisor flags the `authenticated` security-definer display functions. Each checks the verified member and the explicit permission; the warning is kept visible, not suppressed.
@@ -69,12 +69,12 @@ Supabase Security Advisor flags the `authenticated` security-definer display fun
 ## Checks
 
 ```sh
-node --experimental-strip-types --test tests/display-*.test.ts
+node --experimental-strip-types --test 'tests/display/*.test.ts'
 npm run build
 npx playwright test tests/browser/display-*.spec.ts
 ```
 
-Browser tests use fictional data (`tests/browser/display-finish.spec.ts` covers the B2 additions; `tests/display-finish.test.ts`, `tests/display-finish-database.test.ts` and `tests/display-own-sources.test.ts` the rules, SQL and the no-outside-reads check). Never yet verified: a signed-in manager upload on lvz.app, the live rooms feed through lvz.app, and a physical TV.
+Browser tests use fictional data (`tests/browser/display-finish.spec.ts` covers the B2 additions; `tests/display/display-finish.test.ts`, `tests/display/display-finish-database.test.ts` and `tests/display/display-own-sources.test.ts` the rules, SQL and the no-outside-reads check). Never yet verified: a signed-in manager upload on lvz.app, the live rooms feed through lvz.app, and a physical TV.
 
 ## Turning it off
 

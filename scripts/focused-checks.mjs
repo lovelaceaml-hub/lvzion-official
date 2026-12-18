@@ -130,7 +130,7 @@ export function plan(files, root = process.cwd()) {
   const selectedAreas = AREAS.filter(area => areas.has(area.key));
   const shared = SHARED_CONSUMERS.filter(consumer => sources.some(file => consumer.source.test(file)));
   const checkMigrations = sources.some(file => MIGRATION_RECORD.test(file));
-  const checkPlanner = sources.some(file => PLANNER_FILES.has(file));
+  const checkPlanner = code.some(file => PLANNER_FILES.has(file) || /^tests\/.*\.test\.ts$/.test(file));
   // A test that names a changed source path (for example proxy.ts or public/sw.js) runs too.
   function selects(file) {
     const name = posix.basename(file);

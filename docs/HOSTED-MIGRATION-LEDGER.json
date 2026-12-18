@@ -1302,6 +1302,30 @@
    "status": "not applied",
    "note": "Keeps the Little Contacts agenda and supported commands scoped to records owned by the signed-in member. Requires contacts_ministry first. Verify with the fictional Contacts database test before the Little release.",
    "source_sha256": "fd5d18c1134191da588d97c8fde951350e273595099b38bae6afe37b69869404"
+  },
+  {
+   "name": "talk_little_replies",
+   "repository_version": "20261220070000",
+   "source": "supabase/migrations/20261220070000_talk_little_replies.sql",
+   "status": "not applied",
+   "note": "Include new replies in Little's read-only Talk summary. Requires 20261219091000_talk_little. Verified with fictional data in tests/talk-little-database.test.ts. Apply with separate owner approval and verify the existing execution grants and a reply-only summary.",
+   "source_sha256": "6448257c0f1718e0f6345b8af5fa675285a02ccfe8914de0c528be3cadd123c9"
+  },
+  {
+   "name": "talk_department_live",
+   "repository_version": "20261220060000",
+   "source": "supabase/migrations/20261220060000_talk_department_live.sql",
+   "status": "not applied",
+   "note": "Signals private Talk department topics when the Worship Duty service information shown in existing cards and the department header changes. Depends on talk_departments (20261219090000). Apply only with Anthony's hosted migration approval.",
+   "source_sha256": "9bfadca3edd103aa298fd1108e0346285a6cf6a360df44d158d9709aada85457"
+  },
+  {
+   "name": "assistant_confirm_binding",
+   "repository_version": "20261220120000",
+   "source": "supabase/migrations/20261220120000_assistant_confirm_binding.sql",
+   "status": "not applied",
+   "note": "Binds each Little Assistant proposal to one current question. Depends on duty_assistant and assistant_release_cap. Verified with fictional data on disposable PGlite. Apply only alongside the reviewed Little Assistant rollout, while disabled.",
+   "source_sha256": "f9e0540a7198e3fc6b1ea4b3d46cce8cd1b5d3e5df887bd4638556a3f960c9b7"
   }
  ],
  "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",

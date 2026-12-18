@@ -39,10 +39,10 @@ export type Area={
 const day=(v:string|undefined,today:string)=>v&&/^\d{4}-\d{2}-\d{2}$/.test(v)?v:today;
 const monday=(iso:string)=>{const d=new Date(iso+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));return d.toISOString().slice(0,10);};
 const plus=(iso:string,n:number)=>{const d=new Date(iso+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
-/** Fills in a fresh idempotency key when the model leaves it out, once, before the command is stored. */
+/** Gives each new proposal its own idempotency key before the command is stored. */
 export function withIdempotencyKey(area:Area,command:unknown):unknown{
  const key=area.idKey;
- return key&&command&&typeof command==='object'&&!Array.isArray(command)&&!(key in command)?{...command as Record<string,unknown>,[key]:crypto.randomUUID()}:command;
+ return key&&command&&typeof command==='object'&&!Array.isArray(command)?{...command as Record<string,unknown>,[key]:crypto.randomUUID()}:command;
 }
 const MEMBER_ADMIN=['access.review','invitation.revoke','account.access','organization.rename','organization.archive'];
 
@@ -109,8 +109,8 @@ export const AREAS:Area[]=[
   write:c=>{const x=parsePrayer(c);return{rpc:'mpg_live_command',args:{p_expected:x.expectedVersion,p_key:x.key,p_action:x.action}};}},
  {id:'contacts',idKey:'requestId',label:'Contacts',pages:['/modules/contacts'],
   guide:'The member\'s own private contacts and follow-up agenda. command is {id, version, requestId?, operation, data} as the Contacts app sends it. Little may only add a person, add a note, log a call, text, study, visit or church day, and plan, finish, move or cancel a next step; sharing, removing a share, removing a log entry, editing details, stage, do not contact and archive stay in the Contacts app.',
-  read:()=>({rpc:'contacts_agenda_r3',args:{}}),
-  write:c=>{const x=parseContacts(c);if(!LITTLE_CONTACTS.has(x.p_op))throw new Error('Open Contacts to do that');return{rpc:'contacts_command_r3',args:x};}},
+  read:()=>({rpc:'contacts_little_agenda_r1',args:{}}),
+  write:c=>{const x=parseContacts(c);if(!LITTLE_CONTACTS.has(x.p_op))throw new Error('Open Contacts to do that');return{rpc:'contacts_little_command_r1',args:x};}},
  {id:'talk',label:'Talk: group boards, unit chats and duty department spaces',pages:['/talk'],
   guide:'The member\'s Talk spaces with how many messages are new and how many name them (forYou), and for one space the messages since they last read it (newOnly true, up to 100) or the last 30 when nothing is new, each with who, when, the text, replies with the newest few, polls and Worship Duty cards. query is the space name (for example "Demo Group A board", "Usher Brothers team"); leave it out for the space with the most new. Use it to summarise: decisions, questions waiting for the member (namesYou), times and places mentioned, and who said what. Read only: Little never posts, reacts or marks anything read; the member writes in Talk. Do not repeat long messages word for word.',
   read:o=>({rpc:'talk_little',args:{p_query:(o.query??'').trim().slice(0,80)||null}})},

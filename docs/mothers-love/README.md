@@ -127,17 +127,17 @@ Migration `20261219050000_mothers_love_notices` (needs `notification_channels` f
 
 ## Checks
 
-- `node --experimental-strip-types --test tests/mothers-love-database.test.ts` (every migration on PGlite with fictional members)
-- `node --experimental-strip-types --test tests/mothers-love.test.ts` (catalog wording, hold list parity, contract)
+- `node --experimental-strip-types --test tests/mothers-love/mothers-love-database.test.ts` (every migration on PGlite with fictional members)
+- `node --experimental-strip-types --test tests/mothers-love/mothers-love.test.ts` (catalog wording, hold list parity, contract)
 
 - `npx playwright test tests/browser/mothers-love.spec.ts` (public pages on a phone with fictional answers: feed, Show older, hearts, send with preview and receipt, held notice, draft kept, closed and not-open states, guides)
 
 - `npx playwright test tests/browser/mothers-love-manage.spec.ts` (Manage on the real migrations in PGlite with fictional records: review and publish, reasons, stale version, owner delete, list search, insights, settings rights, the two panes, a non-reviewer, the poster)
 
-- `node --experimental-strip-types --test tests/mothers-love-tv-database.test.ts` (TV snapshot contents and privacy, focus and goal, Quiet, TV settings rights, shapes and versions)
+- `node --experimental-strip-types --test tests/mothers-love/mothers-love-tv-database.test.ts` (TV snapshot contents and privacy, focus and goal, Quiet, TV settings rights, shapes and versions)
 - `npx playwright test tests/browser/mothers-love-tv.spec.ts` (the renderer shows published ones only, QR, song, Quiet, framing headers)
 
-- `node --experimental-strip-types --test tests/mothers-love-notices-database.test.ts` (waiting notice once a morning to reviewers only, generic lock-screen line, cleared when none wait, monthly totals once, the sheep count)
-- `node --experimental-strip-types --test tests/mothers-love-copy.test.ts` (copy rehearsal: fictional old tables, export, dry run, import next to a new day, one by one comparison, never twice, a changed record is caught by id; switch-day catch-up leaving lvz.app records alone; copy-back run twice)
+- `node --experimental-strip-types --test tests/mothers-love/mothers-love-notices-database.test.ts` (waiting notice once a morning to reviewers only, generic lock-screen line, cleared when none wait, monthly totals once, the sheep count)
+- `node --experimental-strip-types --test tests/mothers-love/mothers-love-copy.test.ts` (copy rehearsal: fictional old tables, export, dry run, import next to a new day, one by one comparison, never twice, a changed record is caught by id; switch-day catch-up leaving lvz.app records alone; copy-back run twice)
 
 All run from `scripts/focused-checks.mjs` when a Mother's Love file changes.

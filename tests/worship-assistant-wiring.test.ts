@@ -13,12 +13,12 @@ const tomorrow=new Date(Date.now()+86400000).toISOString().slice(0,10);
 function fakeDb(limit=false){
  let remaining=12,stored:unknown=null;const calls:{name:string;args?:Record<string,unknown>}[]=[];
  const client:RpcClient={rpc:async(name,args)=>{calls.push({name,args});switch(name){
-  case 'assistant_begin':if(limit)return{data:null,error:{code:'LVZ29'}};remaining--;return{data:{chatId,remaining,history:[]},error:null};
-  case 'assistant_release':return{data:{remaining:remaining+1},error:null};
-  case 'assistant_reply':stored=args?.p_proposal;return{data:{proposalId:args?.p_proposal?proposalId:null,remaining},error:null};
-  case 'assistant_answer':return{data:{status:args?.p_answer==='yes'?'running':'declined',summary:'Book Room A',command:(stored as {command:unknown})?.command,remaining},error:null};
-  case 'assistant_settle':return{data:{status:args?.p_code?'failed':'accepted',remaining},error:null};
-  case 'assistant_note':return{data:null,error:null};
+  case 'assistant_begin_v2':if(limit)return{data:null,error:{code:'LVZ29'}};remaining--;return{data:{chatId,questionId:'1',remaining,history:[]},error:null};
+  case 'assistant_release_v2':return{data:{remaining:remaining+1},error:null};
+  case 'assistant_reply_v2':stored=args?.p_proposal;return{data:{proposalId:args?.p_proposal?proposalId:null,remaining},error:null};
+  case 'assistant_answer_v2':return{data:{status:args?.p_answer==='yes'?'running':'declined',claimed:args?.p_answer==='yes',summary:'Book Room A',command:(stored as {command:unknown})?.command,remaining},error:null};
+  case 'assistant_settle_v2':return{data:{status:args?.p_code?'failed':'accepted',remaining},error:null};
+  case 'assistant_note_v2':return{data:null,error:null};
   case 'assistant_chat_list':return{data:{recent:[{id:chatId,title:'Room tomorrow',updatedAt:new Date().toISOString()}],archived:[],remaining,topics:[]},error:null};
   case 'assistant_chat_detail':return{data:{id:chatId,title:'Room tomorrow',archived:false,messages:[{role:'member',text:'Book me a room',at:new Date().toISOString()},{role:'assistant',text:'Confirm?',at:new Date().toISOString(),proposal:{id:proposalId,summary:'Book Room A',changes:[],status:'running'}}]},error:null};
   case 'study_room_schedule':return{data:{day:args?.p_day,resources:[{id:room,name:'Room A',kind:'room'}],bookings:[]},error:null};

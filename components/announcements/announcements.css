@@ -24,3 +24,8 @@
 .an-check input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--lvz-ink)}
 .an-check span{display:flex;flex-direction:column;gap:2px}
 .an-check small{color:var(--lvz-ink-quiet)}
+.an-acknowledgment{display:flex;flex-wrap:wrap;align-items:center;gap:var(--lvz-space-3);min-width:0}
+.an-ack-button{min-height:44px}
+.an-ack-button[aria-disabled=true]{cursor:default}
+.an-ack-status{font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet);overflow-wrap:anywhere}
+.an-ack-status:empty{position:absolute}
