@@ -1,4 +1,4 @@
-/* Church Display settings pieces (dates, hours, motion) in Liquid Opal. Management only; the TV player never loads this file. */
+/* Church Display settings pieces (dates, hours, motion) on the December 2026 look. Management only; the TV player never loads this file. */
 .cd-fieldset{min-width:0;margin:var(--lvz-space-4) 0 0;padding:0;border:0}
 .cd-fieldset>legend{padding:0;margin-bottom:var(--lvz-space-2);font-size:var(--lvz-text-sm);font-weight:var(--lvz-weight-bold);color:var(--lvz-ink-quiet)}
 .cd-check{display:flex;align-items:center;gap:var(--lvz-space-3);min-height:var(--lvz-tap);font-weight:var(--lvz-weight-strong)}

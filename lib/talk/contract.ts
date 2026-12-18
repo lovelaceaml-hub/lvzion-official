@@ -29,7 +29,10 @@ export type Message={id:string;spaceId:string;kind:'message'|'milestone';body:st
  replyCount:number;lastReplyAt:string|null;replyNew:number;muted:boolean;
  mentions:Mention[];mentionLeaders:boolean;mentionAll:boolean;forMe:boolean;
  /** Set when this message is a forwarded card. It always shows the original as it is now. */
- forward?:Forward|null};
+ forward?:Forward|null;
+ /** Only on your own messages: how many others have read up to it (tk-f45). */
+ seenBy?:number};
+export type Seen={people:{id:string;name:string}[];of:number};
 /** A forwarded original: its text, who wrote it and where. canOpen when the reader can open that space. */
 export type Forward={removed:true}|{removed:false;id:string;parentId:string|null;spaceId:string;spaceName:string;authorName:string|null;
  createdAt:string;edited:boolean;body:string|null;files:number;canOpen:boolean};

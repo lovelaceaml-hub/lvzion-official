@@ -24,3 +24,26 @@ test('with nothing of their own, only the open duty they are trained for is list
  await expect(needs.getByRole('listitem')).toHaveCount(1);
  await expect(needs).toContainText('Can you cover');
 });
+
+test('a pinned announcement sits on one line above Needs you and opens Announcements',async({page})=>{
+ await openMyWeek(page,{pinned:'Fictional pinned notice with a long title that still keeps to one line on a narrow phone screen'});
+ await page.locator('.lvz-period-tabs').getByRole('button',{name:'Today',exact:true}).click();
+ const line=page.getByRole('button',{name:/Fictional pinned notice/});
+ await expect(line).toContainText('Pinned announcement');
+ await expect(page.getByText('Not pinned')).toHaveCount(0);
+ const [lineBox,needsBox]=await Promise.all([line.boundingBox(),page.getByRole('region',{name:'Needs you'}).boundingBox()]);
+ expect(lineBox!.y).toBeLessThan(needsBox!.y);
+ await page.screenshot({path:'test-results/home-pinned.png'});
+ const title=line.locator('strong');
+ expect(await title.evaluate(e=>e.scrollWidth>e.clientWidth&&getComputedStyle(e).whiteSpace==='nowrap')).toBe(true);
+ await page.route('**/modules/announcements',r=>r.fulfill({contentType:'text/html',body:'<title>Announcements</title>'}));
+ await line.click();
+ await expect(page).toHaveURL(/\/modules\/announcements$/);
+});
+
+test('without a pinned notice no announcement line shows',async({page})=>{
+ await openMyWeek(page);
+ await page.locator('.lvz-period-tabs').getByRole('button',{name:'Today',exact:true}).click();
+ await expect(page.getByRole('region',{name:'Needs you'})).toBeVisible();
+ await expect(page.getByText('Pinned announcement')).toHaveCount(0);
+});

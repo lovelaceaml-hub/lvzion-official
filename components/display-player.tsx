@@ -1,9 +1,9 @@
 'use client';
 import {useEffect,useEffectEvent,useRef,useState} from 'react';
 import type{FormEvent}from'react';
-import type{DisplayRooms,DisplaySlide}from'../lib/continuous-display/live-contract';
+import type{DisplayNotices,DisplayRooms,DisplayServices,DisplaySlide}from'../lib/continuous-display/live-contract';
 import type{DisplaySnapshotR2}from'../lib/continuous-display/operations';
-import {activeDisplaySlides,churchLocal,rotationView}from '../lib/continuous-display/live-contract';
+import {activeDisplaySlides,churchLocal,rotationView,slidePlayable,slideSeconds}from '../lib/continuous-display/live-contract';
 import {parseDisplaySnapshotR2,overrideForDisplay,withinOperatingHours,type DisplayMotionMode}from '../lib/continuous-display/operations';
 import DisplayVisual from './display-visual';
 type Verified={packet:DisplaySnapshotR2;serverEpoch:number;verifiedAt:number};
@@ -11,6 +11,8 @@ function remainingLease(verified:Verified){
  return Date.parse(verified.packet.leaseUntil)-verified.serverEpoch-(performance.now()-verified.verifiedAt);
 }
 type ScreenMode='loading'|'unpaired'|'paired';
+/** The release header must name the same new release on two checks in a row before the TV reloads. */
+const RELEASE_CONFIRMATIONS=2;
 export default function DisplayPlayer(){
  const [mode,setMode]=useState<ScreenMode>('loading');
  const [motionMode,setMotionMode]=useState<DisplayMotionMode>('standard');
@@ -18,6 +20,18 @@ export default function DisplayPlayer(){
  // A new play count each time a slide comes on, so a video starts again even when it is the only slide.
  const [playCount,setPlayCount]=useState(0);
  const [rooms,setRooms]=useState<DisplayRooms|null>(null);
+ const [notices,setNotices]=useState<DisplayNotices|null>(null);
+ const [services,setServices]=useState<DisplayServices|null>(null);
+ // Self reload after a release (cd-f19): the release this page started on, and a newer one seen since.
+ const release=useRef<string|null>(null);
+ const newRelease=useRef<{id:string;seen:number}|null>(null);
+ const reloadDue=()=>!!newRelease.current&&newRelease.current.seen>=RELEASE_CONFIRMATIONS;
+ const noteRelease=(id:string|null)=>{
+  if(!id)return;
+  if(release.current===null){release.current=id;return;}
+  if(id===release.current){newRelease.current=null;return;}
+  newRelease.current=newRelease.current?.id===id?{id,seen:newRelease.current.seen+1}:{id,seen:1};
+ };
  const [nowClock,setNowClock]=useState('');
  const mediaEnded=useRef<string|null>(null);
  // Mother's Love: the newest recognition seen so far (undefined until the first answer), and one waiting to be welcomed.
@@ -94,12 +108,14 @@ export default function DisplayPlayer(){
  const shown=useRef<string|null>(null),shownAt=useRef(0);
  const alive=useRef(false);
  const overrideActive=useRef(false);
+ // A featured slide whose frame failed to load: skipped for the rest of that emphasis (cd-f20).
+ const failedFeature=useRef<string|null>(null);
  const requestSequence=useRef(0);
  const inFlight=useRef<AbortController|null>(null);
  // Show the neutral welcome and forget which slide or temporary notice was on screen.
  const blank=()=>{shown.current=null;overrideActive.current=false;setSlide(null);};
  const apply=(verified:Verified)=>{
-  setMotionMode(verified.packet.motionMode);setRooms(verified.packet.rooms);noteMothersLove(verified.packet);
+  setMotionMode(verified.packet.motionMode);setRooms(verified.packet.rooms);setNotices(verified.packet.notices??null);setServices(verified.packet.services??null);noteMothersLove(verified.packet);
   current.current=verified;pending.current=null;shown.current=null;shownAt.current=performance.now();
   overrideActive.current=false;setMode('paired');setSlide(null);
  };
@@ -115,6 +131,7 @@ export default function DisplayPlayer(){
    const r=await fetch('/api/display/device',{cache:'no-store',credentials:'same-origin',signal:controller.signal});
    if(!alive.current||sequence!==requestSequence.current)return;
    if(!r.ok)throw Error('Unavailable');
+   noteRelease(r.headers.get('X-LVZ-Release'));
    const raw:unknown=await r.json();
    if(!alive.current||sequence!==requestSequence.current)return;
    if(!raw||typeof raw!=='object'||!('paired' in raw)||raw.paired!==true){
@@ -127,7 +144,7 @@ export default function DisplayPlayer(){
     // An active publication normally changes at the next slide boundary.
     if(!shown.current||!packet.slides.length||packet.overrideSlideId)apply(checked);
     else pending.current=checked;
-   }else {pending.current=null;current.current=checked;setMotionMode(checked.packet.motionMode);setRooms(checked.packet.rooms);noteMothersLove(checked.packet);}
+   }else {pending.current=null;current.current=checked;setMotionMode(checked.packet.motionMode);setRooms(checked.packet.rooms);setNotices(checked.packet.notices??null);setServices(checked.packet.services??null);noteMothersLove(checked.packet);}
    setMode('paired');setError('');
   }catch{
    if(!alive.current||sequence!==requestSequence.current)return;
@@ -151,7 +168,10 @@ export default function DisplayPlayer(){
   void refresh();
   const poll=setInterval(()=>{if(alive.current)void refresh();},12000);
   const advance=setInterval(()=>{
-   const v=current.current;if(!v)return;
+   const v=current.current;
+   // A new release reloads the page when nothing is on screen, or at the next slide change below.
+   if(reloadDue()&&(!v||!shown.current)){window.location.reload();return;}
+   if(!v)return;
    const now=v.serverEpoch+(performance.now()-v.verifiedAt);
    if(pending.current&&remainingLease(pending.current)<=0)pending.current=null;
    const clock=churchLocal(new Date(now).toISOString()).slice(11,16);setNowClock(c=>c===clock?c:clock);
@@ -162,17 +182,20 @@ export default function DisplayPlayer(){
    }
    // Operating periods and per-slide expiry are evaluated from the verified server clock.
    if(!withinOperatingHours(v.packet.operatingHours,now)){blank();return;}
-   const allItems=activeDisplaySlides(v.packet.slides,now);
+   const allItems=activeDisplaySlides(v.packet.slides,now).filter(s=>slidePlayable(s,v.packet,now));
    if(!allItems.length){blank();return;}
    let items=rotationView(allItems,loopCount.current);
-   const forced=overrideForDisplay(v.packet,now);
+   // A featured Announcements or Serving today slide with nothing to show is skipped too.
+   const featured=overrideForDisplay(v.packet,now);
+   if(overrideActive.current&&featured&&shown.current===featured.id&&mediaEnded.current===featured.id)failedFeature.current=featured.id+'@'+v.packet.overrideUntil;
+   const forced=featured&&slidePlayable(featured,v.packet,now)&&failedFeature.current!==featured.id+'@'+v.packet.overrideUntil?featured:null;
    if(forced){
     if(!overrideActive.current||shown.current!==forced.id){
      show(forced);
     }
     overrideActive.current=true;return;
    }
-   if(overrideActive.current){overrideActive.current=false;shown.current=null;}
+   if(overrideActive.current){overrideActive.current=false;if(!shown.current||mediaEnded.current!==shown.current)shown.current=null;}
    // A new Mother's Love recognition: show the Mother's Love turn now, whatever is on screen, with its arrival.
    if(mlJump.current){
     const ml=allItems.find(s=>s.kind==='mothers-love');
@@ -181,10 +204,12 @@ export default function DisplayPlayer(){
    }
    const index=shown.current===null?-1:items.findIndex(s=>s.id===shown.current);
    const existing=index>=0?items[index]:null;
-   const duration=existing?existing.duration*1000:0;
-   // A video moves on when it finishes, or at its set time if that comes first.
-   const finished=!!existing&&existing.kind==='video'&&mediaEnded.current===existing.id;
+   const duration=existing?slideSeconds(existing,v.packet.services,now)*1000:0;
+   // A video moves on when it finishes, or at its set time if that comes first. A framed slide that fails to
+   // load reports the same way, so the TV skips it instead of showing a blank frame (cd-f20).
+   const finished=!!existing&&mediaEnded.current===existing.id;
    if(!existing||finished||performance.now()-shownAt.current>=duration){
+    if(reloadDue()){window.location.reload();return;}
     if(pending.current){apply(pending.current);return;}
     let next=items[index<0?0:(index+1)%items.length];
     // Wrapping round to the start: take-turns groups move on to their next slides.
@@ -226,7 +251,7 @@ export default function DisplayPlayer(){
      <button disabled={pairing||code.replace(/[–\s-]/g,'').length!==12}>{pairing?'Pairing…':'Connect'}</button>
     </form>
     {error&&<p role="alert" className="cd-pair-error">{error}</p>}
-   </section>:<DisplayVisual key={(slide?.id??'welcome')+(slide?.kind==='video'||slide?.kind==='mothers-love'?':'+playCount:'')} slide={slide} rooms={rooms} nowClock={nowClock} welcomeId={welcomeId} sound onSoundBlocked={()=>setSoundBlocked(true)}
+   </section>:<DisplayVisual key={(slide?.id??'welcome')+(slide?.kind==='video'||slide?.kind==='mothers-love'?':'+playCount:'')} slide={slide} rooms={rooms} notices={notices} services={services} nowClock={nowClock} welcomeId={welcomeId} sound onSoundBlocked={()=>setSoundBlocked(true)}
      mediaSrc={name=>'/api/display/media/'+encodeURIComponent(name)}
      onMediaEnd={()=>{if(slide)mediaEnded.current=slide.id;}}/>}
   </div>
