@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Announcements · Got it review</title>
+<style>
+ :root { color-scheme: light dark; font: 100% system-ui; --canvas: #f7f7f8; --ink: #111113; --quiet: #52525b; --surface: #fff; }
+ @media (prefers-color-scheme: dark) {
+   :root { --canvas: #0e0e10; --ink: #f2f2f3; --quiet: #b0b0ba; --surface: #18181b; }
+ }
+ body { max-width: 38rem; margin: auto; padding: 1rem 1rem 3rem; background: var(--canvas); color: var(--ink); line-height: 1.45; }
+ h1 { overflow-wrap: anywhere; font-size: 2rem; line-height: 1.1; margin: 2rem 0 1.25rem; }
+ h2, .quiet, label, time { color: var(--quiet); font-size: .875rem; }
+ h3, p { margin: 0; overflow-wrap: anywhere; }
+ h3 { font-size: 1rem; }
+ section { margin-block: 1.25rem; }
+ article { display: grid; gap: .375rem; }
+ header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .25rem .75rem; }
+ .review { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem 1rem; }
+ label { display: grid; gap: .25rem; min-width: 0; max-width: 100%; }
+ select { min-width: 0; width: 100%; }
+ button, select { font: inherit; color: inherit; min-height: 44px; max-width: 100%; padding: .375rem .875rem; border-radius: 2rem; border: 1px solid var(--quiet); background: var(--surface); }
+ :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+ .action { display: flex; align-items: center; flex-wrap: wrap; gap: .375rem .75rem; }
+ .error { color: var(--ink); font-size: .875rem; }
+</style>
+<main>
+ <div class="review">
+  <label>View
+   <select id="view"><option value="before">Before</option><option value="member" selected>Member with Got it</option><option value="manager">Manager with count</option><option value="retry">Member retry after error</option></select>
+  </label>
+  <button type="button" id="reset">Reset example</button>
+ </div>
+ <h1>Announcements</h1>
+ <section aria-labelledby="pinned">
+  <h2 id="pinned">Pinned</h2>
+  <article aria-labelledby="title">
+   <header><h3 id="title">Updated check-in location for Saturday’s volunteer orientation</h3><time datetime="2026-12-18">Dec 18</time></header>
+   <p class="quiet">Demo Group A</p>
+   <p>Meet outside the east lobby at 2:45 PM. Please leave the front doors clear for the next group.</p>
+   <div class="action">
+    <button type="button" id="ack" aria-describedby="status">Got it</button>
+    <p id="count" class="quiet" hidden></p>
+   </div>
+   <p id="status" class="error" role="status"></p>
+  </article>
+ </section>
+ <section aria-labelledby="latest">
+  <h2 id="latest">Latest</h2>
+  <article>
+   <header><h3>Lost and found pickup</h3><time datetime="2026-12-17">Dec 17</time></header>
+   <p class="quiet">Everyone</p>
+   <p>Items can be picked up at the welcome desk through Sunday.</p>
+   <p id="latest-state" class="quiet"></p>
+  </article>
+ </section>
+</main>
+<script>
+ const view = document.querySelector('#view');
+ const ack = document.querySelector('#ack');
+ const count = document.querySelector('#count');
+ const status = document.querySelector('#status');
+ const latestState = document.querySelector('#latest-state');
+ let acknowledged = false;
+ let retryNeeded = true;
+ function render() {
+   const canRespond = view.value === 'member' || view.value === 'retry';
+   ack.hidden = !canRespond;
+   ack.setAttribute('aria-disabled', String(acknowledged));
+   count.hidden = view.value !== 'manager';
+   count.textContent = (acknowledged ? 7 : 6) + ' acknowledgments';
+   status.textContent = canRespond && acknowledged ? 'Acknowledged' : '';
+   latestState.textContent = canRespond ? 'Acknowledged' : view.value === 'manager' ? '12 acknowledgments' : '';
+ }
+ ack.addEventListener('click', () => {
+   if (acknowledged) return;
+   if (view.value === 'retry' && retryNeeded) {
+     retryNeeded = false;
+     status.textContent = 'Could not save. Tap Got it to try again.';
+     return;
+   }
+   acknowledged = true;
+   render();
+ });
+ view.addEventListener('change', render);
+ document.querySelector('#reset').addEventListener('click', () => {
+   acknowledged = false;
+   retryNeeded = true;
+   render();
+ });
+ render();
+</script>
+</html>

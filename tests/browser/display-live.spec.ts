@@ -13,6 +13,51 @@ test('optional pairing form stays available at ?pair=1 without member login',asy
  await expect(page.locator('a[href*="members"]')).toHaveCount(0);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
+test('a fresh TV can pair while the main screen has a public playlist',async({page})=>{
+ const devicePath='**/api/display/device*';
+ let paired=false;
+ const snapshot=(device:boolean)=>{
+  const now=Date.now();
+  return {paired:true,screen:device?'Fictional second screen':'Fictional main screen',version:1,
+   serverTime:new Date(now).toISOString(),leaseUntil:new Date(now+30000).toISOString(),operatingHours:[],
+   overrideSlideId:null,overrideUntil:null,motionMode:'standard',
+   slides:[{id:'welcome',kind:'announcement',style:'editorial',title:device?'Paired playlist':'Public playlist',
+    body:'Illustrative content only.',duration:30}]};
+ };
+ await page.clock.install();
+ await page.route(devicePath,async route=>{
+  const request=route.request();
+  if(request.method()==='POST'){
+   paired=request.postDataJSON().code==='ABCD-EFGH-JKLM';
+   return route.fulfill({status:paired?200:400,json:{paired}});
+  }
+  const pairing=new URL(request.url()).searchParams.get('pair')==='1';
+  return route.fulfill({json:pairing&&!paired?{paired:false}:snapshot(paired)});
+ });
+
+ await page.goto('/display');
+ await expect(page.getByRole('region',{name:'Public playlist'})).toBeVisible();
+ await page.goto('/display?pair=1');
+ const code=page.getByRole('textbox',{name:'Pairing code'});
+ await expect(code).toBeVisible();
+ await expect(page.getByRole('region',{name:'Public playlist'})).toHaveCount(0);
+ await code.fill('AAAA-AAAA-AAAA');
+ await page.getByRole('button',{name:'Connect'}).click();
+ await expect(page.getByRole('alert').filter({hasText:'Invalid or expired code'})).toBeVisible();
+
+ await code.fill('ABCD-EFGH-JKLM');
+ await page.getByRole('button',{name:'Connect'}).click();
+ await expect(page.getByRole('region',{name:'Paired playlist'})).toBeVisible();
+ await expect(code).toHaveCount(0);
+ await page.reload();
+ await expect(page.getByRole('region',{name:'Paired playlist'})).toBeVisible();
+
+ paired=false;
+ await page.clock.runFor(12500);
+ await expect(code).toBeVisible();
+ await page.goto('/display');
+ await expect(page.getByRole('region',{name:'Public playlist'})).toBeVisible();
+});
 test('anonymous management and device APIs expose no drafts or token',async({request})=>{
  const state=await request.get('/api/display/manage');
  expect([401,403]).toContain(state.status());

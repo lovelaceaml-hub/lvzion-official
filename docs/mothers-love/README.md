@@ -108,11 +108,11 @@ Steps, each run only after Anthony's yes for that run, asked for by the coordina
 1. `export --out <file>` reads the old database in a read-only session (`OLD_DATABASE_URL`, a role that can read the `mothers_love` tables, `sslmode=verify-full`). The file holds real names and messages: it is written owner-only, must be outside the repository, and is deleted after step 4.
 2. `counts --in <file>` shows counts only. Expected on 2026-12-18: 496 recognitions, 3,478 hearts, 1,211 expressions (more if people sent since).
 3. `import --in <file> --dry-run`, then `import --in <file>` (`LVZ_DATABASE_URL`, one transaction; refuses if anything was copied before). Apply both Mother's Love migrations first.
-4. `compare --in <file>` checks every recognition one by one (fields, expressions, counting record, heart count) and every day's totals, and prints counts and only the ids that differ. Exit code 0 means everything matches.
+4. `compare --in <file>` checks recognition fields, expressions, contributions, heart fingerprints and times, review history, archive records and stored day totals. It prints counts only. Exit code 0 means everything matches.
 
 Needs `psql` 15 or newer. Rollback before the module opens: delete the rows with origin `copied`, the `legacy` hearts, the history rows with a legacy reference, the archive, and subtract the old daily totals (or restore the nightly backup).
 
-Switch-day catch-up: `sync --in <newer file> [--dry-run]` brings lvz.app's copied records in line with a newer export (new, changed and deleted ones, hearts, history, archive) and never touches records sent on lvz.app; `compare` must match afterwards. Rollback after the switch: `export-back`, `import-back` and `compare-back` copy what lvz.app took back to the old site. Side-by-side checks, switch day and rollback, step by step: [SWITCH-PLAN.md](SWITCH-PLAN.md).
+Switch-day catch-up: `sync --in <newer file> [--dry-run]` brings lvz.app's copied records in line with a newer export (new, changed and deleted ones, hearts, history, archive) and never touches records sent on lvz.app. It stops if removing a copied recognition would remove an lvz.app heart. `compare` must match afterwards, including all copied fields and the stored day totals with lvz.app’s own contributions. Rollback after the switch: `export-back`, `import-back` and `compare-back --baseline <baseline-file>` restore and verify what lvz.app took. Use the frozen old-site export from before the first copy-back attempt as the baseline. Both comparisons report counts only. Side-by-side checks, switch day and rollback, step by step: [SWITCH-PLAN.md](SWITCH-PLAN.md).
 
 Runs: none yet.
 

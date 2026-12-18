@@ -23,6 +23,9 @@ create function pg_temp.hold(resource integer,s integer,e integer) returns jsonb
  select public.study_room_command(jsonb_build_object('requestId',gen_random_uuid(),'action','hold','resourceId','92000000-0000-4000-8000-'||lpad(resource::text,12,'0'),'day',pg_temp.day()::text,'start',s,'end',e,'reason','Private hold reason'))$$;
 create function pg_temp.tv() returns jsonb language sql volatile as $$select public.study_rooms_tv_today()$$;
 
+-- This fixture exercises an open service day, independent of the host weekday.
+delete from app_private.study_service_blocks;
+
 -- 1. Grace.
 select app_private.test_set_clock('10:19:59');
 select pg_temp.login(107);set local role authenticated;
@@ -96,12 +99,28 @@ reset role;
 -- The exact JSON the TV route will parse (tests/study-rooms-ready-database.test.ts).
 do $$begin raise notice 'READY TV: %',public.study_rooms_tv_today();end $$;
 
+-- Keep a snapshot of both holds and all their occupied slots during the pause.
+create function pg_temp.hold_snapshot() returns jsonb language sql stable as $$
+ select jsonb_agg(jsonb_build_object(
+  'booking', to_jsonb(b),
+  'slots', (select jsonb_agg(to_jsonb(s) order by s.resource_id, s.minute)
+            from app_private.study_slots s where s.booking_id=b.id)
+ ) order by b.id)
+ from app_private.study_bookings b where b.purpose='hold'
+$$;
+select set_config('ready.holds',pg_temp.hold_snapshot()::text,true);
+select pg_temp.pass(jsonb_array_length(current_setting('ready.holds')::jsonb)=2,'both fixture holds exist before pausing');
+
 -- Pause and reopen; then remove the manager.
 select pg_temp.login(104);set local role authenticated;
 select public.study_room_settings('{"action":"booking.set","on":false}');
 reset role;select pg_temp.login(107);set local role authenticated;
 select pg_temp.denied($q$select pg_temp.book(1,900,930)$q$,'42501','a pause stops new bookings');
-reset role;select pg_temp.login(104);set local role authenticated;
+reset role;select pg_temp.login(101);set local role authenticated;
+select pg_temp.denied($q$select pg_temp.hold(4,900,930)$q$,'42501','a pause stops new manager holds');
+reset role;
+select pg_temp.pass(pg_temp.hold_snapshot()=current_setting('ready.holds')::jsonb,'both holds and their occupied slots survive the pause unchanged');
+select pg_temp.login(104);set local role authenticated;
 select public.study_room_settings('{"action":"booking.set","on":true}');
 select pg_temp.pass(public.study_room_settings('{"action":"grace.set","on":false}')->>'startGrace'='0','owner turns the grace off');
 select pg_temp.pass(public.study_room_settings('{"action":"grace.set","on":true}')->>'startGrace'='20','and on again');

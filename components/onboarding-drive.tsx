@@ -51,7 +51,7 @@ export default function OnboardingDrive({drive,reload}:Props){
    <StatGrid label="Drive readiness">{readinessLines(ready).map(l=><StatTile key={l.label} label={l.label} value={l.value} note={l.note}/>)}</StatGrid>
   </section>
 
-  <p className="fine-print"><a className="ui-link" href="/members/help-card">Lobby help card with the sign-in QR</a> · print it for the church lobby. The QR opens Request access, so nobody gets a second record.</p>
+  <p className="fine-print"><a className="ui-link" href="/members/help-card">Lobby help card</a> · print it for the church lobby. The QR opens Request access.</p>
 
   {drive.approval&&<Glass className="member-card member-callout"><ShieldCheck size={24}/><div><strong>Approved{drive.approval.approvedBy?` by ${drive.approval.approvedBy}`:''}</strong><p>{drive.approval.rows} names, {new Date(drive.approval.approvedAt).toLocaleDateString(undefined,{month:'long',day:'numeric'})}. The list is locked.{drive.owner?' Withdraw the approval to change it.':''}</p>
    {drive.owner&&<WithdrawForm busy={busy} onSend={note=>send({action:'withdraw',note},'Approval withdrawn. The list is open again.')}/>}</div></Glass>}
@@ -66,7 +66,7 @@ export default function OnboardingDrive({drive,reload}:Props){
      <Row lead={<IconBox>{initialsOf(r.name)}</IconBox>} title={r.name}
       detail={r.state==='confirmed'&&m?`${m.name} · ${m.place}${m.hasLogin?'':' · no login yet'}`:r.state==='open'&&m?`Suggested: ${m.name} · ${m.place}`:r.note??(r.state==='open'?'No suggestion':undefined)}
       end={<>{r.sharedRecord&&<Tag tone="warning">Shares a record</Tag>}{stateTag(r)}</>} onClick={locked?undefined:()=>setOpenId(openId===r.id?null:r.id)}/>
-     {openId===r.id&&!locked&&<RowEditor row={r} drive={drive} busy={busy} onSend={async c=>{if(await send(c,'Saved.'))setOpenId(null);}}/>}
+     {openId===r.id&&!locked&&<RowEditor key={r.version} row={r} drive={drive} busy={busy} onSend={async c=>{if(await send(c,'Saved.'))setOpenId(null);}}/>}
     </li>;})}</ul>
     :<EmptyState icon={<UsersRound/>} title={drive.rows.length?'Nothing here':'No names yet'}>{drive.rows.length?(query?'Try another spelling.':filter==='queue'?'No names are waiting in the queue.':filter==='todo'?'Every name has been checked.':'Nothing has been decided yet.'):drive.owner?'Add the duty app names below to start.':'The owner adds the duty app names. They appear here to check.'}</EmptyState>}
   </section>

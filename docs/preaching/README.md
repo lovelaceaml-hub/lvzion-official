@@ -58,7 +58,7 @@ Leaders can also enter availability for a member they lead, with how they heard 
 
 ## Checks
 
-- `tests/preaching-database.test.ts` (131 database assertions on PGlite, fictional members)
+- `tests/preaching-database.test.ts` (136 database assertions on PGlite, fictional members)
 - `tests/preaching.test.ts` (contract), `tests/preaching-alerts.test.ts` (sheep items) and `tests/preaching-suggest.test.ts` (Suggest teams and Cast lots)
 - `tests/browser/preaching.spec.ts` (real page, real SQL in PGlite)
 - `scripts/focused-checks.mjs` area `preaching`.
@@ -66,6 +66,12 @@ Leaders can also enter availability for a member they lead, with how they heard 
 ## Rollback
 
 Slice 5 alone: re-create `preach_act_report_save` from the slice 1 migration and drop `preach_group_fill`, `preach_counts` and `preach_count_keys` (stored counts stay; Our Group entries already filled stay until removed there). Slice 4 alone: delete the `day.check` and `session.join` action rows, drop their handlers and `preach_day_checks` with its history, and re-create `preach_session_json` and `preach_schedule_json` from the slice 1 migration. Slice 3 alone: delete the `week.publish` row from `app_private.preach_actions` and drop `preach_act_week_publish`. Slice 2 alone: drop `preach_favorites`, `preach_place_requests`, the request and favorite handlers and the new `preach_workspace`, rename `preach_workspace_core` back, and restore the slice 1 kind check (only while no place uses a new kind). Whole module, before any session exists: `update app_private.app_modules set status='retired' where module_key='preaching'` hides it. The migration only adds objects; dropping `app_private.preach_*`, the two public functions and the module row removes it.
+
+## My Week place labels
+
+Migration `20261220151500_preaching_place_activity_labels` is pending. A manager's place rename updates the generated label on each upcoming, scheduled activity for that place, including partners from other groups. Past, cancelled and custom labels stay as saved. The change runs on rename and does not backfill earlier renames.
+
+To roll it back, remove the rename trigger and its function and restore `preach_sync_activities` from `20261218220000` in one transaction. Keep the labels already refreshed to match the catalog.
 
 ## Still to build
 

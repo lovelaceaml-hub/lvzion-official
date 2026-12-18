@@ -162,3 +162,15 @@ test('department spaces: names, open places, service times and the Sunday switch
  assert.throws(()=>parseTalkCommand({op:'department.weekly',requestId:rid,spaceId:sid,on:'no'}));
  assert.throws(()=>parseTalkCommand({op:'department.weekly',requestId:rid,spaceId:sid,on:true,extra:1}));
 });
+
+test('space notification levels accept only an explicit level and space',()=>{
+ const command={op:'space.level',requestId:rid,spaceId:sid};
+ for(const level of ['everything','for_me','muted']){
+  assert.deepEqual(parseTalkCommand({...command,level}),{...command,level});
+ }
+ for(const level of [null,undefined,'all',true]){
+  assert.throws(()=>parseTalkCommand({...command,level}),ContractError);
+ }
+ assert.throws(()=>parseTalkCommand({...command,level:'muted',memberId:mid}),ContractError);
+ assert.throws(()=>parseTalkCommand({...command,level:'muted',spaceId:'invalid'}),ContractError);
+});

@@ -1262,6 +1262,54 @@
    "status": "not applied",
    "note": "Include new replies in Little's read-only Talk summary. Requires 20261219091000_talk_little. Verified with fictional data in tests/talk-little-database.test.ts. Apply with separate owner approval and verify the existing execution grants and a reply-only summary.",
    "source_sha256": "6448257c0f1718e0f6345b8af5fa675285a02ccfe8914de0c528be3cadd123c9"
+  },
+  {
+   "name": "group_hub_care_appointments",
+   "repository_version": "20261220140100",
+   "source": "supabase/migrations/20261220140100_group_hub_care_appointments.sql",
+   "status": "not applied",
+   "note": "Our Group Care checks current leadership. Depends on group hub and is independent of the pending receipt migration.",
+   "source_sha256": "faddf2d5c83e66a0bee44e7a223218055e677e500e1d353fff8e0d1b441ce99d"
+  },
+  {
+   "name": "preaching_place_activity_labels",
+   "repository_version": "20261220151500",
+   "source": "supabase/migrations/20261220151500_preaching_place_activity_labels.sql",
+   "status": "not applied",
+   "note": "Refreshes generated location labels on upcoming Preaching activities when a place is renamed. Leaves history, cancelled activities and custom labels intact. Tested in disposable PGlite. Apply only with release approval.",
+   "source_sha256": "98a8278c7e266056bfc49344150d89b95841792b02a433051e51f7694bffc138"
+  },
+  {
+   "name": "talk_preferences",
+   "repository_version": "20261220080000",
+   "source": "supabase/migrations/20261220080000_talk_preferences.sql",
+   "status": "not applied",
+   "note": "Adds member-owned Talk notification levels with For me as the default. Requires talk_departments. Apply only with separate approval.",
+   "source_sha256": "247ab3052d763db7fc415d1ae16900afe3f4a241c9f725eaf9eeb2e7ec144add"
+  },
+  {
+   "name": "notification_claim_access",
+   "repository_version": "20261220110000",
+   "source": "supabase/migrations/20261220110000_notification_claim_access.sql",
+   "status": "not applied",
+   "note": "Checks queued notifications against current source permissions at claim time. Requires notification_channels, all_day_activities and talk_departments. Independent of the sender schedule.",
+   "source_sha256": "80d685205aedaf5703923cc1b78aabcf013d86a00c3d0c7ee151c6792201b5e9"
+  },
+  {
+   "name": "announcements_acknowledgments",
+   "repository_version": "20261220131300",
+   "source": "supabase/migrations/20261220131300_announcements_acknowledgments.sql",
+   "status": "not applied",
+   "source_sha256": "bf2b87beace64865232fa446695a72afe67501a07929565b940c667f63959aff",
+   "note": "Additive Announcements Got it storage and authenticated RPCs. Apply only with Anthony’s approval for the acknowledgment release."
+  },
+  {
+   "name": "contacts_little_scope",
+   "repository_version": "20261220161600",
+   "source": "supabase/migrations/20261220161600_contacts_little_scope.sql",
+   "status": "not applied",
+   "note": "Keeps the Little Contacts agenda and supported commands scoped to records owned by the signed-in member. Requires contacts_ministry first. Verify with the fictional Contacts database test before the Little release.",
+   "source_sha256": "fd5d18c1134191da588d97c8fde951350e273595099b38bae6afe37b69869404"
   }
  ],
  "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",

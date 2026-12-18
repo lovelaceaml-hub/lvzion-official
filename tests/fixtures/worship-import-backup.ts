@@ -3,7 +3,7 @@
 const vegas=(days:number)=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(Date.now()+days*86400000));
 export const PAST=vegas(-40),PAST2=vegas(-33),SOON=vegas(10),LATER=vegas(17),FAR=vegas(24);
 export function backup(){
- return{projectId:'fictional',capturedAt:new Date().toISOString(),documentCount:0,documents:{
+ return{projectId:'fictional',capturedAt:new Date().toISOString(),documents:{
   [`schedule/${PAST}_morning`]:{date:PAST,time:'09:00',service:'Morning',worship:'Sabbath Day',assignments:{'Usher #1':'Ava Example','Usher #2':'Zed Nobody','Lobby Security':'Ben  example'}},
   [`schedule/${PAST2}_evening`]:{date:PAST2,time:'19:30',service:'Evening',worship:'Third Day',assignments:{'Usher #1':'Gina Example','Sermon':'Hugo Example'}},
   [`schedule/${SOON}_morning`]:{date:SOON,time:'09:00',service:'Morning',worship:'Sabbath Day',assignments:{'Usher #1':'Ava Example','Usher #2':'Cara Example','Not A Duty':'Ava Example'}},
