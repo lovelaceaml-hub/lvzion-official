@@ -29,13 +29,25 @@ test('room feed reaches the TV as room and time only, today only',()=>{
    {date:'2026-11-14',start:'11:00',end:'14:00',room:'room-2',name:'Private Person'},
    {date:'2026-11-15',start:'11:00',end:'12:00',room:'room-1',name:'Private Person'},
    {date:'2026-11-14',start:'12:00',end:'11:00',room:'room-1',name:'Backwards'},
-   {date:'2026-11-14',start:'12:00',end:'13:00',room:'tv-1',name:'Not a room'}
+   {date:'2026-11-14',start:'12:00',end:'13:00',tv:'tv-1',name:'Not a room'}
   ]};
  const rooms=projectRooms(feed,'2026-11-14');
  assert.deepEqual(rooms,{date:'2026-11-14',bookings:[{room:'Room 2',start:'11:00',end:'14:00'},{room:'Room 1',start:'16:00',end:'17:30'}]});
  assert.ok(!JSON.stringify(rooms).includes('Private'));
  assert.throws(()=>parseDisplayRooms({date:'2026-11-14',bookings:[{room:'Room 1',start:'11:00',end:'12:00',name:'Someone'}]}),/Invalid room booking/);
  assert.equal(churchToday(Date.parse('2026-11-14T07:30:00Z')),'2026-11-13');
+});
+test('legacy room mappings must be usable, even on an empty day',()=>{
+ const today='2026-11-14';
+ const booking={date:today,room:'one',start:'10:00',end:'11:00'};
+ const unit={id:'one',name:'Room 1'};
+ const config=(units:unknown)=>({resources:{room:{units}}});
+ assert.deepEqual(projectRooms({config:config([unit]),bookings:[]},today),{date:today,bookings:[]});
+ assert.deepEqual(projectRooms({config:config([]),bookings:[]},today),{date:today,bookings:[]});
+ for(const units of [undefined,{},[{...unit,name:''}],[unit,{...unit,name:'Room 2'}]]){
+  assert.throws(()=>projectRooms({config:config(units),bookings:[]},today),/Unexpected room mapping/);
+ }
+ assert.throws(()=>projectRooms({config:config([]),bookings:[booking]},today),/Booking has no room mapping/);
 });
 test('TV snapshot accepts room data and still rejects unknown fields',()=>{
  const now=Date.now(),base={paired:true,screen:'Lobby',version:3,serverTime:new Date(now).toISOString(),leaseUntil:new Date(now+30000).toISOString(),
@@ -113,4 +125,8 @@ test('TVs share one rooms read and show unavailable after a failed refresh',asyn
  assert.equal(read.mock.callCount(),calls);
  delete process.env.LVZ_ROOMS_TV_SOURCE;
  assert.deepEqual(await todaysRooms(now+305000),first);
+ read.mock.mockImplementation(async()=>Response.json({bookings:feed.bookings}));
+ assert.equal(await todaysRooms(now+365000),null);
+ read.mock.mockImplementation(async()=>Response.json({...feed,bookings:[]}));
+ assert.deepEqual(await todaysRooms(now+425000),{date:'2026-11-14',bookings:[]});
 });
