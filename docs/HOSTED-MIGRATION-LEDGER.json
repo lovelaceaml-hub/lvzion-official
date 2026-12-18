@@ -913,6 +913,13 @@
    "source": "supabase/migrations/20261219013000_announcements_hold.sql",
    "status": "not applied",
    "note": "Announcements bad-language hold (one app plan an-p06): public or TV notices matching the shared public-page kit word list are held off the widget feed and TV list until a manager releases them; trigger on insert and on switching to public or TV. Needs 20261218204700_announcements_audiences and 20261218213000_mothers_love (public_text_needs_hold) first. Tested only in disposable PGlite (tests/announcements-audiences-database.test.ts). Release is the coordinator's call."
+  },
+  {
+   "name": "group_merge",
+   "repository_version": "20261219020000",
+   "source": "supabase/migrations/20261219020000_group_merge.sql",
+   "status": "not applied",
+   "note": "One app plan thread B1 (2026-12-18): Our Group and the group parts of Gospel Planning become one module. Adds gg_logs source and preach_session_id with app_private.gg_fill_from_preaching (called only from Preaching's report save, never from a browser or the service role), locks Preaching-filled entries, makes leaders-only care follow-ups assignable only to leaders over them, points gp_private.module_id() at Our Group, ends Scheduler grants, refuses moved Gospel actions with GP_MOVED, rebuilds gp_private.workspace on Preaching's records (counts only), renames the tile Our Group and retires the gospel-planning tile (audited). Needs 20261218220000_preaching_module first; independent of 20261218010000_our_group_receipt_digest. Release with the app build that carries the merged screens. Tested only in disposable PGlite (tests/group-merge-database.test.ts and the Our Group, hub and Gospel database tests). Guide: docs/group-goals/README.md."
   }
  ],
  "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",
