@@ -1,4 +1,4 @@
-import {inviteRecipients, MAX_INVITATION_NOTES, memberDetails} from '../../lib/concert/registration.ts';
+import {inviteRecipients, MAX_INVITATION_NOTES, memberDetails, setupAccountCreationError} from '../../lib/concert/registration.ts';
 import test from 'node:test';import assert from 'node:assert/strict';
 import {attendanceCsv,parseProgram,parseProgramEntries,parseGuestRsvp,parseMemberCommand,parseScan,tokenFromScan,databaseError} from '../../lib/concert/domain.ts';
 import {hostReceiptHtml,invitationHtml,ticketGroupHtml} from '../../lib/concert/email.ts';
@@ -161,5 +161,18 @@ test('invitation notes preserve multiline text and enforce the optional 2,000-ch
  assert.equal(inviteRecipients(batch).every(item => item.notes === maxNotes), true);
  for (const notes of [maxNotes+'a','Bad\u0000note',{text:'incorrect type'}]) {
   assert.throws(() => inviteRecipients([{...recipient,notes}]), /up to 2000 characters/);
+ }
+});
+
+test('concert setup rejects a weak password with a new link path and preserves the generic account conflict',()=>{
+ const weak=setupAccountCreationError('weak_password');
+ assert.equal(weak.status,400);
+ assert.equal(weak.code,'weak_password');
+ assert.match(weak.message,/stronger, unique password/);
+ assert.match(weak.message,/Request a new verification link/);
+ for(const reason of ['email_exists','unexpected_failure',undefined]){
+  const error=setupAccountCreationError(reason);
+  assert.equal(error.status,409);
+  assert.equal(error.message,'Use your existing LV Zion sign-in or password recovery.');
  }
 });
