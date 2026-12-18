@@ -47,6 +47,10 @@ Target switch: January 1, 2027 (Anthony's plan choice sr-d08). Go or no-go check
 
 **Two guards** (migration `20261218120000_study_rooms_switch_ready.sql`, applied and released December 18, 2026): booking here stays shut, for managers and the owner too, until the owner has set both the **first day to book here** and the **old booking page's last day**, and the last day is earlier than the first day. Until then the page says "Booking here opens soon. For now, keep using the current booking page." Cancel, End early and Release keep working. Both are set under Manage bookings, Study Rooms settings.
 
+**Before the December 29 review.** January 1 normally opens for reservations at 00:00 Pacific on December 29. Check the deployed special-opening rules for January 1 and later dates first. Finish the readiness decision before the earliest opening, by the end of December 28 at the latest. If the checks or approvals are missing, keep the old calendar authoritative and defer the switch.
+
+The [old site's Admin cutoff change](https://github.com/lovelaceaml-hub/study-room-scheduler/pull/45) is merged. Verify the deployed backend enforces the last day for Admin adds, holds, restores and replacement units as well as members. The moved banner alone is insufficient. Reconcile all future bookings and holds before opening a day here. Do not import bookings. If a rollback is needed, pause new writes here, reconcile intervening changes, then reopen the old calendar only with approval.
+
 Switch checklist:
 
 1. Done December 18, 2026: migration `20261218120000` applied and the app released (deployment `dpl_C8njnk9CqdLaJjc87EQoDTic3K5C`). Booking here is shut until step 3.
