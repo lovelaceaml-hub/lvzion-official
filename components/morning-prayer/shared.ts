@@ -2,14 +2,14 @@
 export const ZONE='America/Los_Angeles';
 export type Capability='view_schedule'|'join_gathering'|'volunteer_host'|'review_requests'|'manage_schedule'|'view_materials'|'edit_materials'|'publish_materials';
 export type Kind='gathering'|'app_day'|'cancelled';
-export type Occurrence={id:string;date:string;originalDate:string;startsAt:string;endsAt:string;timezone:string;kind:Kind;host:string;isMine:boolean;hostConfirmed:boolean;verified:boolean;revision:number;readingKey?:string|null};
+export type Occurrence={id:string;date:string;originalDate:string;startsAt:string;endsAt:string;timezone:string;kind:Kind;host:string;isMine:boolean;hostConfirmed:boolean;verified:boolean;revision:number;readingKey?:string|null;hostIsName?:boolean};
 export type HostRequest={id:string;occurrenceId:string;kind:'volunteer'|'change';status:string;revision:number;date:string;isMine:boolean;requester:string;note:string};
 export type MaterialBody={title:string;summary:string;items:string[];sourceLabel:string};
 export type Material={key:string;kind:'pwp'|'reading';revision:number;body:MaterialBody};
 export type Draft=Material&{id:string;sourceState:'checked'|'incomplete'};
 export type Workspace={
  version:number;occurrences:Occurrence[];requests:HostRequest[];capabilities:Capability[];drafts:Draft[];
- eligibleHosts:{id:string;name:string}[];timezone:string;setupComplete:boolean;meetingAccessConfigured:boolean;
+ eligibleHosts:{id:string;name:string;canSignIn?:boolean}[];pausedHosts?:{id:string;name:string}[];openDates?:Occurrence[];timezone:string;setupComplete:boolean;meetingAccessConfigured:boolean;
  materials?:Material[];materialCatalog?:Material[];upcoming?:Occurrence[];ownHosting?:Occurrence[];
  joinWindowMinutes?:number|null;meetingStates?:{occurrenceId:string;ready:boolean;configured:boolean;source?:'series'|'date'|'stopped'|null}[];
  seriesMeeting?:{set:boolean;setAt:string|null}|null;

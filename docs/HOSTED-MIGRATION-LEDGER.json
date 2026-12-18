@@ -712,6 +712,13 @@
    "source": "supabase/migrations/20261218120000_study_rooms_switch_ready.sql",
    "status": "not applied",
    "note": "Study Rooms switch guards (first day and old page's last day both set before booking here opens), manager release and notes, member notices, priority booking, short names for placed members, 56-day clean-up and the public rooms feed study_rooms_feed(). After applying, booking here is shut until both days are set. Tested in PGlite (tests/study-rooms-switch-ready-database.test.ts and the other study-* database tests) and the local PostgreSQL race test. Apply only with Anthony's yes, after 20261217010000_study_rooms_first_day."
+  },
+  {
+   "name": "morning_prayer_hosting_rules",
+   "repository_version": "20261218123100",
+   "source": "supabase/migrations/20261218123100_morning_prayer_hosting_rules.sql",
+   "status": "not applied",
+   "note": "Hosting rules (plan decision mp-d04, recommended option): new column occurrences.host_label with check and trigger; allowed() gives volunteer_host to every member with use access; new can_host() and hosting_command() (pause or resume a person; public.mpg_hosting_command); eligible() = may host + use access + working sign-in; replaces workspace (host names for every signed-in member), command_legacy_impl (assign a member without login or a name only, unassign), owner_roster and live_home (openDates, pausedHosts). host_eligibility rows now mean a pause when enabled=false (0 rows live on 2026-12-18). Apply after morning_prayer_series_meeting, only with Anthony's yes. Tested in PGlite only; the races harness does not load the open-access migration this depends on."
   }
  ],
  "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",
