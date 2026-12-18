@@ -21,8 +21,8 @@ export type Goal={id:string;scope:Scope;unitId:string|null;unitName:string|null;
  metric:Metric;target:number;period:Period;startsOn:string;endsOn:string|null;title:string|null;version:number;
  periodStart:string;periodEnd:string;progress:number;status:'active'|'upcoming'|'finished';canEdit:boolean};
 export type Entry={id:string;memberId:string;memberName:string;unitId:string|null;date:string;version:number;mine:boolean;note:string|null;reactions:Reactions}&Totals;
-export type Post={id:string;unitId:string|null;kind:'message'|'milestone';body:string;pinned:boolean;authorId:string|null;authorName:string|null;
- createdAt:string;edited:boolean;canEdit:boolean;canRemove:boolean;canPin:boolean;reactions:Reactions};
+/** A pinned announcement from the group's Talk spaces (the board and unit chats live in Talk since 2026-12-18). */
+export type Post={id:string;spaceId:string;unitId:string|null;kind:'message'|'milestone';body:string|null;pinned:boolean;authorId:string|null;authorName:string|null;createdAt:string};
 export type Workspace={today:string;weekStart:string;weekEnd:string;monthStart:string;monthEnd:string;
  me:{id:string;name:string;placed:boolean;ownGroupId:string|null;inGroup:boolean;groupId:string|null;groupName:string|null;
   unitId:string|null;unitName:string|null;groupLeader:boolean;canLog:boolean};
@@ -37,11 +37,7 @@ export type Command=
  |{op:'log.delete';requestId:string;logId:string;expectedVersion:number}
  |{op:'goal.save';requestId:string;goalId:string|null;expectedVersion:number|null;scope:Scope;groupId:string;unitId:string|null;metric:Metric;target:number;period:Period;startsOn:string;endsOn:string|null;title:string|null}
  |{op:'goal.end';requestId:string;goalId:string;expectedVersion:number}
- |{op:'post.create';requestId:string;groupId:string;unitId:string|null;body:string;pinned:boolean}
- |{op:'post.edit';requestId:string;postId:string;body:string}
- |{op:'post.delete';requestId:string;postId:string}
- |{op:'post.pin';requestId:string;postId:string;pinned:boolean}
- |{op:'react';requestId:string;targetType:'post'|'log';targetId:string;kind:'heart'|'amen';on:boolean};
+ |{op:'react';requestId:string;targetType:'log';targetId:string;kind:'heart'|'amen';on:boolean};
 export type Op=Command['op'];
 export type CommandInput<O extends Op>=Omit<Extract<Command,{op:O}>,'requestId'|'op'>;
 
@@ -112,13 +108,8 @@ export function parseCommand(input:unknown):Command{
    return c;
   }
   case 'goal.end':keys(p,['op','requestId','goalId','expectedVersion']);return {op:'goal.end',requestId,goalId:uuid(p.goalId),expectedVersion:version(p.expectedVersion)};
-  case 'post.create':keys(p,['op','requestId','groupId','unitId','body','pinned']);
-   return {op:'post.create',requestId,groupId:uuid(p.groupId),unitId:optionalUuid(p.unitId),body:words(p.body,1000,true,true) as string,pinned:bool(p.pinned)};
-  case 'post.edit':keys(p,['op','requestId','postId','body']);return {op:'post.edit',requestId,postId:uuid(p.postId),body:words(p.body,1000,true,true) as string};
-  case 'post.delete':keys(p,['op','requestId','postId']);return {op:'post.delete',requestId,postId:uuid(p.postId)};
-  case 'post.pin':keys(p,['op','requestId','postId','pinned']);return {op:'post.pin',requestId,postId:uuid(p.postId),pinned:bool(p.pinned)};
   case 'react':keys(p,['op','requestId','targetType','targetId','kind','on']);
-   return {op:'react',requestId,targetType:oneOf(p.targetType,['post','log'] as const),targetId:uuid(p.targetId),kind:oneOf(p.kind,['heart','amen'] as const),on:bool(p.on)};
+   return {op:'react',requestId,targetType:oneOf(p.targetType,['log'] as const),targetId:uuid(p.targetId),kind:oneOf(p.kind,['heart','amen'] as const),on:bool(p.on)};
  }
  return fail('Unknown action.');
 }

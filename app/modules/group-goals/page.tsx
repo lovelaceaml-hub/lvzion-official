@@ -24,7 +24,7 @@ const headings:Record<Tab,string>={overview:'Our group',progress:'Our progress',
 const saved:Partial<Record<AnyOp,string>>={'student.save':'Student saved.','student.archive':'Removed from the list.','care.save':'Saved. Your group can now help.',
  'care.status':'Updated.','care.assign':'Assigned.','care.remove':'Removed.','service.create':'Service added.','service.cancel':'Service removed.',
  'attendance.mark':'Attendance saved.','event.save':'Event saved.','event.cancel':'Event cancelled.','log.save':'Saved. Thank you for your hard work!','log.delete':'Entry removed.',
- 'goal.save':'Goal saved.','goal.end':'Goal ended.','post.create':'Posted.','post.edit':'Message updated.','post.delete':'Message removed.'};
+ 'goal.save':'Goal saved.','goal.end':'Goal ended.'};
 const REFRESH_MS=30000;
 
 class RequestError extends Error{constructor(message:string,readonly status:number){super(message);}}

@@ -30,6 +30,7 @@ export const AREAS = [
   {key: 'display', src: /display/i, tests: /^display/},
   {key: 'group-goals', src: /group[-_]goals/i, tests: /^group-goals/},
   {key: 'group-hub', src: /group[-_]hub|our[-_]group/i, tests: /^group-hub/},
+  {key: 'talk', src: /(^|\/)talk[-_/.]|talk-engine/i, tests: /^(talk|group-goals)/},
   {key: 'guidance-teachers', src: /guidance|teachers/i, tests: /^guidance-teachers/},
   {key: 'my-week', src: /my[-_]week/i, tests: /^my-week/},
   {key: 'assistant', src: /assistant/i, tests: /^(assistant|duty-assistant|worship-assistant)/},

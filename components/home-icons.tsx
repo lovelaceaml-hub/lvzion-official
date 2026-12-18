@@ -56,3 +56,6 @@ export const SquarePen=make(<><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12
 export const Loader=make(<path d="M12 3a9 9 0 1 0 9 9"/>);
 export const CornerDownRight=make(<path d="M5 5v6a4 4 0 0 0 4 4h10m-4-4 4 4-4 4"/>);
 export const Phone=make(<path d="M5 4h3.5l1.5 4-2 1.3a11 11 0 0 0 5.7 5.7l1.3-2 4 1.5V18a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2Z"/>);
+export const Paperclip=make(<path d="m20 11.5-8.3 8.3a5 5 0 0 1-7.1-7.1l8.6-8.6a3.4 3.4 0 0 1 4.8 4.8l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9"/>);
+export const Smile=make(<><circle cx="12" cy="12" r="9"/><path d="M8.5 14a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/></>);
+export const SendUp=make(<><circle cx="12" cy="12" r="10" fill="currentColor" stroke="none"/><path d="M12 17V8m-4 4 4-4 4 4" stroke="var(--lvz-on-accent,#fff)" strokeWidth="2.2"/></>);

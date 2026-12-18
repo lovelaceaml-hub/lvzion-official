@@ -55,6 +55,8 @@ Start with README.md, docs/README.md and docs/HANDOFF.md, then docs/PLATFORM.md 
 
 For Work Mission changes, use docs/morning-prayer/README.md. Morning Prayer Gathering (the separate lv-wm-prayer app) joins lvz.app (Anthony, 2026-12-16; plan choice ov-d08 on 2026-12-17): its features are rebuilt in this module, with no runtime link to the old app. Until he answers mp-d03 to mp-d07 in the One app plan page, the recommended options stand: lvz.app is the schedule master with a reviewed file import for each new year, any placed member may ask to host, switch on Monday 2027-01-04 if ready. Loading real dates into the hosted database is an owner or manager action in the app, never a migration or a committed file. Real dates, materials, links and grants are owner-sourced. Choose the relevant focused checks, including `npm run test:morning-prayer:browser` and `npm run test:morning-prayer:races` when they cover the change. The races test uses local PostgreSQL binaries.
 
+For Talk (group boards and unit chats, the header Talk button), use docs/talk/README.md. Anthony's Talk choices of 2026-12-18 (any emoji, 90 days, pictures and files, no private messages) are recorded there.
+
 For Study Rooms, use docs/study-rooms/README.md. Historical installation receipts are evidence of past tests rather than current scheduling requirements.
 
 For concert invitation, registration, and ticket work, follow [the concert guide](docs/concert/README.md) and its focused check instructions. Treat the current concert release and device checks in that guide as the handoff for this feature.

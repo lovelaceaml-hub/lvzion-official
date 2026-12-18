@@ -55,7 +55,13 @@ The schedule of Guidance Teachers for each service: two teachers in the Main San
 
 ### Our Group
 
-For your group and its units. **Overview** shows your next steps and the group at a glance; **Talk** has the group board and your unit's chat. **More** holds Progress, Goals, Students (everyone's Bible study students, visible to the group), Care (prayer requests and care needs) and Calendar (events to answer Going, Maybe or No, and attendance). **Log activity** records your preaching and Bible studies. Group leaders set group goals and pin announcements, unit leaders set unit goals, and anyone can set a personal goal. Numbers are listed by name, never ranked. [Our Group guide](group-goals/README.md)
+For your group and its units. **Overview** shows your next steps and the group at a glance; **Talk** has the group board and your unit's chat (the same conversations open from the Talk button at the top of every page). **More** holds Progress, Goals, Students (everyone's Bible study students, visible to the group), Care (prayer requests and care needs) and Calendar (events to answer Going, Maybe or No, and attendance). **Log activity** records your preaching and Bible studies. Group leaders set group goals and pin announcements, unit leaders set unit goals, and anyone can set a personal goal. Numbers are listed by name, never ranked. [Our Group guide](group-goals/README.md)
+
+### Talk
+
+Your group's board and your unit's chat, in one place. Open it with the speech bubble at the top of any page; a dot means something new. Write, add pictures or files (up to 15 MB), react with any emoji, and press and hold a message to edit or remove your own. Leaders can pin announcements and remove messages in their spaces.
+
+House rules: each space says who can read it (the people placed there and their leaders). Keep it kind and about church life; share prayer and care needs in **Care** when they are private. Messages are kept for 90 days, pinned announcements while they stay pinned. There are no private messages between members. If something worries you, tell your group or unit leader. [Talk guide](talk/README.md)
 
 ### Announcements
 
