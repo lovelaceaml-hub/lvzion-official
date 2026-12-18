@@ -31,7 +31,7 @@ The change is migration `supabase/migrations/20261211120000_duty_assistant.sql`.
 | `LVZ_ASSISTANT_ENABLED` | `true` | The on/off switch. Set it to `false` to turn Little Assistant off at once. |
 | `LVZ_ASSISTANT_MODEL` | leave empty | Optional. The default is `claude-haiku-5-5`. |
 
-Worship Duty and Contacts still follow their own switches (`LVZ_WORSHIP_DUTY_ENABLED`, `LVZ_CONTACTS_OWNER_PILOT`). Little Assistant only offers the apps that are switched on.
+Worship Duty still follows its own switch (`LVZ_WORSHIP_DUTY_ENABLED`); Contacts follows its module status in the app. Little Assistant only offers the apps that are switched on.
 
 ## 3. Deploy
 

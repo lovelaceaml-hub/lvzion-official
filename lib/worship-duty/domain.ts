@@ -1,4 +1,5 @@
-// Duty catalog and service policies shared by the interface and contracts. PostgreSQL remains authoritative.
+// Default duty catalog (9 departments, 31 duties) and service policies. The owner can edit the catalog in
+// lvz.app; PostgreSQL (worship_catalog) is authoritative and screens read it from there.
 export const CATALOG = [
  {id:'presider',label:'Presider',department:'Worship'},
  {id:'opening_prayer',label:'Opening Prayer',department:'Worship'},
@@ -26,8 +27,14 @@ export const CATALOG = [
  {id:'offering_3',label:'Offering #3',department:'Offering'},
  {id:'offering_4',label:'Offering #4',department:'Offering'},
  {id:'offering_5',label:'Offering #5',department:'Offering'},
- {id:'offering_6',label:'Offering #6',department:'Offering'}
+ {id:'offering_6',label:'Offering #6',department:'Offering'},
+ {id:'teacher_small_1',label:'Small Sanctuary #1',department:"Children's Teachers"},
+ {id:'teacher_small_2',label:'Small Sanctuary #2',department:"Children's Teachers"},
+ {id:'teacher_main_1',label:'Main Sanctuary #1',department:"Children's Teachers"},
+ {id:'teacher_main_2',label:'Main Sanctuary #2',department:"Children's Teachers"}
 ] as const;
+/** Stored names from the old duty app and the Sheet, mapped to today's duty (the database keeps the full table). */
+export const OLD_NAMES:Readonly<Record<string,Duty>>={'Sermon':'opening_prayer','Prayer of Thanks':'thanks_prayer'};
 export type Duty = typeof CATALOG[number]['id'];
 export type Department = typeof CATALOG[number]['department'];
 export const PERIODS = ['Early Morning','Morning','Afternoon','Evening','Commemoration'] as const;
@@ -36,18 +43,20 @@ export const DUTY_IDS:readonly Duty[] = CATALOG.map(x=>x.id);
 export const DEPARTMENTS:Department[] = [...new Set(CATALOG.map(x=>x.department))];
 export const PRAYERS:readonly Duty[] = ['thanks_prayer','closing_prayer'];
 export const USHERS:readonly Duty[] = ['usher_door','usher_front','usher_back','usher_1','usher_2'];
+export const TEACHERS:readonly Duty[] = ['teacher_small_1','teacher_small_2','teacher_main_1','teacher_main_2'];
 const meta = (id:Duty)=>CATALOG.find(x=>x.id===id)!;
 export const dutyLabel = (id:Duty)=>meta(id).label;
 export const departmentOf = (id:Duty)=>meta(id).department;
 const clean = (s:string)=>s.trim().replace(/\s+/g,' ').toLowerCase();
 export const pairKey = (a:Duty,b:Duty)=>[a,b].sort().join('|');
-/** Normally one duty per service; only one prayer plus one actual usher may overlap. Opening Prayer never pairs. */
+/** Normally one duty per service; a prayer or a Children's Teachers place may pair with one usher duty. Opening Prayer never pairs. */
 export function allowedTogether(duties:readonly Duty[],approvedPairs:readonly string[]=[]):boolean {
  if(duties.some(d=>!CATALOG.some(x=>x.id===d))||new Set(duties).size!==duties.length||duties.length>2)return false;
  if(duties.length<2)return true;
  if(duties.includes('opening_prayer'))return false;
  const [a,b]=duties;
- return (PRAYERS.includes(a)&&USHERS.includes(b))||(PRAYERS.includes(b)&&USHERS.includes(a))||approvedPairs.includes(pairKey(a,b));
+ const companion=(x:Duty)=>PRAYERS.includes(x)||TEACHERS.includes(x);
+ return (companion(a)&&USHERS.includes(b))||(companion(b)&&USHERS.includes(a))||approvedPairs.includes(pairKey(a,b));
 }
 export function hasChoir(worship:string):boolean {return ['sabbath day','third day'].includes(clean(worship));}
 export function hasThanks(s:{worship:string;period:string}):boolean {
