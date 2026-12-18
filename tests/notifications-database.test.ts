@@ -8,7 +8,7 @@ import {PGlite} from '@electric-sql/pglite';
 const mid=(n:number)=>'44444444-4444-4444-8444-'+String(n).padStart(12,'0');
 const phone=(n:number)=>({op:'subscribe',endpoint:'https://fcm.googleapis.com/fcm/send/test-'+n,p256dh:'B'+'a'.repeat(86),auth:'c'.repeat(22),label:'Test phone '+n});
 type Settings={settings:Record<string,boolean|number>;devices:{id:string;label:string;key:string}[];manages:boolean};
-type Claimed={id:string;kind:string;title:string;body:string;url:string;subscriptions:{id:string;endpoint:string}[]};
+type Claimed={id:string;attempt:number;expiresAt:number;kind:string;title:string;body:string;url:string;subscriptions:{id:string;endpoint:string}[]};
 type Item={uid:string;title:string;location:string|null;app:string;startsAt:string;endsAt:string};
 
 test('notifications: preferences, phones, lock screen text, sender and calendar link follow the privacy note',async t=>{
@@ -132,7 +132,7 @@ test('notifications: preferences, phones, lock screen text, sender and calendar 
    assert.deepEqual(await claim(),[],'claimed items are not handed out twice');
    const test=batch.find(b=>b.kind==='test')!;assert.equal(test.subscriptions.length,2);assert.equal(test.url,'/settings/notifications');
    const own=batch.find(b=>b.kind!=='test')!;
-   await report([{id:own.id,sent:[own.subscriptions[0].id]},{id:test.id,sent:[test.subscriptions[0].id],gone:[test.subscriptions[1].id]}]);
+   await report([{id:own.id,attempt:own.attempt,sent:[own.subscriptions[0].id]},{id:test.id,attempt:test.attempt,sent:[test.subscriptions[0].id],gone:[test.subscriptions[1].id]}]);
    assert.equal(await admin<number>('select count(*)::int v from app_private.push_outbox where sent_at is not null'),2);
    assert.equal((await settings(102)).devices.length,1,'the gone phone is forgotten');
    // Two phones, one delivered and one failed: only the failed phone is tried again, then the item is done.
@@ -141,18 +141,18 @@ test('notifications: preferences, phones, lock screen text, sender and calendar 
    let two=(await claim()).find(b=>b.body==='Two')!;
    assert.equal(two.subscriptions.length,2);
    const failedPhone=two.subscriptions[1].id;
-   await report([{id:two.id,sent:[two.subscriptions[0].id],failed:[failedPhone]}]);
+   await report([{id:two.id,attempt:two.attempt,sent:[two.subscriptions[0].id],failed:[failedPhone]}]);
    assert.equal(await admin<string|null>("select sent_at::text v from app_private.push_outbox where detail='Two'"),null);
    two=(await claim()).find(b=>b.body==='Two')!;
    assert.deepEqual(two.subscriptions.map(x=>x.id),[failedPhone]);
-   await report([{id:two.id,sent:[two.subscriptions[0].id]}]);
+   await report([{id:two.id,attempt:two.attempt,sent:[two.subscriptions[0].id]}]);
    assert.ok(await admin<string>("select sent_at::text v from app_private.push_outbox where detail='Two'"));
    await cmd(102,{op:'unsubscribe',endpoint:phone(5).endpoint});
    // A failed send is tried again later, and given up after five tries.
    await cmd(102,{op:'test'}).catch(()=>{});
    await notice(102,"kind,summary|false,'changes','Retry notice'");
    batch=await claim();const retry=batch.find(b=>b.body==='Retry notice')!;
-   await report([{id:retry.id,failed:[retry.subscriptions[0].id]}]);
+   await report([{id:retry.id,attempt:retry.attempt,failed:[retry.subscriptions[0].id]}]);
    await db.exec("update app_private.push_outbox set claimed_until=null,attempts=5 where detail='Retry notice'");
    await claim();
    assert.ok(await admin<string>("select failed_at::text v from app_private.push_outbox where detail='Retry notice'"));
@@ -238,6 +238,8 @@ test('notifications: preferences, phones, lock screen text, sender and calendar 
    const evening=`(((now() at time zone 'America/Los_Angeles')::date)::timestamp+time '18:00') at time zone 'America/Los_Angeles'`;
    await admin(`select app_private.push_queue_reminders(${evening}) v`);
    assert.equal(await admin<string>("select detail v from app_private.push_outbox where detail like '%picnic%'"),'Tomorrow: Group picnic');
+   const reminder=(await claim()).find(row=>row.body==='Tomorrow: Group picnic');
+   assert.equal(reminder?.expiresAt,Number(await admin<string>(`select (extract(epoch from ${day(1)})*1000)::bigint v`)));
    await link(103,'remove');
    await db.exec("delete from app_private.module_activities where title='Group picnic'");
   });
@@ -278,12 +280,15 @@ test('notifications: preferences, phones, lock screen text, sender and calendar 
    await queue(102,current,'Access kept');
    await queue(102,removed,'Message removed');
    const firstClaim=await claim();
-   assert.deepEqual(firstClaim.map(row=>row.body).sort(),['Access kept','Access lost','Message removed']);
-   await report(firstClaim.map(row=>({id:row.id,failed:row.subscriptions.map(phone=>phone.id)})));
+   assert.equal(firstClaim.length,3);
+   assert.ok(firstClaim.every(row=>row.title==='Talk'&&row.body==='You have an update in Talk.'));
+   await report(firstClaim.map(row=>({id:row.id,attempt:row.attempt,failed:row.subscriptions.map(phone=>phone.id)})));
    await db.query(`update public.member_placements set group_id='22222222-2222-4222-8222-000000000002',
     unit_id='33333333-3333-4333-8333-000000000003' where member_id=$1 and ended_at is null`,[mid(101)]);
    await db.query("update app_private.talk_messages set deleted_at=now(),body=null where id=$1",[removed]);
-   assert.deepEqual((await claim()).map(row=>row.body),['Access kept']);
+   const allowedRetry=await claim();
+   assert.equal(allowedRetry.length,1);
+   assert.deepEqual(allowedRetry[0].subscriptions.map(phone=>phone.endpoint),[phone(62).endpoint]);
    assert.equal(await admin<number>('select count(*)::int v from app_private.push_outbox where failed_at is not null'),2);
   });
 
@@ -307,8 +312,38 @@ test('notifications: preferences, phones, lock screen text, sender and calendar 
    const retry=await claim();
    assert.deepEqual(retry.map(row=>row.id),[first.id],'only the expired lease on the live item is recovered');
    assert.deepEqual(retry[0].subscriptions,first.subscriptions);
-   await report([{id:first.id,sent:retry[0].subscriptions.map(phone=>phone.id)}]);
+   const outcome={id:first.id,attempt:retry[0].attempt,sent:retry[0].subscriptions.map(phone=>phone.id)};
+   assert.equal(await report([{id:first.id,attempt:first.attempt,gone:[first.subscriptions[0].id]}]),0,'late report cannot remove a device from the current attempt');
+   assert.deepEqual(await claim(),[],'the current attempt still owns its lease');
+   await db.query("update app_private.push_outbox set claimed_until=now()-interval '1 second' where id=$1",[first.id]);
+   assert.equal(await report([outcome]),1,'a report after lease expiry still counts before another claim');
+   assert.equal(await report([outcome]),0,'an acknowledgment retry applies once');
    assert.deepEqual(await claim(),[],'recorded success ends retries');
+  });
+
+  await t.test('an in-flight final claim can finish and unused device attempts are not charged',async()=>{
+   await db.exec('delete from app_private.push_outbox');
+   await notice(102,"kind,summary|false,'changes','Your final fictional attempt'");
+   await db.exec('update app_private.push_outbox set attempts=4');
+   const [item]=await claim();
+   assert.equal(item.attempt,5);
+   assert.deepEqual(await claim(),[]);
+   assert.equal(await admin<string|null>('select failed_at::text v from app_private.push_outbox'),null);
+   const phoneId=item.subscriptions[0].id;
+   const failures=()=>admin<number>('select failures v from app_private.push_subscriptions where id=$1',[phoneId]);
+   const before=await failures();
+   assert.equal(await report([{id:item.id,attempt:item.attempt,expired:true}]),1);
+   assert.equal(await failures(),before);
+   assert.ok(await admin<string>('select failed_at::text v from app_private.push_outbox'));
+  });
+
+  await t.test('database cleanup can purge an old unsent item without claiming or sending',async()=>{
+   await db.exec('delete from app_private.push_outbox');
+   await notice(102,"kind,summary|false,'changes','Your old fictional item'");
+   await db.exec("update app_private.push_outbox set created_at=now()-interval '9 days'");
+   await denied(()=>call('select app_private.push_purge_expired() v',[],'service_role'));
+   assert.equal(await admin<number>('select app_private.push_purge_expired() v'),1);
+   assert.equal(await admin<number>('select count(*)::int v from app_private.push_outbox'),0);
   });
 
   await t.test('notification rows never block merging a duplicate member',async()=>{
