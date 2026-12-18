@@ -65,7 +65,7 @@ House rules: each space says who can read it (the people placed there and their 
 
 ### Announcements
 
-Church notices for every member, newest first. Each can have a message, a link and a last day, after which it disappears. Managers post with **New announcement** and take one down with **Remove**. **Show on phone widgets** (on by default) also lets the announcement appear on the iPhone Home Screen widget; anyone with the widget feed address can read those, so turn it off for members-only news.
+Church notices for you, your group and the whole church. **Pinned** notices come first, then **Latest**. Under each title you see who it is for. Each can have a message, a link and a last day, after which it disappears. Managers post to everyone or to any group, unit or department; group leaders post to their own group and its units. When posting, choose **Who is it for**, an optional **First day** (to write it ahead) and **Last day**, and **Pin to the top** if it matters most. For notices to everyone, managers can also switch on **Also show publicly** (the iPhone widget feed, readable without signing in) and **Show on the church TV**; both start off. **Pin**, **Unpin** and **Remove** look after a notice. [Announcements guide](announcements/README.md)
 
 ### Event Invitation and Registration
 
