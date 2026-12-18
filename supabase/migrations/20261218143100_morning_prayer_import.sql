@@ -16,7 +16,7 @@ create or replace function mpg_private.import_plan(p_series uuid,p_rows jsonb) r
 language plpgsql stable security definer set search_path='' as $$
 declare r jsonb;out jsonb:='[]';v_date date;dates date[]:='{}';o mpg_private.occurrences;host jsonb;
  v_kind text;v_host uuid;v_label text;v_conf boolean;v_match text;v_name text;n int;f text;
- v_event text;v_ref text;v_title text;v_url text;status text;
+ v_event text;v_ref text;v_title text;v_url text;status text;v_moved date;
 begin
  if jsonb_typeof(p_rows) is distinct from 'array' then raise exception 'INVALID_IMPORT' using errcode='22023';end if;
  for r in select value from jsonb_array_elements(p_rows) loop
@@ -34,7 +34,7 @@ begin
   if v_url is not null and not mpg_private.valid_reading_url(v_url) then raise exception 'INVALID_READING_LINK' using errcode='22023';end if;
   host:=r->'host';
   if jsonb_typeof(host) is distinct from 'object' then raise exception 'INVALID_IMPORT' using errcode='22023';end if;
-  v_kind:='gathering';v_host:=null;v_label:=null;v_conf:=false;v_match:=null;v_name:=null;
+  v_kind:='gathering';v_host:=null;v_label:=null;v_conf:=false;v_match:=null;v_name:=null;v_moved:=null;
   if host->>'kind'='app_day' then perform mpg_private.check_fields(host,array['kind']);v_kind:='app_day';
   elsif host->>'kind'='open' then perform mpg_private.check_fields(host,array['kind']);
   elsif host->>'kind'='name' then
@@ -54,7 +54,12 @@ begin
    else v_match:=case when n>1 then 'ambiguous' else 'name' end;end if;
   else raise exception 'INVALID_IMPORT' using errcode='22023';end if;
   select * into o from mpg_private.occurrences where series_id=p_series and local_date=v_date;
-  if o.id is null then status:='new';
+  -- A gathering moved away from this date in the app keeps its first date as original_date:
+  -- the date is not new, so the move is kept and the date is not added again.
+  if o.id is null then
+   select * into o from mpg_private.occurrences where series_id=p_series and original_date=v_date and local_date<>v_date
+    order by local_date limit 1;
+   if o.id is not null then status:='conflict';v_moved:=o.local_date;else status:='new';end if;
   elsif o.kind=v_kind and o.host_id is not distinct from v_host and o.host_label is not distinct from v_label
    and o.event_label is not distinct from v_event and o.reading_ref is not distinct from v_ref
    and o.reading_title is not distinct from v_title and o.reading_url is not distinct from v_url
@@ -64,7 +69,7 @@ begin
   out:=out||jsonb_build_array(jsonb_build_object('date',v_date,'status',status,'occurrenceId',o.id,'kind',v_kind,
    'hostId',v_host,'hostName',coalesce(v_name,v_label),'hostLabel',v_label,'hostConfirmed',v_conf,'match',v_match,
    'losesHost',o.id is not null and (o.host_id is not null or o.host_label is not null) and v_host is null and v_label is null,
-   'eventLabel',v_event,'readingRef',v_ref,'readingTitle',v_title,'readingUrl',v_url));
+   'eventLabel',v_event,'readingRef',v_ref,'readingTitle',v_title,'readingUrl',v_url,'movedTo',v_moved));
  end loop;
  return out;
 end $$;

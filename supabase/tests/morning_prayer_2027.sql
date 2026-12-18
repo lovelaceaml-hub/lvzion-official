@@ -259,6 +259,11 @@ select pg_temp.details(105,pg_temp.d((select id from pg_temp.occ(301)),'Changed 
 update file set rows=jsonb_set(jsonb_set(rows,'{1,eventLabel}','"From the file"'),'{3,host}',pg_temp.nm('Other Visitor'));
 select pg_temp.pass((select x->'kept'=to_jsonb(array[pg_temp.day(301)]) and x->>'updated'='1' from (select pg_temp.imp(105,jsonb_build_object('type','schedule_import','rows',(select rows from file),'checked',true)) x) t),'a date changed in the app is kept and listed; an imported date is updated');
 select pg_temp.pass((select event_label='Changed in the app' from pg_temp.occ(301)) and (select host_label='Other Visitor' and revision=2 from pg_temp.occ(303)),'the app change stands and the update bumps the date revision');
+-- A gathering moved in the app is not added again at its first date when the file is imported again.
+select pg_temp.pass((select pg_temp.row_of(pg_temp.preview(105,jsonb_build_array(pg_temp.r(45,pg_temp.nm('Fictional Guest')))),45)->>'status'='conflict'
+ and pg_temp.row_of(pg_temp.preview(105,jsonb_build_array(pg_temp.r(45,pg_temp.nm('Fictional Guest')))),45)->>'movedTo'=pg_temp.day(46)),'a date moved in the app is kept, with where it moved');
+select pg_temp.pass((select x->'kept'=to_jsonb(array[pg_temp.day(45)]) and x->>'added'='0' from (select pg_temp.imp(105,jsonb_build_object('type','schedule_import','checked',true,'rows',jsonb_build_array(pg_temp.r(45,pg_temp.nm('Fictional Guest'))))) x) t)
+ and not exists(select 1 from mpg_private.occurrences where local_date=(now() at time zone 'America/Los_Angeles')::date+45),'importing does not bring a moved date back');
 -- Safety stop: one part that would take the host off 30 dates is refused.
 select pg_temp.imp(105,jsonb_build_object('type','schedule_import','checked',true,'rows',(select jsonb_agg(pg_temp.r(n,pg_temp.nm('Ava Example'))) from generate_series(320,349) n)));
 select pg_temp.denied($q$select pg_temp.imp(105,jsonb_build_object('type','schedule_import','checked',true,'rows',(select jsonb_agg(pg_temp.r(n,'{"kind":"open"}')) from generate_series(320,349) n)))$q$,'22023','a part that would take the host off 30 dates stops');

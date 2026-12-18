@@ -1,5 +1,5 @@
 'use client';
-import {useState} from 'react';
+import {useRef,useState} from 'react';
 import {ArrowUp,FileText} from '../home-icons';
 import styles from './morning-prayer.module.css';
 import {CardSummary} from './parts';
@@ -8,8 +8,9 @@ import {IMPORT_PART,parsePwp,parseSchedule,parts} from '../../lib/morning-prayer
 import type {PwpWeek,ScheduleRow} from '../../lib/morning-prayer/import';
 
 type PlanRow={date:string;status:'new'|'unchanged'|'update'|'conflict';kind:'gathering'|'app_day';hostName:string|null;
- match:'member'|'name'|'ambiguous'|'paused'|null;losesHost:boolean;eventLabel:string|null};
-type Preview={rows:PlanRow[];missing:string[];version:number};
+ match:'member'|'name'|'ambiguous'|'paused'|null;losesHost:boolean;eventLabel:string|null;movedTo:string|null};
+/** sent: the exact rows this review covers; Save sends these, never a file chosen later. */
+type Preview={rows:PlanRow[];missing:string[];version:number;sent:ScheduleRow[]};
 type Saved={version:number;added?:number;updated?:number;unchanged?:number;kept?:string[];published?:number};
 type Props={busy:boolean;version:number;onReload:()=>Promise<boolean>;onNotice:(message:string)=>void};
 
@@ -35,24 +36,28 @@ async function saveParts<T>(version:number,chunks:T[][],action:(chunk:T[])=>Reco
 export function ScheduleImport({busy,onReload,onNotice}:Props){
  const [rows,setRows]=useState<ScheduleRow[]>([]),[problems,setProblems]=useState<string[]>([]);
  const [preview,setPreview]=useState<Preview|null>(null),[checked,setChecked]=useState(false),[working,setWorking]=useState(false);
+ const pick=useRef(0); // each file choice starts a new review; an older answer is dropped
  async function choose(file:File|undefined){
+  const mine=++pick.current;
   setPreview(null);setChecked(false);setRows([]);setProblems([]);
   if(!file)return;
-  try{const parsed=parseSchedule(await readFile(file));setRows(parsed.rows);setProblems(parsed.problems);
+  try{const parsed=parseSchedule(await readFile(file));if(mine!==pick.current)return;setRows(parsed.rows);setProblems(parsed.problems);
    if(!parsed.rows.length)setProblems(p=>[...p,'No dates were found in this file.']);}
-  catch(e){setProblems([e instanceof Error?e.message:'This file cannot be read.']);}
+  catch(e){if(mine===pick.current)setProblems([e instanceof Error?e.message:'This file cannot be read.']);}
  }
  async function review(){
+  const mine=pick.current,sent=rows;
   setWorking(true);
-  try{setPreview(await postJSON<Preview>('/api/morning-prayer/import/preview',{rows},'The file could not be reviewed.'));}
-  catch(e){onNotice(e instanceof Error?e.message:'The file could not be reviewed.');}
+  try{const p=await postJSON<Omit<Preview,'sent'>>('/api/morning-prayer/import/preview',{rows:sent},'The file could not be reviewed.');
+   if(mine===pick.current)setPreview({...p,sent});}
+  catch(e){if(mine===pick.current)onNotice(e instanceof Error?e.message:'The file could not be reviewed.');}
   finally{setWorking(false);}
  }
  async function save(){
   if(!preview)return;
   setWorking(true);
   try{
-   const done=await saveParts(preview.version,parts(rows,IMPORT_PART),chunk=>({type:'schedule_import',rows:chunk,checked:true}));
+   const done=await saveParts(preview.version,parts(preview.sent,IMPORT_PART),chunk=>({type:'schedule_import',rows:chunk,checked:true}));
    await onReload();setPreview(null);setChecked(false);setRows([]);
    onNotice('Schedule saved: '+done.added+' added, '+done.updated+' changed, '+done.unchanged+' already the same'+
     (done.kept.length?'; '+done.kept.length+' kept because they were changed in the app.':'.'));
@@ -65,7 +70,7 @@ export function ScheduleImport({busy,onReload,onNotice}:Props){
  return <details className={styles.disclosure} data-testid="wm-schedule-import">
   <CardSummary icon={<ArrowUp size={22}/>} title="Import the year's schedule"/><div className={styles.disclosureBody}>
    <p className={styles.quiet}>Save the Schedule sheet as CSV (Date, Host, Event, Daily Reading, Chapter Link, Chapter Title). Nothing is saved until you review it. Dates are never deleted.</p>
-   <label className="ui-field">Schedule file (CSV)<input className="ui-input" type="file" accept=".csv,text/csv" onChange={e=>void choose(e.target.files?.[0])}/></label>
+   <label className="ui-field">Schedule file (CSV)<input className="ui-input" type="file" accept=".csv,text/csv" disabled={working} onChange={e=>void choose(e.target.files?.[0])}/></label>
    {problems.length>0&&<ul className={styles.importProblems} aria-label="Problems in the file">{problems.map((p,i)=><li key={i}>{p}</li>)}</ul>}
    {rows.length>0&&!preview&&<button type="button" className="ui-button" disabled={busy||working} onClick={()=>void review()}>Review {rows.length} dates</button>}
    {preview&&<>
@@ -80,7 +85,7 @@ export function ScheduleImport({busy,onReload,onNotice}:Props){
     {preview.missing.length>0&&<p className={styles.quiet}>Kept as they are: {preview.missing.map(dayLabel).join(', ')}.</p>}
     {attention.length>0&&<ul className={'ui-list '+styles.importList} aria-label="Dates to check">{attention.map(r=><li key={r.date} className="ui-row">
      <span className="ui-row-body"><strong>{dayLabel(r.date)} {r.date.slice(0,4)}</strong><small>{hostWords(r)}{r.eventLabel?' · '+r.eventLabel:''}</small></span>
-     <span className="ui-tag" data-tone={r.status==='conflict'||r.losesHost?'warning':undefined}>{STATUS[r.status]}</span>
+     <span className="ui-tag" data-tone={r.status==='conflict'||r.losesHost?'warning':undefined}>{r.movedTo?'Kept: moved to '+dayLabel(r.movedTo):STATUS[r.status]}</span>
     </li>)}</ul>}
     <label className={styles.check}><input type="checkbox" checked={checked} onChange={e=>setChecked(e.target.checked)}/> I checked these dates and hosts against the official schedule.</label>
     <button type="button" className="ui-button ui-button-block" disabled={busy||working||!checked||attention.length===0} onClick={()=>void save()}>Save the schedule</button>
