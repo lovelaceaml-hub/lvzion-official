@@ -97,6 +97,15 @@ test('Talk scheduled posts: create, wait, send as the writer, cancel, not sent, 
   await cmd(P.eira,{op:'schedule.cancel',scheduleId:d.id});
   eq(await list(P.eira),[]);
 
+  // The writer's account is switched off before it is due: same space, but not sent.
+  const e=await schedule(P.eira,'Fictional: account off',600e3);
+  await db.exec(`update app_private.talk_scheduled set send_at=now()-interval '1 second' where id='${e.id}'`);
+  await db.exec(`update app_private.account_links set enabled=false where member_id='44444444-4444-4444-8444-000000000105'`);
+  await due();
+  eq((await db.query<{not_sent:string}>(`select not_sent from app_private.talk_scheduled where id='${e.id}'`)).rows[0].not_sent,'access');
+  ok(!(await bodies(P.ava)).includes('Fictional: account off'),'not posted for a switched-off account');
+  await db.exec(`update app_private.account_links set enabled=true where member_id='44444444-4444-4444-8444-000000000105'`);
+
   // Clean up: sent rows after a day.
   await db.exec(`update app_private.talk_scheduled set sent_at=now()-interval '2 days' where id='${b.id}'`);
   await due();

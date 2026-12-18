@@ -193,7 +193,7 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
   if(await send('message.edit',{messageId:editing.id,body:editing.body.trim()||null}))setEditing(null);
  }
  const react=(m:Message,emoji:string)=>{remember(emoji);const mine=m.reactions.some(r=>r.emoji===emoji&&r.mine);void send('react',{messageId:m.id,emoji,on:!mine},true).then(()=>load());};
- const vote=(m:Message,choices:number[])=>{void send('poll.vote',{messageId:m.id,choices});};
+ const vote=(m:Message,choices:number[])=>send('poll.vote',{messageId:m.id,choices});
 
  // Press and hold opens the actions; a short tap does nothing so links and pictures still open.
  const hold=useRef<number|undefined>(undefined);

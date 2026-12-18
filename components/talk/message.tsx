@@ -87,7 +87,7 @@ export type Editing={id:string;body:string}|null;
 /** What sits under the name line: the text (or the edit box), edited mark, pictures and files, and reactions. */
 export function MessageContent({message:m,meId,who,editing,setEditing,saveEdit,react,openPicker,vote}:{
  message:Message;meId:string;who:string;editing:Editing;setEditing:(e:Editing)=>void;saveEdit:()=>void;
- react:(m:Message,emoji:string)=>void;openPicker:(m:Message)=>void;vote?:(m:Message,choices:number[])=>void;
+ react:(m:Message,emoji:string)=>void;openPicker:(m:Message)=>void;vote?:(m:Message,choices:number[])=>Promise<unknown>|void;
 }){
  if(m.removed)return <p className="talk-removed">This message was removed.</p>;
  return <>

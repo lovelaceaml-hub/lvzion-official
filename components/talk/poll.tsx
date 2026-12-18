@@ -7,17 +7,31 @@ import type {Send} from './composer';
 
 
 /** A poll under its question: tap a choice to vote, tap again to take it back. Counts for everyone, names on tap. */
-export function PollCard({message:m,vote}:{message:Message;vote?:(m:Message,choices:number[])=>void}){
+export function PollCard({message:m,vote}:{message:Message;vote?:(m:Message,choices:number[])=>Promise<unknown>|void}){
  const p=m.poll;
  const [names,setNames]=useState(false);
+ // Taps made while a vote is still saving build on each other and go out one at a time, newest last,
+ // because a vote replaces the member's earlier choices.
+ const [pending,setPending]=useState<number[]|null>(null);
+ const want=useRef<number[]|null>(null),busy=useRef(false);
  if(!p)return null;
  const open=!p.closed&&!!vote;
+ const shown=pending?p.options.map((o,i)=>({...o,mine:pending.includes(i)})):p.options;
+ const tap=async(i:number)=>{
+  if(!vote)return;
+  const next=pollChoices({options:shown,multi:p.multi},i);
+  want.current=next;setPending(next);
+  if(busy.current)return;
+  busy.current=true;
+  try{while(want.current){const c=want.current;want.current=null;await vote(m,c);}}
+  finally{busy.current=false;setPending(null);}
+ };
  return <div className="talk-poll" role="group" aria-label="Poll" data-closed={p.closed?'true':undefined}>
-  <ul>{p.options.map((o,i)=>{
+  <ul>{shown.map((o,i)=>{
    const share=pollShare(o.count,p.voters);
    return <li key={i}>
     <button type="button" className="talk-poll-option" aria-pressed={o.mine} disabled={!open}
-     aria-label={o.text+', '+voteLabel(o.count)+(o.mine?', your choice':'')} onClick={()=>vote?.(m,pollChoices(p,i))}
+     aria-label={o.text+', '+voteLabel(o.count)+(o.mine?', your choice':'')} onClick={()=>void tap(i)}
      style={{'--share':share+'%'} as React.CSSProperties}>
      <span className="talk-poll-mark" aria-hidden="true">{o.mine&&<Check size={14}/>}</span>
      <span className="talk-poll-text">{o.text}</span>

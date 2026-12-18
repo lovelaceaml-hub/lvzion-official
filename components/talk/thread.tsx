@@ -69,7 +69,7 @@ export default function ThreadSheet({messageId,spaceId,meId,people,leader,versio
   <div className="talk-main">
    <div className="talk-meta"><strong>{who(r)}</strong><time dateTime={r.createdAt}>{timeOf(r.createdAt)}</time></div>
    <MessageContent message={r} meId={meId} who={who(r)} editing={editing} setEditing={setEditing} saveEdit={saveEdit} react={react} openPicker={openPicker}
-    vote={(x,choices)=>{void send('poll.vote',{messageId:x.id,choices}).then(done=>{if(done){void load();onChanged();}});}}/>
+    vote={(x,choices)=>send('poll.vote',{messageId:x.id,choices}).then(done=>{if(done){void load();onChanged();}})}/>
   </div>
   {!r.removed&&<button type="button" className="talk-more" aria-label={'Actions for '+who(r)+"'s message"} onClick={()=>onActions(r)}>···</button>}
  </li>;

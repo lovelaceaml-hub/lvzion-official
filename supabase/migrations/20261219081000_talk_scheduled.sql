@@ -76,13 +76,14 @@ create function app_private.talk_scheduled_cleanup() returns void language sql v
  delete from app_private.talk_scheduled where (sent_at is not null and sent_at<clock_timestamp()-interval '1 day')
   or (not_sent is not null and send_at<clock_timestamp()-interval '7 days') $$;
 
--- ---- Sending: what is due goes out as the writer, if they can still read the space ----
+-- ---- Sending: what is due goes out as the writer, if they still have Talk and can still read the space ----
 create function app_private.talk_send_scheduled() returns integer language plpgsql volatile security definer set search_path='' as $$
 declare r app_private.talk_scheduled;s app_private.talk_spaces;m app_private.talk_messages;n integer:=0;begin
  for r in select * from app_private.talk_scheduled where sent_at is null and not_sent is null and send_at<=clock_timestamp()
   order by send_at,id limit 500 for update skip locked loop
   select * into s from app_private.talk_spaces where id=r.space_id;
-  if not app_private.talk_reads_space(r.author_id,s) then
+  -- The same checks a live post gets: Talk access (an enabled account link) and the space itself.
+  if not app_private.gg_has_access(r.author_id) or not app_private.talk_reads_space(r.author_id,s) then
    update app_private.talk_scheduled set not_sent='access' where id=r.id;continue;
   end if;
   if (select count(*) from app_private.talk_messages where author_id=r.author_id and created_at>clock_timestamp()-interval '1 day')>=200 then

@@ -434,6 +434,27 @@ test('a small poll: make it, vote and change, names on tap, closing',async({page
   await page.getByRole('dialog',{name:'Message actions'}).getByRole('button',{name:'Close poll'}).click();
   await expect(poll).toContainText('Closed');
   await expect(poll.getByRole('button',{name:/^Monday/})).toBeDisabled();
+
+  // Choose any: two quick taps while the first vote is still saving keep both choices.
+  await page.getByRole('button',{name:'Make a poll'}).click();
+  await sheet.getByLabel('Question').fill('Fictional: what can you bring?');
+  await sheet.getByRole('textbox',{name:'Choice 1'}).fill('Chairs');
+  await sheet.getByRole('textbox',{name:'Choice 2'}).fill('Tables');
+  await sheet.getByRole('checkbox',{name:'People can choose more than one'}).check();
+  await sheet.getByRole('button',{name:'Send poll'}).click();
+  await expect(sheet).toBeHidden();
+  const any=page.locator('.talk-msg').filter({hasText:'what can you bring?'}).getByRole('group',{name:'Poll'});
+  await expect(any).toContainText('Choose any');
+  const slow=async(r:import('@playwright/test').Route)=>{await new Promise(res=>setTimeout(res,500));await r.fallback();};
+  await page.route('**/api/talk/command',slow);
+  await any.getByRole('button',{name:/^Chairs/}).click();
+  await any.getByRole('button',{name:/^Tables/}).click();
+  await expect(any.getByRole('button',{name:'Chairs, 1 vote, your choice'})).toBeVisible();
+  await expect(any.getByRole('button',{name:'Tables, 1 vote, your choice'})).toBeVisible();
+  await page.unroute('**/api/talk/command',slow);
+  await page.reload();
+  await expect(any.getByRole('button',{name:'Chairs, 1 vote, your choice'})).toBeVisible();
+  await expect(any.getByRole('button',{name:'Tables, 1 vote, your choice'})).toBeVisible();
  }finally{await gg.close();}
 });
 
