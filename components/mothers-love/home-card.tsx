@@ -1,0 +1,32 @@
+'use client';
+import {useEffect,useState} from 'react';
+import {SectionHeader,TextAction} from '../ui-kit';
+import type {FeedItem} from '../../lib/mothers-love/contract';
+import {parseFeed} from '../../lib/mothers-love/contract';
+import {ExpressionChips,when} from './parts';
+import './mothers-love.css';
+
+/**
+ * Home card (ml-d10, "approved only"): the newest published recognition, for signed-in members. Nothing shows
+ * while the module is a draft, the member cannot use it, the feed is empty or Mother's Love is Quiet or Neutral.
+ */
+export default function MothersLoveHomeCard(){
+ const [item,setItem]=useState<FeedItem|null>(null);
+ useEffect(()=>{
+  const controller=new AbortController();
+  fetch('/api/mothers-love/member',{cache:'no-store',signal:controller.signal})
+   .then(r=>r.ok?r.json():null).then(d=>{if(!d)return;const f=parseFeed(d);if(f.settings.live&&f.settings.mode==='normal')setItem(f.items[0]??null);})
+   .catch(()=>{});
+  return()=>controller.abort();
+ },[]);
+ if(!item)return null;
+ return <section className="ml-home" aria-labelledby="ml-home-title">
+  <SectionHeader title="Mother's Love" id="ml-home-title" action={<TextAction href="/modules/mothers-love">See all</TextAction>}/>
+  <a className="ml-home-card" href="/modules/mothers-love">
+   <p className="ml-home-meta">Newest recognition · {when(item.firstPublishedAt)}</p>
+   <p><strong>To {item.recipient}</strong></p>
+   <p className="ml-home-msg">{item.message}</p>
+   <ExpressionChips ids={item.expressionIds} small/>
+  </a>
+ </section>;
+}

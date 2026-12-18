@@ -1,0 +1,58 @@
+'use client';
+import {CAMPAIGN_TAGLINE,CAMPAIGN_TITLE,expressionById} from '../../lib/mothers-love/catalog';
+import type {FeedItem} from '../../lib/mothers-love/contract';
+
+/**
+ * Share as a picture (plan suggestion s02): draws one published recognition in the warm campaign look on a
+ * 1080 x 1350 canvas in the browser (nothing is uploaded), then opens the phone's share sheet, or saves the
+ * picture where sharing files is not available. Only what the public page already shows: recipient, message,
+ * expressions and the date; never who sent it.
+ */
+const W=1080,H=1350,PAD=96;
+function lines(ctx:CanvasRenderingContext2D,text:string,width:number){
+ const out:string[]=[];for(const para of text.split(/\n+/)){let line='';
+  for(const word of para.split(/\s+/)){const next=line?line+' '+word:word;if(ctx.measureText(next).width>width&&line){out.push(line);line=word;}else line=next;}
+  if(line)out.push(line);}
+ return out;
+}
+async function icon(id:number){
+ const img=new Image();img.src=`/mothers-love/icons/icon${id}.png`;
+ try{await img.decode();return img;}catch{return null;}
+}
+export async function recognitionPicture(item:FeedItem):Promise<Blob>{
+ const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
+ const ctx=canvas.getContext('2d');if(!ctx)throw Error('Pictures are not available in this browser.');
+ const g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,'#ffe9e2');g.addColorStop(.45,'#fff6dc');g.addColorStop(1,'#f3e6f5');
+ ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ ctx.fillStyle='#fffdf6';ctx.beginPath();ctx.roundRect(56,56,W-112,H-112,48);ctx.fill();
+ ctx.textAlign='center';ctx.fillStyle='#693b53';ctx.font='600 40px Georgia, serif';
+ ctx.fillText(CAMPAIGN_TITLE,W/2,170);
+ ctx.fillStyle='#626674';ctx.font='italic 30px Georgia, serif';ctx.fillText(CAMPAIGN_TAGLINE,W/2,222);
+ ctx.textAlign='left';ctx.fillStyle='#626674';ctx.font='600 30px system-ui, sans-serif';ctx.fillText('THANK YOU,',PAD+24,340);
+ ctx.fillStyle='#303342';ctx.font='700 60px system-ui, sans-serif';
+ let y=410;for(const l of lines(ctx,item.recipient,W-2*PAD-48).slice(0,2)){ctx.fillText(l,PAD+24,y);y+=72;}
+ let size=44;ctx.font=`400 ${size}px Georgia, serif`;let body=lines(ctx,item.message,W-2*PAD-48);
+ while(body.length*size*1.4>H-y-380&&size>28){size-=2;ctx.font=`400 ${size}px Georgia, serif`;body=lines(ctx,item.message,W-2*PAD-48);}
+ y+=30;ctx.fillStyle='#303342';for(const l of body){ctx.fillText(l,PAD+24,y);y+=size*1.4;}
+ let x=PAD+24;y=H-300;ctx.font='600 28px system-ui, sans-serif';
+ for(const id of item.expressionIds){const e=expressionById(id);if(!e)continue;const w=ctx.measureText(e.name).width+92;
+  if(x+w>W-PAD){x=PAD+24;y+=72;}
+  ctx.fillStyle=e.color+'33';ctx.beginPath();ctx.roundRect(x,y-44,w,60,30);ctx.fill();
+  const img=await icon(id);if(img)ctx.drawImage(img,x+14,y-36,44,44);
+  ctx.fillStyle='#303342';ctx.fillText(e.name,x+68,y-4);x+=w+14;}
+ ctx.fillStyle='#626674';ctx.font='400 28px system-ui, sans-serif';ctx.textAlign='center';
+ ctx.fillText('lvz.app/mothers-love',W/2,H-110);
+ return await new Promise<Blob>((ok,no)=>canvas.toBlob(b=>b?ok(b):no(Error('The picture could not be made.')),'image/png'));
+}
+/** Opens the share sheet with the picture, or saves it. Returns what happened, for a short notice. */
+export async function shareRecognition(item:FeedItem):Promise<'shared'|'saved'|'cancelled'>{
+ const blob=await recognitionPicture(item);
+ const file=new File([blob],'mothers-love.png',{type:'image/png'});
+ if(navigator.canShare?.({files:[file]})){
+  try{await navigator.share({files:[file],title:CAMPAIGN_TITLE});return 'shared';}
+  catch(e){if(e instanceof DOMException&&e.name==='AbortError')return 'cancelled';}
+ }
+ const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='mothers-love.png';a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+ return 'saved';
+}

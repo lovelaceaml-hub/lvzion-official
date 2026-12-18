@@ -4,6 +4,7 @@ import {EXPRESSIONS,MAX_MESSAGE,MAX_NAME,expressionById} from '../../lib/mothers
 import {parseFeed,type Feed,type FeedItem} from '../../lib/mothers-love/contract';
 import {countGraphemes} from '../../lib/public-kit/graphemes';
 import {needsHold} from '../../lib/public-kit/hold';
+import {shareRecognition} from './share-picture';
 
 export type Mode='public'|'member';
 const base=(mode:Mode)=>mode==='member'?'/api/mothers-love/member':'/api/mothers-love';
@@ -29,12 +30,19 @@ function HeartButton({item,onToggle,disabled}:{item:FeedItem;onToggle:()=>void;d
   <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.2 4.3 2.4.7-1.2 2.2-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21Z" fill={item.liked?'currentColor':'none'} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"/></svg>
   <span>{item.hearts}</span></button>;
 }
+function ShareButton({item}:{item:FeedItem}){
+ const [state,setState]=useState<''|'busy'|'saved'|'failed'>('');
+ return <button type="button" className="ml-share" disabled={state==='busy'} aria-label={`Share the recognition to ${item.recipient} as a picture`}
+  onClick={async()=>{setState('busy');try{const r=await shareRecognition(item);setState(r==='saved'?'saved':'');}catch{setState('failed');}}}>
+  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>
+  <span role="status">{state==='saved'?'Saved':state==='failed'?'Try again':''}</span></button>;
+}
 export function RecognitionCard({item,onHeart,busy}:{item:FeedItem;onHeart?:(item:FeedItem)=>void;busy?:boolean}){
  return <article className="ml-card" data-featured={item.featured||undefined}>
   <header><p className="ml-to">To <strong>{item.recipient}</strong></p>{item.featured&&<span className="ml-featured">Featured</span>}</header>
   <p className="ml-message">{item.message}</p>
   <ExpressionChips ids={item.expressionIds} small/>
-  <footer><time dateTime={item.firstPublishedAt}>{when(item.firstPublishedAt)}</time>{onHeart&&<HeartButton item={item} disabled={busy} onToggle={()=>onHeart(item)}/>}</footer>
+  <footer><time dateTime={item.firstPublishedAt}>{when(item.firstPublishedAt)}</time><span className="ml-card-actions"><ShareButton item={item}/>{onHeart&&<HeartButton item={item} disabled={busy} onToggle={()=>onHeart(item)}/>}</span></footer>
  </article>;
 }
 
