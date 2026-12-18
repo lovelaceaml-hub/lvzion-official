@@ -3,13 +3,12 @@ import {vegasInstant,vegasToday} from '../../lib/morning-prayer/time';
 const caps=['view_schedule','join_gathering','volunteer_host','review_requests','manage_schedule','view_materials','edit_materials','publish_materials'];
 const id=(n:number)=>'44444444-4444-4444-8444-'+String(n).padStart(12,'0');
 const nextDate=()=>new Date(Date.now()+86400000).toISOString().slice(0,10);
-function fixture(manager=true){
- const date=nextDate();
+function fixture(manager=true,date=nextDate()){
  const occ={id:id(1),date,originalDate:date,startsAt:vegasInstant(date,'07:00'),endsAt:vegasInstant(date,'07:30'),timezone:'America/Los_Angeles',kind:'gathering',host:'Host needed',isMine:false,hostConfirmed:false,verified:true,revision:1};
  return {version:1,occurrences:[occ],upcoming:[occ],ownHosting:[{...occ,host:'You',isMine:true}],requests:[],materials:[],drafts:[],eligibleHosts:[],capabilities:manager?caps:['view_schedule','view_materials'],timezone:'America/Los_Angeles',setupComplete:true,joinWindowMinutes:10,meetingStates:[{occurrenceId:id(1),ready:false,configured:false}],materialCatalog:[{key:'reading-draft',kind:'reading',revision:1,body:{title:'Fictional draft title',summary:'Fictional source wording',items:['Fictional point'],sourceLabel:'Fictional chapter 1'}}]};
 }
-async function setup(page:Page,manager=true){
- let data=fixture(manager);const commands:any[]=[];
+async function setup(page:Page,manager=true,date=nextDate()){
+ let data=fixture(manager,date);const commands:any[]=[];
  await page.route('**/api/morning-prayer?**',r=>r.fulfill({json:data}));
  await page.route('**/api/morning-prayer/access',async r=>{
   if(r.request().method()==='GET')return r.fulfill(manager?{json:{ownerId:id(10),version:data.version,members:[{id:id(11),name:'Fictional Member',status:'active',placement:'Fictional Group',enabled:true,capabilities:[],moduleAccess:false,hostEligible:false}]}}:{status:403,json:{error:'Denied'}});
@@ -264,17 +263,39 @@ test('persistent Home links home and a deliberate swipe changes tabs without wra
  await swipe(-80,0,700);await expect(current()).toHaveText('Schedule');
 });
 
-test('a member with only the default member view sees Materials and Join inside the window',async({page})=>{
- const f=await setup(page,false);
- const ready={...f.data,capabilities:['join_gathering','view_materials','view_schedule'],
-  meetingStates:[{occurrenceId:id(1),ready:true,configured:false}],
+test('January 4 ordinary member can see Materials and use Join before 7 AM Pacific',async({page})=>{
+ const date='2027-01-04';
+ const zoom='https://zoom.us/j/12345678901?pwd=Fictional.1';
+ await page.clock.setFixedTime(new Date(vegasInstant(date,'06:29')));
+ const f=await setup(page,false,date);
+ const occ=f.data.occurrences[0];
+ const member={...f.data,occurrences:[occ],upcoming:[occ],ownHosting:[],joinWindowMinutes:30,
+  capabilities:['join_gathering','view_materials','view_schedule'],
   materials:[{key:'reading-member',kind:'reading',revision:1,body:{title:'Fictional reading',summary:'Fictional wording',items:['Fictional point'],sourceLabel:'Fictional chapter 2'}}]};
- f.setData(ready);
+ f.setData({...member,meetingStates:[{occurrenceId:occ.id,ready:false,configured:false}]});
  await page.reload();
- await expect(page.getByRole('button',{name:'Join the gathering'}).first()).toBeVisible();
- await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'More',exact:true}).click();
+ const join=page.getByRole('button',{name:'Join the gathering'});
+ await expect(page.getByRole('heading',{name:'Your next gathering'})).toBeVisible();
+ await expect(join).toHaveCount(0);
+
+ await page.clock.setFixedTime(new Date(vegasInstant(date,'06:45')));
+ f.setData({...member,meetingStates:[{occurrenceId:occ.id,ready:true,configured:false}]});
+ await page.reload();
+ await expect(join.first()).toBeVisible();
+ const more=page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'More',exact:true});
+ await more.click();
  await page.getByRole('dialog',{name:'More options'}).getByRole('button',{name:'Materials',exact:true}).click();
  await expect(page.getByText('Fictional reading')).toBeVisible();
+ await more.click();
+ await page.getByRole('dialog',{name:'More options'}).getByRole('button',{name:'Overview',exact:true}).click();
+ await page.route('**/api/morning-prayer/join',async route=>{
+  expect(route.request().postDataJSON()).toEqual({occurrenceId:occ.id});
+  await route.fulfill({json:{joinUrl:zoom}});
+ });
+ await page.route('https://zoom.us/**',route=>route.fulfill({contentType:'text/html',body:'<p>Fictional meeting destination</p>'}));
+ await join.first().click();
+ await expect(page).toHaveURL(zoom);
+ await expect(page.getByText('Fictional meeting destination')).toBeVisible();
 });
 test('a manager saves one recurring Zoom link with a dotted passcode and can stop one date',async({page})=>{
  const f=await setup(page);
