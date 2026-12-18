@@ -40,6 +40,8 @@ export async function POST(request:Request){
  let result;
  if(op==='quiet-hours'&&isTalkQuietHours(values)){
   result=await client.rpc('talk_set_quiet_hours',{p_enabled:values.enabled,p_start:values.start,p_end:values.end});
+ }else if(op==='enable-shared-details'&&Object.keys(values).length===0){
+  result=await client.rpc('talk_enable_shared_details');
  }else if(op==='ordinary-text'&&Object.keys(values).length===1&&typeof values.enabled==='boolean'){
   result=await client.rpc('talk_set_ordinary_text',{p_opt_in:values.enabled});
  }else{
@@ -47,6 +49,7 @@ export async function POST(request:Request){
  }
  const {data,error}=result;
  if(missing(error))return reply({error:'This Talk setting is unavailable right now.'},503);
+ if(error?.code==='40001')return reply({error:'Notification settings changed on another device. Try again.'},409);
  if(error?.message==='TALK_SHOW_DETAILS_REQUIRED')return reply({error:'Turn on Show details in Notifications before enabling Talk message text.'},409);
  if(error){const failure=talkFailure(error);return reply(failure,failure.status);}
  return reply(data);

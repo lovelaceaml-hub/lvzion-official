@@ -84,6 +84,11 @@ export default function TalkSettings(){
    setView(current=>current&&({...current,ordinaryText}));
   });
  }
+ function enableSharedDetails(){
+  void save(settingsPath,{op:'enable-shared-details'},'Show details enabled.',()=>{
+   setView(current=>current&&({...current,showDetails:true}));
+  });
+ }
  function saveQuietHours(){
   const draft:TalkQuietHours=quiet;
   if(!isTalkQuietHours(draft)){
@@ -127,7 +132,10 @@ export default function TalkSettings(){
       <label className="talk-setting-toggle"><input type="checkbox" checked={view.ordinaryText} disabled={pending||(!view.showDetails&&!view.ordinaryText)}
        onChange={event=>changeOrdinaryText(event.target.checked)}/>Show ordinary Talk message text</label>}
      <p className="talk-setting-detail">Generic by default. Ordinary message text also requires Show details in Notifications. Prayer, care, student and review alerts stay generic.</p>
-     {view.showDetails===false&&<p className="talk-setting-detail">Show details is off. Talk alerts stay generic.</p>}
+     {view.showDetails===false&&<>
+      <p className="talk-setting-detail">Talk alerts stay generic until you enable Show details and opt in here. Show details applies to all phone notifications.</p>
+      <button type="button" className="ui-button ui-button-secondary" disabled={pending} onClick={enableSharedDetails}>Enable Show details</button>
+     </>}
      <a className="ui-text-action" href="/settings/notifications">Notifications settings</a>
     </div>
     {view.quietHours===null?<p className="talk-empty-box">Quiet hours are unavailable right now.</p>:

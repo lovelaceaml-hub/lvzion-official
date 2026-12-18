@@ -16,10 +16,10 @@ create table app_private.talk_alert_preferences(
 alter table app_private.talk_alert_preferences enable row level security;
 revoke all on app_private.talk_alert_preferences from public,anon,authenticated,service_role;
 
--- The shared preference defaults to true where a member has no override.
+-- Talk previews require a stored shared opt-in.
 create function app_private.talk_shared_show_details(p_member uuid) returns boolean
 language sql stable set search_path='' as $$
- select coalesce((select show_details from app_private.member_notification_settings where member_id=p_member),true)
+ select coalesce((select show_details from app_private.member_notification_settings where member_id=p_member),false)
 $$;
 revoke all on function app_private.talk_shared_show_details(uuid) from public,anon,authenticated,service_role;
 
@@ -67,6 +67,25 @@ begin
  return jsonb_build_object('ordinaryText',p_opt_in);
 end $$;
 
+create function app_private.talk_enable_shared_details() returns jsonb
+language plpgsql volatile security definer set search_path='' as $$
+declare
+ actor uuid := app_private.talk_actor();
+ shared jsonb;
+begin
+ if not app_private.talk_shared_show_details(actor) then
+  shared := app_private.notification_settings()->'settings';
+  perform app_private.notification_command((shared-'version') || jsonb_build_object(
+   'op','save','expectedVersion',shared->'version','showDetails',true));
+ end if;
+ return jsonb_build_object('showDetails',true);
+end $$;
+
+create function public.talk_enable_shared_details() returns jsonb
+language sql volatile security invoker set search_path='' as $$
+ select app_private.talk_enable_shared_details()
+$$;
+
 create function public.talk_set_ordinary_text(p_opt_in boolean) returns jsonb
 language sql volatile security invoker set search_path='' as $$
  select app_private.talk_set_ordinary_text(p_opt_in)
@@ -84,9 +103,11 @@ $$;
 
 revoke all on function app_private.talk_alert_preferences(),app_private.talk_set_quiet_hours(boolean,text,text),
  app_private.talk_set_ordinary_text(boolean),public.talk_set_ordinary_text(boolean),
+ app_private.talk_enable_shared_details(),public.talk_enable_shared_details(),
  public.talk_alert_preferences(),public.talk_set_quiet_hours(boolean,text,text) from public,anon,authenticated,service_role;
 grant execute on function app_private.talk_alert_preferences(),app_private.talk_set_quiet_hours(boolean,text,text),
  app_private.talk_set_ordinary_text(boolean),public.talk_set_ordinary_text(boolean),
+ app_private.talk_enable_shared_details(),public.talk_enable_shared_details(),
  public.talk_alert_preferences(),public.talk_set_quiet_hours(boolean,text,text) to authenticated;
 
 commit;
