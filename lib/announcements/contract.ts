@@ -5,7 +5,7 @@
 /** Who a notice is for. Public and TV are separate switches that only a notice for everyone may carry. */
 export type AudienceKind='everyone'|'group'|'unit'|'department';
 export type Audience={kind:AudienceKind;id:string|null;name:string|null};
-export type Item={id:string;title:string;body:string|null;link:string|null;public:boolean;onTv:boolean;pinned:boolean;startsOn:string|null;endsOn:string|null;
+export type Item={id:string;title:string;body:string|null;link:string|null;public:boolean;onTv:boolean;pinned:boolean;held:boolean;startsOn:string|null;endsOn:string|null;
  createdAt:string;audience:Audience;canRemove:boolean;canPin:boolean};
 export type Place={id:string;name:string};
 /** groups and departments list only what this member may post to (all for a manager, their own groups for a group leader). */
@@ -16,7 +16,8 @@ export type Command=
  |{op:'post';requestId:string;title:string;body:string|null;link:string|null;audience:{kind:AudienceKind;id:string|null};
    public:boolean;onTv:boolean;pinned:boolean;startsOn:string|null;endsOn:string|null}
  |{op:'remove';requestId:string;id:string}
- |{op:'pin';requestId:string;id:string;pinned:boolean};
+ |{op:'pin';requestId:string;id:string;pinned:boolean}
+ |{op:'release';requestId:string;id:string};
 
 export class ContractError extends Error{}
 const fail=(message='Check the details and try again.'):never=>{throw new ContractError(message);};
@@ -69,6 +70,10 @@ export function parseCommand(value:unknown):Command{
   return {op:'post',requestId:uuid(input.requestId),title,body:text(input.body,1000,'message',false),link,audience:to,
    public:input.public as boolean,onTv,pinned:flag(input.pinned),startsOn,endsOn};
  }
+ if(input.op==='release'){
+  only(input,['op','requestId','id']);
+  return {op:'release',requestId:uuid(input.requestId),id:uuid(input.id)};
+ }
  if(input.op==='pin'){
   only(input,['op','requestId','id','pinned']);
   if(typeof input.pinned!=='boolean')fail();
@@ -90,7 +95,7 @@ function audienceOf(value:unknown):Audience{
 export function parseWorkspace(value:unknown):Workspace{
  const w=object(value);
  const items=Array.isArray(w.items)?w.items.map(object).map(i=>({id:String(i.id),title:String(i.title??''),body:str(i.body),link:str(i.link),public:i.public===true,
-  onTv:i.onTv===true,pinned:i.pinned===true,startsOn:str(i.startsOn),endsOn:str(i.endsOn),createdAt:String(i.createdAt??''),audience:audienceOf(i.audience),
+  onTv:i.onTv===true,pinned:i.pinned===true,held:i.held===true,startsOn:str(i.startsOn),endsOn:str(i.endsOn),createdAt:String(i.createdAt??''),audience:audienceOf(i.audience),
   canRemove:i.canRemove===true,canPin:i.canPin===true})):[];
  const groups=Array.isArray(w.groups)?w.groups.map(object).map(g=>({id:String(g.id),name:String(g.name??''),units:places(g.units)})):[];
  return {today:String(w.today??''),canPost:w.canPost===true,canPostEveryone:w.canPostEveryone===true,groups,departments:places(w.departments),items};
@@ -109,7 +114,7 @@ export function toFeed(value:unknown):Feed{
 }
 const messages:Record<string,[number,string]>={
  ANN_INVALID:[400,'Check the details and try again.'],
- ANN_NOT_FOUND:[404,'That announcement was already removed.'],
+ ANN_NOT_FOUND:[404,'That announcement was already removed or released.'],
  ANN_DENIED:[403,'Only an announcements manager can do that.'],
  ANN_WIDE_ONLY:[400,'Only a manager can make a notice for everyone public or show it on the TV.'],
  ANN_PAST:[400,'Choose a first day from today on, and a last day on or after it.'],
