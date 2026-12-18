@@ -203,13 +203,7 @@ const pilotWorship=fields('timezone now',{
  }),
  duties:list(fields('id label')),
 });
-const pilotRooms=fields('day today nowMinute open close step bookingsOpen firstDay ready takeover',{
- resources:list(fields('id name kind active')),
- blocks:list(fields('start end resourceId')),
- bookings:list(fields('resourceId day start end state',{resourceIds:list()})),
-});
 export function projectPilotArea(id:string,data:unknown):unknown{
  if(id==='worship-duty')return pilotWorship(data)??null;
- if(id==='study-rooms')return pilotRooms(data)??null;
  return null;
 }
