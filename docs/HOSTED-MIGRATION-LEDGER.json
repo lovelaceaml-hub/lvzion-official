@@ -901,15 +901,15 @@
   },
   {
    "name": "worship_import",
-   "repository_version": "20261219040000",
-   "source": "supabase/migrations/20261219040000_worship_import.sql",
+   "repository_version": "20261219070000",
+   "source": "supabase/migrations/20261219070000_worship_import.sql",
    "status": "not applied",
    "note": "One app plan thread A1 (2026-12-18): server-key-only loader for the one-time Worship Duty move (worship_import_people, worship_import_load with dry run by default, worship_import_compare for the side by side check, worship_import_runs), and the assignment guard letting only that loader write past duties as history. Moves no data itself; the move is scripts/worship-import.mjs and needs Anthony's yes for each hosted run. Needs 20261218190000 to 20261219001000 first. Tested in disposable PGlite on made-up data (tests/worship-import-database.test.ts). Release is the coordinator's call (Anthony, 2026-12-18)."
   },
   {
    "name": "worship_notice_kinds",
-   "repository_version": "20261219041000",
-   "source": "supabase/migrations/20261219041000_worship_notice_kinds.sql",
+   "repository_version": "20261219071000",
+   "source": "supabase/migrations/20261219071000_worship_notice_kinds.sql",
    "status": "not applied",
    "note": "One app plan thread A1 (2026-12-18), at the notifications thread's request: a trigger on module_notices, limited to Worship Duty rows with no kind whose reference starts swap-accepted: or cover-end:, sets kind reviews (leaders' review queue switch). Needs 20261218200500_notification_channels and 20261218235500_worship_cover_asks. Tested in PGlite (worship-board-database, worship-cover-asks-database). Release is the coordinator's call."
   },
