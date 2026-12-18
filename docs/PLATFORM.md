@@ -16,7 +16,7 @@ The app is self-contained (AGENTS.md, Anthony 2026-10-16): its own routes, data 
 ## Releasing
 
 - Automatic Git deployments are off (`vercel.json`). Deploy deliberately after validation, then check the production deployment, its source commit and both aliases. No previews unless asked for.
-- `vercel.json` also schedules one cron job: `/api/concert/outreach` daily at 17:00 UTC, authorized by `CRON_SECRET`.
+- `vercel.json` schedules `/api/concert/outreach` at 17:00 UTC and `/api/talk/maintenance` at 10:30 UTC daily, authorized by `CRON_SECRET`. See [Platform observability](PLATFORM-OBSERVABILITY.md) for rollout and read-only checks.
 - Schema: hosted and repository migration versions differ. Before any SQL, read the [migration ledger](HOSTED-MIGRATION-LEDGER.json), apply only pending, tested migrations, then record them there. Never replay applied `CREATE` statements, never run a blind `db push`.
 - Backup: an encrypted copy of the database, sign-in records and stored files goes to Anthony's Google Drive every night and is restored into a throwaway database as a check ([BACKUP.md](BACKUP.md)).
 - Rollback: redeploy a verified earlier build that matches the current schema, or switch a module off with its flag. Keep member, account, grant and audit history; never drop tables or restore unapproved defaults as a shortcut. To pause enrollment, use the app's enrollment controls and the production signup and email switches; never erase enrolled members or audit data. Recheck sign-in, signup and the affected routes afterwards.
