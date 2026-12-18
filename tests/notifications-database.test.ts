@@ -344,6 +344,10 @@ test('notifications: preferences, phones, lock screen text, sender and calendar 
     if(preferenceTable)await as(102,'select public.talk_set_ordinary_text($1) v',[enabled]);
     else await db.query('update app_private.talk_alert_preferences set ordinary_text=$1 where member_id=$2',[enabled,mid(102)]);
    };
+   if(preferenceTable){
+    await assert.rejects(optIn(true),{code:'23514'},'the settings command requires stored shared consent');
+    await as(102,'select public.talk_enable_shared_details() v');
+   }
    await optIn(true);
    await db.query('delete from app_private.member_notification_settings where member_id=$1',[mid(102)]);
    assert.deepEqual(await talkPayload(row),generic,'missing stored shared settings stay generic despite Talk opt-in');
