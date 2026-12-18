@@ -1417,6 +1417,14 @@
    "status": "not applied",
    "note": "Prepares one appointment-scoped Talk room per group, off by default. See docs/talk/group-leaders.md.",
    "source_sha256": "2b2c6a40a40facda380ddd33748e66fb817d0d2c628d8b3364876ef7ca825ca1"
+  },
+  {
+   "name": "talk_reports",
+   "repository_version": "20261222020000",
+   "source": "supabase/migrations/20261222020000_talk_reports.sql",
+   "status": "not applied",
+   "note": "Adds private Talk reporting and case-scoped review. Cases use current Talk permissions and expire through existing maintenance. Requires separate hosted approval.",
+   "source_sha256": "79fc452c8d7f431a44df5128f94384665d9d943847434174c0a9960b7dcae36b"
   }
  ],
  "warning": "Reconcile by hosted version, name and source before applying SQL. Never replay an applied change. If a historical file returns to the tree, move its existing record into entries with the original hosted version. Check both entries and unapplied_repository_migrations for held files. Do not infer current booking state from historical setup records.",
