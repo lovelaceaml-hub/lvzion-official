@@ -91,8 +91,10 @@ test('Our Group: church services list for attendance and Going events in the cal
   f=await feed();
   assert.deepEqual(f.map(i=>[i.title,Boolean(i.allDay)]),[['Fictional outing',false],['Fictional picnic',true]]);
   const picnic=f.find(i=>i.title==='Fictional picnic')!;
-  assert.equal(new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(picnic.startsAt)),'00:00');
-  assert.equal(Date.parse(picnic.endsAt)-Date.parse(picnic.startsAt),24*3600e3);
+  // Midnight to the next midnight in Las Vegas (23 or 25 hours on a clock-change day).
+  const vegas=(iso:string)=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(iso));
+  assert.equal(vegas(picnic.startsAt),shift(4)+', 00:00');
+  assert.equal(vegas(picnic.endsAt),shift(5)+', 00:00');
   // Moves are written the way the member command writes them: the new placement starts at clock_timestamp(), later
   // than the transaction's now(). A move between units of the same group keeps group events.
   const move=async(group:string,unit:string|null)=>db.exec(`begin;
