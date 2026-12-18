@@ -1,6 +1,7 @@
 // Every part of lvz.app Little Assistant can read or propose changes in. Each area reuses the module's
 // own database functions and command parser, exactly as the module's own routes do, and always runs as
 // the signed-in member, so each module's existing permission checks decide what is visible and allowed.
+import type {ProjectedArea} from './field-lists.ts';
 import {parseCommand as parseWorship} from '../worship-duty/api-contract.ts';
 import {parseBookingCommand} from '../study-rooms/domain.ts';
 import {parseCommand as parseGospel} from '../gospel-planning/contract.ts';
@@ -16,7 +17,7 @@ import {planForLittle,songsForLittle} from './worship-little.ts';
 export type RpcCall={rpc:string;args:Record<string,unknown>};
 export type ReadOptions={today:string;date?:string;query?:string};
 export type Area={
- id:string;label:string;
+ id:ProjectedArea;label:string;
  /** Routes that belong to this area, for the optional `page` field. */
  pages:string[];
  /** What the area holds and, when it has a write, the shape of `command` for propose_change. */
@@ -66,7 +67,7 @@ export const AREAS:Area[]=[
   view:d=>planForLittle(d),
   write:c=>{const x=parseWorship(c);if(x.op!=='batch')throw new Error('Only a batch here');return{rpc:'worship_batch',args:{p_command:x}};}},
  {id:'worship-feedback',idKey:'requestId',label:'Worship Duty: feedback to the app owner',pages:[],
-  guide:'Notes the member sent to the app owner about Worship Duty (the owner sees everyone\'s). command sends one note in the member\'s own words, only when they ask to send feedback: {"op":"send","text","topic":"app"|"schedule"|"duties"|"manage"|"songs"|"little"}.',
+  guide:'Status of feedback to the app owner about Worship Duty. Read message text in Worship Duty. command sends one note in the member\'s own words, only when they ask to send feedback: {"op":"send","text","topic":"app"|"schedule"|"duties"|"manage"|"songs"|"little"}.',
   read:()=>({rpc:'worship_feedback_read',args:{}}),
   write:c=>({rpc:'worship_feedback_command',args:{p_command:{...parseFeedbackCommand(c),via:'little'}}})},
  {id:'study-rooms',idKey:'requestId',label:'Study Rooms',pages:['/modules/study-rooms'],

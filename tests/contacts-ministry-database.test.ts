@@ -257,13 +257,26 @@ test('Contacts Bible study half: log, lessons, quiet days, studies, search, phon
    await little(own,'complete',{target:ownStep});
    assert.deepEqual(await agenda(),[]);
    assert.deepEqual((await week()).map(row=>row.contact_id),[shared]);
+   const ownPlanId=id(++request), ownMoveId=id(++request);
+   await little(own,'schedule',{target:member(PARTNER),due:soon(3),text:'Fictional follow-up'},ownPlanId);
+   await little(own,'reschedule',{target:ownPlanId,due:soon(4)},ownMoveId);
+   assert.equal((await record(own)).next?.id,ownMoveId);
+   await little(own,'cancel-followup',{target:ownMoveId});
+   assert.equal((await record(own)).next,null);
 
    await as(STRANGER);
    assert.deepEqual(await agenda(),[]);
    await denied(()=>little(shared,'log',{kind:'church'}));
 
    await as(OWNER);
+   for(const op of ['complete','reschedule','cancel-followup']){
+    const data:Record<string,string>=op==='reschedule'?{target:sharedStep,due:soon(3)}:{target:sharedStep};
+    await denied(()=>little(shared,op,data));
+   }
+   assert.equal((await record(shared)).next?.id,sharedStep);
    await little(shared,'log',{kind:'church'});
+   const moved=await cmd(shared,'reschedule',{target:sharedStep,due:soon(3)});
+   assert.equal((await record(shared)).version,moved.version,'regular Contacts can still move a collaborator’s step');
    await cmd(shared,'revoke',{target:member(PARTNER)});
 
    await as(PARTNER);
@@ -282,6 +295,68 @@ test('Contacts Bible study half: log, lessons, quiet days, studies, search, phon
    await db.exec('set role anon');
    await denied(()=>agenda());
    await denied(()=>little(id(507),'create',{name:'Fictional anonymous contact'}));
+  });
+
+  await t.test('Little confirms only an exact committed receipt on its own contact and step',async()=>{
+   const contact=id(508), requestId=id(9980), planId=id(9981), completionId=id(9982);
+   const lookup=(cid:string,version:number,rid:string,op:string,data:Record<string,string>)=>
+    one<boolean>('select public.contacts_little_receipt_r1($1,$2,$3,$4,$5::jsonb) v',[cid,version,rid,op,JSON.stringify(data)]);
+   const commit=(cid:string,version:number,rid:string,op:string,data:Record<string,string>)=>
+    one<{id:string;version:number}>('select public.contacts_little_command_r1($1,$2,$3,$4,$5::jsonb) v',[cid,version,rid,op,JSON.stringify(data)]);
+   const create={name:'Fictional receipt contact',phone:'702-555-0121'};
+   const plan={text:'Fictional next step',target:member(OWNER),due:soon(2)};
+
+   await as(OWNER);
+   assert.equal(await lookup(contact,0,requestId,'create',create),false);
+   const created=await commit(contact,0,requestId,'create',create);
+   assert.equal(await lookup(contact,0,requestId,'create',create),true);
+   assert.equal(await lookup(contact,created.version,requestId,'create',create),false);
+   assert.equal(await lookup(contact,0,requestId,'interact',create),false);
+   assert.equal(await lookup(contact,0,requestId,'create',{...create,phone:'702-555-0122'}),false);
+   assert.equal(await lookup(contact,0,id(9983),'create',create),false);
+   assert.equal(await lookup(A,0,requestId,'create',create),false);
+
+   const planned=await commit(contact,created.version,planId,'schedule',plan);
+   const step={target:planId};
+   assert.equal(await lookup(contact,planned.version,completionId,'complete',step),false);
+   const completed=await commit(contact,planned.version,completionId,'complete',step);
+   assert.equal(await lookup(contact,planned.version,completionId,'complete',step),true,'settle after losing the completed response');
+   assert.equal((await record(contact)).version,completed.version,'checking a receipt does not change the record');
+
+   versions.set(contact,completed.version);
+   await cmd(contact,'share',{target:member(PARTNER)});
+   await as(PARTNER);
+   assert.equal(await lookup(contact,0,requestId,'create',create),false);
+   const collaboratorPlanId=id(9984);
+   const collaboratorPlan={...plan,target:member(PARTNER)};
+   const beforeCollaboratorPlan=versions.get(contact)!;
+   await cmd(contact,'schedule',collaboratorPlan,collaboratorPlanId);
+   await as(OWNER);
+   assert.equal(await lookup(contact,beforeCollaboratorPlan,collaboratorPlanId,'schedule',collaboratorPlan),false,'the owner cannot look up a collaborator’s receipt');
+   const collaboratorVersion=versions.get(contact)!;
+   const completion={target:collaboratorPlanId};
+   const regularRequest=id(9985);
+   await cmd(contact,'complete',completion,regularRequest);
+   assert.equal(await lookup(contact,collaboratorVersion,regularRequest,'complete',completion),false,'regular Contacts receipt is outside Little’s step scope');
+   await cmd(contact,'revoke',{target:member(PARTNER)});
+   await as(PARTNER);
+   assert.equal(await lookup(contact,0,requestId,'create',create),false);
+   await as(STRANGER);
+   assert.equal(await lookup(contact,0,requestId,'create',create),false);
+
+   await admin();
+   const grants=await one<{anon:boolean;authenticated:boolean;service:boolean}[]>(`
+    select jsonb_agg(jsonb_build_object(
+     'anon',has_function_privilege('anon',p.oid,'execute'),
+     'authenticated',has_function_privilege('authenticated',p.oid,'execute'),
+     'service',has_function_privilege('service_role',p.oid,'execute')
+    )) v from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname='public' and p.proname in
+     ('contacts_little_agenda_r1','contacts_little_command_r1','contacts_little_receipt_r1')
+   `);
+   assert.deepEqual(grants,Array(3).fill({anon:false,authenticated:true,service:false}));
+   await db.exec('set role anon');
+   await denied(()=>lookup(contact,0,requestId,'create',create));
   });
 
   await t.test('every change is audited once and receipts make retries safe',async()=>{

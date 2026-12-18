@@ -10,7 +10,7 @@ import {handleContactsRequest} from '../../lib/contacts/http-service';
 /** Tuesday, December 15, 2026, 10:00 AM in Las Vegas. */
 export const NOW='2026-12-15T18:00:00.000Z';
 export type Variant='ordinary'|'cover'|'empty';
-export type Options={variant?:Variant;actor?:number;migrated?:boolean;fail?:('worship'|'prayer')[];path?:string;twice?:boolean;
+export type Options={variant?:Variant;actor?:number;migrated?:boolean;fail?:('worship'|'prayer')[];path?:string;twice?:boolean;waitForWeek?:boolean;manageDuty?:boolean;
  /** A pinned announcement title: adds the Announcements app with that notice pinned. */
  pinned?:string;
  /** Adds a fictional all-day item today. */
@@ -23,7 +23,7 @@ type Cell={dutyId:string;mine:boolean;filled:boolean};
 type Service={id:string;worship:string;period:string;startsAt:string;endsAt:string;version:number;cells:Cell[]};
 export type Sent={url:string;body:Record<string,unknown>};
 
-export async function openMyWeek(page:Page,{variant='ordinary',actor=107,migrated=true,fail=[],path='/members',twice=false,pinned,allDay=false,mothersLove=false}:Options={}){
+export async function openMyWeek(page:Page,{variant='ordinary',actor=107,migrated=true,fail=[],path='/members',twice=false,pinned,allDay=false,mothersLove=false,waitForWeek=true,manageDuty=false}:Options={}){
  const full=variant!=='empty',me=id(4,actor),sent:Sent[]=[];
  const mine=(dutyId:string):Cell=>({dutyId,mine:true,filled:true}),open=(dutyId:string):Cell=>({dutyId,mine:false,filled:false}),other=(dutyId:string):Cell=>({dutyId,mine:false,filled:true});
  const services:Service[]=[
@@ -79,7 +79,7 @@ export async function openMyWeek(page:Page,{variant='ordinary',actor=107,migrate
   {id:uid(51),title:pinned,body:null,link:null,public:false,onTv:false,pinned:true,held:false,startsOn:null,endsOn:null,createdAt:NOW,audience:{kind:'everyone',id:null,name:null},canRemove:false,canPin:false},
   {id:uid(52),title:'Not pinned',body:null,link:null,public:false,onTv:false,pinned:false,held:false,startsOn:null,endsOn:null,createdAt:NOW,audience:{kind:'everyone',id:null,name:null},canRemove:false,canPin:false}]}}));
  await page.route('**/api/members/avatar',r=>r.fulfill({json:{initials:'GE'}}));
- const available=[...modules];
+ const available=modules.map(m=>({...m,canManage:manageDuty&&m.route==='/modules/worship-duty'}));
  if(pinned)available.push({...modules[0],id:uid(9),name:'Announcements',shortName:'Notices',route:'/modules/announcements'});
  if(mothersLove)available.push({...modules[0],id:uid(10),name:"Mother's Love",shortName:'Love',route:'/modules/mothers-love'});
  await page.route('**/api/members/experience',r=>r.fulfill({json:{modules:available,notifications:[],favorites:[],favoriteVersion:0,activities:full?[
@@ -102,6 +102,7 @@ export async function openMyWeek(page:Page,{variant='ordinary',actor=107,migrate
   return r.fulfill({json:{ok:true}});
  });
  await page.goto(path);
+ if(!waitForWeek)return {sent};
  if(path==='/members')await page.locator('.lvz-period-tabs').getByRole('button',{name:'Week',exact:true}).click();
  await page.getByRole('heading',{name:'My Week',level:1}).waitFor();
  await page.getByText(/Las Vegas time\.$/).first().waitFor();
