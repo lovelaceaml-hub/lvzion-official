@@ -679,8 +679,8 @@
   },
   {
    "name": "talk_replies_mentions",
-   "repository_version": "20261218200000",
-   "source": "supabase/migrations/20261218200000_talk_replies_mentions.sql",
+   "repository_version": "20261218200100",
+   "source": "supabase/migrations/20261218200100_talk_replies_mentions.sql",
    "status": "pending",
    "requires": "Applied after talk_engine (applied). Release decided by the project coordinator under Anthony's rule of 2026-12-18; apply before deploying the Slice 2 screens.",
    "after_apply": "Read back: app_private.talk_mentions, talk_thread_reads and talk_thread_mutes exist with row security on and no browser grants; app_private.talk_messages.parent_id present; public.talk_thread executable by authenticated only; message count unchanged. Record hosted_version, applied_on and read_back here.",
@@ -906,6 +906,13 @@
    "source": "supabase/migrations/20261219010000_preaching_week.sql",
    "status": "not applied",
    "note": "One app plan thread A4 slice 3 (2026-12-18): week.publish, a leader publishes the week's proposals in one step (all or none, each with its version). Suggest teams and Cast lots run on the leader's screen and store nothing. Needs 20261219000000_preaching_places first. Tested in disposable PGlite (tests/preaching-database.test.ts). Release is the coordinator's call (Anthony, 2026-12-18)."
+  },
+  {
+   "name": "announcements_hold",
+   "repository_version": "20261219013000",
+   "source": "supabase/migrations/20261219013000_announcements_hold.sql",
+   "status": "not applied",
+   "note": "Announcements bad-language hold (one app plan an-p06): public or TV notices matching the shared public-page kit word list are held off the widget feed and TV list until a manager releases them; trigger on insert and on switching to public or TV. Needs 20261218204700_announcements_audiences and 20261218213000_mothers_love (public_text_needs_hold) first. Tested only in disposable PGlite (tests/announcements-audiences-database.test.ts). Release is the coordinator's call."
   },
   {
    "name": "preaching_day",

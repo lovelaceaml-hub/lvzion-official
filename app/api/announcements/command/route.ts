@@ -10,7 +10,8 @@ export async function POST(request:Request){
  // Same-origin JSON only (body enforces origin, content type and size), then the strict parser.
  try{command=parseCommand(await body(request));}
  catch(e){return reply({code:'INVALID',error:e instanceof ContractError?e.message:'Invalid request.'},400);}
- const {data,error}=await client.rpc('announcements_command',{p_command:command});
+ // A held public or TV notice is released by its own database function (manager only).
+ const {data,error}=await client.rpc(command.op==='release'?'announcements_release':'announcements_command',{p_command:command});
  if(error){const failure=commandFailure(error);return reply(failure,failure.status);}
  return reply(data);
 }

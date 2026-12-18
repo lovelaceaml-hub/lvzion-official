@@ -4,7 +4,7 @@ import {readFile,readdir} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import {PGlite} from '@electric-sql/pglite';
 
-// Talk Slice 2 (migration 20261218200000_talk_replies_mentions) on the real migrations with the fictional seed only.
+// Talk Slice 2 (migration 20261218200100_talk_replies_mentions) on the real migrations with the fictional seed only.
 // Never connects to Supabase or any hosted service.
 // Seed: Demo Group A has units A1 (Ava, Eira, Gina) and A2 (Ben, Isla); Demo Group B has unit B1 (Cara, Devin, Hugo).
 // The seed has Ava leading unit A1; here Isla also leads group A.
@@ -43,7 +43,7 @@ test('Talk replies and mentions: one level, following, for you counts, closing, 
  const forYou=async(as:number,name:string)=>(await inbox(as)).spaces.find(s=>s.name===name)?.forYou;
  try{
   const all=(await readdir('supabase/migrations')).filter(p=>p.endsWith('.sql')&&p!=='20261014224708_contacts_private_owner_pilot_v1.sql'&&!/worship_duty_(live_activation|live_setup|operations)/.test(p)).sort();
-  ok(all.includes('20261218200000_talk_replies_mentions.sql'),'migration present');
+  ok(all.includes('20261218200100_talk_replies_mentions.sql'),'migration present');
   for(const path of ['supabase/tests/bootstrap.sql',...all.map(p=>'supabase/migrations/'+p),'supabase/seed/fictional_members.sql']){
    try{await db.exec(await readFile(path,'utf8'));}catch(e){throw Error(path+': '+(e as Error).message);}
   }
