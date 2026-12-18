@@ -39,7 +39,10 @@ function Sheet({open,title,busy,onClose,children}:{open:boolean;title:string;bus
  </dialog>;
 }
 
-function Notice({item,today,manager,busy,onPin,onRemove,onRelease}:{item:Item;today:string;manager:boolean;busy:boolean;onPin:(item:Item)=>void;onRemove:(item:Item)=>void;onRelease:(item:Item)=>void}){
+function Notice({item,today,manager,busy,acknowledging,ackError,onAcknowledge,onPin,onRemove,onRelease}:{
+ item:Item;today:string;manager:boolean;busy:boolean;acknowledging:boolean;ackError:string;
+ onAcknowledge:(item:Item)=>void;onPin:(item:Item)=>void;onRemove:(item:Item)=>void;onRelease:(item:Item)=>void;
+}){
  const later=Boolean(item.startsOn&&item.startsOn>today);
  return <li className="an-item">
   <div className="an-head"><strong>{item.title}</strong><span>{posted(item.createdAt)}</span></div>
@@ -58,6 +61,17 @@ function Notice({item,today,manager,busy,onPin,onRemove,onRelease}:{item:Item;to
     {item.canRemove&&<button type="button" className="ui-button ui-button-quiet an-action" disabled={busy} onClick={()=>onRemove(item)}>Remove</button>}
    </span>}
   </div>
+  {(item.canAcknowledge||(manager&&item.acknowledgmentCount!==undefined))&&<div className="an-acknowledgment">
+   {item.canAcknowledge&&<>
+    <button type="button" className="ui-button ui-button-secondary an-ack-button"
+     aria-disabled={busy||item.acknowledged||undefined}
+     onClick={()=>{if(!item.acknowledged)onAcknowledge(item);}}>{acknowledging?'Saving…':'Got it'}</button>
+    <span role="status" className="an-ack-status">{item.acknowledged?'Acknowledged':ackError}</span>
+   </>}
+   {manager&&item.acknowledgmentCount!==undefined&&<span className="an-ack-status">
+    {item.acknowledgmentCount} {item.acknowledgmentCount===1?'acknowledgment':'acknowledgments'}
+   </span>}
+  </div>}
  </li>;
 }
 
@@ -65,12 +79,44 @@ export default function AnnouncementsWorkspace(){
  const [data,setData]=useState<Workspace|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const [form,setForm]=useState<Form|null>(null),[formError,setFormError]=useState('');
  const [removing,setRemoving]=useState<Item|null>(null),[removeRequest,setRemoveRequest]=useState('');
- const load=useCallback(async()=>{
-  setError('');
-  try{setData(parseWorkspace(await readJSON(await fetch('/api/announcements',{cache:'no-store'}))));}
-  catch(e){setError(e instanceof Error?e.message:'Announcements could not be loaded.');}
+ const [acknowledging,setAcknowledging]=useState<string|null>(null);
+ const [ackError,setAckError]=useState<{id:string;message:string}|null>(null);
+ const loadVersion=useRef(0);
+ const clearWorkspace=useCallback(()=>{
+  loadVersion.current++;
+  setData(null);
+  setForm(null);
+  setRemoving(null);
  },[]);
- useEffect(()=>{void load();},[load]);
+ const load=useCallback(async()=>{
+  const version=++loadVersion.current;
+  setError('');
+  try{
+   const response=await fetch('/api/announcements',{cache:'no-store',headers:{'X-LVZ-Announcements-Acknowledgments':'1'}});
+   if(version!==loadVersion.current)return;
+   if(response.status===401||response.status===403){
+    clearWorkspace();
+    setError('Announcements are not available for this account.');
+    return;
+   }
+   const next=parseWorkspace(await readJSON(response));
+   if(version!==loadVersion.current)return;
+   setData(next);
+   if(!next.canPost)setForm(null);
+   setRemoving(open=>open?next.items.find(item=>item.id===open.id&&item.canRemove)??null:null);
+  }catch(e){
+   if(version===loadVersion.current)setError(e instanceof Error?e.message:'Announcements could not be loaded.');
+  }
+ },[clearWorkspace]);
+ useEffect(()=>{
+  const refresh=()=>{void load();};
+  refresh();
+  window.addEventListener('focus',refresh);
+  return ()=>{
+   loadVersion.current++;
+   window.removeEventListener('focus',refresh);
+  };
+ },[load]);
 
  async function send(input:Record<string,unknown>){
   setBusy(true);
@@ -78,6 +124,38 @@ export default function AnnouncementsWorkspace(){
    await readJSON(await fetch('/api/announcements/command',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({requestId:newRequestId(),...input})}));
    await load();return true;
   }finally{setBusy(false);}
+ }
+ async function acknowledge(item:Item){
+  if(busy||!item.canAcknowledge||item.acknowledged)return;
+  setBusy(true);
+  setAcknowledging(item.id);
+  setAckError(null);
+  try{
+   const response=await fetch('/api/announcements/command',{method:'POST',headers:{'content-type':'application/json'},
+    body:JSON.stringify({op:'acknowledge',id:item.id})});
+   if(response.status===401||response.status===403){
+    clearWorkspace();
+    setError('Announcements are not available for this account.');
+    return;
+   }
+   if(response.status===404){
+    loadVersion.current++;
+    setData(current=>current?{...current,items:current.items.filter(notice=>notice.id!==item.id)}:current);
+    await load();
+    setError('That announcement is no longer available for acknowledgment.');
+    return;
+   }
+   const receipt=await readJSON(response) as {ok?:boolean;id?:string}|null;
+   if(receipt?.ok!==true||receipt.id!==item.id)throw Error('The acknowledgment could not be confirmed.');
+   setData(current=>current?{...current,items:current.items.map(notice=>
+    notice.id===item.id&&notice.canAcknowledge?{...notice,acknowledged:true}:notice)}:current);
+   await load();
+  }catch{
+   setAckError({id:item.id,message:'Could not confirm the save. Tap Got it to try again.'});
+  }finally{
+   setBusy(false);
+   setAcknowledging(null);
+  }
  }
  const options=useMemo(()=>data?audienceOptions(data):[],[data]);
  const wide=form?.to==='everyone:';
@@ -111,7 +189,9 @@ export default function AnnouncementsWorkspace(){
  const pinned=current.filter(i=>i.pinned),latest=current.filter(i=>!i.pinned);
  const list=(title:string,items:Item[])=>items.length>0&&<section className="an-section" aria-label={title}>
   <h2 className="ui-section-title">{title}</h2>
-  <ul className="an-list">{items.map(item=><Notice key={item.id} item={item} today={today} manager={manager} busy={busy} onPin={i=>void pin(i)} onRelease={i=>void release(i)} onRemove={i=>{setRemoveRequest(newRequestId());setRemoving(i);}}/>)}</ul>
+  <ul className="an-list">{items.map(item=><Notice key={item.id} item={item} today={today} manager={manager} busy={busy}
+    acknowledging={acknowledging===item.id} ackError={ackError?.id===item.id?ackError.message:''}
+    onAcknowledge={i=>void acknowledge(i)} onPin={i=>void pin(i)} onRelease={i=>void release(i)} onRemove={i=>{setRemoveRequest(newRequestId());setRemoving(i);}}/>)}</ul>
  </section>;
 
  return <div className="ui-page an-page">
