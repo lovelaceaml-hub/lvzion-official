@@ -14,6 +14,10 @@ const tab=async(page:Page,name:string)=>{
 test('students, prayer and care, calendar and attendance',async({page})=>{
  const gg=await openGroupGoals(page,{as:member.gina});
  try{
+  // A fictional service on the shared church services list, two days from now in Las Vegas.
+  await gg.db.exec(`insert into app_private.church_services(kind,label,starts_at,ends_at) values('Fictional Sabbath','Morning',
+   ((now() at time zone 'America/Los_Angeles')::date+2+time '09:00') at time zone 'America/Los_Angeles',
+   ((now() at time zone 'America/Los_Angeles')::date+2+time '11:00') at time zone 'America/Los_Angeles')`);
   await expect(page.getByRole('heading',{name:'Our group',exact:true})).toBeVisible();
 
   // A member adds a Bible study student; the whole group sees the name.
@@ -85,7 +89,14 @@ test('students, prayer and care, calendar and attendance',async({page})=>{
   await roster.getByRole('group',{name:'Attendance for Gina Example'}).getByRole('button',{name:'Here'}).click();
   await expect(roster.getByRole('group',{name:'Attendance for Gina Example'}).getByRole('button',{name:'Here'})).toHaveAttribute('aria-pressed','true');
   await roster.getByRole('button',{name:'Close take attendance'}).click();
-  await expect(page.locator('.gg-service')).toContainText('1 here');
+  await expect(page.locator('.gg-service',{hasText:'Fictional service'})).toContainText('1 here');
+  // A church service comes from the shared list: pick it, no typing (og-d04).
+  await page.getByRole('button',{name:'Add service'}).click();
+  await service.getByRole('button',{name:/^From the church services list /}).click();
+  await page.getByRole('listbox').getByRole('option',{name:/Fictional Sabbath Morning/}).click();
+  await expect(service.getByLabel('Service',{exact:true})).toHaveCount(0);
+  await service.getByRole('button',{name:'Add service',exact:true}).click();
+  await expect(page.locator('.gg-service',{hasText:'Fictional Sabbath Morning'})).toContainText('Church service');
   await capture(page,'our-group-calendar-leader');
   await tab(page,'Overview');
   await expect(page.getByRole('heading',{name:'Our group at a glance'})).toBeVisible();

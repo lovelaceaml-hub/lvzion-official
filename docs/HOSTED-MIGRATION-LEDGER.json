@@ -1005,6 +1005,13 @@
    "source": "supabase/migrations/20261219050000_mothers_love_notices.sql",
    "status": "not applied",
    "note": "Mother's Love reviewer notices (one app plan A2, ml-s03 and ml-s09): from 7 AM Las Vegas a daily review notice to every reviewer while recognitions wait (marked read once none wait), last month's totals (counts only) to reviewers in the first week of a month, and the sheep's waiting count for reviewers. Runs hourly on pg_cron (job lvz-mothers-love-notices; a no-op where pg_cron is missing). Needs 20261218213000_mothers_love and 20261218200500_notification_channels first. Tested only in disposable PGlite (tests/mothers-love-notices-database.test.ts). Applying it is part of the Mother's Love switch-on named request."
+  },
+  {
+   "name": "group_services_calendar",
+   "repository_version": "20261219054000",
+   "source": "supabase/migrations/20261219054000_group_services_calendar.sql",
+   "status": "not applied",
+   "note": "One app plan thread B1 slice 4 (2026-12-18). Adds gg_services.church_service_id (shared church services list, og-d04 a) with a one-per-group index; patches group_hub_command (service.create takes churchServiceId) and group_hub_workspace (churchServices pick list for group leaders, fromChurchList) by checked text replacement; adds app_private.gg_sync_event_activities with triggers on gg_rsvps and gg_events, plus re-check triggers on public.member_placements and app_private.role_assignments, so Going answers on timed events the member can still see become module_activities rows (external_reference gg-event:) that the calendar link reads (og-s01). Also a trigger on app_private.church_services so opened sessions follow a moved or cancelled church service, and a one-time sync of existing Going answers on upcoming events. Needs 20261219044000_group_contacts_former and 20261218190000_worship_catalog_services first. No data added. Tested only in disposable PGlite (tests/group-services-calendar-database.test.ts) and the group-hub browser spec. Guide: docs/group-goals/README.md."
   }
  ],
  "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",
