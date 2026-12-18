@@ -44,7 +44,7 @@ function Notice({item,today,manager,busy,acknowledging,ackError,onAcknowledge,on
  onAcknowledge:(item:Item)=>void;onPin:(item:Item)=>void;onRemove:(item:Item)=>void;onRelease:(item:Item)=>void;
 }){
  const later=Boolean(item.startsOn&&item.startsOn>today);
- return <li className="an-item">
+ return <li className="an-item" id={'notice-'+item.id} tabIndex={-1}>
   <div className="an-head"><strong>{item.title}</strong><span>{posted(item.createdAt)}</span></div>
   <p className="an-audience">{audienceLabel(item)}</p>
   {item.body&&<p className="an-body">{item.body}</p>}
@@ -82,6 +82,23 @@ export default function AnnouncementsWorkspace(){
  const [acknowledging,setAcknowledging]=useState<string|null>(null);
  const [ackError,setAckError]=useState<{id:string;message:string}|null>(null);
  const loadVersion=useRef(0);
+ const noticeTarget=useRef('');
+ useEffect(()=>{
+  if(!data)return;
+  const open=()=>{
+   const hash=window.location.hash;
+   const id=hash.toLowerCase();
+   const target=/^#notice-[0-9a-f-]{36}$/.test(id)?document.getElementById(id.slice(1)):null;
+   if(!target){noticeTarget.current='';return;}
+   if(noticeTarget.current===id)return;
+   noticeTarget.current=id;
+   target.focus({preventScroll:true});
+   target.scrollIntoView({block:'start'});
+  };
+  open();
+  window.addEventListener('hashchange',open);
+  return()=>window.removeEventListener('hashchange',open);
+ },[data]);
  const clearWorkspace=useCallback(()=>{
   loadVersion.current++;
   setData(null);

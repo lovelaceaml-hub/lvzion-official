@@ -5,6 +5,7 @@
 const APPS=['announcements','concert','contacts','continuous-display','gospel-planning','group-goals','guidance-teachers','mothers-love','preaching','study-rooms','work-mission-prayer','worship-duty'] as const;
 const TALK_RETURNS=[
  ['talk','/talk'],
+ ['talk-activity','/talk/activity'],
  ['talk-saved','/talk/saved'],
  ['talk-scheduled','/talk/scheduled'],
  ['talk-threads','/talk/threads'],
