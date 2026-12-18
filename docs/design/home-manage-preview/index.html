@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LVZ Home and Manage review</title>
+<style>
+:root{color-scheme:light dark;font:16px system-ui;--line:light-dark(#d7d7d7,#4b4b4b);--surface:light-dark(#fff,#1c1c1c)}
+*{box-sizing:border-box}body{margin:0;background:light-dark(#efefed,#101010);color:light-dark(#202020,#f1f1f1)}
+header{max-width:1440px;margin:auto;padding:20px clamp(12px,3vw,36px);background:var(--surface)}
+h1{margin:0 0 4px;font-size:1.45rem}p{margin:.45rem 0}.controls,.choices{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}label{display:grid;gap:4px;font-size:.85rem}
+button,select,input{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:6px 10px;max-width:100%}
+button[aria-pressed=true]{background:light-dark(#222,#f3f3f3);color:light-dark(#fff,#121212)}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #527ce1;outline-offset:2px}
+#screens{display:flex;justify-content:center;flex-wrap:wrap;gap:16px;padding:12px;align-items:start}figure{margin:0;max-width:100%;min-width:0}figcaption{font-size:.85rem;margin-bottom:6px}iframe{display:block;width:var(--device-width);max-width:100%;height:var(--device-height);border:1px solid var(--line);border-radius:18px;background:var(--surface)}
+[hidden]{display:none!important}textarea{display:block;width:min(100%,52rem);min-height:6rem}details{margin-top:12px}#status{min-height:1.4em}summary{cursor:pointer;min-height:44px;display:list-item;padding-top:10px}
+</style>
+<header>
+<h1>Home and Manage</h1>
+<p>LVZ design review · v1 · Fictional data</p>
+<div class="controls">
+<label>Page<select id="item" aria-label="Page"></select></label>
+<label>Role<select id="role" aria-label="Role"><option value="member">Member</option><option value="leader">Group leader</option><option value="unassigned">Unassigned</option><option value="manager">App manager only</option><option value="owner">Owner</option><option value="signed-out">Signed out</option></select></label>
+<label>Screen<select id="size" aria-label="Screen"><option value="466,678,touch">Duo outer</option><option value="669,951,touch">Duo inner</option><option value="678,466,touch">Duo outer sideways</option><option value="951,669,touch">Duo inner sideways</option><option value="375,812,touch">Phone</option><option value="320,640,touch">Narrow phone</option><option value="1200,820,mouse">Desktop</option></select></label>
+<label>Theme<select id="theme" aria-label="Theme"><option value="auto">Device</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+<label>Text<select id="scale" aria-label="Text"><option value="100">100%</option><option value="200">200%</option></select></label>
+<label>Data<select id="scenario" aria-label="Data"><option value="busy">Scheduled</option><option value="empty">Empty</option><option value="loading">Loading</option><option value="error">Retry</option></select></label>
+</div>
+<div class="choices" aria-label="Comparison view"><button data-mode="before">Before</button><button data-mode="compare">Compare</button><button data-mode="after" aria-pressed="true">After</button></div>
+<p id="rationale"></p>
+<div class="choices" aria-label="Page decision"><button data-vote="Keep Before">Keep Before</button><button data-vote="Keep After">Keep After</button><button data-vote="Adjust">Adjust</button><button id="undo">Undo</button><button id="reopen">Reopen</button></div>
+<p id="status" role="status"></p>
+<details><summary>Decision record and deep-link test</summary>
+<p>Decisions are saved in this browser when storage is available. You can copy the record to share it.</p>
+<label>Decision record<textarea id="record" readonly></textarea></label>
+<form id="deep"><label>Original route<input id="path" value="/members/manage?tab=week" required></label><button>Open in preview</button></form>
+</details>
+</header>
+<main id="screens" aria-label="Interactive app comparison">
+<figure id="before" hidden><figcaption>Before · reconstruction of the current flow</figcaption><iframe title="Before prototype" sandbox="allow-scripts"></iframe></figure>
+<figure id="after"><figcaption>After · proposed flow</figcaption><iframe title="After prototype" sandbox="allow-scripts"></iframe></figure>
+</main>
+<script>
+const pages = {
+  home: ['Home', 'member', 'Today stays on Home. Use the My Week row or week icon for the full agenda.'],
+  manage: ['Manage', 'leader', 'Open the authorized tools directly from To review or More.'],
+  week: ['My Week', 'member', 'The old member-workspace link opens the same My Week as Home.'],
+  directory: ['My Group', 'member', 'The existing directory link stays reachable from Home and the menu.'],
+  profile: ['Profile', 'member', 'The existing profile link keeps its own page.'],
+  apps: ['Apps', 'member', 'Open the same Apps sheet and pin or reorder Home favorites.'],
+  settings: ['Settings and Home cards', 'member', 'Hide cards from Home and restore them through Settings.'],
+  little: ['Little Assistant', 'member', 'The sheep stays reachable and opens beside the page on the upright inner screen.'],
+  updates: ['Notifications', 'member', 'Updates and notification settings keep their own destinations.']
+};
+const byId = id => document.getElementById(id);
+const inputs = ['item','role','size','theme','scale','scenario'];
+const key = 'lvz-home-review-v1';
+let votes = {};
+try { votes = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch {}
+const undo = [];
+let view = 'after';
+let route = '';
+for (const [id, [title]] of Object.entries(pages)) byId('item').add(new Option(title, id));
+function showStatus() {
+  const entries = Object.entries(pages).map(([id,[title]]) => {
+    const vote = votes[id];
+    return title + ' — ' + (vote ? vote.choice + (vote.note ? ' · ' + vote.note : '') : 'Pending');
+  });
+  byId('record').value = 'LVZ Home and Manage · v1\n' + entries.join('\n');
+  byId('status').textContent = (votes[byId('item').value]?.choice || 'Pending') + ' · ' + Object.keys(votes).length + ' of ' + entries.length + ' pages reviewed';
+  byId('undo').disabled = !undo.length;
+  byId('reopen').disabled = !votes[byId('item').value];
+}
+function render() {
+  const [width,height,device] = byId('size').value.split(',');
+  byId('rationale').textContent = pages[byId('item').value][2];
+  for (const mode of ['before','after']) {
+    const figure = byId(mode);
+    figure.hidden = view !== mode && view !== 'compare';
+    const frame = figure.querySelector('iframe');
+    frame.style.setProperty('--device-width', Number(width) + 2 + 'px');
+    frame.style.setProperty('--device-height', Number(height) + 2 + 'px');
+    const params = new URLSearchParams({mode, device, route, ...Object.fromEntries(inputs.filter(id => id !== 'size').map(id => [id, byId(id).value]))});
+    const src = 'app.html?' + params;
+    if (!figure.hidden && frame.getAttribute('src') !== src) frame.src = src;
+  }
+  document.querySelectorAll('[data-mode]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mode === view)));
+  showStatus();
+}
+for (const id of inputs) byId(id).addEventListener('change', () => {
+  route = '';
+  if (id === 'item') byId('role').value = pages[byId('item').value][1];
+  render();
+});
+document.querySelectorAll('[data-mode]').forEach(button => button.onclick = () => { view = button.dataset.mode; render(); });
+function persist() {
+  try { localStorage.setItem(key, JSON.stringify(votes)); } catch {}
+  showStatus();
+}
+document.querySelectorAll('[data-vote]').forEach(button => button.onclick = () => {
+  const id = byId('item').value;
+  const choice = button.dataset.vote;
+  const note = choice === 'Adjust' ? window.prompt('What should change on ' + pages[id][0] + '?', votes[id]?.note || '') : '';
+  if (note === null || (choice === 'Adjust' && !note.trim())) return;
+  undo.push([id, votes[id]]);
+  votes[id] = {choice, note};
+  persist();
+});
+byId('reopen').onclick = () => {
+  const id = byId('item').value;
+  undo.push([id, votes[id]]);
+  delete votes[id];
+  persist();
+};
+byId('undo').onclick = () => {
+  const [id, vote] = undo.pop();
+  if (vote) votes[id] = vote;
+  else delete votes[id];
+  persist();
+};
+byId('deep').onsubmit = event => { event.preventDefault(); route = byId('path').value; render(); };
+render();
+</script>
+</html>
