@@ -1254,6 +1254,14 @@
    "source": "supabase/migrations/20261218202500_notification_sender_schedule.sql",
    "status": "not applied",
    "note": "Enables pg_cron and pg_net and schedules app_private.push_wake every 5 minutes plus a wake after each queued message. Does nothing until the Vault secrets lvz_push_dispatch_url and lvz_push_dispatch_secret exist. Apply only when phone notifications are switched on. Not testable in PGlite (no-op there)."
+  },
+  {
+   "name": "notification_claim_access",
+   "repository_version": "20261220110000",
+   "source": "supabase/migrations/20261220110000_notification_claim_access.sql",
+   "status": "not applied",
+   "note": "Checks queued notifications against current source permissions at claim time. Requires notification_channels, all_day_activities and talk_departments. Independent of the sender schedule.",
+   "source_sha256": "80d685205aedaf5703923cc1b78aabcf013d86a00c3d0c7ee151c6792201b5e9"
   }
  ],
  "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",
