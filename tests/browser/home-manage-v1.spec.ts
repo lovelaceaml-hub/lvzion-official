@@ -148,6 +148,8 @@ test('Duo inner Little panel, dark layout, keyboard Apps dismissal and compact s
    root.style.setProperty(token,parseFloat(styles.getPropertyValue(token))*2+'px');
   }
  });
+ const columns=await page.getByRole('list',{name:'Quick access apps'}).evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' '));
+ expect(columns.length).toBeLessThanOrEqual(2);
  await page.screenshot({path:'test-results/home-v1-dark-200.png',fullPage:true,animations:'disabled'});
  await noOverflow(page);
 });

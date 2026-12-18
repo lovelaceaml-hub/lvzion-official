@@ -143,6 +143,7 @@
 [data-member-area] .lvz-home-main,[data-member-area] .lvz-member-shortcuts{min-width:0}
 [data-member-area] .lvz-week-entry{margin-block:var(--lvz-space-3)}
 [data-member-area] .lvz-member-shortcuts{margin-top:var(--lvz-space-4)}
+[data-member-area] .lvz-favorite-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,4.6em),1fr))}
 [data-member-area] .lvz-favorite-grid .ui-quick{min-height:76px;justify-content:center;padding:var(--lvz-space-2)}
 [data-member-area] .lvz-favorite-grid .ui-quick span{display:block;overflow:visible;overflow-wrap:anywhere}
 [data-member-area] .lvz-agenda{padding-block:var(--lvz-space-2)}
