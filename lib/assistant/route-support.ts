@@ -17,7 +17,7 @@ async function authorize():Promise<RpcClient>{
 /** Areas whose module has its own release switch follow it; the rest are gated by their database functions. */
 function areas():ReadonlySet<string>{
  const off=new Set<string>();
- if(!worshipOperationalEnabled(process.env))off.add('worship-duty');
+ if(!worshipOperationalEnabled(process.env))for(const a of AREAS)if(a.id.startsWith('worship-'))off.add(a.id);
  if(!contactsReleaseEnabled())off.add('contacts');
  return new Set(AREAS.map(a=>a.id).filter(id=>!off.has(id)));
 }

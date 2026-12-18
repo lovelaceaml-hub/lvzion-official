@@ -49,7 +49,7 @@ Under Manage, above the duty board, "Fill, checks and people" works on one depar
 - Database: `worship_duty_defaults`, `worship_roster_versions` (one version per department list), `worship_pair_versions`, `worship_plan_data(department,from,to)` (up to 62 days, plus 70 days before for habits; names only for the department's own list, other duties as member ids) and `worship_manage_command` (`qualify`, `manual`, `default`, `pair`), versioned and audited (`manage.*`). Saves use the existing `worship_batch`.
 - HTTP: `GET ?read=plan&department=&from=&to=`, `?read=catalog`; `POST {group:'manage'|'batch', command}`. Screen: `components/worship-duty/board/manage-tools.tsx`.
 - Checks: `tests/worship-fill.test.ts`, `tests/worship-manage-database.test.ts`, `tests/worship-board-http.test.ts`, `tests/browser/worship-board.spec.ts` (Manage block).
-- Still to port with later slices (planner's wd-p02): Feedback, View as, adding a year of services, and the import's name map checks (the cover "ask the next best" queue is Slice 4 below).
+- Still to port with later slices (planner's wd-p02): View as, adding a year of services, and the import's name map checks (the cover "ask the next best" queue is Slice 4 and Feedback is Slice 5 below).
 
 ### Slice 3: songs in Presider (migration `20261218233000_worship_songs`, not applied yet)
 
@@ -65,7 +65,7 @@ Songs stay inside Worship Duty (sl-d01 b). In Presider:
 - Database: `worship_songs.song_key` and `category`; `worship_song_lyrics`, `worship_setlists`, `worship_setlist_songs`, `worship_song_ingest_log`; reads `worship_song_book`, `worship_song_history(key)`, `worship_setlist_history(from,to)` (up to 124 days), `worship_lyrics_search(query)`, `worship_lyrics(key)`; `worship_song_command` (`record`, `remove`, audited as `songs.*`); server only: `worship_song_ingest`, `worship_song_ingest_counts`, `worship_song_catalog`, `worship_song_catalog_load`, `worship_song_lyrics_load`.
 - HTTP: `GET ?read=songBook|songHistory&key=|setlists&from=&to=|lyricsSearch&q=|lyrics&key=`; `POST {group:'songs', command}`. Screens: `components/worship-duty/board/songs.tsx` and the plan editor in `connected-workspace.tsx`.
 - Checks: `tests/worship-songs-database.test.ts`, `tests/worship-song-ingest.test.ts`, `tests/worship-song-load.test.ts`, `tests/browser/worship-songs.spec.ts`.
-- Left for Slice 5: warning when a song was sung recently (sl-s03) inside Little's planning.
+- The warning when a song was sung recently (sl-s03) is in Little's planning, Slice 5 below.
 
 ### Slice 4: asking members to cover (migration `20261218235500_worship_cover_asks`, not applied yet)
 
@@ -80,6 +80,19 @@ The duty app's "Ask to cover", ported rule for rule:
 - Database: `worship_cover_asks` (one open ask per duty), `worship_cover_ask_command` (`ask`, `stop`, `answer`, audited as `cover.*`), `worship_cover_asks_read` (what waits on me, asks I lead, duties that need someone), `worship_cover_candidates(service,duty)`, `worship_cover_sweep` (server and scheduler only).
 - HTTP: `GET ?read=coverAsks`, `?read=coverCandidates&serviceId=&dutyId=`; `POST {group:'coverAsk', command}`. Screens: `components/worship-duty/board/cover-asks.tsx`.
 - Checks: `tests/worship-cover-asks-database.test.ts`, `tests/worship-cover-asks.test.ts`, `tests/browser/worship-cover-asks.spec.ts`.
+
+### Slice 5: Little's planning, paste from a sheet, feedback (migration `20261219001000_worship_feedback`, not applied yet)
+
+The duty app's planning assistant (wd-f74) moves into Little (wd-p07), and its Sheet import becomes a paste (wd-f41). Every save still waits for the member's Yes or the leader's Save, and PostgreSQL checks every rule again.
+
+- **Little picks songs** (sl-f21, sl-s03): presiders and song editors ask Little for songs. Little reads a small view of the song book (`worship-songs`: songs sung in the last month, matches for a title, number or category, rested songs) and proposes a draft song plan (the Presider's own `program` command, never confirmed for them). A song sung in the last 10 days is shown on the proposal as a warning with up to three songs of the same category that have rested more than a month, and Little is told to say so and offer to swap.
+- **Little drafts duties** for leaders (`worship-planning`): it reads one department's month (the Fill data, `worship_plan_data`) and proposes one batch of up to 40 changes, offered only when every change fits what the leader read (service in that month and not started, the department's duty at that service, the member takes it and is not away, the service version). It saves through `worship_batch` like Fill.
+- **Paste from a sheet** in Manage › Fill: copy the rows (from the duty sheet or an xlsx file, header line included) and paste them. Columns Date, Service, Worship, Duty, Member, in the duty app's sheet layout (dates like "Sat, Jan 02"; the weekday picks the year). It shows what would change for the chosen department, what already matches, rows for other departments, and every row it cannot use with the reason (unknown duty or service, a name no one or two people in the department have, not trained, not active, a duplicate). A blank Member never clears a duty. Save sends the kept changes through `worship_batch`. Little's questions are capped at 500 letters, so a whole sheet goes here, not into Little. Code: `lib/worship-duty/sheet-paste.ts` (its name matching is reused by the import tool).
+- **Feedback** (wd-p07): **Send feedback** at the bottom of My Duties, or ask Little ("Send feedback about Worship Duty"; marked Through Little). At most 10 notes a member a day, retry safe, audited without the text. The owner reads every note in **Manage › Feedback** and marks it read or done; everyone else sees only their own.
+- **Little's refusal** no longer sends members to the old app: "Open Worship Duty to do that". When do I serve next and who serves a duty (wd-s04) are answered from the member's own view. Little's starter questions in Worship Duty add Fill the open duties (leaders) and Send feedback.
+- When Worship Duty's release switch is off, all of Little's Worship areas are off too.
+- Database: `worship_feedback` (private), `worship_feedback_command` (`send`, `mark`), `worship_feedback_read`. HTTP: `GET ?read=feedback`, `POST {group:'feedback', command}`. Screens: `components/worship-duty/board/feedback.tsx`, Paste in `manage-tools.tsx`. Little: `lib/assistant/worship-little.ts`, areas `worship-songs`, `worship-planning`, `worship-feedback` in `lib/assistant/areas.ts`.
+- Checks: `tests/worship-feedback-database.test.ts`, `tests/worship-little.test.ts`, `tests/worship-sheet-paste.test.ts`, `tests/assistant-areas.test.ts`, `tests/browser/worship-planning.spec.ts`.
 
 ## Who can do what
 

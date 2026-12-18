@@ -7,6 +7,7 @@ import {isClosed,parseWorkspace} from '../worship-duty/api-contract.ts';
 import type {Command,Workspace} from '../worship-duty/api-contract.ts';
 import {AREAS,areaById,areaForPage,withIdempotencyKey} from './areas.ts';
 import type {Area,RpcCall} from './areas.ts';
+import {planCheck,repeatedSongs,repeatWords,type PlanChange} from './worship-little.ts';
 
 export const DAILY_QUESTIONS=30;
 export const CONFIRM='Do you want to confirm this action?';
@@ -39,8 +40,8 @@ export function systemPrompt(enabled:ReadonlySet<string>):string{
 export function tools(enabled:ReadonlySet<string>):Anthropic.Tool[]{
  const all=AREAS.filter(a=>enabled.has(a.id)),writable=all.filter(a=>a.write);
  return [
-  {name:'read_area',description:'Read what this member can see in one area of the app. Use date (YYYY-MM-DD) for areas that show one day or week.',
-   input_schema:{type:'object',additionalProperties:false,required:['area'],properties:{area:{type:'string',enum:all.map(a=>a.id)},date:{type:'string'}}}},
+  {name:'read_area',description:'Read what this member can see in one area of the app. Use date (YYYY-MM-DD) for areas that show one day, week or month, and query where the area says it takes one.',
+   input_schema:{type:'object',additionalProperties:false,required:['area'],properties:{area:{type:'string',enum:all.map(a=>a.id)},date:{type:'string'},query:{type:'string'}}}},
   ...(writable.length?[{name:'propose_change',description:'Propose one change for the member to approve with Yes or No. Nothing is saved until they answer Yes.',
    input_schema:{type:'object' as const,additionalProperties:false,required:['area','summary','command'],properties:{area:{type:'string',enum:writable.map(a=>a.id)},summary:{type:'string'},command:{type:'object'}}}}]:[])
  ];
@@ -74,7 +75,12 @@ export function worshipCheck(c:Command,ws:Workspace,now=new Date()):{error:strin
   if(!open||!hasDuty({worship:service.worship,period:service.period},c.dutyId))return{error:'That service and duty cannot be planned.'};
   return{changes:[{...base,kind:'assign',label:c.memberId?`Assign a member to ${dutyLabel(c.dutyId)}, ${serviceName(service)}`:`Clear ${dutyLabel(c.dutyId)}, ${serviceName(service)}`,serviceId:c.serviceId,dutyId:c.dutyId,memberId:c.memberId}]};
  }
- default:return{error:'Use the Worship Duty app for that change.'};
+ case 'program':{
+  if(!service||isClosed(service,ws.now)||service.status==='cancelled')return{error:'That service cannot have its songs planned now.'};
+  const n=c.items.length;
+  return{changes:[{...base,kind:'program',label:`${c.status==='confirmed'?'Confirm':'Save a draft of'} the songs for ${serviceName(service)}: ${n} ${n===1?'song':'songs'}`,serviceId:c.serviceId,songs:c.items.map(i=>i.songId)}]};
+ }
+ default:return{error:'Open Worship Duty to do that; Little cannot make that change.'};
  }
 }
 
@@ -90,11 +96,14 @@ export type AskInput={question:string;page:string|null;history:HistoryItem[];ena
 export async function answerQuestion({question,page,history,enabled,ai,rpc,now=new Date()}:AskInput):Promise<{reply:string;proposal?:Proposal}>{
  const today=pacificDay(now);
  const readable=new Map<string,unknown>();
- const read=async(area:Area,date?:string):Promise<{data:unknown}|{error:string}>=>{
-  const {data,code}=await rpc(area.read({today,date}));
-  if(code)return{error:code==='42501'?'This member does not have access to this area.':'This area could not be read right now.'};
-  readable.set(area.id,data);return{data};
+ const read=async(area:Area,date?:string,query?:string):Promise<{data:unknown}|{error:string}>=>{
+  const o={today,date,query};
+  const {data,code}=await rpc(area.read(o));
+  if(code)return{error:code==='42501'?'This member does not have access to this area.':code==='22023'?'Check the details asked for (for example the department name or the date).':'This area could not be read right now.'};
+  readable.set(area.id,data);return{data:area.view?area.view(data,o):data};
  };
+ /** The song book for the repeat warning (sl-s03): already read in this question, or read now; none if refused. */
+ const songBook=async()=>{if(readable.has('worship-songs'))return readable.get('worship-songs');const r=await rpc({rpc:'worship_song_book',args:{}});return r.code?null:r.data;};
  const here=areaForPage(page,enabled);
  const opening:Record<string,unknown>={today,page,...(here?{pageArea:here.id}:{}),
   history:history.slice(0,-1).slice(-20).map(h=>`[${when(h.at)}] ${h.role==='member'?'Member':'Assistant'}: ${h.text.slice(0,700)}`),question};
@@ -119,26 +128,37 @@ export async function answerQuestion({question,page,history,enabled,ai,rpc,now=n
    const area=typeof input.area==='string'?areaById(input.area,enabled):undefined;
    if(block.name==='read_area'){
     if(!area){result('Unknown area.',true);continue;}
-    const r=await read(area,typeof input.date==='string'?input.date:undefined);
+    const r=await read(area,typeof input.date==='string'?input.date:undefined,typeof input.query==='string'?input.query.slice(0,80):undefined);
     'data' in r?result(JSON.stringify(r.data).slice(0,MAX_READ)):result(r.error,true);
    }else if(block.name==='propose_change'){
     if(proposal){result('Only one change can be proposed per question. Ask the member to confirm this one first.',true);continue;}
     if(!area?.write){result('That area is read only here. Tell the member where in the app to do it.',true);continue;}
     const summary=typeof input.summary==='string'?input.summary.trim().slice(0,300):'';
     if(!summary){result('A one-line summary is required.',true);continue;}
+    if(area.id==='worship-planning'&&!readable.has(area.id)){result('Read worship-planning for that department and month first.',true);continue;}
     if(!readable.has(area.id)){const r=await read(area);if('error' in r){result(r.error,true);continue;}}
     const command=withIdempotencyKey(area,input.command);
-    let changes:Change[];
+    let changes:Change[];let warning='';
     try{
      const call=area.write(command);
      if(area.id==='worship-duty'){
-      const checked=worshipCheck(call.args.p_command as Command,parseWorkspace(readable.get(area.id)),now);
+      const c=call.args.p_command as Command;
+      const checked=worshipCheck(c,parseWorkspace(readable.get(area.id)),now);
+      if('error' in checked){result(checked.error,true);continue;}
+      changes=checked.changes;
+      if(c.op==='program'){
+       const repeats=repeatedSongs(c.items,await songBook(),today);
+       changes=[...changes,...repeats.map(r=>({kind:'warning',area:area.id,label:repeatWords(r),songId:r.songId}))];
+       if(repeats.length)warning=` Sung recently, tell the member: ${repeats.map(repeatWords).join('. ')}. Offer to swap them.`;
+      }
+     }else if(area.id==='worship-planning'){
+      const checked=planCheck((call.args.p_command as {changes:PlanChange[]}).changes,readable.get(area.id),now);
       if('error' in checked){result(checked.error,true);continue;}
       changes=checked.changes;
      }else changes=[{kind:'change',area:area.id,label:summary}];
     }catch{result('That command is not valid for this area. Check the fields and ids against what you read.',true);continue;}
     proposal={summary,changes,command:{area:area.id,command}};
-    result('Saved as a pending proposal. Nothing is changed until the member taps Yes. Now tell the member in one or two sentences exactly what will happen.');
+    result('Saved as a pending proposal. Nothing is changed until the member taps Yes. Now tell the member in one or two sentences exactly what will happen.'+warning);
    }else result('Unknown tool.',true);
   }
   messages.push({role:'user',content:results});
@@ -155,10 +175,10 @@ export function proposalCall(stored:unknown,enabled:ReadonlySet<string>):RpcCall
 }
 
 /** What the member sees after answering Yes or No. `sends` is true for a change that goes to someone (a request). */
-export function outcomeText(status:string,code:string|null|undefined,summary:string,sends=false):string{
+export function outcomeText(status:string,code:string|null|undefined,summary:string,sends:boolean|'owner'=false):string{
  if(status==='declined')return sends?'Okay, I did not send it.':'Okay, I did not save it.';
  if(status==='expired')return 'That suggestion has expired, so nothing was saved. Ask me again if you still want it.';
- if(status==='accepted')return sends?'Sent. Your leader will see the request in Manage.':`Done: ${summary}.`;
+ if(status==='accepted')return sends==='owner'?'Sent. Thank you, the app owner will read it.':sends?'Sent. Your leader will see the request in Manage.':`Done: ${summary}.`;
  if(code==='40001'||code==='23505')return 'The information changed since I suggested this, so nothing was saved. Ask me again to see the latest.';
  if(code==='42501')return 'You do not have permission for that change, so nothing was saved.';
  return 'That change is not allowed, so nothing was saved.';

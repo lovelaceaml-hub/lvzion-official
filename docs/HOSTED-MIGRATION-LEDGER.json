@@ -794,6 +794,27 @@
    "note": "Announcements audiences (one app plan an-p01, an-p03 to an-p05): members-only default, everyone/group/unit/department audiences checked on every read, group leaders post to their own group and units, pinning, first day, separate public and TV lists (tv_announcements, server only). Tested only in disposable PGlite (tests/announcements-database.test.ts, tests/announcements-audiences-database.test.ts). Count app_private.announcements just before applying (0 on 2026-12-18). Apply with the release that ships the new screen; the old screen keeps working on it (a post without audience is for everyone). Release is the coordinator's call."
   },
   {
+   "name": "notification_channels",
+   "repository_version": "20261218200500",
+   "source": "supabase/migrations/20261218200500_notification_channels.sql",
+   "status": "not applied",
+   "note": "Notice kinds and own-item summaries, member notification settings, phones (Web Push), outbox, evening reminders, sender claim and report (build thread A3). Sends nothing by itself. Tested in disposable PGlite (tests/notifications-database.test.ts). Also redefines app_private.merge_blockers (from 20261218171500, applied) to skip tables whose comment starts with \"merge: stays\", and marks its own tables so. Release decided by the project coordinator; apply before calendar_link."
+  },
+  {
+   "name": "calendar_link",
+   "repository_version": "20261218201500",
+   "source": "supabase/migrations/20261218201500_calendar_link.sql",
+   "status": "not applied",
+   "note": "One private calendar link per member and its feed (build thread A3). Needs notification_channels first (audit table). Inert until LVZ_CALENDAR_LINK_ENABLED=true. Tested in disposable PGlite."
+  },
+  {
+   "name": "notification_sender_schedule",
+   "repository_version": "20261218202500",
+   "source": "supabase/migrations/20261218202500_notification_sender_schedule.sql",
+   "status": "not applied",
+   "note": "Enables pg_cron and pg_net and schedules app_private.push_wake every 5 minutes plus a wake after each queued message. Does nothing until the Vault secrets lvz_push_dispatch_url and lvz_push_dispatch_secret exist. Apply only when phone notifications are switched on. Not testable in PGlite (no-op there)."
+  },
+  {
    "name": "worship_catalog_services",
    "repository_version": "20261218190000",
    "source": "supabase/migrations/20261218190000_worship_catalog_services.sql",
@@ -834,6 +855,13 @@
    "source": "supabase/migrations/20261218235500_worship_cover_asks.sql",
    "status": "not applied",
    "note": "One app plan thread A1 Slice 4 (2026-12-18): asking members to cover (one, or up to five in order; a day each, never later than 2 hours before), worship_cover_ask_command (ask, stop, answer), reads, candidates and a sweep scheduled with pg_cron as lvz-worship-cover-sweep every 5 minutes when pg_cron is available (it creates the extension). Needs 20261218190000 to 20261218233000 first. Tested in disposable PGlite (tests/worship-cover-asks-database.test.ts). Release is the coordinator's call (Anthony, 2026-12-18)."
+  },
+  {
+   "name": "worship_feedback",
+   "repository_version": "20261219001000",
+   "source": "supabase/migrations/20261219001000_worship_feedback.sql",
+   "status": "not applied",
+   "note": "One app plan thread A1 Slice 5 (2026-12-18): Worship Duty feedback (private worship_feedback, worship_feedback_command send/mark, worship_feedback_read; owner reads all, members their own, 10 a day, audited without the text). Needs 20261218190000 to 20261218235500 first. Tested in disposable PGlite (tests/worship-feedback-database.test.ts). Release is the coordinator's call (Anthony, 2026-12-18)."
   },
   {
    "name": "mothers_love",

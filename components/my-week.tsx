@@ -33,6 +33,14 @@ export default function MyWeek({week:w}:{week:MyWeekState}){
  const [asking,setAsking]=useState<WeekItem|null>(null),[reason,setReason]=useState<Reason|null>(null);
  const [confirming,setConfirming]=useState(''),[all,setAll]=useState(false),[hidden,setHidden]=useState<object|null>(null);
  const sheet=useRef<HTMLDialogElement>(null),root=useRef<HTMLDivElement>(null);
+ // The personal calendar link (Settings > Calendar link) leads once it is switched on; the file stays as a fallback.
+ const [subscribe,setSubscribe]=useState(false);
+ useEffect(()=>{
+  if(w.demo)return;
+  let live=true;
+  fetch('/api/calendar-link',{cache:'no-store',credentials:'same-origin'}).then(r=>{if(live)setSubscribe(r.ok);}).catch(()=>{});
+  return()=>{live=false;};
+ },[w.demo]);
  useEffect(()=>{if(asking&&!sheet.current?.open)sheet.current?.showModal();},[asking]);
  // A saved message clears itself; a problem stays until it is closed.
  useEffect(()=>{if(!w.message||w.message.problem)return;const shown=w.message,timer=setTimeout(()=>setHidden(shown),5000);return()=>clearTimeout(timer);},[w.message]);
@@ -144,9 +152,11 @@ export default function MyWeek({week:w}:{week:MyWeekState}){
     {w.people&&!w.isPast&&<section aria-labelledby="mw-people"><SectionHeader title="People to follow up with" id="mw-people" note={w.people.length?left+' left':undefined}/>
      {w.people.length?<ul className="ui-glass mw-list">{w.people.map(personRow)}</ul>:<EmptyState icon={<UsersRound/>} title="No one to follow up with this week">Follow-ups you schedule in Contacts show here. Only you can see them.</EmptyState>}
     </section>}
-    {w.items.length>0&&!w.demo&&<section aria-labelledby="mw-calendar"><SectionHeader title="Calendar" id="mw-calendar"/>
-     <div className="ui-glass mw-calendar"><strong>Add to my calendar</strong><p>Saves this week’s duties, rooms and prayer turns as a calendar file. It does not update by itself, so add it again if something changes.</p>
-      <button type="button" className="ui-button ui-button-block" onClick={addToCalendar}><Plus size={18}/> Add to my calendar</button></div>
+    {!w.demo&&(subscribe||w.items.length>0)&&<section aria-labelledby="mw-calendar"><SectionHeader title="Calendar" id="mw-calendar"/>
+     {subscribe&&<div className="ui-glass mw-calendar"><strong>Subscribe to your calendar</strong><p>Your private calendar link keeps your phone’s calendar up to date with every duty, booking and prayer turn, with a reminder one hour before.</p>
+      <a className="ui-button ui-button-block" href="/settings/calendar"><CalendarDays size={18}/> Subscribe</a></div>}
+     {w.items.length>0&&<div className="ui-glass mw-calendar"><strong>{subscribe?'Or save this week as a file':'Add to my calendar'}</strong><p>Saves this week’s duties, rooms and prayer turns as a calendar file. It does not update by itself, so add it again if something changes.</p>
+      <button type="button" className={'ui-button ui-button-block'+(subscribe?' ui-button-secondary':'')} onClick={addToCalendar}><Plus size={18}/> {subscribe?'Download this week':'Add to my calendar'}</button></div>}
     </section>}
     {w.demo&&<p className="ui-hint"><Info size={16}/> Fictional preview. Duties, cover and follow-ups appear for signed-in members.</p>}
    </aside>

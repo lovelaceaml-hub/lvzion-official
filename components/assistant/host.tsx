@@ -58,9 +58,9 @@ export default function AssistantHost({context}:{context:string}){
   window.location.assign('/modules/worship-duty?'+q);
  };
  const saved=()=>{window.dispatchEvent(new Event(ASSISTANT_SAVED));void load();};
- const canPreside=!!data?.services.some(s=>s.canPlan);
+ const canPreside=!!data?.services.some(s=>s.canPlan),canManage=!!data?.manageDepartments.length;
  return <>
   <SheepButton alerts={alerts} onOpen={()=>{setRequest(null);setOpen(true);setReply(false);}}/>
-  <AssistantSheet open={open} onClose={close} onReplyWhileClosed={()=>setReply(true)} alerts={alerts} transport={assistant} canPreside={canPreside} onSaved={saved} onGoTo={goTo} request={request} context={context}/>
+  <AssistantSheet open={open} onClose={close} onReplyWhileClosed={()=>setReply(true)} alerts={alerts} transport={assistant} canPreside={canPreside} canManage={canManage} onSaved={saved} onGoTo={goTo} request={request} context={context}/>
  </>;
 }

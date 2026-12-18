@@ -2,7 +2,7 @@
 import {useState,useSyncExternalStore} from 'react';
 import {appearanceChoices,type Appearance} from '../lib/appearance-preference';
 import {currentAppearance,saveAppearance,subscribeToAppearance} from '../lib/appearance';
-import {ChevronRight,Grid2X2,SquarePen,UserRound} from './home-icons';
+import {Bell,CalendarDays,ChevronRight,Grid2X2,SquarePen,UserRound} from './home-icons';
 import {openAssistant} from './assistant/host';
 import './appearance.css';
 
@@ -28,6 +28,11 @@ export default function AppearancePicker(){
    </fieldset>
    <p className="ui-hint appearance-status" role="status" aria-live="polite">{status}</p>
    {/* Settings in grouped cards (December 2026 Settings board). */}
+   <h2 className="settings-label">Notifications and calendar</h2>
+   <div className="settings-card">
+    <a className="settings-row" href="/settings/notifications"><span className="settings-tile" aria-hidden="true"><Bell size={18}/></span><span className="settings-text"><strong>Notifications</strong><small>Phone notifications and what reaches you</small></span><ChevronRight size={18}/></a>
+    <a className="settings-row" href="/settings/calendar"><span className="settings-tile" aria-hidden="true"><CalendarDays size={18}/></span><span className="settings-text"><strong>Calendar link</strong><small>Your things in your phone's calendar</small></span><ChevronRight size={18}/></a>
+   </div>
    <h2 className="settings-label">Account and help</h2>
    <div className="settings-card">
     <a className="settings-row" href="/members/manage?tab=profile"><span className="settings-tile" aria-hidden="true"><UserRound size={18}/></span><span className="settings-text"><strong>My profile</strong><small>Name, contact details and placement</small></span><ChevronRight size={18}/></a>

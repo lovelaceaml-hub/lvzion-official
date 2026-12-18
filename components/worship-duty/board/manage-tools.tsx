@@ -13,10 +13,12 @@ import {EmptyState,Glass,Tag} from '../../ui-kit';
 import Picker from '../../picker';
 import {Sheet} from './sheet';
 import {LeaderCover} from './cover-asks';
+import {FeedbackInbox} from './feedback';
+import {matchPaste,parseTable,sheetCells,PASTE_MAX,type PasteResult} from '../../../lib/worship-duty/sheet-paste';
 import {createBoardClient,type BoardClient} from './client';
 import './board.css';
 
-type View='fill'|'checks'|'people'|'cover';
+type View='fill'|'checks'|'people'|'cover'|'feedback';
 const monthEnd=(m:string)=>new Date(Date.UTC(Number(m.slice(0,4)),Number(m.slice(5,7)),0)).toISOString().slice(0,10);
 
 export default function ManageTools({departments,client,onSaved}:{departments:string[];client?:BoardClient;onSaved?:()=>void}){
@@ -54,15 +56,17 @@ export default function ManageTools({departments,client,onSaved}:{departments:st
    </div>
   </div>
   <div className="ui-segmented wdb-segmented" role="tablist" aria-label="Manage tools">
-   {([['fill','Fill'],['checks','Checks'],['cover','Cover'],['people','People']] as const).map(([k,l])=><button key={k} type="button" role="tab" aria-selected={view===k} onClick={()=>setView(k)}>{l}</button>)}
+   {([['fill','Fill'],['checks','Checks'],['cover','Cover'],['people','People'],...(plan?.owner?[['feedback','Feedback']] as const:[])] as const).map(([k,l])=><button key={k} type="button" role="tab" aria-selected={view===k} onClick={()=>setView(k)}>{l}</button>)}
   </div>
   {message&&<p className="ui-notice" data-tone="success" role="status">{message}</p>}
   {issue&&<p className="ui-notice" data-tone="danger" role="alert">{issue}</p>}
   {!plan||!catalog?<p className="wdb-note" role="status">{issue?'':'Loading the plan…'}</p>
   :<fieldset className="wdb-controls" disabled={pending}>
    {view==='fill'&&<FillView key={plan.department+plan.from} plan={plan} catalog={catalog} act={act} api={api}/>}
+   {view==='fill'&&<PasteView key={'paste'+plan.department+plan.from} plan={plan} catalog={catalog} act={act} api={api}/>}
    {view==='checks'&&<ChecksView plan={plan} catalog={catalog}/>}
    {view==='cover'&&<LeaderCover key={department} client={api} catalog={catalog} department={department}/>}
+   {view==='feedback'&&plan?.owner&&<FeedbackInbox client={api}/>}
    {view==='people'&&<PeopleView plan={plan} catalog={catalog} act={act} api={api}/>}
   </fieldset>}
  </section>;
@@ -107,6 +111,51 @@ function FillView({plan,catalog,act,api}:{plan:PlanData;catalog:Catalog;act:Act;
     <button type="button" className="ui-button ui-button-secondary" onClick={()=>{setResult(null);setDropped(new Set());}}>Discard</button>
    </div>
    <p className="wdb-note">Members get their new duties once the service is published. Duties already saved never move.</p>
+  </>}
+ </div>;
+}
+
+/** Draft from a sheet: paste the cells, see exactly what changes for this department, then save like Fill. */
+function PasteView({plan,catalog,act,api}:{plan:PlanData;catalog:Catalog;act:Act;api:BoardClient}){
+ const [open,setOpen]=useState(false),[text,setText]=useState('');
+ const [result,setResult]=useState<PasteResult|null>(null),[warnings,setWarnings]=useState<string[]>([]);
+ const [dropped,setDropped]=useState<Set<string>>(new Set());
+ const service=(id:string)=>plan.services.find(s=>s.id===id)!;
+ const check=()=>{
+  const {cells,warnings}=sheetCells(parseTable(text),vegasDay(Date.now()));
+  setWarnings(warnings);setResult(matchPaste(cells,plan,catalog));setDropped(new Set());setOpen(false);
+ };
+ const kept=result?result.proposals.filter(p=>!dropped.has(p.serviceId+p.duty)):[];
+ const ids=result?[...new Set(result.proposals.map(p=>p.serviceId))].sort((a,b)=>Date.parse(service(a).startsAt)-Date.parse(service(b).startsAt)):[];
+ const save=async()=>{
+  const chunks=saveChunks(plan,kept);
+  if(await act(async()=>{for(const changes of chunks)await api.write('batch',{op:'batch',changes});},`Saved ${kept.length} ${kept.length===1?'duty':'duties'} from the sheet.`)){setResult(null);setText('');}
+ };
+ return <div className="wdb-paste">
+  <h3 className="ui-section-title">From a sheet</h3>
+  {!result&&<><p className="wdb-note">Copy the rows from the duty sheet or an xlsx file (with the header line) and paste them here. Only {plan.department} duties this month are used.</p>
+   <button type="button" className="ui-button ui-button-secondary" onClick={()=>setOpen(true)}>Paste from a sheet</button></>}
+  <Sheet open={open} title="Paste from a sheet" onClose={()=>setOpen(false)}>
+   <p className="wdb-note">Columns: Date, Service, Worship, Duty, Member. Dates like Sat, Jan 02. Nothing is saved until you check the list and tap Save.</p>
+   <label className="ui-field">Rows<textarea className="ui-input wdb-paste-box" rows={10} maxLength={PASTE_MAX} value={text} onChange={e=>setText(e.target.value)} spellCheck={false}/></label>
+   <div className="wdb-actions"><button type="button" className="ui-button" disabled={!text.trim()} onClick={check}>Check</button></div>
+  </Sheet>
+  {result&&<>
+   {warnings.map(w=><p key={w} className="wdb-note">{w}</p>)}
+   <p className="wdb-note">{result.proposals.length} to change · {result.same} already as the sheet says{result.otherDepartments?` · ${result.otherDepartments} for other departments`:''}{result.problems.length?` · ${result.problems.length} to look at`:''}</p>
+   {ids.length>0&&<ul className="wdb-fill-list" aria-label="From the sheet">{ids.map(id=>{const s=service(id);return <li key={id}>
+    <p className="wdb-team-title">{dayShort(s.date)} · {vegasClock(s.startsAt)} · {s.worship} {s.period}</p>
+    <ul className="wdb-team">{result.proposals.filter(p=>p.serviceId===id).map(p=>{const off=dropped.has(p.serviceId+p.duty);return <li key={p.duty} data-dropped={off||undefined}>
+     <span>{dutyName(catalog,p.duty)}</span><strong>{p.name}{p.replaces&&<small> instead of {p.replaces}</small>}</strong>
+     <button type="button" className="wdb-text-button" onClick={()=>{const n=new Set(dropped);if(off)n.delete(p.serviceId+p.duty);else n.add(p.serviceId+p.duty);setDropped(n);}}>{off?'Keep':'Leave out'}</button>
+    </li>;})}</ul></li>;})}</ul>}
+   {result.problems.length>0&&<div className="wdb-task-group"><h3 className="ui-section-title">To look at <Tag tone="warning">{result.problems.length}</Tag></h3>
+    <ul className="wdb-task-list" aria-label="Rows not used">{result.problems.slice(0,80).map((p,i)=><li key={i}><div><strong>Row {p.row}: {p.text}</strong><small>{p.reason}</small></div></li>)}</ul></div>}
+   <div className="wdb-actions">
+    <button type="button" className="ui-button" disabled={!kept.length} onClick={()=>void save()}>Save {kept.length} {kept.length===1?'duty':'duties'}</button>
+    <button type="button" className="ui-button ui-button-secondary" onClick={()=>{setResult(null);setOpen(true);}}>Change the rows</button>
+    <button type="button" className="ui-button ui-button-secondary" onClick={()=>{setResult(null);setText('');}}>Discard</button>
+   </div>
   </>}
  </div>;
 }

@@ -34,6 +34,7 @@ Start with [AGENTS.md](../AGENTS.md) (standing rules and Anthony's dated decisio
 | Our Group | [group-goals/README.md](group-goals/README.md) |
 | Announcements | [announcements/README.md](announcements/README.md) |
 | Talk (group boards and unit chats) | [talk/README.md](talk/README.md) |
+| Notifications, calendar link, Needs you (shared) | [notifications/README.md](notifications/README.md), privacy note [notifications/PRIVACY.md](notifications/PRIVACY.md) |
 | Lobby check-in stations | [qr/README.md](qr/README.md) |
 
 ## Reference files kept beside the guides
