@@ -135,7 +135,11 @@ Thread B1 of the one app plan. Our Group and the group parts of Groups & Gospel 
 
 ## Production
 
-**Current production, December 18, 2026, 22:07 UTC.** Anthony approved the 19-file database upgrade, application release and activation of [group prayer tracking](group-goals/prayer-topics.md) and [Talk reports](talk/moderation-review.md). Both production domains resolve to Vercel `dpl_2t7FKTJsve3jgqNw6G2d2BAkqyjL` from [e737865](https://github.com/lovelaceaml-hub/lvzion-official/commit/e737865173a39077f8b4484723dbf97628a3b1f5). The application source matches the [full-suite candidate](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/50390634072) at `8a62668`. The intervening [Display change](https://github.com/lovelaceaml-hub/lvzion-official/pull/326) was already applied and passed focused checks.
+**Current production, December 18, 2026.** [Little Assistant's OpenAI provider](https://github.com/lovelaceaml-hub/lvzion-official/pull/334) is deployed to both production domains as [`dpl_49PFCMnmXgpYoQJqKW7LvgA7iGoE`](https://vercel.com/lvzion/lvzion-official/49PFCMnmXgpYoQJqKW7LvgA7iGoE) from `abbb457`, whose tree matches merged main `62780b5`. Vercel Production has the `OPENAI_API_KEY` secret. Little remains off pending the [activation review and three database migrations](assistant-release.md). No SQL was run, and the 132 hosted migration versions matched the ledger.
+
+The production build and [GitHub focused checks](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/50405847862) passed. The OpenAI tool round trip used fictional data and mocked responses. On the staged deployment, the install and sign-in pages, both public feeds, the signed-out Media Team redirect and the disabled assistant response passed in a Vercel-authenticated browser. After promotion, both domains pointed to the tested deployment and production smoke passed, including `503 disabled` from the assistant route. A live OpenAI request and signed-in member conversation remain unverified. Rollback: `dpl_2t7FKTJsve3jgqNw6G2d2BAkqyjL`.
+
+**Previous production, December 18, 2026, 22:07 UTC.** Anthony approved the 19-file database upgrade, application release and activation of [group prayer tracking](group-goals/prayer-topics.md) and [Talk reports](talk/moderation-review.md). Both production domains resolve to Vercel `dpl_2t7FKTJsve3jgqNw6G2d2BAkqyjL` from [e737865](https://github.com/lovelaceaml-hub/lvzion-official/commit/e737865173a39077f8b4484723dbf97628a3b1f5). The application source matches the [full-suite candidate](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/50390634072) at `8a62668`. The intervening [Display change](https://github.com/lovelaceaml-hub/lvzion-official/pull/326) was already applied and passed focused checks.
 
 - Verified all 132 migration mappings and the 19 new SHA-256 values against the [ledger](HOSTED-MIGRATION-LEDGER.json). One journal timestamp collision was reconciled after confirming the Preaching functions and trigger. No SQL was replayed. The three Little migrations, the Our Group receipt digest and the push scheduler remain held.
 - Enabled only `LVZ_GROUP_PRAYERS_ENABLED` and `LVZ_TALK_MODERATION_ENABLED` in this release. Home v1, Talk v2, leader rooms, calendar subscriptions, push delivery, bulk invitations and Little remain off. No booking date, TV source or old site was changed.
@@ -175,6 +179,8 @@ Thread B1 of the one app plan. Our Group and the group parts of Groups & Gospel 
 ## Release history
 
 Newest first. Each module guide has its own detail.
+
+- 2026-12-18 · Little Assistant OpenAI provider (#334), deployment `dpl_49PFCMnmXgpYoQJqKW7LvgA7iGoE`. No migration. See [Production](#production).
 
 - 2026-12-18 22:07 UTC · Prayer tracking, Talk reports, restored modules and member fixes, `e737865`. See [Production](#production) for the 19 migrations and switches.
 
