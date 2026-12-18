@@ -294,8 +294,11 @@ begin
   -- "Stop telling me about this" (tk-f20). Not kept in the retry log; repeating it is harmless.
   perform app_private.gg_keys(p,array['op','requestId','messageId','muted']);
   if jsonb_typeof(p->'muted') is distinct from 'boolean' then raise exception 'TALK_INVALID' using errcode='22023';end if;
-  m:=app_private.talk_load_message(app_private.gg_uuid(p->'messageId'),a);
-  if m.parent_id is not null then raise exception 'TALK_INVALID' using errcode='22023';end if;
+  -- A removed message that still has replies stays open as a thread, so it can be muted too (like thread.read).
+  select * into m from app_private.talk_messages where id=app_private.gg_uuid(p->'messageId') and parent_id is null;
+  if not found then raise exception 'TALK_DENIED' using errcode='42501';end if;
+  select * into s from app_private.talk_spaces where id=m.space_id;
+  if not app_private.talk_reads_space(a,s) then raise exception 'TALK_DENIED' using errcode='42501';end if;
   if (p->>'muted')::boolean then
    insert into app_private.talk_thread_mutes(member_id,message_id) values(a,m.id) on conflict do nothing;
   else

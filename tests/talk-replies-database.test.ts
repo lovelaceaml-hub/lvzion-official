@@ -133,6 +133,10 @@ test('Talk replies and mentions: one level, following, for you counts, closing, 
   eq([gone.removed,gone.body,gone.mentions,gone.canReply,gone.replyCount],[true,null,[],false,3]);
   eq((await thread(P.eira,ask.id)).replies.length,3);
   await denied(()=>post(P.eira,boardA,'On a removed message',{parentId:ask.id}));
+  ok((await cmd(P.eira,{op:'thread.mute',messageId:ask.id,muted:true})).ok,'a removed message with replies can still be muted');
+  eq((await thread(P.eira,ask.id)).message.muted,true);
+  await cmd(P.eira,{op:'thread.mute',messageId:ask.id,muted:false});
+  await denied(()=>cmd(P.cara,{op:'thread.mute',messageId:ask.id,muted:true}));
   const lone=await post(P.eira,boardA,'Fictional lone message');
   await cmd(P.eira,{op:'message.remove',messageId:lone.id});
   ok(!(await space(P.eira,boardA)).messages.some(m=>m.id===lone.id),'a removed message without replies disappears');
