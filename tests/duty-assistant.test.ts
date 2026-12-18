@@ -209,3 +209,11 @@ test('retry after losing the module response never runs the command twice',async
  assert.equal((await confirm()).status,409);
  assert.equal(attempts,1);
 });
+
+test('an interrupted reply can return only the reservation for that question',async()=>{
+ const db=fakeDb({denied:['assistant_reply_v2']});
+ const response=await handleAssistantRequest(post('ask',{message:'Find my next duty'}),'ask',deps(db.client,script(text('Check Worship Duty.')).ai));
+ assert.equal(response.status,403);
+ const released=db.calls.find(call=>call.name==='assistant_release_v2');
+ assert.deepEqual(released?.args,{p_chat:chatId,p_question:'1'});
+});

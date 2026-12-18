@@ -52,7 +52,14 @@ async function ask(client:RpcClient,input:Record<string,unknown>,deps:AssistantD
    'Little Assistant could not answer. This question was returned to your daily allowance.':
    'Little Assistant could not answer. Check your daily allowance before trying again.',503,'unavailable');
  }
- const saved=record(await call(client,'assistant_reply_v2',{...questionArgs,p_text:answer.reply,p_proposal:answer.proposal??null}));
+ let saved:Record<string,unknown>;
+ try{
+  saved=record(await call(client,'assistant_reply_v2',{...questionArgs,p_text:answer.reply,p_proposal:answer.proposal??null}));
+ }catch(error){
+  // If the reply committed before its response was lost, the reservation is already answered.
+  await client.rpc('assistant_release_v2',questionArgs).then(()=>undefined,()=>undefined);
+  throw error;
+ }
  const p=answer.proposal;
  return{chatId:chat,reply:answer.reply,...(p&&typeof saved.proposalId==='string'?{proposal:{id:saved.proposalId,summary:p.summary,changes:p.changes}}:{}),remaining:remainingOf(saved)};
 }
