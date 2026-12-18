@@ -1,0 +1,63 @@
+// Manage › Match list with fictional data. The member workspace and the match list answers are made up here
+// (the database rules are tested in tests/accounts-onboarding-drive-database.test.ts); this checks the screen.
+import {expect,test,type Page} from '@playwright/test';
+import {demoWorkspace,id,initialDemo} from '../../lib/demo';
+
+const row=(n:number,name:string,state:string,extra:Record<string,unknown>={})=>({id:id(7,n),name,state,version:1,note:null,decidedAt:null,decidedBy:null,suggestedId:null,memberId:null,sharedRecord:false,...extra});
+function drive(owner:boolean,approved=false){
+ return {source:'worship-duty',owner,
+  approval:approved?{approvedAt:'2026-12-18T18:00:00Z',approvedBy:'Eira Example',rows:3,current:true}:null,
+  rows:[row(1,'Mystery Person','exception',{note:'Not sure who this is',decidedBy:'Cara Example'}),row(2,'Ava Example','open',{suggestedId:id(4,101)}),row(3,'Ben Example','confirmed',{memberId:id(4,102)})],
+  members:[{id:id(4,101),name:'Ava Example',status:'active',place:'Demo Group A · Demo Unit A1',hasLogin:true},{id:id(4,102),name:'Ben Example',status:'active',place:'Demo Group A · Demo Unit A2',hasLogin:false}],
+  readiness:{activeMembers:8,withLogin:3,placed:8,openInvitations:1,unassigned:0,rows:3,open:1,exceptions:1,confirmed:1,skipped:0,confirmedWithLogin:0,confirmedMembers:1}};
+}
+async function open(page:Page,{owner=true,approved=false,driveStatus=200}={}){
+ const sent:Record<string,unknown>[]=[];
+ await page.route('**/api/members',r=>r.fulfill({json:demoWorkspace(initialDemo(),id(4,105))}));
+ await page.route('**/api/members/drive',async r=>{
+  if(r.request().method()==='POST'){sent.push(r.request().postDataJSON());return r.fulfill({json:{ok:true}});}
+  return driveStatus===200?r.fulfill({json:drive(owner,approved)}):r.fulfill({status:driveStatus,json:{error:'Only group leaders and the owner check the match list.'}});
+ });
+ await page.goto('/members/manage?tab=manage&view=drive');
+ return sent;
+}
+
+test('a verifier sees readiness, the queue first and can confirm a suggestion',async({page})=>{
+ const sent=await open(page,{owner:false});
+ await expect(page.getByRole('heading',{name:'Match list'})).toBeVisible();
+ await expect(page.getByText('3 of 8')).toBeVisible();
+ await expect(page.getByText('Mystery Person')).toBeVisible();
+ await expect(page.getByRole('button',{name:'Approve the list'})).toHaveCount(0);
+ await page.getByRole('button',{name:/To check/}).click();
+ await page.getByText('Ava Example',{exact:true}).first().click();
+ await page.getByRole('button',{name:'Confirm'}).click();
+ await expect.poll(()=>sent.length).toBe(1);
+ expect(sent[0]).toMatchObject({action:'confirm',id:id(7,2),expectedVersion:1,memberId:id(4,101)});
+});
+
+test('the owner adds pasted names and cannot approve while names are open',async({page})=>{
+ const sent=await open(page);
+ await expect(page.getByRole('button',{name:'Approve the list'})).toBeDisabled();
+ await page.getByLabel('Add names from the duty app').fill('Cara  Example\ncara example\nDevin Example');
+ await page.getByRole('button',{name:'Add names'}).click();
+ await expect.poll(()=>sent.length).toBe(1);
+ expect(sent[0]).toMatchObject({action:'load',names:['Cara Example','Devin Example']});
+});
+
+test('an approved list is locked',async({page})=>{
+ await open(page,{approved:true});
+ await expect(page.getByText('Approved by Eira Example')).toBeVisible();
+ await expect(page.getByLabel('Add names from the duty app')).toHaveCount(0);
+ await expect(page.getByRole('button',{name:'Withdraw approval'})).toBeDisabled();
+});
+
+test('people who do not verify never see the Match list',async({page})=>{
+ await open(page,{driveStatus:403});
+ await expect(page.getByRole('button',{name:'Match list'})).toHaveCount(0);
+});
+
+test('the lobby help card is for signed-in members only',async({page})=>{
+ const response=await page.goto('/members/help-card');
+ expect(new URL(page.url()).pathname).toBe('/sign-in');
+ expect(response?.ok()).toBe(true);
+});

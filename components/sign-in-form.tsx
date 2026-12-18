@@ -4,8 +4,8 @@ import CaptchaChallenge from './captcha-challenge';
 import AuthShell from './auth-shell';
 import {ArrowRight} from './home-icons';
 import {postJson} from '../lib/post-json';
-export default function SignIn({captchaRequired=false,siteKey='',next='/members'}:{captchaRequired?:boolean;siteKey?:string;next?:string}){
- const concert=next==='/modules/concert';
+/** The one sign-in form. Concert shows it on its own page (/concert/sign-in) with its own look and setup link. */
+export default function SignIn({captchaRequired=false,siteKey='',next='/members',concert=false}:{captchaRequired?:boolean;siteKey?:string;next?:string;concert?:boolean}){
  const[message,setMessage]=useState('');const[busy,setBusy]=useState(false);const[captcha,setCaptcha]=useState('');const[resetVersion,setResetVersion]=useState(0);
  async function submit(e:React.FormEvent<HTMLFormElement>){
   e.preventDefault();setBusy(true);
@@ -24,7 +24,7 @@ export default function SignIn({captchaRequired=false,siteKey='',next='/members'
   </form>
   {message&&<p role="status" className="ui-notice">{message}</p>}
   <p className="lvz-auth-alt">New here? <a className="ui-link" href="/sign-up">Create an account</a></p>
-  <p className="lvz-auth-alt"><a className="ui-link" href="/concert/setup">Set up a concert registration account</a></p>
+  {concert&&<p className="lvz-auth-alt"><a className="ui-link" href="/concert/setup">Set up a concert registration account</a></p>}
   <p className="lvz-auth-alt"><a className="ui-link" href="/request-access">Access an existing member record</a></p>
  </AuthShell>;
 }

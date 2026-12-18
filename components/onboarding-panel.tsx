@@ -13,12 +13,14 @@ const day=(at:string)=>new Date(at).toLocaleDateString(undefined,{month:'long',d
 export default function OnboardingPanel({data:w,execute,invite,demo,view}:Props){
  const [decisions,setDecisions]=useState<Record<string,string>>({});
  const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');
- const retry=useRef<{body:string;id:string}|null>(null);
+ const retry=useRef<{body:string;id:string}|null>(null);const commandRetry=useRef<{body:string;id:string}|null>(null);
  const data=w.onboarding??{requests:[],invitations:[],accounts:[],linkedMemberIds:[]};
  const unlinked=w.managedMembers.filter(m=>m.status==='active'&&!data.linkedMemberIds.includes(m.id));
  async function submit(e:React.FormEvent<HTMLFormElement>,action:Action,extra:Record<string,string>={}){
   e.preventDefault();const payload={...Object.fromEntries(new FormData(e.currentTarget)) as Record<string,string>,...extra};
-  setBusy(true);setMessage('');try{await execute({action,payload,requestId:crypto.randomUUID()});setMessage(demo?'Fictional operation recorded.':'Operation recorded.');}catch(e){setMessage(e instanceof Error?e.message:'Operation could not be completed.');}finally{setBusy(false);}
+  // Tapping again after a dropped connection resends the same request, so a change is never made twice.
+  const body=JSON.stringify({action,payload});if(commandRetry.current?.body!==body)commandRetry.current={body,id:crypto.randomUUID()};
+  setBusy(true);setMessage('');try{await execute({action,payload,requestId:commandRetry.current.id});commandRetry.current=null;setMessage(demo?'Fictional operation recorded.':'Operation recorded.');}catch(e){setMessage(e instanceof Error?e.message:'Operation could not be completed.');}finally{setBusy(false);}
  }
  async function deliver(e:React.FormEvent<HTMLFormElement>){e.preventDefault();const p=Object.fromEntries(new FormData(e.currentTarget)) as Omit<InvitationInput,'requestId'>;
   const body=JSON.stringify(p);if(retry.current?.body!==body)retry.current={body,id:crypto.randomUUID()};

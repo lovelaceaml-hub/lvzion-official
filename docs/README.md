@@ -22,6 +22,7 @@ Start with [AGENTS.md](../AGENTS.md) (standing rules and Anthony's dated decisio
 | App | Guide |
 |---|---|
 | Study Rooms | [study-rooms/README.md](study-rooms/README.md) |
+| Accounts and onboarding drive | [accounts/README.md](accounts/README.md) |
 | Contacts | [contacts/README.md](contacts/README.md) |
 | Work Mission · Morning Prayer | [morning-prayer/README.md](morning-prayer/README.md) |
 | Church Display | [continuous-display/README.md](continuous-display/README.md) |

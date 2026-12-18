@@ -10,6 +10,18 @@ export function failure(e:unknown){
  return json({error:x.message,code:x.code},x.status);
 }
 export async function member(){try{return await requireMember();}catch{throw new ConcertError('Sign in to your LV Zion account.',401,'session');}}
+/**
+ * Links a ticket someone registered with this member's confirmed email to their member record. Concert owns this
+ * step and runs it when the member opens the event; the shared sign-in no longer does (one app plan, ac-f08).
+ * Best effort, as before: a failure never blocks the workspace.
+ */
+export async function linkConcertRegistration(client:Awaited<ReturnType<typeof member>>,memberId:string){
+ try{
+  const user=(await client.auth.getUser()).data.user;
+  if(!user?.email_confirmed_at||!user.email)return;
+  await authAdminClient().rpc('concert_member_intake',{p:{email:user.email.toLowerCase(),memberId}});
+ }catch{/* The ticket stays unlinked until the next visit. */}
+}
 export type Rpc={rpc:(name:string,args?:Record<string,unknown>)=>PromiseLike<{data:unknown;error:{code?:string}|null}>};
 export async function call(client:Rpc,name:string,args?:Record<string,unknown>){const r=await client.rpc(name,args);if(r.error)throw databaseError(r.error.code);return r.data;}
 

@@ -36,6 +36,7 @@ export const Contrast=make(<><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0
 export const Music=make(<><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></>);
 export const Heart=make(<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 12 5.6 5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z"/>);
 export const ClipboardList=make(<><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 2h6v4H9zM9 11h6m-6 4h4"/></>);
+export const ClipboardCheck=make(<><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 2h6v4H9zM9 14l2 2 4-4"/></>);
 export const LogIn=make(<><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></>);
 export const Search=make(<><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></>);
 export const Target=make(<><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></>);

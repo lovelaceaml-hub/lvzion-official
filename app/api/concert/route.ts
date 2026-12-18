@@ -2,13 +2,14 @@ import {scheduleConcertSheetSync} from '../../../lib/concert/sheet-sync';
 import {parseEvent,parseMemberCommand,parseProgramEntries,ConcertError,object,identifier,type Workspace} from '../../../lib/concert/domain';
 import {body} from '../../../lib/server/http';
 import {digest,inviteTokenFor,inviteUrl,newTicket,qrSvg,ticketTokenFor,ticketUrl} from '../../../lib/concert/server';
-import {call,failure,json,member,sendTicket,ticketByToken} from '../../../lib/concert/routes';
+import {call,failure,json,linkConcertRegistration,member,sendTicket,ticketByToken} from '../../../lib/concert/routes';
 import {settings} from '../../../lib/server/config';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 
 async function workspace(client:Awaited<ReturnType<typeof member>>):Promise<Workspace&{email:string}>{
  const me=identifier(await call(client,'my_membership_id'));
+ await linkConcertRegistration(client,me);
  const invite=inviteTokenFor(me);
  const p=object(await call(client,'concert_workspace',{p_invite_digest:digest(invite)}));
  if(typeof p.canManage!=='boolean'||!Number.isInteger(p.invitedCount))throw new ConcertError('Concert could not be verified.',503,'unavailable');

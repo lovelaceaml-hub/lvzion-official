@@ -3,13 +3,13 @@ import SignInForm from '../../components/sign-in-form';
 import {settings} from '../../lib/server/config';
 import {requireMember} from '../../lib/server/supabase';
 import {returnPath} from '../../lib/sign-in-return';
-import '../../components/concert/concert.css';
+import {signInCaptchaRequired} from '../../lib/server/sign-in-page';
 export const dynamic='force-dynamic';
+// The shared sign-in carries no Concert step, links or styles (one app plan, ac-f08 and ac-f09).
+// Signing in for the Concert app goes to Concert's own page, which keeps the Concert look.
 export default async function SignIn({searchParams}:{searchParams:Promise<{continue?:string|string[]}>}){
- const next=returnPath((await searchParams).continue),concert=next==='/modules/concert';
+ const next=returnPath((await searchParams).continue);
+ if(next==='/modules/concert')redirect('/concert/sign-in');
  if(next&&await requireMember().catch(()=>null))redirect(next);
- let captchaRequired=false;
- try{captchaRequired=!settings().local&&process.env.LVZ_SIGNUP_CAPTCHA_VERIFIED==='true';}catch{}
- const form=<SignInForm captchaRequired={captchaRequired} siteKey={process.env.NEXT_PUBLIC_LVZ_HCAPTCHA_SITE_KEY??''} next={next??undefined}/>;
- return concert?<div data-lvz-module="concert" className="cc-auth">{form}</div>:form;
+ return <SignInForm captchaRequired={signInCaptchaRequired(settings)} siteKey={process.env.NEXT_PUBLIC_LVZ_HCAPTCHA_SITE_KEY??''} next={next??undefined}/>;
 }
