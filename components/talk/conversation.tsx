@@ -1,5 +1,5 @@
 'use client';
-import {Fragment,useCallback,useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
+import {Fragment,useCallback,useEffect,useLayoutEffect,useRef,useState,type ReactNode,type MouseEvent as ReactMouseEvent} from 'react';
 import {ACCEPT,FILE_TYPES,MAX_FILE_BYTES,MAX_FILES,MAX_TEXT,dayDivider,fileSize,firstUnread,micros,isSavedReceipt,sameDay,startsGroup,timeOf,
  type Message,type SpaceView,type TalkInput,type TalkOp} from '../../lib/talk/contract';
 import {newRequestId} from '../gospel-planning/shared';
@@ -75,7 +75,7 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
  const [draft,setDraft]=useState(''),[pinNext,setPinNext]=useState(false),[files,setFiles]=useState<Pending[]>([]),[sending,setSending]=useState(false);
  const [editing,setEditing]=useState<{id:string;body:string}|null>(null);
  const [actions,setActions]=useState<Message|null>(null),[picker,setPicker]=useState<string|null>(null);
- const [newLine,setNewLine]=useState<string|null|undefined>(undefined),[away,setAway]=useState(false);
+ const [newLine,setNewLine]=useState<string|null|undefined>(undefined),[away,setAway]=useState(false),[atEnd,setAtEnd]=useState(true);
  const sequence=useRef(0),list=useRef<HTMLOListElement>(null),fileInput=useRef<HTMLInputElement>(null),sheet=useRef<HTMLDialogElement>(null);
  const stick=useRef(true),readSent=useRef(''),olderRef=useRef<Message[]>([]);
 
@@ -128,19 +128,19 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
  const messages=view?[...older.filter(o=>!view.messages.some(m=>m.id===o.id)),...view.messages]:[];
  // The New line is placed once, from where the member had read up to when the space opened.
  useEffect(()=>{if(view&&newLine===undefined)setNewLine(firstUnread(view.messages,view.readAt,view.me.id));},[view,newLine]);
- // Mark read up to the newest message whenever the member can see it.
+ // Mark read up to the newest message once the member can see it: the page is open and scrolled to the end.
  const newest=view?.messages.at(-1)?.createdAt??null;
  useEffect(()=>{
-  if(!view||!newest||document.visibilityState!=='visible'||readSent.current===newest)return;
+  if(!view||!newest||!atEnd||document.visibilityState!=='visible'||readSent.current===newest)return;
   if(view.readAt&&micros(view.readAt)>=micros(newest)){readSent.current=newest;return;}
   readSent.current=newest;
   // The database's own time string, so the read position keeps all six fraction digits.
   void send('read',{spaceId,at:newest},true).then(done=>{if(!done&&readSent.current===newest)readSent.current='';});
- },[view,newest,send,spaceId]);
+ },[view,newest,atEnd,send,spaceId]);
  // Stay at the newest message unless the member has scrolled up to read.
  useLayoutEffect(()=>{if(stick.current)window.scrollTo({top:document.documentElement.scrollHeight});},[messages.length,view]);
  useEffect(()=>{
-  const onScroll=()=>{const gap=document.documentElement.scrollHeight-window.scrollY-window.innerHeight;stick.current=gap<120;setAway(gap>400);};
+  const onScroll=()=>{const gap=document.documentElement.scrollHeight-window.scrollY-window.innerHeight;stick.current=gap<120;setAtEnd(gap<120);setAway(gap>400);};
   window.addEventListener('scroll',onScroll,{passive:true});
   return()=>window.removeEventListener('scroll',onScroll);
  },[]);
@@ -155,6 +155,23 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
   stick.current=false;
   olderRef.current=[...result.messages,...olderRef.current];setOlder(olderRef.current);setHasOlder(result.more);
   requestAnimationFrame(()=>window.scrollBy({top:document.documentElement.scrollHeight-height}));
+ }
+ // A pin can be older than the loaded pages: load earlier pages until its message is there, then go to it.
+ async function openPin(event:ReactMouseEvent,id:string){
+  if(document.getElementById('m-'+id))return;
+  event.preventDefault();
+  let loaded=[...olderRef.current,...(view?.messages??[])];
+  for(let page=0;page<20&&!loaded.some(m=>m.id===id);page++){
+   const first=loaded[0];if(!first)break;
+   const response=await fetch('/api/talk/space/'+spaceId+'?before='+encodeURIComponent(first.createdAt),{cache:'no-store'});
+   const result=await response.json().catch(()=>null) as SpaceView|null;
+   if(!response.ok||!result?.messages?.length){setNotice('That message could not be loaded.');return;}
+   stick.current=false;
+   olderRef.current=[...result.messages,...olderRef.current];loaded=[...result.messages,...loaded];
+   setOlder(olderRef.current);setHasOlder(result.more);
+   if(!result.more)break;
+  }
+  requestAnimationFrame(()=>document.getElementById('m-'+id)?.scrollIntoView({block:'center'}));
  }
  useEffect(()=>{if(view&&!older.length)setHasOlder(view.more);},[view,older.length]);
 
@@ -219,7 +236,7 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
   {header?.(view)}
   <p className="talk-who">{space.who}</p>
   {view.pinned.length>0&&<section className="talk-pins" aria-label="Pinned">
-   {view.pinned.slice(0,3).map(m=><a key={m.id} href={'#m-'+m.id} className="talk-pin"><Pin size={16}/><span><strong>{who(m)}</strong> {m.body??'Picture or file'}</span></a>)}
+   {view.pinned.slice(0,3).map(m=><a key={m.id} href={'#m-'+m.id} className="talk-pin" onClick={e=>void openPin(e,m.id)}><Pin size={16}/><span><strong>{who(m)}</strong> {m.body??'Picture or file'}</span></a>)}
   </section>}
   {hasOlder&&<button type="button" className="ui-text-action talk-older" onClick={()=>{void loadOlder();}}>Show earlier messages</button>}
   {messages.length===0?<div className="talk-empty-box"><p>No messages yet. Say hello to {space.kind==='group'?'your group':'your unit'}.</p></div>:
