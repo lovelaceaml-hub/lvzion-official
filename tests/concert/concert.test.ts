@@ -1,8 +1,8 @@
-import {memberDetails} from '../lib/concert/registration.ts';
+import {memberDetails} from '../../lib/concert/registration.ts';
 import test from 'node:test';import assert from 'node:assert/strict';
-import {attendanceCsv,parseProgram,parseProgramEntries,parseGuestRsvp,parseMemberCommand,parseScan,tokenFromScan,databaseError} from '../lib/concert/domain.ts';
-import {hostReceiptHtml,invitationHtml,ticketGroupHtml} from '../lib/concert/email.ts';
-import {concertDetails,concertDisplayTitle,concertTimeLabel,PEACE_CONCERT_ITINERARY,PEACE_CONCERT_TITLE} from '../lib/concert/branding.ts';
+import {attendanceCsv,parseProgram,parseProgramEntries,parseGuestRsvp,parseMemberCommand,parseScan,tokenFromScan,databaseError} from '../../lib/concert/domain.ts';
+import {hostReceiptHtml,invitationHtml,ticketGroupHtml} from '../../lib/concert/email.ts';
+import {concertDetails,concertDisplayTitle,concertTimeLabel,PEACE_CONCERT_ITINERARY,PEACE_CONCERT_TITLE} from '../../lib/concert/branding.ts';
 const token='A'.repeat(21)+'b-_'+'9'.repeat(19);
 
 test('scanned codes accept only the ticket link or the bare token',()=>{
