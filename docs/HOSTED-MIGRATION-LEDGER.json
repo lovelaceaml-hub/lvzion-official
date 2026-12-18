@@ -1326,6 +1326,14 @@
    "status": "not applied",
    "note": "Binds each Little Assistant proposal to one current question. Depends on duty_assistant and assistant_release_cap. Verified with fictional data on disposable PGlite. Apply only alongside the reviewed Little Assistant rollout, while disabled.",
    "source_sha256": "f9e0540a7198e3fc6b1ea4b3d46cce8cd1b5d3e5df887bd4638556a3f960c9b7"
+  },
+  {
+   "name": "contacts_little_receipts",
+   "repository_version": "20261220162600",
+   "source": "supabase/migrations/20261220162600_contacts_little_receipts.sql",
+   "status": "not applied",
+   "note": "Limits Little follow-up changes to the member assigned to the step and adds a read-only result check for an exact Contacts command. Requires contacts_little_scope first. Verify with the fictional Contacts database test before Little activation.",
+   "source_sha256": "1eeb788a98968157505b18f6d6c3104b85527ee604627427e8cb31704bfec4f8"
   }
  ],
  "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",
