@@ -14,7 +14,7 @@ export const lifecycle=['new','active','paused','closed'] as const;
 export const methods=['unknown','text','phone','email'] as const;
 export type Lifecycle=typeof lifecycle[number];
 export type PreferredMethod=typeof methods[number];
-const fields:Record<string,string[]>={create:['name','preferred','phone'],edit:['name','preferred'],share:['target','methods'],revoke:['target'],interact:['text','visibility'],schedule:['target','due','text'],complete:['target'],reassign:['target'],status:['lifecycle'],dnc:[],archive:[],restore:[],reschedule:['target','due'],'cancel-followup':['target'],'correct-interaction':['target','text'],'duplicate-distinct':['target']};
+const fields:Record<string,string[]>={create:['name','preferred','phone'],edit:['name','preferred'],share:['target','methods'],revoke:['target'],interact:['text','visibility'],schedule:['target','due','text'],complete:['target'],status:['lifecycle'],dnc:[],archive:[],restore:[],reschedule:['target','due'],'cancel-followup':['target']};
 export type Operation=keyof typeof fields;
 export type DatabaseCommand={p_id:string;p_version:number;p_request:string;p_op:string;p_data:Record<string,string|boolean>};
 export function parseDatabaseCommand(input:unknown):DatabaseCommand{
@@ -32,7 +32,7 @@ export function parseDatabaseCommand(input:unknown):DatabaseCommand{
  if('due'in data)parsed.due=time(data.due);
  if('text'in data)parsed.text=text(data.text,1,op==='schedule'?160:500);
  if('visibility'in data)parsed.visibility=choice(data.visibility,['author','collaborators'] as const);
- const required:Record<string,string[]>={create:['name'],share:['target'],revoke:['target'],interact:['text','visibility'],schedule:['target','due','text'],complete:['target'],reassign:['target'],status:['lifecycle'],reschedule:['target','due'],'cancel-followup':['target'],'correct-interaction':['target','text'],'duplicate-distinct':['target']};
+ const required:Record<string,string[]>={create:['name'],share:['target'],revoke:['target'],interact:['text','visibility'],schedule:['target','due','text'],complete:['target'],status:['lifecycle'],reschedule:['target','due'],'cancel-followup':['target']};
  if((required[op]??[]).some(k=>!(k in parsed)))fail();
  if(op==='edit'&&!('name'in parsed)&&!('preferred'in parsed))fail();
  return {p_id:uuid(o.id),p_version:v,p_request:uuid(o.requestId),p_op:op,p_data:parsed};

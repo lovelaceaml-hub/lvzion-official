@@ -16,7 +16,7 @@ test('catalog keeps the campaign wording and nine expressions',()=>{
  assert.ok(EXPRESSIONS.every(e=>/^#[0-9A-F]{6}$/.test(e.color)&&e.name&&e.principle&&e.example));
 });
 test('the hold list matches the database list and holds only bad language',async()=>{
- const sql=await readFile('supabase/migrations/20261218190000_mothers_love.sql','utf8');
+ const sql=await readFile('supabase/migrations/20261218213000_mothers_love.sql','utf8');
  const m=sql.match(/public_text_needs_hold[\s\S]*?\\m\(([a-z|]+)\)\\M/);
  assert.ok(m);assert.deepEqual(m![1].split('|'),[...HOLD_WORDS]);
  assert.equal(needsHold('kept my secret, in the hospital, fighting the good fight','call 702 555 0100'),false);

@@ -43,7 +43,7 @@ Every page that works without sign-in uses the same pieces (plan decision 9 of t
 - **Limits**: `app_private.public_rate_take(scope, key_hash, max)` counts hits per minute. The server only ever passes keyed hashes made with `LVZ_RATE_LIMIT_SECRET` (`lib/public-kit/server.ts`), never a raw address or browser mark.
 - **Bot check**: the existing BotID check (`verifyHuman`) for public sends.
 
-## Records (migration `20261218190000_mothers_love`)
+## Records (migration `20261218213000_mothers_love`)
 
 All in `app_private`, row security on, no browser grants. Visitor calls are made by the server with its trusted key; member and reviewer calls go through `public.ml_*` wrappers as the signed-in member.
 
