@@ -34,7 +34,7 @@ insert into app_private.module_access_grants(member_id,module_id,permission,reas
 select app_private.test_set_clock(0,'10:40');
 
 -- 1. Off by default.
-select pg_temp.pass((select first_book_day is null from app_private.study_booking_activation where id),'no first day is set by the migration');
+select pg_temp.pass(app_private.study_first_day() is null,'no first day is in force');
 select pg_temp.pass((select strpos(d,'pg_advisory_xact_lock(741085)') between 1 and strpos(d,'app_private.study_first_day()') from (select pg_get_functiondef('app_private.study_room_command_open_impl(jsonb)'::regprocedure) d) x),'a booking waits for the shared lock before it reads the first day');
 select pg_temp.login(107);set local role authenticated;
 select pg_temp.pass(public.study_room_schedule(pg_temp.day())->'firstDay'='null'::jsonb,'the schedule says there is no first day');
@@ -126,7 +126,6 @@ select pg_temp.pass(public.study_room_settings('{"action":"firstDay.set","day":n
 reset role;
 select pg_temp.pass((select first_book_day is null from app_private.study_booking_activation where id) and (select count(*)=3 from app_private.audit_events where operation='study_rooms.first_day.set'),'clearing is saved and audited');
 select pg_temp.login(107);set local role authenticated;
-select pg_temp.book(4,1,900,960);
-select pg_temp.pass(true,'earlier days can be booked again');
+select pg_temp.pass(public.study_room_schedule(pg_temp.day(1))->>'ready'='false','with no first day, booking here is shut again (20261218120000)');
 reset role;
 rollback;
