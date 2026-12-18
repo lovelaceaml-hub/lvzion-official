@@ -138,3 +138,15 @@ test('member concert intake accepts one full name and still accepts legacy field
  assert.equal(singleField.name,'María Elena Cruz');
  assert.throws(() => memberDetails({fullName:'María',leader}), /valid full name/);
 });
+
+test('the lobby uses one walk-in review response for both conflicts', () => {
+ const name = databaseError('LVZDM');
+ const email = databaseError('LVZDE');
+ assert.equal(name.status, 409);
+ assert.equal(name.code, 'walk_in_review');
+ assert.equal(name.message, 'Review the details before adding this walk-in.');
+ assert.deepEqual(
+  {status: email.status, code: email.code, message: email.message},
+  {status: name.status, code: name.code, message: name.message},
+ );
+});

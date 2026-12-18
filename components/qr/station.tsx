@@ -193,9 +193,13 @@ function Desk({onLock}: {onLock: () => void}) {
       const scan = await api('POST', {action: 'walk', names: walkIn.names, email: walkIn.email, inviterName: walkIn.inviterName, confirm: walkIn.confirm});
       closeWalkIn(); setQuery(''); busy.current = true; show(scan);
     } catch (x) {
-      if ((x as ApiError).code === 'matching_guest') {
-        setWalkIn({...walkIn, confirm: true});
-        setWalkError('Someone with this name is already registered. Cancel and search for them, or tap “Add and check in” again to add anyway.');
+      if ((x as ApiError).code === 'walk_in_review') {
+        if (walkIn.confirm) {
+          setWalkError('This walk-in could not be added. Check the details or ask a manager for help.');
+        } else {
+          setWalkIn(current => current && {...current, confirm: true});
+          setWalkError('Check the guest list and review the details. If everything is correct, submit again.');
+        }
       } else if ((x as ApiError).locked) onLock();
       else setWalkError(x instanceof Error ? x.message : 'Please try again.');
     }

@@ -8,7 +8,7 @@ export default function GuestRsvp({entry, invitedBy, showPoster}: {entry: RsvpEn
   const [busy, setBusy] = useState(false);
   const [partySize, setPartySize] = useState(1);
   const [error, setError] = useState('');
-  const [repeat, setRepeat] = useState<{emailed: boolean; email: string} | null>(null);
+  const [showTicketHelp, setShowTicketHelp] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -29,12 +29,12 @@ export default function GuestRsvp({entry, invitedBy, showPoster}: {entry: RsvpEn
       if (!response.ok) {
         throw Error(typeof result?.error === 'string' ? result.error : 'Your RSVP could not be saved. Please try again.');
       }
-      if (result?.existing === true) {
-        setRepeat({emailed: result.emailed === true, email});
-        return;
-      }
       if (typeof result?.ticketPath === 'string' && /^\/concert\/ticket\/[\w-]{43}$/.test(result.ticketPath)) {
         window.location.assign(result.ticketPath + (result.emailed ? '?sent=1' : ''));
+        return;
+      }
+      if (result?.ok === true && result.ticketPath === undefined) {
+        setShowTicketHelp(true);
         return;
       }
       throw Error('Your ticket could not be opened. Please try again.');
@@ -46,11 +46,9 @@ export default function GuestRsvp({entry, invitedBy, showPoster}: {entry: RsvpEn
   }
 
   return <ConcertDialog label="Tap here to register" title="Event Invitation and Registration" primary presentation="registration" invitedBy={invitedBy} showPoster={showPoster}>
-    {repeat ? <section className="cc-form" role="status">
-      <h3>You’re already on the list</h3>
-      <p className="cc-hint">{repeat.emailed
-        ? `We sent your ticket again to ${repeat.email}. Check your inbox and spam folder.`
-        : 'Use the QR ticket you saved when you registered.'}</p>
+    {showTicketHelp ? <section className="cc-form" role="status">
+      <h3>Check your email</h3>
+      <p className="cc-hint">If a ticket is available, look for it in your inbox or spam folder.</p>
     </section> :
       <form className="cc-registration cc-reg-form cc-guest-form" onSubmit={submit} aria-label="Concert RSVP" aria-busy={busy}>
         <label className="ui-field"><span>Full name</span>
