@@ -9,9 +9,17 @@ import type {FeedItem} from '../../lib/mothers-love/contract';
  * expressions and the date; never who sent it.
  */
 const W=1080,H=1350,PAD=96;
+const graphemes=(t:string)=>typeof Intl!=='undefined'&&'Segmenter' in Intl?[...new Intl.Segmenter().segment(t)].map(x=>x.segment):[...t];
+/** Wraps text to the width; a word wider than the line (or text without spaces) is split between characters. */
 function lines(ctx:CanvasRenderingContext2D,text:string,width:number){
  const out:string[]=[];for(const para of text.split(/\n+/)){let line='';
-  for(const word of para.split(/\s+/)){const next=line?line+' '+word:word;if(ctx.measureText(next).width>width&&line){out.push(line);line=word;}else line=next;}
+  for(const word of para.split(/\s+/).filter(Boolean)){
+   const next=line?line+' '+word:word;
+   if(ctx.measureText(next).width<=width){line=next;continue;}
+   if(line)out.push(line);line='';
+   if(ctx.measureText(word).width<=width){line=word;continue;}
+   for(const g of graphemes(word)){if(line&&ctx.measureText(line+g).width>width){out.push(line);line=g;}else line+=g;}
+  }
   if(line)out.push(line);}
  return out;
 }
@@ -29,8 +37,10 @@ export async function recognitionPicture(item:FeedItem):Promise<Blob>{
  ctx.fillText(CAMPAIGN_TITLE,W/2,170);
  ctx.fillStyle='#626674';ctx.font='italic 30px Georgia, serif';ctx.fillText(CAMPAIGN_TAGLINE,W/2,222);
  ctx.textAlign='left';ctx.fillStyle='#626674';ctx.font='600 30px system-ui, sans-serif';ctx.fillText('THANK YOU,',PAD+24,340);
- ctx.fillStyle='#303342';ctx.font='700 60px system-ui, sans-serif';
- let y=410;for(const l of lines(ctx,item.recipient,W-2*PAD-48).slice(0,2)){ctx.fillText(l,PAD+24,y);y+=72;}
+ // The whole recipient always shows: up to 3 lines at 60px, smaller when a longer list of names needs more.
+ ctx.fillStyle='#303342';let rs=60,who:string[]=[];
+ for(;rs>=28;rs-=4){ctx.font=`700 ${rs}px system-ui, sans-serif`;who=lines(ctx,item.recipient,W-2*PAD-48);if(who.length*rs*1.2<=216)break;}
+ let y=350+rs;for(const l of who){ctx.fillText(l,PAD+24,y);y+=rs*1.2;}
  // Expression chips sit at the bottom, above the address; lay them out first so the message knows its room.
  ctx.font='600 28px system-ui, sans-serif';
  const chips:{id:number;name:string;color:string;w:number;row:number;x:number}[]=[];let cx=PAD+24,row=0;

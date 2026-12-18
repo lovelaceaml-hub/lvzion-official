@@ -12,12 +12,16 @@ import './mothers-love.css';
  */
 export default function MothersLoveHomeCard(){
  const [item,setItem]=useState<FeedItem|null>(null);
+ // Checks again every minute while Home is visible and when it comes back, so a hidden or deleted recognition,
+ // or a switch to Quiet or Neutral, leaves Home too.
  useEffect(()=>{
   const controller=new AbortController();
-  fetch('/api/mothers-love/member',{cache:'no-store',signal:controller.signal})
-   .then(r=>r.ok?r.json():null).then(d=>{if(!d)return;const f=parseFeed(d);if(f.settings.live&&f.settings.mode==='normal')setItem(f.items[0]??null);})
-   .catch(()=>{});
-  return()=>controller.abort();
+  const load=()=>{if(document.visibilityState!=='visible')return;
+   fetch('/api/mothers-love/member',{cache:'no-store',signal:controller.signal})
+    .then(r=>r.ok?r.json():null).then(d=>{if(!d){setItem(null);return;}const f=parseFeed(d);setItem(f.settings.live&&f.settings.mode==='normal'?f.items[0]??null:null);})
+    .catch(()=>{});};
+  load();const t=window.setInterval(load,60000);document.addEventListener('visibilitychange',load);
+  return()=>{controller.abort();window.clearInterval(t);document.removeEventListener('visibilitychange',load);};
  },[]);
  if(!item)return null;
  return <section className="ml-home" aria-labelledby="ml-home-title">
