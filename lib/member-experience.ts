@@ -3,6 +3,8 @@ import type {Workspace} from './contracts';
 export type MemberActivity = {
  id:string; title:string; date:string; startTime:string; endTime:string;
  context:string; location?:string; source:'fictional'|'approved-module';
+ /** Whole day: the times read 00:00 and the screens say "All day". */
+ allDay?:boolean;
  moduleId?:string;
 };
 export type ModuleEntry = {

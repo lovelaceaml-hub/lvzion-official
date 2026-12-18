@@ -851,6 +851,13 @@
    "note": "Enables pg_cron and pg_net and schedules app_private.push_wake every 5 minutes plus a wake after each queued message. Does nothing until the Vault secrets lvz_push_dispatch_url and lvz_push_dispatch_secret exist. Apply only when phone notifications are switched on. Not testable in PGlite (no-op there)."
   },
   {
+   "name": "all_day_activities",
+   "repository_version": "20261219061500",
+   "source": "supabase/migrations/20261219061500_all_day_activities.sql",
+   "status": "not applied",
+   "note": "Adds module_activities.all_day (whole Las Vegas days, 1 to 14) and redefines member_module_home, calendar_feed and push_queue_reminders to carry it (build thread A3, asked by the Group thread). Needs notification_channels and calendar_link first. Existing rows stay timed. Tested in disposable PGlite."
+  },
+  {
    "name": "worship_catalog_services",
    "repository_version": "20261218190000",
    "source": "supabase/migrations/20261218190000_worship_catalog_services.sql",

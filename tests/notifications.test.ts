@@ -132,3 +132,12 @@ test('a turn that has started today is no longer asked about', ()=>{
  assert.deepEqual(needsYou({...base,now:'08:00'}).map(r=>r.key),['cover-s-usher_1']);
  assert.deepEqual(needsYou({...base,now:'09:00'}).map(r=>r.key),[]);
 });
+
+test('calendar feed: a whole day is a date with a reminder the evening before',()=>{
+ // Las Vegas midnight December 20 to midnight December 21 (UTC-8).
+ const text=calendarFeed([{uid,title:'Group picnic',location:null,app:'Our Group',startsAt:'2026-12-20T08:00:00Z',endsAt:'2026-12-21T08:00:00Z',allDay:true}],Date.parse('2026-12-18T00:00:00Z'));
+ assert.ok(text.includes('DTSTART;VALUE=DATE:20261220\r\n'));
+ assert.ok(text.includes('DTEND;VALUE=DATE:20261221\r\n'));
+ assert.ok(text.includes('TRIGGER:-PT6H'));
+ assert.ok(!text.includes('DTSTART:2026'));
+});

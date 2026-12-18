@@ -110,7 +110,7 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,onF
  const activities=allActivities.filter(e=>e.date===listDay);
  const nowAt=listDay===today&&now?nowIndex(activities,now):-1;
  // The next activity: one still running today, or the first one after it.
- const next=allActivities.find(a=>a.date>today||(a.date===today&&(!now||a.endTime>now)))??null;
+ const next=allActivities.find(a=>a.date>today||(a.date===today&&(a.allDay||!now||a.endTime>now)))??null;
  // The pinned announcement line (an-s02): read only when Announcements is open to this member; any failure shows nothing.
  const hasAnnouncements=!demo&&apps.some(m=>m.route===ANNOUNCEMENTS_ROUTE&&m.status==='approved');
  const [pinned,setPinned]=useState<Announcement|null>(null);
@@ -186,7 +186,7 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,onF
   </button>;
  }
  function activityRow(e:MemberActivity,i:number){
-  const t=clockParts(e.startTime);
+  const t=e.allDay?{clock:'All',half:'day'}:clockParts(e.startTime);
   const past=nowAt>i;
   return <li key={e.id}><button className={'ui-timeline-row lvz-activity'+(past?' lvz-past':'')} type="button" onClick={()=>setSelectedEvent(e)}>
    <span className="ui-timeline-time lvz-time-group"><span>{t.clock}</span><small>{t.half}</small></span>
@@ -214,10 +214,10 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,onF
   if(!next)return <Hero className="lvz-next" titleId="lvz-next-title" tag="Your schedule" title="Nothing scheduled yet."
    detail={demo?'No sample activities are planned.':'When an approved app schedules something for you, it appears here.'}
    art={<Sun/>} action={apps.length?<button type="button" className="ui-hero-action" onClick={openApps}>Browse your apps <ArrowRight size={18}/></button>:undefined}/>;
-  const running=next.date===today&&now!==''&&next.startTime<=now;
+  const running=next.date===today&&(next.allDay||now!==''&&next.startTime<=now);
   const when=next.date===today?'Today':next.date===addCalendarDays(today,1)?'Tomorrow':formatDay(next.date,{weekday:'long',month:'short',day:'numeric'});
   return <Hero className="lvz-next" titleId="lvz-next-title" tag={running?'Happening now':'Your next activity'} title={next.title}
-   detail={when+' · '+displayTime(next.startTime)+(next.location?' · '+next.location:'')} art={<Sun/>}
+   detail={when+' · '+(next.allDay?'All day':displayTime(next.startTime))+(next.location?' · '+next.location:'')} art={<Sun/>}
    action={<button type="button" className="ui-hero-action" onClick={()=>setSelectedEvent(next)}>View details <ArrowRight size={18}/></button>}/>;
  }
  const appIcon=(a:ModuleEntry,className:string)=><span className={className} aria-hidden="true"><ModuleIcon route={a.route}/></span>;
@@ -295,7 +295,7 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,onF
       <li><Row href={route('people')} label={'Open your group directory, '+group} lead={<IconBox><UsersRound size={22}/></IconBox>}
        title="Group directory" detail={'Names only · '+plural(w.directory.length,'visible member','visible members')}/></li>
       {next&&<li><Row onClick={()=>setSelectedEvent(next)} lead={<IconBox><Clock3 size={22}/></IconBox>} title={next.title}
-       detail={(next.date===today?'Today':formatDay(next.date,{weekday:'short',month:'short',day:'numeric'}))+' · '+displayTime(next.startTime)}/></li>}
+       detail={(next.date===today?'Today':formatDay(next.date,{weekday:'short',month:'short',day:'numeric'}))+' · '+(next.allDay?'All day':displayTime(next.startTime))}/></li>}
      </ul>
     </div>
    </aside>}
@@ -380,7 +380,7 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,onF
     <button type="button" className="lvz-sheet-close" onClick={closeActivity} aria-label="Close activity"><X size={22}/></button></div>
     <div className="ui-glass ui-glass-tight"><ul className="ui-list">
      <li><Row lead={<IconBox><CalendarDays size={20}/></IconBox>} title={longDay(selectedEvent.date)}/></li>
-     <li><Row lead={<IconBox><Clock3 size={20}/></IconBox>} title={displayTime(selectedEvent.startTime)+' to '+displayTime(selectedEvent.endTime)}/></li>
+     <li><Row lead={<IconBox><Clock3 size={20}/></IconBox>} title={selectedEvent.allDay?'All day':displayTime(selectedEvent.startTime)+' to '+displayTime(selectedEvent.endTime)}/></li>
      {selectedEvent.location&&<li><Row lead={<IconBox><MapPin size={20}/></IconBox>} title={selectedEvent.location}/></li>}
     </ul></div>
     <p className="lvz-detail-context">{selectedEvent.context}</p>

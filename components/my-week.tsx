@@ -11,7 +11,7 @@ import type {WeekFollowUp} from '../lib/contacts/server-contract';
 import {handOff} from '../lib/contacts/hand-off';
 import {REASONS,reasonLabel} from '../lib/worship-duty/cover-contract';
 import type {Reason} from '../lib/worship-duty/cover-contract';
-import {calendarFile,clock,hasStarted,nextItem,plural,urgentOpen} from '../lib/my-week/week';
+import {calendarFile,clock,hasStarted,nextItem,plural,span,urgentOpen} from '../lib/my-week/week';
 import type {Kind,OpenItem,WeekItem} from '../lib/my-week/week';
 import type {MyWeekState} from '../lib/my-week/use-my-week';
 import {BookOpen,CalendarDays,Check,ChevronLeft,ChevronRight,ClipboardList,DoorOpen,Info,Phone,Plus,Sun,UsersRound,X} from './home-icons';
@@ -72,7 +72,7 @@ export default function MyWeek({week:w}:{week:MyWeekState}){
   return <li key={i.key} className="mw-item" data-row={i.key} tabIndex={-1}>
    <IconBox><Icon size={20}/></IconBox>
    <div className="mw-item-body">
-    <small>{i.source}, {clock(i.start)} to {clock(i.end)}</small>
+    <small>{i.source}, {span(i)}</small>
     <strong>{i.href&&!w.demo?<a href={i.href}>{i.title}</a>:i.title}</strong>
     {i.meta&&<p>{i.meta}</p>}
     {asked&&<Tag tone="warning">{asked.coverOpen?'Asked off':'Change requested'}{asked.reason?' ('+reasonLabel(asked.reason)+')':''}. {asked.coverOpen?'Your leader will find cover':'Waiting for your leader'}</Tag>}
@@ -119,7 +119,7 @@ export default function MyWeek({week:w}:{week:MyWeekState}){
     </section>}
     {next&&<section className="mw-lead mw-next" aria-labelledby="mw-next">
      <div className="mw-lead-top"><small>Next up</small><span>{next.day===w.today?'Today':next.day===addCalendarDays(w.today,1)?'Tomorrow':weekday(next.day)}</span></div>
-     <h2 id="mw-next">{next.title}</h2><p>{[next.meta,clock(next.start)+' to '+clock(next.end)].filter(Boolean).join(', ')}</p>
+     <h2 id="mw-next">{next.title}</h2><p>{[next.meta,span(next)].filter(Boolean).join(', ')}</p>
     </section>}
     <SectionHeader title={label} id="lvz-period-title" action={<div className="mw-week-nav">
      {!w.isThisWeek&&<TextAction onClick={w.showToday} label="Back to this week">Today</TextAction>}
