@@ -28,6 +28,10 @@ Anthony's words on 2026-12-11: "Yes whole app same pr EXCEPT concert" and, on th
 
 Anthony approved exceptions to the no-other-app boundary. First: the Church Display TV may read the public study-room lobby feed at https://lvrooms.web.app/api/lobby-schedule, read only, server side, to show today's bookings as room and time. Who booked a room never reaches the TV or the browser. No other link, import, sync or dependency on another app is approved beyond the two sources here; if a feed is down, the rooms slide shows a neutral "not available" line and nothing else changes. Second approved source (Anthony, 2026-11-13: "real mother's love. and when a new submission happens it auto shows that even if on another screen display"): a Mother's Love slide plays the public TV at https://mothers-love.vercel.app/display during its turn, and the server reads https://mothers-love.vercel.app/api/display/color-polish only for the newest recognition's id and time, to jump to that slide when one is published. Display pictures and videos live in the private `display-media` bucket on this app's own Supabase project. See docs/continuous-display/README.md.
 
+## Nightly backup export (Anthony, 2026-12-17; recorded 2026-12-18)
+
+Anthony chose "Nightly cloud backup, encrypted, to Google Drive" (one app plan, decision ov-d05). This is the one approved exception to keeping member records and Auth data out of exports: the nightly job copies the whole database (including `auth`), migration history and stored files into his own Google Drive, encrypted with a passphrase held only in the GitHub secret and his Mac Keychain. Nothing else may export member data. The job's log stays free of member data because this repository is public, and it never uploads workflow artifacts. A restore into production or into a new project needs his yes each time. Details: docs/BACKUP.md.
+
 ## Access and placement decisions (October 24, 2026)
 
 Anthony's 2026-10-24 decisions supersede the earlier "module access only by explicit grant" rule and the rule that leadership follows the leader's own placement. Migration `20261024170000_open_access_group_placement.sql` implements them; it was applied to the hosted database on October 24, 2026.
@@ -62,7 +66,7 @@ Use Node 24. For application code changes, run the checks relevant to the change
 - Target Supabase project `otecqlkqirncotytbfns` and validate the `https://lvz.app` origin.
 - Apply pending, tested schema migrations and reconcile `docs/HOSTED-MIGRATION-LEDGER.json` rather than replaying applied `CREATE` statements.
 - Module access follows the October 24, 2026 decisions above, preserving authorization checks. A booking pause is used for maintenance or local readiness.
-- Keep private emails, member records, credentials, Auth tokens, and secrets out of Git, logs, screenshots, and exports. The owner chooses his password, and account activation uses real organizational labels.
+- Keep private emails, member records, credentials, Auth tokens, and secrets out of Git, logs, screenshots, and exports (the encrypted nightly backup above is the one exception). The owner chooses his password, and account activation uses real organizational labels.
 - Store production credentials in provider stores and personal credentials in Apple Passwords or macOS Keychain.
 - Prefer included plans; share an estimate if a requested change introduces new paid services.
 - Report which tests ran and which deployment was verified, noting when checks are synthetic versus real hosted member transactions.
