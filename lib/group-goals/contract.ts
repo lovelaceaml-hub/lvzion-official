@@ -1,5 +1,5 @@
 /**
- * Group Goals request/response contract. The server parses every command with parseCommand before the
+ * Our Group (route group-goals) request/response contract. The server parses every command with parseCommand before the
  * database rechecks identity, placement, leadership and versions. Browser types are a convenience only.
  */
 import {validDate} from '../las-vegas-time.ts';
@@ -20,7 +20,8 @@ export type Reactions={heart:number;amen:number;mine:('heart'|'amen')[]};
 export type Goal={id:string;scope:Scope;unitId:string|null;unitName:string|null;memberId:string|null;memberName:string|null;
  metric:Metric;target:number;period:Period;startsOn:string;endsOn:string|null;title:string|null;version:number;
  periodStart:string;periodEnd:string;progress:number;status:'active'|'upcoming'|'finished';canEdit:boolean};
-export type Entry={id:string;memberId:string;memberName:string;unitId:string|null;date:string;version:number;mine:boolean;note:string|null;reactions:Reactions}&Totals;
+/** fromPreaching: filled by a Preaching result (one app plan, pr-d09 a); only Preaching changes it. */
+export type Entry={id:string;memberId:string;memberName:string;unitId:string|null;date:string;version:number;mine:boolean;note:string|null;fromPreaching?:boolean;reactions:Reactions}&Totals;
 /** A pinned announcement from the group's Talk spaces (the board and unit chats live in Talk since 2026-12-18). */
 export type Post={id:string;spaceId:string;unitId:string|null;kind:'message'|'milestone';body:string|null;pinned:boolean;authorId:string|null;authorName:string|null;createdAt:string};
 export type Workspace={today:string;weekStart:string;weekEnd:string;monthStart:string;monthEnd:string;
@@ -124,10 +125,11 @@ const messages:Record<string,[number,string]>={
  GG_TIME:[400,'Check the times. The end must be after the start.'],
  GG_GOAL_DATES:[400,'Check the goal dates. Custom goals need an end date within a year of the start.'],
  GG_INVALID:[400,'Check the details and try again.'],
+ GG_LOCKED:[409,'This entry comes from a Preaching result. Change the result in Preaching.'],
 };
 export function commandFailure(error:{message?:string;code?:string}|null|undefined):{status:number;code:string;error:string}{
  const code=Object.keys(messages).find(key=>error?.message===key)??(error?.code==='42501'?'GG_DENIED':error?.code==='22023'?'GG_INVALID':'UNAVAILABLE');
- const [status,message]=messages[code]??[503,'Group Goals is unavailable right now. Try again shortly.'];
+ const [status,message]=messages[code]??[503,'Our Group is unavailable right now. Try again shortly.'];
  return {status,code,error:message};
 }
 
@@ -170,13 +172,18 @@ export type Student={id:string;name:string;stage:Stage;lessons:number;nextStep:s
  unitId:string|null;version:number;contactLinked:boolean;mine:boolean;updatedAt:string;canEdit:boolean};
 export type CareItem={id:string;kind:CareKind;title:string;details:string|null;visibility:'group'|'leaders';status:'open'|'done';unitId:string|null;
  aboutMemberId:string|null;aboutName:string|null;assigneeId:string|null;assigneeName:string|null;createdById:string;createdByName:string;createdAt:string;version:number;
- canEdit:boolean;canComplete:boolean;canAssign:boolean;praying:Reactions};
+ canEdit:boolean;canComplete:boolean;canAssign:boolean;praying:Reactions;
+ /** Leaders-only follow-ups: the leaders it may be assigned to (sent only to someone who may assign it). */
+ leaders?:{id:string;name:string}[]|null};
 export type Service={id:string;date:string;title:string;present:number;absent:number;excused:number;mine:Attendance|null;roster:{memberId:string;status:Attendance}[]};
 export type GroupEvent={id:string;unitId:string|null;kind:EventKind;title:string;date:string;startTime:string|null;endTime:string|null;place:string|null;details:string|null;
  createdByName:string;version:number;canEdit:boolean;going:number;maybe:number;goingNames:string[];mine:Rsvp|null};
 export type Hub={groupId:string|null;students:Student[];myContacts:{id:string;name:string}[];care:CareItem[];canManageServices:boolean;services:Service[];
  missedRecently:{memberId:string;name:string}[];events:GroupEvent[]};
 export type FullWorkspace=Workspace&{hub:Hub};
+/** What /api/group-goals returns: hub is null when its half failed to load, and the page shows that half's own message (og-f30). */
+export type GroupResponse=Workspace&{hub:Hub|null;hubError:string|null};
+export const EMPTY_HUB:Hub={groupId:null,students:[],myContacts:[],care:[],canManageServices:false,services:[],missedRecently:[],events:[]};
 
 export type HubCommand=
  |{op:'student.save';requestId:string;studentId:string|null;expectedVersion:number|null;contactId:string|null;name:string;stage:Stage;lessons:number;nextStep:string|null;nextOn:string|null;note:string|null}

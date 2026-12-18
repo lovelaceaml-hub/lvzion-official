@@ -23,14 +23,15 @@ export const AREAS = [
   {key: 'worship-duty', src: /worship|duty[-_]assistant|song/i, tests: /^(worship|duty-assistant)/},
   {key: 'morning-prayer', src: /morning[-_]?prayer|work[-_]mission|wm[-_]/i, tests: /^morning-prayer/,
     extra: ['browser:morning-prayer', 'races:morning-prayer']},
-  {key: 'gospel-planning', src: /gospel/i, tests: /^gospel/, extra: ['races:gospel-planning']},
+  {key: 'gospel-planning', src: /gospel/i, tests: /^(gospel|group-merge)/},
   {key: 'preaching', src: /preach/i, tests: /^preaching/},
   {key: 'concert', src: /concert|outreach|rsvp|qr/i, tests: /^(concert|qr-session)/},
   {key: 'contacts', src: /contacts/i, tests: /^contacts/, extra: ['browser:frame']},
   {key: 'announcements', src: /announcement/i, tests: /^announcements/, extra: ['browser:frame']},
   {key: 'mothers-love', src: /mothers[-_]?love|public[-_]kit/i, tests: /^mothers-love/},
   {key: 'display', src: /display/i, tests: /^display/},
-  {key: 'group-goals', src: /group[-_]goals/i, tests: /^group-goals/},
+  {key: 'group-goals', src: /group[-_]goals/i, tests: /^(group-goals|group-merge|gospel)/},
+  {key: 'group-merge', src: /group[-_]merge/i, tests: /^(group-merge|group-goals|group-hub|gospel|preaching)/},
   {key: 'group-hub', src: /group[-_]hub|our[-_]group/i, tests: /^group-hub/},
   {key: 'talk', src: /(^|\/)talk[-_/.]|talk-engine/i, tests: /^(talk|group-goals)/},
   {key: 'guidance-teachers', src: /guidance|teachers/i, tests: /^guidance-teachers/},
@@ -41,8 +42,8 @@ export const AREAS = [
   {key: 'members', src: /organization|onboarding|signup|sign[-_]in|enrollment|placement|member|roster|session/i,
     tests: /^(organization|onboarding|signup|sign-in-return|session-refresh|open-access-group-placement|member|enrollment|roster|readiness)/,
 },
-  {key: 'frame', src: /app[-_]frame|frame[-_]drawer|picker|ui[-_]kit|lvz-(tokens|ui)\.css|appearance|design/i,
-    tests: /^(app-frame|appearance|design-tokens|design-contract)/, extra: ['browser:frame']},
+  {key: 'frame', src: /app[-_]frame|frame[-_]drawer|lib\/frame\/|assistant\/host|picker|ui[-_]kit|lvz-(tokens|ui)\.css|appearance|design/i,
+    tests: /^(app-frame|frame-registry|appearance|design-tokens|design-contract)/, extra: ['browser:frame']},
 ];
 
 // Always run: quick checks that guard the whole app's runtime contract.
@@ -55,7 +56,6 @@ const HARNESS = {
   'browser:frame': ['node', ['scripts/test-app-frame-browser.mjs']],
   'browser:morning-prayer': ['npm', ['run', 'test:morning-prayer:browser']],
   'races:morning-prayer': ['node', ['scripts/test-morning-prayer-races.mjs']],
-  'races:gospel-planning': ['node', ['scripts/gospel-planning/test-races.mjs']],
   'races:study-rooms': ['node', ['scripts/study-rooms/test-races.mjs']],
 };
 

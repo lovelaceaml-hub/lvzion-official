@@ -1,5 +1,2 @@
-import 'server-only';
-import {reply} from '../server/http';
-export {memberClient} from '../server/supabase';
-
-export const signInRequired=()=>reply({code:'SIGN_IN',error:'An active, authorized member sign-in is required.'},401);
+// Kept so older imports keep working; new code imports lib/server/member-route.ts (one app plan gp-p02).
+export {memberClient,signInRequired} from '../server/member-route';

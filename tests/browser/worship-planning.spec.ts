@@ -6,6 +6,15 @@ import {openWorship} from './worship-route-fixture';
 const dock=(page:Page)=>page.getByRole('navigation',{name:'Main navigation'});
 const tools=(page:Page)=>page.getByRole('region',{name:'Fill, checks and people'});
 
+for(const scenario of ['white','manager'] as const)test(`Little offers planning suggestions for ${scenario}`,async({page})=>{
+ const mock=await openWorship(page,scenario);
+ await expect.poll(()=>mock.workspaceLoads).toBeGreaterThan(0);
+ await page.locator('.wd-sheep-button').click();
+ const sheet=page.getByRole('dialog',{name:'Little Assistant'});
+ await expect(sheet.getByRole('button',{name:'Fill the open duties this month'})).toHaveCount(scenario==='manager'?1:0);
+ await expect(sheet.getByRole('button',{name:'Help me pick songs'})).toHaveCount(scenario==='manager'?1:0);
+});
+
 test('My Duties: send feedback to the app owner',async({page})=>{
  const mock=await openWorship(page,'white');
  await dock(page).getByRole('button',{name:'My Duties'}).click();

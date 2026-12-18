@@ -27,7 +27,7 @@ const modules=[
  ['10000000-0000-4000-8000-000000000003','/modules/work-mission-prayer','Work Mission Prayer','Prayer'],
  ['10000000-0000-4000-8000-000000000005','/modules/worship-duty','Worship Duty','Worship'],
  ['10000000-0000-4000-8000-000000000004','/modules/continuous-display','Church Display','Display'],
- ['10000000-0000-4000-8000-000000000006','/modules/gospel-planning','Groups & Gospel Planning','Gospel'],
+ ['10000000-0000-4000-8000-000000000006','/modules/group-goals','Our Group','Group'],
 ].map(([mid,route,name,shortName])=>({id:mid,route,name,shortName,accent:'#6146c9',description:'Fictional module entry.',status:'approved',canManage:true}));
 export const fictionalFeed={modules,activities:[],notifications:[],favorites:[modules[0].id,modules[3].id,modules[2].id,modules[1].id],favoriteVersion:1};
 
