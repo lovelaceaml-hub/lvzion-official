@@ -4,7 +4,8 @@
 --    Cannot. Only the current version counts; a change of time, place or people asks again. Cannot never cancels by
 --    itself: the other partners and the leaders get a notice and decide. History keeps every answer.
 -- 2. Join: any placed member may join a published Partner needed session before it starts. It becomes a new version
---    with both members confirmed (the creator asked for a partner); the creator is told and the joiner's leaders get
+--    with the joiner confirmed and the creator's confirmation carried over when they had confirmed the current
+--    details (otherwise they are asked); a creator who declined the current version cannot be joined; the creator is told and the joiner's leaders get
 --    a review notice, like any new member plan (pr-d11 a). The schedule now carries each session's version.
 -- 3. Notices about plans waiting for a leader's review carry kind 'reviews', so the leader's Review queues setting
 --    (notifications, 20261218200500) controls them; partner notices keep the default (asks or changes).
@@ -70,7 +71,7 @@ declare s app_private.preach_sessions;cv integer;m uuid;l uuid;begin
 end $$;
 
 create function app_private.preach_act_session_join(a uuid,p jsonb,p_check boolean) returns jsonb language plpgsql set search_path='' as $$
-declare s app_private.preach_sessions;ids uuid[];v integer;l uuid;during tstzrange;begin
+declare s app_private.preach_sessions;ids uuid[];v integer;l uuid;during tstzrange;creator text;begin
  perform app_private.preach_keys(p,array['id','expected']);
  s:=app_private.preach_session(p,not p_check);
  if (app_private.preach_placement(a)).id is null then raise exception 'PR_DENIED' using errcode='42501';end if;
@@ -79,14 +80,19 @@ declare s app_private.preach_sessions;ids uuid[];v integer;l uuid;during tstzran
  ids:=app_private.preach_current(s.id);
  if s.phase<>'published' or not s.needs_partner or cardinality(ids)<>1 or a=any(ids) or s.starts_at<=clock_timestamp()
   or (app_private.preach_placement(s.creator_id)).id is null then raise exception 'PR_CLOSED' using errcode='55000';end if;
+ -- The creator's answer to the current version: a creator who declined it is not going, so nobody can join.
+ select r.response into creator from app_private.preach_responses r where r.session_id=s.id and r.session_version=s.version and r.member_id=s.creator_id;
+ if creator='declined' then raise exception 'PR_CLOSED' using errcode='55000';end if;
  during:=tstzrange(s.starts_at,s.ends_at,'[)');
  perform app_private.preach_no_overlap(array[a],during,s.id);
  v:=s.version+1;
  update app_private.preach_sessions set version=v,needs_partner=false,reviewed_at=null,reviewed_by=null,updated_at=clock_timestamp() where id=s.id;
  perform app_private.preach_write_version(s.id,v,during,s.place_id,(select array_agg(x order by x) from unnest(ids||a) x),a,'');
- perform app_private.preach_accept(s.id,s.creator_id);
+ -- The creator asked for a partner, so their confirmation carries over, but only if they had confirmed these details
+ -- (a leader may have changed the time or place since); otherwise they are asked.
+ if creator='accepted' then perform app_private.preach_accept(s.id,s.creator_id);end if;
  perform app_private.preach_accept(s.id,a);
- perform app_private.preach_notice(s.creator_id,'preach:joined:'||s.id||':'||v||':'||s.creator_id,false);
+ perform app_private.preach_notice(s.creator_id,'preach:joined:'||s.id||':'||v||':'||s.creator_id,creator is distinct from 'accepted');
  for l in select app_private.preach_leaders_of(a) loop
   if l<>s.creator_id then perform app_private.preach_notice(l,'preach:review:'||s.id||':'||v||':'||l,true);end if;
  end loop;

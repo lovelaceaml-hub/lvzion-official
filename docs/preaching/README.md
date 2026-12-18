@@ -29,7 +29,7 @@ Dock (icons only): Preaching, Schedule, Places, More (Manage places for managers
 
 **Day-of check**: on the session's day, each partner who confirmed the current version sees "Are you still going today?" and answers Coming or Cannot go. Partners see each other's answer. Cannot tells the other partners (asks them to act) and the member's leaders; it never cancels by itself. A change of time, place or people asks again. Every answer is kept.
 
-**Join**: a published Partner needed session shows **Join** on the group schedule for placed members. Joining makes a new version with both members confirmed (the creator asked for a partner), tells the creator, and sends the joiner's leaders a review notice.
+**Join**: a published Partner needed session shows **Join** on the group schedule for placed members. Joining makes a new version with the joiner confirmed and the creator's confirmation carried over when they had confirmed the current details (if a leader changed the time or place and the creator has not answered yet, the creator is asked again; a session whose creator said they cannot go cannot be joined), tells the creator, and sends the joiner's leaders a review notice.
 
 **Result**: after the session, any partner who confirmed records one shared result (We went or Not held, with a note). Another partner can correct it with a reason; earlier versions are kept.
 

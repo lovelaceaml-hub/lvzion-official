@@ -252,6 +252,15 @@ select pg_temp.pass((select needs_partner from app_private.preach_sessions where
  and (select count(*) from app_private.preach_responses where session_id=(select v from t where k='jn')::uuid and session_version=2 and response='accepted')=2
  and pg_temp.notices(107,'preach:joined:')=1 and pg_temp.activity(109,(select v from t where k='jn'))='scheduled','both are confirmed, the creator is told and it is on My Week');
 select pg_temp.fails(102,'session.join',jsonb_build_object('id',(select v from t where k='jn'),'expected',2),'PR_CLOSED','a session that has a partner cannot be joined again');
+-- A leader changes a solo session's time; a joiner does not confirm the creator for the new details.
+insert into t select 'jl',pg_temp.cmd(108,'session.create',pg_temp.plan(array[108],27,'10:00','11:00')||'{"needsPartner":true}')->>'id';
+select pg_temp.cmd(103,'session.revise',pg_temp.plan(array[108],27,'12:00','13:00')||jsonb_build_object('id',(select v from t where k='jl'),'expected',1,'reason','Later start'));
+select pg_temp.pass((pg_temp.cmd(104,'session.join',jsonb_build_object('id',(select v from t where k='jl'),'expected',2))->>'version')='3'
+ and not exists(select 1 from app_private.preach_responses where session_id=(select v from t where k='jl')::uuid and session_version=3 and member_id=pg_temp.m(108)),'the creator is asked again, not confirmed for them');
+insert into t select 'jd',pg_temp.cmd(108,'session.create',pg_temp.plan(array[108],28,'10:00','11:00')||'{"needsPartner":true}')->>'id';
+select pg_temp.cmd(103,'session.revise',pg_temp.plan(array[108],28,'12:00','13:00')||jsonb_build_object('id',(select v from t where k='jd'),'expected',1,'reason','Later start'));
+select pg_temp.cmd(108,'session.respond',jsonb_build_object('id',(select v from t where k='jd'),'expected',2,'expectedResponse',0,'response','declined'));
+select pg_temp.fails(104,'session.join',jsonb_build_object('id',(select v from t where k='jd'),'expected',2),'PR_CLOSED','a session its creator declined cannot be joined');
 
 insert into t select 'dc',pg_temp.cmd(107,'session.create',pg_temp.plan(array[107,108],26,'10:00','11:00'))->>'id';
 select pg_temp.cmd(108,'session.respond',jsonb_build_object('id',(select v from t where k='dc'),'expected',1,'expectedResponse',0,'response','accepted'));
