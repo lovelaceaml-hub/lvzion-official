@@ -5,8 +5,8 @@ do $contacts$ begin
  if to_regnamespace('contacts_private') is not null then
   execute $migration$
 
--- The generic Contacts agenda supplies Little. My Week uses contacts_week_r1.
-create or replace function contacts_private.agenda() returns jsonb
+-- Little has its own agenda, alongside the existing Contacts and My Week reads.
+create function contacts_private.little_agenda() returns jsonb
 language plpgsql stable security definer set search_path='' as $$
 declare
  a uuid:=contacts_private.actor();
@@ -45,14 +45,21 @@ begin
  return contacts_private.command(p_id,p_version,p_request,p_op,p_data);
 end$$;
 
+create function public.contacts_little_agenda_r1() returns jsonb
+language sql stable security invoker set search_path='' as $$
+ select contacts_private.little_agenda()
+$$;
+
 create function public.contacts_little_command_r1(p_id uuid,p_version bigint,p_request uuid,p_op text,p_data jsonb)
 returns jsonb language sql security invoker set search_path='' as $$
  select contacts_private.little_command(p_id,p_version,p_request,p_op,p_data)
 $$;
 
-revoke execute on function contacts_private.little_command(uuid,bigint,uuid,text,jsonb),
+revoke execute on function contacts_private.little_agenda(),public.contacts_little_agenda_r1(),
+ contacts_private.little_command(uuid,bigint,uuid,text,jsonb),
  public.contacts_little_command_r1(uuid,bigint,uuid,text,jsonb) from public,anon,authenticated,service_role;
-grant execute on function contacts_private.little_command(uuid,bigint,uuid,text,jsonb),
+grant execute on function contacts_private.little_agenda(),public.contacts_little_agenda_r1(),
+ contacts_private.little_command(uuid,bigint,uuid,text,jsonb),
  public.contacts_little_command_r1(uuid,bigint,uuid,text,jsonb) to authenticated;
 
 $migration$;

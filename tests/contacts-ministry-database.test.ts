@@ -215,7 +215,7 @@ test('Contacts Bible study half: log, lessons, quiet days, studies, search, phon
    const own=id(505), shared=id(506);
    const through="((now()+interval '5 days') at time zone 'America/Los_Angeles')::date";
    const week=()=>one<{contact_id:string}[]>(`select public.contacts_week_r1(${through}) v`);
-   const agenda=()=>one<{id:string;title:string;href:string;delivery_enabled:boolean}[]>('select public.contacts_agenda_r3() v');
+   const agenda=()=>one<{id:string;title:string;href:string;delivery_enabled:boolean}[]>('select public.contacts_little_agenda_r1() v');
    const little=async(contact:string,op:string,data:Record<string,string>={},rid=id(++request),version=versions.get(contact)??0)=>{
     const receipt=await one<{id:string;version:number}>('select public.contacts_little_command_r1($1,$2,$3,$4,$5::jsonb) v',
      [contact,version,rid,op,JSON.stringify(data)]);
@@ -243,6 +243,8 @@ test('Contacts Bible study half: log, lessons, quiet days, studies, search, phon
    await cmd(shared,'schedule',{target:member(PARTNER),due:soon(2),text:'Fictional shared plan',kind:'study'});
    const sharedStep=(await record(shared)).next!.id;
    assert.deepEqual((await week()).map(row=>row.contact_id),[shared,own]);
+   const appAgenda=await one<{id:string}[]>('select public.contacts_agenda_r3() v');
+   assert.deepEqual(appAgenda.map(row=>row.id),[sharedStep,ownStep]);
    assert.deepEqual(await agenda(),[{id:ownStep,title:'Private Contacts activity',href:'/modules/contacts',delivery_enabled:false}]);
    await denied(()=>little(shared,'log',{kind:'church'}));
    await denied(()=>little(shared,'complete',{target:sharedStep}));
