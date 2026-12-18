@@ -32,11 +32,12 @@ export default function ThreadSheet({messageId,spaceId,meId,people,leader,versio
    const response=await fetch('/api/talk/thread/'+messageId,{cache:'no-store'});
    const result=await response.json().catch(()=>null) as ThreadView|null;
    if(id!==sequence.current)return;
-   if(!response.ok||!result?.message){setThread(null);setError((result as {error?:string}|null)?.error??'This conversation could not be opened.');return;}
+   if(!response.ok||!result?.message||result.message.id!==messageId){setThread(null);setError((result as {error?:string}|null)?.error??'This conversation could not be opened.');return;}
    setThread(result);setError('');
   }catch{if(id===sequence.current)setError('Could not reach the server. Check your connection and try again.');}
  },[messageId]);
- useEffect(()=>{setThread(null);setError('');readSent.current='';if(messageId)void load();},[messageId,load]);
+ // Opening another thread or closing the sheet drops any load still on its way.
+ useEffect(()=>{sequence.current++;setThread(null);setError('');readSent.current='';if(messageId)void load();},[messageId,load]);
  useEffect(()=>{if(messageId&&version)void load();},[version,messageId,load]);
  useEffect(()=>{const d=sheet.current;if(!d)return;if(messageId&&!d.open)d.showModal();if(!messageId&&d.open)d.close();},[messageId]);
 
@@ -44,11 +45,11 @@ export default function ThreadSheet({messageId,spaceId,meId,people,leader,versio
  const newest=thread?(thread.replies.at(-1)?.createdAt??thread.message.createdAt):null;
  useEffect(()=>{
   // Only while the page is on screen: a live reload in a background tab must not mark new replies read.
-  if(!thread||!newest||!visible||readSent.current===newest)return;
+  if(!thread||!newest||!visible||thread.message.id!==messageId||readSent.current===newest)return;
   readSent.current=newest;
   if(thread.readAt&&micros(thread.readAt)>=micros(newest))return;
   void send('thread.read',{messageId:thread.message.id,at:newest},true).then(done=>{if(done)onChanged();else readSent.current='';});
- },[thread,newest,visible,send,onChanged]);
+ },[thread,newest,visible,messageId,send,onChanged]);
  useEffect(()=>{if(thread)requestAnimationFrame(()=>end.current?.scrollIntoView({block:'end'}));},[thread?.replies.length,thread]);
 
  const m=thread?.message;
