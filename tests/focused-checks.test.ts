@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
+import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {basename, dirname, join} from 'node:path';
 import {test, type TestContext} from 'node:test';
@@ -22,6 +22,61 @@ function requireSelected(paths: string[], filename: string, source: string) {
   const matches = paths.filter(path => basename(path) === filename);
   assert.equal(matches.length, 1, `${source}: expected one ${filename}, found ${JSON.stringify(matches)}`);
 }
+
+test('backup scripts and workflow select the backup tests, while inputs and direct changes stay scoped', t => {
+  const log = 'tests/backup-log.test.ts';
+  const snapshot = 'tests/backup-snapshot.test.mjs';
+  const input = 'tests/fixtures/backup/catalog.txt';
+  const shared = 'tests/fixtures/shared/backup-catalog.txt';
+  const planner = 'tests/focused-checks.test.ts';
+  const unrelated = 'tests/preaching.test.ts';
+  const smoke = 'tests/contracts.test.ts';
+  const root = fixture(t, {
+    [log]: '',
+    [snapshot]: "readFile(new URL('./fixtures/shared/backup-catalog.txt', import.meta.url))",
+    [input]: 'fictional module catalog',
+    [shared]: 'fictional shared catalog',
+    [planner]: '',
+    [unrelated]: '',
+    [smoke]: '',
+  });
+
+  for (const path of [
+    'scripts/backup/lvz-backup.mjs',
+    'scripts/backup/storage-snapshot.mjs',
+    '.github/workflows/backup-nightly.yml',
+  ]) {
+    const p = plan([path], root);
+    assert.deepEqual(p.areas, ['backup'], path);
+    assert.deepEqual(p.unit, [log, snapshot, smoke], path);
+    assert.deepEqual(p.specs, [], path);
+    assert.deepEqual(p.extra, [], path);
+  }
+
+  assert.deepEqual(plan([input], root).unit, [log, snapshot, smoke]);
+  assert.deepEqual(plan([shared], root).unit, [snapshot, smoke]);
+  assert.deepEqual(plan([snapshot], root).unit, [snapshot, smoke, planner]);
+  assert.deepEqual(plan([log], root).unit, [log, smoke, planner]);
+  assert.deepEqual(plan(['lib/preaching/contract.ts'], root).unit, [smoke, unrelated]);
+});
+
+test('the full unit command discovers both TypeScript and ES module tests recursively', t => {
+  const {scripts} = JSON.parse(readFileSync('package.json', 'utf8')) as {scripts: {test: string}};
+  const fakeTest = (name: string) => `import {test} from 'node:test'; test('${name}', () => {});`;
+  const root = fixture(t, {
+    'package.json': JSON.stringify({type: 'module', scripts: {test: scripts.test}}),
+    'tests/root.test.ts': fakeTest('root TypeScript fixture'),
+    'tests/module/nested.test.ts': fakeTest('nested TypeScript fixture'),
+    'tests/backup/nested.test.mjs': fakeTest('nested ES module fixture'),
+    'tests/backup/helper.mjs': "throw new Error('A helper is not a test');",
+  });
+  const env = {...process.env};
+  delete env.NODE_TEST_CONTEXT;
+  const output = execFileSync('npm', ['run', 'test', '--silent'], {cwd: root, encoding: 'utf8', env});
+  for (const name of ['root TypeScript fixture', 'nested TypeScript fixture', 'nested ES module fixture']) {
+    assert.ok(output.includes(name), name);
+  }
+});
 
 test('ledger and SQL changes run both migration checks plus any affected module checks', () => {
   const migrationChecks = ['tests/hosted-migration-ledger.test.ts', 'tests/migration-versions.test.ts'];
