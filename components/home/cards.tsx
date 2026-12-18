@@ -1,0 +1,65 @@
+'use client';
+import {useEffect,useState} from 'react';
+import HomeCardShell from './card-shell';
+import MothersLoveHomeCard from '../mothers-love/home-card';
+import {HOME_CARDS_CHANGED,HOME_CARD_LIST,freeRoomsNow,nextDuty,readHidden,type FreeRoom,type HomeCardId} from '../../lib/home/cards';
+import type {WeekItem} from '../../lib/my-week/week';
+import {clock} from '../../lib/study-rooms/domain';
+import {Row,IconBox} from '../ui-kit';
+import {DoorOpen,Music} from '../home-icons';
+import './home-cards.css';
+
+const card=(id:HomeCardId)=>HOME_CARD_LIST.find(c=>c.id===id)!;
+const time=(hhmm:string)=>{const [h,m]=hhmm.split(':').map(Number);return clock(h*60+m);};
+
+/**
+ * Home cards (hm-p08) below Today at a glance: one per app that is open to the member, in a fixed order, each
+ * hidden by the member on this device if they choose. A card with nothing to show draws nothing.
+ */
+export default function HomeCards({routes,items,itemsReady,today,now}:{routes:ReadonlySet<string>;items:readonly WeekItem[];itemsReady:boolean;today:string;now:string}){
+ const [hidden,setHiddenList]=useState<HomeCardId[]|null>(null);
+ useEffect(()=>{const read=()=>setHiddenList(readHidden());read();window.addEventListener(HOME_CARDS_CHANGED,read);window.addEventListener('storage',read);
+  return()=>{window.removeEventListener(HOME_CARDS_CHANGED,read);window.removeEventListener('storage',read);};},[]);
+ if(hidden===null)return null;
+ const on=(id:HomeCardId)=>!hidden.includes(id)&&routes.has(card(id).route);
+ return <div className="lvz-home-cards">
+  {on('next-duty')&&itemsReady&&<NextDutyCard items={items} today={today} now={now}/>}
+  {on('rooms-now')&&<RoomsNowCard today={today}/>}
+  {on('mothers-love')&&<MothersLoveHomeCard/>}
+ </div>;
+}
+
+function NextDutyCard({items,today,now}:{items:readonly WeekItem[];today:string;now:string}){
+ // A duty today is already in the hero and Today at a glance, so the card shows the next one after today.
+ const d=nextDuty(items.filter(i=>i.day>today),today,now);
+ if(!d)return null;
+ const when=(d.day===today?'Today':new Date(d.day+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'long',timeZone:'UTC'}))+' · '+(d.allDay?'All day':time(d.start));
+ const c=card('next-duty');
+ return <HomeCardShell id={c.id} title={c.title} href={c.route}>
+  <div className="ui-glass ui-glass-tight"><Row href={d.href??c.route} lead={<IconBox><Music size={22}/></IconBox>} title={d.title} detail={when+(d.meta?' · '+d.meta:'')}/></div>
+ </HomeCardShell>;
+}
+
+function RoomsNowCard({today}:{today:string}){
+ const [availability,setAvailability]=useState<{day:string;rooms:FreeRoom[]}|null>(null);
+ const rooms=availability?.day===today?availability.rooms:[];
+ useEffect(()=>{
+  const controller=new AbortController();
+  let latest=0;
+  const load=()=>{if(document.visibilityState!=='visible')return;
+   const request=++latest;
+   fetch('/api/study-rooms?day='+today,{cache:'no-store',credentials:'same-origin',signal:controller.signal})
+    .then(r=>r.ok?r.json():null).then(d=>{if(!controller.signal.aborted&&request===latest)setAvailability({day:today,rooms:d?freeRoomsNow(d):[]});})
+    .catch(()=>{if(!controller.signal.aborted&&request===latest)setAvailability(null);});};
+  load();const t=window.setInterval(load,60000);document.addEventListener('visibilitychange',load);
+  return()=>{controller.abort();window.clearInterval(t);document.removeEventListener('visibilitychange',load);};
+ },[today]);
+ if(!rooms.length)return null;
+ const c=card('rooms-now');
+ return <HomeCardShell id={c.id} title={c.title} href={c.route}>
+  <div className="ui-glass ui-glass-tight"><ul className="ui-list">{rooms.slice(0,3).map(r=><li key={r.id}>
+   <Row href={c.route} lead={<IconBox><DoorOpen size={22}/></IconBox>} title={r.name} detail={'Free until '+clock(r.until)}/>
+  </li>)}</ul></div>
+  {rooms.length>3&&<p className="lvz-hint">{rooms.length-3} more free now.</p>}
+ </HomeCardShell>;
+}

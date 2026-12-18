@@ -45,10 +45,11 @@ Turning off: remove the setting and redeploy (phones stop at once; links answer 
 
 Focused area `notifications` in `scripts/focused-checks.mjs`: `tests/notifications.test.ts` (calendar file, commands, Needs you, service worker), `tests/notifications-database.test.ts` (11 database checks on fictional data), `tests/browser/notifications.spec.ts`, `tests/browser/home-needs-you.spec.ts`, plus the frame harness.
 
-## Not yet done
+## Home cards
 
-- The count on the sheep for Needs you (hm-s01): the sheep is part of the shared frame, asked of the planner.
-- Home cards from modules (next duty, free room now, latest recognition) arrive with each rebuilt module.
+Home can show the next duty after today in the current week, Study Rooms availability, and the newest published Mother's Love recognition. Cards show when the member can open the app and there is something to display. Study Rooms also honors the booking pause and switch dates. Use **Hide** on a card and **Settings › Home cards** to bring it back in the same browser. The `home-cards` focused checks cover the card logic and fictional browser flows.
+
+## Not yet done
 - Old Worship Duty calendar links show a "moved" entry at the Worship Duty switch (named request then).
 - Never yet checked: a real phone receiving a notification, a real calendar subscribing.
 

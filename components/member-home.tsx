@@ -24,7 +24,7 @@ import MyWeek,{weekRange} from './my-week';
 import {useMyWeek} from '../lib/my-week/use-my-week';
 import {needsYou,reviewCounts,reviewDestination} from '../lib/home/needs-you';
 import type {NeedRow} from '../lib/home/needs-you';
-import MothersLoveHomeCard from './mothers-love/home-card';
+import HomeCards from './home/cards';
 import {parseWorkspace as parseAnnouncements} from '../lib/announcements/contract';
 import type {Item as Announcement} from '../lib/announcements/contract';
 import {ANNOUNCEMENTS_ROUTE,pinnedNotice} from '../lib/home/pinned';
@@ -88,6 +88,7 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
  const allActivities=useMemo(()=>(sample?sample.activities(today):experience?.activities??[]).slice().sort(byStart),[sample,today,experience?.activities]);
  // Future module services MUST scope this list server-side; no unapproved module is live.
  const apps=useMemo(()=>sample?sample.modules:experience?.modules??[],[sample,experience?.modules]);
+ const homeCardRoutes=useMemo(()=>new Set(apps.flatMap(app=>app.status==='approved'&&app.route?[app.route]:[])),[apps]);
  const saved=cleanFavorites(favorites,apps);
  const favoriteApps=saved.map(x=>apps.find(a=>a.id===x)).filter((a):a is ModuleEntry=>Boolean(a));
  // Quick access shows the member's pinned apps, or their first authorized apps until they pin some.
@@ -144,7 +145,7 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
   if(key!=='week')myWeek.showToday();
  }
  const swipe=useSwipeTabs(periods,period,choosePeriod);
- function resetHome(){setSection('home');setPeriod('today');window.scrollTo({top:0,behavior:'instant'});}
+ function resetHome(){setSection('home');choosePeriod('today');window.scrollTo({top:0,behavior:'instant'});}
  function closeActivity(){activitySheet.current?.close();setSelectedEvent(null);}
  function closeModule(){moduleSheet.current?.close();setSelectedApp(null);}
  /** The one Apps sheet: the frame's for members, the same sheet with sample apps in the concept preview. */
@@ -259,7 +260,7 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
       {demo&&<p className="lvz-hint">Favorites in this example are temporary and do not sync to an account.</p>}
       <SectionHeader title="Today at a glance" id="lvz-period-title" note={formatDay(today,{month:'short',day:'numeric'})}/>
       {agenda(emptyDay(today))}
-      {!demo&&<MothersLoveHomeCard/>}
+      {!demo&&<HomeCards routes={homeCardRoutes} items={myWeek.items} itemsReady={myWeek.settled&&myWeek.isThisWeek} today={today} now={now??''}/>}
      </>}
      {period==='week'&&<MyWeek week={myWeek}/>}
      {period==='calendar'&&<>

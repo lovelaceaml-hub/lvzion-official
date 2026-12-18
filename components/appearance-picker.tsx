@@ -35,9 +35,10 @@ export default function AppearancePicker(){
    </fieldset>
    <p className="ui-hint appearance-status" role="status" aria-live="polite">{status}</p>
    {/* Settings in grouped cards (December 2026 Settings board). */}
-   <h2 className="settings-label">Notifications and calendar</h2>
+   <h2 className="settings-label">Home, notifications and calendar</h2>
    <div className="settings-card">
     <a className="settings-row" href="/settings/notifications"><span className="settings-tile" aria-hidden="true"><Bell size={18}/></span><span className="settings-text"><strong>Notifications</strong><small>Phone notifications and what reaches you</small></span><ChevronRight size={18}/></a>
+    <a className="settings-row" href="/settings/home"><span className="settings-tile" aria-hidden="true"><Grid2X2 size={18}/></span><span className="settings-text"><strong>Home cards</strong><small>Which cards Home shows</small></span><ChevronRight size={18}/></a>
     <a className="settings-row" href="/settings/calendar"><span className="settings-tile" aria-hidden="true"><CalendarDays size={18}/></span><span className="settings-text"><strong>Calendar link</strong><small>Your things in your phone's calendar</small></span><ChevronRight size={18}/></a>
    </div>
    {owner&&<><h2 className="settings-label">Owner</h2>

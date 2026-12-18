@@ -1,0 +1,6 @@
+/* Home cards (hm-p08): sections after Today at a glance. */
+.lvz-home-cards{display:grid;gap:var(--lvz-space-2)}
+.lvz-home-cards:empty{display:none}
+.lvz-home-card .ui-section-head{flex-wrap:wrap}
+.lvz-home-card-actions{display:inline-flex;align-items:center;gap:var(--lvz-space-3)}
+.lvz-home-card-hide{color:var(--lvz-ink-quiet)}
