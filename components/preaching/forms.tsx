@@ -15,6 +15,8 @@ export function PlanForm({data,session,send,busy,onDone,placeOnly}:{data:Workspa
  const start=session?{date:sessionDay(session),from:vegasTime24(session.start),to:vegasTime24(session.end)}:{date:data.today>data.week?data.today:data.week,...blankTime()};
  const [date,setDate]=useState(start.date),[from,setFrom]=useState(start.from),[to,setTo]=useState(start.to);
  const [place,setPlace]=useState(session?.place?.id??''),[reason,setReason]=useState('');
+ // Versions are taken with the fields being edited, so a change made elsewhere is refused, never overwritten.
+ const [expected]=useState(session?.version??0);
  const others=session?session.participants.filter(p=>!p.self).map(p=>p.id):[];
  // A leader who is not placed plans only for members they lead.
  const [self,setSelf]=useState(session?session.mine:me.placed);
@@ -34,7 +36,7 @@ export function PlanForm({data,session,send,busy,onDone,placeOnly}:{data:Workspa
   (self?(chosen.length>=1||needs):chosen.length>=2))&&new Set(chosen).size===chosen.length;
  async function submit(){
   const payload:Record<string,unknown>={date,from,to,placeId:place,participants};
-  if(session){payload.id=session.id;payload.expected=session.version;if(reason.trim())payload.reason=reason.trim();}
+  if(session){payload.id=session.id;payload.expected=expected;if(reason.trim())payload.reason=reason.trim();}
   else if(self&&needs&&chosen.length===0)payload.needsPartner=true;
   if(await send(session?'session.revise':'session.create',payload))onDone();
  }
@@ -106,8 +108,9 @@ export function ResultForm({session,send,busy,onDone}:{session:Session;send:Send
  const prior=session.report;
  const [outcome,setOutcome]=useState<'completed'|'not-held'>(prior?.outcome??'completed'),[note,setNote]=useState(prior?.note??''),[reason,setReason]=useState('');
  const correcting=Boolean(prior);
+ const [versions]=useState({session:session.version,report:prior?.version??0});
  return <form className="pr-form" onSubmit={async e=>{e.preventDefault();if(busy||(correcting&&!reason.trim()))return;
-  const payload:Record<string,unknown>={id:session.id,expected:session.version,expectedReport:prior?.version??0,outcome,note};
+  const payload:Record<string,unknown>={id:session.id,expected:versions.session,expectedReport:versions.report,outcome,note};
   if(correcting)payload.reason=reason;
   if(await send('report.save',payload))onDone();}}>
   <div className="ui-segmented" role="group" aria-label="What happened">
@@ -122,8 +125,8 @@ export function ResultForm({session,send,busy,onDone}:{session:Session;send:Send
 }
 
 export function RejectForm({session,send,busy,onDone}:{session:Session;send:Send;busy:boolean;onDone:()=>void}){
- const [reason,setReason]=useState('');
- return <form className="pr-form" onSubmit={async e=>{e.preventDefault();if(!busy&&reason.trim()&&await send('session.reject',{id:session.id,expected:session.version,reason}))onDone();}}>
+ const [reason,setReason]=useState(''),[expected]=useState(session.version);
+ return <form className="pr-form" onSubmit={async e=>{e.preventDefault();if(!busy&&reason.trim()&&await send('session.reject',{id:session.id,expected,reason}))onDone();}}>
   <p>{dayLabel(sessionDay(session),'long')}, {session.participants.map(p=>p.name).join(', ')}.</p>
   <label className="ui-field">Reason the partners will see<textarea className="ui-input" rows={3} maxLength={600} required value={reason} onChange={e=>setReason(e.target.value)}/></label>
   <button type="submit" className="ui-button ui-button-block ui-button-danger" disabled={busy||!reason.trim()}>{busy?'Saving…':'Do not approve'}</button>
@@ -134,11 +137,12 @@ const KINDS:[PlaceKind,string][]=[['campus','Campus'],['strip','Strip'],['commun
 export const kindLabel=(k:PlaceKind)=>KINDS.find(x=>x[0]===k)?.[1]??'Other';
 export function PlaceForm({place,send,busy,onDone}:{place?:Place;send:Send;busy:boolean;onDone:()=>void}){
  const [f,setF]=useState({label:place?.label??'',region:place?.region??'',area:place?.area??'',address:place?.address??'',kind:place?.kind??'community' as PlaceKind,teamLimit:place?.teamLimit?String(place.teamLimit):''});
+ const [expected]=useState(place?.version??0);
  const set=(patch:Partial<typeof f>)=>setF(x=>({...x,...patch}));
  const limit=f.teamLimit?Number(f.teamLimit):null,valid=f.label.trim().length>=2&&(limit===null||(Number.isInteger(limit)&&limit>=1&&limit<=20));
  return <form className="pr-form" onSubmit={async e=>{e.preventDefault();if(busy||!valid)return;
   const payload={label:f.label,region:f.region,area:f.area,address:f.address,kind:f.kind,teamLimit:limit};
-  if(await send(place?'place.edit':'place.add',place?{id:place.id,expected:place.version,...payload}:payload))onDone();}}>
+  if(await send(place?'place.edit':'place.add',place?{id:place.id,expected,...payload}:payload))onDone();}}>
   <label className="ui-field">Name<input className="ui-input" required maxLength={120} value={f.label} onChange={e=>set({label:e.target.value})}/></label>
   <div className="pr-two">
    <label className="ui-field">Region<input className="ui-input" maxLength={60} value={f.region} onChange={e=>set({region:e.target.value})}/></label>
