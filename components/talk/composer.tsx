@@ -2,7 +2,7 @@
 import {useLayoutEffect,useRef,useState} from 'react';
 import {ACCEPT,FILE_TYPES,MANY_PEOPLE,MAX_FILE_BYTES,MAX_FILES,MAX_TEXT,mentionQuery,mentionText,namedIn,type Person,type TalkInput,type TalkOp} from '../../lib/talk/contract';
 import {newRequestId} from '../gospel-planning/shared';
-import {ClipboardCheck,FileText,Paperclip,SendUp,X} from '../home-icons';
+import {ClipboardCheck,Clock3,FileText,Paperclip,SendUp,X} from '../home-icons';
 
 export type Send=<O extends TalkOp>(op:O,input:TalkInput<O>,quiet?:boolean)=>Promise<{ok:true;id:string;uploadUrl?:string}|null>;
 type Pending={key:string;name:string;size:number;kind:'image'|'file';preview:string|null;id:string|null;state:'uploading'|'ready'|'failed'};
@@ -19,9 +19,10 @@ export function mentionsIn(text:string,people:Person[],meId:string,leader:boolea
  * announcement. Used at the bottom of a space and inside a reply thread. Anything typed or attached while a
  * message is sending stays for the next one.
  */
-export default function Composer({id,spaceId,name,people,meId,leader,parentId,send,onNotice,onSent,onPoll,docked=true}:{
+export default function Composer({id,spaceId,name,people,meId,leader,parentId,send,onNotice,onSent,onPoll,onSchedule,docked=true}:{
  id:string;spaceId:string;name:string;people:Person[];meId:string;leader:boolean;parentId?:string;
- send:Send;onNotice:(text:string)=>void;onSent?:()=>void;onPoll?:()=>void;docked?:boolean;
+ send:Send;onNotice:(text:string)=>void;onSent?:()=>void;onPoll?:()=>void;
+ onSchedule?:(draft:{text:string;clear:()=>void})=>void;docked?:boolean;
 }){
  const [draft,setDraft]=useState(''),[pinNext,setPinNext]=useState(false),[files,setFiles]=useState<Pending[]>([]),[sending,setSending]=useState(false);
  const [cursor,setCursor]=useState(0),[active,setActive]=useState(0),[picked,setPicked]=useState<ReadonlySet<string>>(new Set());
@@ -125,6 +126,8 @@ export default function Composer({id,spaceId,name,people,meId,leader,parentId,se
      }
      if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing&&window.matchMedia('(pointer:fine)').matches){e.preventDefault();void post();}
     }}/>
+   {onSchedule&&!parentId&&draft.trim()&&!files.length&&!sending&&<button type="button" className="talk-round" aria-label="Send later"
+    onClick={()=>{const text=draft;onSchedule({text,clear:()=>{setDraft(d=>d===text?'':d);setPicked(new Set());if(box.current)box.current.style.height='';}});}}><Clock3 size={20}/></button>}
    <button type="submit" className="talk-send" aria-label={parentId?'Send reply':'Send'} disabled={!canSend}><SendUp size={34}/></button>
   </div>
  </form>;

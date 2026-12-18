@@ -185,3 +185,4 @@
 .talk-poll-voters h3 small{color:var(--lvz-ink-quiet)}
 .talk-poll-edit{display:flex;gap:8px;align-items:center}
 .talk-poll-edit .ui-input{flex:1}
+.talk-schedule-preview{margin:0 0 4px;border-radius:0 12px 12px 0}

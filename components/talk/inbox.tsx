@@ -2,9 +2,10 @@
 import {useCallback,useEffect,useState} from 'react';
 import type {Inbox,InboxSpace} from '../../lib/talk/contract';
 import {timeOf,dayDivider,sameDay} from '../../lib/talk/contract';
-import {Clock3,CornerDownRight,MessageCircle,UsersRound} from '../home-icons';
+import {CalendarDays,Clock3,CornerDownRight,MessageCircle,UsersRound} from '../home-icons';
 import {useThreads} from './threads';
 import {useSaved} from './saved';
+import {useScheduled} from './scheduled';
 import {EmptyState,IconBox,Row} from '../ui-kit';
 import {signInFrom} from '../../lib/sign-in-return';
 import './talk.css';
@@ -36,6 +37,7 @@ export default function TalkInbox(){
  const {inbox,error,load}=useInbox();
  const {view:threads}=useThreads();
  const {view:saved}=useSaved();
+ const {view:scheduled}=useScheduled();
  if(!inbox)return <div className="ui-glass talk-empty"><EmptyState icon={<MessageCircle/>} title={error?'Not available right now':'Opening Talk'} role="status"
   action={error?.status===401?<a className="ui-button" href={signInFrom('/talk')}>Sign in</a>:error?<button type="button" className="ui-button" onClick={()=>{void load();}}>Try again</button>:undefined}>{error?.text??'One moment…'}</EmptyState></div>;
  if(!inbox.spaces.length)return <div className="talk-empty-box"><p>Talk opens once a leader places you in a group. Your group's board and your unit's chat will appear here.</p></div>;
@@ -56,7 +58,10 @@ export default function TalkInbox(){
    <li data-unread={saved?.due?'true':undefined}>
    <Row href="/talk/saved" lead={<IconBox><Clock3 size={20}/></IconBox>} title="Saved" detail="Messages you saved for later, with reminders"
     end={saved?.due?<span className="talk-ends"><span className="talk-count" aria-hidden="true">{saved.due>99?'99+':saved.due}</span></span>:undefined}
-    label={'Saved'+(saved?.due?', '+saved.due+(saved.due===1?' reminder due':' reminders due'):'')}/></li></ul>
+    label={'Saved'+(saved?.due?', '+saved.due+(saved.due===1?' reminder due':' reminders due'):'')}/></li>
+   {!!scheduled?.items.length&&<li data-unread={scheduled.items.some(i=>i.notSent)?'true':undefined}>
+   <Row href="/talk/scheduled" lead={<IconBox><CalendarDays size={20}/></IconBox>} title="Scheduled"
+    detail={scheduled.items.length===1?'1 post waiting to go out':scheduled.items.length+' posts waiting to go out'} label={'Scheduled, '+scheduled.items.length+' waiting'}/></li>}</ul>
   {groups.map(([id,name])=><section key={id} aria-label={name}>
   {groups.length>1&&<h2 className="ui-section-title">{name}</h2>}
   <ul className="ui-list">{inbox.spaces.filter(s=>s.groupId===id).map(row)}</ul></section>)}</div>;

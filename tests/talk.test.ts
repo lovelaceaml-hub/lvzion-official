@@ -141,3 +141,13 @@ test('polls: a question, 2 to 6 different choices, votes by choice number, and c
  assert.equal(voteLabel(1),'1 vote');assert.equal(voteLabel(2),'2 votes');
  assert.equal(talkFailure({message:'TALK_POLL_CLOSED'}).status,409);
 });
+test('scheduled posts: text and a time, cancelled by id',()=>{
+ const c={op:'schedule.create',requestId:rid,spaceId:sid,body:'See you Sunday',sendAt:'2026-12-20T17:00:00.000Z'};
+ assert.deepEqual(parseTalkCommand(c),c);
+ assert.deepEqual(parseTalkCommand({...c,body:'  See you Sunday '}),c);
+ for(const bad of [{body:'  '},{body:null},{sendAt:'Sunday'},{sendAt:null},{fileIds:[]},{spaceId:'x'}])
+  assert.throws(()=>parseTalkCommand({...c,...bad}),ContractError,JSON.stringify(bad));
+ assert.deepEqual(parseTalkCommand({op:'schedule.cancel',requestId:rid,scheduleId:mid}),{op:'schedule.cancel',requestId:rid,scheduleId:mid});
+ assert.throws(()=>parseTalkCommand({op:'schedule.cancel',requestId:rid}),ContractError);
+ assert.equal(talkFailure({message:'TALK_SCHEDULE_GONE'}).status,409);
+});

@@ -76,6 +76,9 @@ export async function openGroupGoals(page:Page,{as,commandReply,talkReply,gospel
  await page.route('**/api/talk/saved',async route=>{
   try{await route.fulfill({json:await call('select public.talk_saved_list() as value',[])});}catch(error){await route.fulfill(talkFail(error));}
  });
+ await page.route('**/api/talk/scheduled',async route=>{
+  try{await route.fulfill({json:await call('select public.talk_scheduled_list() as value',[])});}catch(error){await route.fulfill(talkFail(error));}
+ });
  await page.route('**/api/talk/threads',async route=>{
   try{await route.fulfill({json:await call('select public.talk_threads() as value',[])});}catch(error){await route.fulfill(talkFail(error));}
  });

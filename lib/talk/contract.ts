@@ -42,6 +42,9 @@ export type Message={id:string;spaceId:string;kind:'message'|'milestone';body:st
  /** A small poll: the message text is the question. */
  poll?:Poll|null};
 export type Poll={options:{text:string;count:number;mine:boolean}[];multi:boolean;closesAt:string|null;closed:boolean;voters:number;canClose:boolean};
+/** Your own posts waiting to go out, soonest first, then any that could not be sent. */
+export type ScheduledView={items:{id:string;spaceId:string;spaceKind:'group'|'unit';spaceName:string;body:string;sendAt:string;createdAt:string;notSent:'access'|'limit'|null}[]};
+export const SCHEDULE_DAYS=30;
 export type PollVoters={options:{text:string;people:{id:string;name:string}[]}[]};
 export type SavedView={items:{spaceId:string;spaceKind:'group'|'unit';spaceName:string;savedAt:string;remindAt:string|null;due:boolean;message:Message}[];due:number};
 export type Seen={people:{id:string;name:string}[];of:number};
@@ -74,6 +77,8 @@ export type TalkCommand=
  |{op:'poll.create';requestId:string;spaceId:string;question:string;options:string[];multi:boolean;closesAt?:string|null}
  |{op:'poll.vote';requestId:string;messageId:string;choices:number[]}
  |{op:'poll.close';requestId:string;messageId:string}
+ |{op:'schedule.create';requestId:string;spaceId:string;body:string;sendAt:string}
+ |{op:'schedule.cancel';requestId:string;scheduleId:string}
  |{op:'thread.close';requestId:string;messageId:string;closed:boolean}
  |{op:'thread.mute';requestId:string;messageId:string;muted:boolean}
  |{op:'thread.read';requestId:string;messageId:string;at:string}
@@ -198,6 +203,13 @@ export function parseTalkCommand(input:unknown):TalkCommand{
    return {op:'poll.vote',requestId,messageId:uuid(p.messageId),choices:[...new Set(p.choices as number[])]};
   }
   case 'poll.close':keys(p,['op','requestId','messageId']);return {op:'poll.close',requestId,messageId:uuid(p.messageId)};
+  case 'schedule.create':{
+   keys(p,['op','requestId','spaceId','body','sendAt']);
+   const body=text(p.body);
+   if(!body)fail('Write something first.');
+   return {op:'schedule.create',requestId,spaceId:uuid(p.spaceId),body:body as string,sendAt:time(p.sendAt)};
+  }
+  case 'schedule.cancel':keys(p,['op','requestId','scheduleId']);return {op:'schedule.cancel',requestId,scheduleId:uuid(p.scheduleId)};
   case 'thread.close':keys(p,['op','requestId','messageId','closed']);return {op:'thread.close',requestId,messageId:uuid(p.messageId),closed:bool(p.closed)};
   case 'thread.mute':keys(p,['op','requestId','messageId','muted']);return {op:'thread.mute',requestId,messageId:uuid(p.messageId),muted:bool(p.muted)};
   case 'thread.read':keys(p,['op','requestId','messageId','at']);return {op:'thread.read',requestId,messageId:uuid(p.messageId),at:time(p.at)};
@@ -229,6 +241,8 @@ const messages:Record<string,[number,string]>={
  TALK_POLL:[400,'A poll needs a question and 2 to 6 different choices.'],
  TALK_POLL_TIME:[400,'Choose a closing time from a few minutes to 30 days ahead.'],
  TALK_POLL_CLOSED:[409,'This poll is closed.'],
+ TALK_SCHEDULE_TIME:[400,'Choose a time from a minute to 30 days ahead.'],
+ TALK_SCHEDULE_GONE:[409,'That post has already gone out or was cancelled.'],
  TALK_REMIND:[400,'Choose a reminder time from now to a year ahead.'],
  TALK_EDIT_LATE:[409,'Messages can be changed for 24 hours after they are sent.'],
  TALK_PIN_LIMIT:[409,'Up to '+MAX_PINS+' messages can be pinned. Unpin one first.'],

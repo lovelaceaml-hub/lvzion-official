@@ -12,6 +12,7 @@ import {Avatar,MessageContent,ReplySummary,type Editing} from './message';
 import ThreadSheet from './thread';
 import ForwardSheet from './forward';
 import PollSheet from './poll';
+import {ScheduleSheet} from './scheduled';
 import SaveSheet from './save';
 import './talk.css';
 
@@ -53,7 +54,7 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
  const [error,setError]=useState<{status:number;text:string}|null>(null),[notice,setNotice]=useState('');
  const [editing,setEditing]=useState<Editing>(null),[thread,setThread]=useState<string|null>(null),[version,setVersion]=useState(0);
  const [people,setPeople]=useState<Person[]>([]),[composerKey,setComposerKey]=useState(0);
- const [actions,setActions]=useState<Message|null>(null),[picker,setPicker]=useState<Message|null>(null),[forwarding,setForwarding]=useState<Message|null>(null),[saving,setSaving]=useState<Message|null>(null),[polling,setPolling]=useState(false);
+ const [actions,setActions]=useState<Message|null>(null),[picker,setPicker]=useState<Message|null>(null),[forwarding,setForwarding]=useState<Message|null>(null),[saving,setSaving]=useState<Message|null>(null),[polling,setPolling]=useState(false),[scheduling,setScheduling]=useState<{text:string;clear:()=>void}|null>(null);
  const [newLine,setNewLine]=useState<string|null|undefined>(undefined),[away,setAway]=useState(false),[atEnd,setAtEnd]=useState(true);
  const sequence=useRef(0),list=useRef<HTMLOListElement>(null),sheet=useRef<HTMLDialogElement>(null);
  const stick=useRef(true),readSent=useRef(''),olderRef=useRef<Message[]>([]);
@@ -242,7 +243,8 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
   {notice&&<p role="status" className="ui-notice talk-notice" data-tone="warning">{notice}</p>}
 
   <Composer key={composerKey} id={'talk-draft-'+space.id} spaceId={spaceId} name={space.name} people={people} meId={view.me.id} leader={space.leader}
-   send={send} onNotice={setNotice} onSent={()=>{stick.current=true;}} onPoll={()=>{setNotice('');setPolling(true);}}/>
+   send={send} onNotice={setNotice} onSent={()=>{stick.current=true;}} onPoll={()=>{setNotice('');setPolling(true);}}
+   onSchedule={d=>{setNotice('');setScheduling(d);}}/>
 
   <dialog ref={sheet} className="ui-sheet talk-actions" aria-label="Message actions" onClose={()=>setActions(null)} onClick={e=>{if(e.target===sheet.current)setActions(null);}}>
    {actions&&<div className="ui-sheet-body">
@@ -273,6 +275,7 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
    editing={editing} setEditing={setEditing} saveEdit={()=>void saveEdit()} who={who}/>
   <ForwardSheet message={forwarding} spaceId={spaceId} who={forwarding?who(forwarding):''} send={send} notice={forwarding?notice:''} onDone={setNotice} onClose={()=>setForwarding(null)}/>
   <PollSheet open={polling} spaceId={spaceId} send={send} notice={polling?notice:''} onDone={()=>{stick.current=true;}} onClose={()=>setPolling(false)}/>
+  <ScheduleSheet draft={scheduling} spaceId={spaceId} send={send} notice={scheduling?notice:''} onDone={setNotice} onClose={()=>setScheduling(null)}/>
   <SaveSheet message={saving} send={send} notice={saving?notice:''} onDone={setNotice} onClose={()=>setSaving(null)}/>
   <EmojiPicker open={picker!==null} onClose={()=>setPicker(null)} onPick={e=>{const m=picker;setPicker(null);if(m)react(m,e);}}/>
  </div>;
