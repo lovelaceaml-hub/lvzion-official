@@ -5,7 +5,8 @@ import {randomUUID} from 'node:crypto';
 import {PGlite} from '@electric-sql/pglite';
 
 // Focused checks for the Our Group areas (students, care, attendance, calendar) on the real migrations with
-// the fictional seed only. A minimal stand-in for the Contacts table checks contact linking without the
+// the fictional seed only. A minimal stand-in for the Contacts table checks the no-Contacts fallback; the real link is
+// tested against the Contacts migrations in group-contacts-link-database.test.ts. Stand-in loaded without the
 // owner-activated Contacts migration. Never connects to any hosted service.
 // Seed: Demo Group A has units A1 (Ava leads it, Eira, Gina) and A2 (Ben, Isla); Demo Group B has Cara (its leader), Devin, Hugo.
 const mid=(n:number)=>'44444444-4444-4444-8444-'+String(n).padStart(12,'0');
