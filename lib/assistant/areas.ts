@@ -4,6 +4,7 @@
 import {parseCommand as parseWorship} from '../worship-duty/api-contract.ts';
 import {parseBookingCommand} from '../study-rooms/domain.ts';
 import {parseCommand as parseGospel} from '../gospel-planning/contract.ts';
+import {parseCommand as parsePreaching} from '../preaching/contract.ts';
 import {parseCommand as parseGoals,parseHubCommand} from '../group-goals/contract.ts';
 import {parseCommand as parseGuidance} from '../guidance-teachers/domain.ts';
 import {parseCommand as parsePrayer} from '../morning-prayer/domain.ts';
@@ -60,9 +61,13 @@ export const AREAS:Area[]=[
   read:()=>({rpc:'group_hub_workspace',args:{p_group:null}}),
   write:c=>({rpc:'group_hub_command',args:{p_command:parseHubCommand(c)}})},
  {id:'gospel-planning',idKey:'requestId',label:'Gospel Planning',pages:['/modules/gospel-planning'],
-  guide:'The weekly gospel plan, sessions, updates and requests for the member\'s group. date picks the week. command is {action, payload, requestId?} as the Gospel Planning app sends it.',
+  guide:'The weekly gospel plan, member updates and requests for the member\'s group (preaching sessions are in the preaching area). date picks the week. command is {action, payload, requestId?} as the Gospel Planning app sends it.',
   read:o=>({rpc:'gospel_planning_workspace',args:{p_week:monday(day(o.date,o.today))}}),
   write:c=>{const x=parseGospel(c);return{rpc:'gospel_planning_command',args:{p_action:x.action,p_payload:x.payload,p_request_id:x.requestId}};}},
+ {id:'preaching',idKey:'requestId',label:'Preaching',pages:['/modules/preaching'],
+  guide:'The member\'s preaching sessions (mine), their group\'s published schedule, their availability, the places list and, for leaders, sessions to review. date picks the week. command is {action, payload, requestId?} as the Preaching app sends it, e.g. {"action":"session.respond","payload":{"id","expected":version,"expectedResponse":responseVersion,"response":"accepted"|"declined"}} or {"action":"session.create","payload":{"date","from":"HH:MM","to":"HH:MM","placeId","participants":[member ids including the member]}}.',
+  read:o=>({rpc:'preaching_workspace',args:{p_week:monday(day(o.date,o.today))}}),
+  write:c=>{const x=parsePreaching(c);return{rpc:'preaching_command',args:{p_action:x.action,p_payload:x.payload,p_request_id:x.requestId}};}},
  {id:'guidance-teachers',idKey:'requestId',label:'Guidance Teachers',pages:['/modules/guidance-teachers'],
   guide:'Guidance teacher services and positions for one date. command e.g. {"op":"assign","serviceId","expectedVersion","location","position":1|2,"memberId" or null}.',
   read:o=>({rpc:'guidance_teachers_workspace',args:{p_date:day(o.date,o.today)}}),
