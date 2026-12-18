@@ -28,6 +28,8 @@ import {Readable} from 'node:stream';
 import {createGzip, createGunzip} from 'node:zlib';
 
 const CLI = process.env.LVZ_SUPABASE_CLI || 'npx --yes supabase@3.7.0';
+// pg_dump 17 comes from the same Supabase Postgres image the CLI itself uses for dumps.
+const PG_IMAGE = process.env.LVZ_BACKUP_PG_IMAGE || 'public.ecr.aws/supabase/postgres:17.6.1.064';
 // Mirrors what `supabase db dump --data-only` leaves out, so the comparison covers exactly what is backed up.
 const SKIP_SCHEMAS = /^(information_schema|pg_.*|graphql|graphql_public|pgsodium|pgsodium_masks|pgtle|repack|tiger|tiger_data|timescaledb_.*|_timescaledb_.*|topology|vault|etl|extensions|pgbouncer|realtime|supabase_migrations|_analytics|_realtime|_supavisor|net|supabase_functions|cron)$/;
 // Storage vector tables are platform-managed and refuse restores (Supabase's own restore guide skips them).
@@ -88,6 +90,28 @@ export async function copyRowCounts(path) {
   return counts;
 }
 
+// Supabase's own dump scripts (from `supabase db dump --dry-run`), run as the backup login itself.
+// The CLI adds `--role "postgres"`, which needs the full owner role; the read-only `lvz_backup`
+// login (pg_read_all_data, bypasses row security) reads everything without it, so that flag and
+// the CLI's placeholder connection are removed and the real connection is passed in the environment.
+async function dumpAsBackupLogin(dbUrl, flags, outFile) {
+  const script = run(CLI, ['db', 'dump', '--remote=postgresql://placeholder:placeholder@127.0.0.1:5432/postgres', ...flags, '--dry-run'], {quiet: true});
+  const start = script.indexOf('#!/usr/bin/env bash');
+  if (start < 0) throw new Error('supabase db dump --dry-run gave no script');
+  const body = script.slice(start).split('\n')
+    .filter(line => !/^export PG(HOST|PORT|USER|PASSWORD|DATABASE)=/.test(line) && !/^\s*--role "postgres" \\$/.test(line))
+    .join('\n');
+  if (/placeholder|--role "postgres"/.test(body)) throw new Error('unexpected dump script from the Supabase CLI');
+  const url = new URL(dbUrl);
+  const local = ['127.0.0.1', 'localhost', '::1'].includes(url.hostname);
+  const env = {
+    PGHOST: url.hostname, PGPORT: url.port || '5432', PGDATABASE: decodeURIComponent(url.pathname.slice(1) || 'postgres'),
+    PGUSER: decodeURIComponent(url.username), PGPASSWORD: decodeURIComponent(url.password), PGSSLMODE: local ? 'disable' : 'require',
+  };
+  const args = ['run', '--rm', '-i', '--network', 'host', ...Object.keys(env).flatMap(k => ['-e', k]), PG_IMAGE, 'bash', '-s'];
+  await writeFile(outFile, run('docker', args, {input: body, env}));
+}
+
 async function gzipFile(path) {
   await pipeline(createReadStream(path), createGzip({level: 9}), createWriteStream(`${path}.gz`));
   await rm(path);
@@ -114,7 +138,7 @@ async function dump(dir) {
   // while the job runs cannot make a complete backup look incomplete.
   const live = tableCounts(db);
   for (const [file, flags] of [['roles.sql', ['--role-only']], ['schema.sql', []], ['data.sql', ['--data-only', '--use-copy', ...VECTOR_TABLES.flatMap(t => ['-x', t])]]]) {
-    run(CLI, ['db', 'dump', `--remote=${db}`, ...flags, '-f', join(out, file)]);
+    await dumpAsBackupLogin(db, flags, join(out, file));
   }
   const dumped = await copyRowCounts(join(out, 'data.sql'));
   const counts = Object.fromEntries(Object.keys(live).map(table => [table, dumped[table] ?? 0]));
