@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useState} from 'react';
-import {SectionHeader,TextAction} from '../ui-kit';
+import HomeCardShell from '../home/card-shell';
 import type {FeedItem} from '../../lib/mothers-love/contract';
 import {parseFeed} from '../../lib/mothers-love/contract';
 import {ExpressionChips,when} from './parts';
@@ -24,13 +24,13 @@ export default function MothersLoveHomeCard(){
   return()=>{controller.abort();window.clearInterval(t);document.removeEventListener('visibilitychange',load);};
  },[]);
  if(!item)return null;
- return <section className="ml-home" aria-labelledby="ml-home-title">
-  <SectionHeader title="Mother's Love" id="ml-home-title" action={<TextAction href="/modules/mothers-love">See all</TextAction>}/>
+ // Drawn in the shared Home card frame (hm-p08): See all, and Hide from Home.
+ return <HomeCardShell id="mothers-love" title="Mother's Love" href="/modules/mothers-love"><div className="ml-home">
   <a className="ml-home-card" href="/modules/mothers-love">
    <p className="ml-home-meta">Newest recognition · {when(item.firstPublishedAt)}</p>
    <p><strong>To {item.recipient}</strong></p>
    <p className="ml-home-msg">{item.message}</p>
    <ExpressionChips ids={item.expressionIds} small/>
   </a>
- </section>;
+ </div></HomeCardShell>;
 }

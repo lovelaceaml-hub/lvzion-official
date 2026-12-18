@@ -14,14 +14,16 @@ export type Options={variant?:Variant;actor?:number;migrated?:boolean;fail?:('wo
  /** A pinned announcement title: adds the Announcements app with that notice pinned. */
  pinned?:string;
  /** Adds a fictional all-day item today. */
- allDay?:boolean};
+ allDay?:boolean;
+ /** Adds the approved Mother's Love app to Home. */
+ mothersLove?:boolean};
 const uid=(n:number)=>'30000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const modules=[['Study Rooms','/modules/study-rooms'],['Worship Duty','/modules/worship-duty'],['Contacts','/modules/contacts'],['Morning Prayer','/modules/work-mission-prayer']].map(([name,route],i)=>({id:uid(i+1),name,shortName:name.slice(0,12),description:'Fictional example.',accent:'#111113',status:'approved',route,canManage:false}));
 type Cell={dutyId:string;mine:boolean;filled:boolean};
 type Service={id:string;worship:string;period:string;startsAt:string;endsAt:string;version:number;cells:Cell[]};
 export type Sent={url:string;body:Record<string,unknown>};
 
-export async function openMyWeek(page:Page,{variant='ordinary',actor=107,migrated=true,fail=[],path='/members',twice=false,pinned,allDay=false}:Options={}){
+export async function openMyWeek(page:Page,{variant='ordinary',actor=107,migrated=true,fail=[],path='/members',twice=false,pinned,allDay=false,mothersLove=false}:Options={}){
  const full=variant!=='empty',me=id(4,actor),sent:Sent[]=[];
  const mine=(dutyId:string):Cell=>({dutyId,mine:true,filled:true}),open=(dutyId:string):Cell=>({dutyId,mine:false,filled:false}),other=(dutyId:string):Cell=>({dutyId,mine:false,filled:true});
  const services:Service[]=[
@@ -77,7 +79,10 @@ export async function openMyWeek(page:Page,{variant='ordinary',actor=107,migrate
   {id:uid(51),title:pinned,body:null,link:null,public:false,onTv:false,pinned:true,held:false,startsOn:null,endsOn:null,createdAt:NOW,audience:{kind:'everyone',id:null,name:null},canRemove:false,canPin:false},
   {id:uid(52),title:'Not pinned',body:null,link:null,public:false,onTv:false,pinned:false,held:false,startsOn:null,endsOn:null,createdAt:NOW,audience:{kind:'everyone',id:null,name:null},canRemove:false,canPin:false}]}}));
  await page.route('**/api/members/avatar',r=>r.fulfill({json:{initials:'GE'}}));
- await page.route('**/api/members/experience',r=>r.fulfill({json:{modules:pinned?[...modules,{...modules[0],id:uid(9),name:'Announcements',shortName:'Notices',route:'/modules/announcements'}]:modules,notifications:[],favorites:[],favoriteVersion:0,activities:full?[
+ const available=[...modules];
+ if(pinned)available.push({...modules[0],id:uid(9),name:'Announcements',shortName:'Notices',route:'/modules/announcements'});
+ if(mothersLove)available.push({...modules[0],id:uid(10),name:"Mother's Love",shortName:"Mother's Love",route:'/modules/mothers-love'});
+ await page.route('**/api/members/experience',r=>r.fulfill({json:{modules:available,notifications:[],favorites:[],favoriteVersion:0,activities:full?[
   {id:uid(41),moduleId:uid(1),title:'Study Room Reservation · Room 2',date:'2026-12-16',startTime:'18:30',endTime:'20:00',context:'90-minute reservation',location:'Room 2',source:'approved-module'},
   {id:uid(42),moduleId:uid(1),title:'Study Room Reservation · Room 4',date:'2026-12-19',startTime:'12:30',endTime:'14:00',context:'90-minute reservation',location:'Room 4',source:'approved-module'},
   {id:uid(43),moduleId:uid(2),title:'Usher Door',date:'2026-12-15',startTime:'19:30',endTime:'21:30',context:'Third Day · Evening',location:null,source:'approved-module'},
