@@ -15,7 +15,7 @@ The app is self-contained (AGENTS.md, Anthony 2026-10-16): its own routes, data 
 
 ## Releasing
 
-- Automatic Git deployments are off (`vercel.json`). Deploy deliberately after validation, then check the production deployment, its source commit and both aliases. No previews unless asked for.
+- Automatic Git deployments are off (`vercel.json`). No previews unless asked for. Use the [staged production release gate](#staged-production-release-gate) for approved releases.
 - `vercel.json` also schedules one cron job: `/api/concert/outreach` daily at 17:00 UTC, authorized by `CRON_SECRET`.
 - Schema: hosted and repository migration versions differ. Before any SQL, read the [migration ledger](HOSTED-MIGRATION-LEDGER.json), apply only pending, tested migrations, then record them there. Never replay applied `CREATE` statements, never run a blind `db push`.
 - Concert invitation notes, Media Team, and platform cron receipts have historical hosted versions recorded in the ledger. Their restored SQL files are for clean schema construction and recovery. On an existing database, use the original hosted versions to identify them as applied.
@@ -23,6 +23,14 @@ The app is self-contained (AGENTS.md, Anthony 2026-10-16): its own routes, data 
 - Rollback: redeploy a verified earlier build that matches the current schema, or switch a module off with its flag. Keep member, account, grant and audit history; never drop tables or restore unapproved defaults as a shortcut. To pause enrollment, use the app's enrollment controls and the production signup and email switches; never erase enrolled members or audit data. Recheck sign-in, signup and the affected routes afterwards.
 - Report synthetic checks, real signed-in hosted transactions and physical-device checks separately. A passing build is not a physical-device or real-member check.
 - No purchases, paid overages, roster imports or widened grants without Anthony's approval. External security review was waived by Anthony on 2026-10-14; tests and access controls were not.
+
+### Staged production release gate
+
+1. Under [AGENTS.md](../AGENTS.md), obtain Anthony's yes for this production release and any hosted migration. A merge, build pass, or prior release approval is not a yes. Record the exact clean candidate SHA, previous production deployment ID, and the proposed migrations in the release notes. Check the focused tests, build, [migration ledger](HOSTED-MIGRATION-LEDGER.json), compatibility with the live build and rollback, and included usage before any hosted action.
+2. In the existing `lvzion/lvzion-official` project, after approval, use [`vercel deploy --prod --skip-domain`](https://vercel.com/docs/cli/deploy#skip-domain) from that exact clean checkout. Inspect the returned deployment in the signed-in Vercel project: confirm Ready, Production, matching source SHA and immutable deployment ID/URL, and that both live aliases still target the prior release. A branch alias or preview is not this candidate. If identity or compatibility cannot be verified, stop.
+3. Run `node scripts/check-release-smoke.mjs --staged <exact-deployment-origin>`. This anonymous GET-only smoke checks /install, /sign-in, public study-room and announcement feeds, and Media Team's logged-out redirect; it logs no response bodies or redirect URLs. It doesn't authenticate a member, exercise mutations, or establish the deployment's identity. A protection screen is not a pass: preserve Vercel protection and verify the same GETs on the exact candidate using authorized Vercel access with no LVZ app login, or hold promotion. Never create a share link, bypass token, or test email for this gate.
+4. Complete relevant feature-specific checks for the exact candidate, and document any checks not exercised. Before [promoting the same production deployment ID](https://vercel.com/docs/deployments/promoting-a-deployment), recheck approval and that the production aliases haven't moved since staging. Do not rebuild from Preview or change global project settings. If the tested build fails any required check, do not promote.
+5. After promotion, confirm both production aliases belong to that deployment in Vercel. Run `node scripts/check-release-smoke.mjs --production`, including the www-to-canonical redirect, and recheck affected routes. Record SHA, deployment ID, route checks and uncovered cases in [HANDOFF.md](HANDOFF.md) and reconcile the migration ledger. On regression use the verified schema-compatible rollback path above; a code rollback does not undo SQL.
 
 ## Accounts and sign-in
 
