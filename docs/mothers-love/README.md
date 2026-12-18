@@ -26,8 +26,8 @@ Plan tab: `mothers-love` in the one app plan. Review of the old app: the project
 
 | Slice | What | State |
 |---|---|---|
-| 1 | Public-page kit and the module's records and counting rules | Built, not applied to the hosted database |
-| 2 | Public pages and the member page | Not started |
+| 1 | Public-page kit and the module's records and counting rules | Merged (PR #177), not applied to the hosted database |
+| 2 | Public pages and the member page | Built |
 | 3 | Manage | Not started |
 | 4 | TV slide in Church Display | Not started |
 | 5 | Copy tool and one by one comparison | Not started |
@@ -65,9 +65,25 @@ Who can do what:
 | Manager grant or owner | Also open or close collection |
 | Owner | Also delete for good (with a reason) |
 
+## Pages and addresses (slice 2)
+
+| Address | Who | What |
+|---|---|---|
+| `/mothers-love` | Anyone | Newest 100 published recognitions, Show older (100 per tap), hearts, a new check every 10 seconds while the page is open |
+| `/mothers-love/send` | Anyone | Name (visitors only), who you are thanking, 1 to 9 expressions, message up to 500 characters, preview, receipt with recent ones. A signed-in member is named automatically. A half-written one stays in the tab across a reload. |
+| `/mothers-love/expressions` | Anyone | The nine expressions word for word with their examples |
+| `/mothers-love/sharing` | Anyone | Sharing guide rewritten for lvz.app (who sees what, keeping, asking for removal) |
+| `/modules/mothers-love` | Signed-in members | The same feed in the app frame with a Send button above the bottom bar; Manage for reviewers |
+
+API (all answers `no-store`): `GET /api/mothers-love` (public feed), `POST /api/mothers-love/send` (bot check, 120 a minute per network and 10 per browser), `POST /api/mothers-love/heart` (120 per network, 30 per browser), `GET /api/mothers-love/member`, `POST /api/mothers-love/member/send` (10 a minute per member), `POST /api/mothers-love/member/heart` (30 a minute per member), `GET /api/mothers-love/manage`, `POST /api/mothers-love/command`. A visitor's browser mark is a random value in an http-only cookie limited to `/api/mothers-love`; only its keyed hash reaches the database.
+
+Shared pieces touched (one line each): `/mothers-love` is a public route in the app frame, the module style covers it, sign-in can return to `mothers-love`, and BotID protects the public send.
+
 ## Checks
 
 - `node --experimental-strip-types --test tests/mothers-love-database.test.ts` (every migration on PGlite with fictional members)
 - `node --experimental-strip-types --test tests/mothers-love.test.ts` (catalog wording, hold list parity, contract)
 
-Both run from `scripts/focused-checks.mjs` when a Mother's Love file changes.
+- `npx playwright test tests/browser/mothers-love.spec.ts` (public pages on a phone with fictional answers: feed, Show older, hearts, send with preview and receipt, held notice, draft kept, closed and not-open states, guides)
+
+All run from `scripts/focused-checks.mjs` when a Mother's Love file changes.

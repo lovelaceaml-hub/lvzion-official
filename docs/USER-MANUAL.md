@@ -67,6 +67,10 @@ House rules: each space says who can read it (the people placed there and their 
 
 Church notices for every member, newest first. Each can have a message, a link and a last day, after which it disappears. Managers post with **New announcement** and take one down with **Remove**. **Show on phone widgets** (on by default) also lets the announcement appear on the iPhone Home Screen widget; anyone with the widget feed address can read those, so turn it off for members-only news.
 
+### Mother's Love (not open yet)
+
+The Words of Mother's Love: thank someone for showing one of the nine expressions. Open **Mother's Love** in Apps, or the public page lvz.app/mothers-love (no account needed, for visitors too). Tap **Send a recognition**, write who you are thanking, pick one or more expressions and a message (up to 500 characters), check the preview and send. Signed-in members are named with their member name; your name is seen only by reviewers, never on the page or the TV. It appears at once; only one with bad language waits for a reviewer. Tap the heart to thank a recognition (once each). **The nine expressions** and **Sharing guide** explain the campaign and privacy. Group leaders and pastoral staff review recognitions. Not open yet: the app opens when the owner switches it on.
+
 ### Event Invitation and Registration
 
 Used for church events such as the Healing Concert of December 6, 2026. On the public invitation, choose **I am a member.** or **I am a guest.** Members register themselves, invite guests (each invitation has a share link) or, with **I am registering another member**, register someone else. Guests enter who invited them and each attendee's name. Each attendee gets a QR ticket on screen and by email: swipe between attendees, use **Save image** or **Save all**, and **Tickets & help** to have them sent again. Door staff scan tickets or check people in from the guest list and the lobby stations. [Concert guide](concert/README.md)

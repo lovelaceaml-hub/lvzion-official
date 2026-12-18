@@ -19,7 +19,7 @@ export const moduleStyles:ModuleStyle[]=[
  {key:'announcements',routes:['/modules/announcements'],title:'Announcements',icon:'bell',atlas:'Redesign 2026, shared palette'},
  {key:'worship-duty',routes:['/modules/worship-duty'],title:'Worship Duty',icon:'calendar',atlas:'Redesign 2026, shared palette'},
  {key:'guidance-teachers',routes:['/modules/guidance-teachers'],title:'Guidance Teachers',icon:'people',atlas:'Redesign 2026, shared palette'},
- {key:'mothers-love',routes:['/modules/mothers-love'],title:'Mother’s Love',icon:'heart',atlas:'Redesign 2026, shared palette'},
+ {key:'mothers-love',routes:['/modules/mothers-love','/mothers-love'],title:'Mother’s Love',icon:'heart',atlas:'Redesign 2026, shared palette'},
  {key:'concert',routes:['/modules/concert','/concert'],title:'Event Invitation and Registration',icon:'heart',atlas:'Healing Concert, coral and sky blue',ownPalette:true},
  {key:'talk',routes:['/talk'],title:'Talk',icon:'chat',atlas:'Redesign 2026, shared palette'},
  {key:'song-library',routes:['/modules/song-library'],title:'Song library',icon:'music',atlas:'Redesign 2026, shared palette'},
