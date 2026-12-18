@@ -200,3 +200,5 @@
 .members-app[data-member-area] .ui-row{border-bottom:0}
 .member-manage-back{margin-top:var(--lvz-space-3)}
 .member-manage-overview .ui-section-head{margin-top:0}
+.member-manage-overview .ui-glass-tight{padding:0 var(--lvz-space-3)}
+.member-manage-overview .ui-row{min-height:56px;padding-block:var(--lvz-space-2)}

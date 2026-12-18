@@ -232,7 +232,9 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
     </div>;
  const weekEntry=<div className="ui-glass ui-glass-tight lvz-week-entry">
        <Row href={unified?MY_WEEK:undefined} onClick={unified?undefined:()=>choosePeriod('week')} lead={<IconBox><CalendarDays size={22}/></IconBox>} title="My Week"
-        detail={unified&&experienceFailed?'See your schedule':myWeek.summary.replace(' Las Vegas time.','')+(weekNext?' · Next: '+weekNext.title:'')}/>
+        detail={unified
+         ?weekNext?'Next: '+weekNext.title:myWeek.loading?'Loading your week…':'See your schedule'
+         :myWeek.summary.replace(' Las Vegas time.','')+(weekNext?' · Next: '+weekNext.title:'')}/>
       </div>;
  const attention=<>
       {pinned&&<div className="ui-glass ui-glass-tight lvz-pinned-entry">
@@ -241,7 +243,7 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
       {visibleNeeds.length>0&&<section className="lvz-needs" aria-labelledby="lvz-needs-title">
        <SectionHeader title="Needs you" id="lvz-needs-title" note={String(visibleNeeds.length)}/>
        <div className="ui-glass ui-glass-tight"><ul className="ui-list">{visibleNeeds.slice(0,5).map(n=><li key={n.key}>
-        <Row onClick={()=>openNeed(n)} lead={<IconBox><Bell size={20}/></IconBox>} title={n.title} detail={n.detail} end={<span className="lvz-review">{n.action}</span>}/>
+        <Row onClick={()=>openNeed(n)} lead={<IconBox><Bell size={20}/></IconBox>} title={n.title} detail={n.detail} end={unified?undefined:<span className="lvz-review">{n.action}</span>}/>
        </li>)}</ul></div>
        {visibleNeeds.length>5&&<p className="lvz-hint">{plural(visibleNeeds.length-5,'more item','more items')} in My Week and Notifications.</p>}
       </section>}

@@ -130,18 +130,24 @@ export default function AppFrame({children}:{children:ReactNode}){
   window.addEventListener('focus',check);document.addEventListener('visibilitychange',onVisible);
   return()=>{active?.abort();window.removeEventListener('focus',check);document.removeEventListener('visibilitychange',onVisible);};
  },[memberRoute,session,path]);
- useEffect(()=>{setApps(false);setMore(false);setDrawer(false);},[path]);
+ const lastChromePath=useRef<string|null>(null);
  // One Apps sheet (hm-p04): pages open it with openAppsSheet(), and an address ending ?apps=1 opens it on arrival.
  useEffect(()=>{
-  const show=()=>setApps(true);
-  window.addEventListener(APPS_OPEN,show);
+  if(lastChromePath.current!==path){
+   lastChromePath.current=path;
+   setApps(false);setMore(false);setDrawer(false);
+  }
   const params=new URLSearchParams(window.location.search);
   if(params.get('apps')==='1'){
    setApps(true);params.delete('apps');
    window.history.replaceState(window.history.state,'',window.location.pathname+(params.size?'?'+params:'')+window.location.hash);
   }
-  return()=>window.removeEventListener(APPS_OPEN,show);
  },[path]);
+ useEffect(()=>{
+  const show=()=>setApps(true);
+  window.addEventListener(APPS_OPEN,show);
+  return()=>window.removeEventListener(APPS_OPEN,show);
+ },[]);
  // One pill element slides (transform) to the active dock item; it hides when nothing in the dock is current.
  // The same pill moves down the side rail when the tabs stand vertically (iPhone Duo and phones on their side).
  useLayoutEffect(()=>{
