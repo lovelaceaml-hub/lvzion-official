@@ -2,7 +2,7 @@
 
 The separate Morning Prayer Gathering app (lv-wm-prayer) has no dates after 2026-12-31. From Monday 2027-01-04 the Work Mission gatherings run from lvz.app (plan choices ov-d08 and, until Anthony answers them, the recommended options of mp-d03 to mp-d08 in the One app plan page). This is the order of work on and before switch day. Every step marked **Anthony's yes** waits for his yes for that step.
 
-Rehearsed on fictional data: `tests/morning-prayer-2027-database.test.ts`, test "switch rehearsal", runs steps 3 to 7 on a disposable database with a whole fictional 2027 year (261 weekdays, 5 PWP weeks) through the same file reader the app uses, and checks a member's Home for the week of January 4. The real run on lvz.app has not happened.
+Rehearsed on fictional data: `tests/morning-prayer/morning-prayer-2027-database.test.ts`, test "switch rehearsal", runs steps 3 to 7 on a disposable database with a whole fictional 2027 year (261 weekdays, 5 PWP weeks) through the same file reader the app uses, and checks a member's Home for the week of January 4. The real run on lvz.app has not happened.
 
 ## Before switch day
 
