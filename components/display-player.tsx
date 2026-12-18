@@ -35,17 +35,21 @@ export default function DisplayPlayer(){
  };
  const [nowClock,setNowClock]=useState('');
  const mediaEnded=useRef<string|null>(null);
- // Mother's Love: the newest recognition seen so far (undefined until the first answer), and one waiting to be welcomed.
- const mlSeen=useRef<string|null|undefined>(undefined);
+ // Remember the newest publication time even if moderation removes that recognition from the feed.
+ const mlSeenAt=useRef<number|undefined>(undefined);
  const mlJump=useRef<string|null>(null);
  // Completed loops of the playlist: take-turns groups move on to their next slides each loop.
  const loopCount=useRef(0);
  const [welcomeId,setWelcomeId]=useState<string|null>(null);
  const noteMothersLove=(packet:DisplaySnapshotR2)=>{
-  const latest=packet.mothersLove?.latestId??null;
   if(!packet.mothersLove)return;
-  if(mlSeen.current===undefined){mlSeen.current=latest;return;}
-  if(latest&&latest!==mlSeen.current){mlSeen.current=latest;mlJump.current=latest;}
+  const {latestId,latestAt}=packet.mothersLove;
+  const publishedAt=latestAt===null?-Infinity:Date.parse(latestAt);
+  const seenAt=mlSeenAt.current;
+  if(seenAt===undefined||publishedAt>seenAt){
+   mlSeenAt.current=publishedAt;
+   if(seenAt!==undefined&&latestId)mlJump.current=latestId;
+  }
  };
  const show=(next:DisplaySlide,welcome:string|null=null)=>{shown.current=next.id;shownAt.current=performance.now();mediaEnded.current=null;setWelcomeId(welcome);setPlayCount(n=>n+1);setSlide(next);};
  const [code,setCode]=useState('');const [pairing,setPairing]=useState(false);
