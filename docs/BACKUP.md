@@ -7,7 +7,7 @@ Anthony's choice on 2026-12-17 (one app plan, decision ov-d05): "Nightly cloud b
 | What | Detail |
 |---|---|
 | When | Every night at 2:23 AM Pacific (10:23 UTC), and on demand from the **Nightly backup** workflow's **Run workflow** button |
-| Where it runs | GitHub Actions, [.github/workflows/backup-nightly.yml](../.github/workflows/backup-nightly.yml), using [scripts/backup/lvz-backup.mjs](../scripts/backup/lvz-backup.mjs) |
+| Where it runs | GitHub Actions, [.github/workflows/backup-nightly.yml](../.github/workflows/backup-nightly.yml), using [scripts/backup/lvz-backup.mjs](../scripts/backup/lvz-backup.mjs). The dumps are Supabase's own `supabase db dump` scripts, run as the read-only `lvz_backup` login (without the CLI's `--role postgres`) in the Supabase Postgres 17 image |
 | What it copies | The whole Supabase database for `otecqlkqirncotytbfns` in Supabase's own backup format (roles, schema, data, including sign-in records in `auth` and file records in `storage`), the migration history, and every stored file (`display-media`, `concert-media` and any later bucket) |
 | Where it goes | Anthony's Google Drive, folder **lvz.app backups**, encrypted (file contents and file names) with rclone's crypt format |
 | Restore check | Every run downloads that night's encrypted copy back from Drive, restores it into a throwaway database on the GitHub runner (never production), and checks that every table came back with all its rows and every stored file matches its fingerprint. The run fails if anything is missing |
@@ -56,4 +56,4 @@ Into a new Supabase project, following Supabase's restore guide: unzip the three
 ## Rehearsals
 
 - 2026-12-18, fictional data (cloud session): a local Supabase stack with every repository migration, three fictional sign-in accounts, two fictional members and two stored files was backed up, encrypted with rclone crypt, read back, and restored into a second throwaway stack: 166 tables and 2 files matched. A tampered copy (one member row removed, one file changed) failed the check as intended.
-- First hosted run: pending the secrets above. Every nightly run repeats the restore check on the real copy.
+- 2026-12-18, real data (GitHub Actions run 50193476236, about 3 minutes): 168 tables and 15 stored files backed up, encrypted to Drive, downloaded again and restored into a throwaway database on the runner; every table had all its rows and every file matched its fingerprint. Two earlier runs that day stopped before reading anything (rclone read the `RCLONE_VERSION` setting as its own flag; the CLI's `--role postgres` needs the full owner role) and were fixed. Every nightly run repeats this check.
