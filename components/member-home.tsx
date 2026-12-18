@@ -28,11 +28,12 @@ import MothersLoveHomeCard from './mothers-love/home-card';
 import {parseWorkspace as parseAnnouncements} from '../lib/announcements/contract';
 import type {Item as Announcement} from '../lib/announcements/contract';
 import {ANNOUNCEMENTS_ROUTE,pinnedNotice} from '../lib/home/pinned';
+import {publishNeeds} from '../lib/frame/needs';
 
 type Props={
  workspace:Workspace;
  /** Fictional content for the concept preview only (lib/demo-home.ts); the live Home passes nothing. */
- sample?:SampleHome;manageHref:string;experience?:ModuleFeed;
+ sample?:SampleHome;manageHref:string;experience?:ModuleFeed;experienceReady?:boolean;
  onFavoriteUpdate?:(ids:string[],version:number)=>Promise<{favorites:string[];favoriteVersion:number}>;
  onModuleNoticeRead?:(noticeId:string)=>Promise<void>;
 };
@@ -54,7 +55,7 @@ function nextMonth(day:string,offset:number){
 const longDay=(day:string)=>formatDay(day,{weekday:'long',month:'long',day:'numeric'});
 const plural=(n:number,one:string,many:string)=>n+' '+(n===1?one:many);
 
-export default function MemberHome({workspace:w,sample,manageHref,experience,onFavoriteUpdate,onModuleNoticeRead}:Props){
+export default function MemberHome({workspace:w,sample,manageHref,experience,experienceReady=false,onFavoriteUpdate,onModuleNoticeRead}:Props){
  const demo=sample!==undefined;
  const[section,setSection]=useState<Section>('home');
  const[period,setPeriod]=useState<Period>('today');
@@ -132,6 +133,13 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,onF
  const reviewTotal=reviews.reduce((n,r)=>n+r.count,0);
  const needs=demo?[]:needsYou({notices:experience?.notifications??[],open:myWeek.open,items:myWeek.items,today,tomorrow:addCalendarDays(today,1),
   now:myWeek.now,reviewTotal,managed:new Set(managedApps.map(m=>m.id))});
+ // The sheep shows the count on every page (hm-s01). Only once the week has loaded, so a half answer never shows.
+ const needsCount=needs.length;
+ // Needs you reads this week only: a browsed week never overwrites the count, and a week with a part that
+ // failed to load is not proof that nothing waits, so it leaves the last count alone until it expires.
+ const weekComplete=myWeek.settled&&myWeek.isThisWeek&&myWeek.failures.length===0;
+ // The app feed (notices and review queues) must have loaded too: an empty feed after a failure proves nothing.
+ useEffect(()=>{if(!demo&&weekComplete&&experienceReady)publishNeeds(needsCount);},[demo,weekComplete,experienceReady,needsCount]);
  const weekNext=myWeek.loading?null:myWeek.items.find(i=>i.day>today||(i.day===today&&(!now||i.end>now)))??null;
  const route=(tab:string)=>manageHref+'?tab='+tab;
  const firstName=w.self.firstName??w.self.name.split(' ')[0];

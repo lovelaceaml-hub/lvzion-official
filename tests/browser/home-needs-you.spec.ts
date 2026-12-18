@@ -59,3 +59,35 @@ test('an all-day item says All day on Home and in My Week',async({page})=>{
  await page.locator('.lvz-period-tabs').getByRole('button',{name:'Week',exact:true}).click();
  await expect(page.locator('.mw-item',{hasText:'Fictional all-day item'})).toContainText('All day');
 });
+
+test('the sheep shows how many things need you, and never a stale count (hm-s01)',async({page})=>{
+ await openMyWeek(page);
+ await page.locator('.lvz-period-tabs').getByRole('button',{name:'Today',exact:true}).click();
+ await expect(page.getByRole('region',{name:'Needs you'})).toBeVisible();
+ const sheep=page.locator('.wd-sheep-button');
+ await expect(sheep.locator('.wd-sheep-count')).toHaveText('2');
+ await expect(sheep).toHaveAttribute('aria-label',/2 things need you$/);
+ await page.screenshot({path:'test-results/home-sheep-count.png'});
+ // Browsing another week never changes the count.
+ await page.locator('.lvz-period-tabs').getByRole('button',{name:'Week',exact:true}).click();
+ await page.getByRole('button',{name:'Next week'}).click();
+ await page.getByRole('button',{name:'Next week'}).click();
+ await expect(sheep.locator('.wd-sheep-count')).toHaveText('2');
+ // A stale count is never shown.
+ await page.evaluate(()=>sessionStorage.setItem('lvz:needs-count',JSON.stringify({count:5,at:Date.now()-31*60*1000})));
+ await page.evaluate(()=>window.dispatchEvent(new Event('lvz:needs-changed')));
+ await expect(sheep.locator('.wd-sheep-count')).toHaveCount(0);
+ // The count belongs to one member: the sign-in page forgets it, so the next member never sees it.
+ await page.evaluate(()=>sessionStorage.setItem('lvz:needs-count',JSON.stringify({count:4,at:Date.now()})));
+ await page.goto('/sign-in');
+ await expect.poll(()=>page.evaluate(()=>sessionStorage.getItem('lvz:needs-count'))).toBeNull();
+});
+
+test('the sheep keeps its last count when the app feed failed to load (hm-s01)',async({page})=>{
+ await openMyWeek(page);
+ await page.route('**/api/members/experience',r=>r.fulfill({status:503,json:{error:'Unavailable'}}));
+ await page.addInitScript(()=>sessionStorage.setItem('lvz:needs-count',JSON.stringify({count:3,at:Date.now()})));
+ await page.reload();
+ await expect(page.getByRole('button',{name:/^My Week/})).toBeVisible();
+ await expect(page.locator('.wd-sheep-button .wd-sheep-count')).toHaveText('3');
+});

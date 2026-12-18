@@ -54,6 +54,8 @@ export function useMyWeek({activities,modules,enabled,demo=false}:{activities:re
  const [today,setToday]=useState(()=>localDay()),[now,setNow]=useState(()=>localTime());
  const [monday,setMonday]=useState(()=>mondayOf(localDay())),[day,setDay]=useState(()=>localDay());
  const [parts,setParts]=useState<Parts>(LOADING),[busy,setBusy]=useState(false);
+ // The week the loaded parts belong to: null while loading, so an aborted or stale load never counts as an answer.
+ const [loadedFor,setLoadedFor]=useState<string|null>(null);
  const [message,setMessage]=useState<{text:string;problem:boolean}|null>(null),[done,setDone]=useState<string[]>([]);
  const run=useRef(0),request=useRef<AbortController|null>(null),saving=useRef(false);
  const retry=useRef(new Map<string,string>()); // a follow-up retried after a dropped connection keeps its request ID
@@ -70,11 +72,11 @@ export function useMyWeek({activities,modules,enabled,demo=false}:{activities:re
    read('/api/morning-prayer?from='+monday+'&to='+last,parsePrayer,signal),
    read('/api/contacts/week',parsePeople,signal,{through:monday<start?addCalendarDays(start,6):last}),
   ]);
-  if(current===run.current&&!signal.aborted){setParts({worship,cover,prayer,people});setDone([]);}
+  if(current===run.current&&!signal.aborted){setParts({worship,cover,prayer,people});setLoadedFor(monday);setDone([]);}
  },[monday]);
  useEffect(()=>{
   if(!active)return;
-  setParts(LOADING);void load();
+  setParts(LOADING);setLoadedFor(null);void load();
   const again=()=>{if(!document.hidden&&!saving.current)void load();};
   window.addEventListener('focus',again);window.addEventListener(ASSISTANT_SAVED,again);
   return()=>{run.current++;request.current?.abort();window.removeEventListener('focus',again);window.removeEventListener(ASSISTANT_SAVED,again);};
@@ -120,6 +122,8 @@ export function useMyWeek({activities,modules,enabled,demo=false}:{activities:re
  const failures=(Object.keys(NAMES) as (keyof Parts)[]).filter(k=>parts[k].state==='failed').map(k=>NAMES[k]),loading=active&&parts===LOADING;
  return {
   demo,days,day,today,now,isThisWeek:monday===thisWeek,isPast:monday<thisWeek,items,loading,failures,
+  // Every part answered for the week on screen (the sheep count publishes only then).
+  settled:active&&loadedFor===monday&&parts!==LOADING,
   summary:loading?'Loading your week…':failures.length&&!items.length?'Part of your week could not load.':weekSummary(items),
   open:parts.cover.state==='ready'?openItems(parts.cover.value):null,people:parts.people.value,done,
   canOffer:canOffer&&OFFER_FOR_COVER_WHEN_ASKING_OFF,busy,message,setDay,moveWeek,reload:load,

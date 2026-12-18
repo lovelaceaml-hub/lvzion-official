@@ -7,6 +7,7 @@
 import {Fragment,useCallback,useEffect,useRef,useState,type CSSProperties,type FormEvent} from 'react';
 import {ArrowUp,Check,ChevronRight,Clock3,CornerDownRight,Mic,Plus,X} from '../home-icons';
 import {SHEEP_COLOR,type AlertItem,type Alerts,type SheepState} from '../../lib/frame/sheep';
+import {needsLabel} from '../../lib/frame/needs';
 import {AssistantError,DAILY_QUESTIONS,TOPIC_LABEL,type AssistantTransport,type ChatList,type ChatSummary,type Proposal} from '../../lib/assistant/client';
 import './assistant.css';
 
@@ -42,12 +43,14 @@ function useTuckOnScroll(){
 }
 
 /** Round button above the dock. The sheep and its ring follow the most important waiting item. */
-export function SheepButton({alerts,onOpen}:{alerts:Alerts;onOpen:()=>void}){
+export function SheepButton({alerts,needs=0,onOpen}:{alerts:Alerts;needs?:number;onOpen:()=>void}){
  const tucked=useTuckOnScroll();
- return <button type="button" className="wd-sheep-button" data-sheep={alerts.state} data-tucked={tucked||undefined} aria-label={alerts.label} title={alerts.label} aria-haspopup="dialog" onClick={onOpen} style={{'--sheep-color':SHEEP_COLOR[alerts.state]} as CSSProperties}>
+ const label=needs>0?alerts.label+'. '+needsLabel(needs):alerts.label;
+ return <button type="button" className="wd-sheep-button" data-sheep={alerts.state} data-tucked={tucked||undefined} aria-label={label} title={label} aria-haspopup="dialog" onClick={onOpen} style={{'--sheep-color':SHEEP_COLOR[alerts.state]} as CSSProperties}>
   <span className="wd-sheep-ring" aria-hidden="true"/>
   <span className="wd-sheep-disc" aria-hidden="true"/>
   <Sheep state={alerts.state} size={52}/>
+  {needs>0&&<span className="wd-sheep-count" aria-hidden="true">{needs>9?'9+':needs}</span>}
  </button>;
 }
 
