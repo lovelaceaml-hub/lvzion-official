@@ -57,7 +57,8 @@ are still typed in. The pick list shows scheduled services two weeks either side
 An event a member answers Going to appears in their private calendar link (og-s01) with its title, place and time only
 (no details, nobody else), and only while the member can still see the event: answering otherwise, cancelling the event
 or moving to another group or unit removes it (a placement or leadership change re-checks the member's events). One with
-no end shows as one hour; one with no start time stays out until the link can carry all-day items. Checks: `tests/group-services-calendar-database.test.ts`, the contract test and the
+no end shows as one hour; one with no start time is an all-day item (slice 5, migration `20261219073000_group_all_day_events`, after
+`20261219061500_all_day_activities`): Home and My Week say All day and the calendar link writes it as a date. Checks: `tests/group-services-calendar-database.test.ts`, the contract test and the
 `group-hub` browser spec.
 
 Little: the assistant's redact hook (frame thread) never reads care titles and details, student notes, log notes or

@@ -4,14 +4,14 @@ import {readFile,readdir} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import {PGlite} from '@electric-sql/pglite';
 
-// Our Group slice 4 (migration 20261219054000_group_services_calendar): attendance on the shared church services list
+// Our Group slices 4 and 5 (migrations 20261219054000_group_services_calendar, 20261219073000_group_all_day_events): attendance on the shared church services list
 // (og-d04 a) and Going answers in the private calendar link (og-s01). Real migrations, fictional seed only.
 // Never connects to any hosted service.
 const mid=(n:number)=>'44444444-4444-4444-8444-'+String(n).padStart(12,'0');
 const groupA='22222222-2222-4222-8222-000000000001',groupB='22222222-2222-4222-8222-000000000002';
 const P={ava:101,ben:102,cara:103,eira:105,isla:109};
 type Hub={canManageServices:boolean;churchServices:{id:string;date:string;title:string}[];services:{id:string;date:string;title:string;fromChurchList:boolean}[]};
-type Feed={uid:string;title:string;location:string|null;app:string;startsAt:string;endsAt:string}[];
+type Feed={uid:string;title:string;location:string|null;app:string;startsAt:string;endsAt:string;allDay?:boolean}[];
 
 test('Our Group: church services list for attendance and Going events in the calendar link',async()=>{
  const db=new PGlite();
@@ -87,7 +87,14 @@ test('Our Group: church services list for attendance and Going events in the cal
   assert.equal(Date.parse(f[0].endsAt)-Date.parse(f[0].startsAt),2*3600e3);
   assert.ok(!JSON.stringify(f).includes('private details')&&!JSON.stringify(f).includes('Eira'),'no details and nobody else');
   await cmd(P.ben,{op:'rsvp',eventId:e2.id,answer:'going'});
-  assert.deepEqual((await feed()).map(i=>i.title),['Fictional outing'],'an event with no start time stays out until the link carries all-day items');
+  // An event with no start time is an all-day item (slice 5, 20261219073000): Las Vegas midnight to midnight.
+  f=await feed();
+  assert.deepEqual(f.map(i=>[i.title,Boolean(i.allDay)]),[['Fictional outing',false],['Fictional picnic',true]]);
+  const picnic=f.find(i=>i.title==='Fictional picnic')!;
+  // Midnight to the next midnight in Las Vegas (23 or 25 hours on a clock-change day).
+  const vegas=(iso:string)=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(iso));
+  assert.equal(vegas(picnic.startsAt),shift(4)+', 00:00');
+  assert.equal(vegas(picnic.endsAt),shift(5)+', 00:00');
   // Moves are written the way the member command writes them: the new placement starts at clock_timestamp(), later
   // than the transaction's now(). A move between units of the same group keeps group events.
   const move=async(group:string,unit:string|null)=>db.exec(`begin;
@@ -95,11 +102,11 @@ test('Our Group: church services list for attendance and Going events in the cal
    insert into public.member_placements(member_id,group_id,unit_id,started_at) values('${mid(P.ben)}','${group}',${unit?`'${unit}'`:'null'},clock_timestamp());
    commit;`);
   await move(groupA,'33333333-3333-4333-8333-000000000001');
-  assert.deepEqual((await feed()).map(i=>i.title),['Fictional outing'],'a move within the group keeps the group\'s events');
+  assert.deepEqual((await feed()).map(i=>i.title),['Fictional outing','Fictional picnic'],'a move within the group keeps the group\'s events');
   await move(groupB,null);
   assert.deepEqual(await feed(),[],'moved to another group: the old group\'s event leaves the calendar');
   await move(groupA,null);
-  assert.deepEqual((await feed()).map(i=>i.title),['Fictional outing'],'back in the group: it returns');
+  assert.deepEqual((await feed()).map(i=>i.title),['Fictional outing','Fictional picnic'],'back in the group: they return');
   // Moving the event moves it in the calendar; answering No or cancelling removes it.
   const moved=await cmd(P.isla,{op:'event.save',eventId:e1.id,expectedVersion:1,groupId:groupA,unitId:null,kind:'preaching',title:'Fictional outing moved',
    date:shift(5),startTime:'14:00',endTime:null,place:null,details:null});

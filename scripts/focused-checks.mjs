@@ -31,7 +31,7 @@ export const AREAS = [
   {key: 'mothers-love', src: /mothers[-_]?love|public[-_]kit/i, tests: /^mothers-love/},
   {key: 'display', src: /display/i, tests: /^display/},
   {key: 'group-goals', src: /group[-_]goals/i, tests: /^(group-goals|group-merge|group-contacts|group-services|gospel)/},
-  {key: 'group-merge', src: /group[-_](merge|contacts|services)/i, tests: /^(group-merge|group-contacts|group-services|group-goals|group-hub|gospel|preaching)/},
+  {key: 'group-merge', src: /group[-_](merge|contacts|services|all[-_]day)/i, tests: /^(group-merge|group-contacts|group-services|group-goals|group-hub|gospel|preaching)/},
   {key: 'group-hub', src: /group[-_]hub|our[-_]group/i, tests: /^(group-hub|group-services)/},
   {key: 'talk', src: /(^|\/)talk[-_/.]|talk-engine/i, tests: /^(talk|group-goals)/},
   {key: 'guidance-teachers', src: /guidance|teachers/i, tests: /^guidance-teachers/},
