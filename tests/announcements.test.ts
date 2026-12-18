@@ -25,6 +25,8 @@ test('Announcements contract: audiences, pinning and a first day',()=>{
   assert.throws(()=>parseCommand(bad),ContractError);
  assert.deepEqual(parseCommand({op:'pin',requestId:req,id:req,pinned:false}),{op:'pin',requestId:req,id:req,pinned:false});
  assert.throws(()=>parseCommand({op:'pin',requestId:req,id:req}),ContractError);
+ assert.deepEqual(parseCommand({op:'release',requestId:req,id:req}),{op:'release',requestId:req,id:req});
+ assert.throws(()=>parseCommand({op:'release',requestId:req,id:req,public:true}),ContractError);
  assert.match(newRequestId(),/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
 });
 
@@ -69,4 +71,8 @@ test('Announcements: the TV list is server only, and nothing new starts public b
  assert.doesNotMatch(screen,/public:true/,'the form never starts public');
  assert.doesNotMatch(screen,/window\.confirm/,'remove uses the app sheet');
  assert.doesNotMatch(screen,/crypto\.randomUUID/,'request ids use the fallback');
+ assert.match(await readFile('app/api/announcements/command/route.ts','utf8'),/command\.op==='release'\?'announcements_release':'announcements_command'/);
+ const hold=await readFile('supabase/migrations/20261219013000_announcements_hold.sql','utf8');
+ assert.match(hold,/public_text_needs_hold/);
+ assert.equal((hold.match(/and public_review='clear'/g)??[]).length,2,'both outside lists skip held notices');
 });

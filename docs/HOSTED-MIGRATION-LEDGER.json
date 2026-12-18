@@ -890,6 +890,13 @@
    "source": "supabase/migrations/20261219000000_preaching_places.sql",
    "status": "not applied",
    "note": "One app plan thread A4 slice 2 (2026-12-18): wider place kinds (the public list's kinds), private favorite places and regions, member place suggestions that managers add or decline, and the workspace reader wrapped as preach_workspace_core plus preach_workspace_more. Needs 20261218220000_preaching_module first. Starts empty. Tested in disposable PGlite (tests/preaching-database.test.ts). Release is the coordinator's call (Anthony, 2026-12-18)."
+  },
+  {
+   "name": "announcements_hold",
+   "repository_version": "20261219013000",
+   "source": "supabase/migrations/20261219013000_announcements_hold.sql",
+   "status": "not applied",
+   "note": "Announcements bad-language hold (one app plan an-p06): public or TV notices matching the shared public-page kit word list are held off the widget feed and TV list until a manager releases them; trigger on insert and on switching to public or TV. Needs 20261218204700_announcements_audiences and 20261218213000_mothers_love (public_text_needs_hold) first. Tested only in disposable PGlite (tests/announcements-audiences-database.test.ts). Release is the coordinator's call."
   }
  ],
  "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",
