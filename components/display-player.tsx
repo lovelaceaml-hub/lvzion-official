@@ -13,6 +13,7 @@ function remainingLease(verified:Verified){
 type ScreenMode='loading'|'unpaired'|'paired';
 /** The release header must name the same new release on two checks in a row before the TV reloads. */
 const RELEASE_CONFIRMATIONS=2;
+const isPairingPage=()=>new URLSearchParams(window.location.search).get('pair')==='1';
 export default function DisplayPlayer(){
  const [mode,setMode]=useState<ScreenMode>('loading');
  const [motionMode,setMotionMode]=useState<DisplayMotionMode>('standard');
@@ -128,7 +129,7 @@ export default function DisplayPlayer(){
   const controller=new AbortController();inFlight.current=controller;
   const timeout=setTimeout(()=>controller.abort(),7000);
   try{
-   const r=await fetch('/api/display/device',{cache:'no-store',credentials:'same-origin',signal:controller.signal});
+   const r=await fetch(isPairingPage()?'/api/display/device?pair=1':'/api/display/device',{cache:'no-store',credentials:'same-origin',signal:controller.signal});
    if(!alive.current||sequence!==requestSequence.current)return;
    if(!r.ok)throw Error('Unavailable');
    noteRelease(r.headers.get('X-LVZ-Release'));
@@ -157,7 +158,7 @@ export default function DisplayPlayer(){
  };
  useEffect(()=>{
   alive.current=true;
-  setPairMode(new URLSearchParams(window.location.search).get('pair')==='1');
+  setPairMode(isPairingPage());
   showControls();void keepAwake();
   const onFull=()=>{if(!document.fullscreenElement){setIsFull(false);setRotated(false);}else setIsFull(true);};
   // A phone turned to landscape by hand no longer needs the on-screen rotation.

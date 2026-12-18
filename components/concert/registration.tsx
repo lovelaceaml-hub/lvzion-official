@@ -18,7 +18,7 @@ import './festival-layout.css';
 type Step = 'start' | 'member' | 'identity' | 'assisted' | 'guest' | 'sender' | 'quantity' | 'invite'
   | 'manage' | 'recover' | 'tickets';
 type PersonalInvite = {token: string; email: string; name: string};
-type ApiResult = {batchProof?: string; tickets?: NamedTicket[]; invitations?: InviteSummary[]; existing?: boolean; emailed?: boolean};
+type ApiResult = {batchProof?: string; tickets?: NamedTicket[]; invitations?: InviteSummary[]; emailed?: boolean};
 type RecipientDraft = Omit<InviteDraft, 'vip'> & {includeVip: boolean; vip: NonNullable<InviteDraft['vip']>};
 const emptyInvite: RecipientDraft = {
   name:'', relationship:'', email:'', firstVisit:false, includeVip:false, vip:{title:'',organization:'',category:''},
@@ -199,7 +199,7 @@ function RegistrationFlow({festival, eventId, event, hostToken, footerSlot, pers
   const [tickets, setTickets] = useState<NamedTicket[]>([]);
   const [invitations, setInvitations] = useState<InviteSummary[]>([]);
   const [emailed, setEmailed] = useState(false);
-  const [existing, setExisting] = useState(false);
+  const needsTicketHelp = !tools && tickets.length === 0;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -229,7 +229,7 @@ function RegistrationFlow({festival, eventId, event, hostToken, footerSlot, pers
     return () => sheet.removeEventListener('close', onClose);
   }, []);
 
-  const success = (step === 'tickets' && !tools && !existing && tickets.length > 0) ||
+  const success = (step === 'tickets' && !tools && tickets.length > 0) ||
     (step === 'manage' && !manageOnly && invitations.length > 0);
   const transition = festival && success ? 'success' : direction.current;
   const route = steps.join('/') + (step === 'invite' ? '/' + inviteIndex : '');
@@ -337,7 +337,6 @@ function RegistrationFlow({festival, eventId, event, hostToken, footerSlot, pers
     setMemberRegistration(Boolean(fields.member));
     setAssistedRegistration(assisted);
     setEmailed(result.emailed === true);
-    setExisting(result.existing === true);
     finish('tickets');
   }
 
@@ -392,7 +391,7 @@ function RegistrationFlow({festival, eventId, event, hostToken, footerSlot, pers
     quantity:'How many invitations are you sending?', invite:`Invitation ${inviteIndex+1} of ${recipients.length}`,
 
     manage:'Your invitations', recover:'Find your tickets',
-    tickets:tickets.length?'Your tickets':existing?'Check your registration':'No tickets found',
+    tickets:tickets.length?'Your tickets':needsTicketHelp?'Check your registration':'No tickets found',
   })[step];
 
   const confirmingParty = step === 'guest' && Boolean(personal || hostToken);
@@ -523,12 +522,12 @@ function RegistrationFlow({festival, eventId, event, hostToken, footerSlot, pers
       case 'tickets': {
         return <>
           {tickets.length && event && tickets[0].svg ? <TicketWallet event={event} tickets={tickets} embedded canResend={!assistedRegistration}/>
-            : tickets.length ? <div className="cc-reg-tools">{tickets.map(t=><div key={t.id}><strong>{t.name}</strong> <a href={t.url}>Open QR ticket</a></div>)}</div> : <p className="cc-hint">{existing?'This email already has a registration or the invitation was already accepted. Request the ticket by email to retrieve the registration.':'Check the email used to register and try again.'}</p>}
+            : tickets.length ? <div className="cc-reg-tools">{tickets.map(t=><div key={t.id}><strong>{t.name}</strong> <a href={t.url}>Open QR ticket</a></div>)}</div> : <p className="cc-hint">{needsTicketHelp?'Use Find my tickets to request an email if a ticket is available.':'Check the email used to register and try again.'}</p>}
           {emailed ? <p className="cc-hint">
-            {festival && tickets.length > 0 && !tools && !existing && <strong className="cc-festival-thanks"><Gesture kind="gratitude"/> Thank you! </strong>}
+            {festival && tickets.length > 0 && !tools && <strong className="cc-festival-thanks"><Gesture kind="gratitude"/> Thank you! </strong>}
             We’ll send a copy to your email.
-          </p> : festival && tickets.length > 0 && !tools && !existing && <p className="cc-hint cc-festival-thanks"><Gesture kind="gratitude"/> Thank you for joining us.</p>}
-          {existing?<button type="button" className="ui-button ui-button-secondary" onClick={e => answer(e.currentTarget, onFindTickets)}>Find my tickets</button>:null}
+          </p> : festival && tickets.length > 0 && !tools && <p className="cc-hint cc-festival-thanks"><Gesture kind="gratitude"/> Thank you for joining us.</p>}
+          {needsTicketHelp?<button type="button" className="ui-button ui-button-secondary" onClick={e => answer(e.currentTarget, onFindTickets)}>Find my tickets</button>:null}
           {tools && <button type="button" className="ui-button ui-button-secondary" onClick={e => answer(e.currentTarget, onFindTickets)}>
             {tickets.length ? 'Find tickets for another email' : 'Try another email'}
           </button>}

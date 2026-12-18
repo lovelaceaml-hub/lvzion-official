@@ -141,3 +141,38 @@ test('calendar feed: a whole day is a date with a reminder the evening before',(
  assert.ok(text.includes('TRIGGER:-PT6H'));
  assert.ok(!text.includes('DTSTART:2026'));
 });
+
+test('calendar responses cannot be reused after a link is revoked',async t=>{
+ const {registerHooks}=await import('node:module');
+ const stub='data:text/javascript,'+encodeURIComponent(`
+  let current=null;
+  export const setFeed=value=>{current=value;};
+  export const authAdminClient=()=>({rpc:async()=>({data:current})});
+  export const calendarLinkEnabled=()=>true;
+ `);
+ const route=new URL('../app/api/calendar/[token]/route.ts',import.meta.url).href;
+ const hook=registerHooks({resolve(specifier,context,next){
+  if(decodeURI(context.parentURL??'')===decodeURI(route)){
+   if(specifier.endsWith('/supabase')||specifier.endsWith('/push'))return next(stub,context);
+   if(specifier.endsWith('/ics'))return next(specifier+'.ts',context);
+  }
+  return next(specifier,context);
+ }});
+ t.after(()=>hook.deregister());
+
+ const {setFeed}=await import(stub);
+ const {GET}=await import('../app/api/calendar/[token]/route.ts');
+ const token='1'.repeat(64)+'.ics';
+ const request=()=>GET(new Request('https://calendar.example.invalid/api/calendar/'+token),{params:Promise.resolve({token})});
+ setFeed([{uid,title:'Fictional duty',app:'Worship Duty',startsAt:'2026-12-20T17:00:00Z',endsAt:'2026-12-20T18:00:00Z',location:null}]);
+ const active=await request();
+ assert.equal(active.status,200);
+ assert.equal(active.headers.get('cache-control'),'private, no-store');
+ assert.match(await active.text(),/SUMMARY:Fictional duty/);
+
+ setFeed(null);
+ const revoked=await request();
+ assert.equal(revoked.status,404);
+ assert.equal(revoked.headers.get('cache-control'),'no-store');
+ assert.equal(await revoked.text(),'Not found.');
+});

@@ -41,6 +41,9 @@ test('notifications: preferences, phones, lock screen text, sender and calendar 
    insert into auth.sessions(id,user_id,created_at) select ('aaaaaaaa-aaaa-4aaa-8aaa-'||lpad(n::text,12,'0'))::uuid,('99999999-9999-4999-8999-'||lpad(n::text,12,'0'))::uuid,now()-interval '1 hour' from generate_series(101,104)n;
    insert into app_private.account_links(member_id,auth_user_id,username) select ('44444444-4444-4444-8444-'||lpad(n::text,12,'0'))::uuid,('99999999-9999-4999-8999-'||lpad(n::text,12,'0'))::uuid,'nt_'||n from generate_series(101,104)n;`);
   const app=await admin<string>("select id::text v from app_private.app_modules where module_key='announcements'");
+  const grantManager=(n:number)=>db.query(`insert into app_private.module_access_grants(member_id,module_id,permission,reason,granted_at)
+   values($1,$2,'manager','Fictional manager grant',now()-interval '1 day')`,[mid(n),app]);
+  await grantManager(101);
   const notice=(n:number,extra='')=>db.exec(`insert into app_private.module_notices(module_id,recipient_member_id,requires_action${extra?','+extra.split('|')[0]:''}) values('${app}','${mid(n)}',${extra?extra.split('|')[1]:'false'})`);
 
   await t.test('browser roles and signed-out callers cannot reach the tables or the sender',async()=>{
@@ -114,9 +117,9 @@ test('notifications: preferences, phones, lock screen text, sender and calendar 
   });
 
   await t.test('a notice for a module the member may not use, or a broken settings row, never fails the module',async()=>{
-   await db.exec("update app_private.account_links set enabled=false where member_id='"+mid(101)+"'");
+   await db.query("update app_private.app_modules set status='paused' where id=$1",[app]);
    await notice(101,'kind|false,\'changes\'');
-   await db.exec("update app_private.account_links set enabled=true where member_id='"+mid(101)+"'");
+   await db.query("update app_private.app_modules set status='approved' where id=$1",[app]);
    assert.equal(await admin<number>('select count(*)::int v from app_private.push_outbox'),1);
   });
 
@@ -134,25 +137,25 @@ test('notifications: preferences, phones, lock screen text, sender and calendar 
    assert.equal((await settings(102)).devices.length,1,'the gone phone is forgotten');
    // Two phones, one delivered and one failed: only the failed phone is tried again, then the item is done.
    await cmd(102,phone(5));
-   await db.exec("insert into app_private.push_outbox(member_id,kind,title,body,url,reference) values('"+mid(102)+"','changes','X','Two','/','partial:1')");
+   await notice(102,"kind,summary|false,'changes','Two'");
    let two=(await claim()).find(b=>b.body==='Two')!;
    assert.equal(two.subscriptions.length,2);
-   await report([{id:two.id,sent:[two.subscriptions[0].id],failed:[two.subscriptions[1].id]}]);
-   assert.equal(await admin<string|null>("select sent_at::text v from app_private.push_outbox where reference='partial:1'"),null);
+   const failedPhone=two.subscriptions[1].id;
+   await report([{id:two.id,sent:[two.subscriptions[0].id],failed:[failedPhone]}]);
+   assert.equal(await admin<string|null>("select sent_at::text v from app_private.push_outbox where detail='Two'"),null);
    two=(await claim()).find(b=>b.body==='Two')!;
-   assert.deepEqual(two.subscriptions.map(x=>x.id),[two.subscriptions[0].id]);
-   assert.notEqual(two.subscriptions[0].id,undefined);
+   assert.deepEqual(two.subscriptions.map(x=>x.id),[failedPhone]);
    await report([{id:two.id,sent:[two.subscriptions[0].id]}]);
-   assert.ok(await admin<string>("select sent_at::text v from app_private.push_outbox where reference='partial:1'"));
+   assert.ok(await admin<string>("select sent_at::text v from app_private.push_outbox where detail='Two'"));
    await cmd(102,{op:'unsubscribe',endpoint:phone(5).endpoint});
    // A failed send is tried again later, and given up after five tries.
    await cmd(102,{op:'test'}).catch(()=>{});
-   await db.exec("insert into app_private.push_outbox(member_id,kind,title,body,url,reference) values('"+mid(102)+"','changes','X','Y','/','retry:1')");
-   batch=await claim();const retry=batch.find(b=>b.body==='Y')!;
+   await notice(102,"kind,summary|false,'changes','Retry notice'");
+   batch=await claim();const retry=batch.find(b=>b.body==='Retry notice')!;
    await report([{id:retry.id,failed:[retry.subscriptions[0].id]}]);
-   await db.exec("update app_private.push_outbox set claimed_until=null,attempts=5 where reference='retry:1'");
+   await db.exec("update app_private.push_outbox set claimed_until=null,attempts=5 where detail='Retry notice'");
    await claim();
-   assert.ok(await admin<string>("select failed_at::text v from app_private.push_outbox where reference='retry:1'"));
+   assert.ok(await admin<string>("select failed_at::text v from app_private.push_outbox where detail='Retry notice'"));
    await denied(()=>report([{}].concat(Array(200).fill({}))),'22023');
   });
 
@@ -181,6 +184,9 @@ test('notifications: preferences, phones, lock screen text, sender and calendar 
    // Cancelled or moved after it was queued: given up, never sent for the old time.
    const ref=await admin<string>('select reference v from app_private.push_outbox');
    assert.equal(await admin<boolean>('select app_private.push_reminder_current($1,$2,'+at('18:30')+') v',[mid(103),ref]),true);
+   await db.query("update app_private.app_modules set status='paused' where id=$1",[app]);
+   assert.equal(await admin<boolean>('select app_private.push_reminder_current($1,$2,'+at('18:30')+') v',[mid(103),ref]),false,'paused module');
+   await db.query("update app_private.app_modules set status='approved' where id=$1",[app]);
    assert.equal(await admin<boolean>('select app_private.push_reminder_current($1,$2,'+at('23:59')+') v',[mid(103),ref]),true);
    const afterMidnight=`((((now() at time zone 'America/Los_Angeles')::date+2)::timestamp+time '00:01') at time zone 'America/Los_Angeles')`;
    assert.equal(await admin<boolean>('select app_private.push_reminder_current($1,$2,'+afterMidnight+') v',[mid(103),ref]),false,'"Tomorrow" is no longer true after midnight');
@@ -234,6 +240,48 @@ test('notifications: preferences, phones, lock screen text, sender and calendar 
    assert.equal(await admin<string>("select detail v from app_private.push_outbox where detail like '%picnic%'"),'Tomorrow: Group picnic');
    await link(103,'remove');
    await db.exec("delete from app_private.module_activities where title='Group picnic'");
+  });
+
+  await t.test('claims keep ordinary notices and current managers but drop expired access',async()=>{
+   await db.exec('delete from app_private.push_outbox');
+   await cmd(101,phone(61));
+   await cmd(102,phone(62));
+   await grantManager(102);
+   await notice(101,"kind|false,'reviews'");
+   await notice(102,"kind|false,'reviews'");
+   await notice(102,"kind,summary|false,'changes','Your update remains available'");
+   await db.query("update app_private.module_access_grants set ended_at=now() where member_id=$1 and module_id=$2",[mid(102),app]);
+
+   const claimed=await claim();
+   assert.deepEqual(claimed.map(row=>row.kind).sort(),['changes','reviews']);
+   assert.equal(claimed.find(row=>row.kind==='reviews')?.subscriptions[0].endpoint,phone(61).endpoint);
+   assert.equal(claimed.find(row=>row.kind==='changes')?.body,'Your update remains available');
+
+   await notice(101,"kind,summary|false,'changes','Activity in the paused app'");
+   await db.query("update app_private.app_modules set status='paused' where id=$1",[app]);
+   assert.deepEqual(await claim(),[]);
+   await db.query("update app_private.app_modules set status='approved' where id=$1",[app]);
+   assert.deepEqual(await claim(),[],'old rows stay discarded on reopening');
+  });
+
+  await t.test('claims require continued access to the source Talk space and message',async()=>{
+   await db.exec('delete from app_private.push_outbox');
+   const group='22222222-2222-4222-8222-000000000001';
+   await db.query("insert into app_private.talk_spaces(kind,group_id) values('group',$1) on conflict do nothing",[group]);
+   const message=async(body:string)=>admin<string>(`insert into app_private.talk_messages(space_id,author_id,kind,body)
+    select id,$1,'message',$2 from app_private.talk_spaces where group_id=$3 returning id v`,[mid(102),body,group]);
+   const current=await message('Current space message');
+   const removed=await message('Removed space message');
+   const queue=(member:number,id:string,body:string)=>db.query(`insert into app_private.push_outbox(member_id,kind,title,body,url,reference)
+    values($1,'announcements','Talk',$2,'/talk','talk:'||$3)`,[mid(member),body,id]);
+   await queue(101,current,'Access lost');
+   await queue(102,current,'Access kept');
+   await queue(102,removed,'Message removed');
+   await db.query(`update public.member_placements set group_id='22222222-2222-4222-8222-000000000002',
+    unit_id='33333333-3333-4333-8333-000000000003' where member_id=$1 and ended_at is null`,[mid(101)]);
+   await db.query("update app_private.talk_messages set deleted_at=now(),body=null where id=$1",[removed]);
+   assert.deepEqual((await claim()).map(row=>row.body),['Access kept']);
+   assert.equal(await admin<number>('select count(*)::int v from app_private.push_outbox where failed_at is not null'),2);
   });
 
   await t.test('notification rows never block merging a duplicate member',async()=>{

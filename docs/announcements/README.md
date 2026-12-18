@@ -78,3 +78,13 @@ Commands (`POST /api/announcements/command`, idempotent by `requestId`): `post` 
 - `node --experimental-strip-types --test tests/announcements-database.test.ts` (PGlite on the real migrations: read, post, remove, expiry, public feed, refusals)
 - `node --experimental-strip-types --test tests/announcements-audiences-database.test.ts` (PGlite: each audience, who may post, public and TV lists, first day, pinning)
 - `node scripts/test-app-frame-browser.mjs list-pages.spec.ts` and `announcements-audiences.spec.ts` (phone, Duo inner and desktop sizes: sections, audience picker, switches, confirmation sheet)
+
+## Got it review
+
+[Clickable comparison](got-it-preview.html) uses fictional notices and local state. Review the member before and after, the manager count, and a failed save followed by a retry. The live screen has no Got it control. The comparison is pending design approval.
+
+The pending acknowledgment migration adds two authenticated functions. `announcements_acknowledgment_workspace()` preserves the signed-in workspace order and adds `canAcknowledge` and `acknowledged` per item. Only an Announcements manager or the owner receives `acknowledgmentCount`. The count is the number of recorded member acknowledgments, including receipts accepted before a member later left the audience. No recipient list, percentage, or identities are returned.
+
+`announcements_acknowledge(p_announcement_id uuid)` accepts only the signed-in member’s own acknowledgment of a current notice addressed to them. Manager and author access alone does not qualify. Replaying the same member and notice returns the same success while the notice remains eligible, with one receipt and the original timestamp. A revoked member cannot acknowledge using an earlier view. The normal workspace, widget and TV feeds, and posting authority retain their existing contracts.
+
+Before enabling the UI, approve this specific comparison and count scope, then verify the integrated signed-in flow on the candidate and get separate approval for the exact hosted migration and application release. To roll back, remove the acknowledgment UI and callers. If the RPCs must also be disabled, revoke authenticated execution through a reviewed follow-up migration and retain the receipts.
