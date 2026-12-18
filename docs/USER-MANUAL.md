@@ -50,7 +50,7 @@ Managers prepare the lobby TV: add text, picture, video, study-room and Mother's
 
 ### Groups & Gospel Planning
 
-Preaching moved to its own app (see Preaching). **My Group** holds leaders' member updates, the Gospel review, the published Gospel plan and requests to an overseer. Managers set meeting places and Gospel roles under More. [Gospel Planning guide](gospel-planning/README.md)
+Now part of Our Group (see Our Group): the old address opens Our Group's Gospel plan. Preaching sessions are in Preaching. [Gospel Planning guide](gospel-planning/README.md)
 
 ### Preaching
 
@@ -62,7 +62,7 @@ The schedule of Guidance Teachers for each service: two teachers in the Main San
 
 ### Our Group
 
-For your group and its units. **Overview** shows your next steps and the group at a glance; **Talk** has the group board and your unit's chat (the same conversations open from the Talk button at the top of every page). **More** holds Progress, Goals, Students (everyone's Bible study students, visible to the group), Care (prayer requests and care needs) and Calendar (events to answer Going, Maybe or No, and attendance). **Log activity** records your preaching and Bible studies. Group leaders set group goals and pin announcements, unit leaders set unit goals, and anyone can set a personal goal. Numbers are listed by name, never ranked. [Our Group guide](group-goals/README.md)
+For your group and its units. **Overview** shows your next steps and the group at a glance; **Talk** has the group board and your unit's chat (the same conversations open from the Talk button at the top of every page). **More** holds Progress, Goals, Students (everyone's Bible study students, visible to the group), Care and follow-ups (prayer requests and follow-ups) and Calendar (events to answer Going, Maybe or No, and attendance). **Log activity** records your preaching and Bible studies. Group leaders set group goals and pin announcements, unit leaders set unit goals, and anyone can set a personal goal. Numbers are listed by name, never ranked. When a Preaching session's results are saved, each partner's numbers for that day appear in Progress marked **From Preaching**; correct them in Preaching. **Gospel plan** (pick it from the Section list) shows the review and plan your group has published; leaders also see the week's Preaching counts, keep a draft until it is published, and send requests to an overseer. Leaders-only follow-ups in Care replace the old member updates: only the leaders over that member see them. Managers assign Publisher and Overseer under **Gospel roles**. [Our Group guide](group-goals/README.md)
 
 ### Talk
 

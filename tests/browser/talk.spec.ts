@@ -208,7 +208,10 @@ test('forwarding a unit chat message to the group board: the card follows the or
   gg.use(member.eira);
   await page.goto('/talk');
   await page.getByRole('link',{name:/Demo Group A board/}).click();
-  await expect(card.getByRole('link',{name:'Open original'})).toBeVisible();
+  await card.getByRole('link',{name:'Open original'}).click();
+  await expect(page.getByRole('heading',{name:'Demo Unit A1 chat'})).toBeVisible();
+  await expect(page.locator('.talk-msg').filter({hasText:'rehearsal moved to 7 PM'})).toBeVisible();
+  await expect(page).toHaveURL(/\/talk\/[0-9a-f-]{36}$/);
 
   // Gina removes the original: the card no longer shows its text.
   gg.use(member.gina);

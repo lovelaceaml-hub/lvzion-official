@@ -1,7 +1,8 @@
 'use client';
 import {useState} from 'react';
-import {CardAction,DateBlock,Empty,Section,Sheet} from '../gospel-planning/shared';
-import {CalendarDays,Check,MapPin,Plus} from '../home-icons';
+import Picker from '../picker';
+import {CardAction,DateBlock,Empty,Section,Sheet,useConfirm} from './kit';
+import {Check,MapPin,Plus} from '../home-icons';
 import {Segmented,Tag} from '../ui-kit';
 import {EVENT_KINDS,dayLabel,timeLabel,type Attendance,type EventKind,type GroupEvent,type Rsvp} from '../../lib/group-goals/contract';
 import type {Props} from './shared';
@@ -17,6 +18,7 @@ export default function Calendar({data,send,busy}:Props){
  const chatUnits=data.units.filter(u=>u.canChat);
  const leads=(unitId:string|null)=>me.groupLeader||Boolean(unitId&&data.units.find(u=>u.id===unitId)?.leader);
  const rosterNow=hub.services.find(s=>s.id===rosterId);
+ const confirm=useConfirm();
 
  function start(){setForm({eventId:null,expectedVersion:null,unitId:'',kind:'preaching',title:'',date:data.today,startTime:'',endTime:'',place:'',details:''});}
  function edit(e:GroupEvent){setForm({eventId:e.id,expectedVersion:e.version,unitId:e.unitId??'',kind:e.kind,title:e.title,date:e.date,startTime:e.startTime??'',endTime:e.endTime??'',place:e.place??'',details:e.details??''});}
@@ -27,30 +29,13 @@ export default function Calendar({data,send,busy}:Props){
  }
  const invalid=!form||form.title.trim().length<2||!form.date||(Boolean(form.endTime)&&(!form.startTime||form.endTime<=form.startTime));
 
- function EventCard({e}:{e:GroupEvent}){
-  const when=[e.startTime&&timeLabel(e.startTime)+(e.endTime?' to '+timeLabel(e.endTime):''),e.unitId?data.units.find(u=>u.id===e.unitId)?.name:null].filter(Boolean).join(' · ');
-  return <li className="ui-glass gg-post gg-event">
-   <div className="gg-entry-head"><DateBlock day={e.date} small/>
-    <div><strong>{e.title}</strong><small>{kindLabel(e.kind)}{when?' · '+when:''}</small></div></div>
-   {e.place&&<p className="gg-place"><MapPin size={16}/> {e.place}</p>}
-   {e.details&&<p className="gg-pre">{e.details}</p>}
-   <p className="ui-hint">{e.going?e.going+' going: '+e.goingNames.join(', '):'No one has said yes yet'}{e.maybe?' · '+e.maybe+' maybe':''}</p>
-   <div className="gg-post-foot">
-    <Segmented label={'Are you going to '+e.title} value={e.mine??''} onChange={v=>{void send('rsvp',{eventId:e.id,answer:v===e.mine?null:v as Rsvp},true);}}
-     options={[['going','Going'],['maybe','Maybe'],['no','No']] as const}/>
-    {e.canEdit&&<div className="gg-post-actions"><button type="button" className="ui-text-action" onClick={()=>edit(e)}>Edit</button>
-     <button type="button" className="ui-text-action" onClick={()=>{if(window.confirm('Cancel '+e.title+'?'))void send('event.cancel',{eventId:e.id,expectedVersion:e.version});}}>Cancel event</button></div>}
-   </div>
-  </li>;
- }
-
- return <div className="gp-tab-body">
+ return <div className="gg-stack">
   {me.groupId&&<button type="button" className="ui-button" disabled={busy} onClick={start}>Add event <Plus size={20}/></button>}
   <Section title="Coming up" note="Preaching outings, meetings, studies and fellowship.">
-   {upcoming.length?<ul className="gg-feed">{upcoming.map(e=><EventCard key={e.id} e={e}/>)}</ul>
-    :<Empty icon={<CalendarDays/>} title="Nothing scheduled">Add the next preaching outing or meeting so everyone can plan.</Empty>}
+   {upcoming.length?<ul className="gg-feed">{upcoming.map(e=><EventCard key={e.id} e={e} data={data} send={send} edit={edit}/>)}</ul>
+    :<Empty title="Nothing scheduled. Add the next outing or meeting so everyone can plan."/>}
   </Section>
-  {recent.length>0&&<Section title="This past week"><ul className="gg-feed">{recent.map(e=><EventCard key={e.id} e={e}/>)}</ul></Section>}
+  {recent.length>0&&<Section title="This past week"><ul className="gg-feed">{recent.map(e=><EventCard key={e.id} e={e} data={data} send={send} edit={edit}/>)}</ul></Section>}
 
   <Section title="Attendance" note={hub.canManageServices?'Add a service, then mark who came.':'Leaders record attendance. Check yourself in on the day.'}
    action={hub.canManageServices?<CardAction onClick={()=>setNewService({date:data.today,title:''})}>Add service</CardAction>:undefined}>
@@ -59,16 +44,16 @@ export default function Calendar({data,send,busy}:Props){
      <div><strong>{s.title}</strong><small>{s.present} here · {s.absent} absent{s.excused?' · '+s.excused+' excused':''}</small></div>
      {s.mine&&<Tag tone={s.mine==='present'?'success':undefined}>{s.mine==='present'?'You were here':s.mine==='absent'?'Marked absent':'Excused'}</Tag>}
     </div>
-    <div className="gp-actions">
+    <div className="gg-actions">
      {s.date===data.today&&me.inGroup&&s.mine!=='present'&&<CardAction onClick={()=>{if(me.groupId)void send('attendance.mark',{serviceId:s.id,memberId:me.id,status:'present'});}}><Check size={18}/> I&apos;m here</CardAction>}
      {(me.groupLeader||data.units.some(u=>u.leader))&&<CardAction onClick={()=>setRosterId(s.id)}>Take attendance</CardAction>}
-     {hub.canManageServices&&<CardAction onClick={()=>{if(window.confirm('Remove '+s.title+'?'))void send('service.cancel',{serviceId:s.id});}}>Remove</CardAction>}
+     {hub.canManageServices&&<CardAction onClick={()=>confirm({title:'Remove '+s.title+'?',message:'Its attendance marks are removed with it.',action:'Remove',run:()=>{void send('service.cancel',{serviceId:s.id});}})}>Remove</CardAction>}
     </div>
-   </li>)}</ul>:<Empty icon={<Check/>} title="No services recorded">{hub.canManageServices?'Add a service to start taking attendance.':'Your group leader adds services here.'}</Empty>}
+   </li>)}</ul>:<Empty title={hub.canManageServices?'No services yet. Add one to start taking attendance.':'No services yet. Your group leader adds them here.'}/>}
   </Section>
 
   <Sheet open={newService!==null} title="Add service" onClose={()=>setNewService(null)}>
-   {newService&&<form className="gp-form" onSubmit={e=>{e.preventDefault();if(me.groupId&&newService.title.trim().length>=2)void send('service.create',{groupId:me.groupId,date:newService.date,title:newService.title}).then(ok=>{if(ok)setNewService(null);});}}>
+   {newService&&<form className="gg-form" onSubmit={e=>{e.preventDefault();if(me.groupId&&newService.title.trim().length>=2)void send('service.create',{groupId:me.groupId,date:newService.date,title:newService.title}).then(ok=>{if(ok)setNewService(null);});}}>
     <label className="ui-field">Date<input className="ui-input" type="date" required value={newService.date} onChange={e=>setNewService({...newService,date:e.target.value})}/></label>
     <label className="ui-field">Service<input className="ui-input" required maxLength={80} placeholder="Sabbath morning service" value={newService.title} onChange={e=>setNewService({...newService,title:e.target.value})}/></label>
     <button type="submit" className="ui-button" disabled={busy||newService.title.trim().length<2}>Add service</button>
@@ -86,12 +71,11 @@ export default function Calendar({data,send,busy}:Props){
   </Sheet>
 
   <Sheet open={form!==null} title={form?.eventId?'Edit event':'Add event'} onClose={()=>setForm(null)}>
-   {form&&<form className="gp-form" onSubmit={e=>{e.preventDefault();if(!invalid)void save();}}>
+   {form&&<form className="gg-form" onSubmit={e=>{e.preventDefault();if(!invalid)void save();}}>
     <label className="ui-field">Title<input className="ui-input" required maxLength={80} value={form.title} onChange={e=>setForm({...form,title:e.target.value})}/></label>
-    <label className="ui-field">Type<select className="ui-input" value={form.kind} onChange={e=>setForm({...form,kind:e.target.value as EventKind})}>
-     {EVENT_KINDS.map(k=><option key={k.key} value={k.key}>{k.label}</option>)}</select></label>
-    {!form.eventId&&chatUnits.length>0&&<label className="ui-field">For<select className="ui-input" value={form.unitId} onChange={e=>setForm({...form,unitId:e.target.value})}>
-     <option value="">Whole group</option>{chatUnits.map(u=><option key={u.id} value={u.id}>{u.name} only</option>)}</select></label>}
+    <Picker label="Type" value={form.kind} onChange={v=>setForm({...form,kind:v as EventKind})} options={EVENT_KINDS.map(k=>({value:k.key,label:k.label}))}/>
+    {!form.eventId&&chatUnits.length>0&&<Picker label="For" value={form.unitId} onChange={v=>setForm({...form,unitId:v})}
+     options={[{value:'',label:'Whole group'},...chatUnits.map(u=>({value:u.id,label:u.name+' only'}))]}/>}
     <label className="ui-field">Date<input className="ui-input" type="date" required value={form.date} onChange={e=>setForm({...form,date:e.target.value})}/></label>
     <div className="gg-number-grid">
      <label className="ui-field">Starts (optional)<input className="ui-input" type="time" value={form.startTime} onChange={e=>setForm({...form,startTime:e.target.value})}/></label>
@@ -103,4 +87,22 @@ export default function Calendar({data,send,busy}:Props){
    </form>}
   </Sheet>
  </div>;
+}
+
+function EventCard({e,data,send,edit}:{e:GroupEvent;data:Props['data'];send:Props['send'];edit:(e:GroupEvent)=>void}){
+ const confirm=useConfirm();
+ const when=[e.startTime&&timeLabel(e.startTime)+(e.endTime?' to '+timeLabel(e.endTime):''),e.unitId?data.units.find(u=>u.id===e.unitId)?.name:null].filter(Boolean).join(' · ');
+ return <li className="ui-glass gg-post gg-event">
+  <div className="gg-entry-head"><DateBlock day={e.date} small/>
+   <div><strong>{e.title}</strong><small>{kindLabel(e.kind)}{when?' · '+when:''}</small></div></div>
+  {e.place&&<p className="gg-place"><MapPin size={16}/> {e.place}</p>}
+  {e.details&&<p className="gg-pre">{e.details}</p>}
+  <p className="ui-hint">{e.going?e.going+' going: '+e.goingNames.join(', '):'No one has said yes yet'}{e.maybe?' · '+e.maybe+' maybe':''}</p>
+  <div className="gg-post-foot">
+   <Segmented label={'Are you going to '+e.title} value={e.mine??''} onChange={v=>{void send('rsvp',{eventId:e.id,answer:v===e.mine?null:v as Rsvp},true);}}
+    options={[['going','Going'],['maybe','Maybe'],['no','No']] as const}/>
+   {e.canEdit&&<div className="gg-post-actions"><button type="button" className="ui-text-action" onClick={()=>edit(e)}>Edit</button>
+    <button type="button" className="ui-text-action" onClick={()=>confirm({title:'Cancel '+e.title+'?',message:'It is removed from the group calendar.',action:'Cancel event',run:()=>{void send('event.cancel',{eventId:e.id,expectedVersion:e.version});}})}>Cancel event</button></div>}
+  </div>
+ </li>;
 }

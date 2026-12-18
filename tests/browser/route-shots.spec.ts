@@ -2,7 +2,6 @@
 // Runs only with LVZ_ROUTE_SHOTS=<folder>. Signed-in routes: scripts/test-signed-in-pages.mjs.
 import {test,type Page} from '@playwright/test';
 import {openStudyRoute} from './study-route-fixture';
-import {member,openGospel} from './gospel-route-fixture';
 import {member as gm,openGroupGoals} from './group-goals-route-fixture';
 const dir=process.env.LVZ_ROUTE_SHOTS;
 test.skip(!dir,'Set LVZ_ROUTE_SHOTS to a folder to capture route screenshots.');
@@ -17,12 +16,10 @@ for(const scheme of ['light','dark'] as const)test.describe(scheme,()=>{
   const nav=page.getByRole('navigation',{name:'Main navigation'});
   for(const label of ['Schedule','Bookings','More']){await nav.getByRole('button',{name:label,exact:true}).click();await page.waitForTimeout(600);await snap(page,'study-rooms-'+label.toLowerCase(),scheme);}
  });
- test(`gospel planning views (${scheme})`,async({page})=>{
-  const gp=await openGospel(page,{as:member.isla});
-  try{for(const t of ['My Preaching','My Group']){await page.getByRole('tab',{name:t}).click();await page.waitForTimeout(600);await snap(page,'gospel-planning-'+t.toLowerCase().replace(/\s+/g,'-'),scheme);}}finally{await gp.close();}
- });
  test(`our group views (${scheme})`,async({page})=>{
-  const gg=await openGroupGoals(page,{as:gm.isla});
-  try{for(const t of ['Overview','Progress','Goals','Students','Care','Calendar','Talk']){await page.getByRole('tab',{name:t,exact:true}).click();await page.waitForTimeout(600);await snap(page,'our-group-'+t.toLowerCase(),scheme);}}finally{await gg.close();}
+  const gg=await openGroupGoals(page,{as:gm.isla,gospel:true});
+  try{for(const [key,t] of [['overview','Overview'],['progress','Progress'],['goals','Goals'],['students','Students'],['care','Care and follow-ups'],['calendar','Calendar'],['talk','Talk'],['plan','Gospel plan']]){
+   await page.locator('.gg-switchers').getByRole('button',{name:/^Section /}).click();await page.getByRole('listbox').getByRole('option',{name:t,exact:true}).click();
+   await page.waitForTimeout(600);await snap(page,'our-group-'+key,scheme);}}finally{await gg.close();}
  });
 });

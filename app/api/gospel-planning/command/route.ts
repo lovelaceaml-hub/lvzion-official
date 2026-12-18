@@ -1,5 +1,5 @@
 import {body,reply} from '../../../../lib/server/http';
-import {memberClient,signInRequired} from '../../../../lib/gospel-planning/server';
+import {memberClient,signInRequired} from '../../../../lib/server/member-route';
 import {commandFailure,ContractError,parseCommand} from '../../../../lib/gospel-planning/contract';
 export const dynamic='force-dynamic';
 

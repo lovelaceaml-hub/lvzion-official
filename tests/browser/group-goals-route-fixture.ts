@@ -5,12 +5,14 @@ import {readFile,readdir} from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
 import {commandFailure,ContractError,isHubOp,parseCommand,parseHubCommand} from '../../lib/group-goals/contract';
 import {parseTalkCommand,talkFailure} from '../../lib/talk/contract';
+import {commandFailure as gospelFailure,parseCommand as parseGospel,weekKey} from '../../lib/gospel-planning/contract';
 
-/** Group A: Isla leads it (unit A2), Ava leads unit A1, Gina and Eira are in A1, Ben is in A2. */
-export const member={ava:101,ben:102,cara:103,eira:105,gina:107,isla:109} as const;
+/** Group A: Isla leads it (unit A2), Ava leads unit A1, Gina and Eira are in A1, Ben is in A2. With gospel: Isla publishes the
+ * group plan, Eira oversees group A and Hugo manages Our Group (and so its Gospel roles). */
+export const member={ava:101,ben:102,cara:103,eira:105,gina:107,hugo:108,isla:109} as const;
 export const mid=(n:number)=>'44444444-4444-4444-8444-'+String(n).padStart(12,'0');
 
-export async function openGroupGoals(page:Page,{as,commandReply,talkReply,path='/modules/group-goals'}:{as:number;commandReply?:(receipt:unknown)=>unknown;talkReply?:(receipt:unknown,op:string)=>unknown;path?:string}){
+export async function openGroupGoals(page:Page,{as,commandReply,talkReply,gospelReply,gospel=false,path='/modules/group-goals'}:{as:number;commandReply?:(receipt:unknown)=>unknown;talkReply?:(receipt:unknown,op:string)=>unknown;gospelReply?:(receipt:unknown,requestId:string)=>{status?:number;json:unknown}|undefined;gospel?:boolean;path?:string}){
  const db=new PGlite();
  const migrations=(await readdir('supabase/migrations')).filter(p=>p.endsWith('.sql')&&p!=='20261014224708_contacts_private_owner_pilot_v1.sql'&&!/worship_duty_(live_activation|live_setup|operations)/.test(p)).sort();
  for(const path of ['supabase/tests/bootstrap.sql',...migrations.map(p=>'supabase/migrations/'+p),'supabase/seed/fictional_members.sql'])await db.exec(await readFile(path,'utf8'));
@@ -19,6 +21,13 @@ export async function openGroupGoals(page:Page,{as,commandReply,talkReply,path='
   insert into auth.sessions(id,user_id,created_at) select ('aaaaaaaa-aaaa-4aaa-8aaa-'||lpad(n::text,12,'0'))::uuid,('99999999-9999-4999-8999-'||lpad(n::text,12,'0'))::uuid,now()-interval '1 hour' from generate_series(101,109)n;
   insert into app_private.account_links(member_id,auth_user_id,username) select ('44444444-4444-4444-8444-'||lpad(n::text,12,'0'))::uuid,('99999999-9999-4999-8999-'||lpad(n::text,12,'0'))::uuid,'ggb_'||n from generate_series(101,109)n;
   insert into app_private.role_assignments(member_id,role_key,group_id,appointed_at) values('${mid(member.isla)}','group_leader','22222222-2222-4222-8222-000000000001',now()-interval '1 day');
+  commit;`);
+ if(gospel)await db.exec(`begin;
+  insert into app_private.module_access_grants(member_id,module_id,permission,reason,granted_at)
+   select '${mid(member.hugo)}',id,'manager','Fictional browser manager',now()-interval '1 hour' from app_private.app_modules where module_key='group-goals';
+  insert into gp_private.capability_grants(member_id,capability,group_id,placement_id,granted_by)
+   select '${mid(member.isla)}','publish','22222222-2222-4222-8222-000000000001',id,'${mid(member.hugo)}' from public.member_placements where member_id='${mid(member.isla)}' and ended_at is null;
+  insert into gp_private.capability_grants(member_id,capability,group_id,granted_by) values('${mid(member.eira)}','oversee','22222222-2222-4222-8222-000000000001','${mid(member.hugo)}');
   commit;`);
  let actor=as;
  const call=async(sql:string,params:unknown[])=>db.transaction(async tx=>{
@@ -88,6 +97,23 @@ export async function openGroupGoals(page:Page,{as,commandReply,talkReply,path='
    const bytes=uploads.get(file.object);
    await route.fulfill(bytes?{status:200,contentType:file.mime,body:bytes}:{status:404});
   }catch{await route.fulfill({status:404});}
+ });
+ // The leaders' Gospel parts (Gospel plan section) on the same database, with the same parser and error mapping as the API routes.
+ const gospelFail=(error:unknown)=>{const f=gospelFailure({message:(error as Error).message,code:(error as {code?:string}).code});return {status:f.status,json:f};};
+ await page.route(/\/api\/gospel-planning\?/,async route=>{
+  try{
+   const params=new URL(route.request().url()).searchParams;
+   await route.fulfill({json:await call('select public.gospel_planning_workspace($1::date,$2::uuid) as value',[weekKey(params.get('week')),params.get('group')])});
+  }catch(error){const f=gospelFail(error);await route.fulfill(f.status===403?{status:403,json:{code:'FORBIDDEN',error:'The Gospel plan is not available for this account or group.'}}:f);}
+ });
+ await page.route('**/api/gospel-planning/command',async route=>{
+  let command;
+  try{command=parseGospel(route.request().postDataJSON());}
+  catch(error){await route.fulfill({status:400,json:{code:'INVALID',error:(error as Error).message}});return;}
+  try{
+   const receipt=await call('select public.gospel_planning_command($1,$2::jsonb,$3::uuid) as value',[command.action,JSON.stringify(command.payload),command.requestId]);
+   await route.fulfill(gospelReply?.(receipt,command.requestId)??{json:receipt});
+  }catch(error){await route.fulfill(gospelFail(error));}
  });
  async function refresh(){
   const answered=page.waitForResponse(r=>/\/api\/group-goals(\?|$)/.test(r.url()));

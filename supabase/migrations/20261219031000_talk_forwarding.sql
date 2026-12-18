@@ -87,8 +87,7 @@ declare a uuid:=p_actor;op text:=p->>'op';src app_private.talk_messages;m app_pr
   if (select count(*) from app_private.talk_messages where author_id=a and created_at>clock_timestamp()-interval '1 day')>=200 then raise exception 'TALK_LIMIT' using errcode='23514';end if;
   insert into app_private.talk_messages(space_id,author_id,kind,body) values(s.id,a,'message',v_text) returning * into m;
   insert into app_private.talk_forwards(message_id,source_id,forwarded_by) values(m.id,v_source,a);
-  insert into app_private.talk_reads(member_id,space_id,read_at) values(a,s.id,m.created_at)
-   on conflict(member_id,space_id) do update set read_at=greatest(app_private.talk_reads.read_at,excluded.read_at);
+  -- Unlike posting, forwarding happens from another space: the target's read position is left as it was.
   return jsonb_build_object('ok',true,'id',m.id,'spaceId',s.id);
  end if;
  return null;
