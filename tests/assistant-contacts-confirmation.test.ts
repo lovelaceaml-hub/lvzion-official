@@ -12,9 +12,10 @@ const suppliedRequest='aaaaaaaa-aaaa-4aaa-8aaa-000000000004';
 const areas=new Set(AREAS.map(area=>area.id));
 const create={id:suppliedId,requestId:suppliedRequest,operation:'create',data:{name:'Demo Contact',phone:'555-0100'}};
 
-function fakeAssistant(){
+function fakeAssistant({commitBeforeResponseLoss=true}={}){
  const calls:{name:string;args?:Record<string,unknown>}[]=[];
  let saved:Record<string,unknown>|undefined;
+ let submitted:Record<string,unknown>|undefined;
  let committed:Record<string,unknown>|undefined;
  let state='pending';
  let showReceipt=false;
@@ -34,12 +35,13 @@ function fakeAssistant(){
    return ok({...saved,status:state,claimed:wasPending&&state==='running',repeated:!wasPending,remaining:29});
   }
   case 'contacts_little_command_r1':
-   assert.equal(committed,undefined,'the same confirmation must never issue a second write');
-   committed=args;
-   throw new Error('Fictional dropped response after commit');
+   assert.equal(submitted,undefined,'the same confirmation must never issue a second write');
+   submitted=args;
+   if(commitBeforeResponseLoss)committed=args;
+   throw new Error('Fictional dropped response');
   case 'contacts_little_receipt_r1':
-   assert.deepEqual(args,committed,'only the stored command should be looked up');
-   return ok(showReceipt);
+   assert.deepEqual(args,submitted,'only the stored command should be looked up');
+   return ok(showReceipt&&committed!==undefined);
   case 'assistant_settle_v2':
    assert.equal(args?.p_code,null);
    state='accepted';return ok({status:state,remaining:29});
@@ -59,7 +61,7 @@ function fakeAssistant(){
   return {stop_reason:'end_turn',content:[{type:'text',text:'I prepared a change.',citations:null}]};
  });
  const confirm=(answer:'yes'|'no'='yes')=>post('confirm',{proposalId:proposal,answer},async()=>{throw new Error('Confirmation does not use a model');});
- return {calls,ask,confirm,setReceiptVisible:()=>{showReceipt=true;}};
+ return {calls,ask,confirm,isCommitted:()=>committed!==undefined,setReceiptVisible:()=>{showReceipt=true;}};
 }
 
 test('Contacts uses a server-owned record ID and a named card with effective defaults',async()=>{
@@ -109,4 +111,21 @@ test('a matching Contacts receipt settles a lost response without reissuing the 
  assert.equal(assistant.calls.filter(call=>call.name==='contacts_little_command_r1').length,1);
  assert.equal(assistant.calls.filter(call=>call.name==='assistant_settle_v2').length,1);
  assert.equal(assistant.calls.filter(call=>call.name==='assistant_note_v2').length,1);
+});
+
+test('an interrupted write with no commit stays unverified without retrying the command',async()=>{
+ const assistant=fakeAssistant({commitBeforeResponseLoss:false});
+ await assistant.ask(create);
+ assistant.setReceiptVisible();
+ for(let attempt=0;attempt<3;attempt++){
+  const result=await assistant.confirm();
+  assert.equal(result.status,503);
+  const body=await result.json();
+  assert.match(body.error,/could not verify/);
+  assert.equal(body.saved,undefined);
+ }
+ assert.equal(assistant.isCommitted(),false);
+ assert.equal(assistant.calls.filter(call=>call.name==='contacts_little_command_r1').length,1);
+ assert.equal(assistant.calls.filter(call=>call.name==='contacts_little_receipt_r1').length,3);
+ assert.equal(assistant.calls.some(call=>call.name==='assistant_settle_v2'||call.name==='assistant_note_v2'),false);
 });
