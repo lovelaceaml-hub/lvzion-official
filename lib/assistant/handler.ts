@@ -1,5 +1,5 @@
 // Little Assistant HTTP behavior (contract: docs/assistant-api.md). Dependencies are injected so tests
-// run without a network; the production routes supply the verified member client and the Claude call.
+// run without a network; the production routes supply the verified member client and the OpenAI call.
 import {WorshipError,validators} from '../worship-duty/validate.ts';
 import {answerQuestion,outcomeText,proposalCall,worshipTopics} from './planner.ts';
 import {CONTACTS_COMMAND,isContactReceipt,savedContact} from './contacts.ts';

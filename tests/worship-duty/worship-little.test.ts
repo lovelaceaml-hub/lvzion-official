@@ -1,6 +1,6 @@
+import type {ToolResult} from '../../lib/assistant/planner.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type Anthropic from '@anthropic-ai/sdk';
 import {handleAssistantRequest,type RpcClient} from '../../lib/assistant/handler.ts';
 import {CONFIRM,outcomeText,type AiRequest,type AiResponse} from '../../lib/assistant/planner.ts';
 import {AREAS} from '../../lib/assistant/areas.ts';
@@ -77,10 +77,10 @@ function fakeDb(denied:string[]=[]){
   }}};
  return{client,calls,proposal:()=>proposal};
 }
-const use=(name:string,input:Record<string,unknown>,tid='t1'):AiResponse=>({stop_reason:'tool_use',content:[{type:'tool_use',id:tid,name,input,caller:{type:'direct'}}] as unknown as Anthropic.ContentBlock[]});
-const text=(t:string):AiResponse=>({stop_reason:'end_turn',content:[{type:'text',text:t,citations:null}] as Anthropic.ContentBlock[]});
+const use=(name:string,input:Record<string,unknown>,tid='t1'):AiResponse=>({stop_reason:'tool_use',content:[{type:'tool_use',id:tid,name,input}]});
+const text=(t:string):AiResponse=>({stop_reason:'end_turn',content:[{type:'text',text:t}]});
 function script(...turns:AiResponse[]){const seen:AiRequest[]=[];return{seen,ai:async(r:AiRequest)=>{seen.push(structuredClone(r));const next=turns.shift();if(!next)throw new Error('script exhausted');return next;}};}
-const result=(r:AiRequest)=>(r.messages.at(-1)!.content as Anthropic.ToolResultBlockParam[])[0];
+const result=(r:AiRequest)=>(r.messages.at(-1)!.content as ToolResult[])[0];
 const ask=(db:ReturnType<typeof fakeDb>,s:ReturnType<typeof script>,page='/modules/worship-duty')=>handleAssistantRequest(new Request('https://lvz.app/api/assistant/ask',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({message:'Help me pick songs',page})}),'ask',
  {authorize:async()=>db.client,readBody:async(r:Request)=>await r.json() as Record<string,unknown>,ai:s.ai,areas:()=>ALL}).then(r=>r.json());
 
