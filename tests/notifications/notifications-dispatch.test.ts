@@ -18,7 +18,7 @@ test('dispatch expires reminders, keeps retry tags stable and retries only the r
    fixture.sent.push({subscription,payload:JSON.parse(payload),options});
   };
  `);
- const source=new URL('../lib/server/push.ts',import.meta.url).href;
+ const source=new URL('../../lib/server/push.ts',import.meta.url).href;
  const hook=registerHooks({resolve(specifier,context,next){
   if(context.parentURL===source){
    if(specifier==='server-only')return next('data:text/javascript,',context);
@@ -30,7 +30,7 @@ test('dispatch expires reminders, keeps retry tags stable and retries only the r
  t.after(()=>hook.deregister());
 
  const {fixture}=await import(mockUrl);
- const {dispatchPush}=await import('../lib/server/push.ts');
+ const {dispatchPush}=await import('../../lib/server/push.ts');
  const env={LVZ_PUSH_ENABLED:'true',LVZ_TALK_PUSH_ENABLED:'false',LVZ_VAPID_PUBLIC_KEY:'fixture-public',LVZ_VAPID_PRIVATE_KEY:'fixture-private'};
  for(const [key,value] of Object.entries(env)){
   const previous=process.env[key];
