@@ -1,0 +1,68 @@
+'use client';
+import {Fragment,useState} from 'react';
+import {MAX_TEXT,dayDivider,fileSize,mentionPieces,replyLabel,sameDay,timeOf,type Message} from '../../lib/talk/contract';
+import {FileText,Smile} from '../home-icons';
+import {initialsOf} from '../ui-kit';
+
+export function Avatar({name,milestone}:{name:string|null;milestone?:boolean}){
+ return <span className="talk-avatar" aria-hidden="true" data-milestone={milestone?'true':undefined}>{milestone?'★':initialsOf(name??'?')}</span>;
+}
+
+const Links=({text}:{text:string})=><>{text.split(/(https?:\/\/[^\s<>"]+)/g).map((part,i)=>i%2?<a key={i} href={part} target="_blank" rel="noopener noreferrer nofollow">{part}</a>:<Fragment key={i}>{part}</Fragment>)}</>;
+/** Message text with links made tappable and @mentions in bold. Plain text only; nothing the member typed becomes markup. */
+export function Body({message,meId}:{message:Message;meId:string}){
+ return <p className="talk-body">{mentionPieces(message.body??'',message,meId).map((piece,i)=>piece.mention
+  ?<span key={i} className="talk-mention" data-me={piece.mention==='me'?'true':undefined}>{piece.text}</span>
+  :<Links key={i} text={piece.text}/>)}</p>;
+}
+
+export function Files({message}:{message:Message}){
+ const [broken,setBroken]=useState<string[]>([]);
+ if(!message.files.length)return null;
+ const pictures=message.files.filter(f=>f.kind==='image'&&!broken.includes(f.id)),others=message.files.filter(f=>f.kind!=='image'||broken.includes(f.id));
+ return <>
+  {pictures.length>0&&<div className="talk-pictures" data-count={Math.min(pictures.length,4)}>
+   {pictures.map(f=><a key={f.id} href={'/api/talk/file/'+f.id} target="_blank" rel="noopener" aria-label={'Open picture '+f.name}>
+    {/* eslint-disable-next-line @next/next/no-img-element -- private signed links, not optimizable */}
+    <img src={'/api/talk/file/'+f.id} alt={f.name} loading="lazy" decoding="async" onError={()=>setBroken(b=>[...b,f.id])}/></a>)}
+  </div>}
+  {others.map(f=><a key={f.id} className="talk-file" href={'/api/talk/file/'+f.id+'?download'} target="_blank" rel="noopener">
+   <FileText size={20}/><span><strong>{f.name}</strong><small>{fileSize(f.size)}</small></span></a>)}
+ </>;
+}
+
+export type Editing={id:string;body:string}|null;
+/** What sits under the name line: the text (or the edit box), edited mark, pictures and files, and reactions. */
+export function MessageContent({message:m,meId,who,editing,setEditing,saveEdit,react,openPicker}:{
+ message:Message;meId:string;who:string;editing:Editing;setEditing:(e:Editing)=>void;saveEdit:()=>void;
+ react:(m:Message,emoji:string)=>void;openPicker:(m:Message)=>void;
+}){
+ if(m.removed)return <p className="talk-removed">This message was removed.</p>;
+ return <>
+  {editing?.id===m.id?<form className="talk-edit" onSubmit={e=>{e.preventDefault();saveEdit();}}>
+   <label className="ui-visually-hidden" htmlFor={'edit-'+m.id}>Edit message</label>
+   <textarea id={'edit-'+m.id} className="ui-input" maxLength={MAX_TEXT} value={editing.body} autoFocus onChange={e=>setEditing({...editing,body:e.target.value})}/>
+   <div className="talk-edit-actions"><button type="submit" className="ui-button">Save</button><button type="button" className="ui-button ui-button-secondary" onClick={()=>setEditing(null)}>Cancel</button></div>
+  </form>:m.body?<Body message={m} meId={meId}/>:null}
+  {m.edited&&editing?.id!==m.id&&<small className="talk-edited">(edited)</small>}
+  <Files message={m}/>
+  {m.reactions.length>0&&<div className="talk-reactions" role="group" aria-label={'Reactions to '+who+"'s message"}>
+   {m.reactions.map(r=><button key={r.emoji} type="button" aria-pressed={r.mine} aria-label={r.emoji+' '+r.count+(r.mine?', including you':'')} onClick={()=>react(m,r.emoji)}>
+    <span aria-hidden="true">{r.emoji}</span><span>{r.count}</span></button>)}
+   <button type="button" className="talk-add-reaction" aria-label="Add a reaction" onClick={()=>openPicker(m)}><Smile size={16}/></button>
+  </div>}
+ </>;
+}
+
+const lastAt=(iso:string)=>sameDay(iso,new Date().toISOString())?'today '+timeOf(iso):dayDivider(iso)+' '+timeOf(iso);
+/** "3 replies · Last reply today 4:05 PM", with a count of new replies for people who follow the thread. */
+export function ReplySummary({message:m,onOpen}:{message:Message;onOpen:()=>void}){
+ if(!m.replyCount)return null;
+ return <button type="button" className="talk-replies" data-new={m.replyNew>0?'true':undefined} onClick={onOpen}
+  aria-label={replyLabel(m.replyCount)+(m.replyNew?', '+m.replyNew+' new':'')+(m.repliesClosed?', closed':'')}>
+  <strong>{replyLabel(m.replyCount)}</strong>
+  {m.replyNew>0&&<span className="talk-count">{m.replyNew>99?'99+':m.replyNew} new</span>}
+  {m.lastReplyAt&&<small>Last reply {lastAt(m.lastReplyAt)}</small>}
+  {m.repliesClosed&&<small>Closed</small>}
+ </button>;
+}

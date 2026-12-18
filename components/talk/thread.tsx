@@ -1,0 +1,88 @@
+'use client';
+import {useCallback,useEffect,useRef,useState} from 'react';
+import {micros,replyLabel,timeOf,type Message,type Person,type ThreadView} from '../../lib/talk/contract';
+import {X} from '../home-icons';
+import Composer,{type Send} from './composer';
+import {Avatar,MessageContent,type Editing} from './message';
+
+/**
+ * One message and its replies (one level, plan d06 a), in a sheet over the space; on a wide or opened iPhone Duo
+ * screen it sits on the right half. Opening it marks the replies read. Leaders can close replies; anyone following
+ * can say "Stop telling me about this". Reloads whenever the space reloads (version), so live changes show here too.
+ */
+export default function ThreadSheet({messageId,spaceId,meId,people,leader,version,send,onNotice,onChanged,onClose,onActions,react,openPicker,editing,setEditing,saveEdit,who}:{
+ messageId:string|null;spaceId:string;meId:string;people:Person[];leader:boolean;version:number;
+ send:Send;onNotice:(text:string)=>void;onChanged:()=>void;onClose:()=>void;onActions:(m:Message)=>void;
+ react:(m:Message,emoji:string)=>void;openPicker:(m:Message)=>void;
+ editing:Editing;setEditing:(e:Editing)=>void;saveEdit:()=>void;who:(m:Message)=>string;
+}){
+ const [thread,setThread]=useState<ThreadView|null>(null),[error,setError]=useState('');
+ const sheet=useRef<HTMLDialogElement>(null),end=useRef<HTMLDivElement>(null),sequence=useRef(0),readSent=useRef('');
+
+ const load=useCallback(async()=>{
+  if(!messageId)return;
+  const id=++sequence.current;
+  try{
+   const response=await fetch('/api/talk/thread/'+messageId,{cache:'no-store'});
+   const result=await response.json().catch(()=>null) as ThreadView|null;
+   if(id!==sequence.current)return;
+   if(!response.ok||!result?.message){setThread(null);setError((result as {error?:string}|null)?.error??'This conversation could not be opened.');return;}
+   setThread(result);setError('');
+  }catch{if(id===sequence.current)setError('Could not reach the server. Check your connection and try again.');}
+ },[messageId]);
+ useEffect(()=>{setThread(null);setError('');readSent.current='';if(messageId)void load();},[messageId,load]);
+ useEffect(()=>{if(messageId&&version)void load();},[version,messageId,load]);
+ useEffect(()=>{const d=sheet.current;if(!d)return;if(messageId&&!d.open)d.showModal();if(!messageId&&d.open)d.close();},[messageId]);
+
+ // Read up to the newest reply (or the message itself, which clears a mention on it).
+ const newest=thread?(thread.replies.at(-1)?.createdAt??thread.message.createdAt):null;
+ useEffect(()=>{
+  if(!thread||!newest||readSent.current===newest)return;
+  readSent.current=newest;
+  if(thread.readAt&&micros(thread.readAt)>=micros(newest))return;
+  void send('thread.read',{messageId:thread.message.id,at:newest},true).then(done=>{if(done)onChanged();else readSent.current='';});
+ },[thread,newest,send,onChanged]);
+ useEffect(()=>{if(thread)requestAnimationFrame(()=>end.current?.scrollIntoView({block:'end'}));},[thread?.replies.length,thread]);
+
+ const m=thread?.message;
+ const toggle=async(op:'thread.close'|'thread.mute',on:boolean)=>{
+  if(!m)return;
+  const done=op==='thread.close'?await send('thread.close',{messageId:m.id,closed:on},true):await send('thread.mute',{messageId:m.id,muted:on},true);
+  if(done){await load();onChanged();}
+ };
+ const row=(r:Message,top=false)=><li key={r.id} id={'r-'+r.id} className="talk-msg" data-first="true" data-mine={r.mine?'true':undefined} data-top={top?'true':undefined}
+  onContextMenu={e=>{if(r.removed)return;e.preventDefault();onActions(r);}}>
+  <Avatar name={r.authorName}/>
+  <div className="talk-main">
+   <div className="talk-meta"><strong>{who(r)}</strong><time dateTime={r.createdAt}>{timeOf(r.createdAt)}</time></div>
+   <MessageContent message={r} meId={meId} who={who(r)} editing={editing} setEditing={setEditing} saveEdit={saveEdit} react={react} openPicker={openPicker}/>
+  </div>
+  {!r.removed&&<button type="button" className="talk-more" aria-label={'Actions for '+who(r)+"'s message"} onClick={()=>onActions(r)}>···</button>}
+ </li>;
+
+ return <dialog ref={sheet} className="ui-sheet talk-thread" aria-label="Replies" onClose={onClose} onClick={e=>{if(e.target===sheet.current)onClose();}}>
+  {messageId&&<div className="ui-sheet-body">
+   <header className="talk-thread-head">
+    <div><h2>Replies</h2>{thread&&<small>{thread.spaceName}</small>}</div>
+    <button type="button" className="talk-round" aria-label="Close replies view" onClick={onClose}><X size={18}/></button>
+   </header>
+   {!thread?<p className="talk-empty-box" role="status">{error||'One moment…'}</p>:<>
+    <div className="talk-thread-tools">
+     {(thread.following||thread.message.muted)&&<button type="button" className="ui-text-action" onClick={()=>void toggle('thread.mute',!thread.message.muted)}>
+      {thread.message.muted?'Tell me about replies again':'Stop telling me about this'}</button>}
+     {thread.message.canClose&&<button type="button" className="ui-text-action" onClick={()=>void toggle('thread.close',!thread.message.repliesClosed)}>
+      {thread.message.repliesClosed?'Open replies':'Close replies'}</button>}
+    </div>
+    <ol className="talk-list talk-thread-list" aria-label="Message and replies">
+     {row(thread.message,true)}
+     <li className="talk-day"><span>{thread.replies.length?replyLabel(thread.replies.length):'No replies yet'}</span></li>
+     {thread.replies.map(r=>row(r))}
+    </ol>
+    <div ref={end}/>
+    {thread.message.canReply?<Composer id={'talk-reply-'+thread.message.id} spaceId={spaceId} name={thread.spaceName} people={people} meId={meId} leader={leader}
+     parentId={thread.message.id} send={send} onNotice={onNotice} onSent={()=>{void load();onChanged();}} docked={false}/>
+     :<p className="talk-closed">{thread.message.removed?'This message was removed, so it cannot get new replies.':'Replies are closed.'}</p>}
+   </>}
+  </div>}
+ </dialog>;
+}

@@ -5,6 +5,10 @@
 export const MAX_TEXT=2000;
 export const MAX_FILES=6;
 export const MAX_FILE_BYTES=15*1024*1024;
+export const MAX_MENTIONS=20;
+export const MAX_PINS=5;
+/** Asking before naming this many people or more at once (plan rule f28). */
+export const MANY_PEOPLE=10;
 /** What may be attached, and how it shows. Matches the talk-files bucket and app_private.talk_command. */
 export const FILE_TYPES:Record<string,'image'|'file'>={
  'image/jpeg':'image','image/png':'image','image/webp':'image','image/gif':'image','image/heic':'image','image/heif':'image',
@@ -17,20 +21,33 @@ export const ACCEPT=Object.keys(FILE_TYPES).join(',');
 
 export type Reaction={emoji:string;count:number;mine:boolean};
 export type TalkFile={id:string;name:string;mime:string;size:number;kind:'image'|'file'};
+export type Mention={id:string;name:string};
 export type Message={id:string;spaceId:string;kind:'message'|'milestone';body:string|null;pinned:boolean;authorId:string|null;authorName:string|null;
- createdAt:string;edited:boolean;mine:boolean;canEdit:boolean;canRemove:boolean;canPin:boolean;files:TalkFile[];reactions:Reaction[]};
+ createdAt:string;edited:boolean;mine:boolean;canEdit:boolean;canRemove:boolean;canPin:boolean;files:TalkFile[];reactions:Reaction[];
+ /** Removed, but kept as a line because replies under it are still open. */
+ removed:boolean;parentId:string|null;canReply:boolean;canClose:boolean;repliesClosed:boolean;
+ replyCount:number;lastReplyAt:string|null;replyNew:number;muted:boolean;
+ mentions:Mention[];mentionLeaders:boolean;mentionAll:boolean;forMe:boolean};
+export type Person={id:string;name:string;leader:boolean};
 export type SpaceInfo={id:string;kind:'group'|'unit';name:string;groupId:string;groupName:string;unitId:string|null;leader:boolean;canPost:boolean;who:string};
-export type SpaceView={space:SpaceInfo;me:{id:string;name:string};readAt:string|null;messages:Message[];more:boolean;pinned:Message[]};
-export type InboxSpace={id:string;kind:'group'|'unit';name:string;groupId:string;groupName:string;unitId:string|null;unread:number;lastAt:string|null;leader:boolean};
+/** people comes with the newest page only: the members who can read the space, for @mentions. */
+export type SpaceView={space:SpaceInfo;me:{id:string;name:string};readAt:string|null;messages:Message[];more:boolean;pinned:Message[];people?:Person[]};
+export type ThreadView={spaceId:string;spaceName:string;message:Message;readAt:string|null;following:boolean;replies:Message[]};
+export type InboxSpace={id:string;kind:'group'|'unit';name:string;groupId:string;groupName:string;unitId:string|null;unread:number;forYou:number;lastAt:string|null;leader:boolean};
 export type Inbox={spaces:InboxSpace[]};
+export type Unread={spaces:number;forYou:number};
 
 export type TalkCommand=
- |{op:'message.post';requestId:string;spaceId:string;body:string|null;fileIds:string[];pinned:boolean}
+ |{op:'message.post';requestId:string;spaceId:string;body:string|null;fileIds:string[];pinned:boolean;
+   parentId?:string;mentions?:string[];mentionLeaders?:boolean;mentionAll?:boolean}
  |{op:'message.edit';requestId:string;messageId:string;body:string|null}
  |{op:'message.remove';requestId:string;messageId:string}
  |{op:'message.pin';requestId:string;messageId:string;pinned:boolean}
  |{op:'react';requestId:string;messageId:string;emoji:string;on:boolean}
  |{op:'read';requestId:string;spaceId:string;at:string}
+ |{op:'thread.close';requestId:string;messageId:string;closed:boolean}
+ |{op:'thread.mute';requestId:string;messageId:string;muted:boolean}
+ |{op:'thread.read';requestId:string;messageId:string;at:string}
  |{op:'file.start';requestId:string;spaceId:string;name:string;mime:string;size:number};
 export type TalkOp=TalkCommand['op'];
 export type TalkInput<O extends TalkOp>=Omit<Extract<TalkCommand,{op:O}>,'requestId'|'op'>;
@@ -41,9 +58,14 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 type Json=Record<string,unknown>;
 export const isUuid=(value:unknown):value is string=>typeof value==='string'&&UUID.test(value);
 function uuid(value:unknown):string{if(!isUuid(value))fail();return value as string;}
-function keys(value:Json,list:string[]){
- for(const key of Object.keys(value))if(!list.includes(key))fail();
+function keys(value:Json,list:string[],optional:string[]=[]){
+ for(const key of Object.keys(value))if(!list.includes(key)&&!optional.includes(key))fail();
  for(const key of list)if(!(key in value))fail();
+}
+const TIME=/^\d{4}-\d{2}-\d{2}T[\d:.]+(Z|[+-]\d{2}:?\d{2})$/;
+function time(value:unknown):string{
+ if(typeof value!=='string'||value.length>40||!TIME.test(value)||Number.isNaN(Date.parse(value)))fail();
+ return value as string;
 }
 function bool(value:unknown):boolean{if(typeof value!=='boolean')fail();return value as boolean;}
 /** Message text keeps line breaks and refuses other control characters. Empty means none. */
@@ -83,12 +105,20 @@ export function parseTalkCommand(input:unknown):TalkCommand{
  const p=input as Json,requestId=uuid(p.requestId);
  switch(p.op){
   case 'message.post':{
-   keys(p,['op','requestId','spaceId','body','fileIds','pinned']);
+   keys(p,['op','requestId','spaceId','body','fileIds','pinned'],['parentId','mentions','mentionLeaders','mentionAll']);
    if(!Array.isArray(p.fileIds)||p.fileIds.length>MAX_FILES)fail('Attach up to '+MAX_FILES+' pictures or files.');
    const fileIds=[...new Set((p.fileIds as unknown[]).map(uuid))];
    const body=text(p.body);
    if(!body&&!fileIds.length)fail('Write something first.');
-   return {op:'message.post',requestId,spaceId:uuid(p.spaceId),body,fileIds,pinned:bool(p.pinned)};
+   const out:TalkCommand={op:'message.post',requestId,spaceId:uuid(p.spaceId),body,fileIds,pinned:bool(p.pinned)};
+   if('parentId' in p){out.parentId=uuid(p.parentId);if(out.pinned)fail('Replies cannot be pinned.');}
+   if('mentions' in p){
+    if(!Array.isArray(p.mentions)||p.mentions.length>MAX_MENTIONS)fail('Name up to '+MAX_MENTIONS+' people in one message.');
+    out.mentions=[...new Set((p.mentions as unknown[]).map(uuid))];
+   }
+   if('mentionLeaders' in p)out.mentionLeaders=bool(p.mentionLeaders);
+   if('mentionAll' in p)out.mentionAll=bool(p.mentionAll);
+   return out;
   }
   case 'message.edit':keys(p,['op','requestId','messageId','body']);return {op:'message.edit',requestId,messageId:uuid(p.messageId),body:text(p.body)};
   case 'message.remove':keys(p,['op','requestId','messageId']);return {op:'message.remove',requestId,messageId:uuid(p.messageId)};
@@ -99,8 +129,10 @@ export function parseTalkCommand(input:unknown):TalkCommand{
    return {op:'react',requestId,messageId:uuid(p.messageId),emoji:p.emoji as string,on:bool(p.on)};
   case 'read':
    keys(p,['op','requestId','spaceId','at']);
-   if(typeof p.at!=='string'||!/^\d{4}-\d{2}-\d{2}T[\d:.]+(Z|[+-]\d{2}:?\d{2})$/.test(p.at)||Number.isNaN(Date.parse(p.at)))fail();
-   return {op:'read',requestId,spaceId:uuid(p.spaceId),at:p.at as string};
+   return {op:'read',requestId,spaceId:uuid(p.spaceId),at:time(p.at)};
+  case 'thread.close':keys(p,['op','requestId','messageId','closed']);return {op:'thread.close',requestId,messageId:uuid(p.messageId),closed:bool(p.closed)};
+  case 'thread.mute':keys(p,['op','requestId','messageId','muted']);return {op:'thread.mute',requestId,messageId:uuid(p.messageId),muted:bool(p.muted)};
+  case 'thread.read':keys(p,['op','requestId','messageId','at']);return {op:'thread.read',requestId,messageId:uuid(p.messageId),at:time(p.at)};
   case 'file.start':{
    keys(p,['op','requestId','spaceId','name','mime','size']);
    if(typeof p.mime!=='string'||!(p.mime in FILE_TYPES))fail('Pictures, PDF, Word, Excel, PowerPoint and text files can be shared.');
@@ -124,6 +156,10 @@ const messages:Record<string,[number,string]>={
  TALK_FILE:[409,'That picture or file is no longer waiting to be sent. Add it again.'],
  TALK_FILE_TYPE:[400,'Pictures, PDF, Word, Excel, PowerPoint and text files can be shared.'],
  TALK_INVALID:[400,'Check the details and try again.'],
+ TALK_CLOSED:[409,'Replies to this message are closed.'],
+ TALK_MENTION:[400,'Only people who can read this conversation can be named.'],
+ TALK_EDIT_LATE:[409,'Messages can be changed for 24 hours after they are sent.'],
+ TALK_PIN_LIMIT:[409,'Up to '+MAX_PINS+' messages can be pinned. Unpin one first.'],
  GG_INVALID:[400,'Check the details and try again.'],
 };
 export function talkFailure(error:{message?:string;code?:string}|null|undefined):{status:number;code:string;error:string}{
@@ -166,3 +202,39 @@ export function firstUnread(messages:Message[],readAt:string|null,meId:string):s
  const since=readAt?micros(readAt):-Infinity;
  return messages.find(m=>m.authorId!==meId&&micros(m.createdAt)>since)?.id??null;
 }
+
+// ---- Mentions ----
+/** A name as typed in a message: @ followed by the person's display name. */
+export const mentionText=(name:string)=>'@'+name;
+/** The people still named in the text (an edit that deletes "@Name" drops that mention, as the database does). */
+export function namedIn(body:string,people:Mention[]):string[]{
+ return people.filter(p=>body.includes(mentionText(p.name))).map(p=>p.id);
+}
+/** The word being typed after an @ at the cursor, or null when the cursor is not in a mention. */
+export function mentionQuery(body:string,cursor:number):{start:number;query:string}|null{
+ const before=body.slice(0,cursor);
+ const at=before.lastIndexOf('@');
+ if(at<0||(at>0&&!/\s/.test(before[at-1])))return null;
+ const query=before.slice(at+1);
+ if(query.length>40||/\n/.test(query)||/\s\s/.test(query))return null;
+ return {start:at,query};
+}
+export type Piece={text:string;mention?:'person'|'me'|'group'};
+/** Splits message text so @names, @leaders and @everyone can be shown in bold. */
+export function mentionPieces(body:string,m:Pick<Message,'mentions'|'mentionLeaders'|'mentionAll'>,meId:string):Piece[]{
+ const marks:{at:number;len:number;kind:'person'|'me'|'group'}[]=[];
+ const mark=(needle:string,kind:'person'|'me'|'group')=>{
+  for(let i=body.indexOf(needle);i>=0;i=body.indexOf(needle,i+needle.length))
+   if(!marks.some(x=>i<x.at+x.len&&x.at<i+needle.length))marks.push({at:i,len:needle.length,kind});
+ };
+ for(const p of [...m.mentions].sort((a,b)=>b.name.length-a.name.length))mark(mentionText(p.name),p.id===meId?'me':'person');
+ if(m.mentionLeaders)mark('@leaders','group');
+ if(m.mentionAll)mark('@everyone','group');
+ marks.sort((a,b)=>a.at-b.at);
+ const out:Piece[]=[];let i=0;
+ for(const x of marks){if(x.at>i)out.push({text:body.slice(i,x.at)});out.push({text:body.slice(x.at,x.at+x.len),mention:x.kind});i=x.at+x.len;}
+ if(i<body.length)out.push({text:body.slice(i)});
+ return out;
+}
+/** "1 reply" or "4 replies". */
+export const replyLabel=(n:number)=>n===1?'1 reply':n+' replies';

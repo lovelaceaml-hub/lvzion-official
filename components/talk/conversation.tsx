@@ -1,17 +1,17 @@
 'use client';
 import {Fragment,useCallback,useEffect,useLayoutEffect,useRef,useState,type ReactNode,type MouseEvent as ReactMouseEvent} from 'react';
-import {ACCEPT,FILE_TYPES,MAX_FILE_BYTES,MAX_FILES,MAX_TEXT,dayDivider,fileSize,firstUnread,micros,isSavedReceipt,sameDay,startsGroup,timeOf,
- type Message,type SpaceView,type TalkInput,type TalkOp} from '../../lib/talk/contract';
+import {dayDivider,firstUnread,micros,isSavedReceipt,sameDay,startsGroup,timeOf,type Message,type Person,type SpaceView} from '../../lib/talk/contract';
 import {newRequestId} from '../gospel-planning/shared';
-import {ArrowDown,FileText,MessageCircle,Paperclip,Pin,Smile,SendUp,X} from '../home-icons';
-import {EmptyState,initialsOf} from '../ui-kit';
+import {ArrowDown,CornerDownRight,MessageCircle,Pin,Smile} from '../home-icons';
+import {EmptyState} from '../ui-kit';
 import {signInFrom} from '../../lib/sign-in-return';
 import {EmojiPicker,QUICK,remember} from './emoji';
 import {useTalkLive} from './live';
+import Composer,{type Send} from './composer';
+import {Avatar,MessageContent,ReplySummary,type Editing} from './message';
+import ThreadSheet from './thread';
 import './talk.css';
 
-type Pending={key:string;name:string;size:number;kind:'image'|'file';preview:string|null;id:string|null;state:'uploading'|'ready'|'failed'};
-type Send=<O extends TalkOp>(op:O,input:TalkInput<O>,quiet?:boolean)=>Promise<{ok:true;id:string;uploadUrl?:string}|null>;
 const POLL_MS=60000;
 
 /** Sends one Talk command. A retry of the same action (after a dropped connection) reuses its request id. */
@@ -39,44 +39,20 @@ function useSend(onNotice:(text:string)=>void,after:()=>Promise<void>):Send{
  },[onNotice,after]);
 }
 
-function Avatar({name,milestone}:{name:string|null;milestone?:boolean}){
- return <span className="talk-avatar" aria-hidden="true" data-milestone={milestone?'true':undefined}>{milestone?'★':initialsOf(name??'?')}</span>;
-}
-
-/** Message text with links made tappable. Plain text only; nothing the member typed becomes markup. */
-function Body({text}:{text:string}){
- const parts=text.split(/(https?:\/\/[^\s<>"]+)/g);
- return <p className="talk-body">{parts.map((part,i)=>i%2?<a key={i} href={part} target="_blank" rel="noopener noreferrer nofollow">{part}</a>:<Fragment key={i}>{part}</Fragment>)}</p>;
-}
-
-function Files({message}:{message:Message}){
- const [broken,setBroken]=useState<string[]>([]);
- if(!message.files.length)return null;
- const pictures=message.files.filter(f=>f.kind==='image'&&!broken.includes(f.id)),others=message.files.filter(f=>f.kind!=='image'||broken.includes(f.id));
- return <>
-  {pictures.length>0&&<div className="talk-pictures" data-count={Math.min(pictures.length,4)}>
-   {pictures.map(f=><a key={f.id} href={'/api/talk/file/'+f.id} target="_blank" rel="noopener" aria-label={'Open picture '+f.name}>
-    {/* eslint-disable-next-line @next/next/no-img-element -- private signed links, not optimizable */}
-    <img src={'/api/talk/file/'+f.id} alt={f.name} loading="lazy" decoding="async" onError={()=>setBroken(b=>[...b,f.id])}/></a>)}
-  </div>}
-  {others.map(f=><a key={f.id} className="talk-file" href={'/api/talk/file/'+f.id+'?download'} target="_blank" rel="noopener">
-   <FileText size={20}/><span><strong>{f.name}</strong><small>{fileSize(f.size)}</small></span></a>)}
- </>;
-}
-
 /**
  * The shared Talk conversation (Slack study, step pl-06): newest at the bottom, a person's messages grouped,
  * day dividers, a New line at the first unread message, jump to newest, pins, any emoji, pictures and files,
- * press and hold (or the ... button) for actions. Used by /talk/<space> and Our Group's Talk tab.
+ * press and hold (or the ... button) for actions, replies one level deep in a side sheet, and @mentions.
+ * Used by /talk/<space> and Our Group's Talk tab.
  */
 export default function TalkConversation({spaceId,header}:{spaceId:string;header?:(view:SpaceView)=>ReactNode}){
  const [view,setView]=useState<SpaceView|null>(null),[older,setOlder]=useState<Message[]>([]),[hasOlder,setHasOlder]=useState(false);
  const [error,setError]=useState<{status:number;text:string}|null>(null),[notice,setNotice]=useState('');
- const [draft,setDraft]=useState(''),[pinNext,setPinNext]=useState(false),[files,setFiles]=useState<Pending[]>([]),[sending,setSending]=useState(false);
- const [editing,setEditing]=useState<{id:string;body:string}|null>(null);
- const [actions,setActions]=useState<Message|null>(null),[picker,setPicker]=useState<string|null>(null);
+ const [editing,setEditing]=useState<Editing>(null),[thread,setThread]=useState<string|null>(null),[version,setVersion]=useState(0);
+ const [people,setPeople]=useState<Person[]>([]),[composerKey,setComposerKey]=useState(0);
+ const [actions,setActions]=useState<Message|null>(null),[picker,setPicker]=useState<Message|null>(null);
  const [newLine,setNewLine]=useState<string|null|undefined>(undefined),[away,setAway]=useState(false),[atEnd,setAtEnd]=useState(true);
- const sequence=useRef(0),list=useRef<HTMLOListElement>(null),fileInput=useRef<HTMLInputElement>(null),sheet=useRef<HTMLDialogElement>(null);
+ const sequence=useRef(0),list=useRef<HTMLOListElement>(null),sheet=useRef<HTMLDialogElement>(null);
  const stick=useRef(true),readSent=useRef(''),olderRef=useRef<Message[]>([]);
 
  const load=useCallback(async()=>{
@@ -87,7 +63,7 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
    if(id!==sequence.current)return;
    if(!response.ok||!result?.space){
     // Signed out, moved out of the group or unit, or the space is gone: drop everything already shown.
-    if([401,403,404].includes(response.status)){olderRef.current=[];setView(null);setOlder([]);setActions(null);setEditing(null);setPicker(null);setDraft('');setFiles([]);}
+    if([401,403,404].includes(response.status)){olderRef.current=[];setView(null);setOlder([]);setActions(null);setEditing(null);setPicker(null);setThread(null);setPeople([]);setComposerKey(k=>k+1);}
     setError({status:response.status,text:result?.error??'This conversation could not be opened.'});return;
    }
    // Earlier pages the member opened are fetched again too, so edits, removals and reactions show there as well.
@@ -106,7 +82,8 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
     if(id!==sequence.current)return;
     if(earlier)earlier=earlier.filter(m=>micros(m.createdAt)>=micros(oldest));
    }
-   setView(result as SpaceView);setError(null);
+   setView(result as SpaceView);setError(null);setVersion(v=>v+1);
+   if(Array.isArray(result.people))setPeople(result.people as Person[]);
    if(earlier){olderRef.current=earlier;setOlder(earlier);}
   }catch{if(id===sequence.current)setError({status:0,text:'Could not reach the server. Check your connection and try again.'});}
  },[spaceId]);
@@ -114,7 +91,7 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
  const live=useTalkLive(view?spaceId:null,load);
 
  useEffect(()=>{
-  setView(null);setOlder([]);olderRef.current=[];setHasOlder(false);setNewLine(undefined);setDraft('');setFiles([]);setEditing(null);stick.current=true;readSent.current='';
+  setView(null);setOlder([]);olderRef.current=[];setHasOlder(false);setNewLine(undefined);setComposerKey(k=>k+1);setEditing(null);setThread(null);setPeople([]);stick.current=true;readSent.current='';
   void load();
  },[load]);
  // Refresh on return, and every minute while the live link is down.
@@ -175,45 +152,6 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
  }
  useEffect(()=>{if(view&&!older.length)setHasOlder(view.more);},[view,older.length]);
 
- async function attach(list:FileList|null){
-  if(!list)return;
-  const room=MAX_FILES-files.length;
-  const chosen=[...list].slice(0,Math.max(0,room));
-  if(list.length>room)setNotice('Up to '+MAX_FILES+' pictures or files at a time.');
-  for(const file of chosen){
-   const kind=FILE_TYPES[file.type];
-   if(!kind){setNotice(file.name+': pictures, PDF, Word, Excel, PowerPoint and text files can be shared.');continue;}
-   if(file.size>MAX_FILE_BYTES){setNotice(file.name+' is over 15 MB.');continue;}
-   const key=newRequestId();
-   const item:Pending={key,name:file.name,size:file.size,kind,preview:kind==='image'?URL.createObjectURL(file):null,id:null,state:'uploading'};
-   setFiles(f=>[...f,item]);
-   const update=(patch:Partial<Pending>)=>setFiles(f=>f.map(p=>p.key===key?{...p,...patch}:p));
-   const started=await send('file.start',{spaceId,name:file.name.slice(0,120),mime:file.type,size:file.size},true);
-   if(!started?.uploadUrl){update({state:'failed'});continue;}
-   try{
-    const put=await fetch(started.uploadUrl,{method:'PUT',headers:{'Content-Type':file.type,'x-upsert':'false'},body:file});
-    update(put.ok?{state:'ready',id:started.id}:{state:'failed'});
-    if(!put.ok)setNotice(file.name+' could not be uploaded.');
-   }catch{update({state:'failed'});setNotice(file.name+' could not be uploaded.');}
-  }
-  if(fileInput.current)fileInput.current.value='';
- }
- const unattach=(key:string)=>setFiles(f=>{const gone=f.find(p=>p.key===key);if(gone?.preview)URL.revokeObjectURL(gone.preview);return f.filter(p=>p.key!==key);});
-
- async function post(){
-  const ready=files.filter(f=>f.state==='ready'&&f.id).map(f=>f.id as string);
-  if(sending||(!draft.trim()&&!ready.length)||files.some(f=>f.state==='uploading'))return;
-  setSending(true);setNotice('');
-  const text=draft,sentKeys=new Set(files.filter(f=>f.state==='ready'&&f.id).map(f=>f.key));
-  const done=await send('message.post',{spaceId,body:text.trim()||null,fileIds:ready,pinned:pinNext});
-  setSending(false);
-  if(done){
-   // Clear only what was sent: anything typed or attached while it was sending stays in the composer.
-   setDraft(d=>d===text?'':d.startsWith(text)?d.slice(text.length).replace(/^\s+/,''):d);
-   setFiles(f=>{f.filter(p=>sentKeys.has(p.key)).forEach(p=>p.preview&&URL.revokeObjectURL(p.preview));return f.filter(p=>!sentKeys.has(p.key));});
-   setPinNext(false);stick.current=true;
-  }
- }
  async function saveEdit(){
   if(!editing)return;
   if(await send('message.edit',{messageId:editing.id,body:editing.body.trim()||null}))setEditing(null);
@@ -236,7 +174,6 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
 
  const space=view.space;
  const who=(m:Message)=>m.kind==='milestone'?'Celebration':m.mine?'You':m.authorName??'Member';
- const canSend=(draft.trim().length>0||files.some(f=>f.state==='ready'))&&!files.some(f=>f.state==='uploading')&&!sending;
 
  return <div className="talk" data-space={space.id} data-live={live?'true':undefined}>
   {header?.(view)}
@@ -252,24 +189,15 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
     return <Fragment key={m.id}>
      {(!prev||!sameDay(prev.createdAt,m.createdAt))&&<li className="talk-day" aria-hidden="false"><span>{dayDivider(m.createdAt)}</span></li>}
      {newLine===m.id&&<li className="talk-new" id="talk-new"><span>New</span></li>}
-     <li id={'m-'+m.id} className="talk-msg" data-first={first?'true':undefined} data-mine={m.mine?'true':undefined} data-kind={m.kind} data-pinned={m.pinned?'true':undefined} {...press(m)}>
+     <li id={'m-'+m.id} className="talk-msg" data-first={first?'true':undefined} data-mine={m.mine?'true':undefined} data-kind={m.kind} data-pinned={m.pinned?'true':undefined}
+      data-for-me={m.forMe?'true':undefined} data-removed={m.removed?'true':undefined} {...(m.removed?{}:press(m))}>
       {first?<Avatar name={m.authorName} milestone={m.kind==='milestone'}/>:<span className="talk-gutter" aria-hidden="true"/>}
       <div className="talk-main">
        {first&&<div className="talk-meta"><strong>{who(m)}</strong><time dateTime={m.createdAt}>{timeOf(m.createdAt)}</time>{m.pinned&&<span className="talk-tag"><Pin size={12}/>Pinned</span>}</div>}
-       {editing?.id===m.id?<form className="talk-edit" onSubmit={e=>{e.preventDefault();void saveEdit();}}>
-        <label className="ui-visually-hidden" htmlFor={'edit-'+m.id}>Edit message</label>
-        <textarea id={'edit-'+m.id} className="ui-input" maxLength={MAX_TEXT} value={editing.body} autoFocus onChange={e=>setEditing({...editing,body:e.target.value})}/>
-        <div className="talk-edit-actions"><button type="submit" className="ui-button">Save</button><button type="button" className="ui-button ui-button-secondary" onClick={()=>setEditing(null)}>Cancel</button></div>
-       </form>:m.body?<Body text={m.body}/>:null}
-       {m.edited&&editing?.id!==m.id&&<small className="talk-edited">(edited)</small>}
-       <Files message={m}/>
-       {m.reactions.length>0&&<div className="talk-reactions" role="group" aria-label={'Reactions to '+who(m)+"'s message"}>
-        {m.reactions.map(r=><button key={r.emoji} type="button" aria-pressed={r.mine} aria-label={r.emoji+' '+r.count+(r.mine?', including you':'')} onClick={()=>react(m,r.emoji)}>
-         <span aria-hidden="true">{r.emoji}</span><span>{r.count}</span></button>)}
-        <button type="button" className="talk-add-reaction" aria-label="Add a reaction" onClick={()=>setPicker(m.id)}><Smile size={16}/></button>
-       </div>}
+       <MessageContent message={m} meId={view.me.id} who={who(m)} editing={editing} setEditing={setEditing} saveEdit={()=>void saveEdit()} react={react} openPicker={setPicker}/>
+       <ReplySummary message={m} onOpen={()=>setThread(m.id)}/>
       </div>
-      <button type="button" className="talk-more" aria-label={'Actions for '+who(m)+"'s message"} onClick={()=>setActions(m)}>···</button>
+      {!m.removed&&<button type="button" className="talk-more" aria-label={'Actions for '+who(m)+"'s message"} onClick={()=>setActions(m)}>···</button>}
      </li>
     </Fragment>;
    })}
@@ -277,40 +205,31 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
   {away&&<button type="button" className="talk-jump" onClick={()=>{stick.current=true;window.scrollTo({top:document.documentElement.scrollHeight,behavior:'smooth'});}}><ArrowDown size={16}/>Newest</button>}
   {notice&&<p role="status" className="ui-notice talk-notice" data-tone="warning">{notice}</p>}
 
-  <div className="ui-primary-dock talk-dock">
-   <form className="talk-composer" onSubmit={e=>{e.preventDefault();void post();}}>
-    {files.length>0&&<ul className="talk-pending" aria-label="Ready to send">{files.map(f=><li key={f.key} data-state={f.state}>
-     {f.preview?<img src={f.preview} alt=""/>:<FileText size={20}/>}
-     <span>{f.state==='uploading'?'Adding…':f.state==='failed'?'Not added':f.name}</span>
-     <button type="button" aria-label={'Remove '+f.name} onClick={()=>unattach(f.key)}><X size={14}/></button></li>)}</ul>}
-    {space.leader&&<label className="talk-pin-next"><input type="checkbox" checked={pinNext} onChange={e=>setPinNext(e.target.checked)}/> Pin as an announcement</label>}
-    <div className="talk-composer-row">
-     <button type="button" className="talk-round" aria-label="Add pictures or files" onClick={()=>fileInput.current?.click()}><Paperclip size={20}/></button>
-     <input ref={fileInput} type="file" multiple accept={ACCEPT} hidden onChange={e=>{void attach(e.target.files);}}/>
-     <label className="ui-visually-hidden" htmlFor={'talk-draft-'+space.id}>Message {space.name}</label>
-     <textarea id={'talk-draft-'+space.id} className="talk-input" rows={1} maxLength={MAX_TEXT} value={draft} placeholder={'Message '+space.name}
-      onChange={e=>{setDraft(e.target.value);e.target.style.height='auto';e.target.style.height=Math.min(e.target.scrollHeight,160)+'px';}}
-      onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing&&window.matchMedia('(pointer:fine)').matches){e.preventDefault();void post();}}}/>
-     <button type="submit" className="talk-send" aria-label="Send" disabled={!canSend}><SendUp size={34}/></button>
-    </div>
-   </form>
-  </div>
+  <Composer key={composerKey} id={'talk-draft-'+space.id} spaceId={spaceId} name={space.name} people={people} meId={view.me.id} leader={space.leader}
+   send={send} onNotice={setNotice} onSent={()=>{stick.current=true;}}/>
 
   <dialog ref={sheet} className="ui-sheet talk-actions" aria-label="Message actions" onClose={()=>setActions(null)} onClick={e=>{if(e.target===sheet.current)setActions(null);}}>
    {actions&&<div className="ui-sheet-body">
     <div className="talk-quick" role="group" aria-label="React">
      {QUICK.map(e=><button key={e} type="button" aria-label={'React with '+e} aria-pressed={actions.reactions.some(r=>r.emoji===e&&r.mine)} onClick={()=>{react(actions,e);setActions(null);}}>{e}</button>)}
-     <button type="button" aria-label="More emoji" onClick={()=>{setPicker(actions.id);setActions(null);}}><Smile size={22}/></button>
+     <button type="button" aria-label="More emoji" onClick={()=>{setPicker(actions);setActions(null);}}><Smile size={22}/></button>
     </div>
     <div className="talk-action-list">
+     {actions.canReply&&!actions.parentId&&thread!==actions.id&&<button type="button" onClick={()=>{setThread(actions.id);setActions(null);}}><CornerDownRight size={18}/> Reply</button>}
      {actions.body&&<button type="button" onClick={()=>{void navigator.clipboard?.writeText(actions.body??'');setActions(null);}}>Copy text</button>}
      {actions.canEdit&&<button type="button" onClick={()=>{setEditing({id:actions.id,body:actions.body??''});setActions(null);}}>Edit</button>}
      {actions.canPin&&<button type="button" onClick={()=>{void send('message.pin',{messageId:actions.id,pinned:!actions.pinned});setActions(null);}}>{actions.pinned?'Unpin':'Pin as an announcement'}</button>}
+     {actions.canClose&&<button type="button" onClick={()=>{void send('thread.close',{messageId:actions.id,closed:!actions.repliesClosed});setActions(null);}}>{actions.repliesClosed?'Open replies':'Close replies'}</button>}
+     {!actions.parentId&&actions.muted&&<button type="button" onClick={()=>{void send('thread.mute',{messageId:actions.id,muted:false});setActions(null);}}>Tell me about replies again</button>}
+     {!actions.parentId&&!actions.muted&&(actions.mine||actions.forMe||actions.replyNew>0)&&<button type="button" onClick={()=>{void send('thread.mute',{messageId:actions.id,muted:true});setActions(null);}}>Stop telling me about this</button>}
      {actions.canRemove&&<button type="button" data-tone="danger" onClick={()=>{const m=actions;setActions(null);if(window.confirm('Remove this message for everyone?'))void send('message.remove',{messageId:m.id});}}>Remove</button>}
      <button type="button" onClick={()=>setActions(null)}>Cancel</button>
     </div>
    </div>}
   </dialog>
-  <EmojiPicker open={picker!==null} onClose={()=>setPicker(null)} onPick={e=>{const m=messages.find(x=>x.id===picker);setPicker(null);if(m)react(m,e);}}/>
+  <ThreadSheet messageId={thread} spaceId={spaceId} meId={view.me.id} people={people} leader={space.leader} version={version} send={send} onNotice={setNotice}
+   onChanged={()=>void load()} onClose={()=>setThread(null)} onActions={setActions} react={react} openPicker={setPicker}
+   editing={editing} setEditing={setEditing} saveEdit={()=>void saveEdit()} who={who}/>
+  <EmojiPicker open={picker!==null} onClose={()=>setPicker(null)} onPick={e=>{const m=picker;setPicker(null);if(m)react(m,e);}}/>
  </div>;
 }
