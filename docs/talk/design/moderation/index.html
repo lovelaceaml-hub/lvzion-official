@@ -73,7 +73,7 @@ blockquote{background:var(--sunken);padding:.75rem;border-radius:.875rem;margin-
 @media (min-width:40em){
  .stages[data-mode="after"] .two-pane{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1.5rem}
  .stages[data-mode="after"] .two-pane .preview-list{display:block}
- .stages[data-mode="after"] .sheet{width:min(28rem,calc(50% - 1.75rem));margin-inline:auto 1rem}
+ :root[data-mode="after"] .sheet{width:min(28rem,calc(50% - 1.75rem));margin-inline:auto 1rem}
 }
 @media (min-width:48em){.stages[data-mode="compare"]{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (min-width:56.25em){.stages[data-mode="after"] .two-pane{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}}
@@ -256,6 +256,7 @@ function render(){
  $('before-app').innerHTML=app(false);
  $('after-app').innerHTML=app(true);
  $('stages').dataset.mode=mode;
+ document.documentElement.dataset.mode=mode;
  $('scene').value=scene;
  $('actor').value=role;
  $('eligibility').textContent=revoked?'Restore fixture access':'Revoke current access';
@@ -263,7 +264,7 @@ function render(){
  $('source-delete').hidden=!report;
  $('source-expiry').hidden=!report;
  $('advance').hidden=!closedRecord||!canReview();
- document.querySelectorAll('[data-mode]').forEach(control=>control.setAttribute('aria-pressed',String(control.dataset.mode===mode)));
+ document.querySelectorAll('button[data-mode]').forEach(control=>control.setAttribute('aria-pressed',String(control.dataset.mode===mode)));
 }
 const visibleRoot=()=>mode==='before'?$('before-app'):$('after-app');
 function focusHeading(){visibleRoot().querySelector('.title')?.focus();}
@@ -289,9 +290,9 @@ function showSheet(kind,after,root){
    (after&&canRead()&&postState==='visible'?button('Report post','report','pill'):'')+button('Close','close','pill')+'</div>';
  }else if(kind==='report'){
   dialog.innerHTML='<h3 id="sheet-title">Report this post</h3><p class="disclosure">Authorized reviewers can see your identity, the reported text, and your reason. The post stays visible while they review it.</p>'+
-   '<form id="report-form"><label class="field">Reason<select name="reasonCode" required><option value="">Choose a reason</option>'+
-   Object.entries(reasons).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select></label>'+
-   '<label class="field">Details<span class="muted">Required for Something else.</span><textarea name="reasonDetail" rows="2" maxlength="280"></textarea></label>'+
+   '<form id="report-form"><div class="field"><label for="report-reason">Reason</label><select id="report-reason" name="reasonCode" required><option value="">Choose a reason</option>'+
+   Object.entries(reasons).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select></div>'+
+   '<div class="field"><label for="report-details">Details</label><span id="report-details-hint" class="muted">Required for Something else.</span><textarea id="report-details" name="reasonDetail" aria-describedby="report-details-hint" rows="2" maxlength="280"></textarea></div>'+
    '<p id="report-error" class="error" role="alert" hidden></p><div class="actions"><button type="submit" class="primary">Submit report</button>'+button('Cancel','close','pill')+'</div></form>'+
    '<div class="actions">'+button('Simulate retry','retry','pill')+button('Simulate access loss','revoke-report','pill')+'</div>';
   dialog.querySelector('form').addEventListener('submit',event=>{
