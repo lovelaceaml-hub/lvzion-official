@@ -88,7 +88,7 @@ The owner required a self-contained fresh start. Migration `20261016180000_study
 Focused checks for a Study Rooms change:
 
 ```sh
-node --experimental-strip-types --test tests/study-*.test.ts
+node --experimental-strip-types --test 'tests/study-rooms/*.test.ts' tests/study-rooms-ready-database.test.ts
 npm run build
 npx playwright test tests/browser/study-*.spec.ts
 node scripts/study-rooms/test-races.mjs   # two members booking or taking over at the same moment; needs local PostgreSQL 16

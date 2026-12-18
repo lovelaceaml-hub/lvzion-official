@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {validServiceRange,validReason,nextSlot,resourceNames,purposeLabel,startMinutes,endMinutes,uuidPattern,demoSchedule,parseBookingCommand} from '../lib/study-rooms/domain.ts';
-import {parseAdminCommand} from '../lib/study-rooms/admin.ts';
-import {parseStudyOperation} from '../lib/study-rooms/operations.ts';
+import {validServiceRange,validReason,nextSlot,resourceNames,purposeLabel,startMinutes,endMinutes,uuidPattern,demoSchedule,parseBookingCommand} from '../../lib/study-rooms/domain.ts';
+import {parseAdminCommand} from '../../lib/study-rooms/admin.ts';
+import {parseStudyOperation} from '../../lib/study-rooms/operations.ts';
 
 test('service range accepts only half-hour intervals inside 10 AM to 11 PM',()=>{
  assert(validServiceRange(600,630));assert(validServiceRange(1350,1380));

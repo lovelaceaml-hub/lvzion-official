@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {parseStudySettings} from '../lib/study-rooms/settings.ts';
+import {parseStudySettings} from '../../lib/study-rooms/settings.ts';
 
 const memberId='44444444-4444-4444-8444-000000000101';
 test('owner settings accept only the five exact changes',()=>{

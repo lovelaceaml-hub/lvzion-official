@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import{demoSchedule,simulate,validRange,bookingResources,parseBookingCommand,startOptions,endOptions}from'../lib/study-rooms/domain.ts';
-import{parseHistoryQuery,previewHistory}from'../lib/study-rooms/history.ts';
-import{simulateAdmin}from'../lib/study-rooms/admin.ts';
+import{demoSchedule,simulate,validRange,bookingResources,parseBookingCommand,startOptions,endOptions}from'../../lib/study-rooms/domain.ts';
+import{parseHistoryQuery,previewHistory}from'../../lib/study-rooms/history.ts';
+import{simulateAdmin}from'../../lib/study-rooms/admin.ts';
 const day='2026-10-15',base=()=>demoSchedule(day),ids=(s=base())=>[s.resources[0].id,s.resources[4].id,s.resources[9].id];
 const make=()=>({requestId:crypto.randomUUID(),action:'reserve' as const,resourceIds:ids(),day,start:780,end:840,purpose:'contact' as const,detail:'Fictional contact'});
 const create=()=>simulate(base(),make());

@@ -1,6 +1,6 @@
 import test from'node:test';import assert from'node:assert/strict';
-import{demoSchedule,simulate,validRange,parseBookingCommand,addDay}from'../lib/study-rooms/domain.ts';
-import{simulateAdmin,parseAdminCommand}from'../lib/study-rooms/admin.ts';
+import{demoSchedule,simulate,validRange,parseBookingCommand,addDay}from'../../lib/study-rooms/domain.ts';
+import{simulateAdmin,parseAdminCommand}from'../../lib/study-rooms/admin.ts';
 const day='2026-10-14',base=()=>demoSchedule(day),mine=base().bookings[1],rid=(n:number)=>'92000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const change=(extra={})=>({requestId:crypto.randomUUID(),action:'reschedule',bookingId:mine.id,expectedVersion:1,resourceId:rid(3),day,start:780,end:840,purpose:'other',detail:'Private fictional detail',reason:'Fictional time correction',...extra});
 const admin=()=>({resources:base().resources.map(r=>({...r,active:true,version:1})),closures:[]});
