@@ -936,3 +936,62 @@ test('the lobby offers a neutral walk-in review before confirmation', async ({pa
   await expect(dialog.getByRole('alert')).toHaveText('This walk-in could not be added. Check the details or ask a manager for help.');
   expect(confirmations).toEqual([false, true]);
 });
+
+test('invitation notes grow and submit from the current Concert form', async ({page}) => {
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.setViewportSize({width:375,height:812});
+  let recipients: InviteDraft[] = [];
+  const note = 'Fictional first line\nFictional second line\nFictional third line\nFictional fourth line';
+  await page.route('**/api/concert/registration', route => {
+    const input = route.request().postDataJSON();
+    expect(input.op).toBe('create');
+    recipients = input.recipients;
+    return route.fulfill({json:{invitations:[{
+      id:'fictional',name:'Fictional Guest',vip:false,hasEmail:false,accepted:false,withdrawn:false,
+      delivery:null,url:'/concert/invitation/fictional',
+    }]}});
+  });
+  const dialog = await openRegistration(page);
+  await dialog.getByRole('button', {name:'I am a member.'}).click();
+  await dialog.getByRole('button', {name:'I’m inviting someone.'}).click();
+  await dialog.getByLabel('Full Name', {exact:true}).fill('Fictional Sender');
+  await dialog.getByLabel('Email', {exact:true}).fill('sender@example.invalid');
+  await dialog.getByLabel('Group Leader').fill('Fictional Leader');
+  await dialog.getByRole('button', {name:'Continue',exact:true}).click();
+  await dialog.getByRole('button', {name:'Add recipients'}).click();
+  await dialog.getByLabel('Guest’s full name').fill('Fictional Guest');
+  await dialog.getByLabel('Relationship').fill('Friend');
+  const notes = dialog.getByRole('textbox', {name:'Important Notes (optional)'});
+  await expect(notes).toHaveAttribute('maxlength','2000');
+  const initialHeight = await notes.evaluate(field => field.clientHeight);
+  await notes.fill(note);
+  await expect.poll(() => notes.evaluate(field => field.clientHeight)).toBeGreaterThan(initialHeight);
+  for (const viewport of [{width:320,height:568},{width:1280,height:900},{width:375,height:812}]) {
+    await page.setViewportSize(viewport);
+    await expect(notes).toBeFocused();
+    await expect(notes).toHaveValue(note);
+    await expect(notes).toBeInViewport();
+  }
+  await dialog.getByRole('button', {name:'Create invitation',exact:true}).click();
+  await expect(dialog.getByRole('heading', {name:'Your invitations'})).toBeVisible();
+  await expect(dialog.getByText('Fictional first line')).toHaveCount(0);
+  expect(recipients).toEqual([{name:'Fictional Guest',relationship:'Friend',email:'',firstVisit:false,vip:null,notes:note}]);
+});
+
+test('Concert organizers can read multiline invitation notes in the guest list', async ({page}) => {
+  await page.setViewportSize({width:375,height:812});
+  const note = 'Fictional first line\nFictional second line';
+  await mockConcert(page);
+  await page.route('**/api/concert', route => route.fulfill({json:{...workspace,canManage:true,email:'organizer@example.invalid'}}));
+  await page.route('**/api/concert/attendance', route => route.fulfill({json:{event:workspace.event,tickets:[]}}));
+  await page.route('**/api/concert/report', route => route.fulfill({json:{invitationCount:1,intake:[],invitations:[{
+    id:'fictional',name:'Fictional Guest',details:null,registered:false,sender:'Fictional Sender',
+    relationship:'Friend',firstVisit:false,notes:note,
+  }]}}));
+  await page.goto('/modules/concert#guests');
+  await page.getByText('Named invitations', {exact:true}).click();
+  const notes = page.locator('.cc-invitation-report-notes');
+  await expect(notes).toBeVisible();
+  expect(await notes.textContent()).toContain(note);
+  await expect(notes).toHaveCSS('white-space','pre-wrap');
+});

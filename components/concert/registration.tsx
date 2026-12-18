@@ -7,7 +7,7 @@ import {ChoiceArt, type ChoiceArtKind} from './choice-art';
 import TicketWallet from './ticket-wallet';
 import InvitationLinkActions from './invitation-link-actions';
 import {MAX_PARTY, type PublicEvent} from '../../lib/concert/domain';
-import {type InviteDraft, type InviteSummary, type NamedTicket} from '../../lib/concert/registration';
+import {MAX_INVITATION_NOTES, type InviteDraft, type InviteSummary, type NamedTicket} from '../../lib/concert/registration';
 import ConcertDialog from './concert-dialog';
 import {festivalSweeps} from './festival-paths';
 import {answerPulse, playFestivalTransition} from './answer-motion';
@@ -359,7 +359,9 @@ function RegistrationFlow({festival, eventId, event, hostToken, footerSlot, pers
   async function createInvitations() {
     const data = await api({op:'create', eventId, email, requestId:requestId(batchId),
       senderName:member.fullName, groupLeader:member.leader,
-      recipients:recipients.map(({includeVip, vip, ...recipient}) => ({...recipient, vip:includeVip ? vip : null}))});
+      recipients:recipients.map(({includeVip, vip, notes, ...recipient}) => ({
+        ...recipient, vip:includeVip ? vip : null, ...(notes?.trim() ? {notes} : {}),
+      }))});
     saveProfile({fullName:member.fullName, email, leader:member.leader});
     setProof(data.batchProof ?? '');
     setInvitations(data.invitations ?? []);
@@ -490,6 +492,13 @@ function RegistrationFlow({festival, eventId, event, hostToken, footerSlot, pers
         <Field label="Relationship"><input className="ui-input" required maxLength={120} value={invite.relationship} onChange={e => editInvite({relationship:e.target.value})}/></Field>
         <Field label="Guest’s email (optional)"><input className="ui-input" type="email" maxLength={254} value={invite.email} onChange={e => editInvite({email:e.target.value})}/></Field>
         <label className="cc-vip-toggle"><input type="checkbox" checked={invite.firstVisit} onChange={e => editInvite({firstVisit:e.target.checked})}/> First time visiting</label>
+        <Field label="Important Notes (optional)">
+          <span className="cc-invite-notes">
+            <textarea className="ui-input" rows={2} maxLength={MAX_INVITATION_NOTES}
+              value={invite.notes ?? ''} onChange={e => editInvite({notes:e.target.value})}/>
+            <span className="ui-input cc-invite-notes-mirror" aria-hidden="true">{invite.notes}{' '}</span>
+          </span>
+        </Field>
       </>, inviteIndex+1<recipients.length?'Next recipient':(recipients.length===1?'Create invitation':'Create invitations'), nextRecipient);
       case 'recover': return <>
         {form(<Field label="Registration email"><input className="ui-input" type="email" required maxLength={254} autoComplete="email" value={recoveryEmail} onChange={e => setRecoveryEmail(e.target.value)}/></Field>,
