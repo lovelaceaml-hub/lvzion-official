@@ -1254,6 +1254,14 @@
    "source": "supabase/migrations/20261218202500_notification_sender_schedule.sql",
    "status": "not applied",
    "note": "Enables pg_cron and pg_net and schedules app_private.push_wake every 5 minutes plus a wake after each queued message. Does nothing until the Vault secrets lvz_push_dispatch_url and lvz_push_dispatch_secret exist. Apply only when phone notifications are switched on. Not testable in PGlite (no-op there)."
+  },
+  {
+   "name": "group_hub_care_appointments",
+   "repository_version": "20261220140100",
+   "source": "supabase/migrations/20261220140100_group_hub_care_appointments.sql",
+   "status": "not applied",
+   "note": "Our Group Care checks current leadership. Depends on group hub and is independent of the pending receipt migration.",
+   "source_sha256": "faddf2d5c83e66a0bee44e7a223218055e677e500e1d353fff8e0d1b441ce99d"
   }
  ],
  "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",
