@@ -1,5 +1,5 @@
 'use client';
-import {Fragment,useCallback,useEffect,useLayoutEffect,useRef,useState,type ReactNode,type MouseEvent as ReactMouseEvent} from 'react';
+import {Fragment,useCallback,useEffect,useEffectEvent,useLayoutEffect,useRef,useState,type ReactNode,type MouseEvent as ReactMouseEvent} from 'react';
 import {dayDivider,firstUnread,micros,isSavedReceipt,sameDay,startsGroup,timeOf,type Message,type Person,type SpaceView} from '../../lib/talk/contract';
 import {newRequestId} from '../gospel-planning/shared';
 import {ArrowDown,CornerDownRight,MessageCircle,Pin,Smile} from '../home-icons';
@@ -7,6 +7,7 @@ import {EmptyState} from '../ui-kit';
 import {signInFrom} from '../../lib/sign-in-return';
 import {EmojiPicker,QUICK,remember} from './emoji';
 import {useTalkLive} from './live';
+import {isGroupLeaderSpace} from './space-kind';
 import Composer,{type Send} from './composer';
 import {Avatar,MessageContent,ReplySummary,type Editing} from './message';
 import ThreadSheet from './thread';
@@ -50,15 +51,40 @@ function useSend(onNotice:(text:string)=>void,after:()=>Promise<void>):Send{
  * press and hold (or the ... button) for actions, replies one level deep in a side sheet, and @mentions.
  * Used by /talk/<space> and Our Group's Talk tab.
  */
-export default function TalkConversation({spaceId,header}:{spaceId:string;header?:(view:SpaceView)=>ReactNode}){
+export default function TalkConversation({spaceId,header,workspace,back}:{spaceId:string;header?:(view:SpaceView)=>ReactNode;
+ workspace?:{denySpace:(id:string,status:number)=>void;allowSpace:(id:string)=>void}|null;back?:ReactNode}){
+ const v2=Boolean(workspace);
  const [view,setView]=useState<SpaceView|null>(null),[older,setOlder]=useState<Message[]>([]),[hasOlder,setHasOlder]=useState(false);
  const [error,setError]=useState<{status:number;text:string}|null>(null),[notice,setNotice]=useState('');
  const [editing,setEditing]=useState<Editing>(null),[thread,setThread]=useState<string|null>(null),[version,setVersion]=useState(0);
  const [people,setPeople]=useState<Person[]>([]),[composerKey,setComposerKey]=useState(0);
  const [actions,setActions]=useState<Message|null>(null),[picker,setPicker]=useState<Message|null>(null),[forwarding,setForwarding]=useState<Message|null>(null),[saving,setSaving]=useState<Message|null>(null),[polling,setPolling]=useState(false),[scheduling,setScheduling]=useState<{text:string;clear:()=>void}|null>(null);
  const [newLine,setNewLine]=useState<string|null|undefined>(undefined),[away,setAway]=useState(false),[atEnd,setAtEnd]=useState(true);
- const sequence=useRef(0),list=useRef<HTMLOListElement>(null),sheet=useRef<HTMLDialogElement>(null);
+ const sequence=useRef(0),accessEpoch=useRef(0),list=useRef<HTMLOListElement>(null),sheet=useRef<HTMLDialogElement>(null);
+ const root=useRef<HTMLDivElement>(null);
+ const statusHeading=useRef<HTMLHeadingElement>(null);
+ const hold=useRef<number|undefined>(undefined);
  const stick=useRef(true),readSent=useRef(''),olderRef=useRef<Message[]>([]);
+ const scrollPane=useCallback(()=>v2&&window.matchMedia('(min-width:640px)').matches?
+  root.current?.closest<HTMLElement>('.talk-workspace-detail')??null:null,[v2]);
+ const scrollHeight=()=>scrollPane()?.scrollHeight??document.documentElement.scrollHeight;
+ const bottom=useCallback((behavior:ScrollBehavior='auto')=>{
+  const pane=scrollPane();
+  if(pane)pane.scrollTo({top:pane.scrollHeight,behavior});
+  else window.scrollTo({top:document.documentElement.scrollHeight,behavior});
+ },[scrollPane]);
+
+ const clearIfAccessLost=useCallback((status:number,text:unknown)=>{
+  if(![401,403,404].includes(status))return false;
+  accessEpoch.current++;sequence.current++;
+  window.clearTimeout(hold.current);
+  olderRef.current=[];setView(null);setOlder([]);setHasOlder(false);setPeople([]);setNewLine(undefined);
+  setActions(null);setEditing(null);setPicker(null);setThread(null);setForwarding(null);setSaving(null);
+  setPolling(false);setScheduling(null);setNotice('');setComposerKey(k=>k+1);
+  setError({status,text:typeof text==='string'?text:'This conversation could not be opened.'});
+  workspace?.denySpace(spaceId,status);
+  return true;
+ },[workspace,spaceId]);
 
  const load=useCallback(async()=>{
   const id=++sequence.current;
@@ -66,15 +92,7 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
    const response=await fetch('/api/talk/space/'+spaceId,{cache:'no-store'});
    const result=await response.json().catch(()=>null);
    if(id!==sequence.current)return;
-   const clearIfAccessLost=(status:number,text:unknown)=>{
-    if(![401,403,404].includes(status))return false;
-    olderRef.current=[];setView(null);setOlder([]);setHasOlder(false);setPeople([]);setNewLine(undefined);
-    setActions(null);setEditing(null);setPicker(null);setThread(null);setForwarding(null);setSaving(null);
-    setPolling(false);setScheduling(null);setNotice('');setComposerKey(k=>k+1);
-    setError({status,text:typeof text==='string'?text:'This conversation could not be opened.'});
-    return true;
-   };
-   if(!response.ok||!result?.space){
+   if(!response.ok||!result?.space||(v2&&result.space.id!==spaceId)){
     // Signed out, moved out of the group or unit, or the space is gone: drop everything already shown.
     if(clearIfAccessLost(response.status,result?.error))return;
     setError({status:response.status,text:result?.error??'This conversation could not be opened.'});return;
@@ -96,12 +114,14 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
     if(id!==sequence.current)return;
     if(earlier)earlier=earlier.filter(m=>micros(m.createdAt)>=micros(oldest));
    }
+   workspace?.allowSpace(spaceId);
    setView(result as SpaceView);setError(null);setVersion(v=>v+1);
    if(Array.isArray(result.people))setPeople(result.people as Person[]);
    if(earlier){olderRef.current=earlier;setOlder(earlier);}
   }catch{if(id===sequence.current)setError({status:0,text:'Could not reach the server. Check your connection and try again.'});}
- },[spaceId]);
+ },[clearIfAccessLost,spaceId,v2,workspace]);
  const send=useSend(setNotice,load);
+ const checkThreadAccess=useCallback(()=>{setThread(null);void load();},[load]);
  // Someone read up to a time: reload (at most every 3 seconds) only if one of my own shown messages is at or before it,
  // so my Seen by counts move while the page is open and nobody else's page reloads for it.
  const viewRef=useRef<SpaceView|null>(null);viewRef.current=view;
@@ -113,7 +133,7 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
   if(seenWait.current!==undefined)return;
   seenWait.current=window.setTimeout(()=>{seenWait.current=undefined;void load();},3000);
  },[load,thread]);
- useEffect(()=>()=>window.clearTimeout(seenWait.current),[]);
+ useEffect(()=>()=>{window.clearTimeout(seenWait.current);window.clearTimeout(hold.current);accessEpoch.current++;sequence.current++;},[]);
  const live=useTalkLive(view?spaceId:null,load,onSeen);
 
  useEffect(()=>{
@@ -121,14 +141,15 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
   void load();
  },[load]);
  // A live subscription can outlast a department membership. Recheck access even while connected.
- const checkDepartmentAccess=view?.space.kind==='department';
+ const recheckAccess=v2||view?.space.kind==='department'||Boolean(view&&isGroupLeaderSpace(view.space.kind));
  useEffect(()=>{
   const refresh=()=>{if(document.visibilityState==='visible')void load();};
   window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);
   window.addEventListener('online',refresh);
-  const timer=!live||checkDepartmentAccess?window.setInterval(refresh,POLL_MS):undefined;
-  return()=>{window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('online',refresh);window.clearInterval(timer);};
- },[load,live,checkDepartmentAccess]);
+  if(v2)window.addEventListener('pageshow',refresh);
+  const timer=!live||recheckAccess?window.setInterval(refresh,POLL_MS):undefined;
+  return()=>{window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('online',refresh);window.removeEventListener('pageshow',refresh);window.clearInterval(timer);};
+ },[load,live,recheckAccess,v2]);
 
  const messages=view?[...older.filter(o=>!view.messages.some(m=>m.id===o.id)),...view.messages]:[];
  // The New line is placed once, from where the member had read up to when the space opened.
@@ -144,23 +165,29 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
   void send('read',{spaceId,at:newest},true).then(done=>{if(!done&&readSent.current===newest)readSent.current='';});
  },[view,newest,atEnd,thread,send,spaceId]);
  // Stay at the newest message unless the member has scrolled up to read.
- useLayoutEffect(()=>{if(stick.current)window.scrollTo({top:document.documentElement.scrollHeight});},[messages.length,view]);
+ useLayoutEffect(()=>{if(stick.current)bottom();},[messages.length,view,bottom]);
  useEffect(()=>{
-  const onScroll=()=>{const gap=document.documentElement.scrollHeight-window.scrollY-window.innerHeight;stick.current=gap<120;setAtEnd(gap<120);setAway(gap>400);};
-  window.addEventListener('scroll',onScroll,{passive:true});
-  return()=>window.removeEventListener('scroll',onScroll);
- },[]);
+  const onScroll=()=>{
+   const pane=scrollPane();
+   const gap=pane?pane.scrollHeight-pane.scrollTop-pane.clientHeight:document.documentElement.scrollHeight-window.scrollY-window.innerHeight;
+   stick.current=gap<120;setAtEnd(gap<120);setAway(gap>400);
+  };
+  // A wide conversation scrolls inside the workspace. Capture that scroll as well as the phone page's.
+  window.addEventListener('scroll',onScroll,{capture:v2,passive:true});
+  return()=>window.removeEventListener('scroll',onScroll,v2);
+ },[scrollPane,v2]);
  useEffect(()=>{const d=sheet.current;if(!d)return;if(actions&&!d.open)d.showModal();if(!actions&&d.open)d.close();},[actions]);
 
  async function loadOlder(){
   const first=messages[0];if(!first)return;
-  const height=document.documentElement.scrollHeight;
+  const height=scrollHeight(),epoch=accessEpoch.current;
   const response=await fetch('/api/talk/space/'+spaceId+'?before='+encodeURIComponent(first.createdAt),{cache:'no-store'});
   const result=await response.json().catch(()=>null) as SpaceView|null;
+  if(epoch!==accessEpoch.current||clearIfAccessLost(response.status,(result as {error?:string}|null)?.error))return;
   if(!response.ok||!result?.messages){setNotice('Older messages could not be loaded.');return;}
   stick.current=false;
   olderRef.current=[...result.messages,...olderRef.current];setOlder(olderRef.current);setHasOlder(result.more);
-  requestAnimationFrame(()=>window.scrollBy({top:document.documentElement.scrollHeight-height}));
+  requestAnimationFrame(()=>{if(epoch===accessEpoch.current)(scrollPane()??window).scrollBy({top:scrollHeight()-height});});
  }
  // A pin can be older than the loaded pages: load earlier pages until its message is there, then go to it.
  async function openPin(event:ReactMouseEvent,id:string){
@@ -169,11 +196,13 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
   await goTo(id);
  }
  async function goTo(id:string){
+  const epoch=accessEpoch.current;
   let loaded=[...olderRef.current,...(view?.messages??[])];
   for(let page=0;page<20&&!loaded.some(m=>m.id===id);page++){
    const first=loaded[0];if(!first)break;
    const response=await fetch('/api/talk/space/'+spaceId+'?before='+encodeURIComponent(first.createdAt),{cache:'no-store'});
    const result=await response.json().catch(()=>null) as SpaceView|null;
+   if(epoch!==accessEpoch.current||clearIfAccessLost(response.status,(result as {error?:string}|null)?.error))return;
    if(!response.ok||!result?.messages?.length){setNotice('That message could not be loaded.');return;}
    stick.current=false;
    olderRef.current=[...result.messages,...olderRef.current];loaded=[...result.messages,...loaded];
@@ -181,23 +210,43 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
    if(!result.more)break;
   }
   if(!loaded.some(m=>m.id===id)){setNotice('That message is no longer here.');return;}
-  requestAnimationFrame(()=>document.getElementById('m-'+id)?.scrollIntoView({block:'center'}));
+  requestAnimationFrame(()=>{
+   if(epoch!==accessEpoch.current)return;
+   const message=document.getElementById('m-'+id);
+   message?.scrollIntoView({block:'center'});
+   if(v2)message?.focus({preventScroll:true});
+  });
  }
- // Opened from a link (a forwarded card or the threads inbox): #m-<id> goes to a message, #thread-<id> opens its
- // replies. Handled once per space, after the first page has loaded.
+ // A conversation link may target a message or a thread. Keep the URL in the gated workspace so history can replay it.
  const linkDone=useRef('');
- useEffect(()=>{
-  if(!view||linkDone.current===spaceId)return;
-  linkDone.current=spaceId;
-  const hit=/^#(m|thread)-([0-9a-f-]{36})$/i.exec(window.location.hash);
-  if(!hit)return;
-  history.replaceState(null,'',window.location.pathname+window.location.search);
+ const openHash=useEffectEvent(()=>{
+  const hash=window.location.hash;
+  if(linkDone.current===hash)return;
+  linkDone.current=hash;
+  const hit=/^#(m|thread)-([0-9a-f-]{36})$/i.exec(hash);
+  if(!hit){if(v2)setThread(null);return;}
+  if(!v2)history.replaceState(null,'',window.location.pathname+window.location.search);
   const id=hit[2].toLowerCase();
   if(hit[1]==='thread'){setThread(id);return;}
+  if(v2)setThread(null);
   stick.current=false;
   void goTo(id);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once when the space first shows
- },[view,spaceId]);
+ });
+ const ready=Boolean(view);
+ useEffect(()=>{
+  if(!ready){linkDone.current='';return;}
+  openHash();
+  if(!v2)return;
+  const update=()=>openHash();
+  window.addEventListener('hashchange',update);
+  return()=>window.removeEventListener('hashchange',update);
+ },[ready,v2]);
+ const accessDenied=Boolean(error&&[401,403,404].includes(error.status));
+ useLayoutEffect(()=>{
+  if(!v2)return;
+  if(accessDenied){statusHeading.current?.focus();return;}
+  if(ready)root.current?.querySelector<HTMLElement>('[data-talk-conversation-title]')?.focus({preventScroll:true});
+ },[v2,ready,accessDenied]);
  useEffect(()=>{if(view&&!older.length)setHasOlder(view.more);},[view,older.length]);
 
  async function saveEdit(){
@@ -208,7 +257,6 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
  const vote=(m:Message,choices:number[])=>send('poll.vote',{messageId:m.id,choices});
 
  // Press and hold opens the actions; a short tap does nothing so links and pictures still open.
- const hold=useRef<number|undefined>(undefined);
  const press=(m:Message)=>({
   onPointerDown:(e:React.PointerEvent)=>{if(e.pointerType==='mouse')return;window.clearTimeout(hold.current);hold.current=window.setTimeout(()=>{navigator.vibrate?.(8);setActions(m);},450);},
   onPointerUp:()=>window.clearTimeout(hold.current),onPointerLeave:()=>window.clearTimeout(hold.current),onPointerCancel:()=>window.clearTimeout(hold.current),
@@ -216,15 +264,21 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
  });
 
  if(!view)return <div className="talk" data-state={error?'error':'loading'}>
-  <div className="ui-glass talk-empty"><EmptyState icon={<MessageCircle/>} title={error?'Not available right now':'Opening the conversation'} role="status"
+  {back}
+  {v2&&accessDenied?<div className="talk-empty-box" role="status">
+   <h2 tabIndex={-1} ref={statusHeading}>Not available right now</h2>
+   <p>{error?.text}</p>
+   {error?.status===401&&<a className="ui-button" href={signInFrom('/talk/'+spaceId)}>Sign in</a>}
+  </div>:<div className="ui-glass talk-empty"><EmptyState icon={<MessageCircle/>} title={error?'Not available right now':'Opening the conversation'} role="status"
    action={error&&error.status!==403&&error.status!==401?<button type="button" className="ui-button" onClick={()=>{void load();}}>Try again</button>:error?.status===401?<a className="ui-button" href={signInFrom('/talk/'+spaceId)}>Sign in</a>:undefined}>
-   {error?.text??'One moment…'}</EmptyState></div>
+   {error?.text??'One moment…'}</EmptyState></div>}
  </div>;
 
  const space=view.space;
+ const leaderRoom=isGroupLeaderSpace(space.kind);
  const who=(m:Message)=>m.kind==='milestone'?'Celebration':m.kind==='card'?'Worship Duty':m.mine?'You':m.authorName??'Member';
 
- return <div className="talk" data-space={space.id} data-live={live?'true':undefined}>
+ return <div ref={root} className="talk" data-space={space.id} data-live={live?'true':undefined}>
   {header?.(view)}
   <p className="talk-who">{space.who}</p>
   {space.department&&<DepartmentBar info={space.department} leader={space.leader} onSwitch={on=>void send('department.weekly',{spaceId:space.id,on})}/>}
@@ -232,14 +286,14 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
    {view.pinned.slice(0,3).map(m=><a key={m.id} href={'#m-'+m.id} className="talk-pin" onClick={e=>void openPin(e,m.id)}><Pin size={16}/><span><strong>{who(m)}</strong> {m.body??(m.forward?'Forwarded message':'Picture or file')}</span></a>)}
   </section>}
   {hasOlder&&<button type="button" className="ui-text-action talk-older" onClick={()=>{void loadOlder();}}>Show earlier messages</button>}
-  {messages.length===0?<div className="talk-empty-box"><p>No messages yet. Say hello to {space.kind==='group'?'your group':space.kind==='unit'?'your unit':'your department'}.</p></div>:
+  {messages.length===0?<div className="talk-empty-box"><p>No messages yet. Say hello to {space.kind==='group'?'your group':space.kind==='unit'?'your unit':leaderRoom?'your fellow leaders':'your department'}.</p></div>:
   <ol ref={list} className="talk-list" aria-label={'Messages in '+space.name}>
    {messages.map((m,i)=>{
     const prev=messages[i-1],first=startsGroup(prev,m);
     return <Fragment key={m.id}>
      {(!prev||!sameDay(prev.createdAt,m.createdAt))&&<li className="talk-day" aria-hidden="false"><span>{dayDivider(m.createdAt)}</span></li>}
      {newLine===m.id&&<li className="talk-new" id="talk-new"><span>New</span></li>}
-     <li id={'m-'+m.id} className="talk-msg" data-first={first?'true':undefined} data-mine={m.mine?'true':undefined} data-kind={m.kind} data-pinned={m.pinned?'true':undefined}
+     <li id={'m-'+m.id} tabIndex={v2?-1:undefined} className="talk-msg" data-first={first?'true':undefined} data-mine={m.mine?'true':undefined} data-kind={m.kind} data-pinned={m.pinned?'true':undefined}
       data-for-me={m.forMe?'true':undefined} data-removed={m.removed?'true':undefined} {...(m.removed?{}:press(m))}>
       {first?<Avatar name={m.kind==='card'?'Worship Duty':m.authorName} milestone={m.kind==='milestone'}/>:<span className="talk-gutter" aria-hidden="true"/>}
       <div className="talk-main">
@@ -253,7 +307,7 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
     </Fragment>;
    })}
   </ol>}
-  {away&&<button type="button" className="talk-jump" onClick={()=>{stick.current=true;window.scrollTo({top:document.documentElement.scrollHeight,behavior:'smooth'});}}><ArrowDown size={16}/>Newest</button>}
+  {away&&<button type="button" className="talk-jump" onClick={()=>{stick.current=true;bottom(window.matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth');}}><ArrowDown size={16}/>Newest</button>}
   {notice&&<p role="status" className="ui-notice talk-notice" data-tone="warning">{notice}</p>}
 
   <Composer key={composerKey} id={'talk-draft-'+space.id} spaceId={spaceId} name={space.name} people={people} meId={view.me.id} leader={space.leader}
@@ -268,7 +322,7 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
     </div>
     <div className="talk-action-list">
      {actions.canReply&&!actions.parentId&&thread!==actions.id&&<button type="button" onClick={()=>{setNotice('');setThread(actions.id);setActions(null);}}><CornerDownRight size={18}/> Reply</button>}
-     {actions.kind==='message'&&<button type="button" onClick={()=>{setNotice('');setForwarding(actions);setActions(null);}}>Forward</button>}
+     {!leaderRoom&&actions.kind==='message'&&<button type="button" onClick={()=>{setNotice('');setForwarding(actions);setActions(null);}}>Forward</button>}
      {!actions.saved&&<button type="button" onClick={()=>{setNotice('');setSaving(actions);setActions(null);}}>Save for later</button>}
      {actions.saved&&<button type="button" onClick={()=>{setNotice('');setSaving(actions);setActions(null);}}>{actions.remindAt?'Change reminder':'Add a reminder'}</button>}
      {actions.saved&&<button type="button" onClick={()=>{void send('message.save',{messageId:actions.id,saved:false});setActions(null);}}>Remove from saved</button>}
@@ -284,7 +338,7 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
     </div>
    </div>}
   </dialog>
-  <ThreadSheet messageId={thread} spaceId={spaceId} meId={view.me.id} people={people} leader={space.leader} version={version} send={send} notice={notice} onNotice={setNotice}
+  <ThreadSheet onAccessCheck={v2?checkThreadAccess:undefined} messageId={thread} spaceId={spaceId} meId={view.me.id} people={people} leader={space.leader} version={version} send={send} notice={notice} onNotice={setNotice}
    onChanged={()=>void load()} onClose={()=>{setThread(null);setNotice('');}} onActions={setActions} react={react} openPicker={setPicker}
    editing={editing} setEditing={setEditing} saveEdit={()=>void saveEdit()} who={who}/>
   <ForwardSheet message={forwarding} spaceId={spaceId} who={forwarding?who(forwarding):''} send={send} notice={forwarding?notice:''} onDone={setNotice} onClose={()=>setForwarding(null)}/>
