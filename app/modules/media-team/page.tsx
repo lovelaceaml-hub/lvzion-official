@@ -12,7 +12,8 @@ export default async function MediaTeamPage({searchParams}:{searchParams:Promise
  const {event}=await searchParams;
  if(event!==undefined&&(typeof event!=='string'||!/^[0-9a-f-]{36}$/i.test(event)))notFound();
  const {data,error}=await client.rpc('media_team_view',{p_event:event??null});
- if(error?.code==='42501'||error?.code==='22P02')notFound();
+ // A staged or app-first release must fail closed until the matching private schema is applied.
+ if(error?.code&&['42501','22P02','42883','PGRST202'].includes(error.code))notFound();
  if(error)throw new Error('Media Team is unavailable.');
  if(!data)notFound();
  return <MediaTeamWorkspace view={data as MediaView} eventId={event}/>;

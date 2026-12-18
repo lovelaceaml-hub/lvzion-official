@@ -22,6 +22,7 @@ export async function POST(req:Request){
  }
  const {data:result,error}=await client.rpc('media_team_command',{p_action:action,p:data,p_request:requestId});
  if(error){
+  if(error.code==='PGRST202'||error.code==='42883')return json({error:'Media Team is not active.'},404);
   if(error.code==='42501')return json({error:'This action is not available to you.'},403);
   if(error.code==='22023'||error.code==='22P02'||error.code?.startsWith('23'))return json({error:'Check the fields, roles and current stage, then try again.'},400);
   return json({error:'Could not save. Refresh the project and check the result before retrying.'},503);
