@@ -44,6 +44,6 @@ These are read by tests or scripts, or record a one-time owner step. They are ne
 - `continuous-display/live-schema-review.sql`: loaded by the Church Display database tests.
 - `continuous-display/live-activation.sql`: the owner-only script that registered Church Display and created the Lobby Display screen.
 - `morning-prayer/schema-review.sql`: the R2 review schema loaded by `tests/morning-prayer-database.test.ts`.
-- `concert/google-sheets/Code.gs`: the Apps Script attendance sheet receiver, also loaded by `tests/concert-sheet-receiver.test.ts`.
+- `concert/google-sheets/Code.gs`: the Apps Script attendance sheet receiver, also loaded by `tests/concert/concert-sheet-receiver.test.ts`.
 
 Older release receipts, step plans, screenshots and evidence files were removed in December 2026. Git history keeps them.

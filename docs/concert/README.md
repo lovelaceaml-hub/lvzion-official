@@ -65,7 +65,7 @@ From the repository root, use Node 24 and the committed lockfile. Install the Pl
 ```sh
 npm ci --ignore-scripts
 npm run build
-node --experimental-strip-types --test tests/concert.test.ts
+node --experimental-strip-types --test tests/concert/concert.test.ts
 npm run test:browser -- tests/browser/concert-registration.spec.ts tests/browser/concert.spec.ts --workers=2
 ```
 

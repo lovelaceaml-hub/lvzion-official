@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {randomBytes} from 'node:crypto';
 import {afterEach, beforeEach, test} from 'node:test';
-import {authorizedSheet, refreshConcertSheet} from '../lib/concert/sheet-sync.ts';
+import {authorizedSheet, refreshConcertSheet} from '../../lib/concert/sheet-sync.ts';
 
 const eventId = 'a1000000-0000-4000-8000-000000000001';
 const sheetId = 'fictional_sheet';
