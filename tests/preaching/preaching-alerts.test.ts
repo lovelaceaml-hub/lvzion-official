@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {preachingAlerts,alertSession} from '../lib/preaching/alerts.ts';
-import type {Session,Workspace} from '../lib/preaching/contract.ts';
+import {preachingAlerts,alertSession} from '../../lib/preaching/alerts.ts';
+import type {Session,Workspace} from '../../lib/preaching/contract.ts';
 
 const now=Date.parse('2026-12-16T18:00:00Z');// 10:00 in Las Vegas, a Wednesday
 const at=(h:number)=>new Date(now+h*3600_000).toISOString();

@@ -1,7 +1,7 @@
 // Preaching Suggest teams and Cast lots: shared hour, everyone once, threes only to avoid leaving someone out.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {suggestTeams,type SuggestMember} from '../lib/preaching/suggest.ts';
+import {suggestTeams,type SuggestMember} from '../../lib/preaching/suggest.ts';
 
 const week='2027-01-04';// a Monday
 const weekly=(weekday:number,from:string,to:string)=>({kind:'weekly' as const,weekday,from,to});

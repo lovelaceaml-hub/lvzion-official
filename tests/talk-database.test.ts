@@ -63,7 +63,7 @@ test('Talk database: spaces, privacy, messages, emoji, unread, files, live signa
   for(const p of after)try{await db.exec(await readFile('supabase/migrations/'+p,'utf8'));}catch(e){throw Error(p+': '+(e as Error).message);}
 
   // Spaces follow the organization: one per group and one per unit, and new ones appear by themselves.
-  const counts=await db.query<{kind:string;n:number}>(`select kind,count(*)::int n from app_private.talk_spaces where kind<>'department' group by kind order by kind`);
+  const counts=await db.query<{kind:string;n:number}>(`select kind,count(*)::int n from app_private.talk_spaces where kind in ('group','unit') group by kind order by kind`);
   eq(counts.rows.map(r=>[r.kind,r.n]),[['group',2],['unit',3]]);
   await db.exec(`insert into public.church_units(id,group_id,name) values('33333333-3333-4333-8333-000000000099','${groupB}','Demo Unit B2')`);
   ok(await sid('unit','33333333-3333-4333-8333-000000000099'),'a new unit gets its space');

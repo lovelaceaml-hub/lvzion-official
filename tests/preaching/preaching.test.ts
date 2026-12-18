@@ -3,8 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {COUNT_KEYS,commandFailure,ContractError,mondayOf,nextAction,parseCommand,placeLoad,rangeLabel,sessionStatus,weekKey,
- type Participant,type Session} from '../lib/preaching/contract.ts';
-import {moduleStyleFor} from '../lib/module-styles.ts';
+ type Participant,type Session} from '../../lib/preaching/contract.ts';
+import {moduleStyleFor} from '../../lib/module-styles.ts';
 
 const id=(n:number)=>'44444444-4444-4444-8444-'+String(n).padStart(12,'0');
 const rid='52000000-0000-4000-8000-000000000001';
