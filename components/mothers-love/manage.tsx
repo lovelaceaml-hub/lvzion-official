@@ -158,9 +158,13 @@ function SettingsView({settings,canManage,onSaved}:{settings:Settings;canManage:
 
 /** TV settings (slice 4): which of the 11 screens show, in what order and for how long, motion and pauses. */
 function TvSettingsView({version,onSaved}:{version:number;onSaved:()=>void}){
+ const shown=useRef<TvEntry[]|null>(null);
  const [tv,setTv]=useState<TvSettings|null>(null),[canManage,setCanManage]=useState(false),[draft,setDraft]=useState<TvEntry[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[saved,setSaved]=useState(false);
  const load=useCallback(async()=>{
-  try{const r=await readJSON(await fetch('/api/mothers-love/tv/settings',{cache:'no-store'})) as {tv:TvSettings;canManage:boolean};setTv(r.tv);setDraft(r.tv.playlist);setCanManage(r.canManage);}
+  try{const r=await readJSON(await fetch('/api/mothers-love/tv/settings',{cache:'no-store'})) as {tv:TvSettings;canManage:boolean};
+   // Unsaved screen changes stay when only the shared version moved (a mode or sending change elsewhere).
+   const before=shown.current;setDraft(d=>before&&JSON.stringify(d)!==JSON.stringify(before)?d:r.tv.playlist);
+   shown.current=r.tv.playlist;setTv(r.tv);setCanManage(r.canManage);}
   catch(e){setError(e instanceof Error?e.message:'The TV settings could not be loaded.');}
  },[]);
  // Both settings sections share one version: reload when the other section saves, and tell it when this one saves.
@@ -168,7 +172,7 @@ function TvSettingsView({version,onSaved}:{version:number;onSaved:()=>void}){
  async function save(change:Record<string,unknown>){
   if(!tv)return;setBusy(true);setError('');setSaved(false);
   try{const r=await readJSON(await fetch('/api/mothers-love/tv/settings',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({requestId:crypto.randomUUID(),expectedVersion:tv.version,...change})})) as {tv:TvSettings};
-   setTv(r.tv);setDraft(r.tv.playlist);setSaved(true);onSaved();}
+   shown.current=r.tv.playlist;setTv(r.tv);setDraft(r.tv.playlist);setSaved(true);onSaved();}
   catch(e){setError(e instanceof Error?e.message:'The TV settings could not be saved.');await load();}
   finally{setBusy(false);}
  }
