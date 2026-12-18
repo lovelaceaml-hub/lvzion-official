@@ -1,7 +1,7 @@
 import {spawn,type ChildProcess} from 'node:child_process';
 import {once} from 'node:events';
 import {createServer} from 'node:net';
-import {expect,test} from '@playwright/test';
+import {expect,test,type Page} from '@playwright/test';
 import {member,openGroupGoals} from './group-goals-route-fixture';
 
 async function loopbackPort(){
@@ -15,6 +15,44 @@ async function loopbackPort(){
  return address.port;
 }
 
+async function checkLeaderRoom(page:Page,roomUrl:string,fixture:Record<string,unknown>){
+ const room=new URL(roomUrl);
+ const original=fixture.space as {id:string};
+ const leaderTitle='Demo Group A leaders';
+ let allowed=true;
+ await page.route('**/api/talk/space/'+original.id,route=>route.fulfill(allowed
+  ?{json:{...fixture,space:{...original,kind:'group_leaders',name:leaderTitle},readAt:'2030-01-01T00:00:00Z'}}
+  :{status:403,json:{error:'This conversation is no longer available.'}}));
+ const token=['eyJhbGciOiJIUzI1NiJ9',Buffer.from(JSON.stringify({exp:4102444800})).toString('base64url'),'fictional'].join('.');
+ await page.route('**/api/talk/live',r=>r.fulfill({json:{url:'https://talk-leaders.example.invalid',key:'fictional',token,expiresAt:null}}));
+ await page.routeWebSocket('wss://talk-leaders.example.invalid/**',socket=>{
+  socket.onMessage(raw=>{
+   const frame=JSON.parse(raw.toString());
+   const [joinRef,ref,topic,event]=Array.isArray(frame)?frame:[null,frame.ref,frame.topic,frame.event];
+   if(event!=='phx_join'&&event!=='heartbeat')return;
+   const response={status:'ok',response:{}};
+   socket.send(JSON.stringify(Array.isArray(frame)?[joinRef,ref,topic,'phx_reply',response]:{ref,topic,event:'phx_reply',payload:response}));
+  });
+ });
+ await page.clock.install();
+ await page.goto(room.href);
+ await expect(page.getByRole('heading',{name:leaderTitle,exact:true})).toBeVisible();
+ await expect(page.locator('.talk[data-live=true]')).toBeVisible();
+ const draft=page.getByPlaceholder('Message '+leaderTitle);
+ await draft.fill('Fictional leader room draft');
+ await page.locator('.talk-msg').first().getByRole('button',{name:/Actions for/}).click();
+ const actions=page.getByRole('dialog',{name:'Message actions'});
+ await expect(actions).toBeVisible();
+ await expect(actions.getByRole('button',{name:'Forward',exact:true})).toHaveCount(0);
+ allowed=false;
+ // The socket stays connected and sends no invalidation when the appointment ends.
+ await page.clock.fastForward(60000);
+ await expect(page.getByText('Not available right now',{exact:true})).toBeVisible();
+ await expect(actions).toHaveCount(0);
+ await expect(draft).toHaveCount(0);
+ await expect(page.locator('.talk-msg')).toHaveCount(0);
+}
+
 test('Talk v2 is off by default and keeps the existing conversation route',async({page})=>{
  const fixture=await openGroupGoals(page,{as:member.ben,path:'/talk'});
  try{
@@ -26,6 +64,10 @@ test('Talk v2 is off by default and keeps the existing conversation route',async
   await expect(page.getByRole('heading',{name:'Demo Group A board'})).toBeVisible();
   await expect(page.getByPlaceholder('Message Demo Group A')).toBeVisible();
   await expect(board).toHaveCount(0);
+  await page.getByPlaceholder('Message Demo Group A').fill('Fictional leader room example');
+  const refresh=page.waitForResponse(r=>r.url().includes('/api/talk/space/')&&r.ok());
+  await page.getByRole('button',{name:'Send',exact:true}).click();
+  await checkLeaderRoom(page,page.url(),await (await refresh).json());
  }finally{await fixture.close();}
 });
 
@@ -133,7 +175,7 @@ test.describe('Talk v2 on an isolated loopback server',()=>{
    await expect(draft).toHaveCount(0);
    await expect(message).toHaveCount(0);
    await expect(board).toHaveCount(0);
-   await page.evaluate(({url})=>{location.hash=url;},{url:'#'+anchor});
+   await page.evaluate(hash=>{location.hash=hash;},'#'+anchor);
    await expect(message).toHaveCount(0);
    await page.setViewportSize({width:466,height:678});
    await expect(detail.getByRole('heading',{name:'Not available right now'})).toBeVisible();
