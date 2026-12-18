@@ -368,3 +368,60 @@ test('save for later with a reminder; the Saved page lists it, due reminders fir
   await expect(msg.locator('.talk-saved-mark')).toHaveText('Saved');
  }finally{await gg.close();}
 });
+
+test('a small poll: make it, vote and change, names on tap, closing',async({page})=>{
+ const gg=await openGroupGoals(page,{as:member.gina,path:'/talk'});
+ try{
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  await page.getByRole('button',{name:'Make a poll'}).click();
+  const sheet=page.getByRole('dialog',{name:'Make a poll'});
+  await sheet.getByLabel('Question').fill('Fictional: which day suits?');
+  await sheet.getByRole('textbox',{name:'Choice 1'}).fill('Saturday');
+  await sheet.getByRole('textbox',{name:'Choice 2'}).fill('Sunday');
+  await sheet.getByRole('button',{name:'Add a choice'}).click();
+  await sheet.getByRole('textbox',{name:'Choice 3'}).fill('Monday');
+  await sheet.getByRole('radio',{name:'In 1 week'}).check();
+  await capture(page,'talk-poll-make');
+  await sheet.getByRole('button',{name:'Send poll'}).click();
+  await expect(sheet).toBeHidden();
+  const msg=page.locator('.talk-msg').filter({hasText:'which day suits?'});
+  const poll=msg.getByRole('group',{name:'Poll'});
+  await expect(poll).toContainText('0 people voted · Choose one · Closes');
+
+  // Ava votes, then changes her mind; one choice only.
+  gg.use(member.ava);
+  await page.goto('/talk');
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  await poll.getByRole('button',{name:/^Saturday/}).click();
+  await expect(poll.getByRole('button',{name:'Saturday, 1 vote, your choice'})).toHaveAttribute('aria-pressed','true');
+  await poll.getByRole('button',{name:/^Sunday/}).click();
+  await expect(poll.getByRole('button',{name:'Sunday, 1 vote, your choice'})).toBeVisible();
+  await expect(poll.getByRole('button',{name:'Saturday, 0 votes'})).toHaveAttribute('aria-pressed','false');
+
+  gg.use(member.eira);
+  await page.goto('/talk');
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  await poll.getByRole('button',{name:/^Sunday/}).click();
+  await expect(poll).toContainText('2 people voted');
+  await capture(page,'talk-poll');
+  await poll.getByRole('button',{name:'Who voted'}).click();
+  const names=page.getByRole('dialog',{name:'Who voted'});
+  await expect(names.locator('section').filter({hasText:'Sunday'})).toContainText('Ava Example');
+  await expect(names.locator('section').filter({hasText:'Sunday'})).toContainText('Eira Example');
+  await names.getByRole('button',{name:'Close'}).click();
+  await expect(names).toBeHidden();
+  // Only the writer or a leader can close it.
+  await msg.getByRole('button',{name:/Actions for/}).click();
+  await expect(page.getByRole('dialog',{name:'Message actions'}).getByRole('button',{name:'Close poll'})).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  gg.use(member.gina);
+  await page.goto('/talk');
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  await msg.getByRole('button',{name:/Actions for/}).click();
+  page.once('dialog',d=>void d.accept());
+  await page.getByRole('dialog',{name:'Message actions'}).getByRole('button',{name:'Close poll'}).click();
+  await expect(poll).toContainText('Closed');
+  await expect(poll.getByRole('button',{name:/^Monday/})).toBeDisabled();
+ }finally{await gg.close();}
+});

@@ -167,3 +167,21 @@
 .talk-saved li{display:grid;grid-template-columns:1fr auto;align-items:center;gap:var(--lvz-space-2)}
 .talk-saved li[data-due] .ui-row-body strong{font-weight:800}
 .talk-saved .talk-saved-done{margin-right:4px}
+
+/* Small polls: a grey bar per choice shows its share; your choices carry a check. */
+.talk-poll{display:grid;gap:6px;margin:6px 0 2px;max-width:420px}
+.talk-poll ul{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.talk-poll-option{position:relative;display:flex;align-items:center;gap:8px;width:100%;min-height:var(--lvz-tap);padding:8px 12px;border:1px solid var(--lvz-line);border-radius:12px;
+ background:linear-gradient(90deg,var(--lvz-sunken) var(--share,0%),transparent var(--share,0%));color:var(--lvz-ink);font:inherit;font-size:var(--lvz-text-sm);text-align:left;cursor:pointer}
+.talk-poll-option[aria-pressed="true"]{border-color:var(--lvz-ink)}
+.talk-poll-option:disabled{cursor:default;color:var(--lvz-ink)}
+.talk-poll-mark{display:inline-grid;place-items:center;flex:none;width:18px;height:18px;border:1.5px solid var(--lvz-line-input);border-radius:50%}
+.talk-poll-option[aria-pressed="true"] .talk-poll-mark{border-color:var(--lvz-ink);background:var(--lvz-ink);color:var(--lvz-surface)}
+.talk-poll-text{flex:1;min-width:0;overflow-wrap:anywhere}
+.talk-poll-count{color:var(--lvz-ink-quiet);font-variant-numeric:tabular-nums}
+.talk-poll-foot{color:var(--lvz-ink-quiet);font-size:var(--lvz-text-xs)}
+.talk-poll-foot .ui-text-action{font-size:inherit;padding:0;min-height:0}
+.talk-poll-voters h3{display:flex;justify-content:space-between;margin:8px 0 4px;font-size:var(--lvz-text-sm)}
+.talk-poll-voters h3 small{color:var(--lvz-ink-quiet)}
+.talk-poll-edit{display:flex;gap:8px;align-items:center}
+.talk-poll-edit .ui-input{flex:1}
