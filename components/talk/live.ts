@@ -5,12 +5,13 @@ type Live={url:string;key:string;token:string;expiresAt:number|null};
 /**
  * Listens for "something changed" on one Talk space (private Realtime topic talk:<space id>). The signal carries no
  * text: the page reloads the space through the normal, access checked read. Returns whether the live link is up,
- * so the page can fall back to refreshing on its own. The Supabase client loads only on Talk pages.
+ * so the page can fall back to refreshing on its own. The Supabase client loads only on Talk pages. onSeen gets the
+ * time someone read up to (the "seen" signal), so a writer's Seen by counts can move.
  */
-export function useTalkLive(spaceId:string|null,onSignal:()=>void):boolean{
+export function useTalkLive(spaceId:string|null,onSignal:()=>void,onSeen?:(at:string)=>void):boolean{
  const [live,setLive]=useState(false);
- const signal=useRef(onSignal);
- useEffect(()=>{signal.current=onSignal;},[onSignal]);
+ const signal=useRef(onSignal),seen=useRef(onSeen);
+ useEffect(()=>{signal.current=onSignal;seen.current=onSeen;},[onSignal,onSeen]);
  useEffect(()=>{
   if(!spaceId)return;
   let stopped=false,renew:number|undefined,debounce:number|undefined;
@@ -38,6 +39,7 @@ export function useTalkLive(spaceId:string|null,onSignal:()=>void):boolean{
    plan(first.expiresAt);
    const channel=client.channel('talk:'+spaceId,{config:{private:true}})
     .on('broadcast',{event:'changed'},()=>{window.clearTimeout(debounce);debounce=window.setTimeout(()=>signal.current(),250);})
+    .on('broadcast',{event:'seen'},(message:{payload?:{at?:unknown}})=>{const at=message.payload?.at;if(typeof at==='string')seen.current?.(at);})
     .subscribe(status=>{if(!stopped)setLive(status==='SUBSCRIBED');});
    cleanup=()=>{void client.removeChannel(channel);client.realtime.disconnect();};
    if(stopped)cleanup();

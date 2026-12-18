@@ -52,6 +52,11 @@ test('Talk Seen by: only the writer sees it, counts read positions, names on req
   eq(await seenBy(P.ben,boardA,msg.id),undefined,'others never see a count');
   await cmd(P.ben,{op:'read',spaceId:boardA,at:await at(msg.id)});
   eq(await seenBy(P.gina,boardA,msg.id),1,'Ben read up to it');
+  const sig=(await db.query<{payload:Record<string,unknown>;topic:string}>(`select payload,topic from realtime.messages where event='seen' order by inserted_at desc limit 1`)).rows[0];
+  eq([sig?.topic,Object.keys(sig?.payload??{}).sort()],['talk:'+boardA,['at','space']],'a read sends a text free seen signal');
+  const before=(await db.query<{n:number}>(`select count(*)::int n from realtime.messages where event='seen'`)).rows[0].n;
+  await cmd(P.ben,{op:'read',spaceId:boardA,at:'2000-01-01T00:00:00Z'});
+  eq((await db.query<{n:number}>(`select count(*)::int n from realtime.messages where event='seen'`)).rows[0].n,before,'a read that does not move on sends nothing');
   let who=await seen(P.gina,msg.id);
   eq(who.people.map(p=>p.name),['Ben Example']);
   ok(who.of>=4,'out of everyone else who can read the board');

@@ -7,7 +7,8 @@
 -- Nothing new is stored. A member has seen a message once their read position in that space (or, for a reply, in
 -- that thread) is at or after it. Only people who can read the space now are counted; the writer is not.
 -- Hosted: tested migration; the coordinator decides the release (Anthony's rule of 2026-12-18).
--- Rollback: drop public.talk_seen, app_private.talk_seen and app_private.talk_seen_ids, and restore
+-- Rollback: drop the talk_signal_seen triggers and function, public.talk_seen, app_private.talk_seen and
+-- app_private.talk_seen_ids, and restore
 -- app_private.talk_message_json from 20261219031000.
 begin;
 
@@ -27,6 +28,20 @@ create or replace function app_private.talk_message_json(m app_private.talk_mess
    then jsonb_build_object('seenBy',(select count(*)::int from app_private.talk_seen_ids(m,s))) else '{}'::jsonb end
  from (select app_private.talk_message_json_base(m,s,p_actor,p_moderates) b,app_private.talk_forward_json(m,p_actor) fw) x $$;
 
+-- When a read position moves on, the space hears a text free "seen" signal carrying only the time read up to, so a
+-- writer who has the space open sees the count change. Only the writer's page reloads for it (components/talk/live.ts).
+create function app_private.talk_signal_seen() returns trigger language plpgsql security definer set search_path='' as $$
+declare v_space uuid;begin
+ if tg_op='UPDATE' and new.read_at<=old.read_at then return null;end if;
+ if tg_table_name='talk_reads' then v_space:=new.space_id;
+ else select space_id into v_space from app_private.talk_messages where id=new.message_id;end if;
+ perform realtime.send(jsonb_build_object('space',v_space,'at',new.read_at),'seen','talk:'||v_space::text,true);
+ return null;
+exception when others then return null;
+end $$;
+create trigger talk_signal_seen after insert or update of read_at on app_private.talk_reads for each row execute function app_private.talk_signal_seen();
+create trigger talk_signal_seen after insert or update of read_at on app_private.talk_thread_reads for each row execute function app_private.talk_signal_seen();
+
 -- Who has seen one of your messages, by name. Refused for anyone but the writer.
 create function app_private.talk_seen(p_message uuid) returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare a uuid:=app_private.talk_actor();m app_private.talk_messages;s app_private.talk_spaces;begin
@@ -42,7 +57,7 @@ create function public.talk_seen(p_message uuid) returns jsonb language sql stab
 
 do $$ declare f regprocedure;begin
  for f in select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid=p.pronamespace
-  where (n.nspname='app_private' and p.proname in ('talk_seen_ids','talk_message_json','talk_seen')) or (n.nspname='public' and p.proname='talk_seen') loop
+  where (n.nspname='app_private' and p.proname in ('talk_seen_ids','talk_message_json','talk_seen','talk_signal_seen')) or (n.nspname='public' and p.proname='talk_seen') loop
   execute format('revoke all on function %s from public,anon,authenticated,service_role',f);
  end loop;
 end $$;
