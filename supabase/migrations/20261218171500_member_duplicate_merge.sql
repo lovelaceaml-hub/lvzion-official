@@ -107,7 +107,9 @@ begin
      'merged',jsonb_build_object('id',d.id,'name',d.display_name),'reason',g.reason,'mergedAt',g.merged_at,
      'mergedBy',(select x.display_name from public.members x where x.id=g.merged_by),
      'movedLogin',coalesce((g.moved->>'login')::boolean,false),'undoneAt',g.undone_at) order by g.merged_at desc)
-    from (select * from app_private.member_merges order by merged_at desc limit 50) g
+    -- Every live merge stays listed so it can always be undone; only finished history is capped.
+    from (select * from app_private.member_merges where undone_at is null
+     union all (select * from app_private.member_merges where undone_at is not null order by undone_at desc limit 50)) g
     join public.members k on k.id=g.kept_member join public.members d on d.id=g.merged_member),'[]'::jsonb)));
 end $$;
 
@@ -210,8 +212,10 @@ begin
    update app_private.concert_invites set member_id=keep_id where member_id=dup_id;
    moved:=moved||jsonb_build_object('concertInvite',true);
   end if;
-  -- Match list rows.
+  -- Match list rows. An approved list never changes underneath its approval.
   select coalesce(array_agg(id),'{}') into ids from app_private.onboarding_matches where member_id=dup_id;
+  if cardinality(ids)>0 and exists(select 1 from app_private.onboarding_match_approvals where withdrawn_at is null)
+  then raise exception 'The match list is approved and this record is on it. The owner withdraws the approval first' using errcode='22023';end if;
   update app_private.onboarding_matches set member_id=keep_id,version=version+1 where id=any(ids);
   moved:=moved||jsonb_build_object('matchRows',to_jsonb(ids));
   select coalesce(array_agg(id),'{}') into ids from app_private.onboarding_matches where suggested_member=dup_id;
@@ -234,9 +238,9 @@ begin
   if (g.moved->>'login')::boolean then
    select * into link from app_private.account_links where member_id=g.kept_member for update;
    if link.member_id is null or link.auth_user_id::text<>g.moved->>'authUser' then raise exception 'The login has changed since the merge, so it cannot be moved back' using errcode='22023';end if;
+   if not link.enabled then raise exception 'The login was switched off since the merge. Check why before undoing' using errcode='22023';end if;
    if exists(select 1 from app_private.account_links where member_id=g.merged_member) then raise exception 'The merged record already has a login' using errcode='22023';end if;
-   update app_private.account_links set member_id=g.merged_member,session_valid_after=at_time,enabled=coalesce((g.moved->>'loginEnabled')::boolean,true)
-    where member_id=g.kept_member;
+   update app_private.account_links set member_id=g.merged_member,session_valid_after=at_time where member_id=g.kept_member;
   end if;
   if (g.moved->>'contacts')::boolean and exists(select 1 from app_private.member_private_contacts where member_id=g.kept_member)
    and not exists(select 1 from app_private.member_private_contacts where member_id=g.merged_member) then
@@ -249,6 +253,10 @@ begin
    insert into public.member_placements(member_id,group_id,unit_id,started_at,reason)
     values(g.merged_member,(g.moved#>>'{placement,groupId}')::uuid,(g.moved#>>'{placement,unitId}')::uuid,at_time,'Merge undone');
   end if;
+  if exists(select 1 from app_private.onboarding_matches where member_id=g.kept_member
+    and id in (select jsonb_array_elements_text(g.moved->'matchRows')::uuid))
+   and exists(select 1 from app_private.onboarding_match_approvals where withdrawn_at is null)
+  then raise exception 'The match list is approved and this record is on it. The owner withdraws the approval first' using errcode='22023';end if;
   update app_private.concert_tickets set member_id=g.merged_member
    where member_id=g.kept_member and id in (select jsonb_array_elements_text(coalesce(g.moved->'concertTickets','[]'))::uuid);
   update app_private.concert_registration_intake set enrolled_member=g.merged_member

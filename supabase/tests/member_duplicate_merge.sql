@@ -64,6 +64,10 @@ select public.onboarding_match_command(jsonb_build_object('requestId','0b0b0b0b-
 insert into app_private.concert_events(id,title,event_date,start_time,venue,created_by,updated_by) values('77777777-7777-4777-8777-000000000001','Demo Concert','2026-11-29','18:00','Demo Hall',pg_temp.m(104),pg_temp.m(104));
 insert into app_private.concert_tickets(id,event_id,token_digest,guest_name,email,member_id) values('77777777-7777-4777-8777-000000000002','77777777-7777-4777-8777-000000000001',repeat('b',64),'Gina Example','gina@example.invalid',pg_temp.m(200));
 insert into app_private.invitations(member_id,expected_email,token_digest,expires_at,created_by) values(pg_temp.m(107),'gina@example.invalid',repeat('a',64),now()+interval '1 day',pg_temp.m(104));
+select public.onboarding_match_command('{"requestId":"0b0b0b0b-0000-4000-8000-000000000003","action":"approve"}');
+select pg_temp.says($q$select pg_temp.merge(107,200)$q$,'withdraws the approval','an approved match list blocks the merge');
+reset role;select pg_temp.login(104);
+select public.onboarding_match_command('{"requestId":"0b0b0b0b-0000-4000-8000-000000000004","action":"withdraw","note":"Merging a duplicate"}');
 select set_config('merge.req',gen_random_uuid()::text,true);
 select set_config('merge.id',(public.member_merge_command(jsonb_build_object('requestId',current_setting('merge.req'),'action','merge','keepId',pg_temp.m(107),'mergeId',pg_temp.m(200),'reason','Same person, checked in person at church'))->>'merge'),true);
 select pg_temp.pass(current_setting('merge.id')<>'','the owner merges the second signup into the original record');
@@ -85,6 +89,14 @@ select pg_temp.says($q$select pg_temp.merge(109,107)$q$,'part of another merge',
 -- 5. Undo puts every piece back.
 select pg_temp.denied($q$select pg_temp.send(104,jsonb_build_object('action','undo','mergeId',current_setting('merge.id'),'reason','no'))$q$,'22023','undo needs a reason');
 select pg_temp.denied($q$select pg_temp.send(107,jsonb_build_object('action','undo','mergeId',current_setting('merge.id'),'reason','Wrong person'))$q$,'42501','the member cannot undo it');
+update app_private.account_links set enabled=false where member_id=pg_temp.m(107);
+select pg_temp.says($q$select pg_temp.send(104,jsonb_build_object('action','undo','mergeId',current_setting('merge.id'),'reason','Wrong person after all'))$q$,'switched off since','a login switched off after the merge is not switched back on');
+update app_private.account_links set enabled=true where member_id=pg_temp.m(107);
+reset role;select pg_temp.login(104);
+select public.onboarding_match_command('{"requestId":"0b0b0b0b-0000-4000-8000-000000000005","action":"approve"}');
+select pg_temp.says($q$select pg_temp.send(104,jsonb_build_object('action','undo','mergeId',current_setting('merge.id'),'reason','Wrong person after all'))$q$,'withdraws the approval','an approved match list blocks the undo');
+reset role;select pg_temp.login(104);
+select public.onboarding_match_command('{"requestId":"0b0b0b0b-0000-4000-8000-000000000006","action":"withdraw","note":"Undoing a merge"}');
 select pg_temp.pass((pg_temp.send(105,jsonb_build_object('action','undo','mergeId',current_setting('merge.id'),'reason','Wrong person after all'))->>'status')='intake','pastoral staff undo the merge');
 select pg_temp.pass((select member_id from app_private.account_links where auth_user_id='99999999-9999-4999-8999-000000000200')=pg_temp.m(200),'the login is back on its record');
 select pg_temp.pass((select status from public.members where id=pg_temp.m(200))='intake','the record is unassigned again');
