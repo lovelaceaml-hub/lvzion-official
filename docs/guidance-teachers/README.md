@@ -42,7 +42,7 @@ The API uses the existing verified-member session and bounded same-origin JSON b
 Focused commands, not the repository-wide suite:
 
 ```
-node --experimental-strip-types --test tests/guidance-teachers.test.ts tests/guidance-teachers-database.test.ts
+node --experimental-strip-types --test 'tests/guidance-teachers/*.test.ts'
 npm run build
 ```
 
