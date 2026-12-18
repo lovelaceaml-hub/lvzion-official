@@ -54,7 +54,7 @@ Preaching moved to its own app (see Preaching). **My Group** holds leaders' memb
 
 ### Preaching
 
-Plan a preaching session with one or two partners from any group, or post it as "Partner needed". Your own plan is on the schedule at once; partners confirm or say they can't, and your leaders look it over afterwards. After the session, one partner records the shared result for everyone. **Schedule** shows your group's sessions by day, **Places** lists where members go (star the ones you use most so they come first, or tap **Suggest a place** to send a new one to the managers), and you can add the times you can usually go under My availability (only you and your leaders see them). [Preaching guide](preaching/README.md)
+Plan a preaching session with one or two partners from any group, or post it as "Partner needed". Your own plan is on the schedule at once; partners confirm or say they can't, and your leaders look it over afterwards. After the session, one partner records the shared result for everyone. **Schedule** shows your group's sessions by day, **Places** lists where members go (star the ones you use most so they come first, or tap **Suggest a place** to send a new one to the managers), and you can add the times you can usually go under My availability (only you and your leaders see them). Leaders can tap **Suggest teams** or **Cast lots** on Schedule to pair the members they lead from their availability, **Use** a team to plan it, and **Publish week** to send all of the week's proposals at once. [Preaching guide](preaching/README.md)
 
 ### Guidance Teachers
 
@@ -74,7 +74,7 @@ House rules: each space says who can read it (the people placed there and their 
 
 ### Announcements
 
-Church notices for you, your group and the whole church. **Pinned** notices come first, then **Latest**. Under each title you see who it is for. Each can have a message, a link and a last day, after which it disappears. Managers post to everyone or to any group, unit or department; group leaders post to their own group and its units. When posting, choose **Who is it for**, an optional **First day** (to write it ahead) and **Last day**, and **Pin to the top** if it matters most. For notices to everyone, managers can also switch on **Also show publicly** (the iPhone widget feed, readable without signing in) and **Show on the church TV**; both start off. **Pin**, **Unpin** and **Remove** look after a notice. [Announcements guide](announcements/README.md)
+Church notices for you, your group and the whole church. **Pinned** notices come first, then **Latest**. Under each title you see who it is for. Each can have a message, a link and a last day, after which it disappears. Managers post to everyone or to any group, unit or department; group leaders post to their own group and its units. When posting, choose **Who is it for**, an optional **First day** (to write it ahead) and **Last day**, and **Pin to the top** if it matters most. For notices to everyone, managers can also switch on **Also show publicly** (the iPhone widget feed, readable without signing in) and **Show on the church TV**; both start off. A public or TV notice with bad language is **Held for review**: members still see it, and it reaches the widget and the TV once a manager taps **Release**. **Pin**, **Unpin** and **Remove** look after a notice. [Announcements guide](announcements/README.md)
 
 ### Mother's Love (not open yet)
 

@@ -40,6 +40,10 @@ The owner, managers and authors can **Pin** or **Unpin** and **Remove** (with th
 
 **First day (optional)** writes a notice ahead: until then only its author and managers see it, under **Starting later**, and it is on neither feed. A first day of today means now. Last days in the past are refused.
 
+## Bad-language hold (outside screens)
+
+A notice for everyone switched to **Also show publicly** or **Show on the church TV** passes the shared public-page kit word list (`app_private.public_text_needs_hold`, the same list Mother's Love uses; `lib/public-kit/hold.ts` mirrors it for the form's early warning). A match **holds** it: members in the app still read it, but it stays off the widget feed and the TV list until a manager taps **Release** (it shows **Held for review** to managers and its author). It never blocks, and no AI reads anything. The TV is held too, because visitors see it. A database trigger runs the check on every insert and whenever a notice is switched to public or TV, whatever path wrote it. Members-only notices are never held.
+
 ## Phone widget feed (public)
 
 `GET https://lvz.app/api/announcements/feed` is public and read-only. It returns only current notices **for everyone** that a manager switched to **Also show publicly**, pinned first, with `id`, `title`, `body`, `link`, `endsOn` and `postedAt` (`version: 1`). It carries no author, audience or member detail and is cached for one minute, so a removed notice can stay on a widget for up to a minute. The route reads `public.public_announcements()` with the server's trusted key; browsers and signed-in members cannot call that function.
@@ -57,13 +61,16 @@ Plan suggestion an-s02 (the newest pinned notice as one quiet line on Home) need
 - `20261216140000_announcements.sql`: tables `app_private.announcements` and `app_private.announcement_receipts` (RLS on, no browser grants), the approved module row, `announcements_workspace()`, `announcements_command(jsonb)` and `public_announcements()`.
 - `20261218204700_announcements_audiences.sql`: members-only default, `audience` with `group_id`, `unit_id` or `department_id`, `on_tv`, `pinned` (with who and when), `starts_on`; table checks that only a notice for everyone can be public or on the TV; `announcement_visible` and `announcement_poster` (who reads, who posts); new `pin` command; `tv_announcements()` for the server only. Not applied to the hosted database yet ([ledger](../HOSTED-MIGRATION-LEDGER.json)); production held 0 announcements on December 18, 2026, so no existing post needs review (plan step an-p02). Count again just before release.
 
-Commands (`POST /api/announcements/command`, idempotent by `requestId`): `post` (`title`, `body`, `link`, `audience {kind,id}`, `public`, `onTv`, `pinned`, `startsOn`, `endsOn`), `pin` (`id`, `pinned`), `remove` (`id`). A post without `audience` is for everyone.
+- `20261219013000_announcements_hold.sql`: `public_review` (clear or held, with who released it and when), the hold trigger, `announcements_release(jsonb)` (managers only) and both outside lists skipping held notices. Needs `20261218213000_mothers_love` (the shared word list) first. Not applied yet.
+
+Commands (`POST /api/announcements/command`, idempotent by `requestId`): `post` (`title`, `body`, `link`, `audience {kind,id}`, `public`, `onTv`, `pinned`, `startsOn`, `endsOn`), `pin` (`id`, `pinned`), `remove` (`id`), `release` (`id`, managers only). A post without `audience` is for everyone.
 
 ## Not built yet
 
-- Bad-language hold for public notices (an-p06): waits for the shared word filter from the Mother's Love public-page kit.
 - Church Display switching to the TV list (an-p07) and Our Group's board pins renamed "Pinned on the board": other threads' screens.
-- Other modules posting notices (an-p09), Little drafting a notice (an-f15), notice to phones (an-s01): later.
+- Duty and room notices (an-f14) and other modules posting through the same rules (an-p09): after the Worship Duty and Study Rooms switches.
+- Little drafting a notice for a manager to check (an-f15): after Little's field list for this module is approved.
+- Notice to phones (an-s01), notice kinds (an-s07), weekly digest (an-s08), share to GroupMe (an-s09): later.
 
 ## Checks
 

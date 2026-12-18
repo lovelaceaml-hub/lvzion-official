@@ -10,7 +10,7 @@ const item=(n:number,extra:Record<string,unknown>={})=>({id:id(n),title:`Fiction
  startsOn:null,endsOn:null,createdAt:'2026-12-16T18:00:00Z',audience:{kind:'everyone',id:null,name:null},canRemove:true,canPin:true,...extra});
 const workspace=(manager:boolean)=>({today:'2026-12-18',canPost:true,canPostEveryone:manager,
  groups:[{id:GROUP,name:'Demo Group A',units:[{id:UNIT,name:'Demo Unit A1'}]}],departments:manager?[{id:'66666666-6666-4666-8666-000000000001',name:'Demo Hospitality'}]:[],
- items:[item(1,{pinned:true,public:true,onTv:true}),item(2,{audience:{kind:'group',id:GROUP,name:'Demo Group A'}}),item(3,{startsOn:'2026-12-25'})]});
+ items:[item(1,{pinned:true,public:true,onTv:true}),item(2,{audience:{kind:'group',id:GROUP,name:'Demo Group A'}}),item(3,{startsOn:'2026-12-25'}),item(4,{public:true,held:manager})]});
 
 async function open(page:Page,manager:boolean,sent:unknown[]){
  await page.route('**/api/members/avatar',r=>r.fulfill({json:{initials:'FE'}}));
@@ -26,10 +26,13 @@ for(const [size,viewport] of [['phone',{width:390,height:664}],['duo-inner',{wid
  test('Manager: sections, audience picker, deliberate public and TV switches',async({page})=>{
   const sent:Record<string,unknown>[]=[];await open(page,true,sent);
   for(const name of ['Pinned','Latest','Starting later'])await expect(page.getByRole('heading',{level:2,name,exact:true})).toBeVisible();
-  await expect(page.getByText('Everyone and public')).toBeVisible();
+  await expect(page.getByText('Everyone and public').first()).toBeVisible();
   await expect(page.getByText('Demo Group A',{exact:true})).toBeVisible();
   await expect(page.getByText('Starts Fri, Dec 25')).toBeVisible();
   await expect(page.getByRole('button',{name:'Unpin'})).toHaveCount(1);
+  await expect(page.getByText('Held for review')).toHaveCount(1);
+  await page.getByRole('button',{name:'Release'}).click();
+  await expect.poll(()=>sent.at(-1)).toMatchObject({op:'release',id:id(4)});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   if(shots)await page.screenshot({path:`${shots}/announcements-audiences-${size}.png`,animations:'disabled'});
 
@@ -39,6 +42,10 @@ for(const [size,viewport] of [['phone',{width:390,height:664}],['duo-inner',{wid
   const publicly=sheet.getByRole('checkbox',{name:/Also show publicly/}),tv=sheet.getByRole('checkbox',{name:/Show on the church TV/});
   await expect(publicly).not.toBeChecked();await expect(tv).not.toBeChecked();
   if(shots)await page.screenshot({path:`${shots}/announcements-new-${size}.png`,animations:'disabled'});
+  await sheet.getByRole('textbox',{name:'Title'}).fill('Fictional shit notice');
+  await publicly.check();
+  await expect(sheet.getByText('This has words that hold it for review.',{exact:false})).toBeVisible();
+  await publicly.uncheck();
   await sheet.getByRole('textbox',{name:'Title'}).fill('Fictional unit notice');
   await sheet.getByRole('button',{name:/Who is it for/}).click();
   await page.getByRole('option',{name:'Demo Group A · Demo Unit A1'}).click();
@@ -62,6 +69,7 @@ for(const [size,viewport] of [['phone',{width:390,height:664}],['duo-inner',{wid
  test('Group leader: posts only to their group and units, no public or TV switch',async({page})=>{
   const sent:Record<string,unknown>[]=[];await open(page,false,sent);
   await expect(page.getByText('Public',{exact:true})).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Release'})).toHaveCount(0);
   await page.getByRole('button',{name:'New announcement'}).click();
   const sheet=page.getByRole('dialog',{name:'New announcement'});
   await expect(sheet.getByRole('checkbox',{name:/Also show publicly/})).toHaveCount(0);

@@ -103,3 +103,11 @@ test('the module has its own route, style and sign-in return; Gospel Planning li
  const route=await readFile('app/api/preaching/command/route.ts','utf8');
  assert.match(route,/parseCommand/);assert.match(route,/memberClient/);
 });
+
+test('publishing a week takes 1 to 40 distinct sessions with their versions',()=>{
+ const id='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222',rid='33333333-3333-4333-8333-333333333333';
+ const ok=parseCommand({action:'week.publish',requestId:rid,payload:{sessions:[{id,expected:1},{id:other,expected:2}]}});
+ assert.deepEqual(ok.payload,{sessions:[{id,expected:1},{id:other,expected:2}]});
+ for(const sessions of [[],[{id,expected:1},{id,expected:1}],[{id,expected:1,phase:'published'}],Array.from({length:41},()=>({id,expected:1}))])
+  assert.throws(()=>parseCommand({action:'week.publish',requestId:rid,payload:{sessions}}),ContractError);
+});
