@@ -120,9 +120,9 @@ Runs: none yet.
 
 Migration `20261219030000_mothers_love_notices` (needs `notification_channels` first). Counts only: no names or messages, and no AI.
 
-- **Each morning** from 7 AM Las Vegas, while recognitions wait in review, every reviewer (group leaders, pastoral staff, a manager grant, the owner) gets one review notice for the day. It shows in Home (Needs you, or the To review card for managers) and, if they turned on Review queues, on their phones with the generic line "An item waits for your review in Mother's Love." It is marked read as soon as nothing waits, and a new day's replaces the old one.
+- **Each morning** from 7 AM Las Vegas, while recognitions wait in review, every reviewer (group leaders, pastoral staff, a manager grant, the owner) gets one review notice for the day. It shows in Home (Needs you, or the To review card for managers) and, if they turned on Review queues, on their phones with the generic line "An item waits for your review in Mother's Love." It comes as soon as one is held (after 7 AM), is marked read as soon as nothing waits, shows again if more arrive that day (without a second phone message), and a new day's replaces the old one.
 - **Each month**, in its first week from 7 AM, reviewers get last month's totals as an announcement, for example "January: 5 recognitions, 10 expressions. Most: Gratitude 4, Greeting 3, Apology 2." Nothing is sent for a month with no recognitions.
-- **The sheep** shows reviewers "N recognitions wait for review" until none do, and opens Manage (`lib/mothers-love/frame.ts`, `/api/mothers-love/waiting`).
+- **The sheep** shows reviewers "N recognitions wait for review" until none do, and opens Manage; a review in Manage updates it at once (`lib/mothers-love/frame.ts`, `/api/mothers-love/waiting`).
 - `app_private.ml_queue_notices()` does both and can run any number of times; pg_cron runs it hourly as `lvz-mothers-love-notices` where it exists. Undo: `select cron.unschedule('lvz-mothers-love-notices');`.
 
 ## Checks

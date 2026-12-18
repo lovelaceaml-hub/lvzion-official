@@ -3,8 +3,8 @@
 -- of members who turned on that kind. Nothing here names a member or quotes a recognition, and no AI reads anything.
 --
 -- * ml-s03, daily waiting count: from 7 AM Las Vegas, when recognitions wait in review, every reviewer (ml-d09) gets
---   one "reviews" notice for the day. It is marked read once nothing waits, and an older day's notice is marked
---   read when a new day starts, so Home and the sheep only ever count today's.
+--   one "reviews" notice for the day (one phone message a day at most). It is marked read once nothing waits, shows
+--   again if more arrive that day, and an older day's is marked read when a new day starts, so Home only counts today's.
 -- * ml-s09, monthly totals: in the first week of a month, from 7 AM, every reviewer gets one "announcements" notice
 --   with last month's totals (recognitions, expressions and the three most used expressions). Counts only.
 -- * app_private.ml_queue_notices() does both and is safe to run any number of times. pg_cron runs it every hour where
@@ -31,12 +31,23 @@ begin
   ||case when top is not null then '. Most: '||top else '' end||'.',140);
 end $$;
 
+-- Waiting notices this file marked read because the queue emptied (not ones a reviewer opened), so today's can be
+-- shown again if more arrive the same day. Its phone message is not sent a second time (the outbox keeps one per notice).
+create table app_private.ml_waiting_cleared(
+ notice_id uuid primary key references app_private.module_notices on delete cascade
+);
+alter table app_private.ml_waiting_cleared enable row level security;
+revoke all on app_private.ml_waiting_cleared from public,anon,authenticated,service_role;
+
 create function app_private.ml_clear_waiting(p_day date) returns integer language plpgsql volatile security definer set search_path='' as $$
 declare m uuid:=app_private.ml_module_id(); done integer;
 begin
- update app_private.module_notices n set read_at=greatest(clock_timestamp(),n.created_at)
-  where n.module_id=m and n.read_at is null and n.external_reference like 'ml-waiting:%'
-   and (p_day is null or n.external_reference not like 'ml-waiting:'||p_day::text||':%');
+ with cleared as (
+  update app_private.module_notices n set read_at=greatest(clock_timestamp(),n.created_at)
+   where n.module_id=m and n.read_at is null and n.external_reference like 'ml-waiting:%'
+    and (p_day is null or n.external_reference not like 'ml-waiting:'||p_day::text||':%')
+  returning n.id
+ ) insert into app_private.ml_waiting_cleared(notice_id) select id from cleared on conflict do nothing;
  get diagnostics done=row_count;
  return done;
 end $$;
@@ -57,6 +68,11 @@ begin
    where app_private.has_member_account(mem.id) and app_private.ml_reviewer(mem.id)
    on conflict(module_id,external_reference) where external_reference is not null do nothing;
   get diagnostics c=row_count;added:=added+c;
+  -- Today's notices cleared earlier because the queue emptied show again.
+  with back as (
+   delete from app_private.ml_waiting_cleared w using app_private.module_notices n
+   where n.id=w.notice_id and n.module_id=m and n.external_reference like 'ml-waiting:'||today::text||':%' returning n.id
+  ) update app_private.module_notices n set read_at=null from back where n.id=back.id;
  end if;
  if extract(day from today)<=7 then
   month_start:=(date_trunc('month',today)-interval '1 month')::date;
@@ -72,15 +88,17 @@ begin
  return added;
 end $$;
 
--- As soon as the last waiting one is reviewed (or deleted), today's notice is marked read.
+-- Right away, not only on the hour: when the last waiting one is reviewed (or deleted) today's notice is marked
+-- read, and when one is held (after 7 AM) reviewers get today's notice, or see it again.
 create function app_private.ml_waiting_changed() returns trigger language plpgsql security definer set search_path='' as $$
 begin
- if not exists(select 1 from app_private.ml_recognitions where status='held') then perform app_private.ml_clear_waiting(null);end if;
+ if exists(select 1 from app_private.ml_recognitions where status='held') then perform app_private.ml_queue_notices();
+ else perform app_private.ml_clear_waiting(null);end if;
  return null;
 exception when others then
- return null; -- never fails the review itself
+ return null; -- never fails the send or the review itself
 end $$;
-create trigger ml_waiting_changed after update or delete on app_private.ml_recognitions
+create trigger ml_waiting_changed after insert or update or delete on app_private.ml_recognitions
  for each statement execute function app_private.ml_waiting_changed();
 
 -- The sheep's count for reviewers; null for everyone else (so the sheep stays quiet without an error).

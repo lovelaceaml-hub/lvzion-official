@@ -21,7 +21,8 @@ test('Mother\'s Love notices: waiting count each morning, monthly totals, sheep 
  const one=async<T>(sql:string,params:unknown[]=[])=>(await db.query<{v:T}>(sql,params)).rows[0].v;
  const queue=(at:string)=>one<number>('select app_private.ml_queue_notices($1::timestamptz) v',[at]);
  const notices=async()=>(await db.query<Notice>(`select recipient_member_id::text recipient,kind,summary,external_reference ref,requires_action action,read_at is not null read
-  from app_private.module_notices where external_reference like 'ml-%' order by external_reference`)).rows;
+  from app_private.module_notices where external_reference ~ '^ml-(waiting:2027|month:)' order by external_reference`)).rows;
+ // (A held send also queues a notice for the real today through the trigger; these checks use fixed 2027 dates.)
  let n=0;
  const send=(extra:Record<string,unknown>={})=>{n++;const body={submittedName:'Fictional Sender '+n,recipient:'Fictional Recipient '+n,message:'Thank you for fictional kindness '+n+'.',expressionIds:[1,2],...extra};
   return call<{id:string;status:string}>('select public.ml_send_public($1::jsonb) v',[JSON.stringify({...body,requestKey:'nt-'+n+'-'+randomUUID().slice(0,8),payloadHash:hex(JSON.stringify(body))})],'service_role');};
@@ -60,7 +61,7 @@ test('Mother\'s Love notices: waiting count each morning, monthly totals, sheep 
   assert.deepEqual(all.map(x=>x.recipient).sort(),reviewers);
   assert.ok(all.every(x=>x.kind==='reviews'&&x.action&&x.summary===null&&!x.read&&x.ref.startsWith('ml-waiting:2027-01-12:')));
   const out=(await db.query<{kind:string;body:string;detail:string|null}>(`select kind,body,detail from app_private.push_outbox where member_id='${mid(105)}'`)).rows;
-  assert.deepEqual(out,[{kind:'reviews',body:'An item waits for your review in Mother\'s Love.',detail:null}],'the lock screen is generic');
+  assert.ok(out.length>=1&&out.every(o=>o.kind==='reviews'&&o.body==='An item waits for your review in Mother\'s Love.'&&o.detail===null),'the lock screen is generic');
   assert.ok(!JSON.stringify(all).includes('Fictional'),'no names or messages in notices');
 
   // The sheep's count: reviewers only, no error for others.
@@ -77,6 +78,21 @@ test('Mother\'s Love notices: waiting count each morning, monthly totals, sheep 
   await db.exec(`update app_private.ml_recognitions set status='hidden' where id='${held.id}'`);
   assert.ok((await notices()).every(x=>x.read));
   assert.equal(await queue('2027-01-13T18:00:00Z'),0);
+  // More arrive the same day: today's notice shows again, without a second phone message.
+  const phone=async()=>Number(await one<string>(`select count(*)::text v from app_private.push_outbox where member_id='${mid(105)}'`));
+  const before=await phone();
+  const again=await send({message:'Another shit, fictional.',expressionIds:[5]});
+  assert.equal(again.status,'held');
+  assert.equal(await queue('2027-01-13T19:00:00Z'),0,'no new notice for the same day');
+  all=await notices();
+  assert.ok(all.filter(x=>x.ref.includes('2027-01-13')).every(x=>!x.read),'shown again');
+  assert.ok(all.filter(x=>x.ref.includes('2027-01-12')).every(x=>x.read),'yesterday stays read');
+  assert.equal(await phone(),before,'one phone message a day');
+  // A reviewer who opened it keeps it read on the next hourly run.
+  await db.exec(`update app_private.module_notices set read_at=now() where external_reference='ml-waiting:2027-01-13:${mid(105)}'`);
+  await queue('2027-01-13T20:00:00Z');
+  assert.ok((await notices()).find(x=>x.ref==='ml-waiting:2027-01-13:'+mid(105))!.read);
+  await db.exec(`update app_private.ml_recognitions set status='hidden' where id='${again.id}'`);
 
   // Monthly totals in the first week of the month, counts only, once per reviewer.
   await db.exec(`insert into app_private.ml_daily_totals(period_start,recognitions,expression_counts,expression_total)

@@ -6,6 +6,8 @@ import type {FrameModule} from '../frame/registry.ts';
 import type {AlertItem} from '../frame/sheep.ts';
 
 export const MANAGE_PATH='/modules/mothers-love/manage';
+/** Manage sent a review or settings change (the sheep reads the waiting count again). */
+export const ML_CHANGED='lvz:mothers-love-changed';
 
 /** The sheep item for a waiting count, or none. */
 export function waitingItems(count:number|null):AlertItem[]{
@@ -16,6 +18,7 @@ export function waitingItems(count:number|null):AlertItem[]{
 export const mothersLoveFrame:FrameModule={
  id:'mothers-love',
  sheep:{
+  changedEvents:[ML_CHANGED],
   async load(){
    let count:number|null=null;
    try{
