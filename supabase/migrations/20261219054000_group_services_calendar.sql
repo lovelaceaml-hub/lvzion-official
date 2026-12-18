@@ -7,11 +7,12 @@
 --    shared module_activities rows the link already reads (title, place and time only; never details or who else goes).
 --    The row is cancelled when the answer changes, the event is cancelled, or the member can no longer see the event.
 --    Events with no start time stay out until the link can carry all-day items.
--- Rollback: drop the four triggers (gg_rsvps_calendar, gg_events_calendar, gg_placements_calendar, gg_roles_calendar)
+-- Rollback: drop the five triggers (gg_rsvps_calendar, gg_events_calendar, gg_placements_calendar, gg_roles_calendar,
+-- gg_church_services_follow)
 -- and their functions; cancel module_activities rows whose
 -- external_reference starts with 'gg-event:'; restore group_hub_command and group_hub_workspace from their definitions
 -- before this file (20261202190000 as patched by 20261219020000); drop gg_services_church_one and the column.
--- No data is added.
+-- No member data is added; existing Going answers on upcoming events get their calendar rows.
 begin;
 
 alter table app_private.gg_services add column church_service_id uuid references app_private.church_services(id) on delete restrict;
@@ -73,6 +74,22 @@ begin
  execute replace(replace(definition,old_title,new_title),old_manage,new_manage);
 end $patch$;
 
+-- A service opened from the shared list follows it: a new date, time or name is copied over, and a cancelled
+-- church service cancels the attendance session (its marks stay, as with a leader's Remove).
+create function app_private.gg_church_service_follow() returns trigger language plpgsql set search_path='' as $$
+begin
+ if new.status='cancelled' then
+  update app_private.gg_services set cancelled_at=clock_timestamp() where church_service_id=new.id and cancelled_at is null;
+ else
+  update app_private.gg_services set service_on=(new.starts_at at time zone 'America/Los_Angeles')::date,title=left(new.kind||' '||new.label,80)
+   where church_service_id=new.id and cancelled_at is null
+    and (service_on,title) is distinct from ((new.starts_at at time zone 'America/Los_Angeles')::date,left(new.kind||' '||new.label,80));
+ end if;
+ return null;
+end $$;
+create trigger gg_church_services_follow after update on app_private.church_services
+ for each row execute function app_private.gg_church_service_follow();
+
 -- og-s01: Going answers feed the private calendar link, only while the member may still see the event (the same
 -- rule as the hub: placement, unit and leadership). Times are Las Vegas local; one with a start but no end shows as
 -- one hour. An event with no start time stays out of the link until the link can carry all-day items.
@@ -124,6 +141,12 @@ create trigger gg_rsvps_calendar after insert or update or delete on app_private
  for each row execute function app_private.gg_event_activity_trigger();
 create trigger gg_events_calendar after update on app_private.gg_events
  for each row execute function app_private.gg_event_activity_trigger();
-revoke all on function app_private.gg_sync_event_activities(uuid),app_private.gg_event_activity_trigger(),
+-- Going answers given before this migration reach the link too (upcoming, not cancelled events only).
+do $backfill$ declare ev uuid;begin
+ for ev in select distinct r.event_id from app_private.gg_rsvps r join app_private.gg_events e on e.id=r.event_id
+  where r.answer='going' and e.cancelled_at is null and e.starts_on>=app_private.gg_today()-1
+ loop perform app_private.gg_sync_event_activities(ev);end loop;
+end $backfill$;
+revoke all on function app_private.gg_sync_event_activities(uuid),app_private.gg_church_service_follow(),app_private.gg_event_activity_trigger(),
  app_private.gg_recheck_member_events(uuid),app_private.gg_member_access_trigger() from public,anon,authenticated,service_role;
 commit;

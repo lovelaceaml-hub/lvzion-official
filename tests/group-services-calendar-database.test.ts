@@ -62,6 +62,13 @@ test('Our Group: church services list for attendance and Going events in the cal
   // Another group's leader opens the same church service for their own group.
   const other=await cmd(P.cara,{op:'service.create',groupId:groupB,churchServiceId:near});assert.ok(other.ok);
 
+  // The opened session follows the shared list: a new time or date is copied over, a cancellation cancels it.
+  await db.query("update app_private.church_services set starts_at=starts_at+interval '1 day',ends_at=ends_at+interval '1 day',label='Afternoon' where id=$1",[near]);
+  assert.deepEqual((await read(P.isla)).services.filter(s=>s.fromChurchList).map(s=>[s.date,s.title]),[[shift(3),'Sabbath Afternoon']]);
+  await db.query("update app_private.church_services set status='cancelled' where id=$1",[near]);
+  assert.deepEqual((await read(P.isla)).services.filter(s=>s.fromChurchList),[],'a cancelled church service cancels the session');
+  assert.deepEqual((await read(P.cara)).services.filter(s=>s.fromChurchList),[],'for every group that opened it');
+
   // og-s01: Going answers reach the private calendar link with title, place and time only.
   const token='a'.repeat(64);
   await db.query('insert into app_private.member_calendar_links(member_id,token) values($1,$2)',[mid(P.ben),token]);

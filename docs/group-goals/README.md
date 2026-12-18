@@ -51,7 +51,8 @@ database test (60).
 
 Slice 4 (migration `20261219054000_group_services_calendar`, not applied, after `20261219044000`): a group leader can
 open attendance for a service on the shared church services list (`app_private.church_services`, kept by Worship Duty);
-its date and name come from the list, and the leader still opens each session by hand (og-d04 a, og-p07). Group gatherings
+its date and name come from the list and follow it if it moves, a cancelled church service cancels the session, and the
+leader still opens each session by hand (og-d04 a, og-p07). Group gatherings
 are still typed in. The pick list shows scheduled services two weeks either side of today that the group has not opened yet.
 An event a member answers Going to appears in their private calendar link (og-s01) with its title, place and time only
 (no details, nobody else), and only while the member can still see the event: answering otherwise, cancelling the event
