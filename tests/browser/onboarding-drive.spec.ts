@@ -2,8 +2,9 @@
 // (the database rules are tested in tests/accounts-onboarding-drive-database.test.ts); this checks the screen.
 import {expect,test,type Page} from '@playwright/test';
 import {demoWorkspace,id,initialDemo} from '../../lib/demo';
+import type {MatchRow} from '../../lib/onboarding-drive';
 
-const row=(n:number,name:string,state:string,extra:Record<string,unknown>={})=>({id:id(7,n),name,state,version:1,note:null,decidedAt:null,decidedBy:null,suggestedId:null,memberId:null,sharedRecord:false,...extra});
+const row=(n:number,name:string,state:MatchRow['state'],extra:Partial<MatchRow>={}):MatchRow=>({id:id(7,n),name,state,version:1,note:null,decidedAt:null,decidedBy:null,suggestedId:null,memberId:null,sharedRecord:false,...extra});
 function drive(owner:boolean,approved=false){
  return {source:'worship-duty',owner,
   approval:approved?{approvedAt:'2026-12-18T18:00:00Z',approvedBy:'Eira Example',rows:3,current:true}:null,
