@@ -244,3 +244,10 @@
   column-gap:max(var(--lvz-space-5),calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0) + var(--lvz-space-3)));
  }
 }
+
+.talk-report-sheet .ui-sheet-body{display:grid;gap:var(--lvz-space-4)}
+.talk-report-sheet h2{margin:0;font-size:var(--lvz-text-xl)}
+.talk-report-disclosure{margin:0;padding:var(--lvz-space-3) var(--lvz-space-4);border-radius:14px;background:var(--lvz-sunken)}
+.talk-report-hint{color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm);font-weight:400}
+.talk-report-buttons{display:flex;flex-wrap:wrap;gap:var(--lvz-space-2)}
+.talk-report-buttons button{min-height:var(--lvz-tap)}

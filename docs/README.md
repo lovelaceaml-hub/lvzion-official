@@ -32,6 +32,9 @@ Start with [AGENTS.md](../AGENTS.md) (standing rules and Anthony's dated decisio
 | Guidance Teachers | [guidance-teachers/README.md](guidance-teachers/README.md) |
 | Event Invitation and Registration (concert) | [concert/README.md](concert/README.md), [Google Sheet receiver](concert/google-sheets/README.md) |
 | Our Group | [group-goals/README.md](group-goals/README.md) |
+| Media Team | [Workspace and access](media-team/README.md) |
+| Job receipts | [Verification and rollback](notifications/job-receipts.md) |
+| Talk reports | [Case permissions](talk/moderation-api.md) |
 | Announcements | [announcements/README.md](announcements/README.md) |
 | Talk (group boards and unit chats) | [talk/README.md](talk/README.md) |
 | Notifications, calendar link, Needs you (shared) | [notifications/README.md](notifications/README.md), privacy note [notifications/PRIVACY.md](notifications/PRIVACY.md) |

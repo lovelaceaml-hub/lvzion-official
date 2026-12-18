@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Our Group · Prayer contributors review</title>
+<style>
+:root{color-scheme:light dark;--ground:#f7f7f8;--surface:#fff;--sunken:#efeff1;--ink:#111113;--quiet:#6e6e73;--line:#e7e7ea;--input:#8c8c92;--inverse:#fff;--success:#1f7a3d}
+@media(prefers-color-scheme:dark){:root{--ground:#111113;--surface:#1c1c1e;--sunken:#29292d;--ink:#f5f5f7;--quiet:#aeaeb4;--line:#3b3b40;--input:#77777f;--inverse:#111113;--success:#82d49a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);font:1rem/1.5 system-ui,sans-serif}
+button,select,textarea{font:inherit;color:inherit}
+button,select{min-height:44px;cursor:pointer}
+button:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex="-1"]:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+button{border:0;background:none}
+button:disabled{cursor:default;opacity:.62}
+strong,h1,h2,h3,p{margin:0;overflow-wrap:anywhere}
+h1{font-size:1.875rem;line-height:1.12;letter-spacing:-.025em}
+h2{font-size:1.125rem}
+h3{font-size:1rem}
+small,.muted{color:var(--quiet);font-size:.875rem}
+main,.review{max-width:1120px;margin:auto;padding:12px 16px}
+.review{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;border-bottom:1px solid var(--line)}
+.review-title{flex:1 0 100%;font-size:.875rem;font-weight:650}
+.review label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+select{padding:0 8px;background:var(--surface);border:1px solid var(--input);border-radius:10px}
+.pill{display:inline-flex;flex-wrap:wrap;padding:2px;border-radius:18px;background:var(--sunken);gap:2px}
+.pill button{padding:4px 10px;border-radius:16px;font-size:.875rem}
+.pill button[aria-pressed="true"]{background:var(--surface);font-weight:700}
+.screen{max-width:920px;margin:auto;min-width:0}
+.layout{display:grid;gap:16px;align-items:start}
+.screen-head{display:grid;gap:4px;margin-bottom:12px}
+.screen-head .muted{font-weight:650}
+.filter{margin-bottom:12px}
+.card,.message{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:16px}
+.card+.card{margin-top:8px}
+.entry,.row,.thread-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.entry .meta{flex:1 1 150px;min-width:0}
+.entry small{display:block}
+.icon{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--sunken);flex:none}
+.icon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6}
+.tag{background:var(--sunken);padding:2px 8px;border-radius:999px;color:var(--quiet);font-size:.8125rem}
+.tag.answered{color:var(--success)}
+.details{margin:10px 0;font-size:.9375rem}
+.card-actions{display:flex;gap:4px 8px;flex-wrap:wrap;align-items:center}
+.text-action,.reaction{padding:4px 10px;font-weight:650;font-size:.875rem;border-radius:999px}
+.reaction{border:1px solid var(--line)}
+.reaction[aria-pressed="true"],.text-action[aria-expanded="true"]{background:var(--sunken)}
+.thread-slot:not(:empty){margin-top:12px}
+.thread{background:var(--surface);border-radius:24px;min-width:0}
+.thread-slot .thread{padding-top:10px;border-top:1px solid var(--line);border-radius:0}
+.thread-pane .thread{padding:14px;border:1px solid var(--line)}
+.thread-head{justify-content:space-between;gap:4px}
+.thread-head>div{flex:1;min-width:0}
+.replies{padding:0;margin:4px 0 12px;list-style:none}
+.replies li{padding:8px 0;overflow-wrap:anywhere}
+.replies strong{font-size:.875rem}
+.replies p{font-size:.9375rem}
+form{display:grid;gap:6px}
+textarea{width:100%;min-height:68px;padding:8px 10px;border:1px solid var(--input);border-radius:12px;background:var(--surface);resize:vertical;scroll-margin:12px}
+.primary{min-height:48px;background:var(--ink);color:var(--inverse);border-radius:999px;padding:6px 14px;font-weight:650;justify-self:start}
+#status{max-width:920px;margin:0 auto 8px;font-size:.875rem}
+#status:empty,#reply-status:empty{margin:0;padding:0}
+#reply-status{font-size:.875rem;margin:8px 0;padding:8px;background:var(--sunken);border-radius:10px}
+#status:not(:empty){padding:8px 12px;border-radius:12px;background:var(--sunken)}
+.compare-label{margin-bottom:8px;color:var(--quiet);font-size:.875rem}
+.compare .screen+.screen{margin-top:16px}
+@media(min-width:640px){.screen .layout.open-thread{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(min-width:900px){.compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.compare .screen+.screen{margin-top:0}}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.stats div{padding:8px 10px;background:var(--sunken);border-radius:12px}
+.stats strong,.stats small{display:block}
+.count-form{margin:12px 0}
+.count-form label{font-weight:650}
+.count-form select{width:100%}
+.stepper{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px}
+.stepper button,.stepper input,.topic-form input{font:inherit;border:1px solid var(--input);border-radius:10px;background:var(--surface);color:var(--ink);min-width:0;min-height:44px}
+.stepper input{text-align:center;padding:4px 8px}
+.stepper button{font-size:1.125rem}
+.topic-form input{width:100%;padding:6px 10px}
+input:focus-visible,summary:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.history summary{display:flex;align-items:center;min-height:44px;cursor:pointer;font-weight:650}
+.history summary::after{content:'+';margin-left:auto}
+.history[open] summary::after{content:'−'}
+table{width:100%;border-collapse:collapse;font-size:.875rem}
+th,td{padding:5px 0;text-align:right;overflow-wrap:anywhere}
+th:first-child,td:first-child{text-align:left}
+.notice:empty{display:none}
+.notice{background:var(--sunken);padding:8px;border-radius:10px;font-size:.875rem}
+.topic-form{margin:8px 0 12px}
+.topic-form label{font-weight:650}
+.thread .muted{display:block}
+.contributors{margin-top:8px;border-top:1px solid var(--line)}
+.contributors h3{font-size:.875rem}
+.contributors .disclosure{width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;gap:8px;padding:4px 0;font-weight:650}
+.contributors .disclosure::after{content:'+'}
+.contributors .disclosure[aria-expanded="true"]::after{content:'−'}
+.contributors .people{margin:8px 0 0;padding:0;list-style:none}
+.contributors .person summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;cursor:pointer}
+.contributors .person summary::after{content:'+';flex:none}
+.contributors .person[open] summary::after{content:'−'}
+.contributors .person small{display:block}
+.contributors .person table{margin:0 0 8px}
+</style>
+</head>
+<body>
+<header class="review">
+ <span class="review-title">Prayer contributors · Fictional review</span>
+ <div class="pill" role="group" aria-label="Revision">
+  <button data-mode="before" aria-pressed="false">Before</button><button data-mode="compare" aria-pressed="false">Compare</button><button data-mode="after" aria-pressed="true">After</button>
+ </div>
+ <label for="scenario" class="muted">Scenario <select id="scenario">
+  <option value="normal">Group member</option><option value="leaders">Group leader</option>
+  <option value="unit">Unit appointment only</option><option value="outside">Outside this group</option>
+  <option value="expired">Contributor response expired</option>
+  <option value="retry">Save interrupted</option><option value="hidden">Topic hidden</option><option value="lost">Access revoked</option>
+ </select></label>
+</header>
+<main><p id="status" class="notice" role="status"></p><div id="screens"></div></main>
+<script>
+'use strict';
+const zone='America/Los_Angeles';
+const localDate=instant=>Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(instant)).map(p=>[p.type,p.value]));
+const fixtureDate=localDate('2026-12-19T02:00:00Z');
+const today=[fixtureDate.year,fixtureDate.month,fixtureDate.day].join('-');
+const displayDate=day=>new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',timeZone:zone}).format(new Date(day+'T12:00:00Z'));
+const fixtures=[
+ {id:'family',title:'Strength for the Navarro family this week',description:'Please keep our family in your prayers as we care for a relative recovering at home.',created:'2026-12-16',before:6,mine:{'2026-12-18':2,'2026-12-16':1},others:{'2026-12-18':3,'2026-12-17':4},replies:['Keeping your family in my prayers this week.']},
+ {id:'work',title:'A steady first week at a new job',description:'Pray for peace and patience as I learn a new routine.',created:'2026-12-17',before:3,mine:{},others:{},replies:[],own:true},
+ {id:'home',title:'Travel home safely',description:'We made it home safely. Thank you for praying with us.',created:'2026-12-16',before:8,mine:{'2026-12-17':1},others:{'2026-12-17':3},replies:['So glad you made it home.'],own:true,answered:true},
+ {id:'private',title:'Prayer shared with group leaders',description:'Please keep my family in your prayers.',created:'2026-12-18',before:2,mine:{},others:{},replies:[],leaders:true},
+];
+const state={mode:'after',scenario:'normal',filter:'open',selected:null,panel:'count',date:today,count:'',reply:'',notice:'',history:false,creating:false,pending:false,failNext:false,generation:0,reactions:new Set()};
+const breakdown={open:false,request:0,phase:'idle',entries:[],timer:null,expireNext:false};
+const groupAccess=()=>!['lost','unit','outside'].includes(state.scenario);
+const namedAccess=topic=>Boolean(topic&&groupAccess()&&!topic.leaders);
+const screens=document.querySelector('#screens');
+const width=matchMedia('(min-width:640px)');
+const side=()=>width.matches&&state.mode!=='compare';
+const html=value=>String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const visible=topic=>groupAccess()&&!(state.scenario==='hidden'&&topic.id==='family')&&(!topic.leaders||state.scenario==='leaders');
+const canCreate=groupAccess;
+const selected=()=>fixtures.find(topic=>topic.id===state.selected&&visible(topic)&&!topic.leaders);
+const total=days=>days.reduce((sum,n)=>sum+n,0);
+const history=topic=>[...new Set([...Object.keys(topic.mine),...Object.keys(topic.others)])].sort().reverse().map(day=>({day,mine:topic.mine[day]??0,group:(topic.mine[day]??0)+(topic.others[day]??0)})).filter(row=>row.group>0);
+const validCount=value=>/^\d+$/.test(value)&&Number.isSafeInteger(Number(value));
+const announce=(notice='')=>{state.notice=notice;paintNotice();};
+function paintNotice(){
+ const panel=document.querySelector('#panel-status');
+ document.querySelector('#status').textContent=panel?'':state.notice;
+ if(panel)panel.textContent=state.notice;
+}
+function daysSince(start){
+ const days=[];
+ for(let t=Date.parse(today+'T12:00:00Z');t>=Date.parse(start+'T12:00:00Z');t-=86400000)days.push(new Date(t).toISOString().slice(0,10));
+ return days;
+}
+function card(topic,mode){
+ const active=state.selected===topic.id;
+ const after=!topic.leaders;
+ const ownsPanel=mode===state.mode;
+ const count=topic.mine[today]??0;
+ return `<article class="card" aria-label="${html(topic.title)}">
+ <div class="entry"><div class="meta"><h3>${html(topic.title)}</h3><small>Prayer ${mode==='after'?'topic':'request'} · ${displayDate(topic.created)}</small></div>${topic.answered?'<span class="tag answered">Answered</span>':''}${topic.leaders?'<span class="tag">Leaders only</span>':''}</div>
+ <p class="details">${html(topic.description)}</p>
+ <div class="card-actions">
+ ${after?`<button class="reaction" data-action="count" data-id="${topic.id}" ${mode==='before'?'data-baseline':''} aria-expanded="${active&&ownsPanel&&state.panel==='count'}">Log prayers · ${count} today</button>`:`<button class="reaction" data-action="pray" data-id="${topic.id}" aria-pressed="${state.reactions.has(topic.id)}">Praying ${topic.before+Number(state.reactions.has(topic.id))}</button>`}
+ ${!topic.leaders?`<button class="text-action" data-action="replies" data-id="${topic.id}" ${mode==='before'?'data-baseline':''} aria-expanded="${active&&ownsPanel&&state.panel==='replies'}">${topic.replies.length?topic.replies.length+(topic.replies.length===1?' reply':' replies'):'Reply'}</button>`:''}
+ ${topic.own?`<button class="text-action" data-action="answer" data-id="${topic.id}">${topic.answered?'Reopen':'Answered'}</button>`:''}
+ </div>${after&&active&&ownsPanel&&!side()?'<div class="thread-slot">'+panel(topic)+'</div>':''}</article>`;
+}
+function contributors(){
+ if(state.mode!=='after'||!namedAccess(selected()))return '';
+ return `<section class="contributors" aria-label="Contributor breakdown">
+  <button class="disclosure" type="button" id="contributors-toggle" aria-label="Contributors" data-action="contributors" aria-expanded="${breakdown.open}" aria-controls="contributor-result">Contributors</button>
+  <div id="contributor-result" ${breakdown.open?'':'hidden'}></div>
+ </section>`;
+}
+function paintBreakdown(){
+ const box=document.querySelector('#contributor-result');
+ if(!box||!breakdown.open||!namedAccess(selected()))return;
+ if(breakdown.phase==='loading'){
+  box.innerHTML='<p role="status" class="muted">Loading contributors…</p>';
+  return;
+ }
+ if(breakdown.phase==='expired'){
+  box.innerHTML='<p role="status" class="muted">Contributor details expired.</p><button class="text-action" id="contributors-retry" data-action="contributors-retry">Reload contributors</button>';
+  return;
+ }
+ if(!breakdown.entries.length){
+  box.innerHTML='<p class="muted">No contributions yet.</p>';
+  return;
+ }
+ box.innerHTML=`<p class="muted">Visible to your group · Las Vegas dates</p>
+ <ul class="people">${breakdown.entries.map(person=>`
+  <li><details class="person"><summary><span><strong>${html(person.name)}</strong><small>${person.days.length} ${person.days.length===1?'active day':'active days'} · ${person.total} prayers</small></span></summary>
+   <table aria-label="${html(person.name)} daily counts"><thead><tr><th scope="col">Date</th><th scope="col">Prayers</th></tr></thead>
+   <tbody>${person.days.map(day=>`<tr><th scope="row">${displayDate(day.date)}</th><td>${day.count}</td></tr>`).join('')}</tbody></table></details></li>`).join('')}</ul>`;
+}
+function clearBreakdown(){
+ clearTimeout(breakdown.timer);
+ breakdown.request++;breakdown.open=false;breakdown.entries=[];breakdown.phase='idle';
+}
+function loadBreakdown(){
+ const topic=selected();
+ if(!namedAccess(topic)||state.mode!=='after'||state.panel!=='count')return;
+ state.history=document.querySelector('.history')?.open??state.history;
+ clearBreakdown();
+ const request=breakdown.request;
+ const expired=breakdown.expireNext;
+ breakdown.expireNext=false;
+ breakdown.open=true;breakdown.phase='loading';
+ render();
+ document.querySelector('#contributors-toggle')?.focus();
+ const loadingUntil=Date.now()+800;
+ setTimeout(()=>{
+  if(request!==breakdown.request||selected()!==topic||!namedAccess(selected())||state.mode!=='after')return;
+  if(expired||Date.now()>loadingUntil){
+   breakdown.phase='expired';paintBreakdown();return;
+  }
+  // The fictional response is only constructed after group and topic access are rechecked.
+  breakdown.entries=[{name:'Riley Brooks',counts:topic.mine},{name:'Zoe Avery',counts:topic.others}].map(person=>{
+   const days=Object.entries(person.counts).filter(([,count])=>count>0).sort(([a],[b])=>b.localeCompare(a)).map(([date,count])=>({date,count}));
+   return {name:person.name,days,total:total(days.map(day=>day.count))};
+  }).filter(person=>person.days.length).sort((a,b)=>a.name.localeCompare(b.name));
+  breakdown.phase='ready';paintBreakdown();
+  breakdown.timer=setTimeout(()=>{
+   if(request!==breakdown.request)return;
+   const restoreFocus=document.activeElement.closest('#contributor-result');
+   breakdown.entries=[];breakdown.phase='expired';paintBreakdown();
+   if(restoreFocus)document.querySelector('#contributors-retry')?.focus();
+  },60000);
+ },expired?500:220);
+}
+function counts(topic){
+ const rows=history(topic);
+ const yours=rows.map(row=>row.mine).filter(Boolean);
+ const group=rows.map(row=>row.group);
+ const saved=topic.mine[state.date]??0;
+ const saveBlocked=state.pending||!validCount(state.count)||Number(state.count)===saved;
+ const dates=daysSince(topic.created).map(day=>`<option value="${day}" ${state.date===day?'selected':''}>${day===today?'Today · ':''}${displayDate(day)}</option>`).join('');
+ return `<div class="stats" aria-label="Topic totals">
+ <div><strong>You</strong><small>${yours.length} ${yours.length===1?'day':'days'} · ${total(yours)} prayers</small></div>
+ <div><strong>Group</strong><small>${group.length} ${group.length===1?'day':'days'} · ${total(group)} prayers</small></div>
+ </div>
+ <form class="count-form" id="count-form" aria-busy="${state.pending}">
+  <label for="day">Date <small>· Las Vegas</small></label><select id="day" ${state.pending?'disabled':''}>${dates}</select>
+  <label for="count">Prayers on this day</label>
+  <div class="stepper">
+   <button type="button" aria-label="Subtract one prayer" data-action="minus" ${state.pending||Number(state.count)<=0?'disabled':''}>−</button>
+   <input id="count" type="number" min="0" step="1" inputmode="numeric" required value="${html(state.count)}" ${state.mode==='after'?'aria-describedby="count-sharing"':''} ${state.pending?'readonly':''}>
+   <button type="button" aria-label="Add one prayer" data-action="plus" ${state.pending?'disabled':''}>+</button>
+  </div>
+  ${state.mode==='after'?'<small id="count-sharing">Your group can see your name and prayer counts.</small>':''}
+  <small>Save 0 to clear the count for this date.</small>
+  <p id="panel-status" class="notice" role="status"></p>
+  <button class="primary" type="submit" ${saveBlocked?'disabled':''}>${state.pending?'Saving…':'Save count'}</button>
+ </form>
+ <details class="history" ${state.history?'open':''}><summary>Daily history</summary>
+ ${rows.length?`<table><thead><tr><th scope="col">Date</th><th scope="col">You</th><th scope="col">Group</th></tr></thead>
+ <tbody>${rows.map(row=>`<tr><th scope="row">${displayDate(row.day)}</th><td>${row.mine}</td><td>${row.group}</td></tr>`).join('')}</tbody></table>`:'<p class="muted">No counts yet.</p>'}
+ </details>
+ ${contributors()}`;
+}
+function replies(topic){
+ return `${topic.replies.length?`<ol class="replies">${topic.replies.map(reply=>`<li><p>${html(reply)}</p></li>`).join('')}</ol>`:'<p class="muted replies">No replies yet.</p>'}
+ <form id="reply-form"><label for="reply-text"><strong>Write a reply</strong></label>
+ <textarea id="reply-text" rows="2" maxlength="500" required>${html(state.reply)}</textarea>
+ <small>Visible to your group.</small><p id="panel-status" class="notice" role="status"></p>
+ <button class="primary" type="submit" ${state.reply.trim()?'':'disabled'}>Post reply</button></form>`;
+}
+function panel(topic){
+ return `<section class="thread" aria-labelledby="panel-title">
+ <div class="thread-head"><div><h2 id="panel-title" tabindex="-1">${state.panel==='count'?'Prayer count':'Replies'}</h2>${side()?'<small>'+html(topic.title)+'</small>':''}</div>
+ <button type="button" class="text-action" data-action="close">Close</button></div>
+ ${state.panel==='count'?counts(topic):replies(topic)}</section>`;
+}
+function screen(mode){
+ const topics=fixtures.filter(topic=>visible(topic)&&Boolean(topic.answered)===(state.filter==='done'));
+ const active=mode===state.mode&&topics.find(topic=>topic.id===state.selected&&!topic.leaders);
+ return `<section class="screen ${mode}" aria-label="${mode==='after'?'After':'Before'}">
+ ${state.mode==='compare'?'<p class="compare-label">'+(mode==='after'?'After':'Before')+'</p>':''}
+ <header class="screen-head"><h1>Our Group</h1><p class="muted">Prayer &amp; care</p></header>
+ ${!groupAccess()?'<p class="message">'+(state.scenario==='lost'?'You no longer have access to this group.':'This group’s prayer topics are unavailable.')+'</p>':`
+ ${canCreate()?`<button class="primary" type="button" data-action="new" aria-expanded="${state.creating}">Set a prayer topic</button>`:''}
+ ${mode===state.mode&&state.creating?`<form id="topic-form" class="card topic-form">
+  <label for="topic-title">Topic</label><input id="topic-title" required minlength="2" maxlength="120">
+  <label for="topic-note">Details (optional)</label><textarea id="topic-note" rows="2" maxlength="500"></textarea>
+  <small>Visible to your group.</small><div class="row"><button class="primary" type="submit">Save topic</button><button class="text-action" type="button" data-action="cancel-new">Cancel</button></div></form>`:''}
+ <div class="filter" style="margin-top:12px"><div class="pill" role="group" aria-label="Topic status">
+ <button data-action="filter" data-id="open" aria-pressed="${state.filter==='open'}">Open</button><button data-action="filter" data-id="done" aria-pressed="${state.filter==='done'}">Done</button></div></div>
+ <div class="layout ${active&&side()?'open-thread':''}">
+ <div>${topics.length?topics.map(topic=>card(topic,mode)).join(''):'<p class="message">No prayer topics to show.</p>'}</div>
+ ${active&&side()?'<div class="thread-pane">'+panel(active)+'</div>':''}</div>`}</section>`;
+}
+function render(){
+ screens.className=state.mode==='compare'?'compare':'';
+ screens.innerHTML=(state.mode==='compare'?['before','after']:[state.mode]).map(screen).join('');
+ document.querySelectorAll('[data-mode]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.mode===state.mode)));
+ paintNotice();
+ paintBreakdown();
+}
+function clearPanel(){
+ clearBreakdown();
+ state.generation++;state.selected=null;state.pending=false;state.reply='';state.history=false;state.notice='';
+}
+function openPanel(topic,kind){
+ clearPanel();state.selected=topic.id;state.panel=kind;state.date=today;state.count=String(topic.mine[today]??0);
+ render();document.querySelector('#panel-title')?.focus();
+}
+function closePanel(){
+ const {selected:id,panel:kind}=state;
+ clearPanel();render();screens.querySelector(`.${state.mode==='before'?'before':'after'} [data-action="${kind}"][data-id="${id}"]`)?.focus();
+}
+function syncCount(){
+ const topic=selected();
+ if(!topic)return;
+ const input=document.querySelector('#count');
+ input.value=state.count;
+ document.querySelector('[data-action="minus"]').disabled=Number(state.count)<=0;
+ document.querySelector('#count-form [type="submit"]').disabled=!validCount(state.count)||Number(state.count)===(topic.mine[state.date]??0);
+}
+document.querySelector('.review').addEventListener('click',event=>{
+ const mode=event.target.closest('[data-mode]')?.dataset.mode;
+ if(!mode)return;
+ clearPanel();state.creating=false;state.mode=mode;render();
+});
+document.querySelector('#scenario').addEventListener('change',event=>{
+ const next=event.target.value;
+ clearPanel();state.creating=false;state.scenario=next;state.failNext=next==='retry';breakdown.expireNext=next==='expired';
+ render();
+});
+screens.addEventListener('toggle',event=>{if(event.target.matches('.history'))state.history=event.target.open;},true);
+screens.addEventListener('change',event=>{
+ if(event.target.id!=='day')return;
+ state.date=event.target.value;state.count=String(selected().mine[state.date]??0);announce();syncCount();
+});
+screens.addEventListener('input',event=>{
+ if(event.target.id==='count'){state.count=event.target.value;announce();syncCount();}
+ if(event.target.id==='reply-text'){
+  state.reply=event.target.value;event.target.form.querySelector('[type="submit"]').disabled=!state.reply.trim();
+ }
+});
+screens.addEventListener('click',event=>{
+ const control=event.target.closest('[data-action]');
+ if(!control)return;
+ const {action,id}=control.dataset;
+ if(action==='close'){closePanel();return;}
+ if(action==='contributors'||action==='contributors-retry'){
+  if(action==='contributors'&&breakdown.open){clearBreakdown();render();document.querySelector('#contributors-toggle')?.focus();}
+  else loadBreakdown();
+  return;
+ }
+ if(action==='plus'||action==='minus'){
+  const next=(Number(state.count)||0)+(action==='plus'?1:-1);
+  if(Number.isSafeInteger(next)){state.count=String(Math.max(0,next));announce();syncCount();}
+  return;
+ }
+ if(action==='new'||action==='cancel-new'){
+  clearPanel();state.creating=action==='new'&&canCreate();render();
+  screens.querySelector(state.creating?'#topic-title':'[data-action="new"]')?.focus();return;
+ }
+ if(action==='filter'){
+  clearPanel();state.filter=id;render();
+  screens.querySelector(`.${control.closest('.before')?'before':'after'} [data-action="filter"][data-id="${id}"]`)?.focus();return;
+ }
+ const topic=fixtures.find(item=>item.id===id&&visible(item));
+ if(!topic)return;
+ if(action==='count'||action==='replies'){
+  if(topic.leaders)return;
+  if(state.mode==='compare')state.mode=control.hasAttribute('data-baseline')?'before':'after';
+  if(state.selected===id&&state.panel===action)closePanel();else openPanel(topic,action);
+ }
+ if(action==='pray'){
+  if(state.reactions.has(id))state.reactions.delete(id);else state.reactions.add(id);
+  control.setAttribute('aria-pressed',String(state.reactions.has(id)));control.textContent='Praying '+(topic.before+Number(state.reactions.has(id)));
+ }
+ if(action==='answer'&&topic.own){
+  topic.answered=!topic.answered;clearPanel();render();
+  screens.querySelector(`.${control.closest('.before')?'before':'after'} [data-action="filter"][data-id="${state.filter}"]`)?.focus();
+  announce(topic.answered?'Topic marked answered. Find it under Done.':'Topic reopened. Find it under Open.');
+ }
+});
+screens.addEventListener('submit',event=>{
+ event.preventDefault();
+ if(event.target.id==='topic-form'&&canCreate()){
+  const title=document.querySelector('#topic-title').value.trim();
+  if(title.length<2)return;
+  const topic={id:'new-'+fixtures.length,title,description:document.querySelector('#topic-note').value.trim(),created:today,before:0,own:true,mine:{},others:{},replies:[]};
+  fixtures.unshift(topic);state.creating=false;state.filter='open';openPanel(topic,'count');announce('Prayer topic set.');return;
+ }
+ const topic=selected();
+ if(!topic)return;
+ if(event.target.id==='reply-form'&&state.reply.trim()){
+  topic.replies.push(state.reply.trim());state.reply='';render();announce('Reply posted.');document.querySelector('#panel-title')?.focus();return;
+ }
+ if(event.target.id!=='count-form'||state.pending||!validCount(state.count)||state.date<topic.created||state.date>today)return;
+ const amount=Number(state.count),day=state.date,generation=++state.generation;
+ if(amount===(topic.mine[day]??0))return;
+ state.pending=true;announce();render();document.querySelector('#count')?.focus();
+ setTimeout(()=>{
+  if(generation!==state.generation||selected()!==topic)return;
+  state.pending=false;
+  if(state.failNext){
+   state.failNext=false;render();announce('Count couldn’t be saved. Try again.');document.querySelector('#count-form [type="submit"]')?.focus();return;
+  }
+  clearBreakdown();
+  if(amount===0)delete topic.mine[day];else topic.mine[day]=amount;
+  render();announce(amount?'Count saved.':'Count cleared.');document.querySelector('#count')?.focus();
+ },350);
+});
+screens.addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&event.target.closest('.thread')){event.preventDefault();closePanel();}
+});
+width.addEventListener('change',()=>{
+ if(!selected())return;
+ const active=document.activeElement;
+ const id=active.closest('.thread')?active.id:'';
+ render();
+ if(id)document.getElementById(id)?.focus();
+});
+render();
+</script>
+</body>
+</html>
