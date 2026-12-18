@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {readFile,readdir} from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
-import {parsePwp,parseSchedule,parts} from '../lib/morning-prayer/import.ts';
+import {parsePwp,parseSchedule,parts} from '../../lib/morning-prayer/import.ts';
 // Morning Prayer ready for 2027: member view, recurring link, hosting rules, date details and import.
 // Every migration in order on a disposable PGlite database, a fictional verified owner, fictional members.
 const ownerActivated=/contacts_private_owner_pilot_v1|worship_duty_(live_activation|live_setup|operations)/;
