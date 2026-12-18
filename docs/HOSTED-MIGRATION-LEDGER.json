@@ -906,6 +906,13 @@
    "source": "supabase/migrations/20261219010000_preaching_week.sql",
    "status": "not applied",
    "note": "One app plan thread A4 slice 3 (2026-12-18): week.publish, a leader publishes the week's proposals in one step (all or none, each with its version). Suggest teams and Cast lots run on the leader's screen and store nothing. Needs 20261219000000_preaching_places first. Tested in disposable PGlite (tests/preaching-database.test.ts). Release is the coordinator's call (Anthony, 2026-12-18)."
+  },
+  {
+   "name": "preaching_day",
+   "repository_version": "20261219020000",
+   "source": "supabase/migrations/20261219020000_preaching_day.sql",
+   "status": "not applied",
+   "note": "One app plan thread A4 slice 4 (2026-12-18): the day-of check (Coming or Cannot, current version only, never cancels; tables preach_day_checks and history) and session.join for a Partner needed session; preach_session_json and preach_schedule_json re-created (day answers, schedule version); preach_notice sets kind 'reviews' on leader review notices (needs 20261218200500_notification_channels). Needs 20261219010000_preaching_week first. Tested in disposable PGlite (tests/preaching-database.test.ts). Release is the coordinator's call (Anthony, 2026-12-18)."
   }
  ],
  "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",

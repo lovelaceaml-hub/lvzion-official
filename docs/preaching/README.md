@@ -4,7 +4,7 @@
 
 ## Current state
 
-- Built in the one app plan (thread A4, December 18, 2026). Slice 1 is merged (PR #186, migration `20261218220000_preaching_module`). Slice 2 adds favorites and place suggestions (migration `20261219000000_preaching_places`). Slice 3 adds Suggest teams, Cast lots and Publish week (migration `20261219010000_preaching_week`). No Preaching migration is **applied** to the hosted database; apply them in order. Release is the coordinator's call (Anthony's rule of 2026-12-18).
+- Built in the one app plan (thread A4, December 18, 2026). Slice 1 is merged (PR #186, migration `20261218220000_preaching_module`). Slice 2 adds favorites and place suggestions (migration `20261219000000_preaching_places`). Slice 3 adds Suggest teams, Cast lots and Publish week (migration `20261219010000_preaching_week`). Slice 4 adds the day-of check and joining a Partner needed session (migration `20261219020000_preaching_day`). No Preaching migration is **applied** to the hosted database; apply them in order. Release is the coordinator's call (Anthony's rule of 2026-12-18).
 - Production starts empty: no places, sessions or availability. The old Preaching Companion data was empty, so nothing moves.
 - My Preaching left Groups & Gospel Planning on 2026-12-18 (plan choice pr-d01 a). Gospel Planning keeps My Group and Manage; its dock links here. Its old preaching tables (`gp_private.sessions` and the rest) stay in place, unused and empty; B1 rebuilds the group parts.
 
@@ -27,6 +27,10 @@ Dock (icons only): Preaching, Schedule, Places, More (Manage places for managers
 
 **Changes**: the creator or a leader changes anything; another partner can change only the place, with a reason. Everyone confirms the new version. Old answers stay in history.
 
+**Day-of check**: on the session's day, each partner who confirmed the current version sees "Are you still going today?" and answers Coming or Cannot go. Partners see each other's answer. Cannot tells the other partners (asks them to act) and the member's leaders; it never cancels by itself. A change of time, place or people asks again. Every answer is kept.
+
+**Join**: a published Partner needed session shows **Join** on the group schedule for placed members. Joining makes a new version with both members confirmed (the creator asked for a partner), tells the creator, and sends the joiner's leaders a review notice.
+
 **Result**: after the session, any partner who confirmed records one shared result (We went or Not held, with a note). Another partner can correct it with a reason; earlier versions are kept.
 
 **Schedule**: the published sessions of your group by day (names, time and place only). Leaders see "To review" for plans by members they lead.
@@ -42,6 +46,7 @@ Leaders can also enter availability for a member they lead, with how they heard 
 - Favorites and place suggestions live in `app_private.preach_favorites` and `app_private.preach_place_requests`; managers see who suggested a place, other members do not.
 - Tables `app_private.preach_*` with row security on and no member grants. Members use only `public.preaching_workspace(date)` and `public.preaching_command(text,jsonb,uuid)`.
 - Access: `app_private.module_allowed` for use, `app_private.module_manager` for places. Commands are retry safe (receipts with a digest) and audited without text. No overlapping commitments for anyone in a session (shared lock with the member system).
+- Notices for plans waiting on a leader's review carry kind `reviews` (the Review queues phone setting); other Preaching notices use the default (asks or changes).
 - My Week items (`module_activities`, `preach:<session>:<member>`) and notices without text (`module_notices`).
 - Little can read the workspace and save commands (area `preaching`), always after the member says Yes.
 
@@ -54,10 +59,9 @@ Leaders can also enter availability for a member they lead, with how they heard 
 
 ## Rollback
 
-Slice 3 alone: delete the `week.publish` row from `app_private.preach_actions` and drop `preach_act_week_publish`. Slice 2 alone: drop `preach_favorites`, `preach_place_requests`, the request and favorite handlers and the new `preach_workspace`, rename `preach_workspace_core` back, and restore the slice 1 kind check (only while no place uses a new kind). Whole module, before any session exists: `update app_private.app_modules set status='retired' where module_key='preaching'` hides it. The migration only adds objects; dropping `app_private.preach_*`, the two public functions and the module row removes it.
+Slice 4 alone: delete the `day.check` and `session.join` action rows, drop their handlers and `preach_day_checks` with its history, and re-create `preach_session_json` and `preach_schedule_json` from the slice 1 migration. Slice 3 alone: delete the `week.publish` row from `app_private.preach_actions` and drop `preach_act_week_publish`. Slice 2 alone: drop `preach_favorites`, `preach_place_requests`, the request and favorite handlers and the new `preach_workspace`, rename `preach_workspace_core` back, and restore the slice 1 kind check (only while no place uses a new kind). Whole module, before any session exists: `update app_private.app_modules set status='retired' where module_key='preaching'` hides it. The migration only adds objects; dropping `app_private.preach_*`, the two public functions and the module row removes it.
 
 ## Still to build
 
 - The 290 place list waits for Anthony's review (`/mnt/project-files/preaching/places-to-review.md` in the project files, sent to the coordinator as a named request). A loader comes after his yes.
-- Slice 4: day of check (Coming or Cannot), joining a Partner needed session.
 - Slice 5: counts in the result fill that day's Our Group number and lock it.

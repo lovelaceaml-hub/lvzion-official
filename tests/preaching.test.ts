@@ -111,3 +111,11 @@ test('publishing a week takes 1 to 40 distinct sessions with their versions',()=
  for(const sessions of [[],[{id,expected:1},{id,expected:1}],[{id,expected:1,phase:'published'}],Array.from({length:41},()=>({id,expected:1}))])
   assert.throws(()=>parseCommand({action:'week.publish',requestId:rid,payload:{sessions}}),ContractError);
 });
+
+test('the day-of check takes Coming or Cannot with its version; joining takes the session version only',()=>{
+ const id='11111111-1111-4111-8111-111111111111',rid='33333333-3333-4333-8333-333333333333';
+ assert.deepEqual(parseCommand({action:'day.check',requestId:rid,payload:{id,expected:2,expectedCheck:0,answer:'cannot'}}).payload,{id,expected:2,expectedCheck:0,answer:'cannot'});
+ assert.throws(()=>parseCommand({action:'day.check',requestId:rid,payload:{id,expected:2,expectedCheck:0,answer:'maybe'}}),ContractError);
+ assert.deepEqual(parseCommand({action:'session.join',requestId:rid,payload:{id,expected:1}}).payload,{id,expected:1});
+ assert.throws(()=>parseCommand({action:'session.join',requestId:rid,payload:{id,expected:1,memberId:id}}),ContractError);
+});

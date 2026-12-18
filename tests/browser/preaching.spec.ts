@@ -181,6 +181,28 @@ test('a leader suggests teams from availability, uses one and publishes the week
  await pr.close();
 });
 
+test('a member posts Partner needed and someone in the group joins from the schedule',async({page})=>{
+ const pr=await openPreaching(page,{as:member.gina});
+ await page.getByRole('button',{name:'Plan a session'}).click();
+ const plan=page.getByRole('dialog',{name:'Plan a session'});
+ await plan.getByLabel('Day').fill(tomorrow);
+ await plan.getByLabel('From').fill('15:00');
+ await plan.getByLabel('To').fill('16:00');
+ await pick(page,plan,/^Place/,'Fictional Library Lobby · North');
+ await plan.getByRole('checkbox',{name:/Partner needed/}).check();
+ await plan.getByRole('button',{name:'Plan it'}).click();
+ await expect(status(page)).toContainText('Planned');
+ await pr.as(member.ben);
+ await page.locator('.app-frame-nav').getByRole('button',{name:'Schedule'}).click();
+ await showWeekOf(page,tomorrow);
+ page.once('dialog',d=>void d.accept());
+ await page.getByRole('button',{name:'Join Gina Example at Fictional Library Lobby'}).click();
+ await expect(status(page)).toContainText('You joined');
+ await page.locator('.app-frame-nav').getByRole('button',{name:'Preaching'}).click();
+ await expect(page.locator('.pr-row').filter({hasText:'Gina Example'}).first()).toContainText('Fictional Library Lobby');
+ await pr.close();
+});
+
 test('wide screens keep the list on the left and the open session on the right',async({page})=>{
  const pr=await openPreaching(page,{as:member.gina});
  await page.getByRole('button',{name:'Plan a session'}).click();

@@ -242,4 +242,32 @@ select pg_temp.pass((pg_temp.cmd(103,'week.publish',jsonb_build_object('sessions
 select pg_temp.pass(pg_temp.activity(108,(select v from t where k='w1'))='scheduled' and pg_temp.activity(108,(select v from t where k='w2'))='scheduled','both are on My Week and partners are asked');
 select pg_temp.pass(not has_function_privilege('authenticated','app_private.preach_act_week_publish(uuid,jsonb,boolean)','execute'),'the week handler stays private');
 
+
+-- 16. Slice 4: joining a Partner needed session, and the day-of check.
+insert into t select 'jn',pg_temp.cmd(107,'session.create',pg_temp.plan(array[107],25,'10:00','11:00')||'{"needsPartner":true}')->>'id';
+select pg_temp.fails(107,'session.join',jsonb_build_object('id',(select v from t where k='jn'),'expected',1),'PR_CLOSED','the creator cannot join their own session');
+select pg_temp.fails(106,'session.join',jsonb_build_object('id',(select v from t where k='jn'),'expected',1),'PR_DENIED','an inactive member cannot join');
+select pg_temp.pass((pg_temp.cmd(109,'session.join',jsonb_build_object('id',(select v from t where k='jn'),'expected',1))->>'version')='2','a member joins a Partner needed session');
+select pg_temp.pass((select needs_partner from app_private.preach_sessions where id=(select v from t where k='jn')::uuid)=false
+ and (select count(*) from app_private.preach_responses where session_id=(select v from t where k='jn')::uuid and session_version=2 and response='accepted')=2
+ and pg_temp.notices(107,'preach:joined:')=1 and pg_temp.activity(109,(select v from t where k='jn'))='scheduled','both are confirmed, the creator is told and it is on My Week');
+select pg_temp.fails(102,'session.join',jsonb_build_object('id',(select v from t where k='jn'),'expected',2),'PR_CLOSED','a session that has a partner cannot be joined again');
+
+insert into t select 'dc',pg_temp.cmd(107,'session.create',pg_temp.plan(array[107,108],26,'10:00','11:00'))->>'id';
+select pg_temp.cmd(108,'session.respond',jsonb_build_object('id',(select v from t where k='dc'),'expected',1,'expectedResponse',0,'response','accepted'));
+select pg_temp.fails(107,'day.check',jsonb_build_object('id',(select v from t where k='dc'),'expected',1,'expectedCheck',0,'answer','coming'),'PR_CLOSED','the check opens only on the session''s day');
+-- Move it to today for the check (a test shortcut; members cannot do this).
+update app_private.preach_sessions set starts_at=now(),ends_at=now()+interval '1 hour' where id=(select v from t where k='dc')::uuid;
+select pg_temp.pass((pg_temp.cmd(107,'day.check',jsonb_build_object('id',(select v from t where k='dc'),'expected',1,'expectedCheck',0,'answer','coming'))->>'version')='1','a partner says Coming on the day');
+select pg_temp.fails(108,'day.check',jsonb_build_object('id',(select v from t where k='dc'),'expected',1,'expectedCheck',1,'answer','cannot'),'PR_STALE_RESPONSE','the check version is checked');
+select pg_temp.cmd(108,'day.check',jsonb_build_object('id',(select v from t where k='dc'),'expected',1,'expectedCheck',0,'answer','cannot'));
+select pg_temp.pass(pg_temp.notices(107,'preach:cannot:')=1 and (select phase from app_private.preach_sessions where id=(select v from t where k='dc')::uuid)='published','Cannot tells the partner and never cancels by itself');
+select pg_temp.fails(105,'day.check',jsonb_build_object('id',(select v from t where k='dc'),'expected',1,'expectedCheck',0,'answer','coming'),'PR_DENIED','someone outside the session cannot answer');
+select pg_temp.fails(107,'day.check',jsonb_build_object('id',(select v from t where k='dc'),'expected',1,'expectedCheck',1,'answer','maybe'),'PR_INVALID','only Coming or Cannot');
+select pg_temp.pass((select e->'dayCheck'->>'answer' from jsonb_array_elements(pg_temp.find(pg_temp.ws(107,date_trunc('week',now() at time zone 'America/Los_Angeles')::date)->'mine',(select v from t where k='dc'))->'participants') e where e->>'name'='Hugo Example')='cannot','partners see each other''s answer for the current version');
+select pg_temp.pass(not has_table_privilege('authenticated','app_private.preach_day_checks','select'),'day checks stay private');
+
+select pg_temp.pass((select count(*) from app_private.module_notices where module_id=app_private.preach_module_id() and external_reference like 'preach:review:%' and kind is distinct from 'reviews')=0
+ and exists(select 1 from app_private.module_notices where module_id=app_private.preach_module_id() and external_reference like 'preach:review:%'),'leader review notices use the Review queues setting');
+
 rollback;
