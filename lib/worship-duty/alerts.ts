@@ -12,15 +12,12 @@ import {dutyLabel,departmentOf} from './domain.ts';
 import type {Workspace,ServiceView} from './api-contract.ts';
 import {serviceClock,serviceDay,vegasDate} from './service-time.ts';
 
-export type SheepState='x'|'warning'|'bell'|'info'|'sync'|'mail'|'check'|'white';
-export const SHEEP_ORDER:readonly SheepState[]=['x','warning','bell','info','sync','mail','check','white'];
-export const SHEEP_COLOR:Record<SheepState,string>={x:'#e2413b',warning:'#e0a210',bell:'#f0862a',info:'#3b7de3',sync:'#9558d8',mail:'#ef6aa6',check:'#3faa4a',white:'transparent'};
-export const SHEEP_NAME:Record<SheepState,string>={x:'Red',warning:'Yellow',bell:'Orange',info:'Blue',sync:'Purple',mail:'Pink',check:'Green',white:'White'};
+export {SHEEP_ORDER,SHEEP_COLOR,SHEEP_NAME} from '../frame/sheep.ts';
+export type {SheepState,AlertItem,Alerts} from '../frame/sheep.ts';
+import {SHEEP_ORDER,type AlertItem,type Alerts} from '../frame/sheep.ts';
 
-export type AlertItem={state:SheepState;key:string;title:string;detail:string;serviceId?:string;clearsOnSeen:boolean};
 /** What the member has already seen on this device. */
 export type Seen={duties:{key:string;startsAt:string}[];requests:string[]};
-export type Alerts={state:SheepState;label:string;items:AlertItem[]};
 
 const DAY=24*60*60*1000;
 const plural=(n:number,one:string,many:string)=>`${n} ${n===1?one:many}`;
