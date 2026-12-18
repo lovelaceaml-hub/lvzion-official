@@ -8,11 +8,12 @@ import {
 import type {Workspace} from '../lib/contracts';
 import ModuleIcon from './module-icon';
 import {
- actionNotices,activitiesForPreview,addCalendarDays,canManage,
- cleanFavorites,conceptModules,formatDay,greeting,localDay,localTime,monthCells,
+ actionNotices,addCalendarDays,canManage,
+ cleanFavorites,formatDay,greeting,localDay,localTime,monthCells,
  nowIndex,reorderFavorite,toggleFavorite
 } from '../lib/member-experience';
 import type{MemberActivity,ModuleEntry}from'../lib/member-experience';
+import type {SampleHome} from '../lib/demo-home';
 import type{ModuleFeed,ModuleNotice}from'../lib/app-runtime';
 import {useSwipeTabs} from '../lib/use-swipe-tabs';
 import {EmptyState,Hero,IconBox,PageHeading,Row,SearchField,SectionHeader,Segmented,StatGrid,StatTile,Tag,TextAction} from './ui-kit';
@@ -29,7 +30,9 @@ import type {Item as Announcement} from '../lib/announcements/contract';
 import {ANNOUNCEMENTS_ROUTE,pinnedNotice} from '../lib/home/pinned';
 
 type Props={
- workspace:Workspace;demo?:boolean;manageHref:string;experience?:ModuleFeed;
+ workspace:Workspace;
+ /** Fictional content for the concept preview only (lib/demo-home.ts); the live Home passes nothing. */
+ sample?:SampleHome;manageHref:string;experience?:ModuleFeed;
  onFavoriteUpdate?:(ids:string[],version:number)=>Promise<{favorites:string[];favoriteVersion:number}>;
  onModuleNoticeRead?:(noticeId:string)=>Promise<void>;
 };
@@ -51,7 +54,8 @@ function nextMonth(day:string,offset:number){
 const longDay=(day:string)=>formatDay(day,{weekday:'long',month:'long',day:'numeric'});
 const plural=(n:number,one:string,many:string)=>n+' '+(n===1?one:many);
 
-export default function MemberHome({workspace:w,demo=false,manageHref,experience,onFavoriteUpdate,onModuleNoticeRead}:Props){
+export default function MemberHome({workspace:w,sample,manageHref,experience,onFavoriteUpdate,onModuleNoticeRead}:Props){
+ const demo=sample!==undefined;
  const[section,setSection]=useState<Section>('home');
  const[period,setPeriod]=useState<Period>('today');
  const[today,setToday]=useState(()=>localDay());
@@ -62,7 +66,7 @@ export default function MemberHome({workspace:w,demo=false,manageHref,experience
  const[appsView,setAppsView]=useState<AppsView>('all');
  const[appQuery,setAppQuery]=useState('');
  const[appsEditing,setAppsEditing]=useState(false);
- const[favorites,setFavorites]=useState<string[]>(demo?['concept-a','concept-b']:experience?.favorites??[]);
+ const[favorites,setFavorites]=useState<string[]>(sample?sample.favorites:experience?.favorites??[]);
  const[favoriteVersion,setFavoriteVersion]=useState(experience?.favoriteVersion??0);
  const[favoritesSaving,setFavoritesSaving]=useState(false);
  const[favoritesMessage,setFavoritesMessage]=useState('');
@@ -73,7 +77,7 @@ export default function MemberHome({workspace:w,demo=false,manageHref,experience
  const moduleSheet=useRef<HTMLDialogElement>(null);
  useEffect(()=>{
   const day=localDay();setToday(day);setAnchor(day);setSelectedDay(day);
-  const tick=()=>setNow(localTime());tick();
+  const tick=()=>{setNow(localTime());setToday(localDay());};tick();
   const timer=setInterval(tick,60000);return()=>clearInterval(timer);
  },[]);
  useEffect(()=>{if(!demo){setFavorites(experience?.favorites??[]);setFavoriteVersion(experience?.favoriteVersion??0);}},[demo,experience?.favorites,experience?.favoriteVersion]);
@@ -86,9 +90,9 @@ export default function MemberHome({workspace:w,demo=false,manageHref,experience
   appSheet.current?.showModal();
   window.history.replaceState(window.history.state,'',window.location.pathname+window.location.hash);
  },[]);
- const allActivities=useMemo(()=>(demo?activitiesForPreview(today):experience?.activities??[]).slice().sort(byStart),[demo,today,experience?.activities]);
+ const allActivities=useMemo(()=>(sample?sample.activities(today):experience?.activities??[]).slice().sort(byStart),[sample,today,experience?.activities]);
  // Future module services MUST scope this list server-side; no unapproved module is live.
- const apps=useMemo(()=>demo?conceptModules():experience?.modules??[],[demo,experience?.modules]);
+ const apps=useMemo(()=>sample?sample.modules:experience?.modules??[],[sample,experience?.modules]);
  const saved=cleanFavorites(favorites,apps);
  const favoriteApps=saved.map(x=>apps.find(a=>a.id===x)).filter((a):a is ModuleEntry=>Boolean(a));
  // Quick access shows the member's pinned apps, or their first authorized apps until they pin some.
