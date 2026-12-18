@@ -6,7 +6,7 @@ Anthony's choices this note follows:
 
 - ov-d04 (December 17, 2026): lock screens show details for the member's own things.
 - ss-d02 (December 17, 2026): no email fallback.
-- tk-d10 (December 18, 2026): Talk notifications show the message text. That is Talk's own rule and its own review ([talk/README.md](../talk/README.md)); nothing here switches it on.
+- Talk message previews (December 18, 2026): ordinary, positively classified text requires both shared **Show details** and the member's explicit Talk opt-in. Both settings must have stored affirmative values. The Talk opt-in starts off. Leader-room, prayer, care, student, review and unclassified text stays generic.
 
 ## 1. In-app notices (live today, no new approval)
 
@@ -36,6 +36,14 @@ How it works and what is kept:
 - Stored per phone: the push address and its keys, linked to the member. Removed when the member turns notifications off on that phone, when the push service says the phone is gone, or when the member's sign-in is suspended or the record merged away.
 - A sent message's text is kept 7 days (to avoid sending twice), then deleted. Nothing is written to logs except counts.
 - Reminders are queued from 6 PM Las Vegas time the evening before and expire at the next Las Vegas midnight. A reminder uses only the remaining time at submission, and the app worker skips expired payloads. There are no other reminder timing rules or quiet hours.
+
+### Talk delivery
+
+The sender checks current access, membership, message and thread removal, notification level and mute state at claim and again before submission. For me covers current mentions and replies to followed threads. The sender also rechecks device ownership and both preview settings before submitting. It resolves ordinary text from the current message revision and a trusted source classification. Attachments, polls, forwards, cards and unknown contexts stay generic. Seen by is visible only to the message writer.
+
+Quiet hours follow Las Vegas time. They suppress phone alerts when a message arrives or when the sender would submit it. Activity remains available, and quiet-hour items are discarded instead of sent afterward.
+
+Talk delivery also requires `LVZ_TALK_PUSH_ENABLED=true` alongside the shared push switch. The offline producer writes generic outbox rows and has no live caller. No producer currently writes ordinary classification evidence. A reviewed producer must supply it for the current message and thread root before text can be shown. The separate approval for Talk delivery still applies.
 
 ## 3. The personal calendar link (built, off until switched on)
 

@@ -4,11 +4,13 @@ import {registerHooks} from 'node:module';
 
 test('dispatch expires reminders, keeps retry tags stable and retries only the report',async t=>{
  const mockUrl='data:text/javascript,'+encodeURIComponent(`
-  export const fixture={calls:[],sent:[],batch:[],reportFails:0};
+  export const fixture={calls:[],sent:[],batch:[],reportFails:0,talkClaimError:false,talkPayload:null};
   export const settings=()=>({origin:'https://push.example.invalid'});
   export const authAdminClient=()=>({rpc:async(op,args)=>{
    fixture.calls.push({op,args});
-   if(op==='push_claim')return {data:fixture.batch};
+   if(op==='push_claim_for_delivery'&&fixture.talkClaimError)return {error:{code:'PGRST202'}};
+   if(op==='push_claim'||op==='push_claim_for_delivery')return {data:fixture.batch};
+   if(op==='push_talk_payload')return {data:fixture.talkPayload};
    if(fixture.reportFails-->0)throw Error('Fictional report timeout');
    return {data:1};
   }});
@@ -29,7 +31,7 @@ test('dispatch expires reminders, keeps retry tags stable and retries only the r
 
  const {fixture}=await import(mockUrl);
  const {dispatchPush}=await import('../lib/server/push.ts');
- const env={LVZ_PUSH_ENABLED:'true',LVZ_VAPID_PUBLIC_KEY:'fixture-public',LVZ_VAPID_PRIVATE_KEY:'fixture-private'};
+ const env={LVZ_PUSH_ENABLED:'true',LVZ_TALK_PUSH_ENABLED:'false',LVZ_VAPID_PUBLIC_KEY:'fixture-public',LVZ_VAPID_PRIVATE_KEY:'fixture-private'};
  for(const [key,value] of Object.entries(env)){
   const previous=process.env[key];
   t.after(()=>{if(previous===undefined)delete process.env[key];else process.env[key]=previous;});
@@ -62,6 +64,35 @@ test('dispatch expires reminders, keeps retry tags stable and retries only the r
  fixture.batch=[{...reminder,attempt:undefined}];
  await assert.rejects(dispatchPush(),/Missing claim version or deadline/);
  assert.equal(fixture.sent.length,2,'an older database contract cannot send');
+
+ const talk={...reminder,id:'talk',kind:'announcements',title:'Talk',body:'Queued text',talk:true};
+ fixture.batch=[talk];
+ const beforeTalk=fixture.sent.length;
+ await dispatchPush();
+ assert.equal(fixture.sent.length,beforeTalk,'Talk gate off delivers nothing');
+
+ process.env.LVZ_TALK_PUSH_ENABLED='true';
+ fixture.talkClaimError=true;
+ fixture.batch=[{...talk,talk:undefined},{...reminder,id:'non-talk'}];
+ delete fixture.batch[0].talk; // The legacy contract has no discriminator.
+ await dispatchPush();
+ assert.equal(fixture.sent.length,beforeTalk+1,'missing sender schema still allows ordinary non-Talk delivery');
+ assert.equal(fixture.sent.at(-1).payload.tag,'lvz-non-talk');
+
+ fixture.talkClaimError=false;
+ fixture.batch=[talk];
+ await dispatchPush();
+ assert.equal(fixture.sent.length,beforeTalk+1,'the live check can suppress a claim');
+ fixture.talkPayload={body:'You have an update in Talk.',subscriptions:['fixture-phone']};
+ await dispatchPush();
+ assert.equal(fixture.sent.at(-1).payload.body,'You have an update in Talk.');
+ fixture.talkPayload={body:'Current permitted fictional text',subscriptions:['fixture-phone']};
+ await dispatchPush();
+ assert.equal(fixture.sent.at(-1).payload.body,'Current permitted fictional text');
+ fixture.talkPayload={body:'Current permitted fictional text',subscriptions:[]};
+ const beforeRevoked=fixture.sent.length;
+ await dispatchPush();
+ assert.equal(fixture.sent.length,beforeRevoked,'no current device means no provider submission');
 
  process.env.LVZ_PUSH_ENABLED='false';
  fixture.calls.length=0;

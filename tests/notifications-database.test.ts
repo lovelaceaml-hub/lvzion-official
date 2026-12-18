@@ -23,7 +23,9 @@ test('notifications: preferences, phones, lock screen text, sender and calendar 
  const as=<T>(n:number,sql:string,params:unknown[]=[])=>{actor=n;return call<T>(sql,params);};
  const cmd=(n:number,c:Record<string,unknown>)=>as<Settings>(n,'select public.notification_command($1::jsonb) v',[JSON.stringify(c)]);
  const settings=(n:number)=>as<Settings>(n,'select public.notification_settings() v');
- const claim=()=>call<Claimed[]>('select public.push_claim(50) v',[],'service_role');
+ const claim=(talk=false)=>call<Claimed[]>('select public.push_claim_for_delivery(50,$1) v',[talk],'service_role');
+ const talkDelivery=(row:Claimed)=>call<{body:string;subscriptions:string[]}|null>('select public.push_talk_payload($1,$2) v',[row.id,row.attempt],'service_role');
+ const talkPayload=async(row:Claimed)=>{const payload=await talkDelivery(row);return payload&&{body:payload.body};};
  const report=(r:unknown[])=>call<number>('select public.push_report($1::jsonb) v',[JSON.stringify(r)],'service_role');
  const admin=async<T>(sql:string,params:unknown[]=[])=>(await db.query<{v:T}>(sql,params)).rows[0]?.v;
  const denied=async(fn:()=>Promise<unknown>,code='42501')=>assert.rejects(fn(),(e:unknown)=>{assert.equal((e as {code?:string}).code,code,String(e));return true;});
@@ -83,14 +85,19 @@ test('notifications: preferences, phones, lock screen text, sender and calendar 
    await notice(101,'summary|true,\'Ava asked off for travel\'');
    await notice(101,'kind|false,\'reviews\'');
    const bodies=(await db.query<{kind:string;body:string;detail:string|null}>('select kind,body,detail from app_private.push_outbox order by created_at,id')).rows;
-   assert.deepEqual(bodies.map(b=>b.kind),['changes','asks','reviews']);
-   assert.equal(bodies[0].body,'You have an update in Announcements.');
-   assert.equal(bodies[0].detail,'Your booking in Room 2 moved to 7:00 PM');
-   assert.equal(bodies[1].body,'Something in Announcements needs you.','an ask never shows its line');
-   assert.equal(bodies[1].detail,null,'an ask never keeps its line');
-   assert.match(bodies[2].body,/^An item waits for your review in /);assert.equal(bodies[2].detail,null);
+   assert.deepEqual(bodies.map(b=>b.kind).sort(),['asks','changes','reviews']);
+   const change=bodies.find(b=>b.kind==='changes')!;
+   const ask=bodies.find(b=>b.kind==='asks')!;
+   const review=bodies.find(b=>b.kind==='reviews')!;
+   assert.equal(change.body,'You have an update in Announcements.');
+   assert.equal(change.detail,'Your booking in Room 2 moved to 7:00 PM');
+   assert.equal(ask.body,'Something in Announcements needs you.');
+   assert.equal(ask.detail,null,'an ask never keeps its line');
+   assert.match(review.body,/^An item waits for your review in /);
+   assert.equal(review.detail,null);
    const sent=await claim();
-   assert.deepEqual(sent.map(b=>b.body),['Your booking in Room 2 moved to 7:00 PM','Something in Announcements needs you.',bodies[2].body]);
+   assert.deepEqual(Object.fromEntries(sent.map(b=>[b.kind,b.body])),
+    {changes:'Your booking in Room 2 moved to 7:00 PM',asks:ask.body,reviews:review.body});
    await db.exec('update app_private.push_outbox set claimed_until=null,attempts=0');
    // The in-app list shows the own line, never an ask's.
    const home=await as<{notifications:{description:string;requiresAction:boolean}[]}>(101,'select public.member_module_home() v');
@@ -271,25 +278,207 @@ test('notifications: preferences, phones, lock screen text, sender and calendar 
    const group='22222222-2222-4222-8222-000000000001';
    await db.query("insert into app_private.talk_spaces(kind,group_id) values('group',$1) on conflict do nothing",[group]);
    const message=async(body:string)=>admin<string>(`insert into app_private.talk_messages(space_id,author_id,kind,body)
-    select id,$1,'message',$2 from app_private.talk_spaces where group_id=$3 returning id v`,[mid(102),body,group]);
+    select id,$1,'message',$2 from app_private.talk_spaces where kind='group' and group_id=$3 returning id v`,[mid(109),body,group]);
    const current=await message('Current space message');
    const removed=await message('Removed space message');
-   const queue=(member:number,id:string,body:string)=>db.query(`insert into app_private.push_outbox(member_id,kind,title,body,url,reference)
-    values($1,'announcements','Talk',$2,'/talk','talk:'||$3)`,[mid(member),body,id]);
-   await queue(101,current,'Access lost');
-   await queue(102,current,'Access kept');
-   await queue(102,removed,'Message removed');
-   const firstClaim=await claim();
+   const queue=(member:number,id:string,body:string)=>admin<string>(`insert into app_private.push_outbox(member_id,kind,title,body,url,reference)
+    values($1,'announcements','Talk',$2,'/talk','talk:'||$3) returning id v`,[mid(member),body,id]);
+   const moved=await queue(101,current,'Access lost');
+   const kept=await queue(102,current,'Access kept');
+   const deleted=await queue(102,removed,'Message removed');
+   await db.query(`insert into app_private.talk_space_preferences(member_id,space_id,level)
+    select $1::uuid,id,'everything' from app_private.talk_spaces where kind='group' and group_id=$3
+    union all select $2::uuid,id,'everything' from app_private.talk_spaces where kind='group' and group_id=$3`,[mid(101),mid(102),group]);
+   assert.deepEqual(await claim(),[],'Talk is excluded when its release gate is off');
+   const firstClaim=await claim(true);
    assert.equal(firstClaim.length,3);
    assert.ok(firstClaim.every(row=>row.title==='Talk'&&row.body==='You have an update in Talk.'));
-   await report(firstClaim.map(row=>({id:row.id,attempt:row.attempt,failed:row.subscriptions.map(phone=>phone.id)})));
    await db.query(`update public.member_placements set group_id='22222222-2222-4222-8222-000000000002',
     unit_id='33333333-3333-4333-8333-000000000003' where member_id=$1 and ended_at is null`,[mid(101)]);
    await db.query("update app_private.talk_messages set deleted_at=now(),body=null where id=$1",[removed]);
-   const allowedRetry=await claim();
+   const claimFor=(id:string)=>firstClaim.find(row=>row.id===id)!;
+   assert.equal(await talkPayload(claimFor(moved)),null,'access revoked after claim');
+   assert.equal(await talkPayload(claimFor(deleted)),null,'message removed after claim');
+   const live=claimFor(kept);
+   assert.deepEqual(await talkPayload(live),{body:'You have an update in Talk.'});
+   await report([{id:live.id,attempt:live.attempt,failed:live.subscriptions.map(phone=>phone.id)}]);
+   const allowedRetry=await claim(true);
    assert.equal(allowedRetry.length,1);
    assert.deepEqual(allowedRetry[0].subscriptions.map(phone=>phone.endpoint),[phone(62).endpoint]);
    assert.equal(await admin<number>('select count(*)::int v from app_private.push_outbox where failed_at is not null'),2);
+  });
+
+  await t.test('Talk payloads recheck previews, context and eligibility after claim',async()=>{
+   await db.exec('delete from app_private.push_outbox');
+   const group='22222222-2222-4222-8222-000000000001';
+   const space=await admin<string>("select id v from app_private.talk_spaces where kind='group' and group_id=$1",[group]);
+   const message=await admin<string>(`insert into app_private.talk_messages(space_id,author_id,kind,body)
+    values($1,$2,'message','Fictional ordinary message') returning id v`,[space,mid(101)]);
+   const id=await admin<string>(`insert into app_private.push_outbox(member_id,kind,title,body,detail,url,reference)
+    values($1,'announcements','Untrusted title','Untrusted body','Untrusted detail','/talk/private','talk:'||$2) returning id v`,[mid(102),message]);
+   const [row]=await claim(true);
+   assert.equal(row.id,id);
+   assert.equal(row.body,'You have an update in Talk.','claim contains generic text only');
+   assert.equal(row.url,'/talk');
+   const generic={body:'You have an update in Talk.'};
+   await denied(()=>call('select public.push_talk_payload($1,$2) v',[id,row.attempt]));
+   assert.equal(await talkPayload({...row,attempt:row.attempt+1}),null,'only the matching claim can ask for a payload');
+   await db.query("insert into app_private.talk_push_contexts(message_id,context) values($1,'ordinary')",[message]);
+   assert.deepEqual(await talkPayload(row),generic,'no opt-in means generic');
+   const preferenceTable=await admin<string|null>("select to_regclass('app_private.talk_alert_preferences')::text v");
+   if(preferenceTable){
+    await db.exec('alter table app_private.talk_alert_preferences rename to fixture_alert_preferences');
+    assert.deepEqual(await talkPayload(row),generic,'missing preference schema safely falls back');
+    await db.exec('alter table app_private.fixture_alert_preferences rename to talk_alert_preferences');
+   }else{
+    assert.deepEqual(await talkPayload(row),generic,'missing preference schema safely falls back');
+    // This optional dependency can arrive after the sender. Only the fictional contract is used here.
+    await db.exec(`create table app_private.talk_alert_preferences (
+     member_id uuid primary key, enabled boolean not null default false, ordinary_text boolean not null default false,
+     start_time text,end_time text)`);
+   }
+   await db.query(`insert into app_private.talk_alert_preferences(member_id,enabled,ordinary_text,start_time,end_time)
+    values($1,false,false,'21:00','07:00') on conflict(member_id) do update set ordinary_text=false`,[mid(102)]);
+   assert.deepEqual(await talkPayload(row),generic);
+   const optIn=async(enabled:boolean)=>{
+    if(preferenceTable)await as(102,'select public.talk_set_ordinary_text($1) v',[enabled]);
+    else await db.query('update app_private.talk_alert_preferences set ordinary_text=$1 where member_id=$2',[enabled,mid(102)]);
+   };
+   await optIn(true);
+   await db.query('delete from app_private.member_notification_settings where member_id=$1',[mid(102)]);
+   assert.deepEqual(await talkPayload(row),generic,'missing stored shared settings stay generic despite Talk opt-in');
+   await db.query('insert into app_private.member_notification_settings(member_id,show_details) values($1,true)',[mid(102)]);
+   assert.deepEqual(await talkPayload(row),{body:'Fictional ordinary message'},'both stored settings permit an ordinary preview');
+   await optIn(false);
+   assert.deepEqual(await talkPayload(row),generic,'a Talk opt-out after claim stops text');
+   await optIn(true);
+   await db.query(`insert into app_private.member_notification_settings(member_id,show_details) values($1,false)
+    on conflict(member_id) do update set show_details=false`,[mid(102)]);
+   assert.deepEqual(await talkPayload(row),generic,'Show details off after claim stops text');
+   await db.query('update app_private.member_notification_settings set show_details=true where member_id=$1',[mid(102)]);
+   for(const context of ['prayer','care','student','review']){
+    await db.query('update app_private.talk_push_contexts set context=$1 where message_id=$2',[context,message]);
+    assert.deepEqual(await talkPayload(row),generic,context);
+   }
+   await db.query('delete from app_private.talk_push_contexts where message_id=$1',[message]);
+   assert.deepEqual(await talkPayload(row),generic,'unclassified content stays generic');
+   await db.query("insert into app_private.talk_push_contexts(message_id,context) values($1,'ordinary')",[message]);
+   await db.query("update app_private.talk_messages set body='Fictional edited message',edited_at=now() where id=$1",[message]);
+   assert.deepEqual(await talkPayload(row),generic,'an edited message needs current classification');
+
+   const device=await talkDelivery(row);
+   assert.deepEqual(device?.subscriptions,row.subscriptions.map(phone=>phone.id));
+   await cmd(102,{op:'unsubscribe',id:row.subscriptions[0].id});
+   assert.deepEqual((await talkDelivery(row))?.subscriptions,[],'removed devices are excluded at delivery');
+   await cmd(102,phone(62));
+   await db.query("update app_private.talk_space_preferences set level='muted' where member_id=$1 and space_id=$2",[mid(102),space]);
+   assert.equal(await talkPayload(row),null,'a mute written after claim suppresses the whole delivery');
+   assert.ok(await admin<string>('select failed_at::text v from app_private.push_outbox where id=$1',[id]));
+  });
+
+  await t.test('For me uses current mentions and followed replies',async()=>{
+   const group='22222222-2222-4222-8222-000000000001';
+   const space=await admin<string>("select id v from app_private.talk_spaces where kind='group' and group_id=$1",[group]);
+   await db.query('delete from app_private.talk_space_preferences where member_id=$1 and space_id=$2',[mid(102),space]);
+   const create=(parent?:string)=>admin<string>(`insert into app_private.talk_messages(space_id,author_id,kind,body,parent_id)
+    values($1,$2,'message','Fictional Talk note',$3) returning id v`,[space,mid(109),parent??null]);
+   const root=await create();
+   const reply=await create(root);
+   const eligible=(recipient:number,id:string)=>admin<boolean>('select app_private.talk_push_recipient($1,$2) v',[mid(recipient),id]);
+   assert.equal(await eligible(102,root),false);
+   assert.equal(await eligible(102,reply),false);
+   await db.query('insert into app_private.talk_mentions(message_id,member_id) values($1,$2)',[root,mid(102)]);
+   assert.equal(await eligible(102,root),true);
+   assert.equal(await eligible(102,reply),true);
+   assert.equal(await eligible(103,root),false);
+   await db.query('insert into app_private.talk_thread_mutes(message_id,member_id) values($1,$2)',[root,mid(102)]);
+   assert.equal(await eligible(102,reply),false);
+   await db.query('delete from app_private.talk_thread_mutes where message_id=$1 and member_id=$2',[root,mid(102)]);
+   await db.query("update app_private.talk_messages set deleted_at=now(),body=null where id=$1",[root]);
+   assert.equal(await eligible(102,reply),false);
+  });
+
+  await t.test('authorized leader rooms are generic even with an ordinary classification',async()=>{
+   await db.exec('delete from app_private.push_outbox; update app_private.talk_group_leaders_settings set enabled=true');
+   const group='22222222-2222-4222-8222-000000000001';
+   const space=await admin<string>("select id v from app_private.talk_spaces where kind='group_leaders' and group_id=$1",[group]);
+   await db.query(`insert into app_private.talk_space_preferences(member_id,space_id,level) values($1,$2,'everything')`,[mid(101),space]);
+   await db.query(`insert into app_private.talk_alert_preferences(member_id,enabled,ordinary_text,start_time,end_time)
+    values($1,false,true,'21:00','07:00') on conflict(member_id) do update set ordinary_text=true`,[mid(101)]);
+   await db.query(`insert into app_private.member_notification_settings(member_id,show_details) values($1,true)
+    on conflict(member_id) do update set show_details=true`,[mid(101)]);
+   assert.equal(await admin<boolean>('select app_private.talk_push_preview_allowed($1) v',[mid(101)]),true);
+   const message=await admin<string>(`insert into app_private.talk_messages(space_id,author_id,kind,body)
+    values($1,$2,'message','Fictional leader room text') returning id v`,[space,mid(109)]);
+   await db.query("insert into app_private.talk_push_contexts(message_id,context) values($1,'ordinary')",[message]);
+   await db.query(`insert into app_private.push_outbox(member_id,kind,title,body,url,reference)
+    values($1,'announcements','Talk','Fictional leader room text','/talk','talk:'||$2)`,[mid(101),message]);
+   const [leader]=await claim(true);
+   assert.ok(leader,'leader is eligible to receive a generic notification');
+   assert.deepEqual(await talkPayload(leader),{body:'You have an update in Talk.'});
+   await db.exec('update app_private.talk_group_leaders_settings set enabled=false');
+  });
+
+  await t.test('offline Talk producer queues only eligible classified messages with generic outbox text',async()=>{
+   await db.exec('delete from app_private.push_outbox');
+   const group='22222222-2222-4222-8222-000000000001';
+   const space=await admin<string>("select id v from app_private.talk_spaces where kind='group' and group_id=$1",[group]);
+   const recipient=mid(102);
+   const quiet=async(at:string)=>admin<boolean>('select app_private.talk_push_quiet_at($1,$2) v',[recipient,at]);
+   const window=async(start:string,end:string)=>db.query(`update app_private.talk_alert_preferences set enabled=true,start_time=$1,end_time=$2
+    where member_id=$3`,[start,end,recipient]);
+   await window('21:00','07:00');
+   for(const [at,expected] of [
+    ['2027-01-04T04:59:59Z',false],['2027-01-04T05:00:00Z',true],
+    ['2027-01-04T08:00:00Z',true],['2027-01-04T14:59:59Z',true],['2027-01-04T15:00:00Z',false],
+    ['2027-07-04T04:00:00Z',true],['2027-07-04T14:00:00Z',false],
+   ] as const) assert.equal(await quiet(at),expected,at);
+   await window('09:00','11:00');
+   assert.equal(await quiet('2027-07-04T16:00:00Z'),true,'same-day start is inclusive');
+   assert.equal(await quiet('2027-07-04T18:00:00Z'),false,'same-day end is exclusive');
+
+   const make=async(ageHours=0)=>admin<string>(`insert into app_private.talk_messages(space_id,author_id,kind,body,created_at)
+    values($1,$2,'message','Fictional body never stored in the outbox',now()-interval '1 minute'-$3::int*interval '1 hour') returning id v`,
+    [space,mid(109),ageHours]);
+   const classify=(id:string)=>db.query("insert into app_private.talk_push_contexts(message_id,context) values($1,'ordinary')",[id]);
+   const mention=(id:string)=>db.query('insert into app_private.talk_mentions(message_id,member_id) values($1,$2)',[id,recipient]);
+   const queue=(id:string)=>admin<number>('select app_private.talk_queue_ordinary($1) v',[id]);
+   const setRelativeWindow=(from:number,to:number)=>db.query(`update app_private.talk_alert_preferences set enabled=true,
+    start_time=to_char((now() at time zone 'America/Los_Angeles')+$1::int*interval '1 minute','HH24:MI'),
+    end_time=to_char((now() at time zone 'America/Los_Angeles')+$2::int*interval '1 minute','HH24:MI') where member_id=$3`,[from,to,recipient]);
+   const old=await make(2);
+   await classify(old);
+   await mention(old);
+   await setRelativeWindow(-180,-60);
+   assert.equal(await queue(old),0,'an event created during quiet hours cannot be queued after they end');
+   await db.query(`insert into app_private.push_outbox(member_id,kind,title,body,url,reference,created_at)
+    select $1,'talk','Talk','You have an update in Talk.','/talk','talk:'||id,created_at
+    from app_private.talk_messages where id=$2`,[recipient,old]);
+   assert.deepEqual(await claim(true),[],'already queued quiet-hour items do not burst after the window');
+
+   const current=await make();
+   await mention(current);
+   assert.equal(await queue(current),0,'unclassified text cannot be produced');
+   await classify(current);
+   assert.equal(await admin<number>("select count(*)::int v from app_private.push_outbox where reference='talk:'||$1",[current]),0,
+    'posting and classification alone do not activate the producer');
+   await setRelativeWindow(-15,15);
+   assert.equal(await queue(current),0,'during quiet hours the offline producer declines the event');
+   const activity=await as<{items:{messageId:string}[]}>(102,'select public.talk_activity() v');
+   assert.ok(activity.items.some(item=>item.messageId===current),'quiet hours leave the in-app Activity item available');
+   await db.query('update app_private.talk_alert_preferences set enabled=false where member_id=$1',[recipient]);
+   await denied(()=>call('select app_private.talk_queue_ordinary($1) v',[current], 'service_role'));
+   assert.equal(await queue(current),1);
+   assert.equal(await queue(current),0,'one recipient and source pair can be queued only once');
+   const {rows:[row]}=await db.query<{title:string;body:string;detail:string|null}>(`select title,body,detail from app_private.push_outbox
+    where reference='talk:'||$1`,[current]);
+   assert.deepEqual(row,{title:'Talk',body:'You have an update in Talk.',detail:null});
+   assert.deepEqual(await claim(),[],'offline staging does not open the Talk delivery gate');
+   const [claimed]=await claim(true);
+   await setRelativeWindow(-1,10);
+   assert.equal(await talkPayload(claimed),null,'quiet hours starting after claim suppress delivery');
+   await db.query('update app_private.talk_alert_preferences set enabled=false where member_id=$1',[recipient]);
+   assert.deepEqual(await claim(true),[],'a suppressed item stays closed after quiet hours');
   });
 
   await t.test('retry leases, maximum queue age and terminal retention have separate cutoffs',async()=>{
