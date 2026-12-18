@@ -1586,6 +1586,14 @@
  },
  "unapplied_repository_migrations": [
   {
+   "name": "concert_outreach_safe_resume",
+   "repository_version": "20261218220404",
+   "source": "supabase/migrations/20261218220404_concert_outreach_safe_resume.sql",
+   "status": "not applied",
+   "note": "Holds ambiguous SMTP sends, preserves pending work within existing send windows and adds private waiting counts. Apply only with separate approval and the matching outreach application release; do not replay historical reminders.",
+   "source_sha256": "72a8dc32d768767fd529190ab8f3628f6026e902c457665cccd75c513f28d150"
+  },
+  {
    "name": "notification_sender_schedule",
    "repository_version": "20261218202500",
    "source": "supabase/migrations/20261218202500_notification_sender_schedule.sql",
