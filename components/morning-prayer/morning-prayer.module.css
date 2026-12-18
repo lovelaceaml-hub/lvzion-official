@@ -175,3 +175,6 @@
 .heroMonth{display:grid;gap:var(--lvz-space-1);margin-top:var(--lvz-space-3)}
 .heroMonth>h3{margin:0;font:600 var(--lvz-text-sm)/1.3 var(--lvz-font-sans)}
 .heroMonth>p{margin:0}
+/* Import review: a scrolling list of the dates that need a look, and the file's problems. */
+.importList{max-height:22rem;overflow:auto}
+.importProblems{margin:0;padding-left:1.2em;display:grid;gap:var(--lvz-space-1);color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm)}

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-for(const path of ['app/api/morning-prayer/access/route.ts','app/api/morning-prayer/batch/route.ts','app/api/morning-prayer/meeting/route.ts','app/api/morning-prayer/join/route.ts','app/api/morning-prayer/hosting/route.ts','app/api/morning-prayer/details/route.ts'])
+for(const path of ['app/api/morning-prayer/access/route.ts','app/api/morning-prayer/batch/route.ts','app/api/morning-prayer/meeting/route.ts','app/api/morning-prayer/join/route.ts','app/api/morning-prayer/hosting/route.ts','app/api/morning-prayer/details/route.ts','app/api/morning-prayer/import/route.ts','app/api/morning-prayer/import/preview/route.ts'])
  test('Morning Prayer R4 endpoint requires verified member identity: '+path,async()=>{
  const s=await readFile(path,'utf8');
  assert.match(s,/requireMember/);assert.match(s,/Cache|privateHeaders/);

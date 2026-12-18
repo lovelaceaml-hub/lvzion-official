@@ -367,3 +367,54 @@ test('Home shows the event, reading link and the PWP week dated for today; a man
  await dates.getByRole('button',{name:'Save week dates'}).click();
  await expect.poll(()=>f.commands.at(-1)?.action).toEqual({type:'pwp_dates',key:pwp.key,startsOn:back,endsOn:ahead});
 });
+test('yearly import: review the schedule file, save it in parts, then PWP weeks as drafts and publish',async({page})=>{
+ const f=await setup(page);
+ const saves:any[]=[];
+ await page.route('**/api/morning-prayer/import/preview',async r=>{
+  const rows=r.request().postDataJSON().rows as any[];
+  await r.fulfill({json:{version:7,missing:['2027-01-08'],rows:rows.map((x,i)=>({date:x.date,kind:x.host.kind==='app_day'?'app_day':'gathering',
+   hostName:x.host.name??null,match:x.host.kind==='name'?(i===1?'name':'member'):null,losesHost:i===2,eventLabel:x.eventLabel||null,
+   status:i===1?'conflict':i===2?'update':'new'}))}});
+ });
+ await page.route('**/api/morning-prayer/import',async r=>{
+  const body=r.request().postDataJSON();saves.push(body);
+  await r.fulfill({json:{version:body.expectedVersion+1,added:body.action.rows?.length??body.action.weeks?.length??0,updated:0,unchanged:0,kept:[],published:2}});
+ });
+ await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'More',exact:true}).click();await page.getByRole('dialog',{name:'More options'}).getByRole('button',{name:'Manage',exact:true}).click();
+ const panel=page.getByTestId('wm-schedule-import');
+ await panel.locator('summary').click();
+ const lines=['Date,Host,Event,Daily Reading,Chapter Link,Chapter Title'];
+ for(let i=0;i<70;i++){const d=new Date(Date.UTC(2027,0,4+i)).toISOString().slice(0,10);
+  lines.push(d+','+(i===0?'B. Fictional Host':i===1?'Fictional Visitor':i===3?'PRAY DAILY APP':'VOLUNTEER')+','+(i===0?'Fictional Feast':'')+',Fictional 1,'+(i===2?'https://watv.org.example.com/x':'https://watv.org/f/')+',');}
+ await panel.getByLabel('Schedule file (CSV)').setInputFiles({name:'schedule-2027.csv',mimeType:'text/csv',buffer:Buffer.from(lines.join('\n'))});
+ await expect(panel.getByRole('list',{name:'Problems in the file'})).toContainText('not a watv.org page');
+ await panel.getByRole('button',{name:'Review 70 dates'}).click();
+ const review=panel.getByRole('definition');
+ await expect(panel.getByText('Kept: changed in the app',{exact:true}).first()).toBeVisible();
+ await expect(panel.getByText('1 dates would lose their host.')).toBeVisible();
+ await expect(panel.getByRole('list',{name:'Dates to check'})).toContainText('Fictional Visitor (name only)');
+ await expect(review.first()).toHaveText('68');
+ const save=panel.getByRole('button',{name:'Save the schedule'});
+ await expect(save).toBeDisabled();
+ await panel.getByLabel('I checked these dates and hosts against the official schedule.').check();
+ await save.click();
+ await expect.poll(()=>saves.length).toBe(2);
+ expect(saves.map(s=>[s.expectedVersion,s.action.type,s.action.rows.length,s.action.checked])).toEqual([[7,'schedule_import',62,true],[8,'schedule_import',8,true]]);
+ expect(saves[0].action.rows[0]).toEqual({date:'2027-01-04',host:{kind:'name',name:'B. Fictional Host'},eventLabel:'Fictional Feast',readingRef:'Fictional 1',readingTitle:'',readingUrl:'https://watv.org/f/'});
+ expect(saves[0].action.rows[3].host).toEqual({kind:'app_day'});
+ await expect(page.getByText(/Schedule saved: 70 added/)).toBeVisible();
+ await page.getByRole('button',{name:'Materials',exact:true}).click();
+ const pwp=page.getByTestId('wm-pwp-import');
+ await pwp.locator('summary').click();
+ const head='Month,Week,Date,Weekly PWP #1,Weekly PWP #2,Monthly PWP #1,Monthly PWP #2,Monthly PWP #3';
+ const row=(w:string,d:string)=>'1,'+w+','+d+',Fictional weekly one,Fictional weekly two,Fictional theme,Fictional quote,Fictional activity';
+ await pwp.getByLabel('PWP file (CSV)').setInputFiles({name:'pwp-2027.csv',mimeType:'text/csv',buffer:Buffer.from([head,row('1W','12/28/2026'),row('1W','1/3/2027'),row('2W','1/4/2027')].join('\n'))});
+ await pwp.getByLabel('I checked these weeks against the PWP card.').check();
+ await pwp.getByRole('button',{name:'Save 2 weeks as drafts'}).click();
+ await expect.poll(()=>saves.length).toBe(3);
+ expect(saves[2].action.weeks.map((w:any)=>[w.key,w.startsOn,w.endsOn])).toEqual([['pwp-2027-01-week-1','2026-12-28','2027-01-03'],['pwp-2027-01-week-2','2027-01-04','2027-01-04']]);
+ await pwp.getByRole('button',{name:'Publish all checked drafts'}).click();
+ await expect.poll(()=>saves.at(-1)?.action).toEqual({type:'publish_checked'});
+ await expect(page.getByText('Published 2 drafts.')).toBeVisible();
+ void f;
+});
