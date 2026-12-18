@@ -165,3 +165,28 @@ test('Saved ignores a pending Done response after a tab return denies access',as
   expect(reads).toBe(1);
  }finally{late.release();}
 });
+
+test('Saved conceals private rows during tab restore and after an unavailable read',async({page})=>{
+ await ignoreTransportCancellation(page);
+ const late=deferred();
+ let restoring=false,requested=false;
+ await page.route('**/api/talk/saved',async route=>{
+  if(!restoring)return route.fulfill({json:saved});
+  requested=true;
+  await late.waiting;
+  return route.fulfill({status:503,json:{error:'Fictional service unavailable.'}});
+ });
+ try{
+  await page.goto('/talk/saved');
+  const privateRow=page.getByText(text,{exact:false});
+  await expect(privateRow).toBeVisible();
+  restoring=true;
+  await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
+  await expect.poll(()=>requested).toBe(true);
+  await expect(privateRow).toHaveCount(0);
+  late.release();
+  await expect(page.getByText('Fictional service unavailable.')).toBeVisible();
+  await expect(privateRow).toHaveCount(0);
+  await expect(page.getByText(room,{exact:false})).toHaveCount(0);
+ }finally{late.release();}
+});

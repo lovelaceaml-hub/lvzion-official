@@ -11,16 +11,18 @@ import './talk.css';
 import './settings.css';
 
 /** Loads the member's saved messages and refreshes on return to the page. */
-export function useSaved(clearOnFailure=false,onRead?:(view:SavedView|null)=>void){
+export function useSaved(onRead?:(view:SavedView|null)=>void){
  const [view,setView]=useState<SavedView|null>(null),[error,setError]=useState<{status:number;text:string}|null>(null);
  const load=useTalkRefresh(useCallback(async(signal:AbortSignal)=>{
-  if(clearOnFailure){setView(null);setError(null);}
+  // Both Saved layouts and the inbox must hide old content while access is rechecked.
+  setView(null);
+  setError(null);
   try{
    const r=await fetch('/api/talk/saved',{cache:'no-store',signal});
    const d=await r.json().catch(()=>null);
    if(signal.aborted)return false;
    if(!r.ok||!Array.isArray(d?.items)){
-    if(clearOnFailure||r.status===401||r.status===403||r.status===404){setView(null);onRead?.(null);}
+    onRead?.(null);
     setError({status:r.status,text:d?.error??'Saved messages could not be opened.'});
     return false;
    }
@@ -31,11 +33,11 @@ export function useSaved(clearOnFailure=false,onRead?:(view:SavedView|null)=>voi
    return true;
   }catch{
    if(signal.aborted)return false;
-   if(clearOnFailure){setView(null);onRead?.(null);}
+   onRead?.(null);
    setError({status:0,text:'Could not reach the server. Check your connection and try again.'});
    return false;
   }
- },[clearOnFailure,onRead]));
+ },[onRead]));
  // Reload when the next reminder comes due, so the count and Done show without leaving the page.
  useEffect(()=>{
   const next=Math.min(...(view?.items??[]).filter(i=>i.remindAt&&!i.due).map(i=>Date.parse(i.remindAt as string)));
@@ -65,7 +67,7 @@ export default function TalkSaved({v2=false}:{v2?:boolean}={}){
    setPending(false);
   }
  },[]);
- const {view,error,load,conceal}=useSaved(v2,checkWrite);
+ const {view,error,load,conceal}=useSaved(checkWrite);
  useEffect(()=>()=>write.current?.controller.abort(),[]);
  useEffect(()=>{
   if(!pending&&view&&focusNotice.current){
