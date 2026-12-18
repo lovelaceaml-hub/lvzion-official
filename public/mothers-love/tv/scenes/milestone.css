@@ -1,0 +1,262 @@
+/* Type sizes raised back to legible values. Round 3 shrank the section
+   heading to 14 px, the week range to 12 px and the captions to 11 px to fit a
+   rail overflow, but the overflow was never a space problem: the rail is 584 px
+   tall and its two children occupy 205, and the 9 px of reported overflow is a
+   scroll-area artifact with no element actually outside the rail. This display
+   is read from across a room, so 11 to 14 px type is the one thing it must not
+   have. The goal phrase is the largest text at 50 px, with its name at 34 px
+   as the supporting label. */
+/* Scene 11, Milestone and Weekly Goal. Every rule in this file is scoped to #tv .scene[data-scene="11"]. Colors stay as shipped in renderer.css. */
+
+#tv .scene[data-scene="11"] .progress-sculpture {
+  left: 0;
+}
+
+/* Plan 17, decision 6: the base .progress-rail rule (renderer.css, not owned
+   here) is top:0;bottom:0;justify-content:space-between, which put the goal
+   heading flush against the panel's rounded top edge and the milestone block
+   flush against its rounded bottom edge, with all the slack in one empty gap
+   between the two blocks. top/bottom give both ends clearance from the
+   rounded edges, the two blocks sit a fixed 26 px apart, and centring splits
+   whatever room is left evenly above and below them. */
+#tv .scene[data-scene="11"] .progress-rail {
+  left: 46px;
+  top: 40px;
+  bottom: 36px;
+  width: 560px;
+  justify-content: center;
+  gap: 26px;
+}
+
+#tv .scene[data-scene="11"] .stream-world {
+  left: 650px;
+}
+
+/* Primary section: This Week's Expression Goal */
+#tv .scene[data-scene="11"] .progress-goal {
+  padding-top: 0;
+  border-top: none;
+}
+
+#tv .scene[data-scene="11"] .progress-goal .goal-head {
+  font-size: 20px;
+  letter-spacing: 2px;
+}
+
+#tv .scene[data-scene="11"] .progress-goal .week-range {
+  font-size: 18px;
+  margin-top: 1px;
+}
+
+#tv .scene[data-scene="11"] .progress-goal .goal-name {
+  display: flex;
+  align-items: center;
+  margin: 3px 0 2px;
+  gap: 10px;
+}
+
+#tv .scene[data-scene="11"] .progress-goal .goal-name .medallion {
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+}
+
+#tv .scene[data-scene="11"] .progress-goal h3 {
+  font-size: 34px;
+  line-height: 1.06;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  margin: 0;
+}
+
+#tv .scene[data-scene="11"] .progress-goal .goal-rank {
+  font-size: 20px;
+}
+
+#tv .scene[data-scene="11"] .progress-goal .goal-phrase {
+  font-size: 50px;
+  line-height: 1.08;
+  font-weight: 600;
+  color: #4a3b2c;
+  letter-spacing: -0.3px;
+  margin: 2px 0 4px;
+}
+
+#tv .scene[data-scene="11"] .progress-goal .goal-values {
+  font-size: 20px;
+  margin: 3px 0 5px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+#tv .scene[data-scene="11"] .progress-goal .goal-values b {
+  font-size: 28px;
+  letter-spacing: -0.3px;
+}
+
+#tv .scene[data-scene="11"] .progress-goal .progress-track {
+  height: 8px;
+}
+
+/* Secondary section: Milestone Progress Rail */
+#tv .scene[data-scene="11"] .progress-milestone {
+  border-top: 1px solid #d5c3a65e;
+  padding-top: 2px;
+  margin-top: 4px;
+}
+
+#tv .scene[data-scene="11"] .progress-milestone .eyebrow {
+  font-size: 16px;
+  letter-spacing: 2px;
+}
+
+#tv .scene[data-scene="11"] .progress-milestone .threshold {
+  font-size: 34px;
+  letter-spacing: -0.5px;
+  line-height: 1;
+  margin: 0;
+  font-weight: 700;
+}
+
+/* A bare 0 must never show: no milestone reached yet hides the number
+   outright instead of printing "0" (milestone.js updateGoalDOM toggles the
+   native `hidden` attribute on this element on every refresh, not only at
+   mount, since the value can change without a remount). */
+#tv .scene[data-scene="11"] .progress-milestone .threshold[hidden] {
+  display: none;
+}
+
+#tv .scene[data-scene="11"] .progress-milestone h2 {
+  font-size: 22px;
+  line-height: 1.12;
+  letter-spacing: -0.2px;
+  margin: 1px 0 3px;
+}
+
+#tv .scene[data-scene="11"] .progress-milestone .row {
+  font-size: 18px;
+  margin-bottom: 3px;
+}
+
+#tv .scene[data-scene="11"] .progress-milestone .progress-track {
+  height: 6px;
+}
+
+#tv .scene[data-scene="11"] .progress-milestone .progress-fill::after {
+  display: none;
+}
+
+/* Stream Nodes and Pearls */
+#tv .scene[data-scene="11"] .stream-node {
+  /* The base pearl is 236 px (Plan 17); a pearl grows past it until its whole
+     message fits (milestone.js streamPearlDiameter) and is sized inline. */
+  width: 236px;
+  height: 236px;
+  /* Lane 8 review: the pearl's soft shadow is a box shadow on the round node
+     (it scales with the pearl) instead of a per-frame drop-shadow filter, so
+     a near pearl carries no filter at all. Same offset, spread and colour. */
+  border-radius: 50%;
+  box-shadow: -7px 13px 12px #99846925;
+}
+
+/* A pearl is the same bubble as every other screen's (Anthony, October 25,
+   2026): THANK YOU, the name, the whole message and up to three expressions.
+   Its type sizes are fixed, so a longer message makes a larger pearl instead
+   of smaller words. Plan 17: a pearl stays fully opaque, so the words of a
+   pearl behind never show through it. */
+#tv .scene[data-scene="11"] .stream-node .orb {
+  background-color: #fffdf8;
+}
+
+#tv .scene[data-scene="11"] .stream-node .orb-content {
+  width: 76%;
+  max-width: 76%;
+}
+
+#tv .scene[data-scene="11"] .stream-node .orb .thanks {
+  font-size: 9px;
+  letter-spacing: 1.8px;
+  margin-bottom: 4px;
+}
+
+#tv .scene[data-scene="11"] .stream-node .orb .recipient {
+  font-size: 22px;
+  line-height: 1.12;
+  margin-bottom: 6px;
+}
+
+#tv .scene[data-scene="11"] .stream-node .orb .message {
+  font-size: 18px;
+  line-height: 1.3;
+}
+
+#tv .scene[data-scene="11"] .stream-node .orb .chips {
+  gap: 3px;
+  margin-top: 7px;
+}
+
+#tv .scene[data-scene="11"] .stream-node .orb .chip {
+  font-size: 11px;
+  padding: 2px 4px;
+}
+
+#tv .scene[data-scene="11"] .stream-node .orb .chip img {
+  width: 16px;
+  height: 16px;
+}
+
+/* Glass bubbles of many sizes that ride the vortex between the pearls: the
+   larger ones carry an expression icon, the rest are empty foam. Each one's
+   width and height are set by the scene. */
+#tv .scene[data-scene="11"] .stream-foam {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  /* Foam matches the bubbles: clear glass with a rim in its own --bubble hue. */
+  border: 1px solid color-mix(in srgb, var(--bubble, #F7DC94) 45%, #ffffffd9);
+  background: radial-gradient(circle at 32% 26%, #ffffffd9 0 6%, transparent 16%), radial-gradient(circle closest-side, #ffffff14 0 66%, color-mix(in srgb, var(--bubble, #F7DC94) 30%, transparent) 86%, color-mix(in srgb, var(--bubble, #F7DC94) 62%, transparent) 100%);
+  box-shadow: inset -2px -3px 6px color-mix(in srgb, var(--bubble, #F7DC94) 30%, transparent), 0 0 8px color-mix(in srgb, var(--bubble, #F7DC94) 35%, transparent);
+}
+
+#tv .scene[data-scene="11"] .stream-foam img {
+  width: 58%;
+  height: 58%;
+}
+
+/* The pearls already rise and turn, so a bubble's own breathing is held
+   still here. */
+#tv .scene[data-scene="11"] .stream-node .orb-breath {
+  animation: none;
+}
+
+/* Light bubbles in the vortex (Anthony, October 29, 2026: the swirl was
+   choppy on a phone, and smooth there before pearls carried whole messages,
+   but a pearl must still look like a bubble). The bubble is painted in one
+   background: a bright glint and a small second reflection, a near-white
+   centre and a rim in the pearl's own --bubble hue with a cool iridescent
+   edge. None of the other screens' extra layers: no conic rim, inner
+   shadows, circular clip, halo, sheen, rings or sparkles, which phones and
+   tablets struggle to repaint as thirty pearls move and scale. The fill
+   stays opaque (Plan 17). */
+#tv .scene[data-scene="11"] .stream-node .orb {
+  background:
+    radial-gradient(circle at 30% 22%, #ffffffee 0 5%, #ffffff70 10%, transparent 21%),
+    radial-gradient(circle at 70% 80%, #ffffff60 0 3%, transparent 12%),
+    radial-gradient(circle closest-side, color-mix(in srgb, var(--bubble, #F7DC94) 6%, #fffefc) 0%, color-mix(in srgb, var(--bubble, #F7DC94) 12%, #fffdf8) 60%, color-mix(in srgb, var(--bubble, #F7DC94) 36%, #fff8ee) 82%, color-mix(in srgb, color-mix(in srgb, var(--bubble, #F7DC94) 45%, #bfe0ff) 60%, #ffffff) 92%, color-mix(in srgb, var(--bubble, #F7DC94) 65%, #ffffff) 100%);
+  border: 1.5px solid #ffffffd9;
+  box-shadow: none;
+  clip-path: none;
+}
+
+#tv .scene[data-scene="11"] .stream-node .orb::before,
+#tv .scene[data-scene="11"] .stream-node .orb::after,
+#tv .scene[data-scene="11"] .stream-node .orb-sheen,
+#tv .scene[data-scene="11"] .stream-node .orb-breath::before,
+#tv .scene[data-scene="11"] .stream-node .orb-breath::after {
+  display: none;
+}

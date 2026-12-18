@@ -191,3 +191,30 @@ export function parseFeed(value:unknown):Feed{
  if(f.me&&typeof f.me==='object'){const m=f.me as Json;out.me={name:str(m.name),canReview:m.canReview===true,canManage:m.canManage===true,canDelete:m.canDelete===true};}
  return out;
 }
+
+// TV slide (slice 4). The 11 screens of the old TV, all on by default (ml-d03).
+export const TV_SCENES=['welcome','garden','featured','calendar','peacemakers','status','expressions','peace-in-practice','orbit','milestone','live-feed'] as const;
+export type TvScene=typeof TV_SCENES[number];
+export const TV_SCENE_LABELS:Record<TvScene,string>={welcome:'Welcome',garden:'Garden',featured:'Featured',calendar:'Calendar',peacemakers:'Peacemakers',
+ status:'This week',expressions:'The nine expressions','peace-in-practice':'Peace in practice',orbit:'Orbit',milestone:'Milestone','live-feed':'Live feed'};
+export type TvMotion='calm'|'standard'|'lively'|'still';
+export type TvEntry={id:TvScene;enabled:boolean;durationSeconds:number};
+export type TvSettings={version:number;motion:TvMotion;pauseArrivals:boolean;pauseRotation:boolean;playlist:TvEntry[]};
+export type TvCommand={requestId:string;expectedVersion:number;playlist?:TvEntry[];motion?:TvMotion;pauseArrivals?:boolean;pauseRotation?:boolean};
+export function parseTvCommand(value:unknown):TvCommand{
+ const input=object(value);only(input,['requestId','expectedVersion','playlist','motion','pauseArrivals','pauseRotation']);
+ const out:TvCommand={requestId:uuid(input.requestId),expectedVersion:version(input.expectedVersion)};
+ if(input.motion!==undefined){if(!['calm','standard','lively','still'].includes(String(input.motion)))fail();out.motion=input.motion as TvMotion;}
+ for(const k of ['pauseArrivals','pauseRotation'] as const)if(input[k]!==undefined){if(typeof input[k]!=='boolean')fail();out[k]=input[k] as boolean;}
+ if(input.playlist!==undefined){
+  if(!Array.isArray(input.playlist)||input.playlist.length!==TV_SCENES.length)fail('Every screen must be listed once.');
+  const list=(input.playlist as unknown[]).map(v=>{const e=object(v);only(e,['id','enabled','durationSeconds']);
+   if(!TV_SCENES.includes(e.id as TvScene)||typeof e.enabled!=='boolean'||!Number.isInteger(e.durationSeconds)||(e.durationSeconds as number)<12||(e.durationSeconds as number)>180)fail('Each screen shows for 12 to 180 seconds.');
+   return {id:e.id as TvScene,enabled:e.enabled as boolean,durationSeconds:e.durationSeconds as number};});
+  if(new Set(list.map(e=>e.id)).size!==TV_SCENES.length)fail('Every screen must be listed once.');
+  if(!list.some(e=>e.enabled))fail('Keep at least one screen on.');
+  out.playlist=list;
+ }
+ if(Object.keys(out).length===2)fail();
+ return out;
+}

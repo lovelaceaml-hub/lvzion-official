@@ -95,3 +95,27 @@ test('the QR poster points at Send on this app',async({page})=>{
  await expect(page.getByRole('img',{name:'QR code that opens the Send page'})).toBeVisible();
  await expect(page.locator('.ml-poster-url')).toHaveText('lvz.app/mothers-love/send');
 });
+
+test('a manager turns a TV screen off and changes its seconds; a reviewer only reads them',async({page})=>{
+ const ml=await openManage(page,{as:member.gina});
+ try{
+  await ml.open();
+  await page.getByRole('group',{name:'Manage views'}).getByRole('button',{name:/^Settings/}).click();
+  const tv=page.getByRole('region',{name:'TV'});
+  await tv.getByRole('checkbox',{name:'Orbit'}).uncheck();
+  await tv.getByLabel('Seconds for Garden').fill('120');
+  await tv.getByRole('button',{name:'Move Live feed earlier'}).click();
+  await tv.getByRole('button',{name:'Save screens'}).click();
+  await expect(tv.getByRole('status')).toContainText('Saved');
+  const saved=(await ml.db.query<{d:{playlist:{id:string;enabled:boolean;durationSeconds:number}[]}}>('select display d from app_private.ml_settings')).rows[0].d.playlist;
+  expect(saved.find(e=>e.id==='orbit')!.enabled).toBe(false);
+  expect(saved.find(e=>e.id==='garden')!.durationSeconds).toBe(120);
+  expect(saved.at(-2)!.id).toBe('live-feed');
+  await tv.getByRole('button',{name:'Pause new arrivals'}).click();
+  await expect(tv.getByRole('button',{name:'Show new arrivals again'})).toBeVisible();
+  ml.as(member.eira);await page.reload();
+  await page.getByRole('group',{name:'Manage views'}).getByRole('button',{name:/^Settings/}).click();
+  await expect(page.getByText('A manager or the owner changes the TV.')).toBeVisible();
+  await expect(page.getByRole('region',{name:'TV'}).getByRole('checkbox',{name:'Garden'})).toBeDisabled();
+ }finally{await ml.close();}
+});

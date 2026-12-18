@@ -1,8 +1,8 @@
 import type {Metadata} from 'next';
 import type {ReactNode} from 'react';
 import Link from 'next/link';
-import {CAMPAIGN_TAGLINE,CAMPAIGN_TITLE} from '../../lib/mothers-love/catalog';
-import '../../components/mothers-love/mothers-love.css';
+import {CAMPAIGN_TAGLINE,CAMPAIGN_TITLE} from '../../../lib/mothers-love/catalog';
+import '../../../components/mothers-love/mothers-love.css';
 
 // Public pages (no sign-in), in the warm campaign look Anthony chose for Mother's Love (ml-d02, 2026-12-17).
 export const metadata:Metadata={title:{default:CAMPAIGN_TITLE,template:`%s · ${CAMPAIGN_TITLE}`},description:CAMPAIGN_TAGLINE,

@@ -28,8 +28,8 @@ Plan tab: `mothers-love` in the one app plan. Review of the old app: the project
 |---|---|---|
 | 1 | Public-page kit and the module's records and counting rules | Merged (PR #177), not applied to the hosted database |
 | 2 | Public pages and the member page | Merged (PR #183) |
-| 3 | Manage and the QR poster | Built |
-| 4 | TV slide in Church Display | Not started |
+| 3 | Manage and the QR poster | Merged (PR #185) |
+| 4 | TV slide in Church Display | Built (migration `20261218223500_mothers_love_tv`, not applied) |
 | 5 | Copy tool and one by one comparison | Not started |
 | 6 | Home card and share as a picture | Not started |
 
@@ -83,6 +83,19 @@ API (all answers `no-store`): `GET /api/mothers-love` (public feed), `POST /api/
 
 Shared pieces touched (one line each): `/mothers-love` is a public route in the app frame, the module style covers it, sign-in can return to `mothers-love`, and BotID protects the public send.
 
+## TV slide (slice 4)
+
+The old 11-screen TV is rebuilt as lvz.app's own files in `public/mothers-love/tv/` (renderer, scenes, artwork, the 3D heart and the campaign song), changed only to read this app: the QR and its caption open lvz.app/mothers-love/send.
+
+- `/mothers-love/tv`: a full-screen page with no app frame. It loads the renderer in a sandboxed frame (scripts only, no network, no same origin), talks to it over a private message channel, reads `GET /api/mothers-love/tv` every 5 seconds and hands it the snapshot once a second with the server's clock. A failed read keeps the last snapshot for up to a minute, then the calm screen shows.
+- The snapshot (`ml_tv_snapshot`, service role only): the newest 100 published recognitions (recipient, message, expressions, hearts; never the sender), arrivals published in the last 15 minutes (each plays its entrance once), this month's days, this week (from Sunday), last week, this month, all time and the week's focus expression with its goal (least used last week; goal is one above the fourth highest of the others). Quiet and Neutral carry no recognitions; a draft module shows the calm screen.
+- The campaign song plays softly while the page is open, which inside Church Display is only during the Mother's Love turn (ml-d07), and stops in Quiet, Neutral or when the TV is unavailable. A browser that blocks sound starts it on the first tap or key.
+- Church Display: `?welcome=<id>` still plays a just-published recognition's entrance, and the display still jumps to the Mother's Love turn when a new one is published. After the switch both read this app's records (`lib/server/mothers-love-feed.ts`).
+- TV settings in Manage, Settings, TV: which screens show, their order and seconds (12 to 180, at least one on), motion (Calm, Standard, Lively, Still), pause new arrivals, hold the current screen. Reviewers read them; a manager grant or the owner changes them (`ml_tv_command`, version checked, safe to repeat).
+- Framing: `/mothers-love/tv` and its renderer send `frame-ancestors 'self'`; every other page keeps `'none'`.
+
+Switch (named request to the coordinator): apply both migrations and approve the module (slice 1 steps), then set `NEXT_PUBLIC_LVZ_MOTHERS_LOVE_TV=native` in Vercel production and release. Rollback: remove the variable and release; the slide shows the old site again. The longer slide on service days (s05) is a Church Display setting and waits for the Display rebuild.
+
 ## Checks
 
 - `node --experimental-strip-types --test tests/mothers-love-database.test.ts` (every migration on PGlite with fictional members)
@@ -91,5 +104,8 @@ Shared pieces touched (one line each): `/mothers-love` is a public route in the 
 - `npx playwright test tests/browser/mothers-love.spec.ts` (public pages on a phone with fictional answers: feed, Show older, hearts, send with preview and receipt, held notice, draft kept, closed and not-open states, guides)
 
 - `npx playwright test tests/browser/mothers-love-manage.spec.ts` (Manage on the real migrations in PGlite with fictional records: review and publish, reasons, stale version, owner delete, list search, insights, settings rights, the two panes, a non-reviewer, the poster)
+
+- `node --experimental-strip-types --test tests/mothers-love-tv-database.test.ts` (TV snapshot contents and privacy, focus and goal, Quiet, TV settings rights, shapes and versions)
+- `npx playwright test tests/browser/mothers-love-tv.spec.ts` (the renderer shows published ones only, QR, song, Quiet, framing headers)
 
 All run from `scripts/focused-checks.mjs` when a Mother's Love file changes.
