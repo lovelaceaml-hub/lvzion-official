@@ -41,8 +41,16 @@ Checks (fictional data only): `tests/group-merge-database.test.ts` (30), `tests/
 `tests/group-hub-database.test.ts`, `tests/gospel-planning-database.test.ts` (leader parts, 58), `tests/gospel-planning.test.ts`,
 `npm run build`, and the browser specs `group-goals`, `group-hub`, `gospel-planning` (now Our Group's Gospel plan) and `preaching`.
 
-Still to come (later slices): the real Contacts link for students (og-p04), a neutral "former member" label after offboarding
-(gp-d03), a field list that keeps care notes, student notes and overseer request text away from Little, and group events in the
+Slice 3 (migration `20261219044000_group_contacts_former`, not applied, after `20261219020000`): a student links only to
+the teacher's own open Contacts record through a real foreign key (cleared if a record were ever removed; Contacts archives
+instead), and the lookups are plain SQL on `contacts_private.records` (og-p04). A shared record is never offered. Gospel
+history keeps a member who has left (status inactive) under the neutral label "Former member": overseer requests and their
+history, the published plan's responsible person and the roles list (gp-d03 a). Members who have left are not offered as the
+responsible person. Checks: `tests/group-contacts-link-database.test.ts` (runs the real Contacts migrations) and the Gospel
+database test (60).
+
+Still to come (later slices): a field list that keeps care notes, student notes and overseer request text away from Little
+(sent to the frame thread for its redact hook), the shared services list for attendance (og-d04) and group events in the
 calendar link.
 
 ## What it does
