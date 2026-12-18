@@ -342,9 +342,17 @@ test('save for later with a reminder; the Saved page lists it, due reminders fir
   const sheet=page.getByRole('dialog',{name:'Save for later'});
   await sheet.getByRole('radio',{name:'In 1 hour'}).check();
   await capture(page,'talk-save-sheet');
+  const now=new Date(),reminder=new Date(now.getTime()+3600e3);
+  await page.clock.setFixedTime(now);
+  const zone={timeZone:'America/Los_Angeles'};
+  const day=new Intl.DateTimeFormat('en-CA',{...zone,year:'numeric',month:'2-digit',day:'2-digit'});
+  const label=(day.format(now)===day.format(reminder)?'today':new Intl.DateTimeFormat('en-US',{...zone,weekday:'long',month:'long',day:'numeric'}).format(reminder))+
+   ' at '+new Intl.DateTimeFormat('en-US',{...zone,hour:'numeric',minute:'2-digit'}).format(reminder);
   await sheet.getByRole('button',{name:'Save',exact:true}).click();
-  await expect(page.getByRole('status').filter({hasText:/^Saved\. Reminder today at/})).toBeVisible();
-  await expect(msg.locator('.talk-saved-mark')).toContainText('Saved · reminder today at');
+  const status=page.getByRole('status').filter({hasText:'Saved. Reminder '+label+'.'});
+  await expect(status).toBeVisible();
+  await expect(status).toHaveText('Saved. Reminder '+label+'.');
+  await expect(msg.locator('.talk-saved-mark')).toHaveText('Saved · reminder '+label);
 
   // Nobody else sees it.
   gg.use(member.ben);
