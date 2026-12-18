@@ -4,17 +4,27 @@ Little Assistant is the chat helper across lvz.app ("Always here to lend a littl
 
 Before the Worship Duty switch, have an independent reviewer sign off on Little's privacy and activation using fictional data. Give the reviewer the release commit, the enabled areas and their approved field lists, and evidence for confirmation, retry behavior, and chat retention. Keep the assistant disabled until the review passes and the hosted steps are approved.
 
+## First pilot: rehearsal before any hosted activation
+
+- Rehearse with the fictional loopback setup, a disposable database, and a fake OpenAI adapter. Use fictional members, duties, bookings, and chats throughout the rehearsal. A protected Vercel Preview must not use production Supabase. Do not create a paid preview database or attach the production database to Preview.
+- The default access mode is `pilot`: set `LVZ_ASSISTANT_PILOT_MEMBER_ID` to one approved LVZ **membership ID**, not the Auth user's ID. Missing or invalid configuration and all other memberships are denied. Never commit the member ID or key. Setting `LVZ_ASSISTANT_ACCESS_MODE=full` is a separate rollout, not a test.
+- The pilot’s app reads cover the approved member’s published duties and Study Room availability. The member can also submit an image or file for isolated analysis. No module writes or confirmed proposals. The server writes the answer from verified reads. The duty catalog and earlier chat turns stay out of OpenAI requests. The submitted prompt and the resulting response still use the app’s chat records; do not enter names, numbers, or private details in a rehearsal.
+- Keep the Production flag off. For the first real model smoke test, use an isolated database with fictional members, schedules, bookings, and chats. A real OpenAI smoke call requires separate approval. The Vercel production project key was verified with a fictional tool result, PNG, TXT and PDF without a database connection. A synthetic prompt against a real account can still send that account's projected duty schedule. Never add live credentials to Git or chat.
+- Get separate review and approval for the exact hosted migration and deployment before activating any hosted pilot.
+- The membership allowlist gates Little's HTTP routes. The existing authenticated database functions still allow members to begin and read their own chats within the database ownership rules. Confirm whether the hosted approval covers HTTP-only gating before applying the pending migrations. A database-wide one-member pilot needs a separate database change.
+- For Rooms, verify the same results when opening Little from Rooms and asking it to check another date. Rehearse booking pause, missing switch guards, dates before opening, the advance window, the start grace boundary, and unavailable rooms. The server calculates ordinary availability and writes the Rooms answer. The model receives only the date and status. It receives no Rooms resource labels, booking rows or member details. Little refers members to Study Rooms to verify the latest times and reserve there.
+
 ## Model data
 
 The [area field lists](../lib/assistant/field-lists.ts) cover both the current page and every read requested during a chat. Only listed fields of the expected shape are sent. The authenticated module still decides which records the member may open, and the server keeps the original result for its confirmation checks.
 
-Study Rooms sends times, resources, and the member's own reservation references. Room notes and reasons stay in Study Rooms. Worship Duty sends the schedule, eligible planning information, song metadata, and feedback status. Feedback text stays in Worship Duty. Contacts sends a nameless agenda from its dedicated owner-scoped read. Stored email addresses and phone numbers stay in their modules. A member's prompt and recent chat messages are also sent when needed for the conversation.
+In full mode, Study Rooms sends times, resources, and the member's own reservation references. Room notes and reasons stay in Study Rooms. Worship Duty sends the schedule, eligible planning information, song metadata, and feedback status. Feedback text stays in Worship Duty. Contacts sends a nameless agenda from its dedicated owner-scoped read. Stored email addresses and phone numbers stay in their modules. A member's prompt and recent chat messages are also sent when needed for the conversation.
 
 ## Images and files
 
 Use **Attach image or file** in the composer’s plus menu. Little accepts one PNG, JPEG, WebP, PDF, TXT, CSV, DOCX, XLSX or PPTX up to 2 MB per message. For a schedule screenshot, ask Little to transcribe or summarize it, then review the result in the app. Use PDF to preserve diagrams and page layout from Office documents.
 
-The attachment goes directly to OpenAI’s Responses API with response storage disabled. The original file and its name stay out of LVZ chat history. The question and answer are kept and may be used as context in later questions, including text the answer extracted from the file. Attachment turns have no app tools or save proposals. Upload only material you can share with OpenAI.
+The attachment goes directly to OpenAI’s Responses API with response storage disabled. The original file and its name stay out of LVZ chat history. The question and answer are kept. In full mode they may be used as context in later questions, including text the answer extracted from the file. Attachment turns have no app tools or save proposals. Upload only material you can share with OpenAI.
 
 ## Before you start
 
@@ -25,7 +35,7 @@ The attachment goes directly to OpenAI’s Responses API with response storage d
 
 The base migration adds four private tables for chats, messages, proposals, and daily question counts. Two follow-up migrations add the refund cap and bind confirmation to the current question.
 
-1. After approval for the hosted migration step, check the migration ledger and hosted migration history together. If neither migration has been applied, the following read-only check should return 0 rows:
+1. After approval for the hosted migration step, check the migration ledger and hosted migration history together. If none of the three migrations has been applied, the following read-only check should return 0 rows:
    ```sql
    select relname from pg_class where relname like 'assistant_%';
    ```
@@ -34,14 +44,16 @@ The base migration adds four private tables for chats, messages, proposals, and 
    ```sql
    select relname, relrowsecurity from pg_class where relname like 'assistant_%' and relkind='r' order by 1;
    ```
-4. Verify the pending Contacts migration for Little has been applied and the dedicated Contacts agenda, command, and receipt RPCs are available before enabling Contacts in Little.
+4. Contacts is outside the pilot. Before a full release, verify the recorded Contacts scope and receipt migrations against the hosted ledger and check the agenda, command and receipt functions. Never replay recorded migrations.
 5. Record each applied migration in `docs/HOSTED-MIGRATION-LEDGER.json` (move them from `unapplied_repository_migrations` into `entries` with the hosted version and date).
 
 ## 2. Add the settings in Vercel (project `lvzion-official`, Production)
 
 | Name | Value | Notes |
 |---|---|---|
-| `OPENAI_API_KEY` | your key | Mark it **Sensitive**. Never put it in Git or chat. |
+| `OPENAI_API_KEY` | existing project secret | Verify that it is configured without reading or printing it. |
+| `LVZ_ASSISTANT_ACCESS_MODE` | `pilot` | Keep this explicit for the pilot. Full mode requires a separate decision. |
+| `LVZ_ASSISTANT_PILOT_MEMBER_ID` | approved membership UUID | Set server-side. A missing or invalid value denies pilot access. |
 | `LVZ_ASSISTANT_ENABLED` | `true` | Apply only after separate activation approval. Changes take effect on deployment. |
 | `LVZ_ASSISTANT_MODEL` | leave empty | Optional. The default is `gpt-6-luna`. |
 
@@ -53,17 +65,19 @@ Worship Duty still follows its own switch (`LVZ_WORSHIP_DUTY_ENABLED`); Contacts
 
 Deploy the merged `main` to production in the usual way (automatic deploys stay off). Keep the current deployment as the rollback.
 
-## 4. Smoke test (about 5 minutes, on your phone)
+## 4. Pilot rehearsal and smoke test
 
-1. Signed out, open `https://lvz.app/api/assistant/chats`. Expect 401.
-2. Signed in, open Little Assistant. The welcome screen shows "What can I help with?".
+Run these steps against an isolated fictional database with the fake adapter first. Use your isolated deployment address in place of the production address throughout this rehearsal.
+
+1. With Little disabled, `GET /api/assistant/chats` returns 503 with code `disabled`. In the isolated rehearsal with the pilot enabled, verify that a signed-out request returns 401 and an unlisted member receives 503 with code `disabled`. Neither should reach the model.
+2. Signed in with the approved pilot membership, open Little Assistant. The welcome screen shows "What can I help with?".
 3. Ask "When am I serving?". You get an answer, and the count of questions left drops by 1. The daily allowance counts questions, while a question can use several provider turns.
-4. Ask for a small change you are allowed to make, for example "Mark me unavailable next Tuesday". A Yes/No card appears. Tap **No**: "Okay, I did not save it." and nothing changes in the app.
-5. Ask again and tap **Yes**: "Done: …". Check the change in the app, then undo it there.
+4. In the pilot, ask for a change and verify it explains the limit with no proposal. Only after a separately approved full-mode release, ask for a small change you are allowed to make, for example "Mark me unavailable next Tuesday". A Yes/No card appears. Tap **No**: "Okay, I did not save it." and nothing changes in the app.
+5. Full mode only: Ask again and tap **Yes**: "Done: …". Check the change in the app, then undo it there.
 6. Open the history. Today's chat is under recent.
-7. Optional: with an ordinary member's account, ask for a change only a leader can make. Little Assistant should say who can do it and show no Yes/No card.
+7. In full mode only, use a fictional ordinary member to request a change only a leader can make. Expect no Yes/No card.
 
-## Contacts in chat
+## Contacts in full mode
 
 Little can count the nameless agenda and propose a new contact. Make changes to existing contacts, notes and follow-ups in Contacts. The new contact card shows the name, any optional details, and the preferred contact method before Yes.
 
@@ -75,7 +89,7 @@ A repeated confirmation can check for a matching Contacts receipt if the origina
 
 Restore the verified previous deployment if needed. Set `LVZ_ASSISTANT_ENABLED=false` in Vercel and deploy with the disabled setting. Check disabled responses and the ability to use Study Rooms and Worship Duty directly. Keep the chat tables and migration history. Only restore a deployment with Little disabled or a deployment compatible with the current schema. Use the module's own workflow and approvals to correct any confirmed change.
 
-## What was checked before release
+## Earlier checks before the pilot
 
 - Unit and database tests with fictional data:
   - permissions for every app area (outsider, member, and a role that is not allowed)
@@ -84,7 +98,7 @@ Restore the verified previous deployment if needed. Set `LVZ_ASSISTANT_ENABLED=f
   - the 3-day recent list and the archive
 - The migration applied cleanly to a fresh PostgreSQL 16 database after every earlier repository migration.
 - Typecheck and production build.
-- Full suite before release: `npm test` 590/590 and the full browser suite 218 passed, 0 failed.
+- The earlier full suite passed 590 unit tests and 218 browser checks. Those results predate the pilot.
 - Not yet done:
   - a real AI call
   - a real signed-in transaction on lvz.app

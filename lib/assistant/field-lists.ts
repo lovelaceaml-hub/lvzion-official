@@ -192,3 +192,18 @@ export type ProjectedArea=keyof typeof AREA_FIELDS;
 export function projectArea(area:ProjectedArea,value:unknown):unknown{
  return AREA_FIELDS[area](value)??null;
 }
+
+// First pilot sends only own published duties and room availability, not names, notes,
+// IDs unrelated to availability, other member assignments, or earlier chat history.
+// Resolve duty labels only when rendering the member’s answer on the server.
+const pilotWorship=fields('timezone now',{
+ services:list(value=>{
+  if(!record(value)||value.status!=='published'||!Array.isArray(value.assignments))return undefined;
+  const mine=value.assignments.filter(a=>record(a)&&a.isMine===true);
+  return mine.length?fields('worship period startsAt endsAt',{assignments:list(fields('dutyId'))})({...value,assignments:mine}):undefined;
+ }),
+});
+export function projectPilotArea(id:string,data:unknown):unknown{
+ if(id==='worship-duty')return pilotWorship(data)??null;
+ return null;
+}

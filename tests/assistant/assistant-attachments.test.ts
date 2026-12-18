@@ -20,7 +20,7 @@ test('an attachment turn shares no module data and stores only its prompt and re
   const chat = 'a0000000-0000-4000-8000-000000000001';
   const calls: Array<[string,Record<string,unknown> | undefined]> = [];
   const deps: AssistantDependencies = {
-    authorize:async()=>({rpc:async(name,args)=>{
+    authorize:async()=>({readOnlyPilot:true,rpc:async(name,args)=>{
       calls.push([name,args]);
       if(name==='assistant_begin_v2')return {data:{chatId:chat,questionId:'1',history:[{text:'not included'}]},error:null};
       return {data:{remaining:29},error:null};

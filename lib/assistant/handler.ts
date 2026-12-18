@@ -7,11 +7,11 @@ import {parseWorkspace} from '../worship-duty/api-contract.ts';
 import type {Ai,HistoryItem,MemberRpc} from './planner.ts';
 import {ATTACHMENT_BODY_LIMIT,ATTACHMENT_ERROR,parseAttachment,type Attachment} from './attachments.ts';
 
-export type RpcClient={rpc:(name:string,args?:Record<string,unknown>)=>PromiseLike<{data:unknown;error:{code?:string}|null}>};
-export type AssistantDependencies={authorize:()=>Promise<RpcClient>;readBody:(request:Request, maxBytes?:number)=>Promise<Record<string,unknown>>;ai:Ai;
- attachmentAi?:(message:string, attachment:Attachment)=>Promise<string>;
+export type RpcClient={readOnlyPilot?:boolean;rpc:(name:string,args?:Record<string,unknown>)=>PromiseLike<{data:unknown;error:{code?:string}|null}>};
+export type AssistantDependencies={authorize:()=>Promise<RpcClient>;readBody:(request:Request,maxBytes?:number)=>Promise<Record<string,unknown>>;ai:Ai;
+ attachmentAi?:(message:string,attachment:Attachment)=>Promise<string>;
  /** App areas switched on for this deployment (each module's own release switch). */
- areas:()=>ReadonlySet<string>;now?:()=>Date};
+ areas:(pilot?:boolean)=>ReadonlySet<string>;now?:()=>Date};
 export type AssistantRoute='ask'|'confirm'|'chats'|{chat:string};
 
 const reply=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json','Cache-Control':'private, no-store, max-age=0','Vary':'Cookie','X-Content-Type-Options':'nosniff'}});
@@ -53,7 +53,7 @@ async function ask(client:RpcClient,input:Record<string,unknown>,deps:AssistantD
  let answer:Awaited<ReturnType<typeof answerQuestion>>;
  try{
   if(attachment&&deps.attachmentAi)answer={reply:await deps.attachmentAi(message,attachment)};
-  else answer=await answerQuestion({question:message,page:currentPage,history,enabled:deps.areas(),ai:deps.ai,rpc:memberRpc(client),now:deps.now?.()});
+  else answer=await answerQuestion({question:message,page:currentPage,history,enabled:deps.areas(client.readOnlyPilot),readOnlyPilot:client.readOnlyPilot,ai:deps.ai,rpc:memberRpc(client),now:deps.now?.()});
  }catch{
   const released=await client.rpc('assistant_release_v2',questionArgs).then(result=>record(result.data),()=>({refunded:false}));
   throw new WorshipError(released.refunded===true?
@@ -124,7 +124,7 @@ async function chats(client:RpcClient,deps:AssistantDependencies){
  const o=record(await call(client,'assistant_chat_list'));
  // Topics are a convenience: a member without Worship access, or a read failure, simply gets none.
  let topics:ReturnType<typeof worshipTopics>=[];
- if(deps.areas().has('worship-duty')){
+ if(!client.readOnlyPilot&&deps.areas().has('worship-duty')){
   try{const {data,error}=await client.rpc('worship_workspace_v2');if(!error)topics=worshipTopics(parseWorkspace(data),deps.now?.());}catch{topics=[];}
  }
  return{recent:(Array.isArray(o.recent)?o.recent:[]).map(item),archived:(Array.isArray(o.archived)?o.archived:[]).map(item),remaining:remainingOf(o),topics};
@@ -132,7 +132,7 @@ async function chats(client:RpcClient,deps:AssistantDependencies){
 async function chat(client:RpcClient,id:string){
  const o=record(await call(client,'assistant_chat_detail',{p_chat:uuid(id)}));
  const messages=(Array.isArray(o.messages)?o.messages:[]).map(record).map(m=>{
-  const p=m.proposal?record(m.proposal):null;
+  const p=!client.readOnlyPilot&&m.proposal?record(m.proposal):null;
   return{role:m.role==='assistant'?'assistant':'member',text:String(m.text??''),at:new Date(String(m.at)).toISOString(),...(p?{proposal:{id:uuid(p.id),summary:String(p.summary??''),changes:Array.isArray(p.changes)?p.changes:[],status:String(p.status??'')}}:{})};
  });
  return{id:uuid(o.id),title:String(o.title??''),archived:o.archived===true,messages};
@@ -144,6 +144,7 @@ export async function handleAssistantRequest(request:Request,route:AssistantRout
   if(request.method!==method)return reply({error:'Method not allowed.',code:'method'},405);
   if(new URL(request.url).search)throw new WorshipError('Unexpected query parameters.');
   const client=await deps.authorize();
+  if(route==='confirm'&&client.readOnlyPilot)throw new WorshipError('Little can answer questions but cannot make changes in this pilot.',403,'read_only');
   if(method==='POST'){
    let input:Record<string,unknown>;
    try{input=object(await deps.readBody(request,route==='ask'?ATTACHMENT_BODY_LIMIT:8192));}catch{throw new WorshipError('A same-origin JSON request within the size limit is required.',400,'invalid');}

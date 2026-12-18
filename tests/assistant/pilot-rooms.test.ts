@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {readRoomsAvailability} from '../../lib/assistant/room-availability.ts';
+import {readPilotRooms} from '../../lib/assistant/pilot-rooms.ts';
 import {answerQuestion,type Ai,type AiRequest,type AiResponse} from '../../lib/assistant/planner.ts';
 
 const today='2026-12-22';
@@ -9,7 +9,7 @@ const spare={id:'fixture-spare-id',name:'Demo Spare',kind:'room',active:true};
 const base={day:today,today,nowMinute:620,open:600,close:720,step:30,horizon:4,
  ready:true,bookingsOpen:true,firstDay:null,startGrace:20,resources:[room],bookings:[],blocks:[]};
 const lookup=(data:unknown)=>async()=>({data,code:null});
-const read=(data:unknown)=>readRoomsAvailability(today,today,lookup(data));
+const read=(data:unknown)=>readPilotRooms(today,today,lookup(data));
 
 test('the shared Rooms grid honors grace and excludes inactive rooms, holds, ended bookings and closures',async()=>{
  const held={id:'private-hold-id',resourceId:spare.id,resourceIds:[room.id,spare.id],day:today,start:630,end:660,
@@ -46,9 +46,9 @@ test('bad dates never silently look up today; rejected dates report the schedule
   queried.push(day);
   return day===today?{data:base,code:null}:{data:null,code:'22023'};
  };
- for(const bad of ['2026-02-31','next date',null,12])assert.equal((await readRoomsAvailability(bad,today,rpc)).status,'invalid');
+ for(const bad of ['2026-02-31','next date',null,12])assert.equal((await readPilotRooms(bad,today,rpc)).status,'invalid');
  assert.deepEqual(queried,[]);
- const outside=await readRoomsAvailability('2026-12-26',today,rpc);
+ const outside=await readPilotRooms('2026-12-26',today,rpc);
  assert.equal(outside.status,'window');
  assert.match(outside.text,/Dec 22, 2026 through Dec 25, 2026/);
  assert.deepEqual(queried,['2026-12-26',today]);
@@ -64,21 +64,21 @@ test('incomplete or mismatched schedules fail closed',async()=>{
 });
 
 const falseAnswer={stop_reason:'end_turn',content:[{type:'text',text:'Fictional model says booking is available.'}]} as AiResponse;
-test('the Rooms tool shows deterministic paused status without private notes',async()=>{
+test('page and follow-up reads use the same deterministic Rooms answer; projection exposes date and status only',async()=>{
  const fixture={...base,bookingsOpen:false,notices:[{reason:'Private note'}]};
  const frames:AiRequest[]=[];
  const finish:Ai=async frame=>{frames.push(structuredClone(frame));return falseAnswer;};
- const options={question:'Is a room free?',history:[],
-  enabled:new Set(['study-rooms']),now:new Date('2026-12-22T18:20:00Z'),rpc:lookup(fixture)};
+ const options={question:'Is a room free?',history:[{role:'member' as const,text:'Private chat',at:'2026-12-22T18:20:00Z'}],
+  enabled:new Set(['study-rooms']),now:new Date('2026-12-22T18:20:00Z'),readOnlyPilot:true,rpc:lookup(fixture)};
+ const page=await answerQuestion({...options,page:'/modules/study-rooms',ai:finish});
  const turn:AiResponse={stop_reason:'tool_use',content:[{
   type:'tool_use',id:'fixture',name:'read_area',input:{area:'study-rooms',date:today},
  }] as unknown as AiResponse['content']};
- const page=await answerQuestion({...options,page:'/modules/study-rooms',ai:async frame=>frame.messages.length===1?turn:finish(frame)});
  const follow=await answerQuestion({...options,page:null,ai:async frame=>frame.messages.length===1?turn:finish(frame)});
  assert.equal(page.reply,follow.reply);
  assert.match(page.reply,/reservations are paused/);
  const seen=JSON.stringify(frames);
- assert.doesNotMatch(seen,/Private note|Private chat/);
+ assert.doesNotMatch(seen,/Private note|Private chat|fixture-room-id|Demo Room/);
  assert.match(seen,/paused/);
  const invalid=await answerQuestion({...options,page:'/modules/study-rooms',ai:async frame=>frame.messages.length===1?
   {...turn,content:[{...turn.content[0],input:{area:'study-rooms',date:'2026-02-31'}}] as AiResponse['content']}:finish(frame)});
@@ -104,13 +104,19 @@ async function crossArea(page:string,question:string,reads:Record<string,unknown
   type:'tool_use',id:'fixture-'+i,name:'read_area',input,
  })) as unknown as AiResponse['content']},falseAnswer];
  const answer=await answerQuestion({page,question,history:[],enabled:new Set(['study-rooms','worship-duty']),
-  now:new Date(dutyFixture.now),
+  now:new Date(dutyFixture.now),readOnlyPilot:true,
   rpc:async call=>({data:call.rpc==='study_room_schedule'?rooms:dutyFixture,code:null}),
   ai:async()=>turns.shift()!,
  });
  assert.doesNotMatch(answer.reply,/Fictional model|Fictional own name|Fictional other name|presider/i);
  return answer.reply;
 }
+
+test('a Duty-only request from Rooms returns only the requested Duty answer',async()=>{
+ const reply=await crossArea(fromRooms,'When do I serve?',[dutyRead]);
+ assert.match(reply,/Your published duties.*Dec 23.*Usher/s);
+ assert.doesNotMatch(reply,/Study Rooms|Demo Room/);
+});
 
 test('a Rooms-only request from Duty returns only verified room facts',async()=>{
  const reply=await crossArea(fromDuty,'Is a room open today?',[roomsRead]);
@@ -130,18 +136,4 @@ test('mixed requests preserve Duty beside verified open, paused, and invalid Roo
   assert.match(reply,message);
   if(rooms!==base||requests.some(request=>'date' in request&&request.date==='2026-02-31'))assert.doesNotMatch(reply,/Demo Room at/);
  }
-});
-
-test('mixed Rooms and other app questions keep the other answer beside verified room facts', async()=>{
- const turn:AiResponse={stop_reason:'tool_use',content:[
-  {type:'tool_use',id:'rooms',name:'read_area',input:{area:'study-rooms',date:today}},
-  {type:'tool_use',id:'apps',name:'read_area',input:{area:'apps'}},
- ]};
- const replies:AiResponse[]=[turn,{stop_reason:'end_turn',content:[{type:'text',text:'You can open Study Rooms from Apps.'}]}];
- const answer=await answerQuestion({page:null,question:'Where do I go and is a room open?',history:[],
-  enabled:new Set(['study-rooms','apps']),now:new Date(dutyFixture.now),
-  rpc:async call=>({data:call.rpc==='study_room_schedule'?base:{apps:[]},code:null}),
-  ai:async()=>replies.shift()!,
- });
- assert.match(answer.reply,/You can open Study Rooms from Apps\..*Open for new reservations.*Demo Room/s);
 });

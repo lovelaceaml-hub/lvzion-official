@@ -51,7 +51,7 @@ function times(s:Schedule,id:string):string{
  return ranges.map(({start,end})=>`${clock(start)} to ${clock(end)}`).join(', ');
 }
 
-export async function readRoomsAvailability(requested:unknown,today:string,lookup:Lookup):Promise<Result>{
+export async function readPilotRooms(requested:unknown,today:string,lookup:Lookup):Promise<Result>{
  const day=requested===undefined?today:requested;
  if(!date(day))return result(null,'invalid','Choose a valid Study Rooms date, such as a calendar date with month, day, and year.');
  const {data,code}=await lookup(day);
@@ -76,7 +76,7 @@ export async function readRoomsAvailability(requested:unknown,today:string,looku
  return result(day,'open',[`Open for new reservations on ${formatDay(day)}, Las Vegas time.`,...lines].join('\n'));
 }
 
-export function roomsAvailabilityReply(results:readonly Result[],maxLength=3900):string{
+export function pilotRoomsReply(results:readonly Result[],maxLength=3900):string{
  const text=[...new Map(results.map(r=>[r.day,r.text])).values()].join('\n\n');
  const suffix='Open Study Rooms to verify times and make reservations.';
  if(text.length+suffix.length+2<=maxLength)return text+'\n\n'+suffix;
