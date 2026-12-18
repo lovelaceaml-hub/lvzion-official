@@ -200,7 +200,7 @@ create function app_private.talk_card_json(m app_private.talk_messages,p_actor u
       join app_private.worship_duties d on d.id=c.duty_id where c.service_id=v.id and d.department_key=sp.department_key),
      'mine',coalesce((select jsonb_agg(d.label order by d.sort_order) from app_private.worship_assignments a join app_private.worship_duties d on d.id=a.duty_id
       where a.service_id=v.id and a.member_id=p_actor and d.department_key=sp.department_key),'[]'::jsonb))
-     order by v.begins_at,v.id),'[]'::jsonb))
+     order by v.begins_at,v.id) filter (where v.id is not null),'[]'::jsonb))
    from app_private.talk_spaces sp left join app_private.worship_services v on v.status='published'
     and v.begins_at>=k.week_start::timestamp at time zone 'America/Los_Angeles'
     and v.begins_at<(k.week_start+7)::timestamp at time zone 'America/Los_Angeles'

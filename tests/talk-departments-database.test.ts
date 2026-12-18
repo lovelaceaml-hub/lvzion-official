@@ -153,6 +153,9 @@ test('Talk department spaces: who reads them, live cover cards, the weekly post 
   eq(w.weekStart,sunday(7).slice(0,10));
   eq(w.services.map(s=>[s.serviceId,s.places,s.mine]),[[S1,3,[]],[S2,3,['Usher #1']]],'the week, with the reader\'s own duties');
   ok(w.services.every(s=>s.open>=1),'open places');
+  // Every service of that week cancelled: the card says so instead of showing an empty row.
+  await db.exec(`update app_private.worship_services set status='cancelled'`);
+  eq(((await cards(109)).find(m=>m.card?.card==='week')!.card as Extract<Card,{card:'week'}>).services,[],'no phantom service');
 
   // Nothing here is reachable from the browser directly.
   for(const f of ['talk_post_card(uuid,text,uuid,text,date)','talk_post_weeks(timestamptz)','talk_card_json(app_private.talk_messages,uuid)','talk_department_json(app_private.talk_spaces)'])
