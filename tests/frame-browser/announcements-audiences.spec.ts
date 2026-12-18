@@ -67,7 +67,8 @@ for(const [size,viewport] of [['phone',{width:390,height:664}],['duo-inner',{wid
   await expect(sheet.getByRole('checkbox',{name:/Also show publicly/})).toHaveCount(0);
   await sheet.getByRole('button',{name:/Who is it for/}).click();
   await expect(page.getByRole('option')).toHaveText(['Demo Group A','Demo Group A · Demo Unit A1']);
-  await page.keyboard.press('Escape');
+  await page.getByRole('option',{name:'Demo Group A',exact:true}).click();
+  await expect(page.getByRole('option')).toHaveCount(0);
   await sheet.getByRole('textbox',{name:'Title'}).fill('Fictional group notice');
   await sheet.getByRole('checkbox',{name:/Pin to the top/}).check();
   await sheet.getByRole('button',{name:'Post announcement'}).click();
