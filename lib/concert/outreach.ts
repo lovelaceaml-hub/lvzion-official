@@ -9,6 +9,7 @@ import {namedInviteUrl} from './registration-server';
 import {call} from './routes';
 import {ticketTokenFor, ticketUrl} from './server';
 import {loadSharedEvent} from './shared-event';
+import {resumeOutreach} from './outreach-resume';
 import {daysUntil, dueKinds, type OutreachKind} from './outreach-schedule';
 
 function links(value: unknown, url: (id: string) => string) {
@@ -42,32 +43,38 @@ async function deliver(kind: OutreachKind, event: PublicEvent, email: string, pa
   return true;
 }
 
-/** Queues and sends whatever is due today. Safe to run more than once a day. */
+/** Queue and resume the approved day’s work without replaying uncertain SMTP attempts. */
 export async function runConcertOutreach(now = new Date(), deadline = Date.now() + 45_000) {
   const shared = await loadSharedEvent();
-  if (shared.state !== 'ready') return {event: shared.state, due: [], results: {}, claimingExhausted: shared.state === 'closed'};
+  if (shared.state !== 'ready') return {event: shared.state, due: [], results: {}, waiting: null, claimingExhausted: shared.state === 'closed'};
   const client = authAdminClient();
   const due = dueKinds(shared.event.date, now);
   const results: Record<string, {queued: number; sent: number; failed: number}> = {};
-  let claimingExhausted = true;
+  let waiting = 0;
   for (const kind of due) {
-    let drained = false;
-    const queued = Number(await call(client, 'concert_outreach_queue', {p_event_id: shared.eventId, p_kind: kind}));
-    const tally = {queued, sent: 0, failed: 0};
-    while (Date.now() < deadline) {
-      const batch = await call(client, 'concert_outreach_claim', {p_event_id: shared.eventId, p_kind: kind, p_limit: 10});
-      if (!Array.isArray(batch)) break;
-      if (!batch.length) { drained = true; break; }
-      for (const raw of batch) {
-        const row = object(raw);
-        let sent = false;
-        try { sent = await deliver(kind, shared.event, String(row.email), object(row.payload), now); } catch { sent = false; }
-        await call(client, 'concert_outreach_finish', {p_id: identifier(row.id), p_attempt: Number(row.attempt), p_sent: sent});
-        if (sent) tally.sent++; else tally.failed++;
-      }
-    }
-    if (!drained) claimingExhausted = false;
-    results[kind] = tally;
+    const args = {p_event_id: shared.eventId, p_kind: kind};
+    const queued = Number(await call(client, 'concert_outreach_queue', args));
+    const tally = await resumeOutreach({
+      async claimOne() {
+        const batch = await call(client, 'concert_outreach_claim', {...args, p_limit: 1});
+        if (!Array.isArray(batch) || batch.length > 1) throw new Error('Invalid outreach claim result.');
+        return batch.length ? object(batch[0]) : undefined;
+      },
+      deliver(row) {return deliver(kind, shared.event, String(row.email), object(row.payload), now);},
+      async resolve(row, result) {
+        const recorded = await call(client, 'concert_outreach_resolve', {
+          p_id: identifier(row.id), p_attempt: Number(row.attempt), p_outcome: result,
+        });
+        if (recorded !== true) throw new Error('Outreach resolution was not recorded.');
+      },
+      async waiting() {
+        const count = await call(client, 'concert_outreach_waiting', args);
+        if (typeof count !== 'number' || !Number.isSafeInteger(count) || count < 0) throw new Error('Invalid outreach waiting count.');
+        return count;
+      },
+    }, deadline);
+    waiting += tally.waiting;
+    results[kind] = {queued, sent: tally.sent, failed: tally.failed};
   }
-  return {event: 'ready', due, results, claimingExhausted};
+  return {event: 'ready', due, results, waiting, claimingExhausted: waiting === 0};
 }
