@@ -750,6 +750,15 @@
    "local_verification": "tests/talk-departments-database.test.ts (53 assertions), tests/talk.test.ts and tests/browser/talk.spec.ts on PGlite with fictional data, 2026-12-18"
   },
   {
+   "name": "talk_little",
+   "repository_version": "20261219091000",
+   "source": "supabase/migrations/20261219091000_talk_little.sql",
+   "status": "pending",
+   "requires": "Applied after talk_departments (20261219090000), whose card summaries it reads. Release decided by the project coordinator under Anthony's rule of 2026-12-18. Members see nothing until Little Assistant is switched on.",
+   "after_apply": "Read back: public.talk_little(text) and app_private.talk_little(text) executable by authenticated only; app_private.talk_little_message not executable by authenticated. Record hosted_version, applied_on and read_back here.",
+   "local_verification": "tests/talk-little-database.test.ts (23 assertions) and tests/assistant-areas.test.ts on PGlite and fakes with fictional data, 2026-12-18"
+  },
+  {
    "name": "member_duplicate_merge",
    "hosted_version": "20261218171500",
    "repository_version": "20261218171500",

@@ -43,6 +43,7 @@ Little Assistant reads each area with that module's own database function, as th
 | `contacts` | Own private contacts and agenda | Contacts commands |
 | `concert` | Own event invitations and tickets | (read only) |
 | `display` | Church Display screens and playlists | (read only) |
+| `talk` | Your Talk spaces with what is new, and one space's new messages (or the last 30) in plain text, for summaries | (read only: Little never posts or marks read) |
 
 An area whose module is switched off for the deployment (Worship Duty: `LVZ_WORSHIP_DUTY_ENABLED`; Contacts: its release switch) is not offered.
 

@@ -40,7 +40,7 @@ const CASES:Case[]=[
  {area:'morning-prayer',read:'mpg_live_home',write:'mpg_live_command',command:{expectedVersion:1,action:{type:'volunteer',occurrenceIds:[id(50)]}}},
  {area:'contacts',read:'contacts_agenda_r3',write:'contacts_command_r3',command:{id:id(60),version:0,operation:'create',data:{name:'Ben Example'}}}
 ];
-const READ_ONLY=[{area:'apps',read:'member_module_home'},{area:'worship-songs',read:'worship_song_book'},{area:'concert',read:'concert_workspace'},{area:'display',read:'display_management_state_r2'}];
+const READ_ONLY=[{area:'apps',read:'member_module_home'},{area:'worship-songs',read:'worship_song_book'},{area:'concert',read:'concert_workspace'},{area:'display',read:'display_management_state_r2'},{area:'talk',read:'talk_little'}];
 const ALL=new Set(AREAS.map(a=>a.id));
 
 function fakeDb(opts:{denied?:string[];manage?:string[];stored?:unknown}={}){
