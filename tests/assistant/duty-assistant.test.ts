@@ -36,7 +36,7 @@ function fakeDb(opts:{ws?:Workspace;remaining?:number;limit?:boolean;denied?:str
   case 'assistant_note_v2':return{data:null,error:null};
   case 'assistant_chat_list':return{data:{recent:[{id:chatId,title:'Today',updatedAt:new Date().toISOString()}],archived:[{id:proposalId,title:'Old',updatedAt:new Date(Date.now()-5*86400000).toISOString()}],remaining},error:null};
   case 'worship_workspace_v2':return{data:opts.ws??workspace(),error:null};
-  case 'study_room_schedule':return{data:{day:args?.p_day,resources:[{id:room,name:'Room A',kind:'room'}],bookings:[]},error:null};
+  case 'study_room_schedule':return{data:{day:args?.p_day,today:tomorrow,nowMinute:0,open:600,close:1380,step:30,horizon:4,startGrace:20,ready:true,bookingsOpen:true,firstDay:null,resources:[{id:room,name:'Room A',kind:'room',active:true}],bookings:[],blocks:[]},error:null};
   case 'study_room_command':case 'worship_command':return{data:{ok:true},error:null};
   default:return{data:null,error:{code:'XX000'}};
   }}};
@@ -240,7 +240,8 @@ test('pilot answers both areas while refusing out-of-scope reads and any proposa
  assert.deepEqual(schema.area.enum,['worship-duty','study-rooms']);
  assert.equal(toolResults(s.seen[1])[0].is_error,true);
  assert.equal(toolResults(s.seen[2])[0].is_error,true);
- assert.match(String(toolResults(s.seen[3])[0].content),/Room A/);
+ assert.match(String(toolResults(s.seen[3])[0].content),/"status":"open"/);
+ assert.doesNotMatch(JSON.stringify(s.seen),/Room A/);
  const opening=String(s.seen[0].messages[0].content);
  assert.match(opening,/usher_1/);
  assert.doesNotMatch(opening,/Ana Example|Assigned member|presider|44444444/);
