@@ -75,7 +75,7 @@ Before activating Contacts in Little, check that all three RPCs grant execute to
 ## Checks
 
 ```sh
-node --experimental-strip-types --test tests/contacts-*.test.ts   # includes contacts-ministry-database (PGlite)
+node --experimental-strip-types --test 'tests/contacts/*.test.ts' 'tests/contacts-*.test.ts'   # includes contacts-ministry-database (PGlite)
 npm run build
 ```
 

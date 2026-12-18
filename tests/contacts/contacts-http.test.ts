@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import{readFile}from'node:fs/promises';
-import {handleContactsRequest} from '../lib/contacts/http-service.ts';
-import type {ContactsDependencies,ContactsRpc,RpcResult} from '../lib/contacts/http-service.ts';
-import {parseDatabaseCommand,parseWorkspace,parseContactDetail,parseAgenda} from '../lib/contacts/server-contract.ts';
+import {handleContactsRequest} from '../../lib/contacts/http-service.ts';
+import type {ContactsDependencies,ContactsRpc,RpcResult} from '../../lib/contacts/http-service.ts';
+import {parseDatabaseCommand,parseWorkspace,parseContactDetail,parseAgenda} from '../../lib/contacts/server-contract.ts';
 const uid=(n:number)=>`00000000-0000-4000-9000-${String(n).padStart(12,'0')}`;
 const origin='https://contacts-test.example.invalid';
 const command={id:uid(1),version:1,requestId:uid(2),operation:'edit',data:{preferred:'phone'}};
