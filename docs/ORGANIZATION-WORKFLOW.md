@@ -45,4 +45,4 @@ Nobody can change their own appointments. Organizational, department, technical 
 
 Tables: `public.age_categories`, `public.church_groups`, `public.church_units`, `public.members`, `public.member_placements`, `public.departments`, `public.department_memberships`; private: `app_private.role_assignments`, `transfer_requests`, `invitations`, `self_service_enrollments`, `account_links`, `command_receipts`, `audit_events`. The ordinary directory shows names only, limited to the member's own group; private contact details are never shown to other members.
 
-A roster import needs Anthony's explicit approval, a duplicate review and a recovery plan. Rehearse it with `scripts/roster-preflight.mjs` ([Platform checks](PLATFORM.md#checks)); never commit a real roster.
+A roster import needs Anthony's explicit approval, a duplicate review and a recovery plan. Rehearse it with `scripts/roster-preflight.mjs` ([Platform checks](PLATFORM.md#checks)); never commit a real roster. Duplicate records found in the app are merged (and undone) in Manage › Duplicates; see the [accounts guide](accounts/README.md#duplicates-and-the-roster-check-manage--duplicates) and its recovery plan.

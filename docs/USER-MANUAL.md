@@ -86,6 +86,10 @@ Open Home, **More**, **Manage**, then **Open management tools** ([Member managem
 
 **Manage › Match list** pairs each name from the old duty app with the member record it belongs to. A **Suggested** record only means the names are the same; check that it is really the same person, then tap **Confirm**, or pick the right record and tap **Match to this record**. If you are not sure, write a short reason and tap **Not this person or not sure**: the name waits in the **Queue** for another leader. The owner adds the names, can leave a name out and approves the finished list, which locks it. The top of the page shows how many members can already sign in. **Lobby help card** prints a QR that opens **Request access** for members who have no login yet.
 
+### Duplicates (pastoral staff, member administrators)
+
+**Manage › Duplicates** lists people who may have two records: the same name, the same email or the same phone number. Check with the person first. Then open the pair, choose the record to keep, write how you know it is the same person and tap **Merge**. The login, contacts, Concert tickets and match list rows move to the kept record and the other record becomes inactive; nothing is deleted. A wrong merge can be put back from **Merged** with **Undo merge**.
+
 ### Other tasks
 
 - **Add a member record** (under **Members you manage**): only for a verified person who has no record yet. It creates a member without a login.
