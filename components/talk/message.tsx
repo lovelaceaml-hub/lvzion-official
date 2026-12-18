@@ -1,4 +1,5 @@
 'use client';
+import {TalkCard} from './card';
 import {Fragment,useEffect,useRef,useState} from 'react';
 import {MAX_TEXT,dayDivider,fileSize,mentionPieces,replyLabel,sameDay,timeOf,type Forward,type Message,type Seen} from '../../lib/talk/contract';
 import {FileText,Smile} from '../home-icons';
@@ -85,9 +86,10 @@ export function SeenBy({message:m}:{message:Message}){
 
 export type Editing={id:string;body:string}|null;
 /** What sits under the name line: the text (or the edit box), edited mark, pictures and files, and reactions. */
-export function MessageContent({message:m,meId,who,editing,setEditing,saveEdit,react,openPicker,vote}:{
+export function MessageContent({message:m,meId,who,editing,setEditing,saveEdit,react,openPicker,vote,refresh,onNotice}:{
  message:Message;meId:string;who:string;editing:Editing;setEditing:(e:Editing)=>void;saveEdit:()=>void;
  react:(m:Message,emoji:string)=>void;openPicker:(m:Message)=>void;vote?:(m:Message,choices:number[])=>Promise<unknown>|void;
+ refresh?:()=>void;onNotice?:(text:string)=>void;
 }){
  if(m.removed)return <p className="talk-removed">This message was removed.</p>;
  return <>
@@ -99,6 +101,7 @@ export function MessageContent({message:m,meId,who,editing,setEditing,saveEdit,r
   {m.edited&&editing?.id!==m.id&&<small className="talk-edited">(edited)</small>}
   {m.forward&&<ForwardCard forward={m.forward}/>}
   {m.poll&&<PollCard message={m} vote={vote}/>}
+  {m.kind==='card'&&<TalkCard message={m} refresh={refresh} onNotice={onNotice}/>}
   <SeenBy message={m}/>
   {m.saved&&<small className="talk-saved-mark">Saved{m.remindAt?' · reminder '+reminderLabel(m.remindAt):''}</small>}
   <Files message={m}/>

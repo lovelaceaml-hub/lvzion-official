@@ -1,6 +1,6 @@
 'use client';
 import {useCallback,useEffect,useState} from 'react';
-import {type SavedView} from '../../lib/talk/contract';
+import {type SavedView,spaceTitle} from '../../lib/talk/contract';
 import {newRequestId} from '../gospel-planning/shared';
 import {Bell,Clock3,MessageCircle} from '../home-icons';
 import {EmptyState,IconBox,Row} from '../ui-kit';
@@ -55,7 +55,7 @@ export default function TalkSaved(){
   {notice&&<p role="status" className="ui-notice" data-tone="warning">{notice}</p>}
   <ul className="ui-list talk-saved" aria-label="Saved messages">
    {view.items.map(({spaceId,spaceKind,spaceName,remindAt,due,message:m})=>{
-    const where=spaceKind==='group'?spaceName+' board':spaceName+' chat';
+    const where=spaceTitle(spaceKind,spaceName);
     const what=(m.mine?'You':m.authorName??'Member')+': '+(excerpt(m.body)||(m.forward?'Forwarded message':'Picture or file'));
     const when=remindAt?(due?'Reminder due':'Reminder '+reminderLabel(remindAt)):'Saved';
     return <li key={m.id} data-due={due?'true':undefined}>

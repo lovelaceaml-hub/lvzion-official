@@ -49,7 +49,7 @@ export default function ForwardSheet({message,spaceId,who,send,notice,onDone,onC
      spaces.length===0?<p className="talk-empty-box">There is no other conversation you can send this to.</p>:
      spaces.map(s=><label key={s.id} className="talk-forward-option">
       <input type="radio" name="talk-forward-to" value={s.id} checked={to===s.id} onChange={()=>setTo(s.id)}/>
-      <span><strong>{s.name}</strong><small>{s.kind==='group'?'Group board':'Unit chat'}{s.groupName&&s.kind==='unit'?' · '+s.groupName:''}</small></span>
+      <span><strong>{s.name}</strong><small>{s.kind==='group'?'Group board':s.kind==='unit'?'Unit chat':'Department'}{s.groupName&&s.kind==='unit'?' · '+s.groupName:''}</small></span>
      </label>)}
    </fieldset>
    <label className="ui-field">Add a note (optional)

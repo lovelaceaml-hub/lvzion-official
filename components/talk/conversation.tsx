@@ -10,6 +10,7 @@ import {useTalkLive} from './live';
 import Composer,{type Send} from './composer';
 import {Avatar,MessageContent,ReplySummary,type Editing} from './message';
 import ThreadSheet from './thread';
+import {DepartmentBar} from './card';
 import ForwardSheet from './forward';
 import PollSheet from './poll';
 import {ScheduleSheet} from './scheduled';
@@ -210,16 +211,17 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
  </div>;
 
  const space=view.space;
- const who=(m:Message)=>m.kind==='milestone'?'Celebration':m.mine?'You':m.authorName??'Member';
+ const who=(m:Message)=>m.kind==='milestone'?'Celebration':m.kind==='card'?'Worship Duty':m.mine?'You':m.authorName??'Member';
 
  return <div className="talk" data-space={space.id} data-live={live?'true':undefined}>
   {header?.(view)}
   <p className="talk-who">{space.who}</p>
+  {space.department&&<DepartmentBar info={space.department} leader={space.leader} onSwitch={on=>void send('department.weekly',{spaceId:space.id,on})}/>}
   {view.pinned.length>0&&<section className="talk-pins" aria-label="Pinned">
    {view.pinned.slice(0,3).map(m=><a key={m.id} href={'#m-'+m.id} className="talk-pin" onClick={e=>void openPin(e,m.id)}><Pin size={16}/><span><strong>{who(m)}</strong> {m.body??(m.forward?'Forwarded message':'Picture or file')}</span></a>)}
   </section>}
   {hasOlder&&<button type="button" className="ui-text-action talk-older" onClick={()=>{void loadOlder();}}>Show earlier messages</button>}
-  {messages.length===0?<div className="talk-empty-box"><p>No messages yet. Say hello to {space.kind==='group'?'your group':'your unit'}.</p></div>:
+  {messages.length===0?<div className="talk-empty-box"><p>No messages yet. Say hello to {space.kind==='group'?'your group':space.kind==='unit'?'your unit':'your department'}.</p></div>:
   <ol ref={list} className="talk-list" aria-label={'Messages in '+space.name}>
    {messages.map((m,i)=>{
     const prev=messages[i-1],first=startsGroup(prev,m);
@@ -228,10 +230,11 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
      {newLine===m.id&&<li className="talk-new" id="talk-new"><span>New</span></li>}
      <li id={'m-'+m.id} className="talk-msg" data-first={first?'true':undefined} data-mine={m.mine?'true':undefined} data-kind={m.kind} data-pinned={m.pinned?'true':undefined}
       data-for-me={m.forMe?'true':undefined} data-removed={m.removed?'true':undefined} {...(m.removed?{}:press(m))}>
-      {first?<Avatar name={m.authorName} milestone={m.kind==='milestone'}/>:<span className="talk-gutter" aria-hidden="true"/>}
+      {first?<Avatar name={m.kind==='card'?'Worship Duty':m.authorName} milestone={m.kind==='milestone'}/>:<span className="talk-gutter" aria-hidden="true"/>}
       <div className="talk-main">
        {first&&<div className="talk-meta"><strong>{who(m)}</strong><time dateTime={m.createdAt}>{timeOf(m.createdAt)}</time>{m.pinned&&<span className="talk-tag"><Pin size={12}/>Pinned</span>}</div>}
-       <MessageContent message={m} meId={view.me.id} who={who(m)} editing={editing} setEditing={setEditing} saveEdit={()=>void saveEdit()} react={react} openPicker={setPicker} vote={vote}/>
+       <MessageContent message={m} meId={view.me.id} who={who(m)} editing={editing} setEditing={setEditing} saveEdit={()=>void saveEdit()} react={react} openPicker={setPicker} vote={vote}
+        refresh={()=>void load()} onNotice={setNotice}/>
        <ReplySummary message={m} onOpen={()=>{setNotice('');setThread(m.id);}}/>
       </div>
       {!m.removed&&<button type="button" className="talk-more" aria-label={'Actions for '+who(m)+"'s message"} onClick={()=>setActions(m)}>···</button>}

@@ -1,6 +1,6 @@
 'use client';
 import {useCallback,useEffect,useRef,useState} from 'react';
-import {SCHEDULE_DAYS,type ScheduledView} from '../../lib/talk/contract';
+import {SCHEDULE_DAYS,type ScheduledView,spaceTitle} from '../../lib/talk/contract';
 import {newRequestId} from '../gospel-planning/shared';
 import {Clock3,MessageCircle} from '../home-icons';
 import {EmptyState,IconBox,Row} from '../ui-kit';
@@ -56,7 +56,7 @@ export default function TalkScheduled(){
   {notice&&<p role="status" className="ui-notice" data-tone="warning">{notice}</p>}
   <ul className="ui-list talk-saved" aria-label="Scheduled posts">
    {view.items.map(i=>{
-    const where=i.spaceKind==='group'?i.spaceName+' board':i.spaceName+' chat';
+    const where=spaceTitle(i.spaceKind,i.spaceName);
     const when=i.notSent==='access'?'Not sent: you can no longer post there':i.notSent==='limit'?'Not sent: the daily limit was reached':'Goes out '+reminderLabel(i.sendAt);
     return <li key={i.id} data-due={i.notSent?'true':undefined}>
      <Row href={'/talk/'+i.spaceId} lead={<IconBox><Clock3 size={20}/></IconBox>} title={excerpt(i.body)} detail={where+' · '+when} label={excerpt(i.body)+', in '+where+', '+when}/>

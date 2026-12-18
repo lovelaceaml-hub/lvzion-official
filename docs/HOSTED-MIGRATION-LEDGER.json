@@ -741,6 +741,15 @@
    "local_verification": "tests/talk-scheduled-database.test.ts (28 assertions), tests/talk.test.ts and tests/browser/talk.spec.ts on PGlite with fictional data, 2026-12-18"
   },
   {
+   "name": "talk_departments",
+   "repository_version": "20261219090000",
+   "source": "supabase/migrations/20261219090000_talk_departments.sql",
+   "status": "pending",
+   "requires": "Applied after talk_scheduled (20261219081000), whose command list it extends, and after the Worship Duty migrations through 20261219071000 (it reads worship_departments labels, worship_cover_cells, worship_can_cover and adds triggers on worship_cover_requests, worship_assignments, worship_cover_offers, worship_requests). Needs pg_cron. Release decided by the project coordinator under Anthony's rule of 2026-12-18; apply before deploying the department screens.",
+   "after_apply": "Read back: one app_private.talk_spaces row of kind department per app_private.worship_departments row; app_private.talk_cards and app_private.talk_department_settings exist with row security on and no browser grants; authenticated cannot execute app_private.talk_post_card, talk_post_weeks or talk_card_json; triggers talk_cover_opened, talk_card_clear, talk_department_space and talk_department_signal_* exist; cron.job has lvz-talk-weekly at '5 * * * *'. Record hosted_version, applied_on and read_back here.",
+   "local_verification": "tests/talk-departments-database.test.ts (53 assertions), tests/talk.test.ts and tests/browser/talk.spec.ts on PGlite with fictional data, 2026-12-18"
+  },
+  {
    "name": "member_duplicate_merge",
    "hosted_version": "20261218171500",
    "repository_version": "20261218171500",

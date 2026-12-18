@@ -502,3 +502,74 @@ test('send later: a scheduled post waits on the Scheduled page, goes out as the 
   await expect(sent).toContainText('Gina Example');
  }finally{await gg.close();}
 });
+
+test('duty department space: the next service, a live cover card with I can cover, the week, and the Sunday switch',async({page})=>{
+ const gg=await openGroupGoals(page,{as:member.ben,path:'/talk'});
+ const M=(n:number)=>'44444444-4444-4444-8444-'+String(n).padStart(12,'0');
+ const DEPT='66666666-6666-4666-8666-000000000001',S1='dddddddd-dddd-4ddd-8ddd-000000000001';
+ try{
+  // Made up: Worship Duty open, Ava and Ben in Usher Brothers (trained for Usher #1 and #2), Gina leads it.
+  await gg.db.exec(`
+   insert into app_private.app_modules(module_key,display_name,short_name,route_path,status,approved_at)
+    select 'worship-duty','Fictional Worship Duty','Duties','/modules/worship-duty','approved',now()-interval '1 day' where not exists(select 1 from app_private.app_modules where module_key='worship-duty');
+   insert into app_private.module_access_grants(member_id,module_id,permission,granted_at,reason)
+    values('${M(member.gina)}',(select id from app_private.app_modules where module_key='worship-duty'),'manager',now()-interval '1 day','Disposable fictional test grant');
+   insert into public.departments(id,name) values('${DEPT}','Fictional Ushers') on conflict do nothing;
+   update app_private.worship_departments set department_id='${DEPT}' where department_key='Usher Brothers';
+   delete from public.department_memberships;
+   insert into public.department_memberships(member_id,department_id,started_at) values('${M(member.ava)}','${DEPT}',now()-interval '1 day'),('${M(member.ben)}','${DEPT}',now()-interval '1 day');
+   insert into app_private.worship_qualifications(member_id,duty_id) select m,d from unnest(array['${M(member.ava)}','${M(member.ben)}']::uuid[]) m cross join unnest(array['usher_1','usher_2']) d;
+   insert into app_private.role_assignments(member_id,role_key,department_id,appointed_at) values('${M(member.gina)}','department_manager','${DEPT}',now()-interval '1 day');
+   insert into app_private.worship_services(id,worship_type,period,begins_at,ends_at,status) values('${S1}','Third Day','Evening',now()+interval '2 days',now()+interval '2 days 2 hours','published');
+   insert into app_private.worship_assignments(service_id,duty_id,member_id) values('${S1}','usher_1','${M(member.ava)}');
+   -- Ava says she can't make it and opens the duty for cover (as My Week does).
+   insert into app_private.worship_requests(id,service_id,duty_id,requested_by,assignment_version) values('dddddddd-dddd-4ddd-8ddd-0000000000aa','${S1}','usher_1','${M(member.ava)}',1);
+   insert into app_private.worship_cover_requests(request_id,cover_open,reason) values('dddddddd-dddd-4ddd-8ddd-0000000000aa',true,'travel');
+   select app_private.talk_post_card(s.id,'week',null,null,(now() at time zone 'America/Los_Angeles')::date) from app_private.talk_spaces s where s.kind='department' and s.department_key='Usher Brothers';`);
+  await page.reload();
+  await expect(page.getByRole('heading',{name:'Duty departments'})).toBeVisible();
+  await page.getByRole('link',{name:/Usher Brothers team/}).click();
+  await expect(page.getByRole('heading',{name:'Usher Brothers team'})).toBeVisible();
+  await expect(page.getByText('Members of this department and its leaders can read this.')).toBeVisible();
+  await expect(page.getByRole('region',{name:'Next service'})).toContainText('Next: Third Day Evening');
+  await expect(page.getByRole('region',{name:'Next service'})).toContainText('3 open places');
+  await expect(page.getByLabel("Post this week's services every Sunday")).toHaveCount(0);
+  const card=page.getByRole('group',{name:'Usher #1 needs cover'});
+  await expect(card).toContainText('Usher Brothers · Third Day Evening');
+  await expect(card).not.toContainText('Ava');
+  await expect(card).not.toContainText('travel',{ignoreCase:true});
+  const week=page.getByRole('group',{name:'This week in Usher Brothers'});
+  await expect(week).toContainText('3 open places');
+  await capture(page,'talk-department');
+  await card.getByRole('button',{name:'I can cover'}).click();
+  await expect(card).toContainText('You offered. The leader will choose.');
+  await card.getByRole('button',{name:'Take back'}).click();
+  await expect(card.getByRole('button',{name:'I can cover'})).toBeVisible();
+  await card.getByRole('button',{name:'I can cover'}).click();
+  await expect(card).toContainText('You offered.');
+
+  // Ava, still on the duty, sees the card without the button.
+  gg.use(member.ava);
+  await page.reload();
+  await expect(card).toBeVisible();
+  await expect(card.getByRole('button',{name:'I can cover'})).toHaveCount(0);
+
+  // Gina leads the department: she switches the Sunday post off; the leader settles the duty and the card says so.
+  gg.use(member.gina);
+  await page.reload();
+  const weekly=page.getByLabel("Post this week's services every Sunday");
+  await expect(weekly).toBeChecked();
+  await weekly.uncheck();
+  await expect(weekly).not.toBeChecked();
+  await page.reload();
+  await expect(page.getByLabel("Post this week's services every Sunday")).not.toBeChecked();
+  await gg.db.exec(`update app_private.worship_requests set status='closed',resolved_at=now() where id='dddddddd-dddd-4ddd-8ddd-0000000000aa'`);
+  await page.reload();
+  await expect(page.getByRole('group',{name:'Usher #1 is covered'})).toBeVisible();
+  // Cara is not in the department: it is not in her Talk.
+  gg.use(member.cara);
+  await page.goto('/talk');
+  await expect(page.getByRole('link',{name:/Demo Group/}).first()).toBeVisible();
+  await expect(page.getByRole('link',{name:/Usher Brothers team/})).toHaveCount(0);
+ }finally{await gg.close();}
+});

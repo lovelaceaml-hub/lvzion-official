@@ -186,3 +186,18 @@
 .talk-poll-edit{display:flex;gap:8px;align-items:center}
 .talk-poll-edit .ui-input{flex:1}
 .talk-schedule-preview{margin:0 0 4px;border-radius:0 12px 12px 0}
+
+/* Duty department spaces: the next service at the top, and module cards (cover, the week's services). */
+.talk-department{display:grid;gap:8px;margin:0 0 12px;padding:12px;border-radius:16px;background:var(--lvz-sunken)}
+.talk-department p{display:flex;gap:8px;align-items:flex-start;margin:0;color:var(--lvz-ink);font-size:var(--lvz-text-sm)}
+.talk-department p span{display:grid;gap:2px}
+.talk-department small,.talk-card small{color:var(--lvz-ink-quiet);font-size:var(--lvz-text-xs)}
+.talk-card{display:grid;gap:8px;margin:6px 0 2px;padding:12px;border:1px solid var(--lvz-line);border-radius:16px;background:var(--lvz-surface);max-width:420px;font-size:var(--lvz-text-sm)}
+.talk-card[data-state="filled"],.talk-card[data-state="past"],.talk-card[data-state="gone"]{color:var(--lvz-ink-quiet)}
+.talk-card-title{display:flex;gap:6px;align-items:center;margin:0;color:var(--lvz-ink)}
+.talk-card-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.talk-card-done{display:inline-flex;gap:4px;align-items:center;color:var(--lvz-ink-quiet)}
+.talk-card-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.talk-card-list li{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.talk-card-list li>span{display:grid;color:var(--lvz-ink)}
+.talk-card-list small[data-open]{color:var(--lvz-ink);font-weight:var(--lvz-weight-strong)}

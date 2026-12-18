@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ContractError,dayDivider,firstEmoji,firstUnread,isEmoji,mentionPieces,mentionQuery,micros,namedIn,parseTalkCommand,pollChoices,pollShare,replyLabel,voteLabel,startsGroup,talkFailure,type Message} from '../lib/talk/contract.ts';
+import {ContractError,dayDivider,firstEmoji,firstUnread,isEmoji,mentionPieces,mentionQuery,micros,namedIn,parseTalkCommand,pollChoices,pollShare,replyLabel,voteLabel,startsGroup,talkFailure,spaceTitle,openLabel,serviceWhen,type Message} from '../lib/talk/contract.ts';
 
 const rid='51000000-0000-4000-8000-000000000001',sid='52000000-0000-4000-8000-000000000002',mid='53000000-0000-4000-8000-000000000003';
 
@@ -150,4 +150,15 @@ test('scheduled posts: text and a time, cancelled by id',()=>{
  assert.deepEqual(parseTalkCommand({op:'schedule.cancel',requestId:rid,scheduleId:mid}),{op:'schedule.cancel',requestId:rid,scheduleId:mid});
  assert.throws(()=>parseTalkCommand({op:'schedule.cancel',requestId:rid}),ContractError);
  assert.equal(talkFailure({message:'TALK_SCHEDULE_GONE'}).status,409);
+});
+
+test('department spaces: names, open places, service times and the Sunday switch',()=>{
+ assert.equal(spaceTitle('group','Demo Group A'),'Demo Group A board');
+ assert.equal(spaceTitle('unit','Demo Unit A1'),'Demo Unit A1 chat');
+ assert.equal(spaceTitle('department','Usher Brothers'),'Usher Brothers team');
+ assert.deepEqual([0,1,3].map(openLabel),['All filled','1 open place','3 open places']);
+ assert.equal(serviceWhen('2026-12-19T18:00:00Z'),'Sat, Dec 19, 10:00 AM','Las Vegas time');
+ assert.deepEqual(parseTalkCommand({op:'department.weekly',requestId:rid,spaceId:sid,on:false}),{op:'department.weekly',requestId:rid,spaceId:sid,on:false});
+ assert.throws(()=>parseTalkCommand({op:'department.weekly',requestId:rid,spaceId:sid,on:'no'}));
+ assert.throws(()=>parseTalkCommand({op:'department.weekly',requestId:rid,spaceId:sid,on:true,extra:1}));
 });

@@ -1,6 +1,6 @@
 'use client';
 import {useCallback,useEffect,useState} from 'react';
-import {dayDivider,replyLabel,sameDay,timeOf,type ThreadsView} from '../../lib/talk/contract';
+import {dayDivider,replyLabel,sameDay,timeOf,type ThreadsView,spaceTitle} from '../../lib/talk/contract';
 import {CornerDownRight,MessageCircle} from '../home-icons';
 import {EmptyState,IconBox,Row} from '../ui-kit';
 import {signInFrom} from '../../lib/sign-in-return';
@@ -37,7 +37,7 @@ export default function TalkThreads(){
  if(!view.threads.length)return <div className="talk-empty-box"><p>No threads yet. When someone replies to a message you wrote, answered or were named in, it shows here.</p></div>;
  return <ul className="ui-list talk-threads" aria-label="Threads">
   {view.threads.map(({spaceId,spaceKind,spaceName,message:m})=>{
-   const where=spaceKind==='group'?spaceName+' board':spaceName+' chat';
+   const where=spaceTitle(spaceKind,spaceName);
    const what=m.removed?'Removed message':(m.mine?'You':m.authorName??'Member')+': '+(excerpt(m.body)||(m.forward?'Forwarded message':'Picture or file'));
    return <li key={m.id} data-unread={m.replyNew>0?'true':undefined}>
     <Row href={'/talk/'+spaceId+'#thread-'+m.id} lead={<IconBox><CornerDownRight size={20}/></IconBox>} title={what}
