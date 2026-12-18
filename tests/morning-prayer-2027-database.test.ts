@@ -162,5 +162,11 @@ test('switch rehearsal: a whole fictional 2027 year loads through the review',{t
   assert.equal(await one<number>("select count(*)::int v from mpg_private.occurrences where local_date between '2027-01-01' and '2027-12-31'"),261);
   assert.equal(await one<number>('select count(*)::int v from mpg_private.material_versions'),53);
   assert.equal(await one<number>('select count(*)::int v from mpg_private.material_publications'),53);
+  const auditCounts=await one<Record<string,number>>(`select jsonb_object_agg(action,total) v from (
+   select action,count(*)::int total from mpg_private.audit_events
+   where action in ('schedule_import','pwp_import','publish_checked') group by action
+  ) actions`);
+  assert.deepEqual(auditCounts,{schedule_import:6,pwp_import:2,publish_checked:2},
+   'the receipt replay and rejected stale part leave no extra audit events');
  }finally{await db.close();}
 });
