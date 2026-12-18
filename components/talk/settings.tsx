@@ -97,7 +97,7 @@ export default function TalkSettings(){
 
  if(!view)return <div className="ui-glass talk-empty">
   <EmptyState icon={<Bell/>} title={error?'Talk settings unavailable':'Opening Talk settings'} role="status"
-   action={error?.status===401?<a className="ui-button" href={signInFrom('/talk')}>Sign in</a>
+   action={error?.status===401?<a className="ui-button" href={signInFrom('/talk/settings')}>Sign in</a>
     :error?<button type="button" className="ui-button" onClick={()=>{void load();}}>Try again</button>:undefined}>
    {error?.message??'One moment…'}
   </EmptyState>
