@@ -6,8 +6,7 @@ Rehearsed on fictional data: `tests/morning-prayer-2027-database.test.ts`, test 
 
 ## Before switch day
 
-1. **Release (Anthony's yes).** Apply the hosted migrations in this order, each once, then release the app to https://lvz.app:
-   `20261218133100_morning_prayer_date_details`, `20261218143100_morning_prayer_import` (steps 1 to 3, `20261218100000`, `20261218110000` and `20261218123100`, were applied and released on 2026-12-18).
+1. **Release (done 2026-12-18).** All five migrations (`20261218100000`, `20261218110000`, `20261218123100`, `20261218133100`, `20261218143100`) are applied and the app is live at https://lvz.app (see HANDOFF, Production).
    Re-read the hosted migration list first and reconcile `docs/HOSTED-MIGRATION-LEDGER.json`. Check after: the module is approved, the series is enabled, an ordinary member's Home lists `join_gathering` and `view_materials`.
 2. **Sign-ins.** On 2026-12-18 only 4 of 75 active members could sign in, and Anthony said no to sending invitations for now. So the switch does not depend on them: a coordinator assigns hosts (a host who cannot sign in, or a name only, counts as confirmed), and members who cannot sign in keep joining with the Zoom link they already use. Members who can sign in see everything in lvz.app. Invitations, when Anthony says yes, only add people.
 3. **Zoom link (Anthony).** Without invitations, keep the current link and passcode at the switch: a new passcode would lock out every member who cannot sign in. Change the passcode (mp-d06) only once most members can sign in. Then in Manage, Meeting link: set the joining window (for example 30 minutes before) and save the **Recurring Zoom link** with the box ticked. The link lives only in Vault; it never goes in a file, chat or Git.
