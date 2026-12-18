@@ -49,7 +49,7 @@ Under Manage, above the duty board, "Fill, checks and people" works on one depar
 - Database: `worship_duty_defaults`, `worship_roster_versions` (one version per department list), `worship_pair_versions`, `worship_plan_data(department,from,to)` (up to 62 days, plus 70 days before for habits; names only for the department's own list, other duties as member ids) and `worship_manage_command` (`qualify`, `manual`, `default`, `pair`), versioned and audited (`manage.*`). Saves use the existing `worship_batch`.
 - HTTP: `GET ?read=plan&department=&from=&to=`, `?read=catalog`; `POST {group:'manage'|'batch', command}`. Screen: `components/worship-duty/board/manage-tools.tsx`.
 - Checks: `tests/worship-fill.test.ts`, `tests/worship-manage-database.test.ts`, `tests/worship-board-http.test.ts`, `tests/browser/worship-board.spec.ts` (Manage block).
-- Still to port with later slices (planner's wd-p02): the cover "ask the next best" queue with timeouts, Feedback, View as, adding a year of services, and the import's name map checks.
+- Still to port with later slices (planner's wd-p02): Feedback, View as, adding a year of services, and the import's name map checks (the cover "ask the next best" queue is Slice 4 below).
 
 ### Slice 3: songs in Presider (migration `20261218233000_worship_songs`, not applied yet)
 
@@ -66,6 +66,20 @@ Songs stay inside Worship Duty (sl-d01 b). In Presider:
 - HTTP: `GET ?read=songBook|songHistory&key=|setlists&from=&to=|lyricsSearch&q=|lyrics&key=`; `POST {group:'songs', command}`. Screens: `components/worship-duty/board/songs.tsx` and the plan editor in `connected-workspace.tsx`.
 - Checks: `tests/worship-songs-database.test.ts`, `tests/worship-song-ingest.test.ts`, `tests/worship-song-load.test.ts`, `tests/browser/worship-songs.spec.ts`.
 - Left for Slice 5: warning when a song was sung recently (sl-s03) inside Little's planning.
+
+### Slice 4: asking members to cover (migration `20261218235500_worship_cover_asks`, not applied yet)
+
+The duty app's "Ask to cover", ported rule for rule:
+
+- **Manage › Cover** lists the duties in the next four weeks that need someone (empty, or the member asked off), the asks in progress ("Asked Name, waiting · 2 more after") and how recent ones ended. **Ask to cover** opens the members who are trained and free, fewest duties around that day first; the leader taps one, or up to five in order ("ask the next best").
+- Each member asked has a day to answer, never later than 2 hours before the service and at least an hour. A no, no answer in time, or a member who can no longer take it moves to the next; after the last the ask ends and the leader gets a notice. **Stop asking** ends it.
+- The member asked answers in **Tasks › Asked to cover** (I'll cover, I can't). Yes hands the duty over at once with the asking leader's current rights (the assignment guard checks every duty rule again) and approves the member's request when there was one. The member who asked off stays on the duty until then.
+- An ask closes by itself when the duty changes another way, the request is answered, the leader loses the department, or the service starts.
+- Every command first moves on asks that ran out of time; where pg_cron exists a sweep runs every 5 minutes (`lvz-worship-cover-sweep`; undo with `select cron.unschedule('lvz-worship-cover-sweep');`).
+- **Reminders, My Week and the calendar link**: every assignment, however it is made (Fill, a swap, a cover ask, a leader), is written to `module_activities`, which the shared calendar link, My Week and the evening reminders read (docs of the notifications build, PR 181). Nothing more is needed in Worship Duty; the notices it writes are the generic in-app kind until the shared notice kinds and summaries are released.
+- Database: `worship_cover_asks` (one open ask per duty), `worship_cover_ask_command` (`ask`, `stop`, `answer`, audited as `cover.*`), `worship_cover_asks_read` (what waits on me, asks I lead, duties that need someone), `worship_cover_candidates(service,duty)`, `worship_cover_sweep` (server and scheduler only).
+- HTTP: `GET ?read=coverAsks`, `?read=coverCandidates&serviceId=&dutyId=`; `POST {group:'coverAsk', command}`. Screens: `components/worship-duty/board/cover-asks.tsx`.
+- Checks: `tests/worship-cover-asks-database.test.ts`, `tests/worship-cover-asks.test.ts`, `tests/browser/worship-cover-asks.spec.ts`.
 
 ## Who can do what
 

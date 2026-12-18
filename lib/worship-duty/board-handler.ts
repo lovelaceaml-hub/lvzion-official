@@ -25,6 +25,11 @@ export const READS:Record<string,{rpc:string;params:string[];args:(q:Record<stri
   if(!day.test(q.from??'')||!day.test(q.to??'')||!/^[A-Za-z0-9 '&.,()#-]{2,60}$/.test(q.department??''))throw new WorshipError('Choose a department and a date range.');
   return{p_department:q.department,p_from:q.from,p_to:q.to};
  }},
+ coverAsks:{rpc:'worship_cover_asks_read',params:[],args:()=>({})},
+ coverCandidates:{rpc:'worship_cover_candidates',params:['serviceId','dutyId'],args:q=>{
+  if(!uuid.test(q.serviceId??'')||!/^[a-z][a-z0-9_]{2,40}$/.test(q.dutyId??''))throw new WorshipError('Choose a duty.');
+  return{p_service:q.serviceId,p_duty:q.dutyId};
+ }},
  songBook:{rpc:'worship_song_book',params:[],args:()=>({})},
  songHistory:{rpc:'worship_song_history',params:['key'],args:q=>{
   if(!songKey.test(q.key??''))throw new WorshipError('Choose a song.');
@@ -58,6 +63,7 @@ export const WRITES:Record<string,{rpc:string;ops:string[]}>={
  manage:{rpc:'worship_manage_command',ops:['qualify','manual','default','pair']},
  batch:{rpc:'worship_batch',ops:['batch']},
  songs:{rpc:'worship_song_command',ops:['record','remove']},
+ coverAsk:{rpc:'worship_cover_ask_command',ops:['ask','stop','answer']},
 };
 
 // Messages written in our own SQL are plain sentences meant for people; anything else gets a general line.
