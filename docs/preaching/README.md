@@ -43,6 +43,8 @@ Dock (icons only): Preaching, Schedule, Places, More (Manage places for managers
 
 **Places**: every member sees the list by region with kind and "teams at once". A member stars places and regions (private to them); starred ones come first in the place picker. **Suggest a place** sends a place to the managers, who add it (after any edits) or decline with a reason; the member gets a notice either way and can withdraw an open suggestion. Managers add, change and remove places. A full place only warns; it never blocks a plan. Kinds follow the public list Anthony reviews: grocery, discount store, big store, home improvement, mall, shopping center, library, international market, plus campus, strip, community and other.
 
+**Sheep**: Preaching signs up to the shared frame (`lib/preaching/frame.ts`, one line in `lib/frame/modules.ts`). The sheep shows Answer a preaching plan, Are you still going today?, Record a preaching result and, for leaders, Review a plan, worked out from the member's own workspace (`lib/preaching/alerts.ts`, nothing stored) with no names, notes or reasons. Each opens `/modules/preaching?session=<id>`. Little must never receive availability, decline and change reasons, day answers, review notes, result notes and counts, place suggestion notes, or favorites (sent to the shared frame thread for its never-receive list).
+
 Leaders can also enter availability for a member they lead, with how they heard (in person, phone, message, other) and a reason; the member gets a notice.
 
 ## Data and safety
@@ -57,7 +59,7 @@ Leaders can also enter availability for a member they lead, with how they heard 
 ## Checks
 
 - `tests/preaching-database.test.ts` (130 database assertions on PGlite, fictional members)
-- `tests/preaching.test.ts` (contract) and `tests/preaching-suggest.test.ts` (Suggest teams and Cast lots)
+- `tests/preaching.test.ts` (contract), `tests/preaching-alerts.test.ts` (sheep items) and `tests/preaching-suggest.test.ts` (Suggest teams and Cast lots)
 - `tests/browser/preaching.spec.ts` (real page, real SQL in PGlite)
 - `scripts/focused-checks.mjs` area `preaching`.
 
@@ -68,4 +70,3 @@ Slice 5 alone: re-create `preach_act_report_save` from the slice 1 migration and
 ## Still to build
 
 - The 290 place list waits for Anthony's review (`/mnt/project-files/preaching/places-to-review.md` in the project files, sent to the coordinator as a named request). A loader comes after his yes.
-- Little and the sheep: a Preaching FrameModule (`lib/preaching/frame.ts`) for the sheep, and the fields Little must never receive (sent to the shared frame thread).

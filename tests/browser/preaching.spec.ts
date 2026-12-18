@@ -34,9 +34,13 @@ test('a member plans with a partner from another group, the leader reviews after
  await expect(status(page)).toContainText('Partners are asked to confirm');
  await expect(page.locator('.pr-row').first()).toContainText('Awaiting partner');
 
- // Hugo is in another group and confirms.
+ // Hugo is in another group and confirms. The sheep asks him, and its link opens the session.
  await pr.as(member.hugo);
- await page.getByRole('button',{name:/Fictional Library Lobby/}).first().click();
+ await expect(page.getByRole('button',{name:'Ask Little Assistant: answer a preaching plan',exact:true})).toBeVisible();
+ const id=await page.evaluate(async week=>(await (await fetch('/api/preaching?week='+week)).json()).mine[0].id as string,mondayOf(vegasDay()));
+ await page.goto('/modules/preaching?session='+id);
+ await expect(sessionSheet(page).getByRole('button',{name:'Confirm'})).toBeVisible();
+ await expect(page).toHaveURL(/\/modules\/preaching$/);
  await sessionSheet(page).getByRole('button',{name:'Confirm'}).click();
  // The open session updates in place; the list behind it follows.
  await expect(sessionSheet(page).getByRole('button',{name:'Confirm'})).toHaveCount(0);
