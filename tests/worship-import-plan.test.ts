@@ -82,10 +82,68 @@ test('side by side: no differences when lvz.app matches, and each kind of differ
  const changed=compare(d,[{...lvz[0],time:'10:00',duties:{usher_1:id(102),lobby_security:id(102)}}],ids,duties,range);
  assert.deepEqual(changed.differences.map(x=>x.kind).sort(),['duty-different','duty-extra','duty-missing','duty-unknown','time']);
  const missing=compare(d,[{date:SOON,time:'19:30',label:'Evening',worship:'Third Day',duties:{}}],ids,duties,range);
- assert.deepEqual(missing.differences.map(x=>x.kind).sort(),['missing-in-lvz','only-in-lvz']);
+ assert.deepEqual(missing.differences.map(x=>x.kind).sort(),['duty-unknown','missing-in-lvz','only-in-lvz']);
  const otherKind=compare(d,[{...lvz[0],worship:'Third Day'}],ids,duties,range);
  assert.deepEqual(otherKind.differences.map(x=>x.kind).sort(),['duty-unknown','worship'],'a different kind of worship is a difference');
  const twice=compare(d,[{...lvz[0],time:'10:00',duties:{}},lvz[0]],ids,duties,range);
  assert.deepEqual(twice.differences.map(x=>x.kind).sort(),['duty-unknown','only-in-lvz'],'a second service at the same date and label is reported');
  assert.ok(!JSON.stringify(changed).includes('Example'));
+});
+
+test('conflicting duty aliases block a match even when the last name is assigned',()=>{
+ const date='2027-01-09',range={from:date,to:date};
+ const aliases={sermon:'opening_prayer','opening prayer':'opening_prayer'};
+ const fixture=(name:string)=>readBackup({documents:{'schedule/a':{
+  date,service:'Morning',time:'09:00',assignments:{Sermon:'Ava Example','Opening Prayer':name},
+ }}});
+ const lvz=[{date,time:'09:00',label:'Morning',worship:'Sabbath Day',duties:{opening_prayer:id(102)}}];
+ const old=fixture('Ben Example'),{ids}=mapNames(namesIn(old),people);
+ const result=compare(old,lvz,ids,aliases,range);
+ assert.equal(result.cells,2);
+ assert.ok(result.differences.some(x=>x.kind==='duty-alias-conflict'));
+ assert.ok(!JSON.stringify(result).includes('Example'));
+ const same=fixture('Ava Example');
+ assert.deepEqual(compare(same,[{...lvz[0],duties:{opening_prayer:id(101)}}],ids,aliases,range),
+  {differences:[],services:1,cells:2},'two names for the same duty and member agree');
+});
+
+test('a matching target cannot hide defaulted clocks or discarded source assignments',()=>{
+ const date='2027-01-09',range={from:date,to:date};
+ const schedule={date,service:'Morning'};
+ const old=readBackup({documentCount:5,documents:{
+  'schedule/a':{...schedule,time:'invalid clock',assignments:{'Usher #1':'Ava Example','secret invalid label':{name:'Ben Example'},'':'Cara Example',Open:null,Empty:''}},
+  'schedule/b':{...schedule,service:'Evening',assignments:[]},
+  'schedule/c':{...schedule,service:'private invalid label'},
+  'schedule/d':{...schedule,date:'2027-02-30'},
+  'schedule/e':{...schedule,date:'2027-02-06',service:'Morning',time:'invalid clock',assignments:{}},
+ }});
+ const {ids}=mapNames(namesIn(old),people);
+ const lvz=[
+  {date,time:'09:00',label:'Morning',worship:'Sabbath Day',duties:{usher_1:id(101)}},
+  {date,time:'19:30',label:'Evening',worship:'Sabbath Day',duties:{}},
+ ];
+ const result=compare(old,lvz,ids,{'usher #1':'usher_1'},range);
+ assert.deepEqual(result.differences.map(x=>x.kind).sort(),[
+  'source-assignment-unreadable','source-assignment-unreadable','source-assignment-unreadable',
+  'source-service-unreadable','source-service-unreadable','source-time-defaulted','source-time-invalid',
+ ]);
+ assert.ok(!JSON.stringify(result).includes('private'));
+ assert.ok(!JSON.stringify(result).includes('Example'));
+});
+
+test('missing documents, row count mismatches, duplicate services and invalid local clocks appear as differences',()=>{
+ const range={from:'2027-01-01',to:'2027-12-31'};
+ const kinds=(fixture:unknown)=>compare(readBackup(fixture),[],new Map(),{},range).differences.map(x=>x.kind);
+ assert.deepEqual(kinds({}),['backup-unreadable']);
+ assert.deepEqual(kinds({documents:{},documentCount:1}),['source-row-count']);
+ const service={date:'2027-01-09',service:'Morning',time:'09:00',assignments:{}};
+ const found=kinds({documents:{
+  'schedule/a':service,'schedule/b':service,
+  'schedule/c':{...service,date:'2027-03-14',time:'02:30'},
+  'schedule/d':{...service,date:'2027-11-07',time:'01:30'},
+  'schedule/a/nested/unhandled':service,
+ }});
+ assert.equal(found.filter(kind=>kind==='source-time-invalid').length,2);
+ assert.ok(found.includes('source-service-duplicate'));
+ assert.ok(found.includes('source-service-unreadable'));
 });
