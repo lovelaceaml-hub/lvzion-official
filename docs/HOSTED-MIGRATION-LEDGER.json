@@ -1226,6 +1226,33 @@
    "applied_via": "Run once in version order on 2026-12-18 about 08:22 UTC with the Supabase CLI on Anthony's Mac, each file in one transaction with its supabase_migrations.schema_migrations row, files from main 448da5b. Same go from Anthony (08:07 UTC) and the coordinator's decision; released with deployment dpl_DNNgbdEghym8SiVy4ha6EPgNC1Yt (448da5b).",
    "read_back": "Read back: these three are the only versions above 20261219084500; talk_little executable by authenticated, not anon; 54 Talk spaces (26 group, 19 unit, 9 new department); Talk messages 0, members 78; new cron job lvz-talk-weekly (hourly :05, posts a Sunday services card only where services are published).",
    "source_sha256": "9d010cfc390a393aa49e983e12a09dd2a254a95bd19fbe9b8988f418c0f24739"
+  },
+  {
+   "hosted_version": "20261121222821",
+   "name": "concert_invitation_important_notes",
+   "source_commit": "90bad22a955c569004d0971cc5c24034c8a07300",
+   "source": "supabase/migrations/20261121222231_concert_invitation_important_notes.sql",
+   "source_sha256": "1e00e71a6331007653aba195c754c209d475697290d9bfb6531f6b3b543f7902",
+   "status": "applied",
+   "repository_version": "20261121222231"
+  },
+  {
+   "hosted_version": "20261218044410",
+   "name": "media_team_hub",
+   "source_commit": "3f38eab0b08a9abe7901ab612312a033b81cf935",
+   "source": "supabase/migrations/20261218185000_media_team_hub.sql",
+   "source_sha256": "135585f65238c5aef240d45862a5b313c9bac3b358af284a27371efe1e4ced53",
+   "status": "applied",
+   "repository_version": "20261218185000"
+  },
+  {
+   "hosted_version": "20261218060907",
+   "name": "platform_cron_receipts",
+   "source_commit": "74f84f538edaa5470de51a64ac2d83710f794617",
+   "source": "supabase/migrations/20261218180000_platform_cron_receipts.sql",
+   "source_sha256": "20d2cca9250719c938519cc7a3f63daf34f9a3e60b9a54ebb984c1ebb443ca2e",
+   "status": "applied",
+   "repository_version": "20261218180000"
   }
  ],
  "normalization": {
@@ -1394,7 +1421,7 @@
  ],
  "warning": "Reconcile by hosted version, name and source before applying SQL. Never replay an applied change. If a historical file returns to the tree, move its existing record into entries with the original hosted version. Check both entries and unapplied_repository_migrations for held files. Do not infer current booking state from historical setup records.",
  "metadata_reconciled_at": "2026-12-18T19:32:50Z",
- "metadata_reconciliation": "Snapshot for fbe03f8. Of 112 hosted versions, 109 match applied entries in this tree by version and name. The three additional versions below each contain one statement whose SHA-256 matched the exact source bytes at the recorded Git commit. This verifies journal history only. Recheck the active definitions, grants and target before rollout.",
+ "metadata_reconciliation": "Snapshot for fbe03f8. Of 112 hosted versions, 109 match applied entries in this tree by version and name. The other three hosted versions each contained one statement whose SHA-256 matched the exact source bytes at the recorded Git commit. Those files are restored to the tree and now mapped in entries under their original hosted versions. This verifies journal history only. Recheck the active definitions, grants and target before rollout.",
  "latest_correction_record": "docs/study-rooms/README.md#fresh-start-correction-october-16-2026",
  "owner_data_steps": [
   {
@@ -1432,30 +1459,5 @@
   "at": "2026-10-24T19:00:00Z",
   "summary": "2026-10-24 full listing of hosted schema_migrations: 28 versions. The five Worship migrations were found already applied on 2026-10-15 and are now mapped; gospel_planning_core applied 2026-10-24. Every repository migration is applied."
  },
- "applied_outside_current_tree": [
-  {
-   "hosted_version": "20261121222821",
-   "name": "concert_invitation_important_notes",
-   "source_commit": "90bad22a955c569004d0971cc5c24034c8a07300",
-   "source": "supabase/migrations/20261121222231_concert_invitation_important_notes.sql",
-   "source_sha256": "1e00e71a6331007653aba195c754c209d475697290d9bfb6531f6b3b543f7902",
-   "status": "applied"
-  },
-  {
-   "hosted_version": "20261218044410",
-   "name": "media_team_hub",
-   "source_commit": "3f38eab0b08a9abe7901ab612312a033b81cf935",
-   "source": "supabase/migrations/20261218185000_media_team_hub.sql",
-   "source_sha256": "135585f65238c5aef240d45862a5b313c9bac3b358af284a27371efe1e4ced53",
-   "status": "applied"
-  },
-  {
-   "hosted_version": "20261218060907",
-   "name": "platform_cron_receipts",
-   "source_commit": "74f84f538edaa5470de51a64ac2d83710f794617",
-   "source": "supabase/migrations/20261218180000_platform_cron_receipts.sql",
-   "source_sha256": "20d2cca9250719c938519cc7a3f63daf34f9a3e60b9a54ebb984c1ebb443ca2e",
-   "status": "applied"
-  }
- ]
+ "applied_outside_current_tree": []
 }
