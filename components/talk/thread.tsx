@@ -17,6 +17,12 @@ export default function ThreadSheet({messageId,spaceId,meId,people,leader,versio
  editing:Editing;setEditing:(e:Editing)=>void;saveEdit:()=>void;who:(m:Message)=>string;
 }){
  const [thread,setThread]=useState<ThreadView|null>(null),[error,setError]=useState('');
+ const [visible,setVisible]=useState(true);
+ useEffect(()=>{
+  const check=()=>setVisible(document.visibilityState==='visible');
+  check();document.addEventListener('visibilitychange',check);
+  return()=>document.removeEventListener('visibilitychange',check);
+ },[]);
  const sheet=useRef<HTMLDialogElement>(null),end=useRef<HTMLDivElement>(null),sequence=useRef(0),readSent=useRef('');
 
  const load=useCallback(async()=>{
@@ -37,11 +43,12 @@ export default function ThreadSheet({messageId,spaceId,meId,people,leader,versio
  // Read up to the newest reply (or the message itself, which clears a mention on it).
  const newest=thread?(thread.replies.at(-1)?.createdAt??thread.message.createdAt):null;
  useEffect(()=>{
-  if(!thread||!newest||readSent.current===newest)return;
+  // Only while the page is on screen: a live reload in a background tab must not mark new replies read.
+  if(!thread||!newest||!visible||readSent.current===newest)return;
   readSent.current=newest;
   if(thread.readAt&&micros(thread.readAt)>=micros(newest))return;
   void send('thread.read',{messageId:thread.message.id,at:newest},true).then(done=>{if(done)onChanged();else readSent.current='';});
- },[thread,newest,send,onChanged]);
+ },[thread,newest,visible,send,onChanged]);
  useEffect(()=>{if(thread)requestAnimationFrame(()=>end.current?.scrollIntoView({block:'end'}));},[thread?.replies.length,thread]);
 
  const m=thread?.message;
@@ -75,6 +82,7 @@ export default function ThreadSheet({messageId,spaceId,meId,people,leader,versio
     </div>
     <ol className="talk-list talk-thread-list" aria-label="Message and replies">
      {row(thread.message,true)}
+     {thread.earlier>0&&<li className="talk-closed">{thread.earlier} earlier {thread.earlier===1?'reply is':'replies are'} not shown.</li>}
      <li className="talk-day"><span>{thread.replies.length?replyLabel(thread.replies.length):'No replies yet'}</span></li>
      {thread.replies.map(r=>row(r))}
     </ol>

@@ -178,8 +178,10 @@ declare a uuid:=app_private.talk_actor();m app_private.talk_messages;s app_priva
   'message',app_private.talk_message_json(m,s,a,moderates),
   'readAt',(select r.read_at from app_private.talk_thread_reads r where r.member_id=a and r.message_id=m.id),
   'following',app_private.talk_follows(a,m.id),
+  -- The newest 500 replies, oldest first, so the latest (and the read position) always show; earlier says how many are left out.
   'replies',coalesce((select jsonb_agg(app_private.talk_message_json(r,s,a,moderates) order by r.created_at,r.id)
-   from (select * from app_private.talk_messages where parent_id=m.id and deleted_at is null order by created_at,id limit 500) r),'[]'::jsonb));
+   from (select * from app_private.talk_messages where parent_id=m.id and deleted_at is null order by created_at desc,id desc limit 500) r),'[]'::jsonb),
+  'earlier',greatest(0,(select count(*)::int from app_private.talk_messages where parent_id=m.id and deleted_at is null)-500));
 end $$;
 
 -- ---- Commands ----

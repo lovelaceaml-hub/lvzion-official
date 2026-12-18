@@ -32,7 +32,9 @@ export type Person={id:string;name:string;leader:boolean};
 export type SpaceInfo={id:string;kind:'group'|'unit';name:string;groupId:string;groupName:string;unitId:string|null;leader:boolean;canPost:boolean;who:string};
 /** people comes with the newest page only: the members who can read the space, for @mentions. */
 export type SpaceView={space:SpaceInfo;me:{id:string;name:string};readAt:string|null;messages:Message[];more:boolean;pinned:Message[];people?:Person[]};
-export type ThreadView={spaceId:string;spaceName:string;message:Message;readAt:string|null;following:boolean;replies:Message[]};
+export type ThreadView={spaceId:string;spaceName:string;message:Message;readAt:string|null;following:boolean;replies:Message[];
+ /** Older replies left out (only the newest 500 are sent). */
+ earlier:number};
 export type InboxSpace={id:string;kind:'group'|'unit';name:string;groupId:string;groupName:string;unitId:string|null;unread:number;forYou:number;lastAt:string|null;leader:boolean};
 export type Inbox={spaces:InboxSpace[]};
 export type Unread={spaces:number;forYou:number};

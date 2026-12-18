@@ -132,6 +132,13 @@ test('Talk replies and mentions: one level, following, for you counts, closing, 
   await cmd(P.eira,{op:'message.remove',messageId:lone.id});
   ok(!(await space(P.eira,boardA)).messages.some(m=>m.id===lone.id),'a removed message without replies disappears');
 
+  // A long thread sends its newest 500 replies and says how many earlier ones are left out.
+  const long=await post(P.ben,chatA2,'Fictional long thread');
+  await db.exec(`insert into app_private.talk_messages(space_id,author_id,kind,body,parent_id,created_at)
+   select '${chatA2}','${mid(P.isla)}','message','Fictional reply '||n,'${long.id}',clock_timestamp()-interval '1 hour'+n*interval '1 second' from generate_series(1,502)n`);
+  const big=await thread(P.ben,long.id) as Thread&{earlier:number};
+  eq([big.replies.length,big.earlier,big.replies.at(-1)?.body,big.replies[0].body],[500,2,'Fictional reply 502','Fictional reply 3']);
+
   // Edits: 24 hours; taking a name out of the text drops the mention.
   const named=await post(P.gina,chatA1,'@Eira Example and @Ava Example see you',{mentions:[mid(P.eira),mid(P.ava)]});
   await cmd(P.gina,{op:'message.edit',messageId:named.id,body:'@Eira Example see you'});
