@@ -790,8 +790,9 @@
    "name": "media_team_hub",
    "repository_version": "20261218185000",
    "source": "supabase/migrations/20261218185000_media_team_hub.sql",
-   "status": "not applied",
-   "note": "Private Media Team hub; pilot migration needs separate approval. No team members or projects preloaded."
+   "hosted_version": "20261218044410",
+   "status": "applied",
+   "note": "Owner-only pilot approved and released 2026-12-18 UTC. Vercel deployment dpl_EZNWiNTZZVQkm3HQj7VqVk8EfgPy at 14c9a6e653604046b70a2ae0afbf40b7967d3796. Verified seven RLS tables, anonymous RPC denial, exactly one authorized member, and the real signed-in owner view. No roster, event, invitation or Drive access changes; signed-in collaborator test pending."
   }
  ],
  "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",
