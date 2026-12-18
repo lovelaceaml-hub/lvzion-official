@@ -69,7 +69,7 @@ select pg_temp.fails(101,'place.add','{"label":"Fictional Park","region":"North"
 select pg_temp.pass((pg_temp.cmd(104,'place.add','{"label":"Fictional Campus Walk","region":"East","area":"Campus","address":"","kind":"campus","teamLimit":2}')->>'version')='1','manager adds a place with region, kind and team limit');
 select pg_temp.cmd(104,'place.add','{"label":"Fictional Park","region":"North","area":"","address":"","kind":"community","teamLimit":null}');
 select pg_temp.fails(104,'place.add','{"label":"fictional park","region":"","area":"","address":"","kind":"community","teamLimit":null}','PR_DUPLICATE','same active place name twice is refused');
-select pg_temp.fails(104,'place.add','{"label":"X","region":"","area":"","address":"","kind":"mall","teamLimit":null}','PR_INVALID','unknown kind is refused');
+select pg_temp.fails(104,'place.add','{"label":"X","region":"","area":"","address":"","kind":"casino","teamLimit":null}','PR_INVALID','unknown kind is refused');
 select pg_temp.pass(jsonb_array_length(pg_temp.ws(107)->'places')=2 and pg_temp.ws(107)->'manage'='null'::jsonb and pg_temp.ws(104)->'manage' is not null,'everyone sees places; managers get the manage list');
 
 -- 3. Partners from any group (pr-d04 c): names only.
@@ -197,5 +197,36 @@ select pg_temp.pass(pg_temp.notices(108,'preach:removed:')=1 and pg_temp.activit
 update public.members set status='intake' where id=pg_temp.m(108);
 select pg_temp.pass((pg_temp.ws(108)->'me'->>'id')=pg_temp.m(108)::text,'an intake member opens Preaching');
 update public.members set status='active' where id=pg_temp.m(108);
+
+-- 14. Slice 2: store kinds, favorites and place requests.
+insert into app_private.module_access_grants(member_id,module_id,permission,reason,granted_at)
+ values(pg_temp.m(103),app_private.preach_module_id(),'manager','Fictional second manager',now()-interval '1 hour');
+select pg_temp.pass((pg_temp.cmd(103,'place.add','{"label":"Fictional Grocer","region":"West","area":"","address":"","kind":"grocery","teamLimit":null}')->>'version')='1','a store kind from the public list is accepted');
+select pg_temp.cmd(107,'favorite.place',jsonb_build_object('placeId',(select id from app_private.preach_places where label='Fictional Grocer'),'on',true));
+select pg_temp.cmd(107,'favorite.region','{"region":"west","on":true}');
+select pg_temp.pass(jsonb_array_length(pg_temp.ws(107)->'favorites'->'places')=1 and (pg_temp.ws(107)->'favorites'->'regions')='["west"]'::jsonb,'a member stars a place and a region');
+select pg_temp.pass(jsonb_array_length(pg_temp.ws(108)->'favorites'->'places')=0,'favorites are private to the member');
+select pg_temp.cmd(107,'favorite.region','{"region":"West","on":false}');
+select pg_temp.pass(jsonb_array_length(pg_temp.ws(107)->'favorites'->'regions')=0,'unstarring a region ignores letter case');
+select pg_temp.fails(107,'favorite.region','{"region":"Nowhere","on":true}','PR_UNAVAILABLE','only a region on the list can be starred');
+select pg_temp.fails(106,'request.add','{"label":"Fictional Corner","region":"","area":"","address":"","note":""}','PR_DENIED','an inactive member cannot suggest a place');
+select pg_temp.fails(107,'request.add','{"label":"Fictional Grocer","region":"","area":"","address":"","note":""}','PR_DUPLICATE','a place already on the list cannot be suggested');
+select pg_temp.cmd(107,'request.add','{"label":"Fictional Corner","region":"South","area":"","address":"","note":"Busy on Saturdays"}');
+select pg_temp.cmd(108,'request.add','{"label":"Fictional Square","region":"","area":"","address":"","note":""}');
+select pg_temp.pass(jsonb_array_length(pg_temp.ws(107)->'requests')=1 and pg_temp.ws(107)->'manage'='null'::jsonb,'the member sees their own request only');
+select pg_temp.pass(jsonb_array_length(pg_temp.ws(103)->'manage'->'requests')=2 and (pg_temp.ws(103)->'manage'->'requests'->0->>'from') is not null,'managers see open requests and who sent them');
+select pg_temp.fails(108,'request.decide',jsonb_build_object('id',(select id from app_private.preach_place_requests where label='Fictional Corner'),'expected',1,'decision','decline','reason','No'),'PR_DENIED','a member cannot decide requests');
+select pg_temp.fails(108,'request.withdraw',jsonb_build_object('id',(select id from app_private.preach_place_requests where label='Fictional Corner'),'expected',1),'PR_DENIED','a member cannot withdraw someone else''s request');
+select pg_temp.cmd(103,'request.decide',jsonb_build_object('id',(select id from app_private.preach_place_requests where label='Fictional Corner'),'expected',1,'decision','add',
+ 'label','Fictional Corner Market','region','South','area','','address','','kind','community','teamLimit',2));
+select pg_temp.pass((select status from app_private.preach_place_requests where label='Fictional Corner')='added'
+ and exists(select 1 from app_private.preach_places where label='Fictional Corner Market' and active),'adding a request puts the edited place on the list');
+select pg_temp.pass(pg_temp.notices(107,'preach:request:')=1,'the member is told about the decision');
+select pg_temp.fails(103,'request.decide',jsonb_build_object('id',(select id from app_private.preach_place_requests where label='Fictional Corner'),'expected',2,'decision','decline','reason','Late'),'PR_STALE','a decided request cannot be decided again');
+select pg_temp.fails(103,'request.decide',jsonb_build_object('id',(select id from app_private.preach_place_requests where label='Fictional Square'),'expected',1,'decision','decline','reason',''),'PR_INVALID','declining needs a reason');
+select pg_temp.cmd(108,'request.withdraw',jsonb_build_object('id',(select id from app_private.preach_place_requests where label='Fictional Square'),'expected',1));
+select pg_temp.pass(jsonb_array_length(pg_temp.ws(103)->'manage'->'requests')=0,'withdrawn and decided requests leave the managers'' list');
+select pg_temp.pass(not has_function_privilege('authenticated','app_private.preach_workspace_core(date)','execute')
+ and not has_table_privilege('authenticated','app_private.preach_place_requests','select'),'the new tables and the inner reader stay private');
 
 rollback;

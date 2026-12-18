@@ -51,7 +51,7 @@ Preaching moved to its own app (see Preaching). **My Group** holds leaders' memb
 
 ### Preaching
 
-Plan a preaching session with one or two partners from any group, or post it as "Partner needed". Your own plan is on the schedule at once; partners confirm or say they can't, and your leaders look it over afterwards. After the session, one partner records the shared result for everyone. **Schedule** shows your group's sessions by day, **Places** lists where members go, and you can add the times you can usually go under My availability (only you and your leaders see them). [Preaching guide](preaching/README.md)
+Plan a preaching session with one or two partners from any group, or post it as "Partner needed". Your own plan is on the schedule at once; partners confirm or say they can't, and your leaders look it over afterwards. After the session, one partner records the shared result for everyone. **Schedule** shows your group's sessions by day, **Places** lists where members go (star the ones you use most so they come first, or tap **Suggest a place** to send a new one to the managers), and you can add the times you can usually go under My availability (only you and your leaders see them). [Preaching guide](preaching/README.md)
 
 ### Guidance Teachers
 

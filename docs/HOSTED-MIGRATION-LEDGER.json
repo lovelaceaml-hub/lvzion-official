@@ -840,7 +840,7 @@
    "repository_version": "20261218220000",
    "source": "supabase/migrations/20261218220000_preaching_module.sql",
    "status": "not applied",
-   "note": "One app plan thread A4 slice 1 (2026-12-18): the Preaching module (app_private.preach_* tables, preaching_workspace and preaching_command), registered approved at /modules/preaching, starts empty. Tested in disposable PGlite (tests/preaching-database.test.ts, 74 assertions; tests/browser/preaching.spec.ts). Release is the coordinator's call (Anthony, 2026-12-18)."
+   "note": "One app plan thread A4 slice 1 (2026-12-18, PR #186 merged): the Preaching module (app_private.preach_* tables, preaching_workspace and preaching_command), registered approved at /modules/preaching, starts empty. Tested in disposable PGlite (tests/preaching-database.test.ts, with slice 2, 95+ assertions; tests/browser/preaching.spec.ts). Release is the coordinator's call (Anthony, 2026-12-18)."
   },
   {
    "name": "mothers_love_tv",
@@ -848,6 +848,13 @@
    "source": "supabase/migrations/20261218223500_mothers_love_tv.sql",
    "status": "not applied",
    "note": "Mother's Love TV (one app plan A2, slice 4): the TV snapshot for the slide inside Church Display (service role only; published recipients and messages, never senders; nothing in Quiet or Neutral) and the TV settings command for a manager grant or the owner. Needs 20261218213000_mothers_love first. Tested only in disposable PGlite (tests/mothers-love-tv-database.test.ts). Applying it is part of the Mother's Love switch-on named request."
+  },
+  {
+   "name": "preaching_places",
+   "repository_version": "20261219000000",
+   "source": "supabase/migrations/20261219000000_preaching_places.sql",
+   "status": "not applied",
+   "note": "One app plan thread A4 slice 2 (2026-12-18): wider place kinds (the public list's kinds), private favorite places and regions, member place suggestions that managers add or decline, and the workspace reader wrapped as preach_workspace_core plus preach_workspace_more. Needs 20261218220000_preaching_module first. Starts empty. Tested in disposable PGlite (tests/preaching-database.test.ts). Release is the coordinator's call (Anthony, 2026-12-18)."
   }
  ],
  "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",

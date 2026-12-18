@@ -62,3 +62,6 @@ button.pr-row:hover,.pr-row[aria-current="true"]{background:color-mix(in srgb,va
 }
 @media (min-width:900px){.pr-layout{grid-template-columns:minmax(340px,440px) minmax(0,1fr);gap:var(--lvz-space-12)}}
 .pr-app>.ui-notice{margin-bottom:12px}
+.pr-favorite{background:transparent;color:var(--lvz-ink-quiet)}
+.pr-favorite[aria-pressed="true"]{color:var(--lvz-ink)}
+.pr-favorite[aria-pressed="true"] svg{fill:currentColor}
