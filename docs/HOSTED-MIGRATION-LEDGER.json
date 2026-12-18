@@ -1278,6 +1278,14 @@
    "status": "not applied",
    "note": "Adds member-owned Talk notification levels with For me as the default. Requires talk_departments. Apply only with separate approval.",
    "source_sha256": "247ab3052d763db7fc415d1ae16900afe3f4a241c9f725eaf9eeb2e7ec144add"
+  },
+  {
+   "name": "notification_claim_access",
+   "repository_version": "20261220110000",
+   "source": "supabase/migrations/20261220110000_notification_claim_access.sql",
+   "status": "not applied",
+   "note": "Checks queued notifications against current source permissions at claim time. Requires notification_channels, all_day_activities and talk_departments. Independent of the sender schedule.",
+   "source_sha256": "80d685205aedaf5703923cc1b78aabcf013d86a00c3d0c7ee151c6792201b5e9"
   }
  ],
  "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",
