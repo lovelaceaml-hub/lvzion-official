@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {CAMPAIGN_TAGLINE,CAMPAIGN_TITLE,EXPRESSIONS} from '../lib/mothers-love/catalog.ts';
-import {HOLD_WORDS,needsHold} from '../lib/public-kit/hold.ts';
-import {countGraphemes} from '../lib/public-kit/graphemes.ts';
-import {failure,parseCommand,parseCursor,parseFeed,parseHeart,parseManage,parseSend,parseTvCommand,TV_SCENES} from '../lib/mothers-love/contract.ts';
+import {CAMPAIGN_TAGLINE,CAMPAIGN_TITLE,EXPRESSIONS} from '../../lib/mothers-love/catalog.ts';
+import {HOLD_WORDS,needsHold} from '../../lib/public-kit/hold.ts';
+import {countGraphemes} from '../../lib/public-kit/graphemes.ts';
+import {failure,parseCommand,parseCursor,parseFeed,parseHeart,parseManage,parseSend,parseTvCommand,TV_SCENES} from '../../lib/mothers-love/contract.ts';
 
 const id='11111111-1111-4111-8111-111111111111';
 test('catalog keeps the campaign wording and nine expressions',()=>{

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile,readdir} from 'node:fs/promises';
 import {randomUUID,createHash} from 'node:crypto';
 import {PGlite} from '@electric-sql/pglite';
-import {EXPRESSIONS} from '../lib/mothers-love/catalog.ts';
+import {EXPRESSIONS} from '../../lib/mothers-love/catalog.ts';
 
 // Mother's Love daily waiting count (ml-s03) and monthly totals (ml-s09) on the real migrations, fictional seed only.
 const mid=(n:number)=>'44444444-4444-4444-8444-'+String(n).padStart(12,'0');
@@ -109,11 +109,11 @@ test('Mother\'s Love notices: waiting count each morning, monthly totals, sheep 
 });
 
 test('Mother\'s Love sheep item: a count only, gone when nothing waits',async()=>{
- const {waitingItems,mothersLoveFrame}=await import('../lib/mothers-love/frame.ts');
+ const {waitingItems,mothersLoveFrame}=await import('../../lib/mothers-love/frame.ts');
  assert.deepEqual(waitingItems(null),[]);assert.deepEqual(waitingItems(0),[]);
  assert.equal(waitingItems(1)[0].title,'1 recognition waits for review');
  assert.equal(waitingItems(3)[0].title,'3 recognitions wait for review');
  assert.equal(waitingItems(3)[0].clearsOnSeen,false);
- const {FRAME_MODULES}=await import('../lib/frame/modules.ts');
+ const {FRAME_MODULES}=await import('../../lib/frame/modules.ts');
  assert.ok(FRAME_MODULES.includes(mothersLoveFrame));
 });
