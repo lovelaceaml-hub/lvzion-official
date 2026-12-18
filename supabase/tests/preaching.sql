@@ -115,6 +115,52 @@ select pg_temp.fails(102,'session.respond',jsonb_build_object('id',(select v fro
 select pg_temp.pass((pg_temp.cmd(108,'session.respond',jsonb_build_object('id',(select v from t where k='a'),'expected',1,'expectedResponse',0,'response','accepted'))->>'version')='1','the partner accepts');
 select pg_temp.fails(108,'session.respond',jsonb_build_object('id',(select v from t where k='a'),'expected',1,'expectedResponse',0,'response','accepted'),'PR_STALE_RESPONSE','a stale answer is refused');
 
+-- A catalog rename refreshes only the generated place label on upcoming My Week items.
+savepoint place_rename;
+insert into t select 'rename-cancelled',pg_temp.cmd(107,'session.create',pg_temp.plan(array[107,108],14,'10:00','11:00'))->>'id';
+select pg_temp.cmd(107,'session.cancel',jsonb_build_object('id',(select v from t where k='rename-cancelled'),'expected',1));
+insert into t select 'rename-past',pg_temp.cmd(107,'session.create',pg_temp.plan(array[107,108],15,'10:00','11:00'))->>'id';
+-- Move this fixture into history without rewriting the generated location label.
+update app_private.preach_sessions set starts_at=now()-interval '1 day',ends_at=now()-interval '23 hours'
+ where id=(select v from t where k='rename-past')::uuid;
+update app_private.module_activities set begins_at=now()-interval '1 day',ends_at=now()-interval '23 hours'
+ where module_id=app_private.preach_module_id() and external_reference like 'preach:'||(select v from t where k='rename-past')||':%';
+insert into t select 'rename-custom',pg_temp.cmd(107,'session.create',pg_temp.plan(array[107,108],16,'10:00','11:00'))->>'id';
+update app_private.module_activities set location_label='Fictional custom meeting point'
+ where module_id=app_private.preach_module_id() and external_reference='preach:'||(select v from t where k='rename-custom')||':'||pg_temp.m(107);
+
+create temp table before_place_rename as
+ select a.id, a.recipient_member_id, t.k, to_jsonb(a) as activity
+ from app_private.module_activities a join t on a.external_reference='preach:'||t.v||':'||a.recipient_member_id
+ where a.module_id=app_private.preach_module_id() and t.k in ('a','rename-cancelled','rename-custom','rename-past');
+
+select pg_temp.cmd(104,'place.edit',jsonb_build_object('id',p.id,'expected',p.version,'label','Fictional Renamed Campus',
+ 'region',p.region,'area',p.area,'address',p.address,'kind',p.kind,'teamLimit',p.team_limit))
+ from app_private.preach_places p where p.id=pg_temp.place();
+select pg_temp.pass((select count(*)=2 and bool_and(
+ a.location_label='Fictional Renamed Campus' and to_jsonb(a)-'location_label'=b.activity-'location_label')
+ from before_place_rename b join app_private.module_activities a using(id) where b.k='a'),
+ 'place rename changes only the upcoming activity label for both partners across groups');
+select pg_temp.pass((select count(*)=4 and bool_and(to_jsonb(a)=b.activity)
+ from before_place_rename b join app_private.module_activities a using(id) where b.k in ('rename-cancelled','rename-past')),
+ 'place rename preserves cancelled activities and historical labels');
+select pg_temp.pass((select count(*)=2 and bool_and(a.location_label=case when b.recipient_member_id=pg_temp.m(107)
+ then 'Fictional custom meeting point' else 'Fictional Renamed Campus' end)
+ from before_place_rename b join app_private.module_activities a using(id) where b.k='rename-custom'),
+ 'place rename preserves a custom label even while refreshing another partner generated label');
+select pg_temp.login(107);
+select pg_temp.pass(
+ pg_temp.find(public.member_module_home()->'activities',(select id::text from before_place_rename where k='a' and recipient_member_id=pg_temp.m(107)))->>'location'='Fictional Renamed Campus'
+ and pg_temp.find(public.member_module_home()->'activities',(select id::text from before_place_rename where k='a' and recipient_member_id=pg_temp.m(108))) is null
+ and pg_temp.find(public.member_module_home()->'activities',(select id::text from before_place_rename where k='rename-cancelled' and recipient_member_id=pg_temp.m(107))) is null,
+ 'My Week returns the new label only to the recipient and keeps cancelled entries hidden');
+select pg_temp.login(108);
+select pg_temp.pass(
+ pg_temp.find(public.member_module_home()->'activities',(select id::text from before_place_rename where k='a' and recipient_member_id=pg_temp.m(108)))->>'location'='Fictional Renamed Campus'
+ and pg_temp.find(public.member_module_home()->'activities',(select id::text from before_place_rename where k='a' and recipient_member_id=pg_temp.m(107))) is null,
+ 'the partner in the other group gets their own updated My Week entry');
+rollback to savepoint place_rename;
+
 -- 6. No overlapping commitments, across groups.
 select pg_temp.fails(102,'session.create',pg_temp.plan(array[102,108],3,'10:30','11:30'),'PR_OVERLAP','a partner already committed at that time cannot be booked twice');
 select pg_temp.fails(107,'session.create',pg_temp.plan(array[107],3,'12:00','13:00'),'PR_INVALID','a plan alone must ask for a partner');

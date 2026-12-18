@@ -18,7 +18,12 @@ type Hub={groupId:string|null;students:{id:string;name:string;stage:string;versi
  canManageServices:boolean;services:{id:string;present:number;absent:number;mine:string|null;roster:{memberId:string;status:string}[]}[];
  missedRecently:{memberId:string}[];events:{id:string;title:string;version:number;going:number;mine:string|null;goingNames:string[];canEdit:boolean}[]};
 
-test('Our Group database: students, contacts link, care privacy, attendance and calendar',async()=>{
+const receiptMigration='20261218010000_our_group_receipt_digest.sql';
+
+for (const digestApplied of [true,false]) test(
+  `Our Group database: students, contacts link, care privacy, attendance and calendar (receipt digest ${digestApplied?'applied':'pending'})`,
+  async()=>{
+
  const db=new PGlite();let checks=0;
  const ok=(v:unknown,msg?:string)=>{assert(v,msg);checks++;};
  const eq=(a:unknown,b:unknown,msg?:string)=>{assert.deepEqual(a,b,msg);checks++;};
@@ -33,7 +38,7 @@ test('Our Group database: students, contacts link, care privacy, attendance and 
  const cmd=(as:number,input:Record<string,unknown>)=>{actor=as;return call<{ok:boolean;id:string;version?:number}>('select public.group_hub_command($1::jsonb) v',[JSON.stringify({requestId:randomUUID(),...input})]);};
  const denied=async(fn:()=>Promise<unknown>,code='42501')=>{await assert.rejects(fn(),(e:unknown)=>(e as {code?:string}).code===code);checks++;};
  try{
-  const migrations=(await readdir('supabase/migrations')).filter(p=>p.endsWith('.sql')&&p!=='20261014224708_contacts_private_owner_pilot_v1.sql'&&!/worship_duty_(live_activation|live_setup|operations)/.test(p)).sort();
+  const migrations=(await readdir('supabase/migrations')).filter(p=>p.endsWith('.sql')&&p!=='20261014224708_contacts_private_owner_pilot_v1.sql'&&(digestApplied||p!==receiptMigration)&&!/worship_duty_(live_activation|live_setup|operations)/.test(p)).sort();
   for(const path of ['supabase/tests/bootstrap.sql',...migrations.map(p=>'supabase/migrations/'+p),'supabase/seed/fictional_members.sql']){
    try{await db.exec(await readFile(path,'utf8'));}catch(e){throw Error(path+': '+(e as Error).message);}
   }
@@ -101,11 +106,26 @@ test('Our Group database: students, contacts link, care privacy, attendance and 
   await denied(()=>cmd(P.ava,{op:'care.assign',careId:c2.id,expectedVersion:1,assigneeId:mid(P.ben)}));
   ok((await cmd(P.ava,{op:'care.assign',careId:c2.id,expectedVersion:1,assigneeId:mid(P.isla)})).ok);
   ok((await cmd(P.isla,{op:'care.status',careId:c2.id,expectedVersion:2,status:'done'})).ok,'the assigned leader marks it done');
+  await db.exec(`update app_private.role_assignments set ended_at=clock_timestamp()
+    where member_id='${mid(P.isla)}' and role_key='group_leader' and group_id='${groupA}' and ended_at is null`);
+  const formerLeader=await read(P.isla);
+  ok(formerLeader.care.some(c=>c.id===c1.id),'group placement retains access to shared care');
+  ok(!formerLeader.care.some(c=>c.id===c2.id),'leaders-only follow-up requires a current appointment');
+  await denied(()=>cmd(P.isla,{op:'care.status',careId:c2.id,expectedVersion:3,status:'open'}));
+  await denied(()=>cmd(P.isla,{op:'care.pray',careId:c2.id,on:true}));
+  ok((await read(P.ava)).care.some(c=>c.id===c2.id),'the current unit leader retains access');
+  ok((await cmd(P.eira,{op:'care.status',careId:c2.id,expectedVersion:3,status:'open'})).ok,'the creator retains completion authority');
+  ok((await cmd(P.ava,{op:'care.assign',careId:c2.id,expectedVersion:4,assigneeId:mid(P.ava)})).ok,'the current leader can take over');
+  await db.exec(`insert into app_private.role_assignments(member_id,role_key,group_id,appointed_at)
+    values('${mid(P.isla)}','group_leader','${groupA}',now()-interval '1 second')`);
+  ok((await read(P.isla)).care.some(c=>c.id===c2.id),'a current group appointment grants access');
+
   // A group item may go to any member; making it leaders-only drops an assignee who is not a leader over it.
   const c4=await cmd(P.eira,care({kind:'visit',title:'Fictional group visit',visibility:'group'}));
   ok((await cmd(P.ava,{op:'care.assign',careId:c4.id,expectedVersion:1,assigneeId:mid(P.ben)})).ok);
   h=await read(P.ben);eq(h.care.find(c=>c.id===c4.id)?.assigneeId,mid(P.ben),'the assignee is shown');
-  ok((await cmd(P.eira,care({careId:c4.id,expectedVersion:2,kind:'visit',title:'Fictional group visit',visibility:'leaders'}))).ok);
+  ok((await cmd(P.ben,{op:'care.status',careId:c4.id,expectedVersion:2,status:'done'})).ok,'a member assignee may complete shared care');
+  ok((await cmd(P.eira,care({careId:c4.id,expectedVersion:3,kind:'visit',title:'Fictional group visit',visibility:'leaders'}))).ok);
   eq((await db.query<{a:string|null}>(`select assignee_id a from app_private.gg_care where id='${c4.id}'`)).rows[0].a,null,'a member assignee is dropped when it becomes leaders-only');
   ok(!(await read(P.ben)).care.some(c=>c.id===c4.id),'and no longer sees it');
   await denied(()=>cmd(P.ben,{op:'care.status',careId:c1.id,expectedVersion:1,status:'done'}),'42501');
@@ -171,6 +191,12 @@ test('Our Group database: students, contacts link, care privacy, attendance and 
   const first=await call<{id:string}>('select public.group_hub_command($1::jsonb) v',[JSON.stringify({requestId,...care({title:'Fictional retry'})})]);
   const again=await call<{id:string}>('select public.group_hub_command($1::jsonb) v',[JSON.stringify({requestId,...care({title:'Fictional retry'})})]);
   eq(first.id,again.id);
+  if(!digestApplied){
+   await db.exec(await readFile('supabase/migrations/'+receiptMigration,'utf8'));
+   const after=await call<{id:string}>('select public.group_hub_command($1::jsonb) v',[JSON.stringify({requestId,...care({title:'Fictional retry'})})]);
+   eq(first.id,after.id,'late receipt migration preserves replay after the Care change');
+   ok(!(await read(P.ben)).care.some(c=>c.id===c2.id),'late receipt migration preserves Care scoping');
+  }
   await assert.rejects(call('select count(*) v from app_private.gg_students'),(e:unknown)=>(e as {code?:string}).code==='42501');checks++;
   const rls=await db.query<{n:number}>("select count(*)::int n from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='app_private' and c.relname like 'gg\\_%' and c.relkind='r' and c.relrowsecurity");
   eq(rls.rows[0].n,12);
