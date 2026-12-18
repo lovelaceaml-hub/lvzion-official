@@ -264,17 +264,39 @@ test('persistent Home links home and a deliberate swipe changes tabs without wra
  await swipe(-80,0,700);await expect(current()).toHaveText('Schedule');
 });
 
-test('a member with only the default member view sees Materials and Join inside the window',async({page})=>{
+test('January 4 ordinary member can see Materials and use Join before 7 AM Pacific',async({page})=>{
+ const date='2027-01-04';
+ const zoom='https://zoom.us/j/12345678901?pwd=Fictional.1';
+ await page.clock.setFixedTime(new Date(vegasInstant(date,'06:29')));
  const f=await setup(page,false);
- const ready={...f.data,capabilities:['join_gathering','view_materials','view_schedule'],
-  meetingStates:[{occurrenceId:id(1),ready:true,configured:false}],
+ const occ={...f.data.occurrences[0],date,originalDate:date,startsAt:vegasInstant(date,'07:00'),endsAt:vegasInstant(date,'07:30')};
+ const member={...f.data,occurrences:[occ],upcoming:[occ],ownHosting:[],joinWindowMinutes:30,
+  capabilities:['join_gathering','view_materials','view_schedule'],
   materials:[{key:'reading-member',kind:'reading',revision:1,body:{title:'Fictional reading',summary:'Fictional wording',items:['Fictional point'],sourceLabel:'Fictional chapter 2'}}]};
- f.setData(ready);
+ f.setData({...member,meetingStates:[{occurrenceId:occ.id,ready:false,configured:false}]});
  await page.reload();
- await expect(page.getByRole('button',{name:'Join the gathering'}).first()).toBeVisible();
- await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'More',exact:true}).click();
+ const join=page.getByRole('button',{name:'Join the gathering'});
+ await expect(page.getByRole('heading',{name:'Your next gathering'})).toBeVisible();
+ await expect(join).toHaveCount(0);
+
+ await page.clock.setFixedTime(new Date(vegasInstant(date,'06:45')));
+ f.setData({...member,meetingStates:[{occurrenceId:occ.id,ready:true,configured:false}]});
+ await page.reload();
+ await expect(join.first()).toBeVisible();
+ const more=page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'More',exact:true});
+ await more.click();
  await page.getByRole('dialog',{name:'More options'}).getByRole('button',{name:'Materials',exact:true}).click();
  await expect(page.getByText('Fictional reading')).toBeVisible();
+ await more.click();
+ await page.getByRole('dialog',{name:'More options'}).getByRole('button',{name:'Overview',exact:true}).click();
+ await page.route('**/api/morning-prayer/join',async route=>{
+  expect(route.request().postDataJSON()).toEqual({occurrenceId:occ.id});
+  await route.fulfill({json:{joinUrl:zoom}});
+ });
+ await page.route('https://zoom.us/**',route=>route.fulfill({body:'Fictional meeting destination'}));
+ await join.first().click();
+ await expect(page).toHaveURL(zoom);
+ await expect(page.getByText('Fictional meeting destination')).toBeVisible();
 });
 test('a manager saves one recurring Zoom link with a dotted passcode and can stop one date',async({page})=>{
  const f=await setup(page);
