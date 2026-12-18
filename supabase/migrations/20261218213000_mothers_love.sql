@@ -267,19 +267,21 @@ $$;
 -- the database checks again, decides hold or publish with the shared word list, and counts.
 create function app_private.ml_send_core(p_name text,p_member uuid,p_origin text,p jsonb) returns jsonb
 language plpgsql volatile set search_path='' as $$
-declare s app_private.ml_settings;k text:=p->>'requestKey';h text:=p->>'payloadHash';ids smallint[];
+declare s app_private.ml_settings;k text:=p->>'requestKey';h text;ids smallint[];
  existing app_private.ml_send_keys;hold boolean;now_v timestamptz:=clock_timestamp();r app_private.ml_recognitions;v integer[];
  recipient text:=btrim(coalesce(p->>'recipient',''));message text:=btrim(coalesce(p->>'message',''));
 begin
  select * into s from app_private.ml_settings where singleton;
  if not app_private.ml_live() or not s.collection_open then raise exception 'ML_CLOSED' using errcode='P0001';end if;
- if k is null or k!~'^[A-Za-z0-9._:-]{8,128}$' or h is null or h!~'^[0-9a-f]{64}$' then raise exception 'ML_INVALID' using errcode='22023';end if;
+ if k is null or k!~'^[A-Za-z0-9._:-]{8,128}$' then raise exception 'ML_INVALID' using errcode='22023';end if;
  if jsonb_typeof(p->'expressionIds')<>'array' then raise exception 'ML_INVALID' using errcode='22023';end if;
  begin
   select array_agg(distinct x::smallint order by x::smallint) into ids from jsonb_array_elements_text(p->'expressionIds') x;
  exception when others then raise exception 'ML_INVALID' using errcode='22023';end;
  if ids is null or cardinality(ids) not between 1 and 9 or exists(select 1 from unnest(ids) i where i not between 1 and 9) then raise exception 'ML_INVALID' using errcode='22023';end if;
  if length(btrim(coalesce(p_name,''))) not between 1 and 400 or length(recipient) not between 1 and 400 or length(message) not between 1 and 4000 then raise exception 'ML_INVALID' using errcode='22023';end if;
+ -- The retry fingerprint comes from what is being sent, never from a value the caller supplies.
+ h:=encode(sha256(convert_to(jsonb_build_object('n',btrim(p_name),'r',recipient,'m',message,'e',to_jsonb(ids))::text,'UTF8')),'hex');
  perform pg_advisory_xact_lock(hashtextextended('ml-send:'||k,0));
  delete from app_private.ml_send_keys where created_at<now_v-interval '7 days';
  select * into existing from app_private.ml_send_keys where request_key=k;
@@ -533,6 +535,8 @@ begin
   if not app_private.is_owner(a) then raise exception 'ML_OWNER' using errcode='42501';end if;
   perform app_private.ml_set_contribution(r.id,day,app_private.ml_zero());
   update app_private.ml_review_history set target_id=null where target_id=r.id;
+  -- Earlier command receipts held a copy of the recognition; a permanent delete removes that copy too.
+  update app_private.ml_receipts x set result=jsonb_build_object('ok',true,'id',r.id,'deleted',true) where x.result->'recognition'->>'id'=r.id::text;
   delete from app_private.ml_recognitions where id=r.id;
   insert into app_private.ml_review_history(actor_member_id,action,reason_category,version) values(a,'delete',reason,r.version);
   result:=jsonb_build_object('ok',true,'id',r.id,'deleted',true);

@@ -1,6 +1,6 @@
 'use client';
 /** Manage for reviewers (every group leader, pastoral staff, manager grant, owner; ml-d09). December 2026 look. */
-import {useCallback,useEffect,useMemo,useState} from 'react';
+import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {FrameControls} from '../app-frame';
 import Picker from '../picker';
 import {ClipboardList,Heart} from '../home-icons';
@@ -34,9 +34,11 @@ function Row({item,open,onOpen}:{item:AdminItem;open:boolean;onOpen:()=>void}){
 function DetailPane({id,onChanged,onClose}:{id:string;onChanged:()=>void;onClose:()=>void}){
  const [d,setD]=useState<Detail|null>(null),[canDelete,setCanDelete]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const [reason,setReason]=useState<Reason|''>(''),[editing,setEditing]=useState<{submittedName:string;recipient:string;message:string;expressionIds:number[]}|null>(null);
+ // Only the answer for the recognition still selected may fill the pane (a slow earlier answer is dropped).
+ const current=useRef(id);current.current=id;
  const load=useCallback(async()=>{
-  try{const r=await get<{recognition:Detail;canDelete:boolean}>({view:'detail',id});setD(r.recognition);setCanDelete(r.canDelete);}
-  catch(e){setError(e instanceof Error?e.message:'This recognition could not be loaded.');}
+  try{const r=await get<{recognition:Detail;canDelete:boolean}>({view:'detail',id});if(current.current!==id)return;setD(r.recognition);setCanDelete(r.canDelete);}
+  catch(e){if(current.current===id)setError(e instanceof Error?e.message:'This recognition could not be loaded.');}
  },[id]);
  useEffect(()=>{setD(null);setEditing(null);setReason('');setError('');void load();},[load]);
  async function act(op:string,extra:Record<string,unknown>={}){
@@ -150,22 +152,27 @@ function SettingsView({settings,canManage,onSaved}:{settings:Settings;canManage:
   <h2 className="ui-section-title">QR poster</h2>
   <p className="ui-hint">A printable poster with a QR code to lvz.app/mothers-love/send, so new prints do not rely on the old address.</p>
   <a className="ui-button ui-button-quiet" href="/mothers-love/poster" target="_blank" rel="noopener">Open the poster</a>
-  <TvSettingsView/>
+  <TvSettingsView version={settings.version} onSaved={onSaved}/>
  </section>;
 }
 
 /** TV settings (slice 4): which of the 11 screens show, in what order and for how long, motion and pauses. */
-function TvSettingsView(){
+function TvSettingsView({version,onSaved}:{version:number;onSaved:()=>void}){
+ const shown=useRef<TvEntry[]|null>(null);
  const [tv,setTv]=useState<TvSettings|null>(null),[canManage,setCanManage]=useState(false),[draft,setDraft]=useState<TvEntry[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[saved,setSaved]=useState(false);
  const load=useCallback(async()=>{
-  try{const r=await readJSON(await fetch('/api/mothers-love/tv/settings',{cache:'no-store'})) as {tv:TvSettings;canManage:boolean};setTv(r.tv);setDraft(r.tv.playlist);setCanManage(r.canManage);}
+  try{const r=await readJSON(await fetch('/api/mothers-love/tv/settings',{cache:'no-store'})) as {tv:TvSettings;canManage:boolean};
+   // Unsaved screen changes stay when only the shared version moved (a mode or sending change elsewhere).
+   const before=shown.current;setDraft(d=>before&&JSON.stringify(d)!==JSON.stringify(before)?d:r.tv.playlist);
+   shown.current=r.tv.playlist;setTv(r.tv);setCanManage(r.canManage);}
   catch(e){setError(e instanceof Error?e.message:'The TV settings could not be loaded.');}
  },[]);
- useEffect(()=>{void load();},[load]);
+ // Both settings sections share one version: reload when the other section saves, and tell it when this one saves.
+ useEffect(()=>{void load();},[load,version]);
  async function save(change:Record<string,unknown>){
   if(!tv)return;setBusy(true);setError('');setSaved(false);
   try{const r=await readJSON(await fetch('/api/mothers-love/tv/settings',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({requestId:crypto.randomUUID(),expectedVersion:tv.version,...change})})) as {tv:TvSettings};
-   setTv(r.tv);setDraft(r.tv.playlist);setSaved(true);}
+   shown.current=r.tv.playlist;setTv(r.tv);setDraft(r.tv.playlist);setSaved(true);onSaved();}
   catch(e){setError(e instanceof Error?e.message:'The TV settings could not be saved.');await load();}
   finally{setBusy(false);}
  }

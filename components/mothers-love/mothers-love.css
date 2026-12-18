@@ -127,3 +127,11 @@ html[data-lvz-beside] .mlm-pane-empty{display:none}
 .mlm-screen-on{display:flex;gap:8px;align-items:center}
 .mlm-screen-secs{display:flex;gap:4px;align-items:center}.mlm-screen-secs .ui-input{min-height:40px;padding:6px 10px}
 .mlm-screen-move{display:flex}
+.ml-card-actions{display:inline-flex;align-items:center;gap:2px}
+.ml-share{display:inline-flex;align-items:center;gap:4px;min-height:44px;min-width:44px;padding:0 10px;border-radius:999px;border:0;background:transparent;color:inherit;cursor:pointer;font:inherit}
+.ml-share:disabled{opacity:.6}
+/* Home card (ml-d10): the newest published recognition, December 2026 look with expression colors as markers. */
+.ml-home-card{display:grid;gap:8px;padding:var(--lvz-space-4);border-radius:var(--lvz-radius-xl);background:var(--lvz-glass);border:var(--lvz-glass-border);box-shadow:var(--lvz-glass-shadow);color:inherit;text-decoration:none}
+.ml-home-card p{margin:0}
+.ml-home-msg{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ml-home-meta{font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet)}
