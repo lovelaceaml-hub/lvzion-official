@@ -68,8 +68,8 @@ function fakeDb(denied:string[]=[]){
  const client:RpcClient={rpc:async(name,args)=>{calls.push({name,args});
   if(denied.includes(name))return{data:null,error:{code:'42501'}};
   switch(name){
-  case 'assistant_begin':return{data:{chatId:id(900),remaining:29,history:[{role:'member',text:String(args?.p_message),at:new Date().toISOString()}]},error:null};
-  case 'assistant_reply':proposal=args?.p_proposal as typeof proposal;return{data:{proposalId:proposal?id(901):null,remaining:29},error:null};
+  case 'assistant_begin_v2':return{data:{chatId:id(900),questionId:'1',remaining:29,history:[{role:'member',text:String(args?.p_message),at:new Date().toISOString()}]},error:null};
+  case 'assistant_reply_v2':proposal=args?.p_proposal as typeof proposal;return{data:{proposalId:proposal?id(901):null,remaining:29},error:null};
   case 'worship_workspace_v2':return{data:workspace,error:null};
   case 'worship_song_book':return{data:songBook,error:null};
   case 'worship_plan_data':return{data:plan(),error:null};
@@ -94,6 +94,8 @@ test('Little offers a song plan with a warning for a repeat, and says which song
  assert.equal(body.proposal.changes[0].kind,'program');
  assert.match(body.proposal.changes[0].label,/Save a draft of the songs for .*: 2 songs/);
  assert.equal(body.proposal.changes[1].kind,'warning');
+ assert.match(body.proposal.changes[2].label,/preparation 1: 001 Made Up Song 1/);
+ assert.match(body.proposal.changes[3].label,/preparation 2: 003 Made Up Song 3/);
  assert.match(body.proposal.changes[1].label,/^001 Made Up Song 1 was sung 3 days ago; less recent in the same category: 002/);
  assert.match(String(result(s.seen[2]).content),/Sung recently, tell the member/);
  assert.ok(body.reply.endsWith(CONFIRM));
@@ -101,12 +103,13 @@ test('Little offers a song plan with a warning for a repeat, and says which song
  assert.equal(db.calls.some(c=>c.name==='worship_command'),false);
 });
 
-test('without access to the song book, Little still offers the plan, with no warning',async()=>{
+test('without access to the song book, Little cannot offer an unnamed song',async()=>{
  const db=fakeDb(['worship_song_book']);
  const program={op:'program',serviceId:id(10),expectedVersion:4,expectedProgramVersion:0,status:'draft',items:[{section:'preparation',position:1,songId:sid(1)}]};
  const s=script(use('propose_change',{area:'worship-duty',summary:'Plan a song',command:program}),text('Drafted.'));
  const body=await ask(db,s);
- assert.deepEqual(body.proposal.changes.map((c:{kind:string})=>c.kind),['program']);
+ assert.equal(body.proposal,undefined);
+ assert.match(String(result(s.seen[1]).content),/cannot read their titles/);
 });
 
 test('a leader gets a month draft only after reading the plan; a member is refused by the module',async()=>{
