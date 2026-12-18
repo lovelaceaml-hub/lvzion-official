@@ -1262,6 +1262,14 @@
    "status": "not applied",
    "note": "Our Group Care checks current leadership. Depends on group hub and is independent of the pending receipt migration.",
    "source_sha256": "faddf2d5c83e66a0bee44e7a223218055e677e500e1d353fff8e0d1b441ce99d"
+  },
+  {
+   "name": "preaching_place_activity_labels",
+   "repository_version": "20261220151500",
+   "source": "supabase/migrations/20261220151500_preaching_place_activity_labels.sql",
+   "status": "not applied",
+   "note": "Refreshes generated location labels on upcoming Preaching activities when a place is renamed. Leaves history, cancelled activities and custom labels intact. Tested in disposable PGlite. Apply only with release approval.",
+   "source_sha256": "98a8278c7e266056bfc49344150d89b95841792b02a433051e51f7694bffc138"
   }
  ],
  "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",
