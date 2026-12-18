@@ -1,0 +1,106 @@
+// Contacts, the Bible study half (one app plan A5): log in a few taps, plan a study, share with a chosen member,
+// what a shared member sees, removing an entry through the app's sheet, and two panes on the iPhone Duo inner screen.
+// Fictional data only; the harness is scripts/test-app-frame-browser.mjs.
+import {test,expect,type Page} from '@playwright/test';
+import {ME,PARTNER,card,contactsApi,pid,recordOf} from './contacts-fixture';
+
+const nav=(page:Page)=>page.getByRole('navigation',{name:'Main navigation'});
+async function openPerson(page:Page,name:string){
+ await nav(page).getByRole('button',{name:'People',exact:true}).click();
+ await page.getByRole('button',{name:new RegExp(name)}).first().click();
+ await expect(page.getByRole('heading',{name,exact:true})).toBeVisible();
+}
+
+test('a quiet person on Today: open, log a call with no answer in four taps',async({page})=>{
+ const api=await contactsApi(page,[card(1,{quietDays:12})]);
+ await page.goto('/modules/contacts');
+ await expect(page.getByRole('heading',{name:'Quiet 7+ days'})).toBeVisible();
+ await expect(page.getByRole('link',{name:'Call'})).toHaveAttribute('href','tel:5550101');
+ await page.getByRole('button',{name:/Example Person 1/}).click();
+ await page.getByRole('button',{name:'Log',exact:true}).click();
+ await page.getByRole('button',{name:'Called',exact:true}).click();
+ await page.getByRole('button',{name:'No answer',exact:true}).click();
+ await page.getByRole('button',{name:'Save',exact:true}).click();
+ await expect(page.getByText('Logged.')).toBeVisible();
+ const sent=api.commands.at(-1)!;
+ expect(sent.operation).toBe('log');expect(sent.id).toBe(pid(1));expect(sent.version).toBe(1);
+ expect(sent.data).toMatchObject({kind:'call',outcome:'no_answer'});
+ expect(Number.isFinite(Date.parse(sent.data.at))).toBe(true);
+});
+
+test('plan a study: it starts at the next lesson and is assigned to me',async({page})=>{
+ const api=await contactsApi(page,[card(1,{progress:{ea:[1,2]}})]);
+ await page.goto('/modules/contacts');
+ await openPerson(page,'Example Person 1');
+ await expect(page.getByText('Next: EA 3')).toBeVisible();
+ await page.getByRole('button',{name:'Plan a next step'}).click();
+ await page.getByRole('button',{name:'Save',exact:true}).click();
+ const sent=api.commands.at(-1)!;
+ expect(sent.operation).toBe('schedule');
+ expect(sent.data).toMatchObject({target:ME,kind:'study',mode:'in_person',course:'ea',lessons:'3',text:'Bible study'});
+});
+
+test('share with a chosen member after a warning in the app sheet',async({page})=>{
+ const api=await contactsApi(page,[card(1)],{members:[{id:PARTNER,name:'Example Member'}]});
+ await page.goto('/modules/contacts');
+ await openPerson(page,'Example Person 1');
+ await page.getByRole('button',{name:'Share',exact:true}).click();
+ await expect(page.getByText('Nobody yet. Only you can see this contact.')).toBeVisible();
+ await page.getByLabel('Find a member').fill('Ex');
+ await page.getByRole('button',{name:'Share',exact:true}).click();
+ const sheet=page.getByRole('dialog',{name:'Share with Example Member?'});
+ await expect(sheet).toContainText('will see the phone number, notes and everything logged');
+ await sheet.getByRole('button',{name:'Share',exact:true}).click();
+ await expect.poll(()=>api.commands.at(-1)?.operation).toBe('share');
+ expect(api.commands.at(-1)!.data).toEqual({target:PARTNER});
+});
+
+test('a shared member sees everything but only owner-free actions',async({page})=>{
+ const shared=card(1,{role:'shared',ownerName:'Example Owner',ownerId:PARTNER});
+ const api=await contactsApi(page,[shared]);
+ api.records.set(pid(1),recordOf(shared,{notes:[{id:pid(90),author:PARTNER,authorName:'Example Owner',at:'2026-12-10T18:00:00.000Z',text:'Example note'}]}));
+ await page.goto('/modules/contacts');
+ await openPerson(page,'Example Person 1');
+ await expect(page.getByText('Shared with you by Example Owner')).toBeVisible();
+ await expect(page.getByText('Example note')).toBeVisible();
+ await expect(page.getByRole('button',{name:'Log',exact:true})).toBeEnabled();
+ for(const name of ['Edit details','Share','Do not contact','Find possible matches'])await expect(page.getByRole('button',{name,exact:true})).toHaveCount(0);
+});
+
+test('removing a wrong entry asks in the app sheet, never the browser box',async({page})=>{
+ page.on('dialog',d=>{throw new Error('A browser dialog opened: '+d.message());});
+ const person=card(1);
+ const api=await contactsApi(page,[person]);
+ api.records.set(pid(1),recordOf(person,{activityTotal:1,activities:[{id:pid(80),kind:'study',outcome:null,mode:'virtual',response:null,note:null,at:'2026-12-17T18:00:00.000Z',author:ME,authorName:'Me',lessons:[{course:'sm',lesson:2}]}]}));
+ await page.goto('/modules/contacts');
+ await openPerson(page,'Example Person 1');
+ await expect(page.getByText('You studied SM 2')).toBeVisible();
+ await page.getByRole('button',{name:'Remove this entry'}).click();
+ await page.getByRole('dialog',{name:'Remove this entry?'}).getByRole('button',{name:'Remove entry'}).click();
+ await expect.poll(()=>api.commands.at(-1)?.operation).toBe('remove-log');
+ expect(api.commands.at(-1)!.data).toEqual({target:pid(80)});
+});
+
+test.describe('iPhone Duo inner screen',()=>{
+ test.use({viewport:{width:669,height:951}});
+ test('the list stays on the left and the person opens on the right, in equal halves',async({page})=>{
+  await contactsApi(page,[card(1),card(2)]);
+  await page.goto('/modules/contacts');
+  await openPerson(page,'Example Person 2');
+  const list=await page.getByRole('region',{name:'Contacts'}).boundingBox(),pane=await page.getByRole('region',{name:'Example Person 2'}).boundingBox();
+  expect(list&&pane).toBeTruthy();
+  expect(list!.x+list!.width).toBeLessThanOrEqual(pane!.x);
+  expect(Math.abs(list!.width-pane!.width)).toBeLessThan(24);
+  await expect(page.getByRole('button',{name:/Example Person 1/})).toBeVisible();
+ });
+});
+
+test('from My Week: a planned study opens the study log for that person, once',async({page})=>{
+ await contactsApi(page,[card(1,{progress:{ea:[1,2]}}),card(2)]);
+ await page.addInitScript(id=>{if(!sessionStorage.getItem('seen')){sessionStorage.setItem('seen','1');sessionStorage.setItem('lvz-contacts-open',JSON.stringify({id,log:'study'}));}},pid(1));
+ await page.goto('/modules/contacts');
+ await expect(page.getByRole('heading',{name:'Log something'})).toBeVisible();
+ await expect(page.getByText('Example Person 1').first()).toBeVisible();
+ await expect(page.getByRole('button',{name:'Studied',exact:true})).toHaveAttribute('aria-pressed','true');
+ expect(await page.evaluate(()=>sessionStorage.getItem('lvz-contacts-open'))).toBeNull();
+});

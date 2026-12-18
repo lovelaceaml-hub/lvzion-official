@@ -2,6 +2,7 @@
 // never sits on the empty message. Fictional data only; the harness is scripts/test-app-frame-browser.mjs.
 // LVZ_SCREENSHOT_DIR=<folder> also saves each state in light and dark.
 import {test,expect,type Locator,type Page} from '@playwright/test';
+import {card,contactsApi} from './contacts-fixture';
 
 const shots=process.env.LVZ_SCREENSHOT_DIR;
 const sizes=[['phone',{width:390,height:664}],['desktop',{width:1400,height:723}]] as const;
@@ -39,13 +40,10 @@ async function openAnnouncements(page:Page,canPost:boolean,count:number){
  await page.goto('/modules/announcements');
 }
 
-const person=(n:number)=>({id:`22222222-2222-4222-8222-${String(n).padStart(12,'0')}`,version:1,name:`Example Person ${n}`,ownerId:'33333333-3333-4333-8333-000000000001',
- lifecycle:'active',preferred:'phone',doNotContact:false,archived:false});
 async function openContacts(page:Page,count:number){
- await frame(page);
- await page.route('**/api/contacts/workspace',r=>r.fulfill({json:{memberId:'33333333-3333-4333-8333-000000000001',canCreate:true,contacts:Array.from({length:count},(_,i)=>person(i+1)),nextCursor:null}}));
- await page.route('**/api/contacts/agenda',r=>r.fulfill({json:[]}));
+ await contactsApi(page,Array.from({length:count},(_,i)=>card(i+1,{quietDays:1})));
  await page.goto('/modules/contacts');
+ await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'People',exact:true}).click();
 }
 
 for(const [size,viewport] of sizes)test.describe(size,()=>{
@@ -93,7 +91,7 @@ for(const [size,viewport] of sizes)test.describe(size,()=>{
  test('Contacts: a search without a match keeps its message clear too',async({page})=>{
   await openContacts(page,3);
   await page.getByPlaceholder('Search names').fill('Nobody');
-  const message=page.getByText('Change the search or status, or load more contacts.');
+  const message=page.getByText('Change the search or the filter.');
   await expect(message).toBeVisible();
   await apart(page.getByRole('button',{name:'Add contact'}),message);
  });
@@ -107,6 +105,6 @@ for(const [size,viewport] of sizes)test.describe(size,()=>{
   await capture(page,`contacts-list-${size}`);
   await toEnd(page);
   expect((await box(add)).y).toBeCloseTo(before.y,0);
-  await apart(add,page.getByText(/^12 contacts shown/));
+  await apart(add,page.getByText(/^12 people shown/));
  });
 });

@@ -6,20 +6,25 @@ A private outreach notebook inside LV Zion Official. Since Anthony's 2026-10-24 
 
 ## What works
 
-- **Contacts** (dock): add a contact with a name, an optional phone and a preferred way to reach them (Text, Phone, Email or Not confirmed). Name and preferred method can be edited later; a saved phone cannot yet be changed. Filter by Open, Closed, Archived or All; New, Active and Paused are reached from Overview. Search checks only names already loaded; **Load next 100 contacts** loads more.
-- **Private notes** on a contact are visible to their author only and cannot be rewritten.
-- **Next step:** one active follow-up per contact. Schedule, mark done, reschedule or cancel; history is kept. Dates show in Las Vegas time.
-- **Follow-ups** (dock) shows your assigned follow-ups. **More** holds Overview (counts of the loaded contacts) and Reload.
-- **My Week** (Home, Week) lists your own follow-ups that are overdue or due that week, with the name, next step and a call button, and can mark one done. It reads `contacts_week_r1` (migration `20261216213000_my_week_cover`) with the same owner-only rule.
-- **Do not contact** closes the record and blocks further follow-ups; the app cannot clear it. Closed records can be archived; **Restore as closed** brings one back without reopening outreach or clearing do-not-contact. There is no delete.
-- **Possible duplicates** suggests similar records you own; nothing is merged automatically.
-- Our Group can link a Bible study student to one of the teacher's own contacts ("Open in Contacts"); the contact details stay here.
+The screens below are built (December 18, 2026) and need migration `20261218194500_contacts_ministry` on the hosted database before they are released. Until then lvz.app runs the earlier screens.
 
-Not available: sharing or reassigning contacts, leader oversight, export, import, merge, server-wide search, editing a saved phone, note corrections, and any email, SMS, Signal or call. Each needs its own approved privacy decision first.
+- **Today** (calendar tab): this week's studies and calls, open people, the next steps planned for the next two weeks, and the people quiet for longer than your reminder, each with Call and Text buttons. **Log something** is pinned above the tab bar.
+- **People** (people tab): search by name or phone digits on the server, filters (Open, New, Active, Paused, Closed, Archived, All, Shared with me, Quiet, Do not contact), pages of 100 with **Load more**, **Add contact**.
+- **Studies** (More): every logged study and church visit, newest first, with course progress per person.
+- **A person:** Call and Text open your own phone; after you come back the page asks **Just called? Log it**. Their next step, course bars (next lesson is the lowest not yet studied), counts, history (a wrong entry can be removed by its author or the owner, through the app's own sheet), notes, earlier steps and phone changes. Owner only: edit details (including phone, kept in history), share, stage, do not contact, archive, possible duplicates.
+- **Log** in a few taps: Called, Texted, Studied, Met or Church, the outcome, and for a study the place, course and lessons (filled with the next lesson). The first entry moves a New person to Active.
+- **Plan a next step:** a follow-up or a study (place, course, lessons). It shows in My Week; a planned study's book button there opens the study log for that person.
+- **Share** with chosen members after a warning in the app's sheet; remove anyone at once. A shared member sees "Shared with you by" and only the actions in the privacy note below.
+- **Quiet days reminder** (More): your own number, 1 to 60 days, starts at 7.
+- **Do not contact** closes the record and blocks further logging and next steps; the app cannot clear it. Closed records can be archived; **Restore as closed** brings one back. There is no delete.
+- Our Group can link a Bible study student to one of the teacher's own contacts ("Open in Contacts"); the contact details stay here.
+- iPhone Duo: from 640px the list stays on the left and the person opens on the right, in equal halves below 900px.
+
+Not available: leader oversight, export, import from the old tracker (Anthony: start fresh), merge, note corrections, and any email, SMS, Signal or call sent by the app. Each needs its own approved privacy decision first.
 
 ## Bible study half (one app plan, building December 18, 2026)
 
-Anthony's answers of December 18, 2026 ("1.no 2. yes several 3. yes to all 4. keep 5. set their own 6. yes") bring the Bible Study Contact Tracker's ministry half into Contacts, rebuilt here. Nothing is imported from the old tracker and its database is not counted. Status: the database and API are built and tested on fictional data (migration `20261218194500_contacts_ministry`, not yet applied to the hosted database); the screens follow.
+Anthony's answers of December 18, 2026 ("1.no 2. yes several 3. yes to all 4. keep 5. set their own 6. yes") bring the Bible Study Contact Tracker's ministry half into Contacts, rebuilt here. Nothing is imported from the old tracker and its database is not counted. Status: the database, API and screens are built and tested on fictional data (migration `20261218194500_contacts_ministry`, not yet applied to the hosted database). The old tracker going download-only is a named request at the switch.
 
 - **Activity log:** Called (answered, no answer, they called), Texted (replied, no reply, they texted), Studied (in person or online, lessons, response 1 to 5), Met in person, Came to church, each with an optional note and time. A wrong entry is removed by its author or the owner; the removal is recorded and nothing is deleted. The first entry moves a New contact to Active.
 - **Courses:** Elohim Academy (50), Staff of Moses (20), Preaching Academy (50), titles in `lib/contacts/courses.ts`. Progress is worked out from the logged studies; the next lesson is the lowest one not yet studied.
