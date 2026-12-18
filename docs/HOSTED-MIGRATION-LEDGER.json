@@ -1286,6 +1286,14 @@
    "status": "not applied",
    "note": "Checks queued notifications against current source permissions at claim time. Requires notification_channels, all_day_activities and talk_departments. Independent of the sender schedule.",
    "source_sha256": "80d685205aedaf5703923cc1b78aabcf013d86a00c3d0c7ee151c6792201b5e9"
+  },
+  {
+   "name": "announcements_acknowledgments",
+   "repository_version": "20261220131300",
+   "source": "supabase/migrations/20261220131300_announcements_acknowledgments.sql",
+   "status": "not applied",
+   "source_sha256": "bf2b87beace64865232fa446695a72afe67501a07929565b940c667f63959aff",
+   "note": "Additive Announcements Got it storage and authenticated RPCs. Apply only with Anthony’s approval for the acknowledgment release."
   }
  ],
  "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",
