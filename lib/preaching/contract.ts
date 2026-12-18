@@ -35,6 +35,8 @@ export const COUNT_GROUPS=[
  {label:'Students',items:[['high_school_m','High school, boy'],['high_school_f','High school, girl'],['middle_school_m','Middle school, boy'],['middle_school_f','Middle school, girl']]},
 ] as const;
 export const COUNT_KEYS:readonly string[]=COUNT_GROUPS.flatMap(g=>g.items.map(i=>i[0]));
+/** The most people one result can carry (Our Group keeps up to 999 a day per member). */
+export const MAX_PEOPLE=999;
 export const countTotal=(c:Record<string,number>|null|undefined)=>Object.values(c??{}).reduce((n,x)=>n+x,0);
 
 export class ContractError extends Error{}
@@ -138,6 +140,7 @@ export function parseCommand(input:unknown):Command{
     const c=object(p.counts),out:Record<string,number>={};
     for(const [k,v] of Object.entries(c)){if(!COUNT_KEYS.includes(k))fail();const n=natural(v);if(n>99)fail('A count is 0 to 99.');if(n>0)out[k]=n;}
     if(Object.keys(out).length&&payload.outcome!=='completed')fail();
+    if(countTotal(out)>MAX_PEOPLE)fail('At most '+MAX_PEOPLE+' people in all.');
     payload.counts=out;
    }
    if(expectedReport>0)payload.reason=text(p.reason,600,true,'reason for the correction');else if(p.reason!==undefined)payload.reason=text(p.reason,600,false,'reason');

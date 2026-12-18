@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {commandFailure,ContractError,mondayOf,nextAction,parseCommand,placeLoad,rangeLabel,sessionStatus,weekKey,
+import {COUNT_KEYS,commandFailure,ContractError,mondayOf,nextAction,parseCommand,placeLoad,rangeLabel,sessionStatus,weekKey,
  type Participant,type Session} from '../lib/preaching/contract.ts';
 import {moduleStyleFor} from '../lib/module-styles.ts';
 
@@ -127,4 +127,5 @@ test('people preached to: only the 20 categories, 0 to 99, zeros dropped, none w
  for(const counts of [{teens:1},{men_30s:100},{men_30s:-1},{men_30s:1.5}])
   assert.throws(()=>parseCommand({action:'report.save',requestId:rid,payload:{...base,counts}}),ContractError);
  assert.throws(()=>parseCommand({action:'report.save',requestId:rid,payload:{...base,outcome:'not-held',counts:{men_30s:1}}}),ContractError);
+ assert.throws(()=>parseCommand({action:'report.save',requestId:rid,payload:{...base,counts:Object.fromEntries(COUNT_KEYS.map(k=>[k,99]))}}),/At most 999/);
 });

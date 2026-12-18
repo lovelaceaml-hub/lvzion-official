@@ -33,7 +33,7 @@ Dock (icons only): Preaching, Schedule, Places, More (Manage places for managers
 
 **Result**: after the session, any partner who confirmed records one shared result (We went or Not held, with a note). Another partner can correct it with a reason; earlier versions are kept.
 
-**People preached to**: a We went result can carry how many people the team preached to, in the 20 categories of the old Preaching Companion (men and women by decade from 20s to 70s; office worker and university student, man or woman; high school and middle school, boy or girl). Each is 0 to 99; zeros are not stored. The total shows on the session.
+**People preached to**: a We went result can carry how many people the team preached to, in the 20 categories of the old Preaching Companion (men and women by decade from 20s to 70s; office worker and university student, man or woman; high school and middle school, boy or girl). Each is 0 to 99 and the total at most 999 (what Our Group keeps a day); zeros are not stored. The total shows on the session.
 
 **Our Group** (plan choices s02 yes and pr-d09 a): every saved result, first or corrected, fills that day's Our Group numbers for each partner who confirmed the current plan and did not answer Cannot go: 1 time, the session's minutes and the people preached to (each partner was there for all of them, so a group total counts a team's people once per partner). A Not held result removes them. Our Group shows these as From Preaching and locks them; they follow the member's group when first filled (`app_private.gg_fill_from_preaching`, B1's migration).
 
@@ -58,7 +58,7 @@ Leaders can also enter availability for a member they lead, with how they heard 
 
 ## Checks
 
-- `tests/preaching-database.test.ts` (130 database assertions on PGlite, fictional members)
+- `tests/preaching-database.test.ts` (131 database assertions on PGlite, fictional members)
 - `tests/preaching.test.ts` (contract), `tests/preaching-alerts.test.ts` (sheep items) and `tests/preaching-suggest.test.ts` (Suggest teams and Cast lots)
 - `tests/browser/preaching.spec.ts` (real page, real SQL in PGlite)
 - `scripts/focused-checks.mjs` area `preaching`.

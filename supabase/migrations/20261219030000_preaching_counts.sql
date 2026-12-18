@@ -2,7 +2,7 @@
 -- result version (a correction keeps every earlier version). Notes: docs/preaching/README.md.
 -- Categories: men and women by decade (20s to 70s), young adults (office worker or university student, man or woman)
 -- and students (high or middle school, boy or girl). Each count is 0 to 99; categories left out count as 0 and are
--- not stored. A Not held result carries no counts.
+-- not stored, and a result carries at most 999 people in all (what Our Group keeps). A Not held result carries no counts.
 -- Slice 5b (plan choices s02 yes and pr-d09 a): every saved result, first or corrected, fills that day's Our Group
 -- numbers through app_private.gg_fill_from_preaching (20261219020000_group_merge). Each partner who confirmed the
 -- current plan and did not answer Cannot go on the day gets 1 time, the session's minutes and the people preached to
@@ -31,6 +31,8 @@ declare out jsonb:='{}'::jsonb;k text;n integer;begin
   if n>0 then out:=out||jsonb_build_object(k,n);end if;
  end loop;
  if out='{}'::jsonb then return null;end if;
+ -- Our Group keeps up to 999 people a day per member, so a result carries at most 999 in all.
+ if (select sum(value::int) from jsonb_each_text(out))>999 then raise exception 'PR_INVALID' using errcode='22023';end if;
  if p_outcome<>'completed' then raise exception 'PR_INVALID' using errcode='22023';end if;
  return out;
 end $$;
@@ -47,7 +49,7 @@ declare s app_private.preach_sessions;r app_private.preach_reports;people intege
    where exists(select 1 from app_private.preach_responses q where q.session_id=s.id and q.session_version=s.version and q.member_id=x.id and q.response='accepted')
     and not exists(select 1 from app_private.preach_day_checks d where d.session_id=s.id and d.session_version=s.version and d.member_id=x.id and d.answer='cannot')
   loop
-   c:=c||jsonb_build_object(m::text,jsonb_build_object('times',1,'minutes',mins,'people',least(people,999)));
+   c:=c||jsonb_build_object(m::text,jsonb_build_object('times',1,'minutes',mins,'people',people));
   end loop;
  end if;
  return app_private.gg_fill_from_preaching(s.id,(s.starts_at at time zone 'America/Los_Angeles')::date,c);
