@@ -115,7 +115,7 @@ declare r app_private.preach_place_requests;begin
  if r.id is null or r.member_id<>a then raise exception 'PR_DENIED' using errcode='42501';end if;
  if p_check then return null;end if;
  if r.status<>'open' or r.version<>app_private.preach_natural(p->'expected') then raise exception 'PR_STALE' using errcode='40001';end if;
- update app_private.preach_place_requests set status='withdrawn',version=r.version+1 where id=r.id;
+ update app_private.preach_place_requests set status='withdrawn',decided_at=clock_timestamp(),version=r.version+1 where id=r.id;
  return jsonb_build_object('id',r.id,'version',r.version+1);
 end $$;
 -- A manager adds the place (the fields may be edited first) or declines with a reason the member sees.
