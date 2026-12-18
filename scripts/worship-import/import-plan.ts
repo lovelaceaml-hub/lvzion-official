@@ -40,7 +40,7 @@ export function readBackup(backup:unknown,today=new Intl.DateTimeFormat('en-CA',
    const label=period(d.service),date=str(d.date);
    if(!label||!DAY.test(date)||cancelled(d)){skip('services that are cancelled or unreadable');continue;}
    const duties=Object.entries(obj(d.assignments)).map(([duty,name])=>({duty:str(duty),name:str(name)})).filter(x=>x.duty&&x.name);
-   out.services.push({date,time:time(d.time)??DEFAULT_TIME[label],label,worship:str(d.worship)||'Worship',duties});
+   out.services.push({date,time:time(d.time)??DEFAULT_TIME[label],label,worship:str(d.worship)||'Sabbath Day',duties});
   }else if(parts[0]==='departments'&&parts[2]==='members'&&parts.length===4){
    const name=str(d.memberName??d.member),department=str(d.departmentId??d.department??parts[1]);
    if(!name||d.active===false||str(d.status)==='inactive'){skip('inactive roster entries');continue;}

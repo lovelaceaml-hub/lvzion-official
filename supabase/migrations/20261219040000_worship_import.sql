@@ -196,7 +196,12 @@ begin
     or coalesce(v_item->>'time','')!~'^\d{2}:\d{2}$' or length(btrim(coalesce(v_item->>'worship','')))<2 then
     v_refused:=v_refused||jsonb_build_object('date',v_item->>'date','label',v_item->>'label','reason','service details');c_refused:=c_refused+1;continue;
    end if;
-   v_start:=((v_item->>'date')||' '||(v_item->>'time'))::timestamp at time zone 'America/Los_Angeles';
+   -- A time that does not exist or repeats in Las Vegas (the clock change) is refused and reported, never shifted.
+   begin
+    v_start:=app_private.church_local_instant((v_item->>'date')::date,v_item->>'time');
+   exception when sqlstate '22023' or sqlstate '22008' or sqlstate '22007' then
+    v_refused:=v_refused||jsonb_build_object('date',v_item->>'date','label',v_item->>'label','reason','time');c_refused:=c_refused+1;continue;
+   end;
    select * into v_service from app_private.worship_services where begins_at=v_start and period=v_item->>'label' and status<>'cancelled' limit 1;
    if found then c_found:=c_found+1;
    else

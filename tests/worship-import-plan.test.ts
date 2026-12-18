@@ -33,6 +33,11 @@ test('song history from the day of the move: a list marked sung counts, a plan o
  assert.equal(d.notMoved['song plans for services still to come'],2);
 });
 
+test('a service with no kind of worship is a Sabbath Day, as everywhere in lvz.app',()=>{
+ const d=readBackup({documents:{'schedule/x':{date:'2027-01-09',service:'Morning',assignments:{}}}},'2027-01-01');
+ assert.equal(d.services[0].worship,'Sabbath Day');
+});
+
 test('the name map check settles each name once, or says why not; a private map settles the rest',()=>{
  const d=readBackup(backup());
  const names=namesIn(d);

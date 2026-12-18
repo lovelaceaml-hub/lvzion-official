@@ -102,6 +102,12 @@ test('Worship Duty import: dry run, real run, second run and the side by side ch
    await db.exec(`update app_private.worship_service_availability a set available=true from app_private.worship_services s where s.id=a.service_id and s.period='Afternoon'`);
    await move(1);assert.equal(await one<boolean>(`select a.available v ${ava.slice(ava.indexOf('from'))}`),true,'a setting changed in lvz.app since stays');
   });
+  await t.test('a time that does not exist or repeats in Las Vegas is refused and reported, never shifted',async()=>{
+   await server();
+   const svc=(date:string,time:string)=>({date,time,label:'Early Morning',worship:'Sabbath Day',duties:[]});
+   const r=await one<Result>('select public.worship_import_load($1::jsonb) v',[JSON.stringify({dryRun:true,services:[svc('2027-03-14','02:30'),svc('2027-11-07','01:30')]})]);
+   assert.deepEqual(r.refused.map(x=>x.reason),['time','time']);assert.equal(r.counts.servicesCreated,0);
+  });
   await t.test('the side by side check finds the one change made in lvz.app and nothing else',async()=>{
    await server();
    const lvz=await one<{names:Record<string,string>;services:LvzService[]}>('select public.worship_import_compare($1::date,$2::date) v',[PAST,SOON]);
