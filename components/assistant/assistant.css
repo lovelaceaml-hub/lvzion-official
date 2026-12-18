@@ -171,3 +171,21 @@
 :root[data-lvz-scheme="dark"] .wd-assist-flag[data-kind="insight"]{color:#7fb0ff}
 /* One sheep only: the header sheep floats on the welcome screen (the Assistant board has no second sheep). */
 [data-welcome] .wd-assist-header-sheep{animation:wd-float 4s ease-in-out infinite}
+
+/*
+ * iPhone Duo inner screen and tablets (Anthony chose "Little beside the page", 2026-12-18): Little opens as a
+ * non-modal panel on the right half (up to 400px), and the page moves over so both stay usable. On the inner screen
+ * held upright the panel is exactly half, so the fold falls between page and Little. A right side rail stays visible.
+ */
+html[data-lvz-beside]{--beside-w:min(400px,50vw)}
+.wd-assist[data-beside]{left:auto;right:0;z-index:60;width:var(--beside-w,400px);border-left:1px solid var(--lvz-line);box-shadow:none}
+.wd-assist[data-beside][open]{animation:wd-scale-in .2s cubic-bezier(.17,.17,.3,1) both}
+html[data-lvz-beside] .app-frame{padding-right:var(--beside-w)}
+html[data-lvz-beside] .app-frame>.app-frame-header,html[data-lvz-beside] .app-frame:not([data-rail])>.app-frame-nav{right:var(--beside-w)}
+html[data-lvz-beside] .app-frame:not([data-rail])>.app-frame-nav{padding-inline:24px}
+html[data-lvz-beside] .ui-primary-dock{right:calc(var(--beside-w) + 16px)}
+html[data-lvz-beside] .wd-sheep-button{display:none}
+html[data-lvz-beside] .app-frame[data-rail="right"]{padding-right:calc(var(--beside-w) + var(--rail-w) + var(--rail-inset))}
+html[data-lvz-beside] .app-frame[data-rail="right"]>.app-frame-header{right:calc(var(--beside-w) + var(--rail-w) + var(--rail-inset));padding-right:16px}
+html[data-lvz-beside] .app-frame[data-rail="right"] .ui-primary-dock{right:calc(var(--beside-w) + var(--rail-w) + var(--rail-inset) + 8px)}
+.app-frame[data-rail="right"] .wd-assist[data-beside]{right:calc(var(--rail-w) + var(--rail-inset))}

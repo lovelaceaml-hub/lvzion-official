@@ -91,24 +91,27 @@ button.ui-stat:hover{filter:brightness(1.03)}
 .ct-pane-empty{display:none}
 
 /* Phone: one pane at a time. The record replaces the list until "Back to contacts". */
-@media (max-width:899px){
+@media (max-width:639px){
  .ct-layout[data-pane="open"] .ct-list-pane{display:none}
  .ct-layout[data-pane="closed"] .ct-record-pane{display:none}
  .ct-actions .ui-button{flex:1 1 auto}
 }
+@media (max-width:899px){.ct-actions .ui-button{flex:1 1 auto}}
 @media (max-width:359px){
  .ct-stats{grid-template-columns:minmax(0,1fr)}
  .ct-card{padding:var(--lvz-space-1) var(--lvz-space-4)}
 }
 
-/* Desktop: the list stays on the left and the open record, notes or form sit beside it. */
-@media (min-width:900px){
- .ct-layout{display:grid;grid-template-columns:minmax(340px,420px) minmax(0,1fr);gap:var(--lvz-space-12);align-items:start}
+/* From 640px (iPhone Duo inner screen, tablets) the list stays on the left and the open record, notes or form sit
+ * beside it. Below 900px the two halves are equal so the inner screen's fold falls between them (Apple HIG). */
+@media (min-width:640px){
+ .ct-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--lvz-space-6);align-items:start}
  .ct-record-pane{position:sticky;top:calc(var(--lvz-header-height) + var(--lvz-space-4));max-height:calc(100dvh - var(--lvz-header-height) - var(--lvz-space-8));overflow-y:auto;padding:0 var(--lvz-space-2) var(--lvz-space-12)}
  .ct-back:not(.ct-back-always){display:none}
  .ct-pane-empty{display:block;margin-top:var(--lvz-space-12)}
  .ct-pane-empty .ui-empty-state{padding:var(--lvz-space-12) var(--lvz-space-6);background:var(--lvz-glass);border:var(--lvz-glass-border);border-radius:var(--lvz-radius-xl);box-shadow:var(--lvz-glass-shadow)}
 }
+@media (min-width:900px){.ct-layout{grid-template-columns:minmax(340px,420px) minmax(0,1fr);gap:var(--lvz-space-12)}}
 
 /* Privacy: the private workspace is never printed. */
 @media print{
