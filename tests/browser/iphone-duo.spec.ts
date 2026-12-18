@@ -58,7 +58,7 @@ test('a computer screen of the same size keeps the header pill, not the rail',as
  await context.close();
 });
 // Little beside the page (Anthony, 2026-12-18): on the inner screen Little is a half-width panel and the page stays usable.
-for(const [name,width,height] of [['inner display upright',669,951],['inner display sideways',951,669]] as const)
+for(const [name,width,height] of [['inner display upright',669,951]] as const)
  test(`${name} opens Little beside the page`,async({page})=>{
   await page.setViewportSize({width,height});
   await openWorship(page,'white');
@@ -97,6 +97,13 @@ test('folding the phone while Little is open switches it to the sheet and back',
  await expect(panel).toHaveAttribute('data-beside','true');
  await expect(panel).toHaveAttribute('open','');
  expect(await page.evaluate(()=>document.querySelectorAll('dialog:modal').length)).toBe(0);
+});
+test('the inner display sideways keeps Little as a sheet (wide layouts would not fit beside it)',async({page})=>{
+ await page.setViewportSize({width:951,height:669});
+ await openWorship(page,'white');
+ await page.locator('.wd-sheep-button').click();
+ await expect(page.locator('dialog.wd-assist')).not.toHaveAttribute('data-beside',/./);
+ expect(await page.evaluate(()=>document.querySelectorAll('dialog:modal').length)).toBe(1);
 });
 test('a phone keeps Little as a full sheet',async({page})=>{
  await openWorship(page,'white');

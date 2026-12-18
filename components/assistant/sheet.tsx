@@ -83,8 +83,10 @@ export type AssistantProps={open:boolean;onClose:()=>void;onReplyWhileClosed?:()
 type Recognition={lang:string;interimResults:boolean;onresult:((e:{results:ArrayLike<ArrayLike<{transcript:string}>>})=>void)|null;onend:(()=>void)|null;start:()=>void;stop:()=>void};
 const speech=()=>{if(typeof window==='undefined')return null;const w=window as unknown as Record<string,unknown>;return (w.SpeechRecognition??w.webkitSpeechRecognition) as (new()=>Recognition)|undefined??null;};
 
-/** Regular width touch screens: the iPhone Duo inner screen upright or sideways, and tablets. */
-const BESIDE='(min-width:640px) and (min-height:600px) and (pointer:coarse)';
+/** Regular width touch screens below 900px: the iPhone Duo inner screen upright and small tablets. Wider screens
+ * (the inner screen sideways, which also has the side rail) keep the sheet: page layouts from 900px up would not
+ * fit in what is left beside Little. */
+const BESIDE='(min-width:640px) and (max-width:899px) and (min-height:600px) and (pointer:coarse)';
 export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport,canPreside,onSaved,onGoTo,request,context='LV Zion'}:AssistantProps){
  const dialog=useRef<HTMLDialogElement>(null),scroller=useRef<HTMLDivElement>(null),input=useRef<HTMLInputElement>(null);
  const [lines,setLines]=useState<Line[]>([]),[chatId,setChatId]=useState<string|undefined>();
