@@ -1,0 +1,65 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {buildPayload,mapNames,namesIn,readBackup,summary,type Person} from '../scripts/worship-import/import-plan.ts';
+import {compare} from '../scripts/worship-import/side-by-side.ts';
+import {nameKey} from '../lib/worship-duty/sheet-paste.ts';
+import {backup,PAST,PAST2,SOON} from './fixtures/worship-import-backup.ts';
+// The import's reading, name map check and payload, and the side by side comparison, on a made-up backup.
+const id=(n:number)=>`44444444-4444-4444-8444-${String(n).padStart(12,'0')}`;
+const people:Person[]=['Ava','Ben','Cara','Devin','Eira','Finn','Gina','Hugo','Isla'].map((n,i)=>({memberId:id(101+i),name:n+' Example',status:i===5?'inactive':'active',departments:i===0?['Usher Brothers']:[]}));
+
+test('the backup is read into services, rosters, settings and setlists; the rest is only counted',()=>{
+ const d=readBackup(backup());
+ assert.deepEqual(d.services.map(s=>[s.date,s.label,s.time,s.duties.length]),[[PAST,'Morning','09:00',3],[PAST2,'Evening','19:30',2],[SOON,'Morning','09:00',3]]);
+ assert.deepEqual(d.takes.map(t=>t.duty),['Usher #1','Usher #2','Usher #2']);
+ assert.deepEqual(d.weeklyAway,[{name:'Ava Example',period:'Evening'}]);
+ assert.equal(d.daysOff.length,1);
+ assert.deepEqual(d.defaults,[{duty:'Usher #1',name:'Ava Example'}]);
+ assert.deepEqual(d.pairs,[{a:'Usher #1',b:'Lobby Security'}]);
+ assert.deepEqual(d.manualOnly,[{name:'Cara Example',department:'usher-brothers'}]);
+ assert.deepEqual(d.setlists,[{date:PAST,label:'Morning',worship:'Sabbath Day',songs:['001','002','001']}]);
+ assert.equal(d.notMoved.requests,1);assert.equal(d.notMoved.coverAsks,1);assert.equal(d.notMoved.notifyPrefs,1);
+ assert.equal(d.notMoved['services that are cancelled or unreadable'],1);
+ assert.equal(d.notMoved['inactive roster entries'],1);
+});
+
+test('the name map check settles each name once, or says why not; a private map settles the rest',()=>{
+ const d=readBackup(backup());
+ const names=namesIn(d);
+ assert.equal(names.length,6,'spacing and case do not make a second name');
+ let r=mapNames(names,people);
+ assert.deepEqual(r.problems,[{name:'Zed Nobody',reason:'unknown'}]);
+ assert.equal(r.ids.get(nameKey('Ben example')),id(102));
+ const twin=[...people,{memberId:id(120),name:'Gina  Example',status:'active',departments:[]}];
+ assert.deepEqual(mapNames(names,twin).problems.map(p=>p.reason).sort(),['shared','unknown']);
+ r=mapNames(names,twin,{'Gina Example':id(107),'zed nobody':'skip'});
+ assert.deepEqual(r.problems,[]);assert.equal(r.ids.get(nameKey('Gina Example')),id(107));assert.equal(r.ids.get(nameKey('Zed Nobody')),null);
+ assert.deepEqual(mapNames(names,people,{'Zed Nobody':id(999)}).problems,[{name:'Zed Nobody',reason:'bad-map'}]);
+ const s=summary(d,mapNames(names,people).problems);
+ assert.equal(s.unknownNames,1);assert.ok(!JSON.stringify(s).includes('Example'),'the printed summary has no names');
+});
+
+test('the payload carries member ids, never names, and unmatched duties stay empty',()=>{
+ const d=readBackup(backup());const {ids}=mapNames(namesIn(d),people);
+ const p=buildPayload(d,ids,{dryRun:true,placeMembers:true,people});
+ assert.ok(!JSON.stringify(p).includes('Example'));
+ assert.deepEqual(p.services[0].duties,[{duty:'Usher #1',memberId:id(101)},{duty:'Usher #2',memberId:null},{duty:'Lobby Security',memberId:id(102)}]);
+ assert.deepEqual(p.takes,[{memberId:id(101),duty:'Usher #1'},{memberId:id(101),duty:'Usher #2'},{memberId:id(103),duty:'Usher #2'}]);
+ assert.deepEqual(p.memberships,[{memberId:id(103),department:'usher-brothers'}],'Ava is already placed');
+ assert.equal(buildPayload(d,ids,{dryRun:false}).memberships,undefined);
+});
+
+test('side by side: no differences when lvz.app matches, and each kind of difference is named without names',()=>{
+ const d=readBackup(backup());const {ids}=mapNames(namesIn(d),people);
+ const duties={'usher #1':'usher_1','usher #2':'usher_2','lobby security':'lobby_security','sermon':'opening_prayer'};
+ const lvz=[{date:SOON,time:'09:00',label:'Morning',worship:'Sabbath Day',duties:{usher_1:id(101),usher_2:id(103)}}];
+ const range={from:SOON,to:SOON};
+ const clean=compare(d,lvz,ids,duties,range);
+ assert.deepEqual(clean.differences.map(x=>x.kind),['duty-unknown'],'only the made-up "Not A Duty" cell');
+ assert.equal(clean.cells,2);
+ const changed=compare(d,[{...lvz[0],time:'10:00',duties:{usher_1:id(102),lobby_security:id(102)}}],ids,duties,range);
+ assert.deepEqual(changed.differences.map(x=>x.kind).sort(),['duty-different','duty-extra','duty-missing','duty-unknown','time']);
+ const missing=compare(d,[{date:SOON,time:'19:30',label:'Evening',worship:'Third Day',duties:{}}],ids,duties,range);
+ assert.deepEqual(missing.differences.map(x=>x.kind).sort(),['missing-in-lvz','only-in-lvz']);
+ assert.ok(!JSON.stringify(changed).includes('Example'));
+});

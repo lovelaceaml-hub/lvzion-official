@@ -76,6 +76,7 @@ The duty app's "Ask to cover", ported rule for rule:
 - The member asked answers in **Tasks › Asked to cover** (I'll cover, I can't). Yes hands the duty over at once with the asking leader's current rights (the assignment guard checks every duty rule again) and approves the member's request when there was one. The member who asked off stays on the duty until then.
 - An ask closes by itself when the duty changes another way, the request is answered, the leader loses the department, or the service starts.
 - Every command first moves on asks that ran out of time; where pg_cron exists a sweep runs every 5 minutes (`lvz-worship-cover-sweep`; undo with `select cron.unschedule('lvz-worship-cover-sweep');`).
+- **Phone settings** (migration `20261219004000_worship_notice_kinds`): notices telling leaders that something waits for them (a swap the teammate accepted, a cover ask that ended without anyone) are the `reviews` kind, so a manager's Review queues switch decides them; member notices keep the shared default (asks when an answer is needed, otherwise changes).
 - **Reminders, My Week and the calendar link**: every assignment, however it is made (Fill, a swap, a cover ask, a leader), is written to `module_activities`, which the shared calendar link, My Week and the evening reminders read (docs of the notifications build, PR 181). Nothing more is needed in Worship Duty; the notices it writes are the generic in-app kind until the shared notice kinds and summaries are released.
 - Database: `worship_cover_asks` (one open ask per duty), `worship_cover_ask_command` (`ask`, `stop`, `answer`, audited as `cover.*`), `worship_cover_asks_read` (what waits on me, asks I lead, duties that need someone), `worship_cover_candidates(service,duty)`, `worship_cover_sweep` (server and scheduler only).
 - HTTP: `GET ?read=coverAsks`, `?read=coverCandidates&serviceId=&dutyId=`; `POST {group:'coverAsk', command}`. Screens: `components/worship-duty/board/cover-asks.tsx`.
@@ -93,6 +94,23 @@ The duty app's planning assistant (wd-f74) moves into Little (wd-p07), and its S
 - When Worship Duty's release switch is off, all of Little's Worship areas are off too.
 - Database: `worship_feedback` (private), `worship_feedback_command` (`send`, `mark`), `worship_feedback_read`. HTTP: `GET ?read=feedback`, `POST {group:'feedback', command}`. Screens: `components/worship-duty/board/feedback.tsx`, Paste in `manage-tools.tsx`. Little: `lib/assistant/worship-little.ts`, areas `worship-songs`, `worship-planning`, `worship-feedback` in `lib/assistant/areas.ts`.
 - Checks: `tests/worship-feedback-database.test.ts`, `tests/worship-little.test.ts`, `tests/worship-sheet-paste.test.ts`, `tests/assistant-areas.test.ts`, `tests/browser/worship-planning.spec.ts`.
+
+### Import tool and side by side check (migration `20261219003000_worship_import`, not applied yet)
+
+The one-time move allowed by Anthony's plan choices ov-d01 and wd-d09 (dated exception in AGENTS.md). It is a script that reads the live source, never a migration of data and never runtime code. Nothing here has been run against real data.
+
+1. **Back up the duty app.** In the worship-duty-app checkout, `functions/scripts/export-firestore-backup.js --project <duty project> --output /abs/outside/git/duty-backup.json` writes every document (file mode 600). Keep it outside Git.
+2. **Dry run with the name map check.** `node --experimental-strip-types scripts/worship-import.mjs --backup /abs/duty-backup.json --report /abs/report.json` with `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SECRET_KEY` set for that run only. The screen shows counts only. Every name in the backup (duties, rosters, defaults, Manual only, availability) is matched to one lvz.app member without case, spacing or accents; the private report lists names with no member, names two members share, map entries that point nowhere, and members who are not active.
+3. **Settle names** in a private map file (`{"old spelling": "member id" | "skip"}`, outside Git) and dry run again with `--names /abs/name-map.json` until the report is empty. `--apply` refuses while a name is unsettled.
+4. **Real run** (needs Anthony's yes for that run, through the coordinator): add `--apply`, and `--place-members` if members should be added to the departments their duty app roster shows. A second run changes nothing.
+
+What moves: services (a service at the same start and label is reused), every past duty as read-only history (kept even when today's rules would refuse it), upcoming duties (through the normal rules; a refused one is reported, never forced), who takes which duty, defaults, approved pairs, Manual only, weekly away by service, days away, and setlists (song history follows from them; the song book itself is the Slice 3 load script). Only empty duties are filled, so nothing entered in lvz.app is overwritten. Not moved, only counted: change requests and cover asks in progress, notification preferences (they belong to the shared notifications and are a separate request), tokens, accounts and the old assistant's chats.
+
+**Side by side check** (C1: a full month with no known differences before the switch): `node --experimental-strip-types scripts/worship-compare.mjs --backup /abs/duty-backup.json --from YYYY-MM-DD --to YYYY-MM-DD [--names ...]` compares each service and duty, read only on both sides, and prints dates, labels, duty ids and counts, never names (exit code 2 when there are differences).
+
+Database: `worship_import_people`, `worship_import_load` (dry run by default: does everything, then rolls it back), `worship_import_compare`, `worship_import_runs` (every run recorded without names), all server key only. The assignment guard lets only the loader write a past duty without today's checks. Code: `scripts/worship-import.mjs`, `scripts/worship-compare.mjs` and `scripts/worship-import/` (never runtime code, so `tests/fresh-start.test.ts` stays as it is). Rehearsed on made-up data only: `tests/worship-import-plan.test.ts`, `tests/worship-import-database.test.ts` (dry run, real run, second run, side by side, access).
+
+Runs on real data (record each run and its reconciliation here): none yet.
 
 ## Who can do what
 

@@ -84,6 +84,7 @@ test('Cover asks: one member or the next best in order, with time limits and a s
    assert.equal(led[0].status,'expired');
    assert.deepEqual(led[0].tried.map(x=>x.outcome),['declined','timeout']);
    await admin();assert.equal(await one<number>("select count(*)::int v from app_private.module_notices where external_reference like 'cover-%'"),3,'two asks and the leader told it ended');
+   assert.deepEqual((await db.query<{k:string|null;n:number}>("select kind k,count(*)::int n from app_private.module_notices where external_reference like 'cover-%' group by kind order by kind nulls first")).rows.map(r=>[r.k,r.n]),[[null,2],['reviews',1]],'the leader\'s notice is a review; the asks keep the shared default');
   });
   await t.test('accepting hands the duty over and approves the request',async()=>{
    await as(107);const r=await cmd({op:'ask',serviceId:S1,dutyId:'usher_1',requestId:request,memberIds:[member(109)],expectedVersion:version});
