@@ -49,6 +49,7 @@ select pg_temp.pass((public.onboarding_match_command(jsonb_build_object('request
 select pg_temp.denied($q$select public.onboarding_match_command(jsonb_build_object('requestId',current_setting('drive.req'),'action','confirm','id',current_setting('drive.ava'),'expectedVersion',1,'memberId',pg_temp.m(102)))$q$,'22023','a reused request with other content is refused');
 select pg_temp.pass((pg_temp.row_of('Ava Example')->>'state')='confirmed' and (pg_temp.row_of('Ava Example')->>'decidedBy')='Cara Example','the row says who confirmed it');
 select pg_temp.denied($q$select pg_temp.send(103,jsonb_build_object('action','reopen','id',current_setting('drive.ava'),'expectedVersion',1))$q$,'40001','a stale version is refused');
+select pg_temp.denied($q$select pg_temp.send(103,jsonb_build_object('action','reopen','id',current_setting('drive.ava')))$q$,'40001','a missing version is refused');
 select pg_temp.denied($q$select pg_temp.send(103,jsonb_build_object('action','confirm','id',current_setting('drive.ava'),'expectedVersion',2,'memberId',pg_temp.m(106)))$q$,'22023','an inactive record cannot be matched');
 select pg_temp.denied($q$select pg_temp.send(107,jsonb_build_object('action','reopen','id',current_setting('drive.ava'),'expectedVersion',2))$q$,'42501','a member cannot change a row');
 select pg_temp.pass((select count(*)=1 from app_private.audit_events where operation='onboarding.match.confirm' and target_member_id=pg_temp.m(101)),'the confirmation is audited once');

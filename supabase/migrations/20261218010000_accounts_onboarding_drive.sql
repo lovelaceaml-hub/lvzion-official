@@ -217,7 +217,7 @@ begin
   begin rid:=(p_command->>'id')::uuid;exception when others then raise exception 'Invalid row' using errcode='22023';end;
   select * into row_data from app_private.onboarding_matches o where o.id=rid and o.source=src for update;
   if row_data.id is null then raise exception 'Row unavailable' using errcode='22023';end if;
-  if jsonb_typeof(p_command->'expectedVersion')<>'number' or (p_command->>'expectedVersion')::numeric<>row_data.version
+  if jsonb_typeof(p_command->'expectedVersion') is distinct from 'number' or (p_command->>'expectedVersion')::numeric is distinct from row_data.version
   then raise exception 'Someone else changed this row. Reload and check it again' using errcode='40001';end if;
   if act='confirm' then
    begin target:=(p_command->>'memberId')::uuid;exception when others then raise exception 'Choose a member record' using errcode='22023';end;
