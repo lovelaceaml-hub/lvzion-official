@@ -37,8 +37,8 @@ Database: `supabase/migrations/20261219020000_group_merge.sql` (depends on `2026
 `20261218010000_our_group_receipt_digest`). **Not applied to the hosted database**; release it together with the app build that
 carries these screens. Rollback: redeploy the previous build and run the reverse steps listed at the top of the migration.
 
-Checks (fictional data only): `tests/group-merge-database.test.ts` (30), `tests/group-goals-database.test.ts`,
-`tests/group-hub-database.test.ts`, `tests/gospel-planning-database.test.ts` (leader parts, 58), `tests/gospel-planning.test.ts`,
+Checks (fictional data only): `tests/group-merge-database.test.ts` (30), `tests/group/group-goals-database.test.ts`,
+`tests/group/group-hub-database.test.ts`, `tests/gospel-planning-database.test.ts` (leader parts, 58), `tests/gospel-planning.test.ts`,
 `npm run build`, and the browser specs `group-goals`, `group-hub`, `gospel-planning` (now Our Group's Gospel plan) and `preaching`.
 
 Slice 3 (migration `20261219044000_group_contacts_former`, applied December 18, 2026 (released with dpl_2N9Ji1jvQqZ2dUoHyyB4BuhCfgNn), after `20261219020000`): a student links only to
@@ -46,7 +46,7 @@ the teacher's own open Contacts record through a real foreign key (cleared if a 
 instead), and the lookups are plain SQL on `contacts_private.records` (og-p04). A shared record is never offered. Gospel
 history keeps a member who has left (status inactive) under the neutral label "Former member": overseer requests and their
 history, the published plan's responsible person and the roles list (gp-d03 a). Members who have left are not offered as the
-responsible person. Checks: `tests/group-contacts-link-database.test.ts` (runs the real Contacts migrations) and the Gospel
+responsible person. Checks: `tests/group/group-contacts-link-database.test.ts` (runs the real Contacts migrations) and the Gospel
 database test (60).
 
 Slice 4 (migration `20261219054000_group_services_calendar`, applied December 18, 2026 (released with dpl_2N9Ji1jvQqZ2dUoHyyB4BuhCfgNn), after `20261219044000`): a group leader can
@@ -58,7 +58,7 @@ An event a member answers Going to appears in their private calendar link (og-s0
 (no details, nobody else), and only while the member can still see the event: answering otherwise, cancelling the event
 or moving to another group or unit removes it (a placement or leadership change re-checks the member's events). One with
 no end shows as one hour; one with no start time is an all-day item (slice 5, migration `20261219073000_group_all_day_events`, after
-`20261219061500_all_day_activities`): Home and My Week say All day and the calendar link writes it as a date. Checks: `tests/group-services-calendar-database.test.ts`, the contract test and the
+`20261219061500_all_day_activities`): Home and My Week say All day and the calendar link writes it as a date. Checks: `tests/group/group-services-calendar-database.test.ts`, the contract test and the
 `group-hub` browser spec.
 
 Little: the assistant's redact hook (frame thread) never reads care titles and details, student notes, log notes or
@@ -163,9 +163,9 @@ Copies inside Supabase's own backups age out on Supabase's schedule.
 | Check | Result |
 | --- | --- |
 | `npm run typecheck` and `npm run build` | Passed |
-| `tests/group-goals.test.ts` (contract, limits, messages, display helpers) | 7 passed |
-| `tests/group-goals-database.test.ts` (PGlite, all migrations, fictional seed) | 100 assertions passed |
-| `tests/group-hub-database.test.ts` (students, Contacts link with a stand-in table, care privacy, attendance, calendar) | 74 assertions passed |
+| `tests/group/group-goals.test.ts` (contract, limits, messages, display helpers) | 7 passed |
+| `tests/group/group-goals-database.test.ts` (PGlite, all migrations, fictional seed) | 100 assertions passed |
+| `tests/group/group-hub-database.test.ts` (students, Contacts link with a stand-in table, care privacy, attendance, calendar) | 74 assertions passed |
 | `tests/browser/group-goals.spec.ts` and `group-hub.spec.ts` (phone size, real page, real SQL in memory) | 2 passed |
 | Related: `tests/appearance.test.ts`, `tests/fresh-start.test.ts`, `tests/open-access-group-placement-database.test.ts`, `tests/gospel-planning-database.test.ts` | Passed |
 
@@ -174,7 +174,7 @@ Not run: the full repository suite (needs Anthony's explicit approval). No hoste
 Run again:
 
 ```bash
-node --experimental-strip-types --test tests/group-goals.test.ts tests/group-goals-database.test.ts tests/group-hub-database.test.ts tests/group-receipt-digest-database.test.ts
+node --experimental-strip-types --test tests/group/group-goals.test.ts tests/group/group-goals-database.test.ts tests/group/group-hub-database.test.ts tests/group-receipt-digest-database.test.ts
 npm run build && npx playwright test tests/browser/group-goals.spec.ts tests/browser/group-hub.spec.ts --trace off
 ```
 
