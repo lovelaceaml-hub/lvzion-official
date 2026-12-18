@@ -1,0 +1,9 @@
+/* Settings > Open, pause or retire apps (hm-p03). */
+.switch-list{margin:0;padding:0;list-style:none}
+.switch-item+.switch-item{border-top:1px solid var(--lvz-line)}
+.switch-edit{display:grid;gap:var(--lvz-space-3);padding:0 16px 16px}
+.switch-edit .ui-hint{margin:0}
+.switch-reason{display:grid;gap:6px;font-size:13px;color:var(--lvz-ink-quiet)}
+.switch-reason textarea{width:100%;min-height:64px;padding:10px 12px;border:1px solid var(--lvz-line);border-radius:12px;background:var(--lvz-surface);color:var(--lvz-ink);font:inherit;font-size:16px;resize:vertical}
+.switch-reason textarea:focus-visible{outline:2px solid var(--lvz-ink);outline-offset:1px}
+.switch-actions{display:flex;flex-wrap:wrap;gap:var(--lvz-space-2)}
