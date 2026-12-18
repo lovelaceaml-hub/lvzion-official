@@ -6,26 +6,36 @@ import {Bell,Clock3,MessageCircle} from '../home-icons';
 import {EmptyState,IconBox,Row} from '../ui-kit';
 import {signInFrom} from '../../lib/sign-in-return';
 import {reminderLabel} from './save';
+import {useTalkRefresh} from './use-talk-refresh';
 import './talk.css';
 import './settings.css';
 
 /** Loads the member's saved messages and refreshes on return to the page. */
-export function useSaved(clearOnFailure=false){
+export function useSaved(clearOnFailure=false,onRead?:(view:SavedView|null)=>void){
  const [view,setView]=useState<SavedView|null>(null),[error,setError]=useState<{status:number;text:string}|null>(null);
- const load=useCallback(async()=>{
+ const load=useTalkRefresh(useCallback(async(signal:AbortSignal)=>{
+  if(clearOnFailure){setView(null);setError(null);}
   try{
-   const r=await fetch('/api/talk/saved',{cache:'no-store'});
+   const r=await fetch('/api/talk/saved',{cache:'no-store',signal});
    const d=await r.json().catch(()=>null);
-   if(!r.ok||!Array.isArray(d?.items)){if(clearOnFailure)setView(null);setError({status:r.status,text:d?.error??'Saved messages could not be opened.'});return;}
-   setView(d as SavedView);setError(null);
-  }catch{if(clearOnFailure)setView(null);setError({status:0,text:'Could not reach the server. Check your connection and try again.'});}
- },[clearOnFailure]);
- useEffect(()=>{
-  void load();
-  const refresh=()=>{if(document.visibilityState==='visible')void load();};
-  window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);
-  return()=>{window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);};
- },[load]);
+   if(signal.aborted)return false;
+   if(!r.ok||!Array.isArray(d?.items)){
+    if(clearOnFailure||r.status===401||r.status===403||r.status===404){setView(null);onRead?.(null);}
+    setError({status:r.status,text:d?.error??'Saved messages could not be opened.'});
+    return false;
+   }
+   const next=d as SavedView;
+   onRead?.(next);
+   setView(next);
+   setError(null);
+   return true;
+  }catch{
+   if(signal.aborted)return false;
+   if(clearOnFailure){setView(null);onRead?.(null);}
+   setError({status:0,text:'Could not reach the server. Check your connection and try again.'});
+   return false;
+  }
+ },[clearOnFailure,onRead]));
  // Reload when the next reminder comes due, so the count and Done show without leaving the page.
  useEffect(()=>{
   const next=Math.min(...(view?.items??[]).filter(i=>i.remindAt&&!i.due).map(i=>Date.parse(i.remindAt as string)));
@@ -33,26 +43,62 @@ export function useSaved(clearOnFailure=false){
   const timer=window.setTimeout(()=>{if(document.visibilityState==='visible')void load();},Math.min(Math.max(next-Date.now()+1000,1000),2**31-1));
   return()=>window.clearTimeout(timer);
  },[view,load]);
- return {view,error,load};
+ return {view,error,load,conceal:()=>setView(null)};
 }
 
 const excerpt=(text:string|null,max=80)=>!text?'':text.length>max?text.slice(0,max-1).trimEnd()+'…':text;
 
 /** The Saved page: due reminders first, each with Done; every row opens the message in its space. */
 export default function TalkSaved({v2=false}:{v2?:boolean}={}){
- const {view,error,load}=useSaved(v2);
  const [notice,setNotice]=useState('');
  const [pending,setPending]=useState(false);
  const status=useRef<HTMLParagraphElement>(null);
+ const focusNotice=useRef(false);
+ const write=useRef<{controller:AbortController;messageId:string}|null>(null);
+ const checkWrite=useCallback((next:SavedView|null)=>{
+  const active=write.current;
+  if(!next)setNotice('');
+  if(active&&!next?.items.some(item=>item.message.id===active.messageId)){
+   active.controller.abort();
+   write.current=null;
+   setNotice('');
+   setPending(false);
+  }
+ },[]);
+ const {view,error,load,conceal}=useSaved(v2,checkWrite);
+ useEffect(()=>()=>write.current?.controller.abort(),[]);
+ useEffect(()=>{
+  if(!pending&&view&&focusNotice.current){
+   focusNotice.current=false;
+   status.current?.focus();
+  }
+ },[pending,view]);
+
  async function save(messageId:string,saved:boolean){
-  if(v2&&pending)return;
-  if(v2)setPending(true);
-  const r=await fetch('/api/talk/command',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({op:'message.save',requestId:newRequestId(),messageId,saved,...(saved?{remindAt:null}:{})})}).catch(()=>null);
-  const d=await r?.json().catch(()=>null);
-  setNotice(r?.ok?(v2?(saved?'Reminder cleared.':'Removed from Saved.'):''):d?.error??'This could not be saved.');
-  await load();
-  if(v2){setPending(false);status.current?.focus();}
+  if(pending||write.current||!view?.items.some(item=>item.message.id===messageId))return;
+  const controller=new AbortController();
+  write.current={controller,messageId};
+  setPending(true);
+  setNotice('');
+  try{
+   const r=await fetch('/api/talk/command',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({op:'message.save',requestId:newRequestId(),messageId,saved,...(saved?{remindAt:null}:{})}),
+    signal:controller.signal}).catch(()=>null);
+   const d=await r?.json().catch(()=>null);
+   if(controller.signal.aborted)return;
+   // The write settled. A successful Remove is expected to drop this row from the readback.
+   write.current=null;
+   if(r&&[401,403,404].includes(r.status))conceal();
+   if(await load()){
+    focusNotice.current=v2;
+    setNotice(r?.ok?(v2?(saved?'Reminder cleared.':'Removed from Saved.'):''):d?.error??'This could not be saved.');
+   }
+  }finally{
+   if(!controller.signal.aborted){
+    write.current=null;
+    setPending(false);
+   }
+  }
  }
  if(!view)return <div className="ui-glass talk-empty"><EmptyState icon={<MessageCircle/>} title={error?'Not available right now':'Opening saved messages'} role="status"
   action={error?.status===401?<a className="ui-button" href={signInFrom('/talk/saved')}>Sign in</a>:error?<button type="button" className="ui-button" onClick={()=>{void load();}}>Try again</button>:undefined}>{error?.text??'One moment…'}</EmptyState></div>;

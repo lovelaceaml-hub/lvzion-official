@@ -1,6 +1,6 @@
 'use client';
 
-import {useCallback,useEffect,useState} from 'react';
+import {useCallback,useEffect,useRef,useState} from 'react';
 import {Bell} from '../home-icons';
 import Picker from '../picker';
 import {EmptyState} from '../ui-kit';
@@ -8,6 +8,7 @@ import {newRequestId} from '../gospel-planning/shared';
 import {signInFrom} from '../../lib/sign-in-return';
 import {spaceTitle,type TalkNotificationLevel} from '../../lib/talk/contract';
 import {isTalkQuietHours,type TalkQuietHours,type TalkSettingsView} from '../../lib/talk/settings';
+import {useTalkRefresh} from './use-talk-refresh';
 import './talk.css';
 import './settings.css';
 
@@ -26,68 +27,83 @@ export default function TalkSettings(){
  const [pending,setPending]=useState(false);
  const [notice,setNotice]=useState<{text:string;error?:boolean}|null>(null);
 
- const load=useCallback(async(signal?:AbortSignal)=>{
+ const write=useRef<{controller:AbortController;spaceId?:string}|null>(null);
+ const confirmedQuiet=useRef<typeof defaultWindow|null>(null);
+
+ const cancelWrite=useCallback(()=>{
+  write.current?.controller.abort();
+  write.current=null;
+  setPending(false);
+  setNotice(null);
+ },[]);
+
+ const load=useTalkRefresh(useCallback(async(signal:AbortSignal)=>{
+  setView(null);
+  setError(null);
+  setNotice(null);
   try{
    const response=await fetch(settingsPath,{cache:'no-store',signal});
    const data=await response.json().catch(()=>null);
-   if(signal?.aborted)return;
-   if(!response.ok){
-    setView(null);
+   if(signal.aborted)return false;
+   if(!response.ok||!data){
+    cancelWrite();
+    confirmedQuiet.current=null;
     setError({status:response.status,message:data?.error??'Talk settings could not be opened.'});
-    return;
+    return false;
    }
-   setView(data as TalkSettingsView);
-   setQuiet({enabled:data.quietHours?.enabled??false,start:data.quietHours?.start??defaultWindow.start,end:data.quietHours?.end??defaultWindow.end});
-   setError(null);
+   const next=data as TalkSettingsView;
+   const spaceId=write.current?.spaceId;
+   if(spaceId&&!next.spaces?.some(space=>space.id===spaceId))cancelWrite();
+   const previous=confirmedQuiet.current;
+   const times={enabled:next.quietHours?.enabled??false,start:next.quietHours?.start??defaultWindow.start,end:next.quietHours?.end??defaultWindow.end};
+   setQuiet(draft=>previous&&(draft.enabled!==previous.enabled||draft.start!==previous.start||draft.end!==previous.end)?draft:times);
+   confirmedQuiet.current=times;
+   setView(next);
+   return true;
   }catch{
-   if(signal?.aborted)return;
-   setView(null);
+   if(signal.aborted)return false;
+   cancelWrite();
+   confirmedQuiet.current=null;
    setError({status:0,message:'Could not reach the server. Check your connection and try again.'});
+   return false;
   }
- },[]);
+ },[cancelWrite]));
 
- useEffect(()=>{
+ useEffect(()=>()=>write.current?.controller.abort(),[]);
+
+ async function save(path:string,command:object,success:string,spaceId?:string){
+  if(pending||write.current||!view)return;
   const controller=new AbortController();
-  void load(controller.signal);
-  return ()=>controller.abort();
- },[load]);
-
- async function save(path:string,command:object,success:string,apply:(value:unknown)=>void){
-  if(pending)return;
+  write.current={controller,spaceId};
   setPending(true);
   setNotice(null);
   try{
-   const response=await fetch(path,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(command)});
+   const response=await fetch(path,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(command),signal:controller.signal});
    const data=await response.json().catch(()=>null);
-   if(!response.ok){
-    if([401,403,404,409,503].includes(response.status))await load();
-    setNotice({text:data?.error??'This setting could not be saved. Try again.',error:true});
-    return;
+   if(controller.signal.aborted)return;
+   if(response.ok||[401,403,404,409,503].includes(response.status)){
+    if(!await load()||controller.signal.aborted)return;
    }
-   apply(data);
-   setNotice({text:success});
+   setNotice(response.ok?{text:success}:{text:data?.error??'This setting could not be saved. Try again.',error:true});
   }catch{
-   setNotice({text:'This setting could not be saved. Check your connection and try again.',error:true});
+   if(!controller.signal.aborted)setNotice({text:'This setting could not be saved. Check your connection and try again.',error:true});
   }finally{
-   setPending(false);
+   if(write.current?.controller===controller){
+    write.current=null;
+    setPending(false);
+   }
   }
  }
 
  function changeLevel(spaceId:string,level:TalkNotificationLevel){
-  void save('/api/talk/command',{op:'space.level',requestId:newRequestId(),spaceId,level},'Space level saved.',()=>{
-   setView(current=>current&&({...current,spaces:current.spaces?.map(space=>space.id===spaceId?{...space,level}:space)??null}));
-  });
+  void save('/api/talk/command',{op:'space.level',requestId:newRequestId(),spaceId,level},'Space level saved.',spaceId);
  }
  function changeOrdinaryText(enabled:boolean){
-  void save(settingsPath,{op:'ordinary-text',enabled},enabled?'Talk opt-in saved.':'Talk opt-in turned off.',value=>{
-   const {ordinaryText}=value as {ordinaryText:boolean};
-   setView(current=>current&&({...current,ordinaryText}));
-  });
+  void save(settingsPath,{op:'ordinary-text',enabled},enabled?'Talk opt-in saved.':'Talk opt-in turned off.');
  }
  function enableSharedDetails(){
-  void save(settingsPath,{op:'enable-shared-details'},'Show details enabled.',()=>{
-   setView(current=>current&&({...current,showDetails:true}));
-  });
+  void save(settingsPath,{op:'enable-shared-details'},'Show details enabled.');
  }
  function saveQuietHours(){
   const draft:TalkQuietHours=quiet;
@@ -95,9 +111,7 @@ export default function TalkSettings(){
    setNotice({text:'Choose different start and end times.',error:true});
    return;
   }
-  void save(settingsPath,{op:'quiet-hours',...draft},'Quiet hours saved.',value=>{
-   if(isTalkQuietHours(value))setView(current=>current&&({...current,quietHours:value}));
-  });
+  void save(settingsPath,{op:'quiet-hours',...draft},'Quiet hours saved.');
  }
 
  if(!view)return <div className="ui-glass talk-empty">
