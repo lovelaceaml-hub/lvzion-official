@@ -27,7 +27,12 @@ export type Message={id:string;spaceId:string;kind:'message'|'milestone';body:st
  /** Removed, but kept as a line because replies under it are still open. */
  removed:boolean;parentId:string|null;canReply:boolean;canClose:boolean;repliesClosed:boolean;
  replyCount:number;lastReplyAt:string|null;replyNew:number;muted:boolean;
- mentions:Mention[];mentionLeaders:boolean;mentionAll:boolean;forMe:boolean};
+ mentions:Mention[];mentionLeaders:boolean;mentionAll:boolean;forMe:boolean;
+ /** Set when this message is a forwarded card. It always shows the original as it is now. */
+ forward?:Forward|null};
+/** A forwarded original: its text, who wrote it and where. canOpen when the reader can open that space. */
+export type Forward={removed:true}|{removed:false;id:string;parentId:string|null;spaceId:string;spaceName:string;authorName:string|null;
+ createdAt:string;edited:boolean;body:string|null;files:number;canOpen:boolean};
 export type Person={id:string;name:string;leader:boolean};
 export type SpaceInfo={id:string;kind:'group'|'unit';name:string;groupId:string;groupName:string;unitId:string|null;leader:boolean;canPost:boolean;who:string};
 /** people comes with the newest page only: the members who can read the space, for @mentions. */
@@ -47,6 +52,7 @@ export type TalkCommand=
  |{op:'message.pin';requestId:string;messageId:string;pinned:boolean}
  |{op:'react';requestId:string;messageId:string;emoji:string;on:boolean}
  |{op:'read';requestId:string;spaceId:string;at:string}
+ |{op:'message.forward';requestId:string;messageId:string;spaceId:string;body?:string|null}
  |{op:'thread.close';requestId:string;messageId:string;closed:boolean}
  |{op:'thread.mute';requestId:string;messageId:string;muted:boolean}
  |{op:'thread.read';requestId:string;messageId:string;at:string}
@@ -132,6 +138,12 @@ export function parseTalkCommand(input:unknown):TalkCommand{
   case 'read':
    keys(p,['op','requestId','spaceId','at']);
    return {op:'read',requestId,spaceId:uuid(p.spaceId),at:time(p.at)};
+  case 'message.forward':{
+   keys(p,['op','requestId','messageId','spaceId'],['body']);
+   const out:TalkCommand={op:'message.forward',requestId,messageId:uuid(p.messageId),spaceId:uuid(p.spaceId)};
+   if('body' in p)out.body=text(p.body);
+   return out;
+  }
   case 'thread.close':keys(p,['op','requestId','messageId','closed']);return {op:'thread.close',requestId,messageId:uuid(p.messageId),closed:bool(p.closed)};
   case 'thread.mute':keys(p,['op','requestId','messageId','muted']);return {op:'thread.mute',requestId,messageId:uuid(p.messageId),muted:bool(p.muted)};
   case 'thread.read':keys(p,['op','requestId','messageId','at']);return {op:'thread.read',requestId,messageId:uuid(p.messageId),at:time(p.at)};
