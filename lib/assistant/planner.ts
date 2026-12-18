@@ -142,6 +142,7 @@ export async function answerQuestion({question,page,history,enabled,ai,rpc,now=n
  };
  const rooms:Awaited<ReturnType<typeof readRoomsAvailability>>[]=[];
  let requestedDuty:{date:unknown;denied:boolean}|undefined;
+ let readAnotherArea=false;
  const read=async(area:Area,date?:string,query?:string):Promise<{data:unknown}|{error:string}>=>{
   const o={today,date,query};
   const call=area.read(o);
@@ -151,6 +152,17 @@ export async function answerQuestion({question,page,history,enabled,ai,rpc,now=n
   const view=area.view?area.view(data,o):data;
   return{data:withoutFields(projectArea(area.id,view),area.neverRead)};
  };
+ const roomContext=async(area:Area,date:unknown)=>{
+  const availability=await readRoomsAvailability(date,today,roomSchedule);
+  if(!availability.day)return{availability,view:{availability:availability.text},failed:true};
+  const r=await read(area,availability.day);
+  if('error' in r)return{availability,view:{error:r.error,availability:availability.text},failed:true};
+  const projected=(r.data??{}) as {resources?:unknown;bookings?:unknown[]};
+  const bookings=Array.isArray(projected.bookings)?projected.bookings.filter(item=>{
+   return !!item&&typeof item==='object'&&(item as {mine?:unknown}).mine===true;
+  }):[];
+  return{availability,view:{day:availability.day,availability:availability.text,resources:projected.resources,bookings},failed:false};
+ };
  /** The song book for the repeat warning (sl-s03): already read in this question, or read now; none if refused. */
  const songBook=async()=>{if(readable.has('worship-songs'))return readable.get('worship-songs');const r=await rpc({rpc:'worship_song_book',args:{}});return r.code?null:r.data;};
  const here=areaForPage(page,enabled);
@@ -158,7 +170,8 @@ export async function answerQuestion({question,page,history,enabled,ai,rpc,now=n
  const modelPage=here?.pages.find(route=>path===route||(route!=='/'&&path?.startsWith(route+'/')));
  const opening:Record<string,unknown>={today,...(here?{page:modelPage,pageArea:here.id}:{}),
   history:history.slice(0,-1).slice(-20).map(h=>`[${when(h.at)}] ${h.role==='member'?'Member':'Assistant'}: ${h.text.slice(0,700)}`),question};
- if(here){const r=await read(here);opening.pageData='data' in r?JSON.stringify(r.data).slice(0,MAX_READ):r.error;}
+ if(here?.id==='study-rooms')opening.pageData=JSON.stringify((await roomContext(here,today)).view).slice(0,MAX_READ);
+ else if(here){const r=await read(here);opening.pageData='data' in r?JSON.stringify(r.data).slice(0,MAX_READ):r.error;}
  const messages:AiMessage[]=[{role:'user',content:JSON.stringify(opening)}];
  const request={system:systemPrompt(enabled),tools:tools(enabled)};
  let proposal:Proposal|undefined;
@@ -171,7 +184,8 @@ export async function answerQuestion({question,page,history,enabled,ai,rpc,now=n
    if(proposal)return{reply:`Review the proposed change below.\n\n${CONFIRM}`,proposal};
    if(rooms.length){
     const duty=requestedDuty?publishedDutyReply(requestedDuty.denied?null:readable.get('worship-duty'),requestedDuty.date,now):'';
-    return{reply:[duty,roomsAvailabilityReply(rooms,3900-duty.length-2)].filter(Boolean).join('\n\n')};
+    const other=readAnotherArea?text.slice(0,1800):duty;
+    return{reply:[other,roomsAvailabilityReply(rooms,3900-other.length-2)].filter(Boolean).join('\n\n')};
    }
    return{reply:text||'I am not sure. Try asking about something in the app you can open.'};
   }
@@ -184,14 +198,14 @@ export async function answerQuestion({question,page,history,enabled,ai,rpc,now=n
    if(block.name==='read_area'){
     if(!area){result('Unknown area.',true);continue;}
     if(area.id==='study-rooms'){
-     const availability=await readRoomsAvailability(input.date,today,roomSchedule);
+     const {availability,view,failed}=await roomContext(area,input.date);
      rooms.push(availability);
-     const r=availability.day?await read(area,availability.day):{error:availability.text};
-     result(JSON.stringify({availability:availability.text,...('data' in r?{schedule:r.data}:{error:r.error})}).slice(0,MAX_READ),'error' in r);
+     result(JSON.stringify(view).slice(0,MAX_READ),failed);
      continue;
     }
     const r=await read(area,typeof input.date==='string'?input.date:undefined,typeof input.query==='string'?input.query.slice(0,80):undefined);
     if(area.id==='worship-duty')requestedDuty={date:input.date,denied:'error' in r};
+    else readAnotherArea=true;
     'data' in r?result(JSON.stringify(r.data).slice(0,MAX_READ)):result(r.error,true);
    }else if(block.name==='propose_change'){
     if(proposal){result('Only one change can be proposed per question. Ask the member to confirm this one first.',true);continue;}

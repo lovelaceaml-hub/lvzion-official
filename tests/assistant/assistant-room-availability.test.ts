@@ -131,3 +131,17 @@ test('mixed requests preserve Duty beside verified open, paused, and invalid Roo
   if(rooms!==base||requests.some(request=>'date' in request&&request.date==='2026-02-31'))assert.doesNotMatch(reply,/Demo Room at/);
  }
 });
+
+test('mixed Rooms and other app questions keep the other answer beside verified room facts', async()=>{
+ const turn:AiResponse={stop_reason:'tool_use',content:[
+  {type:'tool_use',id:'rooms',name:'read_area',input:{area:'study-rooms',date:today}},
+  {type:'tool_use',id:'apps',name:'read_area',input:{area:'apps'}},
+ ]};
+ const replies:AiResponse[]=[turn,{stop_reason:'end_turn',content:[{type:'text',text:'You can open Study Rooms from Apps.'}]}];
+ const answer=await answerQuestion({page:null,question:'Where do I go and is a room open?',history:[],
+  enabled:new Set(['study-rooms','apps']),now:new Date(dutyFixture.now),
+  rpc:async call=>({data:call.rpc==='study_room_schedule'?base:{apps:[]},code:null}),
+  ai:async()=>replies.shift()!,
+ });
+ assert.match(answer.reply,/You can open Study Rooms from Apps\..*Open for new reservations.*Demo Room/s);
+});
