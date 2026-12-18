@@ -7,6 +7,7 @@
 import {readFile} from 'node:fs/promises';
 import {isAbsolute,resolve} from 'node:path';
 import {mapNames,namesIn,readBackup} from './worship-import/import-plan.ts';
+import {validDate} from '../lib/las-vegas-time.ts';
 import {compare} from './worship-import/side-by-side.ts';
 // A file that is not valid JSON is reported by name only: the parser's own message can quote the private text.
 const readJson=async(path,what)=>{const text=await readFile(path,'utf8');try{return JSON.parse(text);}catch{throw new Error(`${what} is not valid JSON.`);}};
@@ -14,7 +15,7 @@ const args=process.argv.slice(2),value=n=>{const i=args.indexOf(n);return i>=0?a
 const repo=resolve(new URL('..',import.meta.url).pathname);
 const outside=p=>{if(!p||!isAbsolute(p))throw new Error('Give absolute paths.');if(resolve(p).startsWith(repo))throw new Error('Keep these files outside the repository.');return p;};
 try{
- const from=value('--from'),to=value('--to');if(!/^\d{4}-\d{2}-\d{2}$/.test(from??'')||!/^\d{4}-\d{2}-\d{2}$/.test(to??''))throw new Error('Give --from and --to as YYYY-MM-DD.');
+ const from=value('--from'),to=value('--to');if(!from||!to||!validDate(from)||!validDate(to)||from>to)throw new Error('Give a valid --from and --to date range in YYYY-MM-DD order.');
  const data=readBackup(await readJson(outside(value('--backup')),'The backup'));
  const map=value('--names')?await readJson(outside(value('--names')),'The name map'):{};
  const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.SUPABASE_SECRET_KEY;
