@@ -907,7 +907,10 @@ test('the lobby offers a neutral walk-in review before confirmation', async ({pa
   await page.route('**/api/qr/session', route => route.fulfill({json:{station:'Fictional Lobby'}}));
   await page.route('**/api/qr/station', route => {
     if (route.request().method() === 'GET') return route.fulfill({json:{
-      event:{title:'Fictional concert',date:'2030-12-06'}, station:'Fictional Lobby', expected:1, arrived:0, guests:[],
+      event:{title:'Fictional concert',date:'2030-12-06'}, station:'Fictional Lobby', expected:2, arrived:0, guests:[
+        {id:'listed',name:'Fictional Listed Guest',partySize:1,checkedInAt:null,vip:false},
+        {id:'another',name:'Another Fictional Guest',partySize:1,checkedInAt:null,vip:false},
+      ],
     }});
     const input = route.request().postDataJSON();
     confirmations.push(input.confirm);
@@ -916,6 +919,11 @@ test('the lobby offers a neutral walk-in review before confirmation', async ({pa
   await page.goto('/qr');
   for (const digit of ['1', '2', '3', '4']) await page.getByRole('button', {name:digit,exact:true}).click();
   await page.getByRole('button', {name:'Unlock',exact:true}).click();
+  const search = page.getByPlaceholder('Type to jump to a name');
+  await search.fill('listed');
+  await expect(page.getByRole('button', {name:'Check in Fictional Listed Guest'})).toBeVisible();
+  await expect(page.getByRole('button', {name:'Check in Another Fictional Guest'})).toHaveCount(0);
+  await search.clear();
   await page.getByRole('button', {name:'Add a walk-in guest'}).click();
   const dialog = page.getByRole('dialog', {name:'Walk-in guest'});
   await dialog.getByLabel('Full name').fill('Fictional Guest');
