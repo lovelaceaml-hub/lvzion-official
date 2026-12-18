@@ -1328,6 +1328,14 @@
    "source_sha256": "08c7e0295c3e22ed0f79f7357eeb6e162c7b5db888aa1bdbb104963be1f54f44"
   },
   {
+   "name": "talk_composer_push",
+   "repository_version": "20261221160100",
+   "source": "supabase/migrations/20261221160100_talk_composer_push.sql",
+   "status": "not applied",
+   "note": "Connects new authenticated composer posts to the Talk notification producer. Requires talk_push_delivery and the group-leader room rules. The database producer setting starts off, and the separate Talk delivery switch stays off. No activation or schedule change.",
+   "source_sha256": "9d832170bc237b430475e0970a1fc1b48b8263d9e0b69c3f5cc1009f96a50041"
+  },
+  {
    "name": "announcements_acknowledgments",
    "repository_version": "20261220131300",
    "source": "supabase/migrations/20261220131300_announcements_acknowledgments.sql",

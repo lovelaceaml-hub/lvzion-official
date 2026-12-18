@@ -43,7 +43,7 @@ The sender checks current access, membership, message and thread removal, notifi
 
 Quiet hours follow Las Vegas time. They suppress phone alerts when a message arrives or when the sender would submit it. Activity remains available, and quiet-hour items are discarded instead of sent afterward.
 
-Talk delivery also requires `LVZ_TALK_PUSH_ENABLED=true` alongside the shared push switch. The offline producer writes generic outbox rows and has no live caller. No producer currently writes ordinary classification evidence. A reviewed producer must supply it for the current message and thread root before text can be shown. The separate approval for Talk delivery still applies.
+Talk delivery also requires `LVZ_TALK_PUSH_ENABLED=true` alongside the shared push switch. The composer producer has a separate database switch that starts off. When approved and enabled, it stages generic outbox rows for new, eligible composer posts. It classifies plain posts and plain replies only when the current root also qualifies. Classification uses the composer path and source metadata only. The separate approval for Talk delivery still applies.
 
 ## 3. The personal calendar link (built, off until switched on)
 
