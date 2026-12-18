@@ -81,6 +81,21 @@ ended appointment takes effect on the next refresh. Entries keep the group and u
 - Screens: `app/modules/group-goals/page.tsx` and `components/group-goals/*`, reusing the Gospel Planning sheet and card pieces.
   Meadow-green palette in `styles/lvz-tokens.css` (key `group-goals` in `lib/module-styles.ts`).
 
+## Typed text in the retry log (December 18, 2026)
+
+Until now every command was also kept in full in `app_private.gg_receipts` (activity notes, board posts, care titles and details,
+student notes), with no end date, only so a retried request returns the same answer. Migration
+`supabase/migrations/20261218010000_our_group_receipt_digest.sql` keeps a SHA-256 fingerprint instead (like Gospel Planning's
+receipts), rewrites the two command functions to compare and store it, and drops the stored copies (one app plan, decision og-d01,
+recommended option assumed: purge now, fingerprint from then on). Retries of earlier requests still match. Results never held text.
+Nothing else changes.
+
+Status: written and tested on fictional data only (`tests/group-receipt-digest-database.test.ts`). **Not applied to the hosted
+database.** It is a production data correction and waits for Anthony's yes. After applying: run
+`vacuum (full) app_private.gg_receipts;` on its own so the removed text is not left in dead rows, read back that the `command`
+column is gone and every row has a fingerprint, then record the date, row count and result here and in the migration ledger.
+Copies inside Supabase's own backups age out on Supabase's schedule.
+
 ## Checks (December 2, 2026, fictional data only)
 
 | Check | Result |
@@ -97,7 +112,7 @@ Not run: the full repository suite (needs Anthony's explicit approval). No hoste
 Run again:
 
 ```bash
-node --experimental-strip-types --test tests/group-goals.test.ts tests/group-goals-database.test.ts tests/group-hub-database.test.ts
+node --experimental-strip-types --test tests/group-goals.test.ts tests/group-goals-database.test.ts tests/group-hub-database.test.ts tests/group-receipt-digest-database.test.ts
 npm run build && npx playwright test tests/browser/group-goals.spec.ts tests/browser/group-hub.spec.ts --trace off
 ```
 

@@ -1,0 +1,124 @@
+-- Morning Prayer ready for 2027 (2026-12-18). Fictional members only; everything rolls back.
+-- Seed: 101 Ava (A1), 102 Ben (A2), 103 Cara (B), 104 Devin (B1), 105 Eira, 106 Finn inactive, 107 Gina (A1),
+-- 108 Hugo (B1), 109 Isla (A2). 116 Pia signs up and stays Unassigned. 900 is the verified owner.
+begin;
+create function pg_temp.m(n integer) returns uuid language sql immutable as $$select ('44444444-4444-4444-8444-'||lpad(n::text,12,'0'))::uuid$$;
+create function pg_temp.owner() returns uuid language sql stable as $$select member_id from app_private.account_links where auth_user_id='99999999-9999-4999-8999-000000000900'$$;
+create function pg_temp.login(n integer) returns void language plpgsql as $$
+begin
+ perform set_config('request.jwt.claim.sub','99999999-9999-4999-8999-'||lpad(n::text,12,'0'),true);
+ perform set_config('request.jwt.claims',jsonb_build_object('session_id','aaaaaaaa-aaaa-4aaa-8aaa-'||lpad(n::text,12,'0'))::text,true);
+end $$;
+create function pg_temp.logout() returns void language plpgsql as $$
+begin perform set_config('request.jwt.claim.sub','',true);perform set_config('request.jwt.claims','',true);end $$;
+create function pg_temp.pass(value boolean,label text) returns void language plpgsql as $$
+begin if value is distinct from true then raise exception 'FAIL: %',label;end if;raise notice 'MP PASS: %',label;end $$;
+create function pg_temp.denied(statement text,expected text,label text) returns void language plpgsql as $$
+declare state text;
+begin
+ begin execute statement;exception when others then get stacked diagnostics state=returned_sqlstate;end;
+ if state is distinct from expected then raise exception 'FAIL: % expected % got %',label,expected,coalesce(state,'success');end if;
+ raise notice 'MP PASS: %',label;
+end $$;
+create function pg_temp.sid() returns uuid language sql stable as $$select mpg_private.live_series()$$;
+create function pg_temp.v() returns bigint language sql stable as $$select version from mpg_private.series where id=mpg_private.live_series()$$;
+create function pg_temp.home(n integer) returns jsonb language plpgsql as $$
+declare d date:=(now() at time zone 'America/Los_Angeles')::date;
+begin perform pg_temp.login(n);return public.mpg_live_home(d,d+31);end $$;
+create function pg_temp.caps(n integer) returns text[] language sql as $$select array(select jsonb_array_elements_text(pg_temp.home(n)->'capabilities') order by 1)$$;
+-- Morning Prayer commands as a member, with the live version and a fresh request key.
+create function pg_temp.cmd(n integer,action jsonb) returns jsonb language plpgsql as $$
+begin perform pg_temp.login(n);return public.mpg_live_command(pg_temp.v(),gen_random_uuid(),action);end $$;
+create function pg_temp.meeting(n integer,action jsonb) returns jsonb language plpgsql as $$
+begin perform pg_temp.login(n);return public.mpg_meeting_settings(pg_temp.v(),gen_random_uuid(),action);end $$;
+-- A gathering n days ahead at 7:00 to 7:30 AM Las Vegas time, written directly as fixture data.
+create function pg_temp.gathering(days integer,verified boolean default true) returns uuid language plpgsql as $$
+declare d date:=(now() at time zone 'America/Los_Angeles')::date+days;o uuid;
+begin
+ insert into mpg_private.occurrences(series_id,original_date,local_date,starts_at,ends_at,timezone,kind,schedule_verified,origin)
+ values(pg_temp.sid(),d,d,(d+time '07:00') at time zone 'America/Los_Angeles',(d+time '07:30') at time zone 'America/Los_Angeles','America/Los_Angeles','gathering',verified,'app')
+ returning id into o;return o;
+end $$;
+
+-- Fictional accounts for the seeded members, and one Unassigned signup.
+insert into public.members(id,display_name,status) values(pg_temp.m(116),'Pia Example','intake');
+insert into app_private.self_service_enrollments(member_id) values(pg_temp.m(116));
+insert into auth.users(id,email,email_confirmed_at)
+ select ('99999999-9999-4999-8999-'||lpad(n::text,12,'0'))::uuid,'mp-'||n||'@example.invalid',now()-interval '1 day' from generate_series(101,116)n where n<=109 or n=116;
+insert into auth.sessions(id,user_id,created_at)
+ select ('aaaaaaaa-aaaa-4aaa-8aaa-'||lpad(n::text,12,'0'))::uuid,('99999999-9999-4999-8999-'||lpad(n::text,12,'0'))::uuid,now()-interval '1 hour' from generate_series(101,116)n where n<=109 or n=116;
+insert into app_private.account_links(member_id,auth_user_id,username)
+ select pg_temp.m(n),('99999999-9999-4999-8999-'||lpad(n::text,12,'0'))::uuid,'mp_'||n from generate_series(101,116)n where n<=109 or n=116;
+update app_private.app_modules set status='approved',approved_at=coalesce(approved_at,now()) where module_key='work-mission-prayer';
+insert into mpg_private.series(module_id,name,enabled,timezone)
+ select id,'Fictional Morning Prayer',true,'America/Los_Angeles' from app_private.app_modules where module_key='work-mission-prayer'
+ and not exists(select 1 from mpg_private.series);
+update mpg_private.series set enabled=true;
+
+-- ============================================================================ 1. Members get Join and Materials
+select pg_temp.pass(pg_temp.caps(107)=array['join_gathering','view_materials','view_schedule'],'a member with no grant row gets exactly view, join and read');
+select pg_temp.pass((select count(*)=0 from mpg_private.grants where member_id=pg_temp.m(107)),'that member still has no grant rows');
+select pg_temp.pass(cardinality(pg_temp.caps(900))=8,'the owner gets all eight capabilities');
+select pg_temp.pass(pg_temp.caps(116)=array['join_gathering','view_materials','view_schedule'],'an Unassigned signup gets the member view too');
+select pg_temp.logout();
+select pg_temp.denied($q$select public.mpg_live_home(current_date,current_date+7)$q$,'42501','a signed-in role with no member session gets nothing');
+set local role anon;
+select pg_temp.denied($q$select public.mpg_live_home(current_date,current_date+7)$q$,'42501','a signed-out visitor gets nothing');
+reset role;
+-- ============================================================================ 2. One recurring Zoom link
+create function pg_temp.soon(verified boolean default true,kind text default 'gathering') returns uuid language plpgsql as $$
+declare o uuid;st timestamptz:=now()+interval '5 minutes';
+begin
+ insert into mpg_private.occurrences(series_id,original_date,local_date,starts_at,ends_at,timezone,kind,schedule_verified,origin)
+ values(pg_temp.sid(),(st at time zone 'America/Los_Angeles')::date+0,(st at time zone 'America/Los_Angeles')::date,st,st+interval '30 minutes','America/Los_Angeles',kind,verified,'app')
+ returning id into o;return o;
+end $$;
+-- Only one occurrence a day: each soon() call uses a fresh, far-off original date to stay unique.
+create function pg_temp.soon_on(days integer,verified boolean default true,kind text default 'gathering') returns uuid language plpgsql as $$
+declare o uuid;st timestamptz:=now()+interval '5 minutes';
+begin
+ insert into mpg_private.occurrences(series_id,original_date,local_date,starts_at,ends_at,timezone,kind,schedule_verified,origin)
+ values(pg_temp.sid(),(st at time zone 'America/Los_Angeles')::date+days,(st at time zone 'America/Los_Angeles')::date+days,st+days*interval '1 day',st+days*interval '1 day'+interval '30 minutes','America/Los_Angeles',kind,verified,'app')
+ returning id into o;return o;
+end $$;
+create function pg_temp.ready(n integer,o uuid) returns boolean language plpgsql as $$begin perform pg_temp.login(n);return public.mpg_join_ready(o);end $$;
+create function pg_temp.join(n integer,o uuid) returns jsonb language plpgsql as $$begin perform pg_temp.login(n);return public.mpg_live_join(o);end $$;
+create table pg_temp.ids(name text primary key,id uuid);
+insert into pg_temp.ids values('today',pg_temp.soon()),('later',pg_temp.soon_on(3)),('unverified',pg_temp.soon_on(4,false)),('appday',pg_temp.soon_on(5,true,'app_day')),('cancelled',pg_temp.soon_on(6,true,'cancelled'));
+create function pg_temp.o(name text) returns uuid language sql stable as $$select id from pg_temp.ids where ids.name=$1$$;
+select pg_temp.meeting(900,'{"type":"set_window","windowMinutes":30}');
+select pg_temp.pass(not pg_temp.ready(107,pg_temp.o('today')),'with no link set, a gathering cannot be joined');
+select pg_temp.denied($q$select pg_temp.meeting(900,'{"type":"set_series_meeting","url":"https://evilzoom.us/j/12345678901?pwd=abc.1"}')$q$,'22023','a look-alike host is refused');
+select pg_temp.denied($q$select pg_temp.meeting(900,'{"type":"set_series_meeting","url":"https://us02web.zoom.us.example.com/j/12345678901"}')$q$,'22023','a host that only starts with zoom.us is refused');
+select pg_temp.denied($q$select pg_temp.meeting(900,'{"type":"set_series_meeting","url":"https://us02web.zoom.us/j/12345678901?pwd=abc&uname=x"}')$q$,'22023','extra parameters are refused');
+select pg_temp.denied($q$select pg_temp.meeting(900,'{"type":"set_series_meeting","url":"https://us02web.zoom.us/w/12345678901?pwd=abc"}')$q$,'22023','another path is refused');
+select pg_temp.denied($q$select pg_temp.meeting(900,'{"type":"set_series_meeting","url":"http://us02web.zoom.us/j/12345678901"}')$q$,'22023','plain http is refused');
+select pg_temp.denied($q$select pg_temp.meeting(107,'{"type":"set_series_meeting","url":"https://us02web.zoom.us/j/12345678901?pwd=Fict10nal.1"}')$q$,'42501','a member cannot set the link');
+select pg_temp.meeting(900,'{"type":"set_series_meeting","url":"https://us02web.zoom.us/j/12345678901?pwd=Fict10nal.1"}');
+select pg_temp.pass(pg_temp.ready(107,pg_temp.o('today')),'a dotted passcode is accepted and a member can join inside the window');
+select pg_temp.pass(pg_temp.join(107,pg_temp.o('today'))->>'joinUrl'='https://us02web.zoom.us/j/12345678901?pwd=Fict10nal.1','the member receives the recurring link');
+select pg_temp.pass(not pg_temp.ready(107,pg_temp.o('later')),'a later date is not joinable outside its window');
+select pg_temp.denied($q$select pg_temp.join(107,pg_temp.o('later'))$q$,'42501','joining outside the window is refused');
+select pg_temp.denied($q$select pg_temp.join(107,pg_temp.o('unverified'))$q$,'42501','an unconfirmed date never joins');
+select pg_temp.denied($q$select pg_temp.join(107,pg_temp.o('appday'))$q$,'42501','a Pray Daily day never joins');
+select pg_temp.denied($q$select pg_temp.join(107,pg_temp.o('cancelled'))$q$,'42501','a cancelled date never joins');
+select pg_temp.pass(position('Fict10nal' in pg_temp.home(900)::text)=0 and position('Fict10nal' in pg_temp.home(107)::text)=0,'the link is never in page data, for the owner or a member');
+select pg_temp.pass((pg_temp.home(900)->'seriesMeeting'->>'set')::boolean and pg_temp.home(107)->'seriesMeeting'='null'::jsonb,'managers see that the link is set, members do not');
+select pg_temp.pass((select count(*)=0 from mpg_private.command_receipts where result::text like '%Fict10nal%') and (select count(*)=0 from mpg_private.audit_events where action::text like '%Fict10nal%'),'the link is never in receipts or audit');
+select pg_temp.meeting(900,jsonb_build_object('type','revoke_meeting','occurrenceId',pg_temp.o('today')));
+select pg_temp.pass(not pg_temp.ready(107,pg_temp.o('today')),'stopping one date takes effect at once, even with the recurring link set');
+select pg_temp.meeting(900,jsonb_build_object('type','restore_meeting','occurrenceId',pg_temp.o('today')));
+select pg_temp.pass(pg_temp.ready(107,pg_temp.o('today')),'that date goes back to the recurring link');
+select pg_temp.meeting(900,jsonb_build_object('type','configure_meeting','occurrenceId',pg_temp.o('today'),'url','https://zoom.us/j/98765432101?pwd=Other.2'));
+select pg_temp.pass(pg_temp.join(107,pg_temp.o('today'))->>'joinUrl'='https://zoom.us/j/98765432101?pwd=Other.2','a date with its own link uses it');
+select pg_temp.meeting(900,'{"type":"stop_series_meeting"}');
+select pg_temp.pass(pg_temp.ready(107,pg_temp.o('today')) and not exists(select 1 from mpg_private.series where meeting_set_at is not null),'stopping the recurring link leaves a date with its own link');
+select pg_temp.meeting(900,jsonb_build_object('type','restore_meeting','occurrenceId',pg_temp.o('today')));
+select pg_temp.pass(not pg_temp.ready(107,pg_temp.o('today')),'with the recurring link stopped, nothing can be joined');
+select pg_temp.meeting(900,'{"type":"set_series_meeting","url":"https://us02web.zoom.us/j/12345678901?pwd=Fict10nal.1"}');
+update mpg_private.series set join_window_minutes=null;
+select pg_temp.pass(not pg_temp.ready(107,pg_temp.o('today')),'without a joining window nothing can be joined');
+update mpg_private.series set join_window_minutes=30;
+select pg_temp.pass((select count(*)=1 from vault.decrypted_secrets where decrypted_secret like '%Fict10nal%'),'saving the recurring link again reuses one Vault secret');
+-- ============================================================================ end
+rollback;

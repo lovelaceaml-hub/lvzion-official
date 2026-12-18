@@ -7,7 +7,7 @@ test('onboarding match list, avatar initials and the owner safeguard hold in the
  const db=new PGlite();let passed=0;
  try{
   const migrations=(await readdir('supabase/migrations')).filter(p=>p.endsWith('.sql')&&p!=='20261014224708_contacts_private_owner_pilot_v1.sql'&&!/worship_duty_(live_activation|live_setup|operations)/.test(p)).sort().map(p=>'supabase/migrations/'+p);
-  const latest='supabase/migrations/20261218010000_accounts_onboarding_drive.sql';
+  const latest='supabase/migrations/20261218020000_accounts_onboarding_drive.sql';
   // The migration runs twice: applying it again changes nothing and does not fail.
   for(const path of ['supabase/tests/bootstrap.sql',...migrations,latest,'supabase/seed/fictional_members.sql','supabase/tests/accounts_onboarding_drive.sql']){
    try{await db.exec(await readFile(path,'utf8'),{onNotice:n=>{if(n.message?.startsWith('DRIVE PASS:'))passed++;}});}

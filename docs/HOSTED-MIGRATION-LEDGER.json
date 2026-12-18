@@ -654,6 +654,15 @@
    "verified_on": "2026-12-17",
    "applied_via": "Supabase MCP apply_migration without the outer begin/commit (Anthony approved the PR #146 release on 2026-12-17)",
    "verification": "Hosted readback: first_book_day column exists and is empty, study_first_day() returns null, study_room_command_open_impl carries the first-day check, booking still open, grace and bookings unchanged; study_first_day has no browser grant."
+  },
+  {
+   "name": "our_group_receipt_digest",
+   "repository_version": "20261218010000",
+   "source": "supabase/migrations/20261218010000_our_group_receipt_digest.sql",
+   "status": "pending",
+   "requires": "Anthony's yes for this hosted data correction (it permanently removes the stored copies of typed text in app_private.gg_receipts)",
+   "after_apply": "Run vacuum (full) app_private.gg_receipts on its own; read back that the command column is gone, every row has a 64-character command_digest, and both command functions compare command_digest; record the row count and date here and in docs/group-goals/README.md.",
+   "local_verification": "tests/group-receipt-digest-database.test.ts on PGlite with fictional data, 2026-12-18"
   }
  ],
  "normalization": {
@@ -678,10 +687,31 @@
   },
   {
    "name": "accounts_onboarding_drive",
-   "repository_version": "20261218010000",
-   "source": "supabase/migrations/20261218010000_accounts_onboarding_drive.sql",
+   "repository_version": "20261218020000",
+   "source": "supabase/migrations/20261218020000_accounts_onboarding_drive.sql",
    "status": "not applied",
    "note": "Phase 0 accounts and onboarding drive (docs/accounts/README.md): owner appointment guard, member_initials(), onboarding match list and drive counts. Additive; tested only in disposable PGlite (tests/accounts-onboarding-drive-database.test.ts). Apply only with Anthony's yes for that release, without the outer begin/commit. The app works before it is applied (the avatar falls back; the Match list tile stays hidden)."
+  },
+  {
+   "name": "morning_prayer_member_view",
+   "repository_version": "20261218100000",
+   "source": "supabase/migrations/20261218100000_morning_prayer_member_view.sql",
+   "status": "not applied",
+   "note": "Replaces mpg_private.live_home only: the capability list now comes from mpg_private.allowed(), so every member with use access sees Join and Materials and the owner sees all eight. No data change. Before writing it, the 31 hosted Morning Prayer function definitions were compared with this repository by md5 (2026-12-18) and all matched. Tested in disposable PGlite (tests/morning-prayer-2027-database.test.ts). Apply only with Anthony's yes, with the release that carries it."
+  },
+  {
+   "name": "morning_prayer_series_meeting",
+   "repository_version": "20261218110000",
+   "source": "supabase/migrations/20261218110000_morning_prayer_series_meeting.sql",
+   "status": "not applied",
+   "note": "One recurring Zoom link for the Morning Prayer series (new columns series.meeting_secret_id, series.meeting_set_at, access_references.revoked_at; new private function meeting_secret; replaces meeting_settings, join_ready, live_join, live_home). Accepts a dot in the passcode. Apply after morning_prayer_member_view, only with Anthony's yes. Tested in PGlite (tests/morning-prayer-2027-database.test.ts) and the two-connection races test."
+  },
+  {
+   "name": "study_rooms_switch_ready",
+   "repository_version": "20261218120000",
+   "source": "supabase/migrations/20261218120000_study_rooms_switch_ready.sql",
+   "status": "not applied",
+   "note": "Study Rooms switch guards (first day and old page's last day both set before booking here opens), manager release and notes, member notices, priority booking, short names for placed members, 56-day clean-up and the public rooms feed study_rooms_feed(). After applying, booking here is shut until both days are set. Tested in PGlite (tests/study-rooms-switch-ready-database.test.ts and the other study-* database tests) and the local PostgreSQL race test. Apply only with Anthony's yes, after 20261217010000_study_rooms_first_day."
   }
  ],
  "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",

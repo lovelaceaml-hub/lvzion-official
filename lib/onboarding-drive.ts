@@ -2,7 +2,7 @@
  * Onboarding drive and match list (one app plan, Phase 0: ac-f13, ac-f14, ac-p04, ac-s01).
  * Each name from an old app (the duty app first) is matched to the lvz.app member record it belongs to.
  * Group leaders, pastoral staff and member administrators verify rows; the owner loads names and approves the list.
- * Database: supabase/migrations/20261218010000_accounts_onboarding_drive.sql.
+ * Database: supabase/migrations/20261218020000_accounts_onboarding_drive.sql.
  */
 export type MatchState='open'|'confirmed'|'exception'|'skipped';
 export type MatchRow={id:string;name:string;state:MatchState;version:number;note:string|null;decidedAt:string|null;decidedBy:string|null;suggestedId:string|null;memberId:string|null;sharedRecord:boolean};

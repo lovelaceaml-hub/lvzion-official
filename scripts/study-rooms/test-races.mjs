@@ -43,11 +43,11 @@ try{
  const skip=/contacts_private_owner_pilot|worship_duty_(live_activation|live_setup|operations)/;
  const migrations=(await readdir('supabase/migrations')).filter(p=>p.endsWith('.sql')&&!skip.test(p)).sort().map(p=>'supabase/migrations/'+p);
  for(const path of ['supabase/tests/bootstrap.sql',...migrations,'supabase/seed/fictional_members.sql'])run('psql',[...args,'-q','-f',path]);
- sql(`${[102,107].map(n=>`insert into auth.users(id,email,email_confirmed_at) values('${uid(n)}','race-${n}@example.invalid',now());
+ sql(`${[101,102,107].map(n=>`insert into auth.users(id,email,email_confirmed_at) values('${uid(n)}','race-${n}@example.invalid',now());
   insert into auth.sessions(id,user_id,created_at) values('${sid(n)}','${uid(n)}',now()-interval '1 hour');
   insert into app_private.account_links(member_id,auth_user_id,username) values('${mid(n)}','${uid(n)}','race_${n}');`).join('\n')}
   update app_private.app_modules set status='approved',approved_at=now() where module_key='study-rooms';
-  update app_private.study_booking_activation set bookings_open=true;delete from app_private.study_service_blocks;`);
+  update app_private.study_booking_activation set bookings_open=true,first_book_day='2000-01-02',old_last_day='2000-01-01';delete from app_private.study_service_blocks;`);
 
  let [a,b]=await race(actor(107)+book([1],720,780),actor(102)+book([1],750,810));
  assert.equal(a.code,0,a.output);assert.notEqual(b.code,0);assert.match(b.output,/no longer available/);assert.equal(confirmed(),'1');
@@ -63,6 +63,19 @@ try{
  [a,b]=await race(slot(),slot());
  assert.equal(a.code,0,a.output);assert.notEqual(b.code,0);assert.match(b.output,/duplicate key/);
  console.log('PASS: the slot table itself refuses a second booking of the same half-hour');
+
+ // Priority takeover: two members take the same Other booking at once. One wins; the other is told it changed.
+ sql(`update app_private.study_booking_activation set takeover_on=true;delete from app_private.study_slots;delete from app_private.study_booking_resources;`);
+ sql(actor(101)+book([1],900,960));
+ for(const n of [2,3,4])sql(actor(101)+command({action:'reserve',resourceIds:[resource(n)],day:tomorrow,start:900,end:960,purpose:'contact',detail:'Fictional contact'}));
+ const preview=n=>JSON.parse(sql(actor(n)+command({action:'takeover_preview',resourceIds:[resource(1)],day:tomorrow,start:900,end:960,purpose:'contact'})).split('\n').pop());
+ const take=(n,p)=>actor(n)+command({action:'takeover',resourceIds:p.resourceIds,day:tomorrow,start:900,end:960,purpose:'contact',detail:'Fictional contact',planToken:p.planToken});
+ const [p107,p102]=[preview(107),preview(102)];
+ [a,b]=await race(take(107,p107),take(102,p102));
+ assert.equal(a.code,0,a.output);assert.notEqual(b.code,0);assert.match(b.output,/cannot give way|changed/);
+ assert.equal(sql("select count(*) from app_private.study_bookings where state='cancelled' and cancel_reason='Replaced by a priority booking'"),'1');
+ assert.equal(sql("select count(*) from app_private.study_notices where kind='replaced'"),'1');
+ console.log('PASS: two members take the same booking at once; one takeover is saved and the bumped member is told once');
 }finally{
  if(started)try{run('pg_ctl',['-D',join(dir,'pg'),'-m','immediate','-w','stop']);}catch{/* already stopped */}
  await rm(dir,{recursive:true,force:true});

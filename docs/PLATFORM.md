@@ -18,6 +18,7 @@ The app is self-contained (AGENTS.md, Anthony 2026-10-16): its own routes, data 
 - Automatic Git deployments are off (`vercel.json`). Deploy deliberately after validation, then check the production deployment, its source commit and both aliases. No previews unless asked for.
 - `vercel.json` also schedules one cron job: `/api/concert/outreach` daily at 17:00 UTC, authorized by `CRON_SECRET`.
 - Schema: hosted and repository migration versions differ. Before any SQL, read the [migration ledger](HOSTED-MIGRATION-LEDGER.json), apply only pending, tested migrations, then record them there. Never replay applied `CREATE` statements, never run a blind `db push`.
+- Backup: an encrypted copy of the database, sign-in records and stored files goes to Anthony's Google Drive every night and is restored into a throwaway database as a check ([BACKUP.md](BACKUP.md)).
 - Rollback: redeploy a verified earlier build that matches the current schema, or switch a module off with its flag. Keep member, account, grant and audit history; never drop tables or restore unapproved defaults as a shortcut. To pause enrollment, use the app's enrollment controls and the production signup and email switches; never erase enrolled members or audit data. Recheck sign-in, signup and the affected routes afterwards.
 - Report synthetic checks, real signed-in hosted transactions and physical-device checks separately. A passing build is not a physical-device or real-member check.
 - No purchases, paid overages, roster imports or widened grants without Anthony's approval. External security review was waived by Anthony on 2026-10-14; tests and access controls were not.
@@ -65,6 +66,8 @@ Names only; values live in Vercel and Supabase, never in Git. `.env.example` lis
 ## Checks
 
 Use Node 24 and `npm_config_cache=/tmp/npm-cache`. Run the focused checks for the change; a full suite (`npm test`, `npm run test:db`, all of `npm run test:browser`) needs Anthony's explicit approval for that run (rule of 2026-10-17).
+
+GitHub runs the same split (plan decision ss-d04, 2026-12-17). Every pull request runs **Application checks** (`.github/workflows/check.yml`), which calls `node scripts/focused-checks.mjs`: the type check and build, four quick runtime smoke tests, and only the unit, database and browser tests (and module harnesses) of the areas whose files changed. A database migration runs the `*-database` tests of the areas it names, not `npm run test:db`, which stays in the full suite. A pull request that only touches Markdown, text or picture files runs nothing; other files under `docs/` (such as the concert Apps Script receiver) still select their tests. Run `node scripts/focused-checks.mjs --base origin/main` to see the plan for your branch, or add `--run` to run it. The full suite runs only from **Full suite (approved run)** (`.github/workflows/full-suite.yml`): Actions, Run workflow, tick `full_suite_approved` and paste Anthony's words and the date, once per approved run. It never starts from a push, pull request, merge or schedule.
 
 | Command | What it runs |
 |---|---|

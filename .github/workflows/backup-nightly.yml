@@ -1,0 +1,81 @@
+name: Nightly backup
+# Encrypted nightly copy of the lvz.app Supabase project (database, sign-in records, stored files) in
+# Anthony's Google Drive, then a restore of that Drive copy into a throwaway database on this runner.
+# Anthony chose this on 2026-12-17 (one app plan, decision ov-d05). Guide: docs/BACKUP.md.
+# This repository is public: the run log shows only pass or fail, never member data, and the job
+# never uploads workflow artifacts.
+on:
+  schedule:
+    - cron: '23 10 * * *' # 2:23 AM Pacific standard time (3:23 AM during daylight time)
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nightly-backup
+  cancel-in-progress: false
+jobs:
+  backup:
+    if: github.repository == 'lovelaceaml-hub/lvzion-official'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      LVZ_BACKUP_DB_URL: ${{ secrets.LVZ_BACKUP_DB_URL }}
+      LVZ_BACKUP_API_URL: https://otecqlkqirncotytbfns.supabase.co
+      LVZ_BACKUP_SERVICE_KEY: ${{ secrets.LVZ_BACKUP_SERVICE_KEY }}
+      LVZ_BACKUP_PASSPHRASE: ${{ secrets.LVZ_BACKUP_PASSPHRASE }}
+      RCLONE_CONFIG_GDRIVE_TYPE: drive
+      RCLONE_CONFIG_GDRIVE_SCOPE: drive.file
+      RCLONE_CONFIG_GDRIVE_TOKEN: ${{ secrets.LVZ_BACKUP_DRIVE_TOKEN }}
+      RCLONE_CONFIG_GDRIVE_CLIENT_ID: ${{ secrets.LVZ_BACKUP_DRIVE_CLIENT_ID }}
+      RCLONE_CONFIG_GDRIVE_CLIENT_SECRET: ${{ secrets.LVZ_BACKUP_DRIVE_CLIENT_SECRET }}
+      RCLONE_CONFIG_LVZ_TYPE: crypt
+      RCLONE_CONFIG_LVZ_REMOTE: 'gdrive:lvz.app backups'
+      # Not RCLONE_*: rclone reads every RCLONE_ variable as one of its own flags.
+      LVZ_RCLONE_VERSION: v1.76.1
+      LVZ_RCLONE_SHA256: 76e009a1d5d9325eeec3f9e0f6140c48f7b06a8cc66cec4d8ce8f1024ffa6c31
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+      - name: Check the backup settings are in place
+        run: |
+          missing=0
+          for name in LVZ_BACKUP_DB_URL LVZ_BACKUP_SERVICE_KEY LVZ_BACKUP_PASSPHRASE RCLONE_CONFIG_GDRIVE_TOKEN RCLONE_CONFIG_GDRIVE_CLIENT_ID RCLONE_CONFIG_GDRIVE_CLIENT_SECRET; do
+            if [ -z "${!name}" ]; then echo "::error::$name is not set (see docs/BACKUP.md, Setup)"; missing=1; fi
+          done
+          exit $missing
+      - name: Install rclone (pinned and checksum-verified)
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -sSfL -o rclone.zip "https://downloads.rclone.org/$LVZ_RCLONE_VERSION/rclone-$LVZ_RCLONE_VERSION-linux-amd64.zip"
+          echo "$LVZ_RCLONE_SHA256  rclone.zip" | sha256sum -c -
+          unzip -q rclone.zip && sudo install -m 0755 "rclone-$LVZ_RCLONE_VERSION-linux-amd64/rclone" /usr/local/bin/rclone
+          obscured="$(rclone obscure "$LVZ_BACKUP_PASSPHRASE")"
+          echo "::add-mask::$obscured"
+          echo "RCLONE_CONFIG_LVZ_PASSWORD=$obscured" >> "$GITHUB_ENV"
+      - name: Back up the database, sign-in records and stored files
+        run: |
+          umask 077
+          node scripts/backup/lvz-backup.mjs dump "$RUNNER_TEMP/backup"
+      - name: Encrypt and copy to Google Drive
+        run: |
+          day="$(date -u +%F)"
+          rclone copy --quiet "$RUNNER_TEMP/backup/db" "lvz:db/$day"
+          # Stored files are copied incrementally and never deleted from the backup.
+          rclone mkdir "lvz:storage"
+          rclone copy --quiet "$RUNNER_TEMP/backup/storage" "lvz:storage"
+          rm -rf "$RUNNER_TEMP/backup"
+          echo "BACKUP_DAY=$day" >> "$GITHUB_ENV"
+          echo "PASS: encrypted copy saved for $day."
+      - name: Restore the Drive copy into a throwaway database and compare
+        run: |
+          umask 077
+          rclone copy --quiet "lvz:db/$BACKUP_DAY" "$RUNNER_TEMP/check/db"
+          rclone copy --quiet "lvz:storage" "$RUNNER_TEMP/check/storage"
+          node scripts/backup/lvz-backup.mjs verify "$RUNNER_TEMP/check"
+      - name: Remove local copies
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/backup" "$RUNNER_TEMP/check"

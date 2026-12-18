@@ -1,0 +1,45 @@
+name: Full suite (approved run)
+# Runs every suite once. Start it by hand only after Anthony approves that exact run, and tick
+# full_suite_approved. It never starts from a push, pull request, merge or schedule.
+on:
+  workflow_dispatch:
+    inputs:
+      full_suite_approved:
+        description: Anthony approved this exact full-suite run
+        type: boolean
+        default: false
+      approval_note:
+        description: His words and the date, for the record
+        type: string
+        required: false
+permissions:
+  contents: read
+jobs:
+  full-suite:
+    if: ${{ inputs.full_suite_approved }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Record the approval
+        env:
+          NOTE: ${{ inputs.approval_note }}
+        run: 'echo "Full suite approved for this run. Approval note: ${NOTE:-none given}"'
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: npm test
+      - run: npm run test:db
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser -- --workers=2
+      - run: node scripts/test-app-frame-browser.mjs
+      - run: npm run test:morning-prayer:browser
+      - name: Test simultaneous database writes and permission changes
+        run: |
+          export LVZ_POSTGRES_BIN="$(pg_config --bindir)"
+          node scripts/test-morning-prayer-races.mjs
+          node scripts/gospel-planning/test-races.mjs
+          node scripts/study-rooms/test-races.mjs

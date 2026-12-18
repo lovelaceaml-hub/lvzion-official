@@ -40,7 +40,7 @@ Contact details are never part of the list or its member picker: names, group an
 
 ## Database
 
-Migration `supabase/migrations/20261218010000_accounts_onboarding_drive.sql` (additive). Tables `app_private.onboarding_matches` and `app_private.onboarding_match_approvals` (no browser access); functions `public.onboarding_drive()`, `public.onboarding_match_command(jsonb)`, `public.member_initials()`; trigger `role_assignments_keep_owner`. Rollback: redeploy the earlier build; it ignores all of this.
+Migration `supabase/migrations/20261218020000_accounts_onboarding_drive.sql` (additive). Tables `app_private.onboarding_matches` and `app_private.onboarding_match_approvals` (no browser access); functions `public.onboarding_drive()`, `public.onboarding_match_command(jsonb)`, `public.member_initials()`; trigger `role_assignments_keep_owner`. Rollback: redeploy the earlier build; it ignores all of this.
 
 ## Checks
 

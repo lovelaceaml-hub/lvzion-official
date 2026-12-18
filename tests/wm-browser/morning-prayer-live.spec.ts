@@ -20,7 +20,7 @@ async function setup(page:Page,manager=true){
  });
  await page.goto('/modules/work-mission-prayer');
  await expect(page.getByRole('heading',{name:'Your next gathering'})).toBeVisible();
- return {commands,setData:(value:typeof data)=>{data=value;},get data(){return data;}};
+ return {commands,setData:(value:Record<string,unknown>)=>{data=value as typeof data;},get data(){return data;}};
 }
 async function useMonthTextFallback(page:Page){
  await page.addInitScript(()=>{
@@ -40,7 +40,7 @@ test('real client supports Home Schedule Me Manage across phone and tablet width
  await expect(page.getByRole('button',{name:'Confirm hosting'})).toBeVisible();
  await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'More',exact:true}).click();await page.getByRole('dialog',{name:'More options'}).getByRole('button',{name:'Manage',exact:true}).click();
  await expect(page.getByText('Meeting link',{exact:true})).toBeVisible();
- await expect(page.getByLabel('Official Zoom join link')).toBeHidden();
+ await expect(page.getByLabel('Recurring Zoom join link')).toBeHidden();
  for(const width of [320,390,768,1024]){
   await page.setViewportSize({width,height:844});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
@@ -113,7 +113,7 @@ test('older refresh cannot restore a private schedule after a newer denial',asyn
 test('Manage starts with focused sections and closed setup forms',async({page})=>{
  await setup(page);await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'More',exact:true}).click();await page.getByRole('dialog',{name:'More options'}).getByRole('button',{name:'Manage',exact:true}).click();
  await expect(page.getByLabel('Start (Las Vegas)',{exact:true})).toBeHidden();
- await expect(page.getByLabel('Official Zoom join link')).toBeHidden();
+ await expect(page.getByLabel('Recurring Zoom join link')).toBeHidden();
  await expect(page.getByTestId('wm-revision-editor')).toHaveCount(0);
  await expect(page.getByTestId('wm-member-access')).toHaveCount(0);
  await page.getByRole('button',{name:'Materials',exact:true}).click();
@@ -259,3 +259,40 @@ test('persistent Home links home and a deliberate swipe changes tabs without wra
  await swipe(-80,0,700);await expect(current()).toHaveText('Schedule');
 });
 
+test('a member with only the default member view sees Materials and Join inside the window',async({page})=>{
+ const f=await setup(page,false);
+ const ready={...f.data,capabilities:['join_gathering','view_materials','view_schedule'],
+  meetingStates:[{occurrenceId:id(1),ready:true,configured:false}],
+  materials:[{key:'reading-member',kind:'reading',revision:1,body:{title:'Fictional reading',summary:'Fictional wording',items:['Fictional point'],sourceLabel:'Fictional chapter 2'}}]};
+ f.setData(ready);
+ await page.reload();
+ await expect(page.getByRole('button',{name:'Join the gathering'}).first()).toBeVisible();
+ await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'More',exact:true}).click();
+ await page.getByRole('dialog',{name:'More options'}).getByRole('button',{name:'Materials',exact:true}).click();
+ await expect(page.getByText('Fictional reading')).toBeVisible();
+});
+test('a manager saves one recurring Zoom link with a dotted passcode and can stop one date',async({page})=>{
+ const f=await setup(page);
+ await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'More',exact:true}).click();
+ await page.getByRole('dialog',{name:'More options'}).getByRole('button',{name:'Manage',exact:true}).click();
+ const panel=page.getByTestId('wm-meeting-access');
+ await panel.locator('summary').click();
+ await expect(panel.getByTestId('wm-series-state')).toHaveText(/Not set/);
+ const save=panel.getByRole('button',{name:'Save recurring link'});
+ await panel.getByLabel('Recurring Zoom join link').fill('https://us02web.zoom.us/j/12345678901?pwd=Fictional.1');
+ await expect(save).toBeDisabled();
+ await panel.getByLabel("I checked this is the gathering's current Zoom link.").check();
+ await save.click();
+ await expect.poll(()=>f.commands.length).toBe(1);
+ expect(f.commands[0].action).toEqual({type:'set_series_meeting',url:'https://us02web.zoom.us/j/12345678901?pwd=Fictional.1'});
+ await expect(panel.getByLabel('Recurring Zoom join link')).toHaveValue('');
+ f.setData({...f.data,seriesMeeting:{set:true,setAt:new Date().toISOString()},meetingStates:[{occurrenceId:id(1),ready:false,configured:true,source:'series'}]});
+ await page.getByRole('button',{name:'Schedule',exact:true}).first().click();
+ await panel.getByLabel('Upcoming gathering').selectOption(id(1));
+ await expect(panel.getByTestId('wm-date-meeting-state')).toHaveText(/recurring link/);
+ page.once('dialog',d=>d.accept());
+ await panel.getByRole('button',{name:'Stop joining this date'}).click();
+ await expect.poll(()=>f.commands.length).toBe(2);
+ expect(f.commands[1].action).toEqual({type:'revoke_meeting',occurrenceId:id(1)});
+ expect(JSON.stringify(f.data)).not.toContain('Fictional.1');
+});

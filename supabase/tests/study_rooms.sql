@@ -47,9 +47,9 @@ select pg_temp.denied($q$select public.study_room_command(pg_temp.command(gen_ra
 select pg_temp.denied($q$select public.study_room_command(pg_temp.command(gen_random_uuid(),2,780,840)||jsonb_build_object('day',(pg_temp.tomorrow()+4)::text))$q$,'22023','outside booking window rejected');
 reset role;
 select pg_temp.login(103);set local role authenticated;
-select pg_temp.pass(public.study_room_schedule(pg_temp.tomorrow())->'bookings'->0->>'label'='Reserved','other-group owner name redacted');
+select pg_temp.pass(public.study_room_schedule(pg_temp.tomorrow())->'bookings'->0->>'shared'='true','a placed member sees a short name, not the full name');
 select pg_temp.pass(not(public.study_room_schedule(pg_temp.tomorrow())::text like '%Private Example Contact%'),'other-group private purpose detail redacted');
-select pg_temp.pass(not(public.study_room_schedule(pg_temp.tomorrow())->'bookings'->0 ? 'purpose'),'other-group purpose category withheld');
+select pg_temp.pass(public.study_room_schedule(pg_temp.tomorrow())->'bookings'->0 ? 'purpose','a placed member sees the purpose category');
 select pg_temp.denied($q$select public.study_room_command(jsonb_build_object('requestId',gen_random_uuid(),'action','cancel','expectedVersion',1,'bookingId',public.study_room_schedule(pg_temp.tomorrow())->'bookings'->0->>'id','reason','Unauthorized cancellation'))$q$,'42501','cannot cancel another member booking');
 select pg_temp.pass(jsonb_array_length(public.member_module_home()->'activities')=0,'another member cannot see My Week activity');
 reset role;

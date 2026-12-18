@@ -6,7 +6,7 @@ import {PageHeading} from '../../../components/ui-kit';
 import {StudyOperationsManager} from '../../../components/study-rooms/operations';
 import {OwnerSettings} from '../../../components/study-rooms/owner-settings';
 import {dayKey,vegasDay} from '../../../lib/study-rooms/domain';
-import type {Schedule,BookingCommand} from '../../../lib/study-rooms/domain';
+import type {Schedule,BookingCommand,TakeoverPreview} from '../../../lib/study-rooms/domain';
 import type {AdminCommand,AdminData} from '../../../lib/study-rooms/admin';
 import type {StudyOperationCommand,StudyOperationsData} from '../../../lib/study-rooms/operations';
 import type {HistoryPage,HistoryQuery} from '../../../lib/study-rooms/history';
@@ -94,6 +94,13 @@ export default function StudyRooms(){
   if(!fresh&&access.current(ticket))setWarning('Your change was saved, but this screen could not refresh. Use Refresh to see the saved reservation.');
  }
 
+ /** Reads what a priority booking would do. Nothing is saved, so the screen does not refresh. */
+ async function preview(command:BookingCommand):Promise<TakeoverPreview>{
+  const ticket=access.capture();
+  try{const result=await readJSON<TakeoverPreview>('/api/study-rooms/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(command)});access.assert(ticket);return result;}
+  catch(e){if(access.current(ticket)&&accessDenied(e))clearAccess(e.message,e.status);throw e;}
+ }
+
  async function loadHistory(query:HistoryQuery):Promise<HistoryPage>{
   const ticket=access.capture();
   try{
@@ -123,7 +130,7 @@ export default function StudyRooms(){
   <p className="ui-hint sr-freshness">Updated {lastRefresh} Las Vegas time. Refreshes while this screen is open.</p>
  </>;
  return <Reservations status={status} schedule={data} changeDay={setDay} refresh={()=>{void load(day);}} loadDay={loadDay} loadHistory={loadHistory}
-   admin={admin} saveAdmin={c=>post('/api/study-rooms/admin',c)} submit={c=>post('/api/study-rooms/command',c)}
+   admin={admin} saveAdmin={c=>post('/api/study-rooms/admin',c)} submit={c=>post('/api/study-rooms/command',c)} preview={preview}
    operations={data.canManage&&operations?<><OwnerSettings today={data.today} changes={changes} onSaved={()=>{broadcastStudyChange();void load(day);}}/><StudyOperationsManager data={operations} today={data.today} save={c=>post('/api/study-rooms/operations',c)}/></>:null}/>;
 }
 

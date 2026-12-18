@@ -270,3 +270,22 @@
 
 /* Owner settings: cards with a gap between them. */
 .sr-owner>.ui-glass+.ui-glass{margin-top:var(--lvz-space-4)}
+
+/* A booked time that opens its details: looks like the quiet booked block, taps like a button. */
+.sr-scroll td.sr-reserved>button.sr-booked{background:color-mix(in srgb,var(--lvz-accent-soft) 72%,var(--lvz-sunken));color:var(--lvz-ink-quiet);box-shadow:none;cursor:pointer}
+.sr-scroll td.sr-reserved>button.sr-booked:hover{background:var(--lvz-sunken)}
+.sr-scroll td.sr-reserved[data-mine="true"]>button.sr-booked{background:var(--lvz-accent-soft);color:var(--lvz-accent);border-color:color-mix(in srgb,var(--lvz-accent) 35%,var(--lvz-line))}
+
+/* Changes to your bookings: one sentence each, then "Reserve another time" and Dismiss. */
+.sr-notices{display:grid;gap:var(--lvz-space-2);margin-bottom:var(--lvz-space-3)}
+.sr-notice p{margin:0}
+.sr-notice .sr-notice-reason{margin-top:var(--lvz-space-1);font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet)}
+.sr-notice-actions{display:flex;flex-wrap:wrap;gap:var(--lvz-space-2);margin-top:var(--lvz-space-2)}
+
+/* The booking sheet: note, release and the priority offer stack with even space. */
+.sr-booking-sheet .sr-summary{margin:var(--lvz-space-3) 0}
+.sr-note,.sr-release,.sr-priority-offer{display:grid;gap:var(--lvz-space-2);margin-top:var(--lvz-space-4)}
+.sr-note .ui-button{justify-self:start}
+.sr-note-line{color:var(--lvz-ink-quiet)}
+@media (prefers-reduced-motion:reduce){.sr-scroll td.sr-reserved>button.sr-booked{transition:none}}
+.sr-notice-link{font:inherit;padding:0;border:0;background:none;color:inherit;text-decoration:underline;cursor:pointer}

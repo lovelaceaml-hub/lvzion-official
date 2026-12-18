@@ -11,7 +11,7 @@ export async function POST(request:Request){
  let client;try{client=await requireMember();}catch{return errorReply(401,'Sign in required.');}
  const {data,error}=await client.rpc('mpg_live_join',{p_occurrence:v.occurrenceId});
  if(error)return badDatabaseReply(error.code);
- if(!data||typeof data.joinUrl!=='string'||!/^https:\/\/([a-z0-9-]+\.)?zoom\.us\/j\/[0-9]{8,12}(\?pwd=[A-Za-z0-9_-]{1,128})?$/.test(data.joinUrl))
+ if(!data||typeof data.joinUrl!=='string'||!/^https:\/\/([a-z0-9-]+\.)?zoom\.us\/j\/[0-9]{8,12}(\?pwd=[A-Za-z0-9_.-]{1,128})?$/.test(data.joinUrl))
    return errorReply(503,'The verified meeting link is not available.');
  return NextResponse.json({joinUrl:data.joinUrl},{headers:privateHeaders});
 }

@@ -14,6 +14,7 @@ Start with [AGENTS.md](../AGENTS.md) (standing rules and Anthony's dated decisio
 | [design/LVZ-DESIGN-CONTRACT.md](design/LVZ-DESIGN-CONTRACT.md) | Design contract and earlier design history |
 | [design/redesign-2026-12/LVZ-APP.md](design/redesign-2026-12/LVZ-APP.md) | December 2026 redesign and sheep mapping |
 | [design/atlas-build/README.md](design/atlas-build/README.md) | Screenshot gallery of every rebuilt screen (fictional data) |
+| [BACKUP.md](BACKUP.md) | Nightly encrypted backup to Google Drive, its restore check, setup and restoring |
 | [HOSTED-MIGRATION-LEDGER.json](HOSTED-MIGRATION-LEDGER.json) | Hosted and repository migration versions; read before any SQL |
 | [assistant-api.md](assistant-api.md) and [assistant-release.md](assistant-release.md) | Little Assistant API and release steps |
 
