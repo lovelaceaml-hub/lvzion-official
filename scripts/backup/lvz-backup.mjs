@@ -21,6 +21,7 @@ import {createReadStream, createWriteStream, existsSync} from 'node:fs';
 import {mkdir, readFile, writeFile, mkdtemp, rm, stat} from 'node:fs/promises';
 import {dirname, join, resolve} from 'node:path';
 import {tmpdir} from 'node:os';
+import {pathToFileURL} from 'node:url';
 import {pipeline} from 'node:stream/promises';
 import {Readable} from 'node:stream';
 import {createGzip, createGunzip} from 'node:zlib';
@@ -38,12 +39,22 @@ const COUNT_SQL = `select n.nspname||'.'||c.relname,
 const die = (message) => { console.error(`FAIL: ${message}`); process.exit(1); };
 const need = (name) => process.env[name] || die(`${name} is not set`);
 
+// The run log is public, and PostgreSQL's DETAIL, CONTEXT and LINE lines (and values quoted after a
+// colon) can carry row contents such as an email. Keep only the error lines, cut at the first quoted
+// value, and drop anything holding a connection string.
+export function safeErrors(stderr = '') {
+  return stderr.split('\n')
+    .filter(l => /\b(ERROR|FATAL|error):/.test(l) && !/postgres(ql)?:\/\//.test(l))
+    .map(l => l.replace(/^psql:[^:]*:(\d+):/, 'psql line $1:').replace(/:\s*["'(].*$/, ': (value hidden)').slice(0, 300))
+    .slice(-10).join('\n');
+}
+
 function run(command, args, {input, env, quiet} = {}) {
   const [bin, ...pre] = command.split(' ');
   const r = spawnSync(bin, [...pre, ...args], {input, env: {...process.env, ...env}, encoding: 'utf8', maxBuffer: 1 << 30});
   if (r.status !== 0) {
     // Never echo arguments: they can hold the database URL.
-    if (!quiet) console.error((r.stderr || '').split('\n').filter(l => !/postgres(ql)?:\/\//.test(l)).slice(-15).join('\n'));
+    if (!quiet) { const shown = safeErrors(r.stderr); if (shown) console.error(shown); }
     throw new Error(`${[bin, ...pre].join(' ')} exited ${r.status}`);
   }
   return r.stdout;
@@ -154,7 +165,7 @@ async function verify(dir) {
     const target = status.DB_URL;
     const host = new URL(target).hostname;
     if (!['127.0.0.1', 'localhost', '::1'].includes(host)) die('restore target is not a local throwaway database');
-    run('psql', [target, '-X', '-q', '--single-transaction', '-v', 'ON_ERROR_STOP=1',
+    run('psql', [target, '-X', '-q', '--single-transaction', '-v', 'ON_ERROR_STOP=1', '-v', 'VERBOSITY=terse',
       '-f', sql.roles, '-f', sql.schema, '-c', 'SET session_replication_role = replica', '-f', sql.data]);
     restored = tableCounts(target);
   } finally {
@@ -170,7 +181,9 @@ async function verify(dir) {
   console.log(`PASS: restored ${Object.keys(manifest.tables).length} tables into a throwaway local database with every row, and ${manifest.storage.length} stored files match their fingerprints.`);
 }
 
-const [command, dir] = process.argv.slice(2);
-if (!dir || !['dump', 'verify'].includes(command)) die('usage: lvz-backup.mjs dump|verify <dir>');
-try { await (command === 'dump' ? dump(resolve(dir)) : verify(resolve(dir))); }
-catch (error) { die(error.message); }
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  const [command, dir] = process.argv.slice(2);
+  if (!dir || !['dump', 'verify'].includes(command)) die('usage: lvz-backup.mjs dump|verify <dir>');
+  try { await (command === 'dump' ? dump(resolve(dir)) : verify(resolve(dir))); }
+  catch (error) { die(error.message); }
+}
