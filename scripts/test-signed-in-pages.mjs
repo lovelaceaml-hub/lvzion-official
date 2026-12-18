@@ -21,7 +21,7 @@ const routes=[
  ['study-rooms','/modules/study-rooms',ACTORS.member],
  ['morning-prayer','/modules/work-mission-prayer',ACTORS.owner],
  ['church-display','/modules/continuous-display',ACTORS.owner],
- ['gospel-planning','/modules/gospel-planning',ACTORS.unitLeader],
+ ['our-group-gospel-plan','/modules/group-goals?section=plan',ACTORS.unitLeader],
  ['appearance','/appearance',ACTORS.member],
 ];
 /** Main pages also captured at computer size. */

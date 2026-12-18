@@ -68,7 +68,9 @@ Commands (`POST /api/announcements/command`, idempotent by `requestId`): `post` 
 ## Not built yet
 
 - Church Display switching to the TV list (an-p07) and Our Group's board pins renamed "Pinned on the board": other threads' screens.
-- Other modules posting notices (an-p09), Little drafting a notice (an-f15), notice to phones (an-s01): later.
+- Duty and room notices (an-f14) and other modules posting through the same rules (an-p09): after the Worship Duty and Study Rooms switches.
+- Little drafting a notice for a manager to check (an-f15): after Little's field list for this module is approved.
+- Notice to phones (an-s01), notice kinds (an-s07), weekly digest (an-s08), share to GroupMe (an-s09): later.
 
 ## Checks
 

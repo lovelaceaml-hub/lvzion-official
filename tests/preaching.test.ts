@@ -95,10 +95,10 @@ test('weeks start on Monday and ranges read plainly',()=>{
  assert.equal(rangeLabel({kind:'weekly',weekday:6,from:'09:00',to:'12:30'}),'Every Saturday, 9:00 AM to 12:30 PM');
 });
 
-test('the module has its own route, style and sign-in return; Gospel Planning links to it',async()=>{
+test('the module has its own route, style and sign-in return; the old Gospel Planning address no longer holds sessions',async()=>{
  assert.equal(moduleStyleFor('/modules/preaching')?.key,'preaching');
  const gospel=await readFile('app/modules/gospel-planning/page.tsx','utf8');
- assert.match(gospel,/href:'\/modules\/preaching'/);
+ assert.match(gospel,/redirect\('\/modules\/group-goals/,'Gospel Planning joined Our Group (group merge)');
  assert.doesNotMatch(gospel,/gospel-planning\/preaching/);
  const route=await readFile('app/api/preaching/command/route.ts','utf8');
  assert.match(route,/parseCommand/);assert.match(route,/memberClient/);

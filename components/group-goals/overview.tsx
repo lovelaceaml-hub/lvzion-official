@@ -1,5 +1,5 @@
 'use client';
-import {Section} from '../gospel-planning/shared';
+import {Section} from './kit';
 import {BookOpen,CalendarDays,ChevronRight,Heart,MessageCircle,Plus,Target} from '../home-icons';
 import {Hero,IconBox,Row,StatGrid,StatTile} from '../ui-kit';
 import {dayLabel,hours,metricInfo,timeLabel} from '../../lib/group-goals/contract';
@@ -14,7 +14,7 @@ export default function Overview({data,go}:Props){
  const nextEvents=hub.events.filter(e=>e.date>=data.today).slice(0,3);
  const myNext=[
   ...hub.students.filter(s=>s.mine&&s.nextOn&&s.nextOn<=soon).map(s=>({key:'s'+s.id,title:s.nextStep??'Next step',detail:s.name+' · '+dayLabel(s.nextOn!),tab:'students' as Tab,icon:<BookOpen size={20}/>})),
-  ...hub.care.filter(c=>c.status==='open'&&c.assigneeId===me.id).map(c=>({key:'c'+c.id,title:c.title,detail:'Care · assigned to you',tab:'care' as Tab,icon:<Heart size={20}/>})),
+  ...hub.care.filter(c=>c.status==='open'&&c.assigneeId===me.id).map(c=>({key:'c'+c.id,title:c.title,detail:'Follow-up · assigned to you',tab:'care' as Tab,icon:<Heart size={20}/>})),
   ...hub.events.filter(e=>e.date>=data.today&&e.date<=soon&&!e.mine).map(e=>({key:'e'+e.id,title:'Answer: '+e.title,detail:dayLabel(e.date),tab:'calendar' as Tab,icon:<CalendarDays size={20}/>})),
  ];
  const pinned=data.posts.filter(p=>p.pinned).slice(0,2);
@@ -22,10 +22,10 @@ export default function Overview({data,go}:Props){
   ['Bible studies this week',week?.studies??0,'progress'],['Hours preaching this week',hours(week?.preachingMinutes??0),'progress'],
   ['Students studying',studying,'students'],['Baptized (on the list)',baptized,'students'],
   [active.length?'Goals reached (of '+active.length+')':'Goals reached',reached,'goals'],
-  ['Open prayer and care',hub.care.filter(c=>c.status==='open').length,'care'],['Coming up',hub.events.filter(e=>e.date>=data.today).length,'calendar'],
+  ['Open prayer and follow-ups',hub.care.filter(c=>c.status==='open').length,'care'],['Coming up',hub.events.filter(e=>e.date>=data.today).length,'calendar'],
  ];
 
- return <div className="gp-tab-body">
+ return <div className="gg-stack">
   {me.canLog&&<Hero className="gg-hero" tag="Today" title="Log your activity" titleId="gg-overview-log"
    detail="Every effort counts. Your group sees it and cheers you on."
    action={<button type="button" className="ui-button gg-hero-button" onClick={()=>open('progress')}><Plus size={20}/> Log activity</button>}/>}
@@ -35,7 +35,7 @@ export default function Overview({data,go}:Props){
    <StatTile label="Studying" value={studying} note="Students" tone="accent" onClick={()=>open('students')}/>
   </StatGrid>
 
-  {pinned.length>0&&<Section title="Announcements">
+  {pinned.length>0&&<Section title="Pinned on the board">
    <ul className="ui-list">{pinned.map(p=><li key={p.id}><Row onClick={()=>open('talk')} lead={<IconBox><MessageCircle size={20}/></IconBox>}
     title={!p.body?'Picture or file':p.body.length>90?p.body.slice(0,90).trimEnd()+'…':p.body} detail={p.authorName??''}/></li>)}</ul>
   </Section>}
