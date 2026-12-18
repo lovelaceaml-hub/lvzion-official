@@ -11,8 +11,8 @@ test('Talk Activity GET accepts no selectors and returns private member-session 
   }}:null;
   export const signInRequired=()=>Response.json({error:'Sign in required.'},{status:401});
  `);
- const route=new URL('../app/api/talk/activity/route.ts',import.meta.url).href;
- const http=new URL('../lib/server/http.ts',import.meta.url).href;
+ const route=new URL('../../app/api/talk/activity/route.ts',import.meta.url).href;
+ const http=new URL('../../lib/server/http.ts',import.meta.url).href;
  const hook=registerHooks({resolve(specifier,context,next){
   if(context.parentURL===route){
    if(specifier.endsWith('/gospel-planning/server'))return next(session,context);
@@ -29,7 +29,7 @@ test('Talk Activity GET accepts no selectors and returns private member-session 
  t.after(()=>hook.deregister());
 
  const {state}=await import(session);
- const api=await import('../app/api/talk/activity/route.ts');
+ const api=await import('../../app/api/talk/activity/route.ts');
  const get=(query='')=>api.GET(new Request('https://example.invalid/api/talk/activity'+query));
  assert.equal(api.dynamic,'force-dynamic');
  assert.equal((await get('?memberId=fictional')).status,400);
