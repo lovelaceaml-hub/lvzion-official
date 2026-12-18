@@ -15,7 +15,7 @@ async function setup(page:Page,manager=true){
   if(r.request().method()==='GET')return r.fulfill(manager?{json:{ownerId:id(10),version:data.version,members:[{id:id(11),name:'Fictional Member',status:'active',placement:'Fictional Group',enabled:true,capabilities:[],moduleAccess:false,hostEligible:false}]}}:{status:403,json:{error:'Denied'}});
   commands.push(r.request().postDataJSON());data={...data,version:data.version+1};await r.fulfill({json:{version:data.version}});
  });
- for(const path of ['command','batch','meeting','setup'])await page.route('**/api/morning-prayer/'+path,async r=>{
+ for(const path of ['command','batch','meeting','setup','hosting'])await page.route('**/api/morning-prayer/'+path,async r=>{
   commands.push(r.request().postDataJSON());data={...data,version:data.version+1};await r.fulfill({json:{version:data.version}});
  });
  await page.goto('/modules/work-mission-prayer');
@@ -295,4 +295,31 @@ test('a manager saves one recurring Zoom link with a dotted passcode and can sto
  await expect.poll(()=>f.commands.length).toBe(2);
  expect(f.commands[1].action).toEqual({type:'revoke_meeting',occurrenceId:id(1)});
  expect(JSON.stringify(f.data)).not.toContain('Fictional.1');
+});
+test('hosting: change request carries a reason, a coordinator assigns a name only and pauses a member',async({page})=>{
+ const f=await setup(page);
+ const occ=f.data.occurrences[0];
+ f.setData({...f.data,ownHosting:[{...occ,host:'You',isMine:true,hostConfirmed:true}],eligibleHosts:[{id:id(20),name:'Fictional Host',canSignIn:false}],pausedHosts:[]});
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Your next gathering'})).toBeVisible();
+ await page.getByRole('button',{name:'Me',exact:true}).click();
+ await page.getByRole('button',{name:'Request a change'}).click();
+ await page.getByLabel('Reason (optional, only coordinators see it)').fill('Fictional trip');
+ await page.getByRole('button',{name:'Send request'}).click();
+ await expect.poll(()=>f.commands.length).toBe(1);
+ expect(f.commands[0].action).toEqual({type:'request_change',occurrenceId:id(1),note:'Fictional trip'});
+ await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'More',exact:true}).click();
+ await page.getByRole('dialog',{name:'More options'}).getByRole('button',{name:'Manage',exact:true}).click();
+ await page.locator('summary').filter({hasText:/Tue|Wed|Thu|Fri|Sat|Sun|Mon/}).first().click();
+ await expect(page.getByRole('option',{name:'Fictional Host (cannot sign in yet)'})).toBeAttached();
+ await page.getByLabel('Or a name only, for someone not in LV Zion').fill('Fictional Guest');
+ await page.getByRole('button',{name:'Assign name'}).click();
+ await expect.poll(()=>f.commands.length).toBe(2);
+ expect(f.commands[1].action).toEqual({type:'assign',occurrenceId:id(1),hostName:'Fictional Guest'});
+ const pause=page.getByTestId('wm-host-pause');
+ await pause.locator('summary').click();
+ await pause.getByLabel('Member').selectOption(id(20));
+ await pause.getByRole('button',{name:'Pause hosting'}).click();
+ await expect.poll(()=>f.commands.length).toBe(3);
+ expect(f.commands[2].action).toEqual({type:'pause_host',memberId:id(20)});
 });

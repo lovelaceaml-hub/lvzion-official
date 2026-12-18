@@ -85,6 +85,7 @@ export default function MorningPrayerOperations({data,area,onOwnerAccess,onReloa
   <BulkSchedule {...panel} visible={area==='schedule'&&manage}/>
   <Reschedule {...panel} visible={area==='schedule'&&manage}/>
   <MeetingAccess {...panel} visible={area==='schedule'&&manage}/>
+  <HostPause {...panel} visible={area==='schedule'&&manage}/>
   <RevisionEditor {...panel} visible={area==='materials'&&allowed('edit_materials')}/>
   <MemberAccess {...panel} visible={area==='people'&&!denied} roster={roster} rosterError={rosterError}/>
  </div>;
@@ -214,6 +215,26 @@ function MeetingAccess({visible,data,busy,save,future,versioned}:Panel){
      }}>Stop joining this date</button>}
     </div>
    </>}
+  </div>
+ </details>;
+}
+
+/** Pause one person's hosting, or resume it. Paused people cannot ask to host or be assigned. */
+function HostPause({visible,data,busy,save,versioned}:Panel){
+ const [chosen,setChosen]=useState('');
+ if(!visible)return null;
+ const paused=data.pausedHosts||[];
+ return <details className={css.disclosure} data-testid="wm-host-pause">
+  <CardSummary icon={<ShieldCheck size={22}/>} title="Who can host"/><div className={css.disclosureBody}>
+   <p className={css.quiet}>Every active member placed in a group may ask to host, and each request still needs approval. Pause someone to stop their requests and assignments.</p>
+   <label className="ui-field">Member<select className="ui-input" value={chosen} onChange={e=>setChosen(e.target.value)}>
+    <option value="">Choose a member</option>{data.eligibleHosts.map(h=><option key={h.id} value={h.id}>{h.name}</option>)}
+   </select></label>
+   <button className="ui-button ui-button-secondary" disabled={busy||!chosen} onClick={()=>void save('/api/morning-prayer/hosting',versioned({type:'pause_host',memberId:chosen}),'Hosting paused for this member.').then(ok=>{if(ok)setChosen('');})}>Pause hosting</button>
+   {paused.length>0&&<ul className="ui-list" aria-label="Paused hosts">{paused.map(h=><li key={h.id} className="ui-row">
+    <span className="ui-row-body"><strong>{h.name}</strong><small>Hosting paused</small></span>
+    <button className="ui-button ui-button-secondary" disabled={busy} onClick={()=>void save('/api/morning-prayer/hosting',versioned({type:'resume_host',memberId:h.id}),'Hosting resumed.')}>Resume</button>
+   </li>)}</ul>}
   </div>
  </details>;
 }
