@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none';">
 <title>Talk design review · LV Zion</title>
 <style>
 :root {
@@ -91,6 +91,32 @@ small, .subtext { font-size: .875rem; }
 .detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .75rem; }
 .split { display: grid; gap: .875rem; }
 .split > * { min-width: 0; }
+.composer { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .5rem; margin-top: .75rem; align-items: end; }
+.composer label { display: grid; gap: .25rem; }
+.composer textarea { width: 100%; min-width: 0; resize: vertical; }
+.message-sheet { color: var(--ink); background: var(--ground); border: 1px solid var(--line); border-radius: 1rem; padding: 1rem; width: min(24rem,100% - 2rem); }
+.message-sheet::backdrop { background: rgb(0 0 0 / 40%); }
+.little-panel { padding: .75rem; border-radius: 1rem; background: var(--sunken); margin-top: .75rem; }
+.app[data-pose="rail"] { display: grid; grid-template-columns: minmax(0,1fr) auto; }
+.app[data-pose="rail"] .page { grid-column: 1; grid-row: 1; min-width: 0; width: 100%; }
+.app[data-pose="rail"] .app-head { grid-column: 2; grid-row: 1; align-self: start; flex-direction: column; padding: .5rem max(.5rem,env(safe-area-inset-right)) .5rem .5rem; }
+.app[data-pose="rail"] .app-nav { flex-direction: column; }
+.app[data-pose="rail"] .app-head strong { max-width: 4.5ch; text-align: center; }
+@container (max-width: 18rem) { .composer { grid-template-columns: 1fr; } }
+.talk-detail { container-type: inline-size; }
+@media (min-width: 40em) {
+  .stages[data-mode="after"] .app[data-pose="hinge"] .talk-layout {
+    grid-template-columns: repeat(2,minmax(0,1fr)); gap: 2rem;
+    background: linear-gradient(var(--line),var(--line)) center / 1px 100% no-repeat;
+  }
+  .stages[data-mode="after"] .app[data-pose="hinge"] .message-sheet { margin-inline: auto 1.5rem; width: min(22rem,calc(50% - 2.5rem)); }
+  .stages[data-mode="after"] .talk-layout:has(.little-panel) .talk-list { display: none; }
+  .stages[data-mode="after"] .app .talk-layout:has(.little-panel) { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .stages[data-mode="after"] .little-panel { margin-top: 1rem; }
+}
+@media (horizontal-viewport-segments: 2) {
+  .stages[data-mode="after"] .talk-layout { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 2rem; }
+}
 .talk-layout:not([data-thread-open="true"]) .talk-detail,
 .talk-layout[data-thread-open="true"] .talk-list { display: none; }
 .settings-grid { display: grid; gap: .875rem; }
@@ -121,6 +147,7 @@ input[type="checkbox"] { width: 1.25rem; margin: 0; accent-color: var(--strong);
   .stage-after .split, .stage-after .settings-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .stage-after .talk-layout .talk-list, .stage-after .talk-layout .talk-detail { display: block; }
   .stage-after .talk-layout .talk-back { display: none; }
+  .stage-after .talk-layout:has(.little-panel) .talk-back { display: inline-block; }
   .stages[data-mode="compare"] .talk-layout:not([data-thread-open="true"]) .talk-detail,
   .stages[data-mode="compare"] .talk-layout[data-thread-open="true"] .talk-list { display: none; }
   .stages[data-mode="compare"] .stage-after .talk-back { display: inline-block; }
@@ -141,7 +168,7 @@ input[type="checkbox"] { width: 1.25rem; margin: 0; accent-color: var(--strong);
 </head>
 <body>
 <header class="shell-head">
-  <div><h1>Talk design review</h1><p>Fictional preview · Revision 1</p></div>
+  <div><h1>Talk design review</h1><p>Fictional preview · Revision 2</p></div>
   <div class="tools">
     <div class="modes" role="group" aria-label="Comparison view">
       <button type="button" data-mode="before">Before</button>
@@ -153,6 +180,12 @@ input[type="checkbox"] { width: 1.25rem; margin: 0; accent-color: var(--strong);
         <option value="talk">Talk &amp; threads</option><option value="settings">Talk settings</option>
         <option value="activity">Home &amp; Activity</option><option value="saved">Saved</option><option value="notice">Notice &amp; Got it</option>
       </select>
+    </label>
+    <label class="tool-label">Device pose
+      <select id="pose"><option value="auto">Automatic</option><option value="hinge">Duo hinge</option><option value="rail">Side rail</option></select>
+    </label>
+    <label class="tool-label" id="access-control" hidden>Fictional access
+      <select id="access"><option value="allowed">Current access</option><option value="revoked">Revoke open space</option></select>
     </label>
     <label class="tool-label">Appearance
       <select id="theme"><option value="light">Light</option><option value="dark">Dark</option></select>
@@ -189,14 +222,25 @@ const levels = {everything:'Everything', for_me:'For me', muted:'Muted'};
 const scenes = ['talk','settings','activity','saved','notice'];
 const params = new URLSearchParams(location.search);
 const $ = id => document.getElementById(id);
-let scene = scenes.includes(params.get('page')) ? params.get('page') : 'talk';
+const fixtureIds = new Set(spaces.map(space=>space.id));
+const initialScene = scenes.includes(params.get('page')) ? params.get('page') : 'talk';
+function readRoute() {
+  const hash = new URLSearchParams(location.hash.slice(1));
+  const message = hash.get('message');
+  const page = hash.get('page');
+  return {page:fixtureIds.has(message)?'talk':scenes.includes(page)?page:initialScene,message:fixtureIds.has(message)?message:null};
+}
+let route = readRoute();
+let scene = route.page;
 let mode = ['before','compare','after'].includes(params.get('view')) ? params.get('view') : 'after';
+let pose = 'auto';
 let review = {};
 let lastReview = null;
-const reviewKey = 'lvz-talk-design-r1';
+const reviewKey = 'lvz-talk-design-r2';
 try { review = JSON.parse(localStorage.getItem(reviewKey) || '{}') || {}; } catch {}
 const demo = () => ({
-  selected:'board', threadOpen:false, levels:{}, previews:true, quiet:false, start:'21:00', end:'07:00',
+  selected:'board', threadOpen:false, levels:{}, showDetails:false, talkOptIn:false, quiet:false, start:'21:00', end:'07:00',
+  sampleSpace:'board', revoked:new Set(), drafts:{}, sent:{}, actionsOpen:false, littleOpen:false,
   kind:'mention', threadMuted:{}, saved:new Set(['board']), due:true, activity:'all', acknowledged:false,
   role:'member', noticeError:false, failOnce:false, feedback:'',
 });
@@ -207,28 +251,45 @@ const row = (title, detail, action, end = 'Open', id = '') => '<button type="but
 const action = (label, key, cls = '') => '<button type="button" class="pill '+cls+'" data-action="'+key+'">'+label+'</button>';
 const section = (title, content) => '<section class="section"><h3 class="section-title">'+title+'</h3>'+content+'</section>';
 const badge = label => '<span class="tag" data-new="true">'+label+'</span>';
-const activeSpace = s => spaces.find(space => space.id===s.selected) ?? spaces[0];
+const available = (s,id) => fixtureIds.has(id)&&!s.revoked.has(id);
+const visibleSpaces = s => spaces.filter(space=>available(s,space.id));
+const activeSpace = s => visibleSpaces(s).find(space=>space.id===s.selected);
+const escapeText = value => value.replace(/[&<>]/g,character=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[character]);
 const heading = (title, eyebrow = '') => (eyebrow?'<p class="eyebrow">'+eyebrow+'</p>':'')+'<h2 class="page-title" tabindex="-1">'+title+'</h2>';
 
-function thread(s) {
+function thread(s, after) {
   const space=activeSpace(s);
+  if(!space)return '<div class="empty"><h3 class="conversation-title detail-title" tabindex="-1">'+
+    (s.threadOpen?'Conversation unavailable':'Choose a conversation')+'</h3>'+
+    (s.threadOpen?'<p>Your access to this conversation changed.</p>':'')+'</div>';
   const muted=s.threadMuted[space.id];
   const muteLabel=muted?'Tell me about replies again':'Stop telling me about this';
-  return '<article class="card"><p class="eyebrow">'+space.name+'</p><h3 class="detail-title">'+space.title+'</h3>'+
+  const savedLabel=s.saved.has(space.id)?'Remove from Saved':'Save for later';
+  const controls=after?action('Message actions','open-actions')+action(s.littleOpen?'Close Little':'Open Little','little'):
+    action(muteLabel,'mute-thread')+action(savedLabel,'save-thread');
+  const sheet=after&&s.actionsOpen?'<dialog class="message-sheet" aria-label="Message actions"><h3 class="detail-title">Message actions</h3>'+
+    '<div class="detail-actions">'+action(muteLabel,'mute-thread')+action(savedLabel,'save-thread')+action('Close','close-actions')+'</div><div class="detail-actions">'+action('Simulate access loss','revoke')+'</div></dialog>':'';
+  const composer='<form class="composer"><label>Message<textarea name="message" rows="2" maxlength="400" required>'+
+    escapeText(s.drafts[space.id]??'')+'</textarea></label><button class="primary pill" type="submit">Send</button></form>';
+  const sent=(s.sent[space.id]??[]).map(text=>'<p class="preview-card"><strong>You</strong><br>'+escapeText(text)+'</p>').join('');
+  return '<article class="card"><p class="eyebrow">'+space.name+'</p><h3 class="conversation-title detail-title" tabindex="-1">'+space.title+'</h3>'+
     '<p>'+space.body+'</p><p class="subtext">'+space.by+' · Today, 4:15 PM</p>'+
-    '<div class="detail-actions">'+action(muteLabel,'mute-thread')+action(s.saved.has(space.id)?'Remove from Saved':'Save for later','save-thread')+'</div>'+
-    (muted?'<p class="subtext">Replies to this thread are muted.</p>':'')+'</article>';
+    '<div class="detail-actions">'+controls+'</div>'+
+    (muted?'<p class="subtext">Replies to this thread are muted.</p>':'')+sent+composer+sheet+'</article>';
 }
 
 function talk(s, after) {
-  const shortcuts = row('Threads','Replies you follow','thread',badge('1 new'),'unit') +
-    row('Saved','Messages and reminders','saved',s.saved.has('board')&&s.due?badge('1 due'):'Open') +
+  const shortcuts = (available(s,'unit')?row('Threads','Replies you follow','thread',badge('1 new'),'unit'):'')+
+    row('Saved','Messages and reminders','saved',available(s,'board')&&s.saved.has('board')&&s.due?badge('1 due'):'Open') +
     (after?row('Talk settings','Levels, message previews and quiet hours','settings','Open'):'');
-  const list = '<div class="talk-list">'+section('Conversations', spaces.map(space=>row(space.name,space.detail,'thread',s.selected===space.id?'Selected':'Open',space.id)).join(''))+
+  const list = '<div class="talk-list">'+section('Conversations',visibleSpaces(s).map(space=>row(space.name,space.detail,'thread',s.selected===space.id?'Selected':'Open',space.id)).join(''))+
     section('In Talk',shortcuts)+'</div>';
   const detail='<div class="talk-detail"><div class="talk-back">'+action('Back to conversations','inbox')+
-    '</div>'+section('Open conversation',thread(s))+'</div>';
-  return heading('Talk')+'<div class="split talk-layout" data-thread-open="'+s.threadOpen+'">'+list+detail+'</div>';
+    '</div>'+section('Open conversation',thread(s,after))+'</div>';
+  const little=after&&s.littleOpen&&activeSpace(s)?
+    '<aside class="little-panel" aria-label="Little Assistant"><h3 class="little-title detail-title" tabindex="-1">Little</h3><p>How can I help?</p><p class="subtext">Assistant panel preview.</p>'+
+    '<div class="detail-actions">'+action('Close panel','little')+'</div></aside>':'';
+  return heading('Talk')+'<div class="split talk-layout" data-thread-open="'+s.threadOpen+'">'+list+detail+little+'</div>';
 }
 
 function sample(s) {
@@ -236,28 +297,35 @@ function sample(s) {
   const time=22*60+15;
   const a=mins(s.start), b=mins(s.end);
   const quiet=s.quiet&&a!==b&&(a<b?(time>=a&&time<b):(time>=a||time<b));
-  const level=s.levels[s.selected]??'for_me';
+  const space=visibleSpaces(s).find(item=>item.id===s.sampleSpace);
+  if(!space)return 'No alert · This conversation is unavailable.';
+  const level=s.levels[space.id]??'for_me';
   if(level==='muted')return 'No alert · This space is muted.';
   if(quiet)return 'No alert · Quiet hours are on at 10:15 PM.';
   if(level==='for_me'&&s.kind==='post')return 'No alert · This post did not mention you.';
-  return s.previews?activeSpace(s).body:(s.kind==='post'?'New message in Talk.':'You were mentioned in Talk.');
+  const ordinary = s.kind==='post'||s.kind==='mention';
+  return ordinary&&s.showDetails&&s.talkOptIn?space.body:'New activity in Talk.';
 }
 
 function settings(s, after) {
   if(!after)return heading('Notifications','Settings')+section('Phone notifications',
     '<div class="card"><strong>Show details</strong><p class="subtext">App-wide lock-screen setting. Talk spaces have no individual levels or Talk quiet hours in this flow.</p></div>');
-  const levelRows = spaces.map(space=>'<div class="setting space-setting"><label for="level-'+space.id+'">'+space.name+'</label>'+
+  const levelRows = visibleSpaces(s).map(space=>'<div class="setting space-setting"><label for="level-'+space.id+'">'+space.name+'</label>'+
     '<select id="level-'+space.id+'" data-setting="level" data-item="'+space.id+'">'+
     Object.entries(levels).map(([value,label])=>selection(value,label,s.levels[space.id]??'for_me')).join('')+'</select></div>').join('');
-  const delivery='<div class="setting"><label class="switch-label"><input type="checkbox" data-setting="previews" '+(s.previews?'checked':'')+'> Show message text</label>'+
-    '<p class="subtext">Turn off for a generic alert. Sensitive content is excluded from previews.</p></div>'+
+  const delivery='<div class="setting"><label class="switch-label"><input type="checkbox" data-setting="showDetails" '+(s.showDetails?'checked':'')+'> Show details</label>'+
+    '<p class="subtext">App-wide lock-screen preference.</p></div>'+
+    '<div class="setting"><label class="switch-label"><input type="checkbox" data-setting="talkOptIn" '+(s.talkOptIn?'checked':'')+'> Show ordinary Talk message text</label>'+
+    '<p class="subtext">Proposed exception. Requires Show details. Sensitive alerts stay generic.</p></div>'+
     '<div class="setting"><label class="switch-label"><input type="checkbox" data-setting="quiet" '+(s.quiet?'checked':'')+'> Quiet hours</label>'+
     '<p class="subtext">'+(s.quiet?'Pause Talk phone alerts during this window. In-app Activity stays available.':'Off by default. Talk follows your notification level.')+'</p>'+
     (s.quiet?'<div class="time-grid"><label>From<input type="time" data-setting="start" value="'+s.start+'"></label><label>Until<input type="time" data-setting="end" value="'+s.end+'"></label></div>'+
       (s.start===s.end?'<p class="error" role="alert">Choose different start and end times.</p>':''):'')+'</div>';
-  const example='<div class="setting"><label for="sample-space">Example space</label><select id="sample-space" data-setting="selected">'+
-    spaces.map(space=>selection(space.id,space.name,s.selected)).join('')+'</select><label for="sample-kind">Example alert</label>'+
-    '<select id="sample-kind" data-setting="kind">'+selection('mention','Mention',s.kind)+selection('post','Ordinary post',s.kind)+'</select>'+
+  const example='<div class="setting"><label for="sample-space">Example space</label><select id="sample-space" data-setting="sampleSpace">'+
+    visibleSpaces(s).map(space=>selection(space.id,space.name,s.sampleSpace)).join('')+'</select><label for="sample-kind">Example alert</label>'+
+    '<select id="sample-kind" data-setting="kind">'+selection('mention','Mention',s.kind)+selection('post','Ordinary post',s.kind)+
+    selection('prayer','Prayer activity',s.kind)+selection('care','Care activity',s.kind)+selection('student','Student activity',s.kind)+
+    selection('notice','Announcement',s.kind)+selection('ask','Action request',s.kind)+'</select>'+
     '<div class="preview-card" role="status"><strong>Talk · 10:15 PM</strong><p class="subtext">'+sample(s)+'</p></div></div>';
   return heading('Talk settings','Talk')+'<div class="settings-grid"><div>'+section('Space levels',
     '<div class="space-levels"><p class="subtext">For me includes mentions, replies to you, asks and announcements. Muted keeps unread counts in Talk.</p>'+levelRows+'</div>')+
@@ -269,9 +337,9 @@ function activity(s, after) {
   if(!after)return heading('Home')+needs+section('My Week','<div class="card">Saturday service · 10:00 AM</div>');
   const rows=[
     row('Updated arrival time','Announcement · North Valley group','notice',badge('For you')),
-    row('Casey Lin replied to you','North Valley Unit 2 chat · 4:15 PM','thread','Open','unit'),
-    row('Morgan Reed mentioned you','North Valley group board · 3:40 PM','thread','Open','board'),
-    ...(s.activity==='all'?[row('Riley Park reacted to your post','Media and Weekend Service team · 2:20 PM','thread','Open','media')]:[]),
+    available(s,'unit')?row('Casey Lin replied to you','North Valley Unit 2 chat · 4:15 PM','thread','Open','unit'):'',
+    available(s,'board')?row('Morgan Reed mentioned you','North Valley group board · 3:40 PM','thread','Open','board'):'',
+    s.activity==='all'&&available(s,'media')?row('Riley Park reacted to your post','Media and Weekend Service team · 2:20 PM','thread','Open','media'):'',
   ];
   const filter='<div class="modes" role="group" aria-label="Activity filter">'+
     '<button type="button" data-action="all" aria-pressed="'+(s.activity==='all')+'">All</button>'+
@@ -282,8 +350,8 @@ function activity(s, after) {
 
 function saved(s) {
   const title=heading('Saved','Talk');
-  if(!s.saved.size)return title+section('Messages','<p class="empty">Save a message in Talk to find it here.</p>');
-  return title+spaces.filter(space=>s.saved.has(space.id)).map(space=>{
+  if(!visibleSpaces(s).some(space=>s.saved.has(space.id)))return title+section('Messages','<p class="empty">Save a message in Talk to find it here.</p>');
+  return title+visibleSpaces(s).filter(space=>s.saved.has(space.id)).map(space=>{
     const due=space.id==='board'&&s.due;
     return section(due?'Reminder due':'Messages',
       '<article class="card"><h3 class="detail-title">'+space.title+'</h3><p class="subtext">'+space.name+
@@ -319,36 +387,83 @@ function render() {
   $('before').hidden=mode==='after';
   $('after').hidden=mode==='before';
   $('stages').dataset.mode=mode;
+  $('before-app').dataset.pose=pose;
+  $('after-app').dataset.pose=pose;
   $('before-app').innerHTML=app(beforeState,false);
   $('after-app').innerHTML=app(afterState,true);
+  for(const root of [$('before-app'),$('after-app')]) {
+    if(!root.closest('[hidden]'))root.querySelector('.message-sheet')?.showModal();
+  }
   $('scene').value=scene;
+  $('access-control').hidden=mode==='before'||scene!=='talk'||!route.message;
+  $('access').value=afterState.revoked.has(route.message)?'revoked':'allowed';
   document.querySelectorAll('button[data-mode]').forEach(button=>button.setAttribute('aria-pressed',button.dataset.mode===mode));
 }
 function loadReview() {
   $('decision').value=review[scene]?.decision??'';
   $('note').value=review[scene]?.note??'';
 }
-function navigate(target,root) {
-  const changed=scene!==target;
-  scene=target;
+function syncRoute(next) {
+  route=next;
+  scene=route.page;
+  for(const s of [beforeState,afterState]) {
+    s.selected=route.message;
+    s.threadOpen=route.message!==null;
+    s.actionsOpen=false;
+    s.littleOpen=false;
+  }
+}
+function visibleApp() { return mode==='before'?$('before-app'):$('after-app'); }
+function focusRoute(root,rowId=null) {
+  const origin=!route.message&&rowId?root.querySelector('[data-action="thread"][data-item="'+rowId+'"]'):null;
+  const target=origin??(route.message?root.querySelector('.conversation-title'):null)??root.querySelector('.page-title');
+  target?.focus();
+}
+function navigate(target,root,{message=null,rowId=null,replace=false}={}) {
+  const fromInbox=route.page==='talk'&&!route.message;
+  if(message&&!route.message)history.replaceState({rowId:message},'');
+  const hash=message?'#message='+message:'#page='+target;
+  const next={page:target,message};
+  if(location.hash!==hash)history[replace?'replaceState':'pushState']({fromInbox:fromInbox&&!!message,rowId},'',hash);
+  syncRoute(next);
   render();
-  if(changed)loadReview();
-  root?.querySelector('.page-title')?.focus();
+  loadReview();
+  if(root)focusRoute(root,rowId);
 }
 function announce(text) { $('feedback').textContent=text; }
+function revokeConversation(root) {
+  const id=route.message;
+  if(!id)return;
+  afterState.revoked.add(id);
+  afterState.actionsOpen=false;
+  afterState.littleOpen=false;
+  delete afterState.drafts[id];
+  delete afterState.sent[id];
+  if(afterState.sampleSpace===id)afterState.sampleSpace=visibleSpaces(afterState)[0]?.id??'';
+  render();
+  focusRoute(root);
+}
 function bind(root,s) {
   root.addEventListener('click', event=>{
     const button=event.target.closest('button[data-action]');
     if(!button)return;
     const key=button.dataset.action;
-    if(key==='talk'||key==='inbox'){s.threadOpen=false;return navigate('talk',root);}
+    if(key==='inbox'){
+      if(history.state?.fromInbox){history.back();return;}
+      return navigate('talk',root,{rowId:route.message,replace:true});
+    }
     if(scenes.includes(key))return navigate(key,root);
     if(key==='thread') {
-      if(button.dataset.item)s.selected=button.dataset.item;
-      s.threadOpen=true;
-      return navigate('talk',root);
+      if(available(s,button.dataset.item))return navigate('talk',root,{message:button.dataset.item});
+      return;
     }
+    if(key==='revoke')return revokeConversation(root);
+    if(['open-actions','close-actions','little','mute-thread','save-thread'].includes(key)&&!activeSpace(s))return;
+    const wasInSheet=button.closest('dialog');
     switch(key) {
+      case 'open-actions': s.actionsOpen=true;break;
+      case 'close-actions': s.actionsOpen=false;break;
+      case 'little': s.littleOpen=!s.littleOpen; break;
       case 'mute-thread':
         s.threadMuted[s.selected]=!s.threadMuted[s.selected];
         announce(s.threadMuted[s.selected]?'Thread muted.':'Thread unmuted.');
@@ -372,7 +487,32 @@ function bind(root,s) {
         break;
     }
     render();
-    (root.querySelector('[data-action="'+key+'"]')??root.querySelector('.page-title'))?.focus();
+    if(key==='open-actions')return;
+    if(key==='little'&&s.littleOpen){root.querySelector('.little-title')?.focus();return;}
+    const container=wasInSheet&&s.actionsOpen?root.querySelector('dialog'):root;
+    const focusKey=key==='close-actions'?'open-actions':key;
+    (container.querySelector('[data-action="'+focusKey+'"]')??root.querySelector('.page-title'))?.focus();
+  });
+  root.addEventListener('cancel',event=>{
+    if(!event.target.matches('.message-sheet'))return;
+    event.preventDefault();
+    s.actionsOpen=false;
+    render();
+    root.querySelector('[data-action="open-actions"]')?.focus();
+  },true);
+  root.addEventListener('input',event=>{
+    if(event.target.name==='message'&&activeSpace(s))s.drafts[s.selected]=event.target.value;
+  });
+  root.addEventListener('submit',event=>{
+    if(!event.target.matches('.composer'))return;
+    event.preventDefault();
+    const text=(s.drafts[s.selected]??'').trim();
+    if(!text||!activeSpace(s))return;
+    (s.sent[s.selected]??=[]).push(text);
+    delete s.drafts[s.selected];
+    render();
+    root.querySelector('.composer textarea')?.focus();
+    announce('Example message sent in the preview.');
   });
   root.addEventListener('change',event=>{
     const input=event.target;
@@ -387,9 +527,28 @@ function bind(root,s) {
   });
 }
 
+function restoreRoute() {
+  syncRoute(readRoute());
+  render();
+  loadReview();
+  focusRoute(visibleApp(),history.state?.rowId);
+}
+window.addEventListener('popstate',restoreRoute);
+window.addEventListener('hashchange',()=>{
+  const next=readRoute();
+  if(next.page!==route.page||next.message!==route.message)restoreRoute();
+});
 $('scene').addEventListener('change',event=>navigate(event.target.value));
 $('theme').addEventListener('change',event=>{document.documentElement.dataset.theme=event.target.value;});
-document.querySelectorAll('button[data-mode]').forEach(button=>button.addEventListener('click',()=>{mode=button.dataset.mode;render();}));
+$('pose').addEventListener('change',event=>{pose=event.target.value;render();});
+$('access').addEventListener('change',event=>{
+  if(event.target.value==='revoked')revokeConversation($('after-app'));
+  else {afterState.revoked.delete(route.message);render();focusRoute($('after-app'));}
+});
+document.querySelectorAll('button[data-mode]').forEach(button=>button.addEventListener('click',()=>{
+  mode=button.dataset.mode;
+  render();
+}));
 function storeReview(message) {
   try {localStorage.setItem(reviewKey,JSON.stringify(review));$('review-status').textContent=message;}
   catch {$('review-status').textContent='Kept for this session. Export the review before closing.';}
@@ -408,7 +567,7 @@ $('undo-review').addEventListener('click',()=>{
   storeReview('Last review change undone.');
 });
 $('export-review').addEventListener('click',()=>{
-  $('exported').value=JSON.stringify({revision:'talk-r1',decisions:review},null,2);
+  $('exported').value=JSON.stringify({revision:'talk-r2',decisions:review},null,2);
   $('exported').hidden=false;
   $('exported').focus();
   $('exported').select();
@@ -416,6 +575,7 @@ $('export-review').addEventListener('click',()=>{
 });
 bind($('before-app'),beforeState);
 bind($('after-app'),afterState);
+syncRoute(route);
 loadReview();
 render();
 </script>
