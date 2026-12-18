@@ -41,7 +41,7 @@ The side-by-side passes when Anthony says so. The reviewers' notes and his answe
 
 ## 2. Visitor warning (ml-p09)
 
-A few days before switch day the old site shows a notice on every page: "Mother's Love is moving to lvz.app/mothers-love on {day}. Anything you send here before then moves with it." It is prepared in the mothers-love repository behind a setting (`NEXT_PUBLIC_ML_MOVING_DATE`), so merging it shows nothing until the date is set. Merging to that repository's main deploys the old site, so it waits for the coordinator's go; setting the date is part of the switch-day named request.
+A few days before switch day the old site shows a notice on every page: "Mother's Love is moving to lvz.app/mothers-love on {day}. Anything you send here before then moves with it." It is prepared in the mothers-love repository behind a setting (`NEXT_PUBLIC_ML_MOVING_DATE`), and is live on the old site since 2026-12-18 (mothers-love PR 67, merged with the coordinator's go), showing nothing until the date is set. Setting the date is part of the switch-day named request.
 
 ## 3. Switch day (ml-p10, for planning; Anthony approves the day)
 
