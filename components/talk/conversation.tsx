@@ -90,7 +90,19 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
   }catch{if(id===sequence.current)setError({status:0,text:'Could not reach the server. Check your connection and try again.'});}
  },[spaceId]);
  const send=useSend(setNotice,load);
- const live=useTalkLive(view?spaceId:null,load);
+ // Someone read up to a time: reload (at most every 3 seconds) only if one of my own shown messages is at or before it,
+ // so my Seen by counts move while the page is open and nobody else's page reloads for it.
+ const viewRef=useRef<SpaceView|null>(null);viewRef.current=view;
+ const seenWait=useRef<number|undefined>(undefined);
+ const onSeen=useCallback((at:string)=>{
+  const v=viewRef.current;if(!v)return;
+  const mine=[...olderRef.current,...v.messages].some(m=>m.mine&&!m.removed&&micros(m.createdAt)<=micros(at));
+  if(!mine&&thread===null)return;
+  if(seenWait.current!==undefined)return;
+  seenWait.current=window.setTimeout(()=>{seenWait.current=undefined;void load();},3000);
+ },[load,thread]);
+ useEffect(()=>()=>window.clearTimeout(seenWait.current),[]);
+ const live=useTalkLive(view?spaceId:null,load,onSeen);
 
  useEffect(()=>{
   setView(null);setOlder([]);olderRef.current=[];setHasOlder(false);setNewLine(undefined);setComposerKey(k=>k+1);setEditing(null);setThread(null);setPeople([]);stick.current=true;readSent.current='';

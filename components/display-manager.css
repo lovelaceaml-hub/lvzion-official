@@ -1,8 +1,7 @@
 /*
- * Church Display management in the shared Liquid Opal material (Atlas display-editor,
- * display-playlist, display-devices, and display-tv as a framed preview). Built only from
- * styles/lvz-tokens.css and the shared ui- classes; the garden palette comes from the
- * continuous-display tokens. The TV player (/display) never loads this file.
+ * Church Display management on the December 2026 look: built only from styles/lvz-tokens.css and the shared ui-
+ * classes (near colorless, color only for meaning). Content, Playlist, Publish and Screens, with the TV as a framed
+ * preview. The TV player (/display) keeps its own look and never loads this file.
  */
 .cd-manage .ui-heading{margin-bottom:var(--lvz-space-4)}
 .cd-manage .ui-tabs{margin:var(--lvz-space-2) 0 var(--lvz-space-5)}
@@ -46,7 +45,7 @@
 .cd-frame-note{margin:var(--lvz-space-3) var(--lvz-space-2) 0;font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet)}
 .cd-frame-note strong{color:var(--lvz-ink);font-weight:var(--lvz-weight-strong)}
 
-/* Slide tiles: rounded square glass tiles; the selected slide is the filled gradient tile. */
+/* Slide tiles: rounded square tiles; the selected slide is the filled action tile. */
 .cd-area-strip .ui-section-head{margin-top:0}
 .cd-strip{display:flex;gap:var(--lvz-space-2);margin:0 calc(-1 * var(--lvz-gutter));padding:var(--lvz-space-1) var(--lvz-gutter) var(--lvz-space-3);list-style:none;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-inline:var(--lvz-gutter);scrollbar-width:none}
 .cd-strip::-webkit-scrollbar{display:none}
@@ -116,7 +115,7 @@
 .cd-text-button{min-height:var(--lvz-tap);margin:calc(-1 * var(--lvz-space-2)) 0 calc(-1 * var(--lvz-space-3));padding:0;border:0;background:none;font-size:var(--lvz-text-sm);font-weight:var(--lvz-weight-bold)}
 .cd-text-button:disabled{opacity:.55;cursor:not-allowed}
 
-/* Pairing card: centered eyebrow, the large one-time code and the gradient pill. */
+/* Pairing card: centered eyebrow, the large one-time code and the action pill. */
 .cd-pair-card{display:grid;justify-items:center;gap:var(--lvz-space-3);padding:var(--lvz-space-6) var(--lvz-space-5);text-align:center}
 .cd-pair-card h2{margin:0}
 .cd-pair-code{display:grid;gap:var(--lvz-space-2);overflow-wrap:anywhere}
@@ -125,7 +124,7 @@
 .cd-pair-code p strong{color:var(--lvz-ink)}
 .cd-pair-card .ui-button{margin-top:var(--lvz-space-2)}
 
-/* Callout: a check and one reassuring sentence, as in the Atlas. */
+/* Callout: a check and one reassuring sentence. */
 .cd-callout{display:flex;align-items:flex-start;gap:var(--lvz-space-4)}
 .cd-callout-icon{flex:none;padding-top:2px;color:var(--lvz-accent)}
 .cd-callout strong{display:block;font-size:var(--lvz-text-md);font-weight:var(--lvz-weight-bold);color:var(--lvz-ink)}

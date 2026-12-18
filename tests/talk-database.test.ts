@@ -171,10 +171,12 @@ test('Talk database: spaces, privacy, messages, emoji, unread, files, live signa
   eq(trash.rows.map(r=>r.object_name),[upload.object],'the stored picture is queued for deletion');
 
   // Live updates: a text free signal on the space's private topic, readable only by its members.
-  const signals=await db.query<{topic:string;payload:unknown;private:boolean}>('select topic,payload,private from realtime.messages order by inserted_at');
+  const signals=await db.query<{topic:string;payload:Record<string,unknown>;private:boolean;event:string}>('select topic,payload,private,event from realtime.messages order by inserted_at');
   ok(signals.rows.length>0,'saves send a signal');
   ok(signals.rows.every(r=>r.private&&/^talk:[0-9a-f-]{36}$/.test(r.topic)),'private topics only');
-  ok(signals.rows.every(r=>JSON.stringify(r.payload)===JSON.stringify({space:r.topic.slice(5)})),'the signal carries no text');
+  // "changed" carries only the space; "seen" (Seen by, 20261219033000) adds only the time read up to.
+  ok(signals.rows.every(r=>r.event==='changed'?JSON.stringify(r.payload)===JSON.stringify({space:r.topic.slice(5)})
+   :r.event==='seen'&&r.payload.space===r.topic.slice(5)&&typeof r.payload.at==='string'&&Object.keys(r.payload).length===2),'the signal carries no text');
   const listen=(as:number,topic:string)=>{actor=as;return call<number>("select count(*)::int v from realtime.messages where extension='broadcast'",[],topic);};
   ok(await listen(P.gina,'talk:'+boardA)>0,'a member hears their space');
   eq(await listen(P.cara,'talk:'+boardA),0,'another group hears nothing');

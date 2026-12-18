@@ -67,8 +67,8 @@ export function SeenBy({message:m}:{message:Message}){
  if(!m.seenBy)return null;
  return <>
   <button type="button" className="talk-seen" onClick={()=>setOpen(true)}>Seen by {m.seenBy}</button>
-  {/* Inside the message's row: keep taps here from starting the row's press and hold. */}
-  <dialog ref={ref} className="ui-sheet talk-seen-sheet" aria-label="Seen by" onClose={()=>setOpen(false)} onClick={e=>{if(e.target===ref.current)setOpen(false);}}
+  {/* Inside the message's row (or the Replies sheet): keep taps and closing from reaching them. */}
+  <dialog ref={ref} className="ui-sheet talk-seen-sheet" aria-label="Seen by" onClose={e=>{e.stopPropagation();setOpen(false);}} onClick={e=>{if(e.target===ref.current)setOpen(false);}}
    onPointerDown={e=>e.stopPropagation()} onContextMenu={e=>e.stopPropagation()}>
    {open&&<div className="ui-sheet-body">
     <h2 className="talk-forward-title">Seen by</h2>
