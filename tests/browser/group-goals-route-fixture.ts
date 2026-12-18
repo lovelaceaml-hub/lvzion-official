@@ -73,6 +73,9 @@ export async function openGroupGoals(page:Page,{as,commandReply,talkReply,gospel
   try{await route.fulfill({json:await call('select public.talk_space($1::uuid,$2::timestamptz) as value',[url.pathname.split('/').pop(),url.searchParams.get('before')])});}
   catch(error){await route.fulfill(talkFail(error));}
  });
+ await page.route('**/api/talk/threads',async route=>{
+  try{await route.fulfill({json:await call('select public.talk_threads() as value',[])});}catch(error){await route.fulfill(talkFail(error));}
+ });
  await page.route(/\/api\/talk\/thread\/[0-9a-f-]{36}$/,async route=>{
   try{await route.fulfill({json:await call('select public.talk_thread($1::uuid) as value',[new URL(route.request().url()).pathname.split('/').pop()])});}
   catch(error){await route.fulfill(talkFail(error));}

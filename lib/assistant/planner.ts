@@ -6,6 +6,7 @@ import {departmentOf,dutyLabel,hasDuty} from '../worship-duty/domain.ts';
 import {isClosed,parseWorkspace} from '../worship-duty/api-contract.ts';
 import type {Command,Workspace} from '../worship-duty/api-contract.ts';
 import {AREAS,areaById,areaForPage,withIdempotencyKey} from './areas.ts';
+import {withoutFields} from './redact.ts';
 import type {Area,RpcCall} from './areas.ts';
 import {planCheck,repeatedSongs,repeatWords,type PlanChange} from './worship-little.ts';
 
@@ -100,7 +101,7 @@ export async function answerQuestion({question,page,history,enabled,ai,rpc,now=n
   const o={today,date,query};
   const {data,code}=await rpc(area.read(o));
   if(code)return{error:code==='42501'?'This member does not have access to this area.':code==='22023'?'Check the details asked for (for example the department name or the date).':'This area could not be read right now.'};
-  readable.set(area.id,data);return{data:area.view?area.view(data,o):data};
+  readable.set(area.id,data);return{data:withoutFields(area.view?area.view(data,o):data,area.neverRead)};
  };
  /** The song book for the repeat warning (sl-s03): already read in this question, or read now; none if refused. */
  const songBook=async()=>{if(readable.has('worship-songs'))return readable.get('worship-songs');const r=await rpc({rpc:'worship_song_book',args:{}});return r.code?null:r.data;};
@@ -141,6 +142,7 @@ export async function answerQuestion({question,page,history,enabled,ai,rpc,now=n
     let changes:Change[];let warning='';
     try{
      const call=area.write(command);
+     if(area.blind?.(call)){result('This would replace private text or availability that you cannot read, so it would be lost. Tell the member to change it in the app.',true);continue;}
      if(area.id==='worship-duty'){
       const c=call.args.p_command as Command;
       const checked=worshipCheck(c,parseWorkspace(readable.get(area.id)),now);
@@ -171,7 +173,9 @@ export function proposalCall(stored:unknown,enabled:ReadonlySet<string>):RpcCall
  const s=(stored&&typeof stored==='object'?stored:{}) as Record<string,unknown>;
  const area=typeof s.area==='string'?areaById(s.area,enabled):undefined;
  if(!area?.write)throw new Error('Area unavailable');
- return area.write(s.command);
+ const call=area.write(s.command);
+ if(area.blind?.(call))throw new Error('Edits a field Little cannot read');
+ return call;
 }
 
 /** What the member sees after answering Yes or No. `sends` is true for a change that goes to someone (a request). */

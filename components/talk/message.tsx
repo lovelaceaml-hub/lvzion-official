@@ -1,6 +1,6 @@
 'use client';
 import {Fragment,useState} from 'react';
-import {MAX_TEXT,dayDivider,fileSize,mentionPieces,replyLabel,sameDay,timeOf,type Message} from '../../lib/talk/contract';
+import {MAX_TEXT,dayDivider,fileSize,mentionPieces,replyLabel,sameDay,timeOf,type Forward,type Message} from '../../lib/talk/contract';
 import {FileText,Smile} from '../home-icons';
 import {initialsOf} from '../ui-kit';
 
@@ -31,6 +31,21 @@ export function Files({message}:{message:Message}){
  </>;
 }
 
+const when=(iso:string)=>sameDay(iso,new Date().toISOString())?timeOf(iso):dayDivider(iso)+' '+timeOf(iso);
+/** A forwarded original, as it is now. Opening it is offered only to people who can read where it came from. */
+export function ForwardCard({forward:f}:{forward:Forward}){
+ if(f.removed)return <div className="talk-forward" data-removed="true"><p>The original message was removed.</p></div>;
+ // A reply opens its thread; a message is found in its space, loading earlier pages if needed.
+ const open='/talk/'+f.spaceId+(f.parentId?'#thread-'+f.parentId:'#m-'+f.id);
+ return <div className="talk-forward" role="group" aria-label={'Forwarded from '+f.spaceName}>
+  <small>Forwarded from {f.spaceName}</small>
+  <small><strong>{f.authorName??'Member'}</strong> · <time dateTime={f.createdAt}>{when(f.createdAt)}</time>{f.edited?' (edited)':''}</small>
+  {f.body&&<p className="talk-body"><Links text={f.body}/></p>}
+  {f.files>0&&<small>{f.files===1?'1 picture or file':f.files+' pictures or files'} with the original</small>}
+  {f.canOpen&&<a className="ui-link" href={open}>Open original</a>}
+ </div>;
+}
+
 export type Editing={id:string;body:string}|null;
 /** What sits under the name line: the text (or the edit box), edited mark, pictures and files, and reactions. */
 export function MessageContent({message:m,meId,who,editing,setEditing,saveEdit,react,openPicker}:{
@@ -45,6 +60,7 @@ export function MessageContent({message:m,meId,who,editing,setEditing,saveEdit,r
    <div className="talk-edit-actions"><button type="submit" className="ui-button">Save</button><button type="button" className="ui-button ui-button-secondary" onClick={()=>setEditing(null)}>Cancel</button></div>
   </form>:m.body?<Body message={m} meId={meId}/>:null}
   {m.edited&&editing?.id!==m.id&&<small className="talk-edited">(edited)</small>}
+  {m.forward&&<ForwardCard forward={m.forward}/>}
   <Files message={m}/>
   {m.reactions.length>0&&<div className="talk-reactions" role="group" aria-label={'Reactions to '+who+"'s message"}>
    {m.reactions.map(r=><button key={r.emoji} type="button" aria-pressed={r.mine} aria-label={r.emoji+' '+r.count+(r.mine?', including you':'')} onClick={()=>react(m,r.emoji)}>

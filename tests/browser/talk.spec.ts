@@ -176,3 +176,97 @@ test('replies one level deep, @mentions with a picker, for-you counts, closing r
   await expect(thread.getByPlaceholder('Reply')).toHaveCount(0);
  }finally{await gg.close();}
 });
+
+test('forwarding a unit chat message to the group board: the card follows the original',async({page})=>{
+ const gg=await openGroupGoals(page,{as:member.gina,path:'/talk'});
+ try{
+  await page.getByRole('link',{name:/Demo Unit A1 chat/}).click();
+  await page.getByPlaceholder(/^Message Demo Unit A1/).fill('Fictional: rehearsal moved to 7 PM');
+  await page.getByRole('button',{name:'Send',exact:true}).click();
+  const original=page.locator('.talk-msg').filter({hasText:'rehearsal moved to 7 PM'});
+  await original.getByRole('button',{name:/Actions for/}).click();
+  await page.getByRole('dialog',{name:'Message actions'}).getByRole('button',{name:'Forward'}).click();
+  const sheet=page.getByRole('dialog',{name:'Forward your message'});
+  await expect(sheet.getByRole('radio',{name:/Demo Unit A1/})).toHaveCount(0);
+  await sheet.getByRole('radio',{name:/^Demo Group A Group board/}).check();
+  await expect(sheet.getByRole('note')).toContainText('Everyone who can read Demo Group A will see this message');
+  await sheet.getByLabel('Add a note (optional)').fill('Fictional note for everyone');
+  await capture(page,'talk-forward-sheet');
+  await sheet.getByRole('button',{name:'Forward',exact:true}).click();
+  await expect(page.getByRole('status').filter({hasText:'Forwarded to Demo Group A.'})).toBeVisible();
+
+  // Ben (unit A2) sees the card on the board but cannot open the unit chat it came from.
+  gg.use(member.ben);
+  await page.goto('/talk');
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  const card=page.locator('.talk-msg').filter({hasText:'Fictional note for everyone'});
+  await expect(card.getByRole('group',{name:/Forwarded from Demo Unit A1/})).toContainText('rehearsal moved to 7 PM');
+  await expect(card.getByRole('link',{name:'Open original'})).toHaveCount(0);
+  await capture(page,'talk-forward-card');
+
+  // Eira (unit A1) can open it.
+  gg.use(member.eira);
+  await page.goto('/talk');
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  await card.getByRole('link',{name:'Open original'}).click();
+  await expect(page.getByRole('heading',{name:'Demo Unit A1 chat'})).toBeVisible();
+  await expect(page.locator('.talk-msg').filter({hasText:'rehearsal moved to 7 PM'})).toBeVisible();
+  await expect(page).toHaveURL(/\/talk\/[0-9a-f-]{36}$/);
+
+  // Gina removes the original: the card no longer shows its text.
+  gg.use(member.gina);
+  await page.goto('/talk');
+  await page.getByRole('link',{name:/Demo Unit A1 chat/}).click();
+  await original.getByRole('button',{name:/Actions for/}).click();
+  page.once('dialog',d=>void d.accept());
+  await page.getByRole('dialog',{name:'Message actions'}).getByRole('button',{name:'Remove'}).click();
+  await expect(original).toHaveCount(0);
+  gg.use(member.ben);
+  await page.goto('/talk');
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  await expect(card.getByText('The original message was removed.')).toBeVisible();
+  await expect(card).not.toContainText('rehearsal moved');
+ }finally{await gg.close();}
+});
+
+test('threads inbox: followed threads across spaces open straight into their replies',async({page})=>{
+ const gg=await openGroupGoals(page,{as:member.gina,path:'/talk'});
+ try{
+  await expect(page.getByRole('link',{name:'Threads',exact:true})).toBeVisible();
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  await page.getByPlaceholder('Message Demo Group A').fill('Fictional: who has the keys?');
+  await page.getByRole('button',{name:'Send',exact:true}).click();
+  await expect(page.locator('.talk-msg').filter({hasText:'who has the keys?'})).toBeVisible();
+
+  gg.use(member.ben);
+  await page.goto('/talk');
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  const ask=page.locator('.talk-msg').filter({hasText:'who has the keys?'});
+  await ask.getByRole('button',{name:/Actions for/}).click();
+  await page.getByRole('dialog',{name:'Message actions'}).getByRole('button',{name:'Reply'}).click();
+  const thread=page.getByRole('dialog',{name:'Replies'});
+  await thread.getByPlaceholder('Reply').fill('Fictional: I do');
+  await thread.getByRole('button',{name:'Send reply'}).click();
+  await expect(thread.locator('.talk-msg').filter({hasText:'Fictional: I do'})).toBeVisible();
+
+  // Gina sees the thread on the Talk page and opens it from the threads inbox.
+  gg.use(member.gina);
+  await page.goto('/talk');
+  await page.getByRole('link',{name:'Threads, 1 with new replies'}).click();
+  await expect(page.getByRole('heading',{name:'Threads'})).toBeVisible();
+  const row=page.getByRole('link',{name:/^You: Fictional: who has the keys\?, in Demo Group A board, 1 reply, 1 new/});
+  await expect(row).toBeVisible();
+  await capture(page,'talk-threads');
+  await row.click();
+  await expect(thread.locator('.talk-msg').filter({hasText:'Fictional: I do'})).toBeVisible();
+  await expect(page).toHaveURL(/\/talk\/[0-9a-f-]{36}$/);
+  await thread.getByRole('button',{name:'Close replies view'}).click();
+  await page.goto('/talk');
+  await expect(page.getByRole('link',{name:'Threads',exact:true})).toBeVisible();
+
+  // Eira follows nothing yet.
+  gg.use(member.eira);
+  await page.goto('/talk/threads');
+  await expect(page.getByText('No threads yet.')).toBeVisible();
+ }finally{await gg.close();}
+});

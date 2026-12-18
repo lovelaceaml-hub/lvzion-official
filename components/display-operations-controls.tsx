@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useState,type ReactNode} from 'react';
-import {CalendarDays,Clock3,DoorOpen,FileText,Film,Heart,ImageIcon,MapPin,Plus,Settings,Sun} from './home-icons';
+import {Bell,CalendarDays,Clock3,DoorOpen,FileText,Film,Heart,ImageIcon,MapPin,Plus,Settings,Sun,UsersRound} from './home-icons';
 import {EmptyState,Glass,IconBox,SectionHeader,Tag} from './ui-kit';
 import type {ChurchOffset,DisplayKind,DisplaySlide} from '../lib/continuous-display/live-contract';
 import {CHURCH_TIME_ZONE,KIND_LABELS,churchDateTime,churchLocal,churchTimeToUtc,offsetForChurchTime,slideEligible} from '../lib/continuous-display/live-contract';
@@ -15,6 +15,8 @@ export function KindIcon({kind,size=22}:{kind:DisplayKind;size?:number}){
  if(kind==='image')return <ImageIcon size={size}/>;
  if(kind==='video')return <Film size={size}/>;
  if(kind==='rooms')return <DoorOpen size={size}/>;
+ if(kind==='notices')return <Bell size={size}/>;
+ if(kind==='serving')return <UsersRound size={size}/>;
  return <FileText size={size}/>;
 }
 /** Glass disclosure card: icon box, title and a short note; the chevron comes from CSS. */
