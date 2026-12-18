@@ -1308,8 +1308,8 @@
    "repository_version": "20261221110100",
    "source": "supabase/migrations/20261221110100_talk_push_delivery.sql",
    "status": "not applied",
-   "note": "Adds current Talk recipient checks and optional ordinary message text for explicitly classified content. Requires notification_delivery_recovery and talk_preferences. Missing Talk alert preferences leave previews generic. No producer, release switch or scheduler is enabled by this migration.",
-   "source_sha256": "73aa2dca747b98c817fc1789ac6c52d4f50542b7f64a9e63c6aaee34f474925d"
+   "note": "Adds current Talk recipient checks, quiet hours and optional ordinary message text for explicitly classified content. Requires notification_delivery_recovery and talk_preferences. Missing Talk alert preferences leave previews generic. The offline producer has no caller. No switch or scheduler is enabled.",
+   "source_sha256": "08c7e0295c3e22ed0f79f7357eeb6e162c7b5db888aa1bdbb104963be1f54f44"
   },
   {
    "name": "announcements_acknowledgments",

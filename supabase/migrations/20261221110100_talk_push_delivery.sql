@@ -1,6 +1,10 @@
 -- Recheck Talk recipients at dispatch. Talk delivery and ordinary previews both start off.
 begin;
 
+-- Talk has its own space-level settings. The shared Announcements kind is for the Announcements app.
+alter table app_private.push_outbox drop constraint push_outbox_kind_check,
+ add constraint push_outbox_kind_check check(kind in ('reminders','asks','changes','announcements','reviews','test','talk'));
+
 -- Only a reviewed server-side producer may classify a source message. Ordinary text must be
 -- explicitly classified for its current revision. Exposing a new message kind does not classify it.
 create table app_private.talk_push_contexts (
@@ -34,27 +38,55 @@ RETURNS boolean LANGUAGE sql STABLE SET search_path='' AS $$
  );
 $$;
 
+create function app_private.talk_push_quiet_at(p_member uuid,p_at timestamptz) returns boolean
+language plpgsql stable set search_path='' as $$
+declare quiet boolean; from_time text; until_time text; wall_clock time;
+begin
+ if to_regclass('app_private.talk_alert_preferences') is null then return false;end if;
+ execute 'select enabled,start_time,end_time from app_private.talk_alert_preferences where member_id=$1'
+  into quiet,from_time,until_time using p_member;
+ if quiet is distinct from true then return false;end if;
+ if not coalesce(from_time ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+  and until_time ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' and from_time<>until_time,false) then return true;end if;
+ wall_clock:=(p_at at time zone 'America/Los_Angeles')::time;
+ if from_time<until_time then
+  return wall_clock>=from_time::time and wall_clock<until_time::time;
+ end if;
+ return wall_clock>=from_time::time or wall_clock<until_time::time;
+end $$;
+
 create function app_private.push_talk_current(o app_private.push_outbox) returns boolean
 language sql stable set search_path='' as $$
  select case when o.reference like 'talk:%' then
   app_private.talk_push_recipient(o.member_id,app_private.talk_push_message_id(o.reference))
+  and not app_private.talk_push_quiet_at(o.member_id,o.created_at)
+  and not app_private.talk_push_quiet_at(o.member_id,now())
   else true end
+$$;
+
+create function app_private.push_delivery_current(o app_private.push_outbox) returns boolean
+language sql stable set search_path='' as $$
+ select app_private.push_talk_current(o) and case when o.kind='talk' then
+  o.reference like 'talk:%' and o.created_at>=now()-interval '1 day' and o.attempts<5
+  and app_private.has_member_account(o.member_id)
+  and exists(select 1 from app_private.push_subscriptions p where p.member_id=o.member_id)
+  else app_private.push_can_claim(o) end
 $$;
 
 create function app_private.talk_push_preview_allowed(p_member uuid) returns boolean
 language plpgsql stable set search_path='' as $$
 declare allowed boolean;
 begin
- if not coalesce((select show_details from app_private.member_notification_settings where member_id=p_member),true) then return false;end if;
+ if not exists(select 1 from app_private.member_notification_settings where member_id=p_member and show_details is true) then return false;end if;
  if to_regclass('app_private.talk_alert_preferences') is null then return false;end if;
  execute 'select ordinary_text is true from app_private.talk_alert_preferences where member_id=$1'
   into allowed using p_member;
  return allowed is true;
 end $$;
 
-create function app_private.talk_push_ordinary_text(p_message uuid) returns text
+create function app_private.talk_push_ordinary_context(p_message uuid) returns boolean
 language sql stable set search_path='' as $$
- select left(m.body,180) from app_private.talk_messages m
+ select exists(select 1 from app_private.talk_messages m
  join app_private.talk_messages root on root.id=coalesce(m.parent_id,m.id) and root.space_id=m.space_id
  join app_private.talk_spaces space on space.id=m.space_id
  where space.kind in ('group','unit','department') and m.id=p_message and m.deleted_at is null and root.deleted_at is null
@@ -66,8 +98,35 @@ language sql stable set search_path='' as $$
   and not exists(select 1 from app_private.talk_cards x where x.message_id in (m.id,root.id))
   and not exists(select 1 from app_private.talk_polls x where x.message_id in (m.id,root.id))
   and not exists(select 1 from app_private.talk_forwards x where x.message_id in (m.id,root.id))
-  and not exists(select 1 from app_private.talk_files x where x.message_id in (m.id,root.id))
+  and not exists(select 1 from app_private.talk_files x where x.message_id in (m.id,root.id)))
 $$;
+
+create function app_private.talk_push_ordinary_text(p_message uuid) returns text
+language sql stable set search_path='' as $$
+ select left(m.body,180) from app_private.talk_messages m
+ where m.id=p_message and app_private.talk_push_ordinary_context(m.id)
+$$;
+
+-- Offline producer entry point for a reviewed caller. No trigger, route, schedule or browser grant calls it.
+create function app_private.talk_queue_ordinary(p_message uuid) returns integer
+language plpgsql volatile set search_path='' as $$
+declare added integer;
+begin
+ insert into app_private.push_outbox(member_id,kind,title,body,url,reference,created_at)
+ select recipient.id,'talk','Talk','You have an update in Talk.','/talk','talk:'||m.id,m.created_at
+ from app_private.talk_messages m join app_private.talk_spaces s on s.id=m.space_id
+ cross join lateral app_private.talk_people(s) recipient(id)
+ where m.id=p_message and m.created_at between now()-interval '1 day' and now()
+  and app_private.talk_push_ordinary_context(m.id)
+  and app_private.has_member_account(recipient.id)
+  and app_private.talk_push_recipient(recipient.id,m.id)
+  and not app_private.talk_push_quiet_at(recipient.id,m.created_at)
+  and not app_private.talk_push_quiet_at(recipient.id,now())
+  and exists(select 1 from app_private.push_subscriptions p where p.member_id=recipient.id)
+ on conflict(member_id,reference) do nothing;
+ get diagnostics added=row_count;
+ return added;
+end $$;
 
 -- Match the exact lease and recheck recipient eligibility and both settings immediately before submission.
 create function app_private.push_talk_payload(p_id uuid,p_attempt integer) returns jsonb
@@ -82,12 +141,12 @@ begin
 
  if item.created_at<now()-interval '1 day' or not app_private.has_member_account(item.member_id)
   or not app_private.push_talk_current(item)
-  or not app_private.push_kind_on((select s from app_private.member_notification_settings s where s.member_id=item.member_id),item.kind)
+  or (item.kind<>'talk' and not app_private.push_kind_on((select s from app_private.member_notification_settings s where s.member_id=item.member_id),item.kind))
  then
   update app_private.push_outbox set failed_at=now(),claimed_until=null where id=item.id;
   return null;
  end if;
- if item.kind in ('announcements','changes','asks') and app_private.talk_push_preview_allowed(item.member_id) then
+ if item.kind in ('talk','announcements','changes','asks') and app_private.talk_push_preview_allowed(item.member_id) then
   preview:=app_private.talk_push_ordinary_text(app_private.talk_push_message_id(item.reference));
  end if;
  return jsonb_build_object('body',coalesce(preview,'You have an update in Talk.'),
@@ -107,12 +166,12 @@ begin
  update app_private.push_outbox o set failed_at=now() where o.sent_at is null and o.failed_at is null
   and (o.claimed_until is null or o.claimed_until<now())
   and (p_talk_enabled or o.reference not like 'talk:%')
-  and (not app_private.push_can_claim(o) or not app_private.push_talk_current(o));
+  and not app_private.push_delivery_current(o);
  with picked as (
   select o.id from app_private.push_outbox o
   where o.sent_at is null and o.failed_at is null and (o.claimed_until is null or o.claimed_until<now())
    and (p_talk_enabled or o.reference not like 'talk:%')
-   and app_private.push_can_claim(o) and app_private.push_talk_current(o)
+   and app_private.push_delivery_current(o)
   order by o.created_at,o.id limit p_limit for update skip locked
  ), claimed as (
   update app_private.push_outbox o set claimed_until=now()+interval '2 minutes',attempts=o.attempts+1
@@ -149,7 +208,9 @@ language sql volatile security invoker set search_path='' as $$
 $$;
 
 revoke all on function app_private.talk_push_message_id(text),app_private.talk_push_recipient(uuid,uuid),
- app_private.push_talk_current(app_private.push_outbox),app_private.talk_push_preview_allowed(uuid),
+ app_private.talk_push_quiet_at(uuid,timestamptz),app_private.push_talk_current(app_private.push_outbox),
+ app_private.push_delivery_current(app_private.push_outbox),app_private.talk_push_preview_allowed(uuid),
+ app_private.talk_push_ordinary_context(uuid),app_private.talk_queue_ordinary(uuid),
  app_private.talk_push_ordinary_text(uuid),app_private.push_talk_payload(uuid,integer),
  app_private.push_claim_for_delivery(integer,boolean),public.push_talk_payload(uuid,integer),
  public.push_claim_for_delivery(integer,boolean) from public,anon,authenticated,service_role;
