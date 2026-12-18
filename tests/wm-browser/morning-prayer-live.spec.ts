@@ -1,5 +1,5 @@
 import {test,expect,type Page} from '@playwright/test';
-import {vegasInstant} from '../../lib/morning-prayer/time';
+import {vegasInstant,vegasToday} from '../../lib/morning-prayer/time';
 const caps=['view_schedule','join_gathering','volunteer_host','review_requests','manage_schedule','view_materials','edit_materials','publish_materials'];
 const id=(n:number)=>'44444444-4444-4444-8444-'+String(n).padStart(12,'0');
 const nextDate=()=>new Date(Date.now()+86400000).toISOString().slice(0,10);
@@ -15,7 +15,7 @@ async function setup(page:Page,manager=true){
   if(r.request().method()==='GET')return r.fulfill(manager?{json:{ownerId:id(10),version:data.version,members:[{id:id(11),name:'Fictional Member',status:'active',placement:'Fictional Group',enabled:true,capabilities:[],moduleAccess:false,hostEligible:false}]}}:{status:403,json:{error:'Denied'}});
   commands.push(r.request().postDataJSON());data={...data,version:data.version+1};await r.fulfill({json:{version:data.version}});
  });
- for(const path of ['command','batch','meeting','setup','hosting'])await page.route('**/api/morning-prayer/'+path,async r=>{
+ for(const path of ['command','batch','meeting','setup','hosting','details'])await page.route('**/api/morning-prayer/'+path,async r=>{
   commands.push(r.request().postDataJSON());data={...data,version:data.version+1};await r.fulfill({json:{version:data.version}});
  });
  await page.goto('/modules/work-mission-prayer');
@@ -329,4 +329,41 @@ test('hosting: change request carries a reason, a coordinator assigns a name onl
  await pause.getByRole('button',{name:'Pause hosting'}).click();
  await expect.poll(()=>f.commands.length).toBe(3);
  expect(f.commands[2].action).toEqual({type:'pause_host',memberId:id(20)});
+});
+test('Home shows the event, reading link and the PWP week dated for today; a manager saves date details',async({page})=>{
+ const f=await setup(page);
+ const today=vegasToday(),[y,m]=today.split('-').map(Number),next=new Date(Date.UTC(y,m,1)).toISOString().slice(0,7);
+ const back=new Date(Date.parse(today+'T12:00:00Z')-86400000).toISOString().slice(0,10),ahead=new Date(Date.parse(today+'T12:00:00Z')+86400000).toISOString().slice(0,10);
+ const d=f.data as any,occ={...d.occurrences[0],eventLabel:'Fictional Feast Day',readingRef:'Fictional Book 3',readingTitle:'Fictional chapter',readingUrl:'https://watv.org/fictional/'};
+ // The week dated for today is filed under next month's card, as happens near a month end.
+ const pwp={key:'pwp-'+next+'-week-1',kind:'pwp',revision:1,startsOn:back,endsOn:ahead,body:{title:'Fictional theme',summary:'Fictional monthly quote',items:['Fictional weekly one','Fictional weekly two','Fictional monthly activity'],sourceLabel:'Fictional PWP card'}};
+ f.setData({...d,occurrences:[occ],upcoming:[occ],materials:[pwp],materialCatalog:[pwp]});
+ await page.reload();
+ const hero=page.getByRole('region',{name:/Weekly focus/});
+ await expect(hero.getByRole('heading',{name:/Weekly focus/})).toContainText(new Intl.DateTimeFormat('en-US',{month:'long',timeZone:'UTC'}).format(new Date(next+'-01T12:00:00Z')));
+ await expect(hero.getByRole('button',{name:'Week 1'})).toHaveAttribute('aria-pressed','true');
+ await expect(hero.getByRole('list',{name:'Week 1 activities'}).getByRole('listitem')).toHaveText(['Fictional weekly one','Fictional weekly two']);
+ await expect(hero.getByText('About this month')).toBeVisible();
+ await expect(hero.getByText('Fictional monthly activity')).toBeVisible();
+ await expect(hero.getByRole('link',{name:'Record your PWP card'})).toHaveAttribute('href','https://wm.watv.org/login.wmc');
+ await expect(page.getByTestId('wm-next-event')).toHaveText('Fictional Feast Day');
+ await expect(page.getByRole('link',{name:'Fictional Book 3: Fictional chapter'}).first()).toHaveAttribute('href','https://watv.org/fictional/');
+ await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'More',exact:true}).click();await page.getByRole('dialog',{name:'More options'}).getByRole('button',{name:'Manage',exact:true}).click();
+ await page.getByRole('heading',{name:'Gatherings this month'}).waitFor();
+ const row=page.locator('details').filter({has:page.getByTestId('wm-date-details')}).first();
+ await row.locator('summary').click();
+ const box=row.getByTestId('wm-date-details');
+ await expect(box.getByLabel('Event (optional)')).toHaveValue('Fictional Feast Day');
+ await box.getByLabel('Event (optional)').fill('');
+ await box.getByLabel('Reading link (watv.org)').fill('https://english.watv.org/fictional');
+ await box.getByRole('button',{name:'Save event and reading'}).click();
+ await expect.poll(()=>f.commands.at(-1)?.action).toEqual({type:'date_details',occurrenceId:occ.id,eventLabel:'',readingRef:'Fictional Book 3',readingTitle:'Fictional chapter',readingUrl:'https://english.watv.org/fictional'});
+ await page.getByRole('button',{name:'Materials',exact:true}).click();
+ const dates=page.getByTestId('wm-pwp-dates');
+ await dates.locator('summary').click();
+ await pick(dates,'PWP week','week 1');
+ await expect(dates.getByLabel('First day')).toHaveValue(back);
+ await dates.getByLabel('Last day').fill(ahead);
+ await dates.getByRole('button',{name:'Save week dates'}).click();
+ await expect.poll(()=>f.commands.at(-1)?.action).toEqual({type:'pwp_dates',key:pwp.key,startsOn:back,endsOn:ahead});
 });

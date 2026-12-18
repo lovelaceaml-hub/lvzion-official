@@ -29,7 +29,7 @@ export default function MorningPrayerLive(){
  const [detail,setDetail]=useState<string|null>(null);
  const [scheduleView,setScheduleView]=useState<ScheduleView>('week'),[day,setDay]=useState(()=>vegasToday());
  const [manageArea,setManageArea]=useState<ManageArea>('schedule'),[ownerAccess,setOwnerAccess]=useState(false);
- const [hostSelection,setHostSelection]=useState(''),[readingSelection,setReadingSelection]=useState(''),[myWeek,setMyWeek]=useState(1);
+ const [hostSelection,setHostSelection]=useState(''),[readingSelection,setReadingSelection]=useState(''),[myWeek,setMyWeek]=useState(0);
  const gatheringForm=useGatheringForm(),materialForm=useMaterialForm();
  const cap=(key:Capability)=>!!data?.capabilities?.includes(key);
  useEffect(()=>{setMonthDraft(month);},[month]);
@@ -68,7 +68,8 @@ export default function MorningPrayerLive(){
    if(action.type==='create_occurrence'){
     const occurrence=Object.fromEntries(Object.entries(action).filter(([name])=>name!=='type'));
     await postJSON('/api/morning-prayer/batch',{key,expectedVersion,occurrences:[occurrence]});
-   }else await postJSON(setup?'/api/morning-prayer/setup':'/api/morning-prayer/command',{key,expectedVersion,action});
+   }else if(action.type==='date_details'||action.type==='pwp_dates')await postJSON('/api/morning-prayer/details',{key,expectedVersion,action});
+   else await postJSON(setup?'/api/morning-prayer/setup':'/api/morning-prayer/command',{key,expectedVersion,action});
    const refreshed=await loader();
    setMessage(refreshed?'Saved.':'Change accepted. Refresh to confirm the result.');
    return refreshed;

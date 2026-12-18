@@ -186,3 +186,6 @@
 .drive-actions .ui-input{flex:1 1 12rem}
 .drive-paste{min-height:7rem;resize:vertical;font:inherit}
 .drive .ui-row-end .ui-tag+.ui-tag{margin-left:var(--lvz-space-1)}
+/* Invite several members */
+.bulk-invite{display:grid;gap:var(--lvz-space-3)}
+.bulk-invite-rows>li{display:grid;gap:var(--lvz-space-1);padding-bottom:var(--lvz-space-2)}
