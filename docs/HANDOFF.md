@@ -51,6 +51,8 @@ The accepted My Week design in the Home **Week** view and the **My Week** tab of
 
 ## Open items
 
+- Our Group privacy fix waiting for Anthony's yes: migration `20261218010000_our_group_receipt_digest` (not applied) stops keeping members' typed text in the Our Group retry log and removes the stored copies, keeping only a fingerprint. Steps after applying: [Our Group guide](group-goals/README.md#typed-text-in-the-retry-log-december-18-2026).
+- One app plan (merging the separate apps into lvz.app): Anthony's dated exceptions for one-time data moves and the Worship Duty look are in [AGENTS.md](../AGENTS.md) ("One app plan: dated exceptions"). Every move run on the hosted database still needs his yes for that run.
 - Study Rooms is being made ready to replace the old booking page: [what is left before the switch](study-rooms/README.md#getting-ready-to-replace-the-old-booking-page). Its migration is applied. The **first day to book here** setting (migration `20261217010000_study_rooms_first_day`, off until the owner sets a day) is live (December 16, 2026, PR #146) and still empty. Set the day only once the switch date is agreed and lvrooms' matching last day is live. The Church Display still reads the old page's feed until `LVZ_ROOMS_TV_SOURCE=lvz`.
 - Signed-in checks on lvz.app for every app (column above) and a physical phone pass; a paired TV for Church Display.
 - Gospel Planning first setup: meeting places and Gospel roles ([steps](gospel-planning/README.md#first-setup-owner-in-the-app)).
