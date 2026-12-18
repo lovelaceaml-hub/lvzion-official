@@ -5,7 +5,7 @@
 All four routes:
 
 - need a signed-in member (the existing lvz.app session cookie); otherwise `401`.
-- are off unless Little Assistant is configured (`LVZ_ASSISTANT_ENABLED=true` plus an `OPENAI_API_KEY` server secret; the model is `LVZ_ASSISTANT_MODEL`, default `gpt-5.4-mini`); otherwise `503` with `code: "disabled"`.
+- are off unless Little Assistant is configured (`LVZ_ASSISTANT_ENABLED=true` plus an `OPENAI_API_KEY` server secret; the model is `LVZ_ASSISTANT_MODEL`, default `gpt-6-luna`); otherwise `503` with `code: "disabled"`.
 - answer JSON with `Cache-Control: private, no-store`.
 - `POST` bodies must be same-origin `application/json`, at most 8 KB.
 
