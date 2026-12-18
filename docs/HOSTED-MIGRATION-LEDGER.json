@@ -1307,6 +1307,14 @@
    "source_sha256": "0745a225bef9ba0000012c0ce5c3248787e207c019f0d30747e2901374293307"
   },
   {
+   "name": "group_hub_prayer_count_sharing",
+   "repository_version": "20261222151000",
+   "source": "supabase/migrations/20261222151000_group_hub_prayer_count_sharing.sql",
+   "status": "not applied",
+   "note": "Adds named daily prayer counts for the current group audience, without changing self-only writes. Requires group_hub_prayer_counts. Apply only with the approved prayer counts experience and disclosure.",
+   "source_sha256": "68f806b2649c8b840d1185a57a1ee9ce652bf270212c1cd9eb2d8f19b2ed166c"
+  },
+  {
    "name": "preaching_place_activity_labels",
    "repository_version": "20261220151500",
    "source": "supabase/migrations/20261220151500_preaching_place_activity_labels.sql",

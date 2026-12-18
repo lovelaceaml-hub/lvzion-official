@@ -12,11 +12,16 @@ const session = (n: number) => 'aaaaaaaa-aaaa-4aaa-8aaa-' + String(n).padStart(1
 const owner = 107;
 const partner = 102;
 const outsider = 108;
+const scopedUnitLeader = 101;
+const otherGroupLeader = 103;
+const technicalAdmin = 104;
+const thirdContributor = 105;
 
 type Day = {date: string; count: number};
 type PersonalDay = Day & {version: number};
 type Totals<T> = {daily: T[]; total: number; activeDays: number};
-type Summary = {prayerId: string; today: string; personal: Totals<PersonalDay>; group: Totals<Day>};
+type Person = Totals<Day> & {memberId: string; name: string};
+type Summary = {prayerId: string; today: string; personal: Totals<PersonalDay>; group: Totals<Day>; people?: Person[]};
 type CommandResult = {id: string; version?: number};
 
 test('Our Group prayer counts replace daily totals and preserve current Care privacy', async () => {
@@ -56,7 +61,7 @@ test('Our Group prayer counts replace daily totals and preserve current Care pri
         throw new Error(path + ': ' + (error as Error).message);
       }
     }
-    for (const actor of [owner, partner, outsider]) {
+    for (const actor of [owner, partner, outsider, scopedUnitLeader, otherGroupLeader, technicalAdmin, thirdContributor]) {
       await db.query('insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())',
         [auth(actor), 'fictional-' + actor + '@example.invalid']);
       await db.query('insert into auth.sessions(id,user_id,created_at) values($1,$2,now())', [session(actor), auth(actor)]);
@@ -84,7 +89,7 @@ test('Our Group prayer counts replace daily totals and preserve current Care pri
 
     await care(partner, {op: 'care.pray', careId: topic, on: true});
     const empty = {daily: [], total: 0, activeDays: 0};
-    assert.deepEqual(await read(owner, topic), {prayerId: topic, today: dt.today, personal: empty, group: empty});
+    assert.deepEqual(await read(owner, topic), {prayerId: topic, today: dt.today, personal: empty, group: empty, people: []});
     assert.notEqual(dt.first, dt.utc, 'the fixture crosses UTC midnight but stays on the earlier Las Vegas day');
     await invalid(() => set(owner, topic, dt.early, 1, 0));
     await invalid(() => set(owner, topic, dt.future, 1, 0));
@@ -119,6 +124,43 @@ test('Our Group prayer counts replace daily totals and preserve current Care pri
     assert.deepEqual((await read(partner, topic)).personal,
       {daily: [{date: dt.first, count: 3, version: 1}, {date: dt.later, count: 5, version: 1}], total: 8, activeDays: 2});
     assert.deepEqual((await read(owner, secondTopic)).group, empty);
+    // Group members see named daily contributions with stable IDs for matching display names.
+    await db.query("update public.members set display_name='Jordan Fictional' where id=any($1::uuid[])",
+      [[member(owner), member(partner)]]);
+    await db.query("update public.members set display_name='Alex Fictional' where id=$1", [member(thirdContributor)]);
+    await set(thirdContributor, topic, dt.first, 1, 0);
+    const named = [
+      {memberId: member(thirdContributor), name: 'Alex Fictional', daily: [{date: dt.first, count: 1}], total: 1, activeDays: 1},
+      {memberId: member(partner), name: 'Jordan Fictional', daily: [{date: dt.first, count: 3}, {date: dt.later, count: 5}], total: 8, activeDays: 2},
+      {memberId: member(owner), name: 'Jordan Fictional', daily: [{date: dt.first, count: 4}], total: 4, activeDays: 1},
+    ];
+    for (const actor of [owner, partner, scopedUnitLeader]) assert.deepEqual((await read(actor, topic)).people, named);
+    assert.equal((await read(owner, topic)).group.total, 13);
+    assert.equal((await read(owner, topic)).group.activeDays, 2, 'shared dates count once');
+    await denied(() => read(otherGroupLeader, topic));
+    await denied(() => read(technicalAdmin, topic));
+
+    // A current group appointment grants access independently of placement and still never grants edits to another member's counts.
+    await db.query("insert into app_private.role_assignments(member_id,role_key,group_id,appointed_at) values($1,'group_leader',$2,now()-interval '1 day')",
+      [member(otherGroupLeader), groupA]);
+    assert.deepEqual((await read(otherGroupLeader, topic)).people, named);
+    await stale(() => set(otherGroupLeader, topic, dt.first, 0, 1));
+    await assert.rejects(() => call(otherGroupLeader, 'update app_private.gg_prayer_counts set count=0 returning count v'),
+      {code: '42501'});
+    await db.query("update app_private.role_assignments set ended_at=now() where member_id=$1 and group_id=$2",
+      [member(otherGroupLeader), groupA]);
+    await denied(() => read(otherGroupLeader, topic));
+    assert.deepEqual((await read(owner, topic)).people, named);
+
+    // An outside unit leader may still read this source row but lacks group-wide named access.
+    await db.query("update public.member_placements set group_id=$1,unit_id=null where member_id=$2",
+      [groupB, member(scopedUnitLeader)]);
+    const scoped = await read(scopedUnitLeader, topic);
+    assert.equal(scoped.group.total, 13);
+    assert.equal(Object.hasOwn(scoped, 'people'), false);
+    await set(thirdContributor, topic, dt.first, 0, 1);
+    assert.deepEqual((await read(partner, topic)).people, named.slice(1), 'zero drops the person when they have no positive dates left');
+
 
     const attempts = await Promise.allSettled([
       set(owner, topic, dt.today, 6, 0),
@@ -144,6 +186,9 @@ test('Our Group prayer counts replace daily totals and preserve current Care pri
 
     await db.query('update public.member_placements set group_id=$1 where member_id=$2', [groupB, member(partner)]);
     await denied(() => read(partner, topic));
+    const afterDeparture = await read(owner, topic);
+    assert.deepEqual(afterDeparture.people?.map(person => person.memberId), [member(owner)]);
+    assert.equal(afterDeparture.group.total, 13, 'departure removes the name from the list and preserves contributions in group totals');
     await denied(() => set(partner, topic, dt.first, 1, 1));
     await denied(() => set(partner, topic, dt.today, 0, 0));
     await stale(() => set(partner, topic, dt.first, 0, 0));
