@@ -54,7 +54,7 @@ Now part of Our Group (see Our Group): the old address opens Our Group's Gospel 
 
 ### Preaching
 
-Plan a preaching session with one or two partners from any group, or post it as "Partner needed". Your own plan is on the schedule at once; partners confirm or say they can't, and your leaders look it over afterwards. After the session, one partner records the shared result for everyone. **Schedule** shows your group's sessions by day, **Places** lists where members go (star the ones you use most so they come first, or tap **Suggest a place** to send a new one to the managers), and you can add the times you can usually go under My availability (only you and your leaders see them). Leaders can tap **Suggest teams** or **Cast lots** on Schedule to pair the members they lead from their availability, **Use** a team to plan it, and **Publish week** to send all of the week's proposals at once. [Preaching guide](preaching/README.md)
+Plan a preaching session with one or two partners from any group, or post it as "Partner needed". Your own plan is on the schedule at once; partners confirm or say they can't, and your leaders look it over afterwards. After the session, one partner records the shared result for everyone. **Schedule** shows your group's sessions by day, **Places** lists where members go (star the ones you use most so they come first, or tap **Suggest a place** to send a new one to the managers), and you can add the times you can usually go under My availability (only you and your leaders see them). Leaders can tap **Suggest teams** or **Cast lots** on Schedule to pair the members they lead from their availability, **Use** a team to plan it, and **Publish week** to send all of the week's proposals at once. On the day of a session you confirmed, tell your partners **Coming** or **Cannot go**. A session marked Partner needed on your group's schedule has **Join**. [Preaching guide](preaching/README.md)
 
 ### Guidance Teachers
 
@@ -72,6 +72,7 @@ Your group's board and your unit's chat, in one place. Open it with the speech b
 
 **Forwarding.** Press and hold a message and choose **Forward** to show it in another conversation you can read, with a note if you like. Before you send, Talk tells you who will be able to see it. The forwarded card shows who wrote the message and where; if the message is changed or removed where it was written, the card changes too. Pictures and files stay with the original.
 
+**Threads.** The **Threads** row at the top of the Talk page lists every conversation you follow (messages you wrote, answered or were named in) across all your spaces, newest reply first, with a count of new replies. Tap one to open its replies.
 **Seen by.** Under your own messages, **Seen by** shows how many people have read up to that message; tap it for their names. Only you see this for your messages, and nobody sees it for anyone else's.
 
 House rules: each space says who can read it (the people placed there and their leaders). Keep it kind and about church life; share prayer and care needs in **Care** when they are private. Messages are kept for 90 days, pinned announcements while they stay pinned. There are no private messages between members. If something worries you, tell your group or unit leader. [Talk guide](talk/README.md)

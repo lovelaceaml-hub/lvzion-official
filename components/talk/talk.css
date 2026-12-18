@@ -154,6 +154,7 @@
 .talk-forward-option input{width:20px;height:20px;accent-color:var(--lvz-ink)}
 .talk-forward-option span{display:grid}
 .talk-forward-option small{color:var(--lvz-ink-quiet)}
+.talk-threads li[data-unread] .ui-row-body strong{font-weight:800}
 
 /* Seen by, under your own messages only. */
 .talk-seen{justify-self:start;margin-top:2px;padding:0;border:0;background:none;color:var(--lvz-ink-quiet);font:inherit;font-size:var(--lvz-text-xs,12px)}

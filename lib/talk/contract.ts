@@ -46,6 +46,8 @@ export type ThreadView={spaceId:string;spaceName:string;message:Message;readAt:s
 export type InboxSpace={id:string;kind:'group'|'unit';name:string;groupId:string;groupName:string;unitId:string|null;unread:number;forYou:number;lastAt:string|null;leader:boolean};
 export type Inbox={spaces:InboxSpace[]};
 export type Unread={spaces:number;forYou:number};
+/** The threads inbox: followed threads across spaces, newest reply first (at most 50), and how many have new replies. */
+export type ThreadsView={threads:{spaceId:string;spaceKind:'group'|'unit';spaceName:string;message:Message}[];newThreads:number};
 
 export type TalkCommand=
  |{op:'message.post';requestId:string;spaceId:string;body:string|null;fileIds:string[];pinned:boolean;
