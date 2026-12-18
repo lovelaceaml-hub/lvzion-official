@@ -38,7 +38,7 @@ test('a member corrects their own daily prayers and replies after Answered',asyn
   await page.getByRole('button',{name:'Prayer counts',exact:true}).click();
   const panel=page.getByRole('region',{name:'Prayer count'});
   const count=panel.getByRole('spinbutton',{name:'Prayers on this day'});
-  await expect(panel.getByLabel('Date Las Vegas')).toHaveValue(topic.today);
+  await expect(panel.getByLabel(/^Date/)).toHaveValue(topic.today);
   await expect(count).toHaveValue('2');
   await expect(count).toHaveAccessibleDescription(/Your group can see your name and prayer counts/);
   await expect(panel.getByLabel('Topic totals')).toContainText('2 days · 9 prayers');
@@ -60,7 +60,7 @@ test('a member corrects their own daily prayers and replies after Answered',asyn
   await returned;
   await expect(count).toHaveValue('6');
 
-  await panel.getByLabel('Date Las Vegas').fill(topic.earlier);
+  await panel.getByLabel(/^Date/).fill(topic.earlier);
   await expect(count).toHaveValue('0');
   await panel.getByRole('button',{name:'Add one prayer'}).click();
   await panel.getByRole('button',{name:'Save count'}).click();
@@ -96,6 +96,7 @@ test('named prayer counts disappear on access changes and never appear for row-s
     pauseNext=false;
     await new Promise<void>(resolve=>{release=resolve;entered();});
    }
+   return undefined;
   },
  }});
  try{
@@ -140,4 +141,52 @@ test('named prayer counts disappear on access changes and never appear for row-s
   await expect(panel).toHaveCount(0);
   await expect.poll(()=>page.evaluate(url=>fetch(url).then(response=>response.status),namedURL)).toBe(403);
  }finally{release();await workspace.close();}
+});
+
+
+test('a count draft keeps its Las Vegas day and version through refresh',async({page})=>{
+ let followingDay:string|undefined;
+ const workspace=await openGroupGoals(page,{as:member.gina,path:carePath,prayer:{
+  onCounts:async({method,result})=>followingDay&&method==='GET'?{json:{...(result as object),today:followingDay}}:undefined,
+ }});
+ try{
+  const topic=(await workspace.db.query<{id:string;today:string;tomorrow:string}>(`
+   insert into app_private.gg_care(group_id,kind,title,visibility,created_by)
+   values($1,'prayer','A prayer through midnight','group',$2)
+   returning id,app_private.gg_today()::text today,(app_private.gg_today()+1)::text tomorrow`,
+   [groupA,mid(member.gina)])).rows[0];
+  const laterSnapshot=async()=>{
+   const result=page.waitForResponse(r=>r.url().endsWith('/counts')&&r.request().method()==='GET');
+   await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+   await result;
+  };
+  await workspace.as(member.gina);
+  await page.getByRole('button',{name:'Prayer counts'}).click();
+  const panel=page.getByRole('region',{name:'Prayer count'});
+  const date=panel.getByLabel(/^Date/);
+  const count=panel.getByRole('spinbutton');
+  await expect(date).toHaveValue(topic.today);
+  await count.fill('4');
+  followingDay=topic.tomorrow;
+  await laterSnapshot();
+  await expect(date).toHaveAttribute('max',topic.tomorrow);
+  await expect(date).toHaveValue(topic.today);
+  await expect(count).toHaveValue('4');
+  await panel.getByRole('button',{name:'Save count'}).click();
+  await expect(panel.getByText('Count saved.')).toBeVisible();
+  const saved=await workspace.db.query<{date:string;count:number}>(
+   'select activity_on::text date,count from app_private.gg_prayer_counts where prayer_id=$1',[topic.id]);
+  expect(saved.rows).toEqual([{date:topic.today,count:4}]);
+
+  await count.fill('5');
+  await workspace.db.query('update app_private.gg_prayer_counts set count=7,version=version+1 where prayer_id=$1',[topic.id]);
+  await laterSnapshot();
+  await expect(panel.getByRole('alert')).toContainText('changed to 7');
+  await expect(date).toHaveValue(topic.today);
+  await expect(count).toHaveValue('5');
+  await expect(panel.getByRole('button',{name:'Save count'})).toBeDisabled();
+  await panel.getByRole('button',{name:'Review latest count'}).click();
+  await expect(count).toHaveValue('7');
+  await expect(date).toHaveValue(topic.today);
+ }finally{await workspace.close();}
 });

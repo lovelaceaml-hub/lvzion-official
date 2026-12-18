@@ -8,6 +8,7 @@ import {usePrayerRequest} from './prayer-request';
 type WithoutRequestId<T>=T extends {requestId:string}?Omit<T,'requestId'>:never;
 type ReplyInput=WithoutRequestId<PrayerReplyInput>;
 type Feedback={error:boolean;text:string}|null;
+type CountDraft={date:string;version:number;value:string};
 const MAX_COUNT=2147483647;
 const totals=(activeDays:number,count:number)=>`${activeDays} ${activeDays===1?'day':'days'} · ${count} ${count===1?'prayer':'prayers'}`;
 const endpoint=(id:string,part:'counts'|'replies')=>'/api/group-goals/prayers/'+encodeURIComponent(id)+'/'+part;
@@ -51,15 +52,19 @@ function PrayerCountsPanel({topic}:{topic:CareItem}){
  const read=useCallback((value:unknown)=>readPrayerCounts(value,topic.id),[topic.id]);
  const {data,notice,busy,denied,load,save}=usePrayerRequest(endpoint(topic.id,'counts'),read,60_000);
  const [chosenDay,setChosenDay]=useState('');
- const [draft,setDraft]=useState<string|null>(null);
+ const [draft,setDraft]=useState<CountDraft|null>(null);
  useEffect(()=>{if(denied){setChosenDay('');setDraft(null);}},[denied]);
  if(!data)return <>
   <Status notice={notice}/>
   {busy?<p role="status">Loading prayer counts…</p>:!denied&&<PrayerAction onClick={()=>void load()}>Try again</PrayerAction>}
  </>;
- const date=chosenDay||data.today;
+ const date=draft?.date??(chosenDay||data.today);
  const saved=data.personal.daily.find(day=>day.date===date);
- const value=draft??String(saved?.count??0);
+ const version=saved?.version??0;
+ const conflict=draft!==null&&draft.version!==version;
+ const value=draft?.value??String(saved?.count??0);
+ const setValue=(value:string)=>setDraft(current=>current?{...current,value}:{date,version,value});
+ function reviewLatest(){setChosenDay(date);setDraft(null);}
  const count=Number(value);
  const valid=/^\d+$/.test(value)&&Number.isSafeInteger(count)&&count<=MAX_COUNT;
  const min=vegasDay(new Date(topic.createdAt));
@@ -70,30 +75,36 @@ function PrayerCountsPanel({topic}:{topic:CareItem}){
   </div>
   <form className="gg-form" aria-busy={busy} onSubmit={async event=>{
    event.preventDefault();
-   if(!valid||count===(saved?.count??0)||busy)return;
-   if(await save({date,count,expectedVersion:saved?.version??0},count===0?'Count cleared.':'Count saved.',true))setDraft(null);
+   if(!draft||!valid||count===(saved?.count??0)||busy||conflict)return;
+   await save({date:draft.date,count,expectedVersion:draft.version},count===0?'Count cleared.':'Count saved.',true,()=>{
+    setChosenDay(draft.date);
+    setDraft(null);
+   });
   }}>
    <label className="ui-field">Date <small>Las Vegas</small>
     <input className="ui-input" type="date" required min={min} max={data.today} value={date} disabled={busy}
-     onChange={event=>{setChosenDay(event.target.value);setDraft(null);}}/>
+     onChange={event=>{if(event.target.value){setChosenDay(event.target.value);setDraft(null);}}}/>
    </label>
    <div>
     <label htmlFor={'prayer-count-'+topic.id}>Prayers on this day</label>
     <div className="gg-prayer-stepper">
      <button className="ui-button ui-button-secondary" type="button" aria-label="Subtract one prayer" disabled={busy||!valid||count===0}
-      onClick={()=>setDraft(String(count-1))}>−</button>
+      onClick={()=>setValue(String(count-1))}>−</button>
      <input id={'prayer-count-'+topic.id} className="ui-input" type="number" inputMode="numeric" min={0} max={MAX_COUNT}
       aria-describedby={'prayer-sharing-'+topic.id}
-      step={1} required value={value} readOnly={busy} onChange={event=>setDraft(event.target.value)}/>
+      step={1} required value={value} readOnly={busy} onChange={event=>setValue(event.target.value)}/>
      <button className="ui-button ui-button-secondary" type="button" aria-label="Add one prayer" disabled={busy||!valid||count===MAX_COUNT}
-      onClick={()=>setDraft(String(count+1))}>+</button>
+      onClick={()=>setValue(String(count+1))}>+</button>
     </div>
     <p className="ui-hint" id={'prayer-sharing-'+topic.id}>
      {data.people!==undefined?'Your group can see your name and prayer counts.':'Your count contributes to the group total.'} Save 0 to clear this date.
     </p>
    </div>
-   <Status notice={notice}/>
-   <button className="ui-button" type="submit" disabled={busy||!valid||count===(saved?.count??0)}>{busy?'Saving…':'Save count'}</button>
+   {conflict?<div className="ui-notice" data-tone="warning" role="alert">
+    <p>The saved count for this date changed to {saved?.count??0}. Review it before making another change.</p>
+    <PrayerAction onClick={reviewLatest} disabled={busy}>Review latest count</PrayerAction>
+   </div>:<Status notice={notice}/>}
+   <button className="ui-button" type="submit" disabled={busy||!draft||conflict||!valid||count===(saved?.count??0)}>{busy?'Saving…':'Save count'}</button>
   </form>
   <DailyHistory data={data}/>
   {data.people&&<PrayerContributors people={data.people}/>}

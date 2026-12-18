@@ -10,6 +10,6 @@ This follows [the v3 reference](https://github.com/lovelaceaml-hub/lvzion-offici
 
 ## Staging and verification
 
-The server flag `LVZ_GROUP_PRAYERS_ENABLED` defaults off. Both member routes are gated and use the current signed-in member. Opening a topic reads personal counts, group totals and any authorized contributors in one snapshot. The open panel refreshes in the background while visible and checks again on return. A denial or failed recheck clears the previous snapshot. A successful refresh preserves an unfinished count.
+The server flag `LVZ_GROUP_PRAYERS_ENABLED` defaults off. Both member routes are gated and use the current signed-in member. Opening a topic reads personal counts, group totals and any authorized contributors in one snapshot. The open panel refreshes in the background while visible and checks again on return. A denial or failed recheck clears the previous snapshot. A successful refresh preserves an unfinished count on its original date and version. If someone changes the saved count from another device, the editor shows the latest count for review before another save.
 
 Requires the Prayer reply migration and the two Prayer count migrations. Keep the flag off through code review, hosted migration approval and the release checks. An authorized rollback can turn the flag off without altering topics, counts or replies.

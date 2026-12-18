@@ -72,7 +72,7 @@ export function usePrayerRequest<T>(endpoint:string,read:(value:unknown)=>T,refr
   };
  },[load,refreshMs]);
 
- async function save(input:object,success:string,refreshOnConflict=false){
+ async function save(input:object,success:string,refreshOnConflict=false,onConfirmed?:()=>void){
   if(saving.current)return false;
   saving.current=true;
   const request=begin();
@@ -98,6 +98,7 @@ export function usePrayerRequest<T>(endpoint:string,read:(value:unknown)=>T,refr
    }
    if(!value||typeof value!=='object')throw new Error();
    attempt.current=null;
+   onConfirmed?.();
    await load({error:false,text:success});
    return true;
   }catch{
