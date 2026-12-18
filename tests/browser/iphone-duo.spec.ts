@@ -75,6 +75,29 @@ for(const [name,width,height] of [['inner display upright',669,951],['inner disp
   await expect(panel).not.toHaveAttribute('open','');
   await expect.poll(()=>page.evaluate(()=>document.documentElement.dataset.lvzBeside)).toBeUndefined();
  });
+test('folding the phone while Little is open switches it to the sheet and back',async({page})=>{
+ await page.setViewportSize({width:669,height:951});
+ await openWorship(page,'white');
+ await page.locator('.wd-sheep-button').click();
+ const panel=page.locator('dialog.wd-assist');
+ await expect(panel).toHaveAttribute('data-beside','true');
+ // The bottom bar narrows beside Little; the pill still sits on the active tab.
+ const nav=page.locator('.app-frame-nav');
+ const pillOnActive=async()=>{
+  const pill=(await nav.locator('.app-frame-pill').boundingBox())!,active=(await nav.locator('[aria-current="page"]').first().boundingBox())!;
+  return Math.abs(pill.x-active.x)<2&&Math.abs(pill.width-active.width)<2;
+ };
+ await expect.poll(pillOnActive).toBe(true);
+ await page.setViewportSize({width:466,height:678});
+ await expect(panel).not.toHaveAttribute('data-beside',/./);
+ await expect(panel).toHaveAttribute('open','');
+ expect(await page.evaluate(()=>document.querySelectorAll('dialog:modal').length)).toBe(1);
+ await expect.poll(()=>page.evaluate(()=>document.documentElement.dataset.lvzBeside)).toBeUndefined();
+ await page.setViewportSize({width:669,height:951});
+ await expect(panel).toHaveAttribute('data-beside','true');
+ await expect(panel).toHaveAttribute('open','');
+ expect(await page.evaluate(()=>document.querySelectorAll('dialog:modal').length)).toBe(0);
+});
 test('a phone keeps Little as a full sheet',async({page})=>{
  await openWorship(page,'white');
  await page.locator('.wd-sheep-button').click();

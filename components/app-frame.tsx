@@ -121,7 +121,10 @@ export default function AppFrame({children}:{children:ReactNode}){
    mark.style.transform=`translate(${active.offsetLeft}px,${active.offsetTop}px)`;
   };
   place();window.addEventListener('resize',place);
-  return()=>window.removeEventListener('resize',place);
+  // The bar can change size without a window resize (Little opening beside the page narrows it).
+  const watch=typeof ResizeObserver==='undefined'||!nav.current?null:new ResizeObserver(place);
+  if(watch&&nav.current)watch.observe(nav.current);
+  return()=>{window.removeEventListener('resize',place);watch?.disconnect();};
  });
  useEffect(()=>{if(more)menu.current?.showModal();else menu.current?.close();},[more]);
  const left=controls?.left??{label:'My Week',icon:'calendar' as const,href:'/members'};
