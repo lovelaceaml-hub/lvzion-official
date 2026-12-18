@@ -13,7 +13,7 @@ Study Rooms sends times, resources, and the member's own reservation references.
 ## Before you start
 
 - Done: PR #125 is merged into `main` and deployed (December 11, 2026).
-- An OpenAI API key for the lvz.app project. Review the provider settings and cost before enabling it. The default model is GPT-5.4 mini. The daily allowance is 30 counted questions per member, with up to 3 returned reservations per Las Vegas day under the current migrations.
+- An OpenAI API key for the lvz.app project. Review the provider settings and cost before enabling it. The default model is GPT-6 Luna. The daily allowance is 30 counted questions per member, with up to 3 returned reservations per Las Vegas day under the current migrations.
 
 ## 1. Apply the database change
 
@@ -37,7 +37,7 @@ The base migration adds four private tables for chats, messages, proposals, and 
 |---|---|---|
 | `OPENAI_API_KEY` | your key | Mark it **Sensitive**. Never put it in Git or chat. |
 | `LVZ_ASSISTANT_ENABLED` | `true` | Apply only after separate activation approval. Changes take effect on deployment. |
-| `LVZ_ASSISTANT_MODEL` | leave empty | Optional. The default is `gpt-5.4-mini`. |
+| `LVZ_ASSISTANT_MODEL` | leave empty | Optional. The default is `gpt-6-luna`. |
 
 Verify the existing trusted server configuration (`SUPABASE_SECRET_KEY` and `LVZ_RATE_LIMIT_SECRET`) is present on the deployment. Little uses it for its own proposal records. Reads and module commands use the signed-in member's session.
 

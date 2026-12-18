@@ -10,16 +10,21 @@ const hook = registerHooks({
       : context);
   },
 });
-const {assistantConfigured, openaiAi} = await import('../../lib/assistant/openai.ts');
+const {assistantConfigured, assistantModel, openaiAi} = await import('../../lib/assistant/openai.ts');
 hook.deregister();
 
 test('OpenAI tool calls and results round-trip without storing the completion', async t => {
   assert.equal(assistantConfigured({LVZ_ASSISTANT_ENABLED: 'true', ANTHROPIC_API_KEY: 'old'}), false);
   assert.equal(assistantConfigured({OPENAI_API_KEY: 'fictional'}), false);
   assert.equal(assistantConfigured({LVZ_ASSISTANT_ENABLED: 'true', OPENAI_API_KEY: 'fictional'}), true);
+  assert.equal(assistantModel({LVZ_ASSISTANT_MODEL: '  '}), 'gpt-6-luna');
+  assert.equal(assistantModel({LVZ_ASSISTANT_MODEL: ' gpt-5.4-mini '}), 'gpt-5.4-mini');
+  const previousModel = process.env.LVZ_ASSISTANT_MODEL;
+  delete process.env.LVZ_ASSISTANT_MODEL;
   const previousKey = process.env.OPENAI_API_KEY;
   process.env.OPENAI_API_KEY = 'fictional';
   t.after(() => {
+    if (previousModel !== undefined) process.env.LVZ_ASSISTANT_MODEL = previousModel;
     if (previousKey === undefined) delete process.env.OPENAI_API_KEY;
     else process.env.OPENAI_API_KEY = previousKey;
   });
@@ -37,6 +42,8 @@ test('OpenAI tool calls and results round-trip without storing the completion', 
     assert.equal(new Headers(options.headers).get('authorization'), 'Bearer fictional');
     assert.equal(typeof options.body, 'string');
     const body = JSON.parse(options.body as string);
+    assert.equal(body.model, 'gpt-6-luna');
+    assert.equal(body.reasoning_effort, 'none');
     assert.equal(body.store, false);
     assert.equal(body.tools[0].function.strict, false);
     assert.equal(body.messages[0].role, 'developer');

@@ -4,7 +4,7 @@ import type {ChatCompletionMessageParam} from 'openai/resources/chat/completions
 import type {Ai, AiBlock} from './planner.ts';
 
 export const assistantModel = (env: Record<string, string | undefined> = process.env) =>
-  env.LVZ_ASSISTANT_MODEL?.trim() || 'gpt-5.4-mini';
+  env.LVZ_ASSISTANT_MODEL?.trim() || 'gpt-6-luna';
 
 export const assistantConfigured = (env: Record<string, string | undefined> = process.env) =>
   env.LVZ_ASSISTANT_ENABLED === 'true' && !!env.OPENAI_API_KEY?.trim();
@@ -41,8 +41,12 @@ export const openaiAi: Ai = async ({system, messages, tools}) => {
     }
   }
 
+  const model = assistantModel();
+  const luna = model === 'gpt-6-luna' || model.startsWith('gpt-6-luna-');
   const {choices} = await client.chat.completions.create({
-    model: assistantModel(),
+    model,
+    // Luna requires reasoning_effort: none for function calling in Chat Completions.
+    ...(luna ? {reasoning_effort: 'none' as const} : {}),
     max_completion_tokens: 8192,
     messages: conversation,
     tools: tools.map(tool => ({
