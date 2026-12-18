@@ -188,5 +188,32 @@ insert into pg_temp.ids values('far',pg_temp.gathering(50));
 select pg_temp.cmd(107,jsonb_build_object('type','volunteer','occurrenceIds',jsonb_build_array(pg_temp.o('far'))));
 select pg_temp.pass(exists(select 1 from jsonb_array_elements(pg_temp.home(107)->'requests') e where (e->>'occurrenceId')::uuid=pg_temp.o('far') and (e->>'isMine')::boolean),'a member sees their pending request for a date beyond the month shown');
 select pg_temp.pass(exists(select 1 from jsonb_array_elements(pg_temp.home(105)->'requests') e where (e->>'occurrenceId')::uuid=pg_temp.o('far')),'a coordinator sees it too');
+-- ============================================================================ 4. Event, reading and PWP week
+create function pg_temp.details(n integer,action jsonb) returns jsonb language plpgsql as $$
+begin perform pg_temp.login(n);return public.mpg_details_command(pg_temp.v(),gen_random_uuid(),action);end $$;
+create function pg_temp.d(o uuid,event text,ref text,title text,url text) returns jsonb language sql as $$
+ select jsonb_build_object('type','date_details','occurrenceId',o,'eventLabel',event,'readingRef',ref,'readingTitle',title,'readingUrl',url)$$;
+insert into pg_temp.ids values('d1',pg_temp.gathering(30));
+select pg_temp.details(105,pg_temp.d(pg_temp.o('d1'),'Fictional Day','Fictional Book 1 (1-3)','Fictional chapter title','https://watv.org/bible_word/fictional/'));
+select pg_temp.pass((select e->>'eventLabel'='Fictional Day' and e->>'readingUrl'='https://watv.org/bible_word/fictional/' and e->>'readingRef'='Fictional Book 1 (1-3)'
+ from jsonb_array_elements(pg_temp.home(107)->'occurrences') e where (e->>'id')::uuid=pg_temp.o('d1')),'a member sees the event label and reading link');
+select pg_temp.details(105,pg_temp.d(pg_temp.o('d1'),'','Fictional Book 2','','https://english.watv.org/fictional'));
+select pg_temp.pass((select event_label is null and reading_title is null and reading_url='https://english.watv.org/fictional' from mpg_private.occurrences where id=pg_temp.o('d1')),'empty values clear a field; a watv.org subdomain is accepted');
+select pg_temp.denied($q$select pg_temp.details(105,pg_temp.d(pg_temp.o('d1'),'','','','https://watv.org.example.com/x'))$q$,'22023','a look-alike reading host is refused');
+select pg_temp.denied($q$select pg_temp.details(105,pg_temp.d(pg_temp.o('d1'),'','','','http://watv.org/x'))$q$,'22023','a plain http reading link is refused');
+select pg_temp.denied($q$select pg_temp.details(105,pg_temp.d(pg_temp.o('d1'),'','','','javascript:alert(1)//watv.org'))$q$,'22023','a script link is refused');
+select pg_temp.denied($q$select pg_temp.details(105,pg_temp.d(pg_temp.o('d1'),repeat('x',81),'','',''))$q$,'22023','an event label over 80 characters is refused');
+select pg_temp.denied($q$select pg_temp.details(105,pg_temp.d(pg_temp.o('d1'),'','',repeat('x',121),''))$q$,'22023','a chapter title over 120 characters is refused');
+select pg_temp.denied($q$select pg_temp.details(107,pg_temp.d(pg_temp.o('d1'),'Fictional','','',''))$q$,'42501','a member cannot change date details');
+select pg_temp.pass((select revision=1 from mpg_private.occurrences where id=pg_temp.o('d1')),'details do not change the date revision, so hosting requests stay valid');
+-- PWP week dates: the owner drafts and publishes a fictional PWP week, then sets its days.
+select pg_temp.login(900);
+select public.mpg_live_setup(pg_temp.v(),gen_random_uuid(),'{"type":"create_material","key":"pwp-2027-01-week-1","kind":"pwp","sourceChecked":true,"body":{"title":"Fictional theme","summary":"Fictional quote","items":["Fictional weekly one","Fictional weekly two","Fictional monthly activity"],"sourceLabel":"Fictional PWP card"}}');
+select public.mpg_live_command(pg_temp.v(),gen_random_uuid(),jsonb_build_object('type','material_publish','materialId',(select v.id from mpg_private.material_versions v join mpg_private.materials m on m.id=v.material_id where m.material_key='pwp-2027-01-week-1')));
+select pg_temp.details(900,'{"type":"pwp_dates","key":"pwp-2027-01-week-1","startsOn":"2026-12-28","endsOn":"2027-01-09"}');
+select pg_temp.pass((select e->>'startsOn'='2026-12-28' and e->>'endsOn'='2027-01-09' from jsonb_array_elements(pg_temp.home(107)->'materials') e where e->>'key'='pwp-2027-01-week-1'),'members see the PWP week dates across the year end');
+select pg_temp.denied($q$select pg_temp.details(900,'{"type":"pwp_dates","key":"pwp-2027-01-week-1","startsOn":"2027-01-09","endsOn":"2027-01-01"}')$q$,'22023','an end before the start is refused');
+select pg_temp.denied($q$select pg_temp.details(900,'{"type":"pwp_dates","key":"pwp-2027-01-week-1","startsOn":"2027-01-01","endsOn":"2027-01-30"}')$q$,'22023','a PWP week longer than two weeks is refused');
+select pg_temp.denied($q$select pg_temp.details(105,'{"type":"pwp_dates","key":"pwp-2027-01-week-1","startsOn":"2027-01-01","endsOn":"2027-01-07"}')$q$,'42501','a coordinator without the editing permission cannot change PWP dates');
 -- ============================================================================ end
 rollback;
