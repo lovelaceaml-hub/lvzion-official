@@ -68,8 +68,9 @@ test('Talk for Little: the member\'s spaces, what is new in one, plain text, not
   // By name: the unit chat, with "chat" or without, and part of a name.
   eq((await little(P.ava,'Demo Unit A1 chat')).space?.name,'Demo Unit A1');
   eq((await little(P.ava,'unit a1')).space?.messages.map(m=>m.text),['Fictional: unit note']);
-  // Once read, only what came after; nothing new shows the last messages.
+  // After the board and its followed thread are read, nothing new shows the last messages.
   await cmd(P.ava,{op:'read',spaceId:board,at:new Date().toISOString()});
+  await cmd(P.ava,{op:'thread.read',messageId:q.id,at:new Date().toISOString()});
   l=await little(P.ava,'Demo Group A');
   eq([l.space?.newOnly,l.space?.messages.length],[false,3],'nothing new: the last messages');
   await post(P.ben,board,'Fictional: see you there');
@@ -153,6 +154,37 @@ test('Talk for Little: the member\'s spaces, what is new in one, plain text, not
   eq(l.space?.newOnly,false);
   eq(l.space?.messages.map(m=>m.text),Array.from({length:30},(_,i)=>'Limit fixture '+(72+i)));
   eq(l.space?.pinned.map(p=>p.text),['Old pinned parent'],'the recent-history fallback still includes pins');
+
+  // Reading the board does not advance a followed thread's cursor or its For you replies.
+  await insert(40,150,'Fictional: my already-read parent');
+  await db.query('update app_private.talk_messages set author_id=$1 where id=$2',[ava,demoId(40)]);
+  await insert(41,151,'Fictional: untracked parent');
+  await insert(42,154,'Fictional: read in thread',40);
+  await insert(43,155,'Fictional: exactly at thread cursor',40);
+  await insert(44,156,'Fictional: first unread tracked reply',40);
+  await insert(45,157,'Fictional: second unread tracked reply',40);
+  await insert(46,156,'Fictional: unrelated old reply',41);
+  await insert(47,158,'Fictional: reply naming everyone',41);
+  await db.query('update app_private.talk_messages set mention_all=true where id=$1',[demoId(47)]);
+  await cmd(P.ava,{op:'thread.read',messageId:demoId(40),at:at(155)});
+  await cmd(P.ava,{op:'read',spaceId:unitA1,at:at(159)});
+  await insert(48,160,'Fictional: new top-level post');
+
+  const tracked=await little(P.ava,'Demo Unit A1');
+  eq(tracked.spaces.find(s=>s.name==='Demo Unit A1')?.forYou,3,'Talk still counts two tracked replies and one mention');
+  eq(tracked.space?.messages.map(m=>[m.text,m.latestReplies?.map(r=>r.text)]),[
+   [undefined,['Fictional: first unread tracked reply','Fictional: second unread tracked reply']],
+   [undefined,['Fictional: reply naming everyone']],
+   ['Fictional: new top-level post',undefined],
+  ],'board read keeps tracked replies and mentions without including unrelated or already-read replies');
+  eq(Date.parse(tracked.space?.readUpTo??''),base+159000);
+  eq(await little(P.ava,'Demo Unit A1'),tracked,'repeat keeps pending tracked replies without duplicating them');
+  await cmd(P.ava,{op:'thread.read',messageId:demoId(40),at:at(157)});
+  await cmd(P.ava,{op:'thread.read',messageId:demoId(41),at:at(158)});
+  l=await little(P.ava,'Demo Unit A1');
+  eq(l.spaces.find(s=>s.name==='Demo Unit A1')?.forYou,0);
+  eq(l.space?.messages.map(m=>m.text),['Fictional: new top-level post'],'thread reads clear replies while leaving the board unread');
+  eq(Date.parse(l.space?.readUpTo??''),base+159000);
 
   // Ben loses his unit placement while his account and group access remain valid.
   const unitA2=(await db.query<{id:string}>(`select id from app_private.talk_spaces

@@ -1261,7 +1261,7 @@
    "source": "supabase/migrations/20261220070000_talk_little_replies.sql",
    "status": "not applied",
    "note": "Include new replies in Little's read-only Talk summary. Requires 20261219091000_talk_little. Verified with fictional data in tests/talk-little-database.test.ts. Apply with separate owner approval and verify the existing execution grants and a reply-only summary.",
-   "source_sha256": "d48c84cac71b6c8982e2bc2a8f3b16ed0ffabc8835cba7d87d702b241fce8467"
+   "source_sha256": "6448257c0f1718e0f6345b8af5fa675285a02ccfe8914de0c528be3cadd123c9"
   }
  ],
  "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",
