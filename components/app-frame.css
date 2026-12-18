@@ -183,6 +183,7 @@ html{scroll-padding-top:calc(76px + env(safe-area-inset-top,0px));scroll-padding
  * button sits in the crease. Browsers without the feature ignore this block.
  */
 @media(horizontal-viewport-segments:2){
- .ui-primary-dock{left:calc(env(viewport-segment-left 1 0,50vw) + 16px)}
+ /* Listed with the rail selectors so this wins over their left offset in both rail directions. */
+ .ui-primary-dock,.app-frame[data-rail] .ui-primary-dock,.app-frame[data-rail="left"] .ui-primary-dock{left:calc(env(viewport-segment-left 1 0,50vw) + 16px)}
  .ui-sheet{margin-inline:env(viewport-segment-left 1 0,auto) 0;max-width:min(560px,env(viewport-segment-width 1 0,100vw))}
 }
