@@ -55,7 +55,9 @@ test('Mother\'s Love TV: snapshot contents, privacy, modes and TV settings',asyn
   const raw=JSON.stringify(s);
   assert.ok(!raw.includes('Fictional Sender'),'who sent it never reaches the TV');
   assert.ok(!raw.includes(held.id),'a waiting one never reaches the TV');
-  assert.ok(Date.parse(s.recognitions[0].expiresAt)-Date.now()>6*86400000,'kept forever: the TV expiry stays a week ahead');
+  assert.ok(Date.parse(s.recognitions[0].expiresAt)-Date.now()>50*365*86400000,'kept forever: the TV expiry is far ahead');
+  await new Promise(r=>setTimeout(r,20));
+  assert.equal((await snap()).recognitions[0].expiresAt,s.recognitions[0].expiresAt,'the expiry is the same on every poll');
   assert.deepEqual(s.arrivals.map(x=>x.recognitionId),[a.id,b.id],'new arrivals of the last 15 minutes');
   assert.equal(s.insights.campaign.recognitions,2);assert.deepEqual(s.insights.currentWeek.expressionCounts,[1,1,1,0,0,0,0,0,0]);
   assert.equal(s.insights.month.expressionTotal,3);

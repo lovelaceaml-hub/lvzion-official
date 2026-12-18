@@ -49,10 +49,19 @@ export function RecognitionCard({item,onHeart,busy}:{item:FeedItem;onHeart?:(ite
 /** Latest 100 with Show older; checks for new ones every 10 seconds while the page is visible. */
 export function useFeed(mode:Mode){
  const [feed,setFeed]=useState<Feed|null>(null),[older,setOlder]=useState<FeedItem[]>([]),[error,setError]=useState(''),[end,setEnd]=useState(false),[busy,setBusy]=useState('');
+ const olderCount=useRef(0);olderCount.current=older.length;
+ const page=useCallback(async(after?:FeedItem)=>parseFeed(await readJSON(await fetch(after?`${base(mode)}?beforeAt=${encodeURIComponent(after.firstPublishedAt)}&beforeId=${after.id}`:base(mode),{cache:'no-store'}))),[mode]);
+ // Every refresh checks the older pages already shown too, so a hidden, edited or Neutral feed never lingers,
+ // and Show older comes back when the feed grows past one page.
  const load=useCallback(async()=>{
-  try{const f=parseFeed(await readJSON(await fetch(base(mode),{cache:'no-store'})));setFeed(f);setError('');if(f.items.length<100)setEnd(true);}
+  try{
+   const f=await page();
+   let rest:FeedItem[]=[],last=f.items.length===100?f.items[99]:undefined,done=f.items.length<100;
+   while(!done&&last&&rest.length<olderCount.current){const n=await page(last);rest=[...rest,...n.items];done=n.items.length<100;last=n.items[n.items.length-1];}
+   setFeed(f);setOlder(rest);setEnd(done);setError('');
+  }
   catch(e){setError(e instanceof Error?e.message:'Recognitions could not be loaded.');}
- },[mode]);
+ },[page]);
  useEffect(()=>{
   void load();
   const tick=()=>{if(document.visibilityState==='visible')void load();};
@@ -62,8 +71,8 @@ export function useFeed(mode:Mode){
  const items=feed?[...feed.items,...older.filter(o=>!feed.items.some(i=>i.id===o.id))]:[];
  async function more(){
   const last=items[items.length-1];if(!last)return;setBusy('older');
-  try{const f=parseFeed(await readJSON(await fetch(`${base(mode)}?beforeAt=${encodeURIComponent(last.firstPublishedAt)}&beforeId=${last.id}`,{cache:'no-store'})));
-   setOlder(o=>[...o,...f.items]);if(f.items.length<100)setEnd(true);}
+  try{const f=await page(last);
+   setOlder(o=>[...o,...f.items]);setEnd(f.items.length<100);}
   catch(e){setError(e instanceof Error?e.message:'Older recognitions could not be loaded.');}
   finally{setBusy('');}
  }
