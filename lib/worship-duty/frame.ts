@@ -24,6 +24,7 @@ export const worshipDutyFrame:FrameModule={
    return{
     items:computeAlerts(data,seen).items,
     canPreside:data.services.some(s=>s.canPlan),
+    canManage:data.manageDepartments.length>0,
     markSeen(){const now=seenFrom(data);writeSeen(data.memberId,now);return computeAlerts(data,now).items;},
    };
   },

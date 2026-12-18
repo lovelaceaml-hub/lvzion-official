@@ -19,11 +19,18 @@ const worshipWorkspace=(manage:string[])=>({memberId:id(1),timezone:'America/Los
   {dutyId:'usher_1',filled:true,isMine:true,memberId:id(1),name:'Ana Example',availabilityConflict:false},
   {dutyId:'usher_2',filled:false,isMine:false,memberId:null,name:'',availabilityConflict:null}]}],requests:[],daysOff:[],availabilityVersion:0,programs:[]});
 
+const planData=()=>({now:new Date().toISOString(),department:'Usher Brothers',from:soon.slice(0,8)+'01',to:soon.slice(0,8)+'28',version:1,pairVersion:0,owner:false,
+ duties:[{id:'usher_2',label:'Usher #2',kind:'usher',active:true}],defaults:{},pairs:[],
+ roster:[{memberId:id(2),name:'Ben Example',active:true,duties:['usher_2'],manualOnly:false,weeklyAway:[],unavailable:[]}],
+ services:[{id:id(10),worship:'Sabbath Day',period:'Morning',startsAt:soon,date:soon.slice(0,10),status:'published',version:2,inRange:true,applies:['usher_2'],assignments:{}}]});
+
 type Case={area:string;read:string;write:string;command:Record<string,unknown>};
 /** A command each module's own parser accepts, and the database function its route calls. */
 const CASES:Case[]=[
  {area:'members',read:'member_workspace',write:'member_command',command:{action:'profile.contacts',payload:{email:'ana@example.invalid',reason:'Updating my email address'}}},
  {area:'worship-duty',read:'worship_workspace_v2',write:'worship_command',command:{op:'request',serviceId:id(10),dutyId:'usher_1',expectedVersion:2}},
+ {area:'worship-planning',read:'worship_plan_data',write:'worship_batch',command:{op:'batch',changes:[{serviceId:id(10),dutyId:'usher_2',memberId:id(2),expectedVersion:2}]}},
+ {area:'worship-feedback',read:'worship_feedback_read',write:'worship_feedback_command',command:{op:'send',text:'The schedule is easy to read',topic:'schedule'}},
  {area:'study-rooms',read:'study_room_schedule',write:'study_room_command',command:{action:'reserve',resourceId:id(20),day:tomorrow,start:600,end:660,purpose:'other',detail:'Bible study'}},
  {area:'group-goals',read:'group_goals_workspace',write:'group_goals_command',command:{op:'log.save',logId:null,expectedVersion:null,date:tomorrow,preachingTimes:1,preachingMinutes:30,peoplePreached:2,studies:0,fruits:0,note:null}},
  {area:'group-hub',read:'group_hub_workspace',write:'group_hub_command',command:{op:'care.save',careId:null,expectedVersion:null,groupId:id(30),kind:'prayer',aboutMemberId:null,title:'Pray for travel',details:null,visibility:'group'}},
@@ -33,7 +40,7 @@ const CASES:Case[]=[
  {area:'morning-prayer',read:'mpg_live_home',write:'mpg_live_command',command:{expectedVersion:1,action:{type:'volunteer',occurrenceIds:[id(50)]}}},
  {area:'contacts',read:'contacts_agenda_r3',write:'contacts_command_r3',command:{id:id(60),version:0,operation:'create',data:{name:'Ben Example'}}}
 ];
-const READ_ONLY=[{area:'apps',read:'member_module_home'},{area:'concert',read:'concert_workspace'},{area:'display',read:'display_management_state_r2'}];
+const READ_ONLY=[{area:'apps',read:'member_module_home'},{area:'worship-songs',read:'worship_song_book'},{area:'concert',read:'concert_workspace'},{area:'display',read:'display_management_state_r2'}];
 const ALL=new Set(AREAS.map(a=>a.id));
 
 function fakeDb(opts:{denied?:string[];manage?:string[];stored?:unknown}={}){
@@ -47,6 +54,7 @@ function fakeDb(opts:{denied?:string[];manage?:string[];stored?:unknown}={}){
   case 'assistant_settle':return{data:{status:args?.p_code?'failed':'accepted',remaining:29},error:null};
   case 'assistant_release':case 'assistant_note':return{data:{remaining:29},error:null};
   case 'worship_workspace_v2':return{data:worshipWorkspace(opts.manage??[]),error:null};
+  case 'worship_plan_data':return{data:planData(),error:null};
   default:return{data:{fictional:name},error:null};
   }}};
  return{client,calls,proposal:()=>proposal};
@@ -88,7 +96,7 @@ for(const c of CASES){
   assert.equal(db.calls.filter(x=>x.name===c.write).length,1);
  });
  test(`${c.area}: when the member's role does not allow the change, the module refuses it on Yes and nothing is saved`,async()=>{
-  const db=fakeDb({denied:[c.write],stored:{area:c.area,command:{...c.command,...(c.area==='morning-prayer'?{key:id(70)}:c.area==='worship-duty'?{}:{requestId:id(71)})}}});
+  const db=fakeDb({denied:[c.write],stored:{area:c.area,command:{...c.command,...(c.area==='morning-prayer'?{key:id(70)}:c.area==='worship-duty'||c.area==='worship-planning'?{}:{requestId:id(71)})}}});
   const yes=await confirm(db,'yes');
   assert.equal(yes.saved,false);assert.match(yes.reply,/permission/);
   assert.equal(db.calls.find(x=>x.name==='assistant_settle')!.args!.p_code,'42501');

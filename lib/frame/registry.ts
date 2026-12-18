@@ -13,6 +13,8 @@ export type SheepSnapshot={
  markSeen():AlertItem[];
  /** Worship Duty only: this member plans songs for a service (the assistant offers song help). */
  canPreside?:boolean;
+ /** Worship Duty only: this member manages a department (the assistant offers planning help). */
+ canManage?:boolean;
 };
 export type SheepSource={
  /** Load this member's items; null when the module is off, not set up or not open to them. */

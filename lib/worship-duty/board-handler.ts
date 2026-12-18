@@ -26,6 +26,7 @@ export const READS:Record<string,{rpc:string;params:string[];args:(q:Record<stri
   return{p_department:q.department,p_from:q.from,p_to:q.to};
  }},
  coverAsks:{rpc:'worship_cover_asks_read',params:[],args:()=>({})},
+ feedback:{rpc:'worship_feedback_read',params:[],args:()=>({})},
  coverCandidates:{rpc:'worship_cover_candidates',params:['serviceId','dutyId'],args:q=>{
   if(!uuid.test(q.serviceId??'')||!/^[a-z][a-z0-9_]{2,40}$/.test(q.dutyId??''))throw new WorshipError('Choose a duty.');
   return{p_service:q.serviceId,p_duty:q.dutyId};
@@ -64,6 +65,7 @@ export const WRITES:Record<string,{rpc:string;ops:string[]}>={
  batch:{rpc:'worship_batch',ops:['batch']},
  songs:{rpc:'worship_song_command',ops:['record','remove']},
  coverAsk:{rpc:'worship_cover_ask_command',ops:['ask','stop','answer']},
+ feedback:{rpc:'worship_feedback_command',ops:['send','mark']},
 };
 
 // Messages written in our own SQL are plain sentences meant for people; anything else gets a general line.

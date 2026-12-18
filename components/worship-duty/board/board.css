@@ -189,3 +189,12 @@ button.wds-age::after{content:"";position:absolute;inset:-8px}
 .wdb-ask-pick small{color:var(--lvz-ink-quiet)}
 .wdb-ask-order{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;border:2px solid var(--lvz-line-input);font-weight:700;font-size:13px}
 .wdb-ask-pick[aria-pressed="true"] .wdb-ask-order{border-color:transparent;background:var(--lvz-ink);color:var(--lvz-bg,#fff)}
+/* Feedback (Slice 5) */
+.wdb-feedback-row{margin:var(--lvz-space-4) 0}
+.wdb-feedback-text{margin:var(--lvz-space-1) 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.wdb-feedback li[data-status="done"]{opacity:.6}
+/* Paste from a sheet (Slice 5) */
+.wdb-paste{margin-top:var(--lvz-space-5)}
+.wdb-paste-box{font-family:var(--lvz-font-mono,ui-monospace,monospace);font-size:var(--lvz-text-sm);white-space:pre;overflow:auto}
+.wdb-team strong small{display:block;font-weight:400;color:var(--lvz-ink-quiet)}
+.wdb-segmented>button{padding:0 var(--lvz-space-3)}

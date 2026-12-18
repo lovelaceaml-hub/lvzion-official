@@ -46,9 +46,9 @@ export default function AssistantHost({context}:{context:string}){
   owner?.source.goTo(item);
  };
  const saved=()=>{window.dispatchEvent(new Event(ASSISTANT_SAVED));void load();};
- const canPreside=loaded.some(l=>l.snapshot.canPreside);
+ const canPreside=loaded.some(l=>l.snapshot.canPreside),canManage=loaded.some(l=>l.snapshot.canManage);
  return <>
   <SheepButton alerts={alerts} onOpen={()=>{setRequest(null);setOpen(true);setReply(false);}}/>
-  <AssistantSheet open={open} onClose={close} onReplyWhileClosed={()=>setReply(true)} alerts={alerts} transport={assistant} canPreside={canPreside} onSaved={saved} onGoTo={goTo} request={request} context={context}/>
+  <AssistantSheet open={open} onClose={close} onReplyWhileClosed={()=>setReply(true)} alerts={alerts} transport={assistant} canPreside={canPreside} canManage={canManage} onSaved={saved} onGoTo={goTo} request={request} context={context}/>
  </>;
 }
