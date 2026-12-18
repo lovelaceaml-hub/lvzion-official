@@ -151,6 +151,7 @@ test('named prayer counts disappear on access changes and never appear for row-s
   });
   await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
   expect((await deniedWorkspace).status()).toBe(403);
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('Not available right now');
   await expect(panel).toHaveCount(0);
   await expect.poll(()=>page.evaluate(url=>fetch(url).then(response=>response.status),namedURL)).toBe(403);
  }finally{release();await workspace.close();}
