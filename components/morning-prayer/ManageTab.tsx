@@ -7,7 +7,7 @@ import styles from './morning-prayer.module.css';
 import Picker from '../picker';
 import MorningPrayerOperations from './MorningPrayerOperations';
 import {CardSummary} from './parts';
-import {MONTH_PATTERN,ZONE,dayLabel,lines,statusTag} from './shared';
+import {MONTH_PATTERN,ZONE,dayLabel,lines,monthLabel,pwpPeriod,statusTag} from './shared';
 import type {Kind,ManageArea,Occurrence,Workspace} from './shared';
 import type {Screen} from './MorningPrayerLive';
 const AREA_LABELS:Record<ManageArea,string>={schedule:'Schedule',materials:'Materials',people:'People'};
@@ -50,6 +50,39 @@ function HostAssign({o,hosts,busy,post}:{o:Occurrence;hosts:Workspace['eligibleH
   </div>
   {o.host!=='Host needed'&&<button type="button" className="ui-button ui-button-secondary" disabled={busy} onClick={()=>void post({type:'unassign',occurrenceId:o.id})}>Make the date open</button>}
  </div>;
+}
+
+/** A date's event label and reading (reference, chapter title, watv.org link). Empty fields clear. */
+function DateDetails({o,busy,post}:{o:Occurrence;busy:boolean;post:Screen['post']}){
+ const [event,setEvent]=useState(o.eventLabel||''),[ref,setRef]=useState(o.readingRef||'');
+ const [title,setTitle]=useState(o.readingTitle||''),[url,setUrl]=useState(o.readingUrl||'');
+ const field='ui-field',input='ui-input';
+ return <div className={styles.hostAssign} data-testid="wm-date-details">
+  <label className={field}>Event (optional)<input className={input} value={event} maxLength={80} onChange={e=>setEvent(e.target.value)}/></label>
+  <label className={field}>Reading<input className={input} value={ref} maxLength={120} placeholder="Book and chapters" onChange={e=>setRef(e.target.value)}/></label>
+  <label className={field}>Chapter title<input className={input} value={title} maxLength={120} onChange={e=>setTitle(e.target.value)}/></label>
+  <label className={field}>Reading link (watv.org)<input className={input} type="url" value={url} maxLength={300} placeholder="https://watv.org/..." onChange={e=>setUrl(e.target.value)}/></label>
+  <button type="button" className="ui-button ui-button-secondary" disabled={busy} onClick={()=>void post({type:'date_details',occurrenceId:o.id,eventLabel:event.trim(),readingRef:ref.trim(),readingTitle:title.trim(),readingUrl:url.trim()})}>Save event and reading</button>
+ </div>;
+}
+
+/** The days one PWP week covers, so Home opens on the current week. */
+function PwpDates({pwp,busy,post}:{pwp:Workspace['materials'];busy:boolean;post:Screen['post']}){
+ const weeks=(pwp||[]).filter(x=>x.kind==='pwp');
+ const [key,setKey]=useState(''),[start,setStart]=useState(''),[end,setEnd]=useState('');
+ if(!weeks.length)return null;
+ const field='ui-field',input='ui-input';
+ const choose=(value:string)=>{const w=weeks.find(x=>x.key===value);setKey(value);setStart(w?.startsOn||'');setEnd(w?.endsOn||'');};
+ return <details className={styles.disclosure} data-testid="wm-pwp-dates"><CardSummary icon={<CalendarDays size={22}/>} title="PWP week dates"/><div className={styles.disclosureBody}>
+  <p className={styles.quiet}>Home shows the PWP week whose days hold today.</p>
+  <Picker label="PWP week" value={key} placeholder="Choose a PWP week" onChange={choose}
+   options={weeks.map(w=>{const p=pwpPeriod(w.key);return {value:w.key,label:p?monthLabel(p.month)+', week '+p.week:w.body.title};})}/>
+  <div className={styles.two}>
+   <label className={field}>First day<input className={input} type="date" value={start} onChange={e=>setStart(e.target.value)}/></label>
+   <label className={field}>Last day<input className={input} type="date" value={end} onChange={e=>setEnd(e.target.value)}/></label>
+  </div>
+  <button type="button" className="ui-button ui-button-secondary" disabled={busy||!key||!start||!end} onClick={()=>void post({type:'pwp_dates',key,startsOn:start,endsOn:end})}>Save week dates</button>
+ </div></details>;
 }
 
 /**
@@ -137,6 +170,7 @@ export default function ManageTab(props:Screen&{
       {o.kind!=='gathering'&&<button type="button" className="ui-button ui-button-secondary" disabled={busy} onClick={()=>void post({type:'schedule',occurrenceId:o.id,mode:'restore'})}>Restore as unverified gathering</button>}
      </div>
      {o.verified&&o.kind==='gathering'&&<HostAssign o={o} hosts={data.eligibleHosts} busy={busy} post={post}/>}
+     {o.kind==='gathering'&&<DateDetails key={o.id+':'+(o.eventLabel||'')+(o.readingRef||'')+(o.readingTitle||'')+(o.readingUrl||'')} o={o} busy={busy} post={post}/>}
      {readings.length>0&&<div className={styles.actions}>
       <label className={field}>Reading for this date<select className={input} value={props.readingSelection} onChange={e=>props.onReadingSelection(e.target.value)}>
        <option value="">Choose approved reading</option>{readings.map(x=><option key={x.key} value={x.key}>{x.body.title}</option>)}
@@ -166,6 +200,8 @@ export default function ManageTab(props:Screen&{
     </details>
    </li>)}</ul></div>:<div className="ui-glass"><EmptyState icon={<FileText/>} title="Nothing waiting">No drafts are waiting to be published.</EmptyState></div>}
   </section>}
+
+  {area==='materials'&&cap('edit_materials')&&<PwpDates pwp={data.materialCatalog||published} busy={busy} post={post}/>}
 
   {area==='materials'&&cap('edit_materials')&&<details className={styles.disclosure}><CardSummary icon={<Plus size={22}/>} title="New reading or PWP"/>
    <form className={styles.disclosureBody} action="/api/morning-prayer/setup" method="post" onSubmit={event=>{event.preventDefault();saveMaterial();}}>

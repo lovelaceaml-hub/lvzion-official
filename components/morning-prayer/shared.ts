@@ -2,10 +2,11 @@
 export const ZONE='America/Los_Angeles';
 export type Capability='view_schedule'|'join_gathering'|'volunteer_host'|'review_requests'|'manage_schedule'|'view_materials'|'edit_materials'|'publish_materials';
 export type Kind='gathering'|'app_day'|'cancelled';
-export type Occurrence={id:string;date:string;originalDate:string;startsAt:string;endsAt:string;timezone:string;kind:Kind;host:string;isMine:boolean;hostConfirmed:boolean;verified:boolean;revision:number;readingKey?:string|null;hostIsName?:boolean};
+export type Occurrence={id:string;date:string;originalDate:string;startsAt:string;endsAt:string;timezone:string;kind:Kind;host:string;isMine:boolean;hostConfirmed:boolean;verified:boolean;revision:number;readingKey?:string|null;hostIsName?:boolean;
+ eventLabel?:string|null;readingRef?:string|null;readingTitle?:string|null;readingUrl?:string|null};
 export type HostRequest={id:string;occurrenceId:string;kind:'volunteer'|'change';status:string;revision:number;date:string;isMine:boolean;requester:string;note:string};
 export type MaterialBody={title:string;summary:string;items:string[];sourceLabel:string};
-export type Material={key:string;kind:'pwp'|'reading';revision:number;body:MaterialBody};
+export type Material={key:string;kind:'pwp'|'reading';revision:number;body:MaterialBody;startsOn?:string|null;endsOn?:string|null};
 export type Draft=Material&{id:string;sourceState:'checked'|'incomplete'};
 export type Workspace={
  version:number;occurrences:Occurrence[];requests:HostRequest[];capabilities:Capability[];drafts:Draft[];
@@ -58,3 +59,16 @@ export function pwpPeriod(key:string){
  const match=/^pwp-([0-9]{4}-[0-9]{2})-week-([1-5])$/.exec(key);
  return match?{month:match[1],week:Number(match[2])}:null;
 }
+/** The member site where the PWP card is recorded. */
+export const PWP_RECORD_URL='https://wm.watv.org/login.wmc';
+/** A reading link is shown only when it is https on watv.org or one of its subdomains (the server checks the same). */
+export function safeReadingUrl(url:string|null|undefined){
+ if(!url)return null;
+ try{const u=new URL(url);return u.protocol==='https:'&&/(^|[.])watv[.]org$/.test(u.hostname)&&!u.username&&!u.password&&!u.port?u.href:null;}catch{return null;}
+}
+/** The published PWP week whose dates hold today, or null when none is dated for today. */
+export function currentPwp(materials:Material[],today:string){
+ return materials.find(m=>m.kind==='pwp'&&!!m.startsOn&&!!m.endsOn&&m.startsOn<=today&&today<=m.endsOn)||null;
+}
+/** The reading words for a date: reference, then the chapter title when there is one. */
+export const readingLine=(o:Occurrence)=>[o.readingRef,o.readingTitle].filter(Boolean).join(': ');

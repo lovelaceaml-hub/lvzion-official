@@ -56,7 +56,7 @@ export default function ScheduleTab({data,rows,today,busy,cap,post,month,day,vie
     return <li key={o.id} className={o.date===selected?styles.current:undefined}>
      <Row onClick={()=>onOpen(o)} lead={<IconBox><Sun size={22}/></IconBox>}
       title={formatDate(o.date,{weekday:'short'})+' '+Number(o.date.slice(-2))+' · '+(o.kind==='gathering'?(o.host==='Host needed'?'Open host':o.host):o.kind==='app_day'?'Pray Daily app day':'No gathering')}
-      detail={o.kind==='gathering'?clockTime(o.startsAt)+' · '+(o.verified?'Date confirmed':'To be confirmed'):o.kind==='app_day'?'No Zoom gathering':'Cancelled'}
+      detail={o.kind==='gathering'?clockTime(o.startsAt)+' · '+(o.eventLabel?o.eventLabel+' · ':'')+(o.verified?'Date confirmed':'To be confirmed'):o.kind==='app_day'?'No Zoom gathering':'Cancelled'}
       end={<Tag tone={tag.tone}>{tag.label}</Tag>} chevron={false}/>
     </li>;})}</ul></div>
    :<div className="ui-glass"><EmptyState icon={<CalendarDays/>} title="Nothing scheduled this week">Scheduled gatherings will appear here.</EmptyState></div>}
