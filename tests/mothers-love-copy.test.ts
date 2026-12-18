@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile,readdir} from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
-import {EXPORT_SQL,compareBackSql,compareSql,exportBackSql,exportCounts,importBackSql,importSql,reportMatches,syncSql} from '../scripts/mothers-love-copy/sql.mjs';
+import {EXPORT_SQL,compareBackSql,compareSql,exportBackSql,exportCounts,importBackSql,importSql,reportBackMatches,reportMatches,syncSql} from '../scripts/mothers-love-copy/sql.mjs';
 
 // Rehearsal of the one-time Mother's Love copy with fictional records only: a stand-in for the old site's
 // tables (the columns the copy reads), exported, brought into lvz.app's real migrations, then compared one by one.
@@ -61,6 +61,19 @@ async function lvz(){
 }
 const one=async(db:PGlite,sql:string)=>{const r=await db.query<Record<string,string>>(sql);return Object.values(r.rows[0])[0];};
 const report=async(db:PGlite,text:string)=>JSON.parse(await one(db,compareSql(text)));
+const backReport=async(db:PGlite,text:string,baseline:string)=>JSON.parse(await one(db,compareBackSql(text,baseline)));
+
+async function checkDrift(db:PGlite,checks:[string,string][],compare:()=>Promise<Record<string,number>>){
+ for(const [key,sql] of checks){
+  await db.exec('begin');
+  try{
+   await db.exec(sql);
+   const differences=await compare();
+   assert.ok(differences[key]>0,key);
+   assert.ok(Object.values(differences).every(value=>Number.isInteger(value)),'report includes counts only');
+  }finally{await db.exec('rollback');}
+ }
+}
 
 test('the one-time copy brings every record over and the comparison proves it, one by one',async()=>{
  const source=await oldSite(),target=await lvz();
@@ -74,7 +87,9 @@ test('the one-time copy brings every record over and the comparison proves it, o
   assert.equal(Number(await one(target,'select count(*) from app_private.ml_recognitions')),0);
 
   // A recognition sent on lvz.app before the copy keeps its own day total; old totals are added to it.
-  await target.exec(`insert into app_private.ml_daily_totals(period_start,recognitions,expression_counts,expression_total) values('2026-11-03',1,array[1,0,0,0,0,0,0,0,0],1)`);
+  await target.exec(`insert into app_private.ml_recognitions(id,submitted_name,recipient,message,status,origin)
+    values('${id(20)}','Fictional Sender','Fictional Recipient','Fictional local recognition','hidden','public');
+   select app_private.ml_set_contribution('${id(20)}','2026-11-03',array[1,1,0,0,0,0,0,0,0,0]);`);
   await target.exec(importSql(text));
   const r=await report(target,text);
   assert.ok(reportMatches(r),JSON.stringify(r));
@@ -91,19 +106,28 @@ test('the one-time copy brings every record over and the comparison proves it, o
   await assert.rejects(target.exec(importSql(text)),/ML_COPY_ALREADY_DONE/);
   await target.exec('rollback'); // psql stops and disconnects here; the session keeps nothing
 
-  // The comparison catches a difference and names only the id.
-  await target.exec(`update app_private.ml_recognitions set message='Changed fictional text' where id='${id(2)}'`);
-  await target.exec(`delete from app_private.ml_hearts where recognition_id='${id(4)}'`);
-  const bad=await report(target,text);
-  assert.equal(reportMatches(bad),false);
-  assert.deepEqual(bad.differentFields,[id(2)]);assert.deepEqual(bad.differentHearts,[id(4)]);
-  assert.ok(!JSON.stringify(bad).includes('Fictional'),'the report never carries names or messages');
+  // Each change keeps row counts equal unless it explicitly tests a missing record.
+  await checkDrift(target,[
+   ['differentFields',`update app_private.ml_recognitions set updated_at=updated_at+interval '1 day' where id='${id(2)}'`],
+   ['differentFields',`update app_private.ml_recognitions set featured=false where id='${id(1)}'`],
+   ['differentExpressions',`update app_private.ml_recognition_expressions set expression_id=9 where recognition_id='${id(2)}'`],
+   ['differentCounting',`update app_private.ml_contributions set period_start='2026-11-02' where recognition_id='${id(2)}'`],
+   ['differentHearts',`update app_private.ml_hearts set heart_key='${hash(99)}' where recognition_id='${id(4)}'`],
+   ['differentHearts',`update app_private.ml_hearts set created_at=created_at+interval '1 hour' where recognition_id='${id(4)}'`],
+   ['differentHistoryRows',"update app_private.ml_review_history set outcome='failure' where action='hide'"],
+   ['differentArchive',"update app_private.ml_archive set message='Fictional archive divergence'"],
+   ['differentDays',"update app_private.ml_daily_totals set expression_total=expression_total+1 where period_start='2026-11-01'"],
+   ['differentDays',"insert into app_private.ml_daily_totals(period_start,recognitions) values('2026-11-04',1)"],
+   ['missing',`delete from app_private.ml_recognitions where id='${id(2)}'`],
+  ],()=>report(target,text));
  }finally{await source.close();await target.close();}
 });
 
 test('the copy file must be the export format',()=>{
  assert.throws(()=>importSql('{"recognitions":[]}'),/Not a Mother's Love copy file/);
  assert.throws(()=>syncSql('{"recognitions":[]}'),/Not a Mother's Love copy file/);
+ assert.throws(()=>compareSql('{"format":"mothers-love-copy-v1"}'),/Not a Mother's Love copy file/);
+ assert.throws(()=>compareBackSql('{"format":"mothers-love-copy-v1"}','{}'),/copy-back file/);
  assert.throws(()=>importBackSql('{"format":"mothers-love-copy-v1"}'),/copy-back file/);
  assert.throws(()=>exportBackSql('yesterday'),/ISO time/);
 });
@@ -121,12 +145,15 @@ test('switch-day catch-up: changes on the old site after the first copy come ove
    values('${id(20)}','Fictional Member','Fictional Recipient Z','Fictional thanks sent on lvz.app.','published','2026-11-05 18:00Z','2026-11-05 18:00Z','public');
    insert into app_private.ml_recognition_expressions values('${id(20)}',6);
    select app_private.ml_set_contribution('${id(20)}','2026-11-05',array[1,0,0,0,0,0,1,0,0,0]);
-   insert into app_private.ml_hearts(recognition_id,source,heart_key) values('${id(1)}','visitor','${hash(50)}');`);
+   insert into app_private.ml_hearts(recognition_id,source,heart_key)
+   values('${id(1)}','visitor','${hash(50)}'),('${id(4)}','visitor','${hash(51)}');`);
   // Meanwhile on the old site: a new one, one hidden, one with its expressions changed, one deleted, hearts and history moved.
   await source.exec(`insert into mothers_love.recognitions values('${id(6)}','Fictional Sender F','Fictional Recipient F','A later fictional thanks.','published',null,'2026-11-05 19:00Z','2026-11-05 19:00Z','2099-01-01',1,false,null,'2026-11-05 19:00Z');
    insert into mothers_love.recognition_expressions values('${id(6)}',8);insert into mothers_love.contribution_state values('${id(6)}','2026-11-05',array[1,0,0,0,0,0,0,0,1,0]);
    insert into mothers_love.daily_aggregates values('2026-11-05','2026-11-05',1,array[0,0,0,0,0,0,0,1,0],1,1);
    update mothers_love.recognitions set status='hidden',reason_category='privacy',version=3 where id='${id(2)}';
+   update mothers_love.recognitions set updated_at=updated_at+interval '1 hour' where id='${id(5)}';
+   update mothers_love.recognition_reactions set created_at=created_at+interval '1 hour' where recognition_id='${id(2)}';
    update mothers_love.recognitions set version=2 where id='${id(1)}';delete from mothers_love.recognition_expressions where recognition_id='${id(1)}' and expression_id=2;
    update mothers_love.contribution_state set contribution=array[1,1,0,0,0,0,0,0,0,0] where recognition_id='${id(1)}';
    update mothers_love.daily_aggregates set expression_counts=array[1,1,0,0,0,0,0,0,0],expression_total=2 where period_start='2026-11-01';
@@ -135,11 +162,20 @@ test('switch-day catch-up: changes on the old site after the first copy come ove
    update mothers_love.daily_aggregates set recognitions=0,expression_counts=array[0,0,0,0,0,0,0,0,0],expression_total=0 where period_start='2026-11-03';
    insert into mothers_love.recognition_reactions(recognition_id,visitor_hash) values('${id(6)}','${hash(7)}');
    insert into mothers_love.admin_audit(actor_user_id,action_category,target_id,reason_category,metadata) values('88888888-8888-4888-8888-000000000001','hide','${id(2)}','privacy','{"version":3}'),
-    ('88888888-8888-4888-8888-000000000001','delete','${id(4)}','privacy','{}');
+    ('88888888-8888-4888-8888-000000000001','delete','${id(4)}','privacy','{}'),
+    ('88888888-8888-4888-8888-000000000001','hide','${id(2)}','privacy','{"version":3}');
    insert into mothers_love.recognitions values('${id(7)}','Fictional Sender G','Fictional Recipient G','A fictional one with no counting record.','held',null,'2026-11-05 20:00Z',null,'2099-01-01',1,false,null,'2026-11-05 20:00Z');
    insert into mothers_love.recognition_expressions values('${id(7)}',2);`);
   const later=await one(source,EXPORT_SQL);
   assert.equal(reportMatches(await report(target,later)),false,'before the catch-up the comparison sees the differences');
+  for(const dryRun of [true,false]){
+   await assert.rejects(target.exec(syncSql(later,{dryRun})),/ML_COPY_NATIVE_HEART_CONFLICT \(1\)/);
+   await target.exec('rollback');
+  }
+  assert.equal(Number(await one(target,`select count(*) from app_private.ml_hearts where recognition_id='${id(4)}' and source='visitor'`)),1);
+  assert.equal(Number(await one(target,`select count(*) from app_private.ml_recognitions where id='${id(6)}'`)),0,'catch-up stopped before writing');
+  // A fictional operator resolves the conflicting heart before retrying.
+  await target.exec(`delete from app_private.ml_hearts where recognition_id='${id(4)}' and source='visitor'`);
   await target.exec(syncSql(later,{dryRun:true}));
   assert.equal(Number(await one(target,`select count(*) from app_private.ml_recognitions where id='${id(6)}'`)),0,'a dry run keeps nothing');
   await target.exec(syncSql(later));
@@ -156,6 +192,7 @@ test('switch-day catch-up: changes on the old site after the first copy come ove
   const totals=`select json_agg(json_build_object('d',period_start,'n',recognitions,'c',expression_counts) order by period_start)::text from app_private.ml_daily_totals`;
   const before=await one(target,totals);
   const historyBefore=await one(target,'select count(*) from app_private.ml_review_history');
+  assert.equal(Number(historyBefore),5,'identical legacy history events retain their multiplicity');
   await target.exec(syncSql(later));
   assert.ok(reportMatches(await report(target,later)));
   assert.equal(await one(target,totals),before);
@@ -174,16 +211,21 @@ test('copy back for a rollback: what was sent and hearted on lvz.app reaches the
    select app_private.ml_set_contribution('${id(30)}','2026-11-03',array[1,0,0,0,0,1,0,0,0,0]);
    insert into app_private.ml_contributions(recognition_id,period_start,contribution) values('${id(31)}',null,array[0,0,0,0,0,0,0,0,0,0]);
    insert into app_private.ml_hearts(recognition_id,source,heart_key) values('${id(30)}','member','99999999-9999-4999-8999-000000000101'),('${id(1)}','visitor','${hash(60)}');
-   update app_private.ml_recognitions set featured=false,version=version+1,updated_at='2026-11-10Z' where id='${id(1)}';`);
+   update app_private.ml_recognitions set featured=false,version=version+1,updated_at='2026-11-10Z' where id='${id(1)}';
+   delete from app_private.ml_recognition_expressions where recognition_id='${id(1)}' and expression_id=2;
+   select app_private.ml_set_contribution('${id(1)}','2026-11-01',array[1,1,0,0,0,0,0,0,0,0]);`);
   const text=await one(target,exportBackSql('2026-11-06T00:00:00Z'));
+  const baseline=await one(source,EXPORT_SQL);
   const data=JSON.parse(text);
   assert.deepEqual(data.recognitions.map((r:{id:string})=>r.id).sort(),[id(1),id(30),id(31)]);
   assert.ok(!text.includes('99999999-9999-4999-8999-000000000101'),'the copy-back never carries who gave a heart');
   await source.exec(importBackSql(text,{dryRun:true}));
   assert.equal(Number(await one(source,`select count(*) from mothers_love.recognitions where id='${id(30)}'`)),0);
   await source.exec(importBackSql(text));
-  const back=JSON.parse(await one(source,compareBackSql(text)));
-  assert.deepEqual([back.checked,back.missing,back.olderVersion,back.hearts,back.heartsMissing],[3,[],[],2,0]);
+  const back=await backReport(source,text,baseline);
+  assert.equal(back.checked,3);
+  assert.ok(reportBackMatches(back),JSON.stringify(back));
+  assert.deepEqual(Object.values(await dayRow(source,'mothers_love.daily_aggregates','2026-11-01')),[2,[1,1,0,0,0,0,0,0,0]]);
   assert.deepEqual(Object.values(await dayRow(source,'mothers_love.daily_aggregates','2026-11-03')),[2,[0,0,0,0,1,0,1,0,1]]);
   assert.equal(await one(source,`select featured::text from mothers_love.recognitions where id='${id(1)}'`),'false');
   assert.ok(Date.parse(await one(source,`select expires_at::text from mothers_love.recognitions where id='${id(30)}'`))>Date.parse('2120-01-01'),'never expires, like the old site');
@@ -191,5 +233,21 @@ test('copy back for a rollback: what was sent and hearted on lvz.app reaches the
   await source.exec(importBackSql(text));
   assert.deepEqual(Object.values(await dayRow(source,'mothers_love.daily_aggregates','2026-11-03')),[2,[0,0,0,0,1,0,1,0,1]]);
   assert.equal(Number(await one(source,'select count(*) from mothers_love.recognition_reactions')),6);
+  await checkDrift(source,[
+   ['differentFields',`update mothers_love.recognitions set message='Fictional same-version divergence' where id='${id(30)}'`],
+   ['differentFields',`update mothers_love.recognitions set version=version+1 where id='${id(1)}'`],
+   ['differentFields',`update mothers_love.recognitions set expires_at='2099-01-01' where id='${id(30)}'`],
+   ['differentExpressions',`update mothers_love.recognition_expressions set expression_id=8 where recognition_id='${id(30)}'`],
+   ['differentCounting',`delete from mothers_love.contribution_state where recognition_id='${id(31)}'`],
+   ['differentHearts',`update mothers_love.recognition_reactions set created_at=created_at+interval '1 hour' where recognition_id='${id(30)}'`],
+   ['differentDays',"update mothers_love.daily_aggregates set expression_total=expression_total+1 where period_start='2026-11-03'"],
+  ],()=>backReport(source,text,baseline));
+
+  // A same-version record with different content is neither a safe retry nor safe to overwrite.
+  await source.exec(`update mothers_love.recognitions set message='Fictional conflict' where id='${id(30)}'`);
+  assert.equal(reportBackMatches(await backReport(source,text,baseline)),false);
+  await assert.rejects(source.exec(importBackSql(text)),/ML_COPY_BACK_RECORD_CONFLICT/);
+  await source.exec('rollback');
+  assert.equal(await one(source,`select message from mothers_love.recognitions where id='${id(30)}'`),'Fictional conflict');
  }finally{await source.close();await target.close();}
 });
