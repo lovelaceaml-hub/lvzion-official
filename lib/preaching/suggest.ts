@@ -13,7 +13,8 @@ export type SuggestMember={id:string;name:string;ranges:Range[]};
 export type BusyItem={start:string;end:string;members:string[]};
 export type Suggestion={date:string;from:string;to:string;members:string[]};
 export type SuggestResult={teams:Suggestion[];left:string[]};
-export type SuggestInput={week:string;from:string;members:SuggestMember[];busy:BusyItem[];seed?:number;minutes?:number;longest?:number};
+/** `from` is the first day to plan; on that day nothing starts before `notBefore` (HH:MM, Las Vegas), if given. */
+export type SuggestInput={week:string;from:string;notBefore?:string;members:SuggestMember[];busy:BusyItem[];seed?:number;minutes?:number;longest?:number};
 
 type Span=[number,number];
 const toMin=(t:string)=>{const [h,m]=t.split(':').map(Number);return h*60+m;};
@@ -54,6 +55,7 @@ export function suggestTeams(input:SuggestInput):SuggestResult{
   for(const day of days){
    const spans=merge(m.ranges.filter(r=>r.kind==='weekly'?r.weekday===weekday(day):r.date===day).map(r=>[toMin(r.from),toMin(r.to)] as Span));
    const cut=input.busy.filter(b=>b.members.includes(m.id)&&sessionDay(b)===day).map(b=>[toMin(vegasTime24(b.start)),toMin(vegasTime24(b.end))||1440] as Span);
+   if(day===input.from&&input.notBefore)cut.push([0,Math.ceil(toMin(input.notBefore)/5)*5]);
    const left=subtract(spans,cut).filter(([a,b])=>b-a>=minutes);
    if(left.length)byDay.set(day,left);
   }

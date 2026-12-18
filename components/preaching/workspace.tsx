@@ -9,7 +9,7 @@ import {useCallback,useEffect,useMemo,useRef,useState,type ReactNode} from 'reac
 import {FrameControls} from '../app-frame';
 import {CalendarDays,Heart,MapPin,Plus} from '../home-icons';
 import {EmptyState,PageHeading,Tag} from '../ui-kit';
-import {clockLabel,dayLabel,isCommandReceipt,mondayOf,nextAction,rangeLabel,sessionDay,timeRange,vegasDay,addDays,type Action,type PlaceRequest,type Session,type Workspace} from '../../lib/preaching/contract';
+import {clockLabel,vegasTime24,dayLabel,isCommandReceipt,mondayOf,nextAction,rangeLabel,sessionDay,timeRange,vegasDay,addDays,type Action,type PlaceRequest,type Session,type Workspace} from '../../lib/preaching/contract';
 import {signInTo} from '../../lib/sign-in-return';
 import {Empty,Section,Sheet,WeekBar,newRequestId,useWide,type Notice,type Send} from './shared';
 import {SessionDetail,SessionRow,type Open} from './session';
@@ -171,13 +171,16 @@ function Schedule({data,now,picked,onPick,detail,week,onAvailability,busy,send,o
  const review=(data.review??[]).filter(s=>s.phase==='proposal'||(s.phase==='published'&&!s.reviewed&&Date.parse(s.start)>now));
  const mineIds=new Set(data.mine.map(s=>s.id));
  // Proposals this leader can publish in the week on screen, all at once (all or none on the server).
- const toPublish=review.filter(s=>s.phase==='proposal'&&s.leads&&Date.parse(s.start)>now&&sessionDay(s)>=data.week&&sessionDay(s)<addDays(data.week,7));
+ // One step publishes at most 40 (the command's limit), earliest first; the button says how many when there are more.
+ const proposals=review.filter(s=>s.phase==='proposal'&&s.leads&&Date.parse(s.start)>now&&sessionDay(s)>=data.week&&sessionDay(s)<addDays(data.week,7));
+ const toPublish=proposals.slice(0,40);
+ const publishLabel=proposals.length>40?'Publish 40 of '+proposals.length:'Publish week ('+proposals.length+')';
  const publishWeek=()=>{if(window.confirm('Publish '+toPublish.length+(toPublish.length===1?' session':' sessions')+' in this week? Partners are asked to confirm.'))
   void send('week.publish',{sessions:toPublish.map(s=>({id:s.id,expected:s.version}))});};
  return <div className="pr-layout">
   <div className="pr-list-pane">
    {data.led.length>1&&<Suggestions data={data} busy={busy} onUse={onUse}/>}
-   {data.review&&<Section title="To review" action={toPublish.length>0?<button type="button" className="ui-button ui-button-quiet" disabled={busy} onClick={publishWeek}>Publish week ({toPublish.length})</button>:undefined}>{review.length?<div className="pr-rows">{review.map(s=><SessionRow key={s.id} session={s} now={now} selected={picked===s.id} onOpen={()=>onPick(s.id)}/>)}</div>
+   {data.review&&<Section title="To review" action={toPublish.length>0?<button type="button" className="ui-button ui-button-quiet" disabled={busy} onClick={publishWeek}>{publishLabel}</button>:undefined}>{review.length?<div className="pr-rows">{review.map(s=><SessionRow key={s.id} session={s} now={now} selected={picked===s.id} onOpen={()=>onPick(s.id)}/>)}</div>
     :<Empty>Nothing waiting. New plans by members you lead show here.</Empty>}</Section>}
    {data.review&&(()=>{const reviewIds=new Set(review.map(s=>s.id)),led=(data.review??[]).filter(s=>!reviewIds.has(s.id));
     return <Section title="Members you lead">{led.length?<div className="pr-rows">{led.map(s=><SessionRow key={s.id} session={s} now={now} selected={picked===s.id} onOpen={()=>onPick(s.id)}/>)}</div>
@@ -203,8 +206,9 @@ function Suggestions({data,busy,onUse}:{data:Workspace;busy:boolean;onUse:(start
  const name=(id:string)=>data.led.find(m=>m.id===id)?.name??'A member';
  const run=(lots:boolean)=>{
   const busyItems=(data.review??[]).filter(s=>s.phase==='proposal'||s.phase==='published').map(s=>({start:s.start,end:s.end,members:s.participants.map(p=>p.id)}));
-  const tomorrow=addDays(data.today,1);
-  setResult({...suggestTeams({week:data.week,from:tomorrow>data.week?tomorrow:data.week,members:data.led.map(m=>({id:m.id,name:m.name,ranges:m.availability?.ranges??[]})),
+  // Today counts from a few minutes from now; earlier days of the week are skipped.
+  const later=vegasTime24(new Date(Date.now()+10*60000).toISOString()),today=data.today>=data.week;
+  setResult({...suggestTeams({week:data.week,from:today?data.today:data.week,notBefore:today?(later<vegasTime24(new Date().toISOString())?'23:59':later):undefined,members:data.led.map(m=>({id:m.id,name:m.name,ranges:m.availability?.ranges??[]})),
    busy:busyItems,seed:lots?Math.floor(Math.random()*2**31):undefined}),lots});
  };
  return <Section title="Team suggestions">

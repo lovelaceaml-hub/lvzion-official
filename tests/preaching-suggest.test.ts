@@ -64,3 +64,9 @@ test('sessions in other weeks do not change who goes first',()=>{
  assert.deepEqual(one,two);
  assert.equal(one.teams[0].members[0],'a','a is not moved back for a session in another week');
 });
+
+test('today counts only from the time given',()=>{
+ const ab=['a','b'].map(id=>m(id,weekly(1,'09:00','12:00')));
+ assert.deepEqual(suggestTeams({week,from:week,notBefore:'10:02',members:ab,busy:[]}).teams.map(t=>[t.from,t.to]),[['10:05','12:00']]);
+ assert.equal(suggestTeams({week,from:week,notBefore:'11:30',members:ab,busy:[]}).teams.length,0,'less than an hour left today');
+});
