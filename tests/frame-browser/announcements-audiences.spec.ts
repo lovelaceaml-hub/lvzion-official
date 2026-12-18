@@ -84,3 +84,69 @@ for(const [size,viewport] of [['phone',{width:390,height:664}],['duo-inner',{wid
   expect(sent.at(-1)).toMatchObject({audience:{kind:'group',id:GROUP},public:false,onTv:false,pinned:true});
  });
 });
+
+test('Got it retries a lost response, confirms once, and clears a notice after audience access changes',async({page})=>{
+ await open(page,false,[]);
+ let saved=false;
+ let revoked=false;
+ const requests:unknown[]=[];
+ await page.route('**/api/announcements',r=>r.fulfill({json:{...workspace(false),items:[
+  item(1,{canAcknowledge:!revoked,acknowledged:saved,acknowledgmentCount:14}),
+  ...(!revoked?[item(2,{canAcknowledge:true})]:[]),
+ ]}}));
+ await page.route('**/api/announcements/command',async r=>{
+  const input=r.request().postDataJSON();
+  requests.push(input);
+  if(input.id===id(2)){
+   revoked=true;
+   return r.fulfill({status:404,json:{error:'That announcement is no longer available for acknowledgment.'}});
+  }
+  if(!saved){
+   saved=true;
+   return r.abort('connectionreset');
+  }
+  return r.fulfill({json:{ok:true,id:input.id}});
+ });
+ await page.reload();
+ const buttons=page.getByRole('button',{name:'Got it',exact:true});
+ await buttons.first().focus();
+ await page.keyboard.press('Enter');
+ await expect(page.getByText('Could not confirm the save. Tap Got it to try again.')).toBeVisible();
+ await buttons.first().click();
+ await expect(page.getByText('Acknowledged',{exact:true})).toBeVisible();
+ await expect(buttons.first()).toHaveAttribute('aria-disabled','true');
+ expect(requests).toEqual([{op:'acknowledge',id:id(1)},{op:'acknowledge',id:id(1)}]);
+ await expect(page.getByText('14 acknowledgments')).toHaveCount(0);
+ await buttons.nth(1).click();
+ await expect(page.getByText('Fictional notice 2',{exact:true})).toHaveCount(0);
+ await expect(page.getByRole('main').getByRole('alert')).toHaveText('That announcement is no longer available for acknowledgment.');
+ expect(requests.at(-1)).toEqual({op:'acknowledge',id:id(2)});
+});
+
+test('Got it counts stay within the current manager workspace and missing migration hides controls',async({page})=>{
+ await open(page,true,[]);
+ await expect(page.getByRole('heading',{name:'Announcements',exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Got it',exact:true})).toHaveCount(0);
+ await expect(page.getByText('Fictional notice 1',{exact:true})).toBeVisible();
+
+ let status=200;
+ let manager=true;
+ await page.route('**/api/announcements',r=>{
+  expect(r.request().headers()['x-lvz-announcements-acknowledgments']).toBe('1');
+  return r.fulfill({status,json:status===403?{error:'Forbidden'}:{
+   ...workspace(manager),items:[item(1,{canAcknowledge:true,acknowledgmentCount:0})],
+  }});
+ });
+ await page.reload();
+ await expect(page.getByText('0 acknowledgments',{exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Got it',exact:true})).toBeVisible();
+ manager=false;
+ await page.getByRole('button',{name:'Refresh'}).click();
+ await expect(page.getByText('0 acknowledgments',{exact:true})).toHaveCount(0);
+ await expect(page.getByText('Fictional notice 1',{exact:true})).toBeVisible();
+ status=403;
+ await page.getByRole('button',{name:'Refresh'}).click();
+ await expect(page.getByRole('main').getByRole('alert')).toHaveText('Announcements are not available for this account.');
+ await expect(page.getByText('Fictional notice 1',{exact:true})).toHaveCount(0);
+ await expect(page.getByRole('button',{name:'New announcement'})).toHaveCount(0);
+});
