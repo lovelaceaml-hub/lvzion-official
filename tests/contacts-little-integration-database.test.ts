@@ -112,7 +112,7 @@ test('Little Contacts binds confirmation to the reviewed command through the rea
 
   const create = (n: number) => ({
    id: id(n), version: 0, requestId: id(n + 100), operation: 'create',
-   data: {name: 'Fictional Contact ' + n, phone: '702-555-0115'},
+   data: {name: 'Fictional Contact ' + n, phone: '702-555-0115', preferred: 'unknown'},
   });
   const ask = async (command: Record<string, unknown>, chatId?: string, seen?: AiRequest[]) => {
    const result = await request(owner, 'ask', {
@@ -197,14 +197,25 @@ test('Little Contacts binds confirmation to the reviewed command through the rea
    assert.deepEqual(await rpc(owner, 'contacts_little_agenda_r1'), agenda);
 
    const seen: AiRequest[] = [];
-   const stale = await ask({id: contact, version: 4, operation: 'log', data: {kind: 'church'}}, undefined, seen);
+   const stale = await ask(create(515), undefined, seen);
    const opening = JSON.parse(String(seen[0].messages[0].content));
    assert.deepEqual(JSON.parse(opening.pageData), agenda);
    assert.doesNotMatch(JSON.stringify(seen), /saved note sentinel|shared follow-up|owned follow-up|Fictional Shared Contact|Fictional Owned Contact|702-555-0116/);
    await appCommand(owner, 'edit', 4, {name: 'Fictional newer contact revision'});
+   await assert.rejects(rpc(owner, 'contacts_little_command_r1', logCommand), {code: '40001'});
+
+   const target = await db.query<{id: string}>(
+    "select command->'validated'->'args'->>'p_id' id from app_private.assistant_proposals where id=$1",
+    [stale.proposal.id]);
+   await rpc(owner, 'contacts_command_r3', {
+    p_id: target.rows[0].id, p_version: 0, p_request: id(516), p_op: 'create',
+    p_data: {name: 'Fictional competing contact'},
+   });
    const result = await confirm(owner, stale.proposal.id);
    assert.equal(result.data.saved, false);
    assert.match(result.data.reply, /changed since/);
+   assert.equal(await count('Fictional competing contact'), 1);
+   assert.equal(await count(create(515).data.name), 0);
    const activity = await db.query<{count: number}>('select count(*)::int count from contacts_private.activities where contact_id=$1', [contact]);
    assert.equal(activity.rows[0].count, 0);
   });
