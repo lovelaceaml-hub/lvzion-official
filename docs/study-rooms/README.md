@@ -52,7 +52,7 @@ Switch checklist:
 1. Done December 18, 2026: migration `20261218120000` applied and the app released (deployment `dpl_C8njnk9CqdLaJjc87EQoDTic3K5C`). Booking here is shut until step 3.
 2. The owner enters the weekly service times and names the room managers (sr-d10: all group leaders, unit leaders and pastoral staff; until the automatic rule is built, by grant).
 3. (yes) Set the old page's last day to December 31, 2026 in lvrooms and here, then the first day to book here to January 1, 2027. Clear any earlier bookings the card counts.
-4. The old LV Zion app (lvzion.vercel.app) has its own Study Rooms and lobby TV page `/rooms/tv`. (yes) Count its future bookings (count only), re-enter or release them, and (yes) close its Rooms on the same switch day. Before the switch, check which lobby TV the church actually shows.
+4. The old LV Zion app (lvzion.vercel.app) has its own Study Rooms and lobby TV page `/rooms/tv`. Counted December 18, 2026 (count only): 18 bookings ever, the latest on August 1, 2026, and none today or later, so nothing needs re-entering. (yes) Close its Rooms on the same switch day. Before the switch, check which lobby TV the church actually shows.
 5. (yes) On the switch day set `LVZ_ROOMS_TV_SOURCE=lvz` in Vercel and redeploy, so the Church Display rooms slide shows these bookings. Removing it and redeploying goes back to the old feed.
 6. Repoint the iPhone rooms widget to `https://lvz.app/api/study-rooms/feed`.
 7. Turn on **Priority booking** in the settings once members are booking here.
