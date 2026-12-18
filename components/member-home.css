@@ -146,3 +146,7 @@
  .lvz-favorite-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--lvz-space-3)}
  .lvz-favorite-grid .ui-quick{min-height:112px;font-size:var(--lvz-text-sm)}
 }
+/* Needs you and the My Week line on Home (plan hm-d01 a, hm-f09). */
+.lvz-needs{margin-bottom:var(--lvz-space-4)}
+.lvz-week-entry{margin-top:var(--lvz-space-3)}
+.lvz-notifications .ui-page-lede a,.lvz-notifications p a{color:inherit;text-decoration:underline}
