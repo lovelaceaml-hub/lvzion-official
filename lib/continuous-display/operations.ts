@@ -1,4 +1,4 @@
-import {CHURCH_TIME_ZONE,isInt,isRecord,parseDisplayMothersLove,parseDisplayRooms,parseDisplaySnapshot,slideEligible,type DisplayMothersLove,type DisplayRooms,type DisplaySnapshot,type DisplayScreen,type DisplaySlide} from './live-contract.ts';
+import {CHURCH_TIME_ZONE,isInt,isRecord,parseDisplayMothersLove,parseDisplayNotices,parseDisplayRooms,parseDisplayServices,parseDisplaySnapshot,slideEligible,type DisplayMothersLove,type DisplayNotices,type DisplayRooms,type DisplayServices,type DisplaySnapshot,type DisplayScreen,type DisplaySlide} from './live-contract.ts';
 
 export type OperatingDay={day:number;enabled:boolean;start:number;end:number};
 export type OperatingHours=OperatingDay[];
@@ -19,6 +19,10 @@ export type DisplaySnapshotR2=DisplaySnapshot&{
  rooms:DisplayRooms|null;
  /** Present only when a published slide is a Mother's Love slide. */
  mothersLove:DisplayMothersLove|null;
+ /** Present only when a published slide reads Announcements (an-p07). */
+ notices?:DisplayNotices|null;
+ /** Present only when a published slide needs today's services (serving slide, or Mother's Love service length). */
+ services?:DisplayServices|null;
 };
 const weekday=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 
@@ -64,7 +68,7 @@ export function minuteValue(value:string):number {
 
 export function parseDisplaySnapshotR2(raw:unknown):DisplaySnapshotR2 {
  if(!isRecord(raw)||Object.keys(raw).some(k=>!
- ['paired','screen','version','serverTime','leaseUntil','slides','operatingHours','overrideSlideId','overrideUntil','motionMode','rooms','mothersLove'].includes(k)))
+ ['paired','screen','version','serverTime','leaseUntil','slides','operatingHours','overrideSlideId','overrideUntil','motionMode','rooms','mothersLove','notices','services'].includes(k)))
   throw Error('Unexpected private screen metadata.');
  const base=parseDisplaySnapshot(raw);
  const hours=parseOperatingHours(raw.operatingHours??[]);
@@ -79,7 +83,9 @@ export function parseDisplaySnapshotR2(raw:unknown):DisplaySnapshotR2 {
    throw Error('Expired or unauthorized temporary notice.');
  }
  return {...base,operatingHours:hours,motionMode,overrideSlideId:overrideId as string|null,
-  overrideUntil:overrideUntil as string|null,rooms:parseDisplayRooms(raw.rooms),mothersLove:parseDisplayMothersLove(raw.mothersLove)};
+  overrideUntil:overrideUntil as string|null,rooms:parseDisplayRooms(raw.rooms),mothersLove:parseDisplayMothersLove(raw.mothersLove),
+  // Only when sent: the TV route spreads this object, and a TV on an older release refuses fields it does not know.
+  ...(raw.notices!==undefined?{notices:parseDisplayNotices(raw.notices)}:{}),...(raw.services!==undefined?{services:parseDisplayServices(raw.services)}:{})};
 }
 export function overrideForDisplay(snapshot:DisplaySnapshotR2,nowMs:number):DisplaySlide|null {
  if(!snapshot.overrideSlideId||!snapshot.overrideUntil||!withinOperatingHours(snapshot.operatingHours,nowMs)||

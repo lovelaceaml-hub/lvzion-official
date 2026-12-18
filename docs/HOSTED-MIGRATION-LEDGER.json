@@ -947,6 +947,13 @@
    "note": "One app plan thread A4 slice 4 (2026-12-18): the day-of check (Coming or Cannot, current version only, never cancels; tables preach_day_checks and history) and session.join for a Partner needed session; preach_session_json and preach_schedule_json re-created (day answers, schedule version); preach_notice sets kind 'reviews' on leader review notices (needs 20261218200500_notification_channels). Needs 20261219010000_preaching_week first; versioned after 20261219020000_group_merge. Tested in disposable PGlite (tests/preaching-database.test.ts). Release is the coordinator's call (Anthony, 2026-12-18)."
   },
   {
+   "name": "display_finish",
+   "repository_version": "20261219030000",
+   "source": "supabase/migrations/20261219030000_display_finish.sql",
+   "status": "not applied",
+   "note": "One app plan B2 Church Display finish (2026-12-19): slide kinds 'notices' (Announcements TV list, an-p07) and 'serving' (today's services and serving departments, no names, cd-d01 a), the Mother's Love slide's optional serviceDuration (ml-s05), and service_role-only public.display_tv_services_today(). Needs 20261218190000_worship_catalog_services applied first (church_services). Additive; existing playlists stay valid. Rollback in the file header."
+  },
+  {
    "name": "group_contacts_former",
    "repository_version": "20261219044000",
    "source": "supabase/migrations/20261219044000_group_contacts_former.sql",
