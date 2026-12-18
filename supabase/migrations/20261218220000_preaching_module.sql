@@ -463,7 +463,7 @@ declare ids uuid[];during tstzrange;place uuid;id uuid:=gen_random_uuid();self b
 end $$;
 
 create function app_private.preach_act_session_revise(a uuid,p jsonb,p_check boolean) returns jsonb language plpgsql set search_path='' as $$
-declare s app_private.preach_sessions;r app_private.preach_revisions;ids uuid[];during tstzrange;place uuid;full_edit boolean;v integer;m uuid;reason text;begin
+declare before uuid[];s app_private.preach_sessions;r app_private.preach_revisions;ids uuid[];during tstzrange;place uuid;full_edit boolean;v integer;m uuid;reason text;begin
  perform app_private.preach_keys(p,array['id','expected','date','from','to','placeId','participants'],array['reason']);
  s:=app_private.preach_session(p,not p_check);
  full_edit:=app_private.preach_leads_session(a,s.id) or (s.creator_id=a and app_private.preach_in_session(a,s.id));
@@ -486,6 +486,7 @@ declare s app_private.preach_sessions;r app_private.preach_revisions;ids uuid[];
  if lower(during)<=clock_timestamp() then raise exception 'PR_INVALID_TIME' using errcode='22007';end if;
  perform app_private.preach_place_ok(place);
  perform app_private.preach_no_overlap(ids,during,s.id);
+ before:=app_private.preach_current(s.id);
  v:=s.version+1;
  -- A new version needs a new review: approval of the earlier details does not carry over.
  update app_private.preach_sessions set version=v,starts_at=lower(during),ends_at=upper(during),place_id=place,
@@ -497,6 +498,10 @@ declare s app_private.preach_sessions;r app_private.preach_revisions;ids uuid[];
  if s.phase='published' then
   foreach m in array ids loop
    if m<>a then perform app_private.preach_notice(m,'preach:change:'||s.id||':'||v||':'||m,true);end if;
+  end loop;
+  -- Someone taken off the session is told, so they know not to go.
+  foreach m in array before loop
+   if m<>a and not(m=any(ids)) then perform app_private.preach_notice(m,'preach:removed:'||s.id||':'||v||':'||m,false);end if;
   end loop;
  end if;
  perform app_private.preach_sync_activities(s.id);

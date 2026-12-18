@@ -190,6 +190,8 @@ select pg_temp.fails(107,'session.create',pg_temp.plan(array[107,108],9,'10:00',
 insert into t select 'x',pg_temp.cmd(107,'session.create',pg_temp.plan(array[107,108],15,'16:00','17:00'))->>'id';
 select pg_temp.pass((pg_temp.cmd(103,'session.revise',pg_temp.plan(array[107,108],15,'17:00','18:00')||jsonb_build_object('id',(select v from t where k='x'),'expected',1))->>'version')='2','a leader of one partner changes the time and keeps the other group''s partner');
 select pg_temp.fails(103,'session.revise',pg_temp.plan(array[107,108,102],15,'17:00','18:00')||jsonb_build_object('id',(select v from t where k='x'),'expected',2),'PR_DENIED','that leader cannot add someone they do not lead');
+select pg_temp.cmd(107,'session.revise',pg_temp.plan(array[107,105],15,'17:00','18:00')||jsonb_build_object('id',(select v from t where k='x'),'expected',2));
+select pg_temp.pass(pg_temp.notices(108,'preach:removed:')=1 and pg_temp.activity(108,(select v from t where k='x'))='cancelled','a partner taken off the session is told and it leaves their My Week');
 
 -- Unassigned (intake) members open the module like everyone else (2026-10-24 open access).
 update public.members set status='intake' where id=pg_temp.m(108);
