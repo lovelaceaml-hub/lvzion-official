@@ -14,6 +14,22 @@ async function send(payload:unknown):Promise<Response>{
  return fetch('/api/notifications',{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
 }
 
+/** An older offline-only worker may still be active: let the new one (it shows notifications) take over first. */
+async function pushWorkerActive(registration:ServiceWorkerRegistration){
+ await registration.update().catch(()=>{});
+ const next=registration.installing??registration.waiting;
+ if(next)await new Promise<void>((resolve,reject)=>{
+  const timer=setTimeout(()=>reject(new Error('Worker did not start')),15000);
+  const check=()=>{
+   if(next.state==='installed')next.postMessage({type:'lvz-activate'});
+   if(next.state==='activated'){clearTimeout(timer);resolve();}
+   if(next.state==='redundant'){clearTimeout(timer);reject(new Error('Worker was replaced'));}
+  };
+  next.addEventListener('statechange',check);check();
+ });
+ await navigator.serviceWorker.ready;
+}
+
 /** Settings > Notifications: phone notifications for this phone, which kinds arrive, and lock screen details. */
 export default function NotificationSettings(){
  const [state,setState]=useState<NotificationState|null>(null),[error,setError]=useState(''),[status,setStatus]=useState(''),[busy,setBusy]=useState(false);
@@ -55,7 +71,7 @@ export default function NotificationSettings(){
    const permission=await Notification.requestPermission();
    if(permission!=='granted'){setSupport(permission==='denied'?'blocked':'ok');setStatus('Notifications were not allowed on this phone.');return;}
    const registration=await navigator.serviceWorker.register('/sw.js',{scope:'/',updateViaCache:'none'});
-   await navigator.serviceWorker.ready;
+   await pushWorkerActive(registration);
    const subscription=await registration.pushManager.getSubscription()??await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:keyBytes(state.push.publicKey)});
    const json=subscription.toJSON() as {endpoint:string;keys:{p256dh:string;auth:string}};
    setBusy(false);

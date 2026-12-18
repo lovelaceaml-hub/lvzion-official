@@ -14,6 +14,10 @@ self.addEventListener('install', event => {
   }
  })());
 });
+// Settings > Notifications asks a waiting update to take over at once, so the worker that shows notifications is active.
+self.addEventListener('message',event=>{
+ if(event.origin===self.location.origin&&event.data&&event.data.type==='lvz-activate')self.skipWaiting();
+});
 self.addEventListener('activate',event=>{
  event.waitUntil((async()=>{
   for(const key of await caches.keys())if(key.startsWith('lvz-public-offline-')&&key!==CACHE_NAME)await caches.delete(key);
