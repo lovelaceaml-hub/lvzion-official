@@ -6,6 +6,7 @@ import {departmentOf,dutyLabel,hasDuty} from '../worship-duty/domain.ts';
 import {isClosed,parseWorkspace} from '../worship-duty/api-contract.ts';
 import type {Command,Workspace} from '../worship-duty/api-contract.ts';
 import {AREAS,areaById,areaForPage,withIdempotencyKey} from './areas.ts';
+import {withoutFields} from './redact.ts';
 import type {Area,RpcCall} from './areas.ts';
 import {planCheck,repeatedSongs,repeatWords,type PlanChange} from './worship-little.ts';
 
@@ -100,7 +101,7 @@ export async function answerQuestion({question,page,history,enabled,ai,rpc,now=n
   const o={today,date,query};
   const {data,code}=await rpc(area.read(o));
   if(code)return{error:code==='42501'?'This member does not have access to this area.':code==='22023'?'Check the details asked for (for example the department name or the date).':'This area could not be read right now.'};
-  readable.set(area.id,data);return{data:area.view?area.view(data,o):data};
+  readable.set(area.id,data);return{data:withoutFields(area.view?area.view(data,o):data,area.neverRead)};
  };
  /** The song book for the repeat warning (sl-s03): already read in this question, or read now; none if refused. */
  const songBook=async()=>{if(readable.has('worship-songs'))return readable.get('worship-songs');const r=await rpc({rpc:'worship_song_book',args:{}});return r.code?null:r.data;};
