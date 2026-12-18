@@ -481,7 +481,8 @@ declare s app_private.preach_sessions;r app_private.preach_revisions;ids uuid[];
   if reason='' then raise exception 'PR_INVALID' using errcode='22023';end if;
  end if;
  if cardinality(ids)=1 and not(s.needs_partner and ids=array[s.creator_id]) then raise exception 'PR_INVALID' using errcode='22023';end if;
- if not(a=any(ids)) and exists(select 1 from unnest(ids) x where not app_private.preach_leads_member(a,x)) then raise exception 'PR_DENIED' using errcode='42501';end if;
+ -- A leader who is not in the session may keep everyone already in it; anyone newly added must be someone they lead.
+ if not(a=any(ids)) and exists(select 1 from unnest(ids) x where not app_private.preach_leads_member(a,x) and not(x=any(app_private.preach_current(s.id)))) then raise exception 'PR_DENIED' using errcode='42501';end if;
  if lower(during)<=clock_timestamp() then raise exception 'PR_INVALID_TIME' using errcode='22007';end if;
  perform app_private.preach_place_ok(place);
  perform app_private.preach_no_overlap(ids,during,s.id);

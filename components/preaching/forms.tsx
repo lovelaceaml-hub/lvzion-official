@@ -75,10 +75,11 @@ function offset(day:string){
 }
 
 export function AvailabilityForm({data,send,busy,onDone}:{data:Workspace;send:Send;busy:boolean;onDone:()=>void}){
- const [ranges,setRanges]=useState<Range[]>(data.availability.ranges);
+ // The version is taken with the ranges being edited, so a change made elsewhere meanwhile is never overwritten.
+ const [ranges,setRanges]=useState<Range[]>(data.availability.ranges),[expected]=useState(data.availability.version);
  const [kind,setKind]=useState<'weekly'|'date'>('weekly'),[weekday,setWeekday]=useState('6'),[date,setDate]=useState(data.today),[time,setTime]=useState(blankTime());
  const add=()=>{if(time.to<=time.from)return;setRanges(r=>[...r,kind==='weekly'?{kind:'weekly',weekday:Number(weekday),...time}:{kind:'date',date,...time}]);};
- return <form className="pr-form" onSubmit={async e=>{e.preventDefault();if(!busy&&await send('availability.save',{expected:data.availability.version,ranges}))onDone();}}>
+ return <form className="pr-form" onSubmit={async e=>{e.preventDefault();if(!busy&&await send('availability.save',{expected,ranges}))onDone();}}>
   {ranges.length?<ul className="pr-ranges">{ranges.map((r,i)=><li key={i}><span>{rangeLabel(r)}</span>
    <button type="button" className="pr-round" aria-label={'Remove '+rangeLabel(r)} onClick={()=>setRanges(list=>list.filter((_,j)=>j!==i))}><X size={18}/></button></li>)}</ul>
    :<p className="pr-empty">No times yet. Add when you can usually go preaching.</p>}
