@@ -11,7 +11,7 @@ import MemberHome from './member-home';
 import MemberWorkspace from './member-workspace';
 import UnassignedMember from './unassigned-member';
 
-export default function MemberArea({location,talkActivity}:{location:MemberLocation;talkActivity?:ReactNode}){
+export default function MemberArea({location,talkActivity,talkReportNeed}:{location:MemberLocation;talkActivity?:ReactNode;talkReportNeed?:ReactNode}){
  const {data,error,refresh}=useMemberWorkspace();
  async function submit(path:string,input:unknown,fallback:string){
   const response=await postJson(path,input);
@@ -24,10 +24,10 @@ export default function MemberArea({location,talkActivity}:{location:MemberLocat
   {error&&<><button className="ui-button ui-button-secondary" onClick={()=>void refresh().catch(()=>{})}>Try again</button>
    <a className="ui-button ui-button-block lvz-auth-action" href="/sign-in">Sign in</a></>}
  </AuthShell>;
- return <MemberAreaContent key={data.self.id} data={data} location={location} submit={submit} talkActivity={talkActivity}/>;
+ return <MemberAreaContent key={data.self.id} data={data} location={location} submit={submit} talkActivity={talkActivity} talkReportNeed={talkReportNeed}/>;
 }
 
-function MemberAreaContent({data,location,submit,talkActivity}:{data:Workspace;location:MemberLocation;submit:(path:string,input:unknown,fallback:string)=>Promise<void>;talkActivity?:ReactNode}){
+function MemberAreaContent({data,location,submit,talkActivity,talkReportNeed}:{data:Workspace;location:MemberLocation;submit:(path:string,input:unknown,fallback:string)=>Promise<void>;talkActivity?:ReactNode;talkReportNeed?:ReactNode}){
  const [feed,setFeed,ready,failed]=useMemberFeed(data);
  const open=canManage(data);
  const canManageArea=open||feed.modules.some(m=>m.canManage);
@@ -41,7 +41,7 @@ function MemberAreaContent({data,location,submit,talkActivity}:{data:Workspace;l
   frame={frame} areaFeed={feed} areaFeedReady={ready} areaFeedFailed={failed}
   invite={input=>submit('/api/members/invitations',input,'Invitation rejected.')}
   execute={command=>submit('/api/members/command',command,'Change rejected.')}/>;
- return <MemberHome workspace={data} manageHref="/members/manage" frame={frame} areaPage={page} calendar={location.calendar} talkActivity={talkActivity}
+ return <MemberHome workspace={data} manageHref="/members/manage" frame={frame} areaPage={page} calendar={location.calendar} talkActivity={talkActivity} talkReportNeed={talkReportNeed}
   experience={feed} experienceReady={ready} experienceFailed={failed}
   onModuleNoticeRead={async noticeId=>{
    const response=await postJson('/api/members/experience/notices',{noticeId});
