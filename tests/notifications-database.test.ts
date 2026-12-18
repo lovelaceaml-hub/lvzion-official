@@ -180,10 +180,13 @@ test('notifications: preferences, phones, lock screen text, sender and calendar 
    assert.equal(await admin<string>('select body v from app_private.push_outbox'),'You have something tomorrow in Announcements.');
    // Cancelled or moved after it was queued: given up, never sent for the old time.
    const ref=await admin<string>('select reference v from app_private.push_outbox');
-   assert.equal(await admin<boolean>('select app_private.push_reminder_current($1,$2) v',[mid(103),ref]),true);
-   assert.equal(await admin<boolean>('select app_private.push_reminder_current($1,$2) v',[mid(104),ref]),false,'another member');
+   assert.equal(await admin<boolean>('select app_private.push_reminder_current($1,$2,'+at('18:30')+') v',[mid(103),ref]),true);
+   assert.equal(await admin<boolean>('select app_private.push_reminder_current($1,$2,'+at('23:59')+') v',[mid(103),ref]),true);
+   const afterMidnight=`((((now() at time zone 'America/Los_Angeles')::date+2)::timestamp+time '00:01') at time zone 'America/Los_Angeles')`;
+   assert.equal(await admin<boolean>('select app_private.push_reminder_current($1,$2,'+afterMidnight+') v',[mid(103),ref]),false,'"Tomorrow" is no longer true after midnight');
+   assert.equal(await admin<boolean>('select app_private.push_reminder_current($1,$2,'+at('18:30')+') v',[mid(104),ref]),false,'another member');
    await db.exec("update app_private.module_activities set begins_at=begins_at+interval '1 hour',ends_at=ends_at+interval '1 hour' where title='Usher 1'");
-   assert.equal(await admin<boolean>('select app_private.push_reminder_current($1,$2) v',[mid(103),ref]),false,'moved');
+   assert.equal(await admin<boolean>('select app_private.push_reminder_current($1,$2,'+at('18:30')+') v',[mid(103),ref]),false,'moved');
    assert.deepEqual(await claim(),[]);
    assert.ok(await admin<string>('select failed_at::text v from app_private.push_outbox'));
    await db.exec("update app_private.module_activities set begins_at=begins_at-interval '1 hour',ends_at=ends_at-interval '1 hour' where title='Usher 1'");

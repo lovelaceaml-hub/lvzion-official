@@ -270,18 +270,25 @@ end $$;
 -- A queued reminder still matches its source: the same item, still the member's, still scheduled, same start
 -- (and same title). The reference carries those, so a cancelled or moved item is given up and, if it is still
 -- tomorrow, queued again with its new time on the next run.
-create function app_private.push_reminder_current(p_member uuid,p_reference text) returns boolean language plpgsql stable security definer set search_path='' as $$
+-- "Tomorrow ..." is only true on the evening before: a reminder not sent by local midnight is given up.
+create function app_private.push_reminder_on_time(p_start_epoch bigint,p_now timestamptz default now()) returns boolean language sql stable set search_path='' as $$
+ select (p_now at time zone 'America/Los_Angeles')::date=(to_timestamp(p_start_epoch) at time zone 'America/Los_Angeles')::date-1
+$$;
+
+create function app_private.push_reminder_current(p_member uuid,p_reference text,p_now timestamptz default now()) returns boolean language plpgsql stable security definer set search_path='' as $$
 declare parts text[]:=string_to_array(p_reference,':'); ok boolean;
 begin
  if parts[1]<>'reminder' then return true;end if;
  if parts[2]='prayer' then
   if to_regclass('mpg_private.occurrences') is null or parts[3] !~ '^[0-9a-f-]{36}$' or parts[4] !~ '^[0-9]+$' then return false;end if;
+  if not app_private.push_reminder_on_time(parts[4]::bigint,p_now) then return false;end if;
   execute 'select exists(select 1 from mpg_private.occurrences o join mpg_private.series r on r.id=o.series_id and r.enabled
     where o.id=$1::uuid and o.host_id=$2 and o.kind=''gathering'' and extract(epoch from o.starts_at)::bigint=$3::bigint)'
    into ok using parts[3],p_member,parts[4];
   return ok;
  end if;
  if parts[2] !~ '^[0-9a-f-]{36}$' or parts[3] !~ '^[0-9]+$' then return false;end if;
+ if not app_private.push_reminder_on_time(parts[3]::bigint,p_now) then return false;end if;
  return exists(select 1 from app_private.module_activities a where a.id=parts[2]::uuid and a.recipient_member_id=p_member
   and a.status='scheduled' and extract(epoch from a.begins_at)::bigint=parts[3]::bigint and left(md5(a.title),8)=parts[4]);
 end $$;
@@ -413,7 +420,7 @@ create function public.push_report(p_results jsonb) returns integer language sql
 do $$
 declare f text;
 begin
- foreach f in array array['app_private.push_text(text,text,text,boolean)','app_private.push_kind_on(app_private.member_notification_settings,text)','app_private.push_detail(text,text)','app_private.push_reminder_current(uuid,text)',
+ foreach f in array array['app_private.push_text(text,text,text,boolean)','app_private.push_kind_on(app_private.member_notification_settings,text)','app_private.push_detail(text,text)','app_private.push_reminder_current(uuid,text,timestamptz)','app_private.push_reminder_on_time(bigint,timestamptz)',
   'app_private.notice_to_push()','app_private.notification_settings()','app_private.notification_command(jsonb)',
   'app_private.push_queue_reminders(timestamptz)','app_private.push_claim(integer)','app_private.push_report(jsonb)',
   'public.notification_settings()','public.notification_command(jsonb)','public.push_claim(integer)','public.push_report(jsonb)'] loop
