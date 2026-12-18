@@ -50,7 +50,11 @@ A unit leader appointed to a unit in another group reads only that unit's chat. 
 - **Unread.** One read position per member per space (`talk_reads`). Opening a space does not mark it read; the page marks it read up to the newest message while it is on screen. Posting marks your own space read. Your own messages never count as new.
 - Limits: 2000 characters a message, 200 messages a member a day, 10 reactions a member on one message, 24 different emoji on one message.
 
-## Release steps (each needs Anthony's yes)
+## Release
+
+Released December 18, 2026 about 02:58 UTC: migration applied, then deployment `dpl_BnBCdoYVb8aorpcGFUVUaahVuK6Y` (details in [HANDOFF](../HANDOFF.md#production)). Steps 1 and 2 below are done; 3 and 4 are still open.
+
+### Release steps
 
 1. Apply migration `20261218150000_talk_engine` to the hosted database (it does not depend on the pending `20261218010000_our_group_receipt_digest`; either may go first). Read back: 5 spaces per the live groups and units count, `talk-files` bucket private, policy `talk_members_listen` present, `public.talk_command` granted to `authenticated` only. Record it in `docs/HOSTED-MIGRATION-LEDGER.json`.
 2. Deploy to production. The Our Group Talk tab needs step 1 first: the new page reads Talk, and the old board commands are refused once the migration runs, so apply and deploy together.

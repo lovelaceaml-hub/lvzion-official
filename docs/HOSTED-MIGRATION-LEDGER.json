@@ -668,10 +668,14 @@
    "name": "talk_engine",
    "repository_version": "20261218150000",
    "source": "supabase/migrations/20261218150000_talk_engine.sql",
-   "status": "pending",
-   "requires": "Anthony's yes for this hosted migration, applied together with the production deploy of the same pull request (the Our Group Talk tab reads Talk, and the old board commands are refused once it runs). It does not depend on our_group_receipt_digest.",
+   "status": "applied",
+   "requires": "Applied together with deployment dpl_BnBCdoYVb8aorpcGFUVUaahVuK6Y (release branch claude/release-talk, 498a08d).",
    "after_apply": "Read back: one talk_spaces row per church group and unit, storage bucket talk-files private, realtime policy talk_members_listen on realtime.messages, public.talk_command executable by authenticated only, app_private.gg_posts empty. Hosted board had 0 posts and 0 post reactions on 2026-12-18.",
-   "local_verification": "tests/talk-database.test.ts (101 assertions) and tests/browser/talk.spec.ts on PGlite with fictional data, 2026-12-18"
+   "local_verification": "tests/talk-database.test.ts (101 assertions) and tests/browser/talk.spec.ts on PGlite with fictional data, 2026-12-18",
+   "hosted_version": "20261218150000",
+   "applied_on": "2026-12-18",
+   "applied_via": "Supabase CLI db query --linked on Anthony's Mac from main 4b74f5c (file sha256 3d93331e82644822c58c12da2b47098850b35b36c4e27001fc98e65fdb433b15), one transaction, then the schema_migrations row recorded by hand. Release approved by the project coordinator under Anthony's rule of 2026-12-18.",
+   "read_back": "45 talk_spaces for 45 groups and units; talk-files bucket private; policy talk_members_listen present; app_private.gg_posts 0; schema_migrations row present."
   },
   {
    "name": "accounts_onboarding_drive",
