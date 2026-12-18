@@ -39,7 +39,9 @@ For module builders:
 3. Phone notifications: create the VAPID key pair once (`npx web-push generate-vapid-keys`), set `LVZ_VAPID_PUBLIC_KEY`, `LVZ_VAPID_PRIVATE_KEY` and `LVZ_PUSH_ENABLED=true` in Vercel production, redeploy. Then add two Vault secrets in Supabase (`lvz_push_dispatch_url` = `https://lvz.app/api/notifications/dispatch`, `lvz_push_dispatch_secret` = the value of `CRON_SECRET`) and apply `notification_sender_schedule`.
 4. Check: Settings › Notifications on a phone, Turn on, Send a test.
 
-Turning off: remove the setting and redeploy (phones stop at once; links answer not found). Remove the schedule with `select cron.unschedule('lvz-push-sender');`.
+Turning off: remove the setting and redeploy. Dispatch stops accepting new deliveries, and a disabled calendar link returns 404. When rolling back push, stop the schedule and the insert wake trigger. Provider-accepted payloads can still be delivered until they expire.
+
+The delivery recovery migration and app use a matching claim and report format. Apply the migration and deploy the matching app while phone notifications are off. Database maintenance can call `app_private.push_purge_expired()` with the database owner role even while sending is disabled. The migration installs no cleanup job. Any recurring cleanup still needs an approved schedule.
 
 ## Checks
 

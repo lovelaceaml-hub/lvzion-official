@@ -54,6 +54,7 @@ function fakeDb(opts:{denied?:string[];manage?:string[];stored?:unknown}={}){
   case 'assistant_settle_v2':return{data:{status:args?.p_code?'failed':'accepted',remaining:29},error:null};
   case 'assistant_release_v2':case 'assistant_note_v2':return{data:{remaining:29},error:null};
   case 'worship_workspace_v2':return{data:worshipWorkspace(opts.manage??[]),error:null};
+  case 'contacts_little_command_r1':return{data:{id:args?.p_id,version:1},error:null};
   case 'study_room_schedule':return{data:{day:args?.p_day,resources:[{id:id(20),name:'Room A'}],bookings:[]},error:null};
   case 'worship_plan_data':return{data:planData(),error:null};
   default:return{data:{fictional:name},error:null};
@@ -130,13 +131,20 @@ for(const r of READ_ONLY){
  });
 }
 
-test('contacts: Little may log and plan, but sharing and owner-only changes stay in the app',()=>{
+test('contacts: only creation can pass the assistant command parser',()=>{
  const area=AREAS.find(a=>a.id==='contacts')!;
- const cmd=(operation:string,data:Record<string,unknown>,version=3)=>({id:'00000000-0000-4000-8000-000000000061',version,requestId:'00000000-0000-4000-8000-000000000062',operation,data});
- assert.equal(area.write!(cmd('log',{kind:'call',outcome:'answered',at:'2026-12-18T10:00:00Z'})).rpc,'contacts_little_command_r1');
- for(const [op,data] of [['share',{target:'00000000-0000-4000-8000-000000000063'}],['revoke',{target:'00000000-0000-4000-8000-000000000063'}],
-  ['remove-log',{target:'00000000-0000-4000-8000-000000000064'}],['dnc',{}],['archive',{}],['edit',{name:'Example Person'}]] as const)
-  assert.throws(()=>area.write!(cmd(op,data)),op);
+ const base={id:id(60),version:1,requestId:id(62)};
+ assert.equal(area.write!({...base,version:0,operation:'create',data:{name:'Ben Example'}}).rpc,'contacts_little_command_r1');
+ for(const [operation,data] of [
+  ['interact',{text:'A fictional note',visibility:'collaborators'}],
+  ['interact',{text:'A fictional note',visibility:'author'}],
+  ['log',{kind:'visit'}],
+  ['schedule',{target:id(63),due:new Date().toISOString(),text:'Follow up'}],
+  ['complete',{target:id(63)}],
+  ['reschedule',{target:id(63),due:new Date().toISOString()}],
+  ['cancel-followup',{target:id(63)}],
+  ['share',{target:id(63)}],
+ ])assert.throws(()=>area.write!({...base,operation,data}),/Open the contact in Contacts/);
 });
 
 test('Little saves a song list only as a draft, whatever the model proposes',()=>{

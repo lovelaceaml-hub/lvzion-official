@@ -23,7 +23,7 @@ What a notification may say:
 | Something about another member, or a review queue | Generic only | "Someone needs cover for a duty you can take." "1 item waits for your review." |
 | Anything, when the member turns **Show details** off | Generic only | "You have an update in Worship Duty." |
 
-Show details and the kinds are read again when each message is sent, so switching one off also covers anything already waiting to go out. The sender also checks access to the source item or review queue when it claims a message. With two or more phones, a phone that missed a message is tried again on its own.
+Show details and the kinds are read again when each message is sent, so switching one off also covers anything already waiting to go out. The sender also checks access to the source item or review queue when it claims a message. Recorded deliveries are excluded from retries. A repeated report applies once, and a report from an older claim cannot change a newer claim. A lost provider acknowledgment can still result in a duplicate submission. Retries use the same provider topic and display tag.
 
 Never in a notification: another member's name, contact details, notes, the reason someone asked off, care or follow-up details, Contacts records.
 
@@ -35,7 +35,7 @@ How it works and what is kept:
 - The text is encrypted on our server for that one phone (Web Push encryption). Apple, Google or Mozilla carry it but cannot read it; they see only that a message went to that phone and when.
 - Stored per phone: the push address and its keys, linked to the member. Removed when the member turns notifications off on that phone, when the push service says the phone is gone, or when the member's sign-in is suspended or the record merged away.
 - A sent message's text is kept 7 days (to avoid sending twice), then deleted. Nothing is written to logs except counts.
-- Reminders go out at 6 PM Las Vegas time the evening before. No other timing rules or quiet hours.
+- Reminders are queued from 6 PM Las Vegas time the evening before and expire at the next Las Vegas midnight. A reminder uses only the remaining time at submission, and the app worker skips expired payloads. There are no other reminder timing rules or quiet hours.
 
 ## 3. The personal calendar link (built, off until switched on)
 
