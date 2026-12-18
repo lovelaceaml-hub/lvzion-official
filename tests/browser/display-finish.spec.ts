@@ -77,6 +77,21 @@ test('a Mother\'s Love frame that never loads is skipped instead of left blank',
  await page.clock.runFor(21000);
  await expect(page.getByRole('region',{name:'Fictional welcome'})).toBeVisible();
 });
+test('a featured Mother\'s Love frame that never loads gives the screen back',async({page})=>{
+ await page.route('https://mothers-love.vercel.app/**',()=>{/* never answers */});
+ await tv(page,packet({
+  slides:[
+   {id:'ml-1',kind:'mothers-love',style:'editorial',title:"The Words of Mother's Love",duration:600},
+   {id:'text-1',kind:'announcement',style:'editorial',title:'Fictional welcome',body:'Welcome to the fictional church.',duration:10},
+  ],mothersLove:{latestId:null,latestAt:null},overrideSlideId:'ml-1',overrideUntil:new Date(at+1500000).toISOString(),
+ }));
+ await page.goto('/display');
+ await expect(page.locator('iframe.cd-ml-frame')).toBeAttached();
+ await page.clock.runFor(21000);
+ await expect(page.getByRole('region',{name:'Fictional welcome'})).toBeVisible();
+ await page.clock.runFor(5000);
+ await expect(page.locator('iframe.cd-ml-frame')).toHaveCount(0);
+});
 test('the TV reloads itself at a slide change once a new release answers twice',async({page})=>{
  let calls=0;
  await tv(page,packet({slides:[

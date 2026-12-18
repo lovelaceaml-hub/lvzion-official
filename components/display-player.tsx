@@ -108,6 +108,8 @@ export default function DisplayPlayer(){
  const shown=useRef<string|null>(null),shownAt=useRef(0);
  const alive=useRef(false);
  const overrideActive=useRef(false);
+ // A featured slide whose frame failed to load: skipped for the rest of that emphasis (cd-f20).
+ const failedFeature=useRef<string|null>(null);
  const requestSequence=useRef(0);
  const inFlight=useRef<AbortController|null>(null);
  // Show the neutral welcome and forget which slide or temporary notice was on screen.
@@ -184,14 +186,16 @@ export default function DisplayPlayer(){
    if(!allItems.length){blank();return;}
    let items=rotationView(allItems,loopCount.current);
    // A featured Announcements or Serving today slide with nothing to show is skipped too.
-   const featured=overrideForDisplay(v.packet,now),forced=featured&&slidePlayable(featured,v.packet,now)?featured:null;
+   const featured=overrideForDisplay(v.packet,now);
+   if(overrideActive.current&&featured&&shown.current===featured.id&&mediaEnded.current===featured.id)failedFeature.current=featured.id+'@'+v.packet.overrideUntil;
+   const forced=featured&&slidePlayable(featured,v.packet,now)&&failedFeature.current!==featured.id+'@'+v.packet.overrideUntil?featured:null;
    if(forced){
     if(!overrideActive.current||shown.current!==forced.id){
      show(forced);
     }
     overrideActive.current=true;return;
    }
-   if(overrideActive.current){overrideActive.current=false;shown.current=null;}
+   if(overrideActive.current){overrideActive.current=false;if(!shown.current||mediaEnded.current!==shown.current)shown.current=null;}
    // A new Mother's Love recognition: show the Mother's Love turn now, whatever is on screen, with its arrival.
    if(mlJump.current){
     const ml=allItems.find(s=>s.kind==='mothers-love');
