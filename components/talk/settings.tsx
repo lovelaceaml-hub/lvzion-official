@@ -60,7 +60,7 @@ export default function TalkSettings(){
    const response=await fetch(path,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(command)});
    const data=await response.json().catch(()=>null);
    if(!response.ok){
-    if([401,403,404,503].includes(response.status))await load();
+    if([401,403,404,409,503].includes(response.status))await load();
     setNotice({text:data?.error??'This setting could not be saved. Try again.',error:true});
     return;
    }
@@ -123,17 +123,18 @@ export default function TalkSettings(){
    <section aria-labelledby="talk-phone-alerts">
     <h2 className="ui-section-title" id="talk-phone-alerts">Phone alerts</h2>
     <div className="talk-setting-card">
-     {view.ordinaryText===null?<p className="talk-setting-detail">Talk message previews are unavailable right now.</p>:
-      <label className="talk-setting-toggle"><input type="checkbox" checked={view.ordinaryText} disabled={pending}
+     {view.ordinaryText===null||view.showDetails===null?<p className="talk-setting-detail">Talk message previews are unavailable right now.</p>:
+      <label className="talk-setting-toggle"><input type="checkbox" checked={view.ordinaryText} disabled={pending||(!view.showDetails&&!view.ordinaryText)}
        onChange={event=>changeOrdinaryText(event.target.checked)}/>Show ordinary Talk message text</label>}
      <p className="talk-setting-detail">Generic by default. Ordinary message text also requires Show details in Notifications. Prayer, care, student and review alerts stay generic.</p>
+     {view.showDetails===false&&<p className="talk-setting-detail">Show details is off. Talk alerts stay generic.</p>}
      <a className="ui-text-action" href="/settings/notifications">Notifications settings</a>
     </div>
     {view.quietHours===null?<p className="talk-empty-box">Quiet hours are unavailable right now.</p>:
      <form className="talk-setting-card" onSubmit={event=>{event.preventDefault();saveQuietHours();}}>
       <label className="talk-setting-toggle"><input type="checkbox" checked={quiet.enabled} disabled={pending}
        onChange={event=>setQuiet({...quiet,enabled:event.target.checked})}/>Quiet hours</label>
-      <p className="talk-setting-detail">Off by default. In-app Activity remains available during quiet hours.</p>
+      <p className="talk-setting-detail">Times are in Las Vegas. Quieted alerts stay in Activity and are skipped for phone delivery, including after quiet hours end.</p>
       {quiet.enabled&&<div className="talk-setting-window">
        <label className="ui-field">From<input className="ui-input" type="time" value={quiet.start} required disabled={pending}
         onChange={event=>setQuiet({...quiet,start:event.target.value})}/></label>

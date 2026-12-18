@@ -25,6 +25,7 @@ export async function GET(request:Request){
   }),
   quietHours:isTalkQuietHours(alerts.data?.quietHours)?alerts.data.quietHours:null,
   ordinaryText:typeof alerts.data?.ordinaryText==='boolean'?alerts.data.ordinaryText:null,
+  showDetails:typeof alerts.data?.showDetails==='boolean'?alerts.data.showDetails:null,
  };
  return reply(view);
 }
@@ -46,6 +47,7 @@ export async function POST(request:Request){
  }
  const {data,error}=result;
  if(missing(error))return reply({error:'This Talk setting is unavailable right now.'},503);
+ if(error?.message==='TALK_SHOW_DETAILS_REQUIRED')return reply({error:'Turn on Show details in Notifications before enabling Talk message text.'},409);
  if(error){const failure=talkFailure(error);return reply(failure,failure.status);}
  return reply(data);
 }

@@ -1284,8 +1284,8 @@
    "repository_version": "20261221080000",
    "source": "supabase/migrations/20261221080000_talk_alert_preferences.sql",
    "status": "not applied",
-   "note": "Member-owned quiet hours and ordinary-message preview opt-in. Depends on the Talk engine. Apply only with separate approval. No delivery integration.",
-   "source_sha256": "67ef4f51306ec882d20a11d7ddd743a942bc14c8550364768adf49ace9530878"
+   "note": "Member-owned quiet hours and ordinary-message preview opt-in. Depends on the Talk engine and notification channels. Apply only with separate approval. No delivery integration.",
+   "source_sha256": "69c5342ae5f28751a692d8b93dba0455e427d2704b09cbce72c4c5d6a4c1de13"
   },
   {
    "name": "talk_activity",

@@ -5,6 +5,7 @@ export type TalkSettingsView={
  spaces:(Pick<InboxSpace,'id'|'kind'|'name'>&{level:TalkNotificationLevel})[]|null;
  quietHours:TalkQuietHours|null;
  ordinaryText:boolean|null;
+ showDetails:boolean|null;
 };
 
 const clock=/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/;

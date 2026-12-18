@@ -1,4 +1,4 @@
--- Member-owned Talk alert preferences. Quiet hours use wall-clock times.
+-- Member-owned Talk alert preferences. Quiet hours use Las Vegas wall-clock times.
 begin;
 
 create table app_private.talk_alert_preferences(
@@ -16,6 +16,13 @@ create table app_private.talk_alert_preferences(
 alter table app_private.talk_alert_preferences enable row level security;
 revoke all on app_private.talk_alert_preferences from public,anon,authenticated,service_role;
 
+-- The shared preference defaults to true where a member has no override.
+create function app_private.talk_shared_show_details(p_member uuid) returns boolean
+language sql stable set search_path='' as $$
+ select coalesce((select show_details from app_private.member_notification_settings where member_id=p_member),true)
+$$;
+revoke all on function app_private.talk_shared_show_details(uuid) from public,anon,authenticated,service_role;
+
 create function app_private.talk_alert_preferences() returns jsonb
 language plpgsql stable security definer set search_path='' as $$
 declare
@@ -24,7 +31,8 @@ declare
 begin
  select * into setting from app_private.talk_alert_preferences where member_id=actor;
  return jsonb_build_object('quietHours',jsonb_build_object('enabled',coalesce(setting.enabled,false),
-  'start',setting.start_time,'end',setting.end_time),'ordinaryText',coalesce(setting.ordinary_text,false));
+  'start',setting.start_time,'end',setting.end_time),'ordinaryText',coalesce(setting.ordinary_text,false),
+  'showDetails',app_private.talk_shared_show_details(actor));
 end $$;
 
 create function app_private.talk_set_quiet_hours(p_enabled boolean,p_start text,p_end text) returns jsonb
@@ -49,6 +57,9 @@ declare
  actor uuid := app_private.talk_actor();
 begin
  if p_opt_in is null then raise exception 'TALK_INVALID' using errcode='22023';end if;
+ if p_opt_in and not app_private.talk_shared_show_details(actor) then
+  raise exception 'TALK_SHOW_DETAILS_REQUIRED' using errcode='23514';
+ end if;
 
  insert into app_private.talk_alert_preferences(member_id,ordinary_text) values(actor,p_opt_in)
  on conflict(member_id) do update set ordinary_text=excluded.ordinary_text;
