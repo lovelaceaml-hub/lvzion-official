@@ -56,15 +56,13 @@ A few days before switch day the old site shows a notice on every page: "Mother'
 
 Nothing sent or hearted on lvz.app is dropped: it is copied back to the old site first.
 
-**Before step 3 of switch day** (lvz.app has taken nothing new): reopen sending on the old site, remove the notice date, and leave lvz.app's module in draft. No copy-back is needed.
+The same steps apply whenever lvz.app has been open, before or after switch day, because hearts can be given on lvz.app from the side-by-side weeks on (one named request, each copy run with Anthony's yes):
 
-**After lvz.app has taken recognitions** (one named request, each copy run with Anthony's yes):
-
-1. Close sending on lvz.app.
-2. `export-back --since <switch time> --out <file>` reads lvz.app (read only): every recognition sent on lvz.app, every copied one changed there after the switch time, and every heart given there (as a one-way fingerprint, never the member).
+1. In lvz.app's Manage, Settings: close sending and switch to **Neutral**. Neutral stops hearts as well, so nothing new arrives while the copy-back runs. Leave it there until step 5 is done.
+2. `export-back --since <switch time> --out <file>` reads lvz.app (read only): every recognition sent on lvz.app, every copied one changed there after the switch time, and every heart given there (as a one-way fingerprint, never the member). Before switch day, use the time the first copy ran; the file then holds only hearts.
 3. `import-back --in <file> --dry-run`, then `import-back --in <file>` writes the old site in one transaction (`OLD_WRITE_DATABASE_URL`, a login that can write the `mothers_love` tables, strict TLS). New ones get the old site's never-expire rule and are counted through its own day-total function; a copied one is updated only if lvz.app holds a newer version. Running it twice changes nothing.
 4. `compare-back --in <file>` must report `matches: true`.
-5. Remove the old site's redirect and reopen its sending; unset `NEXT_PUBLIC_LVZ_MOTHERS_LOVE_TV` and release lvz.app (Church Display plays the old slide again); set lvz.app's module back to draft.
+5. Remove the old site's redirect (if it was set) and the notice date, and reopen its sending; unset `NEXT_PUBLIC_LVZ_MOTHERS_LOVE_TV` and release lvz.app (Church Display plays the old slide again); set lvz.app's module back to draft.
 
 Not carried back, and why: lvz.app's review history (the old site's history needs an old admin login; it stays in lvz.app and its nightly backup), a heart taken back on lvz.app (it stays on the old site), and a recognition the owner deleted on lvz.app (the history shows each `delete`; repeat it on the old site's admin page).
 
