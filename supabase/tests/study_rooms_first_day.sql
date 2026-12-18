@@ -126,6 +126,6 @@ select pg_temp.pass(public.study_room_settings('{"action":"firstDay.set","day":n
 reset role;
 select pg_temp.pass((select first_book_day is null from app_private.study_booking_activation where id) and (select count(*)=3 from app_private.audit_events where operation='study_rooms.first_day.set'),'clearing is saved and audited');
 select pg_temp.login(107);set local role authenticated;
-select pg_temp.pass(public.study_room_schedule(pg_temp.day(1))->>'ready'='false','with no first day, booking here is shut again (20261218110000)');
+select pg_temp.pass(public.study_room_schedule(pg_temp.day(1))->>'ready'='false','with no first day, booking here is shut again (20261218120000)');
 reset role;
 rollback;

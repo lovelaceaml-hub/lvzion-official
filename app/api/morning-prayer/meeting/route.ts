@@ -5,7 +5,7 @@ export const dynamic='force-dynamic';
 export async function POST(request:Request){
  let value;try{value=envelope(await guardedJSON(request,2500));}
  catch{return errorReply(400,'Invalid meeting settings.');}
- if(!['set_window','configure_meeting','revoke_meeting'].includes(String(value.action.type)))
+ if(!['set_window','configure_meeting','revoke_meeting','restore_meeting','set_series_meeting','stop_series_meeting'].includes(String(value.action.type)))
    return errorReply(400,'Invalid meeting operation.');
  let client;try{client=await requireMember();}catch{return errorReply(401,'Sign in required.');}
  const {data,error}=await client.rpc('mpg_meeting_settings',{

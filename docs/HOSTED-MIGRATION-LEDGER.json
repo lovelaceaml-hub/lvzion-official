@@ -693,9 +693,16 @@
    "note": "Replaces mpg_private.live_home only: the capability list now comes from mpg_private.allowed(), so every member with use access sees Join and Materials and the owner sees all eight. No data change. Before writing it, the 31 hosted Morning Prayer function definitions were compared with this repository by md5 (2026-12-18) and all matched. Tested in disposable PGlite (tests/morning-prayer-2027-database.test.ts). Apply only with Anthony's yes, with the release that carries it."
   },
   {
-   "name": "study_rooms_switch_ready",
+   "name": "morning_prayer_series_meeting",
    "repository_version": "20261218110000",
-   "source": "supabase/migrations/20261218110000_study_rooms_switch_ready.sql",
+   "source": "supabase/migrations/20261218110000_morning_prayer_series_meeting.sql",
+   "status": "not applied",
+   "note": "One recurring Zoom link for the Morning Prayer series (new columns series.meeting_secret_id, series.meeting_set_at, access_references.revoked_at; new private function meeting_secret; replaces meeting_settings, join_ready, live_join, live_home). Accepts a dot in the passcode. Apply after morning_prayer_member_view, only with Anthony's yes. Tested in PGlite (tests/morning-prayer-2027-database.test.ts) and the two-connection races test."
+  },
+  {
+   "name": "study_rooms_switch_ready",
+   "repository_version": "20261218120000",
+   "source": "supabase/migrations/20261218120000_study_rooms_switch_ready.sql",
    "status": "not applied",
    "note": "Study Rooms switch guards (first day and old page's last day both set before booking here opens), manager release and notes, member notices, priority booking, short names for placed members, 56-day clean-up and the public rooms feed study_rooms_feed(). After applying, booking here is shut until both days are set. Tested in PGlite (tests/study-rooms-switch-ready-database.test.ts and the other study-* database tests) and the local PostgreSQL race test. Apply only with Anthony's yes, after 20261217010000_study_rooms_first_day."
   }

@@ -11,7 +11,7 @@ export type StudyNotice={id:string;kind:'released'|'changed'|'moved'|'shortened'
 /** What a priority booking would do, as the server worked it out. Never names anyone. */
 export type TakeoverPreview={resourceIds:string[];planToken:string;affected:{outcome:'moved'|'shortened'|'replaced';resources:string;start:number;end:number;newEnd?:number;movesTo?:string}[]};
 export type Schedule={day:string;today:string;nowMinute:number;open:number;close:number;step:number;horizon:number;resources:Resource[];bookings:Booking[];blocks:Block[];canManage:boolean;bookingsOpen?:boolean;/** Minutes a free slot stays open after it begins; absent means none. */startGrace?:number;/** First day that can be booked here, only while it is still ahead; null or absent means no limit. */firstDay?:string|null;
- /** Both switch guards are set (20261218110000). Absent before that migration, which means ready. */ready?:boolean;
+ /** Both switch guards are set (20261218120000). Absent before that migration, which means ready. */ready?:boolean;
  /** Priority booking is on. */takeover?:boolean;/** The asker has a group placement, so they see short names. */placed?:boolean;notices?:StudyNotice[]};
 export type BookingCommand={requestId:string;action:'reserve'|'cancel'|'hold'|'reschedule'|'end_early'|'release'|'note'|'notice_seen'|'takeover_preview'|'takeover';resourceId?:string;resourceIds?:string[];day?:string;start?:number;end?:number;purpose?:Purpose;detail?:string;bookingId?:string;reason?:string;expectedVersion?:number;note?:string;noticeId?:string;planToken?:string};
 
@@ -46,7 +46,7 @@ export function purposeLabel(id:Purpose|undefined):string|undefined{return purpo
 
 /** The database's refusal for an earlier day (20261217010000_study_rooms_first_day.sql). */
 export const STARTS_LATER='Booking here starts later';
-/** The database's refusal before both switch guards are set (20261218110000_study_rooms_switch_ready.sql). */
+/** The database's refusal before both switch guards are set (20261218120000_study_rooms_switch_ready.sql). */
 export const NOT_READY='Booking here has not opened yet';
 /** Booking here is shut until the owner sets both switch dates. Older databases have no such gate. */
 export function notReady(s:Schedule):boolean{return s.ready===false;}

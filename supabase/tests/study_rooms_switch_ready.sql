@@ -1,4 +1,4 @@
--- Study Rooms switch ready (20261218110000): both guards, release, notes, notices, priority takeover, short names,
+-- Study Rooms switch ready (20261218120000): both guards, release, notes, notices, priority takeover, short names,
 -- the rooms feed and the 56-day clean-up. Fictional people only; every write rolls back.
 -- 101 is a named manager, 102 and 107 are placed members, 110 has an account but no placement, 104 is the owner.
 begin;

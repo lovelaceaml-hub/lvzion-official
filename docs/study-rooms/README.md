@@ -45,11 +45,11 @@ Every change needs a reason, is audited and is checked against the current versi
 
 Target switch: January 1, 2027 (Anthony's plan choice sr-d08). Go or no-go check: December 29, 2026. Nothing switches by itself, and each step marked (yes) needs Anthony's yes for that step.
 
-**Two guards** (migration `20261218110000_study_rooms_switch_ready.sql`, built, not applied): booking here stays shut, for managers and the owner too, until the owner has set both the **first day to book here** and the **old booking page's last day**, and the last day is earlier than the first day. Until then the page says "Booking here opens soon. For now, keep using the current booking page." Cancel, End early and Release keep working. Both are set under Manage bookings, Study Rooms settings.
+**Two guards** (migration `20261218120000_study_rooms_switch_ready.sql`, built, not applied): booking here stays shut, for managers and the owner too, until the owner has set both the **first day to book here** and the **old booking page's last day**, and the last day is earlier than the first day. Until then the page says "Booking here opens soon. For now, keep using the current booking page." Cancel, End early and Release keep working. Both are set under Manage bookings, Study Rooms settings.
 
 Switch checklist:
 
-1. (yes) Apply migration `20261218110000` and release the app.
+1. (yes) Apply migration `20261218120000` and release the app.
 2. The owner enters the weekly service times and names the room managers (sr-d10: all group leaders, unit leaders and pastoral staff; until the automatic rule is built, by grant).
 3. (yes) Set the old page's last day to December 31, 2026 in lvrooms and here, then the first day to book here to January 1, 2027. Clear any earlier bookings the card counts.
 4. The old LV Zion app (lvzion.vercel.app) has its own Study Rooms and lobby TV page `/rooms/tv`. (yes) Count its future bookings (count only), re-enter or release them, and (yes) close its Rooms on the same switch day. Before the switch, check which lobby TV the church actually shows.
@@ -77,7 +77,7 @@ The owner required a self-contained fresh start. Migration `20261016180000_study
 - Screens: `app/modules/study-rooms/` (including `members/` for Who can book), `components/study-rooms/` (`booking-sheet.tsx` holds the booking sheet and notices). December 2026 look.
 - API: `app/api/study-rooms/` (`route.ts` for availability, plus `command`, `admin`, `operations`, `history`, `access` and the owner's `settings`). Signed-out requests get 401 with private, no-store caching.
 - Rules: `lib/study-rooms/` (`domain.ts` holds the service day and purposes). PostgreSQL is authoritative.
-- Database: the `study_rooms_*` and `study_room_*` migrations from `20261014221015` to `20261016200000` in `supabase/migrations/`, plus the open-access migration `20261024170000` and `20261216200000_study_rooms_ready.sql` (grace, Reserved labels, the TV read `study_rooms_tv_today()` for the server only, and `study_room_settings()` for the owner only) and `20261217010000_study_rooms_first_day.sql` (`study_first_day()`, checked inside the booking function; applied December 16, 2026) and `20261218110000_study_rooms_switch_ready.sql` (the two guards, release, notes, notices, priority booking, short names, 56-day clean-up, `study_rooms_feed()`; not applied yet). No double booking is enforced three ways: one lock for every change, a check in the booking function, and the primary key of `study_slots` (one resource, one day, one half-hour). Hosted versions are mapped in the [migration ledger](../HOSTED-MIGRATION-LEDGER.json).
+- Database: the `study_rooms_*` and `study_room_*` migrations from `20261014221015` to `20261016200000` in `supabase/migrations/`, plus the open-access migration `20261024170000` and `20261216200000_study_rooms_ready.sql` (grace, Reserved labels, the TV read `study_rooms_tv_today()` for the server only, and `study_room_settings()` for the owner only) and `20261217010000_study_rooms_first_day.sql` (`study_first_day()`, checked inside the booking function; applied December 16, 2026) and `20261218120000_study_rooms_switch_ready.sql` (the two guards, release, notes, notices, priority booking, short names, 56-day clean-up, `study_rooms_feed()`; not applied yet). No double booking is enforced three ways: one lock for every change, a check in the booking function, and the primary key of `study_slots` (one resource, one day, one half-hour). Hosted versions are mapped in the [migration ledger](../HOSTED-MIGRATION-LEDGER.json).
 
 ## Checks
 
