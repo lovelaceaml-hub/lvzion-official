@@ -195,13 +195,13 @@ export function projectArea(area:ProjectedArea,value:unknown):unknown{
 
 // First pilot sends only own published duties and room availability, not names, notes,
 // IDs unrelated to availability, other member assignments, or earlier chat history.
+// Resolve duty labels only when rendering the member’s answer on the server.
 const pilotWorship=fields('timezone now',{
  services:list(value=>{
   if(!record(value)||value.status!=='published'||!Array.isArray(value.assignments))return undefined;
   const mine=value.assignments.filter(a=>record(a)&&a.isMine===true);
   return mine.length?fields('worship period startsAt endsAt',{assignments:list(fields('dutyId'))})({...value,assignments:mine}):undefined;
  }),
- duties:list(fields('id label')),
 });
 export function projectPilotArea(id:string,data:unknown):unknown{
  if(id==='worship-duty')return pilotWorship(data)??null;

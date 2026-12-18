@@ -268,3 +268,36 @@ test('pilot cannot confirm an existing suggestion and does not send earlier chat
  assert.doesNotMatch(JSON.stringify(s.seen),/Old private chat entry|\/modules\/contacts/);
  assert.deepEqual(db.calls.map(c=>c.name),['assistant_begin_v2','assistant_reply_v2']);
 });
+
+test('pilot verifies duties server-side and keeps the duty catalog out of model requests',async()=>{
+ const ws=workspace();
+ ws.duties=[{id:'usher_1',label:'Entrance usher',department:'usher'},
+  {id:'presider',label:'Unrelated custom label',department:'worship'}];
+ for(const page of ['/modules/worship-duty',undefined]){
+  const db=fakeDb({ws});
+  const claim=text('I booked the room.');
+  const s=page?script(claim):script(use('read_area',{area:'worship-duty'}),claim);
+  const body=await(await handleAssistantRequest(post('ask',{message:'When do I serve?',page}),'ask',
+   deps({...db.client,readOnlyPilot:true},s.ai))).json();
+  assert.match(body.reply,/Your published duties.*Entrance usher/s);
+  assert.doesNotMatch(body.reply,/booked|Unrelated/);
+  assert.doesNotMatch(JSON.stringify(s.seen),/Unrelated custom label|Entrance usher/);
+  assert.equal(db.calls.filter(c=>c.name==='worship_workspace_v2').length,1);
+  assert.equal(db.calls.at(-1)?.args?.p_text,body.reply);
+ }
+});
+
+test('pilot never passes through a model confirmation without a verified read',async()=>{
+ for(const denied of [false,true]){
+  const db=fakeDb({denied:denied?['worship_workspace_v2']:[]});
+  const claim=text('I booked the room.');
+  const s=denied?script(use('read_area',{area:'worship-duty'}),claim):script(claim);
+  const body=await(await handleAssistantRequest(post('ask',{message:'Book a room'}),'ask',
+   deps({...db.client,readOnlyPilot:true},s.ai))).json();
+  assert.doesNotMatch(body.reply,/I booked|Your published duties, Las Vegas time|No upcoming published duties/);
+  assert.match(body.reply,denied?/could not verify/:/cannot make changes/);
+  assert.equal(body.proposal,undefined);
+  assert.equal(db.calls.at(-1)?.args?.p_proposal,null);
+  assert.equal(db.calls.some(c=>c.name.endsWith('_command')),false);
+ }
+});

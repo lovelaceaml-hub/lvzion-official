@@ -178,9 +178,12 @@ export async function answerQuestion({question,page,history,enabled:available,ai
   messages.push({role:'assistant',content:response.content});
   if(response.stop_reason!=='tool_use'){
    if(response.stop_reason!=='end_turn')throw new Error('Assistant response incomplete');
-   if(requestedRooms.length||pageRooms){
-    const duty=requestedDuty?pilotDutyReply(requestedDuty.error?null:readable.get('worship-duty'),requestedDuty.date,now):'';
+   if(readOnlyPilot){
+    // The provider chooses reads. Only verified server results can describe a member’s schedule.
+    const showDuty=!!requestedDuty||(!requestedRooms.length&&here?.id==='worship-duty');
+    const duty=showDuty?pilotDutyReply(requestedDuty?.error?null:readable.get('worship-duty'),requestedDuty?.date,now):'';
     const rooms=requestedRooms.length?requestedRooms:pageRooms&&!requestedDuty?[pageRooms]:[];
+    if(!duty&&!rooms.length)return{reply:'I can check your published duties and Study Rooms availability. I cannot make changes in this pilot.'};
     return{reply:[duty,rooms.length?pilotRoomsReply(rooms,3900-duty.length-2):''].filter(Boolean).join('\n\n')};
    }
    const text=withoutConfirm(response.content.flatMap(b=>b.type==='text'?[b.text]:[]).join('').trim());
