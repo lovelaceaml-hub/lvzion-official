@@ -39,9 +39,14 @@ test('notification commands carry only what each operation needs',()=>{
  assert.throws(()=>parseCommand({...save,memberId:'x'}));
  assert.throws(()=>parseCommand({...save,asks:'no'}));
  assert.throws(()=>parseCommand({...save,expectedVersion:-1}));
- const sub={op:'subscribe',endpoint:'https://push.example.invalid/x',p256dh:'B'+'a'.repeat(86),auth:'c'.repeat(22),label:'  iPhone  '};
+ const sub={op:'subscribe',endpoint:'https://fcm.googleapis.com/fcm/send/x',p256dh:'B'+'a'.repeat(86),auth:'c'.repeat(22),label:'  iPhone  '};
  assert.deepEqual(parseCommand(sub),{...sub,label:'iPhone'});
  assert.throws(()=>parseCommand({...sub,endpoint:'http://push.example.invalid/x'}));
+ // Only the browsers' push services: never another host, a port, or an inside address.
+ for(const bad of ['https://push.example.invalid/x','https://fcm.googleapis.com:8443/x','https://127.0.0.1/x','https://fcm.googleapis.com.evil.test/x','https://evil.test/fcm.googleapis.com/x','https://fcm.googleapis.com/a b'])
+  assert.throws(()=>parseCommand({...sub,endpoint:bad}),Error,bad);
+ for(const good of ['https://updates.push.services.mozilla.com/wpush/v2/x','https://web.push.apple.com/QAbc','https://wns2-by3p.notify.windows.com/w/?token=x'])
+  assert.equal(parseCommand({...sub,endpoint:good}).op,'subscribe',good);
  assert.throws(()=>parseCommand({...sub,p256dh:'short'}));
  assert.throws(()=>parseCommand({...sub,auth:'not base64!'}));
  assert.deepEqual(parseCommand({op:'unsubscribe',id:'11111111-1111-4111-8111-111111111111'}),{op:'unsubscribe',id:'11111111-1111-4111-8111-111111111111'});
@@ -109,7 +114,7 @@ test('To review leads leaders to Manage and app-only managers to their app', asy
 test('this phone is matched to a listed phone by its key', async ()=>{
  const {endpointKey,parseState}=await import('../lib/notifications/contract.ts');
  const {createHash}=await import('node:crypto');
- const endpoint='https://push.example.invalid/send/1';
+ const endpoint='https://web.push.apple.com/QAbc';
  assert.equal(await endpointKey(endpoint),createHash('sha256').update(endpoint).digest('hex').slice(0,16));
  const state=parseState({settings:{reminders:true,asks:true,changes:true,announcements:true,reviews:true,showDetails:true,version:0},
   devices:[{id:'a',label:'Phone',createdAt:'x',lastSentAt:null,key:'<b>'}],manages:false,push:{available:true,publicKey:null}});

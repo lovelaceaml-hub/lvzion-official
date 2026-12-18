@@ -6,7 +6,7 @@ import {PGlite} from '@electric-sql/pglite';
 // Notifications and the personal calendar link (docs/notifications/PRIVACY.md) on the real migrations with the
 // fictional seed only. Never connects to Supabase or any push service.
 const mid=(n:number)=>'44444444-4444-4444-8444-'+String(n).padStart(12,'0');
-const phone=(n:number)=>({op:'subscribe',endpoint:'https://push.example.invalid/send/'+n,p256dh:'B'+'a'.repeat(86),auth:'c'.repeat(22),label:'Test phone '+n});
+const phone=(n:number)=>({op:'subscribe',endpoint:'https://fcm.googleapis.com/fcm/send/test-'+n,p256dh:'B'+'a'.repeat(86),auth:'c'.repeat(22),label:'Test phone '+n});
 type Settings={settings:Record<string,boolean|number>;devices:{id:string;label:string;key:string}[];manages:boolean};
 type Claimed={id:string;kind:string;title:string;body:string;url:string;subscriptions:{id:string;endpoint:string}[]};
 type Item={uid:string;title:string;location:string|null;app:string;startsAt:string;endsAt:string};
@@ -74,6 +74,8 @@ test('notifications: preferences, phones, lock screen text, sender and calendar 
    assert.equal(s.devices[0].key,createHash('sha256').update(phone(1).endpoint).digest('hex').slice(0,16));
    s=await cmd(101,phone(1));assert.equal(s.devices.length,1,'the same phone twice is one phone');
    await denied(()=>cmd(101,{...phone(2),p256dh:'short'}),'23514');
+   for(const endpoint of ['https://push.example.invalid/x','https://fcm.googleapis.com:8443/x','https://10.0.0.1/x'])
+    await denied(()=>cmd(101,{...phone(2),endpoint}),'23514');
    await notice(101,'kind,summary|false,\'changes\',\'Your booking in Room 2 moved to 7:00 PM\'');
    await notice(101,'summary|true,\'Ava asked off for travel\'');
    await notice(101,'kind|false,\'reviews\'');

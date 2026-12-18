@@ -2,6 +2,14 @@
  * Notification settings and commands shared by the Settings page, the API and tests (docs/notifications/PRIVACY.md).
  * The database checks everything again; this only refuses obviously wrong input early and names things for people.
  */
+/**
+ * Phones are reached only through the browsers' own push services, never any other address, so the sender can never be
+ * pointed at another server. The database refuses the same addresses (push_subscriptions.endpoint check).
+ * Google (Chrome, Android, most others), Mozilla (Firefox), Apple (Safari, iPhone) and Microsoft (Edge on Windows).
+ */
+export const PUSH_SERVICE=/^https:\/\/(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9-]{1,63}\.notify\.windows\.com)\/[!-~]+$/;
+export const isPushService=(endpoint:string)=>endpoint.length<=1000&&PUSH_SERVICE.test(endpoint);
+
 export const KINDS=[
  {key:'reminders',name:'Reminders',detail:'The evening before your duty, booking or hosting'},
  {key:'asks',name:'Asks for you',detail:'Cover asks and anything waiting on your answer'},
@@ -43,7 +51,7 @@ export function parseCommand(raw:unknown):Record<string,unknown>{
  if(op==='subscribe'){
   only(['op','endpoint','p256dh','auth','label']);
   const endpoint=p.endpoint,key=p.p256dh,auth=p.auth,label=typeof p.label==='string'?p.label.trim().slice(0,40):'Phone';
-  if(typeof endpoint!=='string'||endpoint.length>1000||!/^https:\/\/\S+$/.test(endpoint))throw new Error('Invalid notification command');
+  if(typeof endpoint!=='string'||endpoint.length>1000||!isPushService(endpoint))throw new Error('Invalid notification command');
   if(typeof key!=='string'||!base64url.test(key)||key.length<80||key.length>102)throw new Error('Invalid notification command');
   if(typeof auth!=='string'||!base64url.test(auth)||auth.length<16||auth.length>34)throw new Error('Invalid notification command');
   return {op,endpoint,p256dh:key,auth,label:label||'Phone'};

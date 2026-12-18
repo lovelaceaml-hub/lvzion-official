@@ -30,7 +30,9 @@ create table app_private.member_notification_settings (
 create table app_private.push_subscriptions (
  id uuid primary key default gen_random_uuid(),
  member_id uuid not null references public.members on delete restrict,
- endpoint text not null unique check(endpoint ~ '^https://[^\s]+$' and length(endpoint)<=1000),
+ -- Only the browsers' own push services (Google, Mozilla, Apple, Microsoft), never another address: the sender posts
+ -- to this address, so anything else could point it at another server. Same list as lib/notifications/contract.ts.
+ endpoint text not null unique check(endpoint ~ '^https://(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9-]{1,63}\.notify\.windows\.com)/[!-~]+$' and length(endpoint)<=1000),
  p256dh text not null check(p256dh ~ '^[A-Za-z0-9_-]{80,100}={0,2}$'),
  auth text not null check(auth ~ '^[A-Za-z0-9_-]{16,32}={0,2}$'),
  device_label text not null default 'Phone' check(length(btrim(device_label)) between 1 and 40),

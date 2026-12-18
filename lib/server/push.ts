@@ -1,6 +1,7 @@
 import 'server-only';
 import {timingSafeEqual} from 'node:crypto';
 import {sendNotification} from 'web-push';
+import {isPushService} from '../notifications/contract';
 import {authAdminClient} from './supabase';
 import {settings} from './config';
 
@@ -39,6 +40,8 @@ export async function dispatchPush(limit=50):Promise<{claimed:number;delivered:n
   const out:Outcome={id:item.id,sent:[],gone:[],failed:[]};
   const payload=JSON.stringify({title:item.title,body:item.body,url:item.url,tag:item.kind==='test'?'lvz-test':'lvz-'+item.id});
   await Promise.all(item.subscriptions.map(async s=>{
+   // Only the browsers' push services, checked again here: anything else is forgotten, never contacted.
+   if(!isPushService(s.endpoint)){out.gone.push(s.id);return;}
    try{
     await sendNotification({endpoint:s.endpoint,keys:{p256dh:s.p256dh,auth:s.auth}},payload,
      {vapidDetails:{subject,publicKey:keys.publicKey,privateKey:keys.privateKey},TTL:item.kind==='reminders'?43200:21600,urgency:'normal',timeout:10000});

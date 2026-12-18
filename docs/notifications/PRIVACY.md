@@ -29,6 +29,7 @@ Never in a notification: another member's name, contact details, notes, the reas
 
 How it works and what is kept:
 
+- Phones are reached only through the browsers' own push services (Google, Mozilla, Apple, Microsoft). Any other address is refused when a phone is added and never contacted.
 - Opt in, per phone. On iPhone it only works after lvz.app is added to the Home Screen. Old duty app registrations do not carry over; members turn it on again.
 - The member picks which kinds arrive: reminders the evening before, asks for you (cover, hosting), changes to your own items, announcements, review queues (managers).
 - The text is encrypted on our server for that one phone (Web Push encryption). Apple, Google or Mozilla carry it but cannot read it; they see only that a message went to that phone and when.
