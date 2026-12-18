@@ -1280,12 +1280,28 @@
    "source_sha256": "247ab3052d763db7fc415d1ae16900afe3f4a241c9f725eaf9eeb2e7ec144add"
   },
   {
+   "name": "talk_activity",
+   "repository_version": "20261220200700",
+   "source": "supabase/migrations/20261220200700_talk_activity.sql",
+   "status": "not applied",
+   "note": "Read-only member Talk Activity links. Requires 20261220080000_talk_preferences. Verify only authenticated execution and test muted and revoked spaces with approved fictional accounts after hosted migration approval.",
+   "source_sha256": "8a533bdfc695d812835e6fe1ab2ff5302763d44d597db73fee3a23b54f8862d8"
+  },
+  {
    "name": "notification_claim_access",
    "repository_version": "20261220110000",
    "source": "supabase/migrations/20261220110000_notification_claim_access.sql",
    "status": "not applied",
    "note": "Checks queued notifications against current source permissions at claim time. Requires notification_channels, all_day_activities and talk_departments. Independent of the sender schedule.",
    "source_sha256": "80d685205aedaf5703923cc1b78aabcf013d86a00c3d0c7ee151c6792201b5e9"
+  },
+  {
+   "name": "notification_delivery_recovery",
+   "repository_version": "20261220110100",
+   "source": "supabase/migrations/20261220110100_notification_delivery_recovery.sql",
+   "status": "not applied",
+   "note": "Adds delivery deadlines, claim-attempt reports and standalone queue cleanup. Requires notification_claim_access. Release with the matching application while push remains off. No scheduler change.",
+   "source_sha256": "b7650a8418f7627f390d91f39bbf3d52d3bc3a0d0cc46271a0abaf44ca5d099f"
   },
   {
    "name": "announcements_acknowledgments",
@@ -1326,6 +1342,14 @@
    "status": "not applied",
    "note": "Binds each Little Assistant proposal to one current question. Depends on duty_assistant and assistant_release_cap. Verified with fictional data on disposable PGlite. Apply only alongside the reviewed Little Assistant rollout, while disabled.",
    "source_sha256": "f9e0540a7198e3fc6b1ea4b3d46cce8cd1b5d3e5df887bd4638556a3f960c9b7"
+  },
+  {
+   "name": "contacts_little_receipts",
+   "repository_version": "20261220162600",
+   "source": "supabase/migrations/20261220162600_contacts_little_receipts.sql",
+   "status": "not applied",
+   "note": "Limits Little follow-up changes to the member assigned to the step and adds a read-only result check for an exact Contacts command. Requires contacts_little_scope first. Verify with the fictional Contacts database test before Little activation.",
+   "source_sha256": "1eeb788a98968157505b18f6d6c3104b85527ee604627427e8cb31704bfec4f8"
   }
  ],
  "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",

@@ -22,6 +22,9 @@ import PlacementPicker from './placement-picker';
 import LeadershipForm from './leadership-form';
 import {placementPath} from '../lib/organization';
 import {canManage} from '../lib/member-experience';
+import {MANAGE,manageTool,type ManagementTool} from '../lib/home/member-area';
+import type {ModuleFeed} from '../lib/app-runtime';
+import MemberManageOverview from './member-manage-overview';
 import MyWeek,{weekRange} from './my-week';
 import {useMyWeek} from '../lib/my-week/use-my-week';
 import {useMemberFeed} from '../lib/use-member-workspace';
@@ -29,9 +32,10 @@ import {postJson} from '../lib/post-json';
 import {EmptyState,Glass,IconBox,PageHeading,QuickGrid,Row,SearchField,SectionHeader,Segmented,Tag,initialsOf} from './ui-kit';
 import {ChevronRight,ClipboardCheck,ClipboardList,Contrast,FileText,MapPin,ShieldCheck,UsersRound} from './home-icons';
 
-type Props={data:Workspace;execute:(command:Command)=>Promise<void>;demo?:boolean;invite?:(p:InvitationInput)=>Promise<void>};
+type Props={data:Workspace;execute:(command:Command)=>Promise<void>;demo?:boolean;invite?:(p:InvitationInput)=>Promise<void>;
+ areaPage?:'people'|'manage'|'profile';requestedTool?:ManagementTool;frame?:ReactNode;areaFeed?:ModuleFeed;areaFeedReady?:boolean;areaFeedFailed?:boolean};
 type Tab='week'|'people'|'manage'|'profile';
-type View='members'|'placement'|'departments'|'access'|'drive'|'duplicates';
+type View=ManagementTool;
 type Circle='group'|'departments'|'unassigned';
 
 const roleName=(role:string)=>role.replaceAll('_',' ');
@@ -50,12 +54,13 @@ const viewCopy:Record<View,{title:string;lede:string}>={
  duplicates:{title:'Duplicates',lede:'Find people with two records and merge them into one.'},
 };
 
-export default function MemberWorkspace({data:w,execute,demo=false,invite}:Props){
- const [tab,setTab]=useState<Tab>('week');const [selectedId,setSelectedId]=useState<string|null>(null);const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');
+export default function MemberWorkspace({data:w,execute,demo=false,invite,areaPage,requestedTool,frame,areaFeed,areaFeedReady=false,areaFeedFailed=false}:Props){
+ const unified=areaPage!==undefined;
+ const [legacyTab,setTab]=useState<Tab>('week');const tab=areaPage??legacyTab;const [selectedId,setSelectedId]=useState<string|null>(null);const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');
  const [search,setSearch]=useState('');const [memberSearch,setMemberSearch]=useState('');const [circle,setCircle]=useState<Circle>('group');
  const [view,setView]=useState<View|null>(null);const [contactsOpen,setContactsOpen]=useState(false);
  const selected=w.managedMembers.find(person=>person.id===selectedId);
- const [feed]=useMemberFeed(demo?null:w);
+ const [feed]=useMemberFeed(demo||unified?null:w);
  const [opened,setOpened]=useState(false); // the address decides the first tab, so My Week waits for it
  const week=useMyWeek({activities:feed.activities,modules:feed.modules,enabled:opened&&tab==='week',demo});
  const commandRetry=useRef<{body:string;id:string}|null>(null);
@@ -64,12 +69,33 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite}:Props
  const loadDrive=async()=>{if(demo)return;try{const r=await fetch('/api/members/drive',{cache:'no-store'});setDrive(r.ok?parseDrive(await r.json()):null);}catch{setDrive(null);}};
  const manage=canManage(w);const perms=w.permissions;
  const dialog=useRef<HTMLDialogElement>(null);useEffect(()=>{if(selected)dialog.current?.showModal();},[selected]);
- useEffect(()=>{const params=new URLSearchParams(window.location.search);const requested=params.get('tab');const area=params.get('view');
+ useEffect(()=>{if(unified)return;const params=new URLSearchParams(window.location.search);const requested=params.get('tab');const area=params.get('view');
   if(requested&&['week','people','manage','profile'].includes(requested))setTab(requested as Tab);else if(manage&&window.location.pathname==='/members/manage')setTab('manage');
-  if(area&&['members','placement','departments','access','drive','duplicates'].includes(area))setView(area as View);setOpened(true);},[manage]);
+  if(area&&['members','placement','departments','access','drive','duplicates'].includes(area))setView(area as View);setOpened(true);},[manage,unified]);
+ const [owner,setOwner]=useState(false);
+ const [toolsReady,setToolsReady]=useState(false);
  const [roster,setRoster]=useState<RosterCheck|null>(null);
  const loadRoster=async()=>{if(demo)return;try{const r=await fetch('/api/members/duplicates',{cache:'no-store'});setRoster(r.ok?parseRosterCheck(await r.json()):null);}catch{setRoster(null);}};
- useEffect(()=>{if(manage){void loadDrive();void loadRoster();}},[manage]);
+ useEffect(()=>{if(!unified&&manage){void loadDrive();void loadRoster();}},[manage,unified]);
+ useEffect(()=>{
+  if(!unified||!manage||tab!=='manage')return;
+  const controller=new AbortController();
+  const get=async <T,>(path:string,parse:(raw:unknown)=>T):Promise<T|null>=>{
+   try{
+    const response=await fetch(path,{cache:'no-store',signal:controller.signal});
+    return response.ok?parse(await response.json()):null;
+   }catch{return null;}
+  };
+  setToolsReady(false);
+  void Promise.all([
+   get('/api/members/drive',parseDrive),get('/api/members/duplicates',parseRosterCheck),
+   get('/api/module-switches',()=>true),
+  ]).then(([match,duplicates,switches])=>{
+   if(controller.signal.aborted)return;
+   setDrive(match);setRoster(duplicates);setOwner(switches===true);setToolsReady(true);
+  });
+  return ()=>controller.abort();
+ },[manage,tab,unified,w]);
  async function send(action:Action,payload:Record<string,string>){const body=JSON.stringify({action,payload});if(commandRetry.current?.body!==body)commandRetry.current={body,id:crypto.randomUUID()};setBusy(true);setMessage('');try{await execute({action,payload,requestId:commandRetry.current.id});commandRetry.current=null;setMessage(demo?'Fictional change saved for this session.':'Change saved.');setSelectedId(null);}catch(e){setMessage(e instanceof Error?e.message:'Change failed.');}finally{setBusy(false);}}
  function submit(e:React.FormEvent<HTMLFormElement>,action:Action,extra:Record<string,string>={}){e.preventDefault();void send(action,{...Object.fromEntries(new FormData(e.currentTarget).entries()) as Record<string,string>,...extra});}
  const placement=shortPlace(w,w.self.unitId,w.self.groupId);const groupName=w.groups.find(g=>g.id===w.self.groupId)?.name;
@@ -83,11 +109,11 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite}:Props
   ['drive','Match list',<ClipboardCheck key="i"/>,drive!==null],
   ['duplicates','Duplicates',<UsersRound key="i"/>,roster!==null],
  ] as const).filter(v=>v[3]);
- const area:View=views.some(v=>v[0]===view)?view!:(views[0]?.[0]??'members');
+ const area=unified?views.find(v=>v[0]===requestedTool)?.[0]:views.find(v=>v[0]===view)?.[0]??views[0]?.[0]??'members';
  const tabKeys:Tab[]=['week','people',...(manage?['manage' as const]:[]),'profile'];
  const go=(next:Tab)=>{setTab(next);setMessage('');};
  const swipe=useSwipeTabs(tabKeys,tab,go);
- const openPlacement=()=>{setTab('manage');setView('placement');setMessage('');window.scrollTo({top:0});};
+ const openPlacement=()=>{if(unified){window.location.assign(manageTool('placement'));return;}setTab('manage');setView('placement');setMessage('');window.scrollTo({top:0});};
 
  // My Group: directory, departments and (for organization leaders) unassigned signups.
  const circles=([['group','My group'],...(w.departments.length?[['departments','Departments']]:[]),...(perms.organization?[['unassigned','Unassigned']]:[])] as [Circle,string][]);
@@ -105,14 +131,15 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite}:Props
 
  const heading=tab==='week'?{eyebrow:weekRange(week.days),title:'My Week',lede:week.summary}
   :tab==='people'?{eyebrow:'Your community',title:'Member directory',lede:groupName?`Names only · ${groupName}`:'Names only. Contact details stay private.'}
-  :tab==='manage'?{eyebrow:'Your responsibilities',...viewCopy[area]}
+  :tab==='manage'?(area?{eyebrow:unified?'Manage':'Your responsibilities',...viewCopy[area]}:{eyebrow:'Your responsibilities',title:'Manage'})
   :{eyebrow:'Your account',title:'My profile',lede:'Your details and your place in the community.'};
 
- return <main className="members-app" {...swipe}><FrameControls name={w.self.name} module={tab==='profile'?null:'members'} title={tab==='profile'?'Profile':'Members'} left={{label:'My Group',icon:'people',onClick:()=>go('people'),active:tab==='people'}} right={{label:'Profile',icon:'user',onClick:()=>go('profile'),active:tab==='profile'}} more={manage?[{label:'Manage',icon:'people',onClick:()=>go('manage')}]:[]}/>
+ return <main className="members-app" data-member-area={unified||undefined} {...(unified?{}:swipe)}>{frame??<FrameControls name={w.self.name} module={tab==='profile'?null:'members'} title={tab==='profile'?'Profile':'Members'} left={{label:'My Group',icon:'people',onClick:()=>go('people'),active:tab==='people'}} right={{label:'Profile',icon:'user',onClick:()=>go('profile'),active:tab==='profile'}} more={manage?[{label:'Manage',icon:'people',onClick:()=>go('manage')}]:[]}/>}
  {demo&&<a className="demo-experience-link" href="/experience-preview">Explore the next-generation Home and My Week experience →</a>}
  {demo&&<p className="demo-note">Fictional preview · Changes stay in this page session · Not a real login</p>}
+ {unified&&tab==='manage'&&requestedTool&&<a className="ui-text-action member-manage-back" href={MANAGE}>Back to Manage</a>}
  <PageHeading eyebrow={heading.eyebrow} title={heading.title} lede={heading.lede}/>
- <nav className="member-tabs ui-segmented" aria-label="Member navigation">{([['week','My Week'],['people','My Group'],...(manage?[['manage','Manage']]:[]),['profile','Profile']] as [Tab,string][]).map(([key,label])=><button type="button" key={key} aria-current={tab===key?'page':undefined} onClick={()=>go(key)}>{label}</button>)}</nav>
+ {!unified&&<nav className="member-tabs ui-segmented" aria-label="Member navigation">{([['week','My Week'],['people','My Group'],...(manage?[['manage','Manage']]:[]),['profile','Profile']] as [Tab,string][]).map(([key,label])=><button type="button" key={key} aria-current={tab===key?'page':undefined} onClick={()=>go(key)}>{label}</button>)}</nav>}
  {message&&<p role="status" className="ui-notice member-message">{message}</p>}
 
  {tab==='week'&&<div className="member-view"><MyWeek week={week}/></div>}
@@ -129,8 +156,12 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite}:Props
   {manage&&views.some(v=>v[0]==='placement')&&<button type="button" className="ui-button ui-button-secondary ui-button-block member-cta" onClick={openPlacement}>View placement workspace<ChevronRight size={20}/></button>}
  </div>}
 
- {tab==='manage'&&<div className="member-view">
-  {views.length>1&&<QuickGrid label="Management areas" items={views.map(([key,label,icon])=>({key,label,icon,current:area===key,onClick:()=>{setView(key);setMessage('');}}))}/>}
+ {unified&&tab==='manage'&&!requestedTool&&<MemberManageOverview workspace={w} feed={areaFeed}
+  tools={views.map(([id,label,icon])=>({id,label,icon}))} owner={owner} loading={manage&&!toolsReady} feedReady={areaFeedReady} feedFailed={areaFeedFailed}/>}
+ {unified&&tab==='manage'&&requestedTool&&!area&&<EmptyState icon={<ShieldCheck/>}
+  title={manage&&!toolsReady?'Checking access…':'This tool is unavailable'} role={manage&&!toolsReady?'status':undefined}/>}
+ {tab==='manage'&&(!unified||area)&&<div className="member-view">
+  {!unified&&views.length>1&&<QuickGrid label="Management areas" items={views.map(([key,label,icon])=>({key,label,icon,current:area===key,onClick:()=>{setView(key);setMessage('');}}))}/>}
   {area==='members'&&<>
    {perms.memberManagement&&<section className="member-card member-directory" aria-labelledby="members-managed-title">
     <SectionHeader id="members-managed-title" title="Members you manage" note={`${w.managedMembers.length} authorized`}/>

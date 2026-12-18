@@ -8,10 +8,13 @@ import {isClosed,parseWorkspace} from '../worship-duty/api-contract.ts';
 import type {Command,Workspace} from '../worship-duty/api-contract.ts';
 import {AREAS,areaById,areaForPage,withIdempotencyKey} from './areas.ts';
 import {withoutFields} from './redact.ts';
+import {projectArea} from './field-lists.ts';
 import type {Area,RpcCall} from './areas.ts';
 import {planCheck,repeatedSongs,repeatWords,songDetails,type PlanChange} from './worship-little.ts';
 
 import {commandDetails,roomProposal} from './proposal-details.ts';
+import {contactDetails,OPEN_CONTACTS,prepareContact} from './contacts.ts';
+import type {DatabaseCommand} from '../contacts/server-contract.ts';
 import type {BookingCommand} from '../study-rooms/domain.ts';
 
 export const DAILY_QUESTIONS=30;
@@ -106,12 +109,16 @@ export async function answerQuestion({question,page,history,enabled,ai,rpc,now=n
   const o={today,date,query};
   const {data,code}=await rpc(area.read(o));
   if(code)return{error:code==='42501'?'This member does not have access to this area.':code==='22023'?'Check the details asked for (for example the department name or the date).':'This area could not be read right now.'};
-  readable.set(area.id,data);return{data:withoutFields(area.view?area.view(data,o):data,area.neverRead)};
+  readable.set(area.id,data);
+  const view=area.view?area.view(data,o):data;
+  return{data:withoutFields(projectArea(area.id,view),area.neverRead)};
  };
  /** The song book for the repeat warning (sl-s03): already read in this question, or read now; none if refused. */
  const songBook=async()=>{if(readable.has('worship-songs'))return readable.get('worship-songs');const r=await rpc({rpc:'worship_song_book',args:{}});return r.code?null:r.data;};
  const here=areaForPage(page,enabled);
- const opening:Record<string,unknown>={today,page,...(here?{pageArea:here.id}:{}),
+ const path=page?.split(/[?#]/,1)[0];
+ const modelPage=here?.pages.find(route=>path===route||(route!=='/'&&path?.startsWith(route+'/')));
+ const opening:Record<string,unknown>={today,...(here?{page:modelPage,pageArea:here.id}:{}),
   history:history.slice(0,-1).slice(-20).map(h=>`[${when(h.at)}] ${h.role==='member'?'Member':'Assistant'}: ${h.text.slice(0,700)}`),question};
  if(here){const r=await read(here);opening.pageData='data' in r?JSON.stringify(r.data).slice(0,MAX_READ):r.error;}
  const messages:Anthropic.MessageParam[]=[{role:'user',content:JSON.stringify(opening)}];
@@ -142,7 +149,12 @@ export async function answerQuestion({question,page,history,enabled,ai,rpc,now=n
 
     if(area.id==='worship-planning'&&!readable.has(area.id)){result('Read worship-planning for that department and month first.',true);continue;}
     if(!readable.has(area.id)){const r=await read(area);if('error' in r){result(r.error,true);continue;}}
-    const command=withIdempotencyKey(area,input.command);
+    let command=withIdempotencyKey(area,input.command);
+    if(area.id==='contacts'){
+     try{command=prepareContact(command);}catch{
+      result(OPEN_CONTACTS,true);continue;
+     }
+    }
     let changes:Change[];let warning='';let validated:RpcCall;
     try{
      const call=validated=area.write(command);
@@ -183,7 +195,8 @@ export async function answerQuestion({question,page,history,enabled,ai,rpc,now=n
       const checked=roomProposal(c,readable.get(area.id));
       if('error' in checked){result(checked.error,true);continue;}
       changes=checked.changes;
-     }else changes=commandDetails(area.id,call);
+     }else if(area.id==='contacts')changes=contactDetails(call.args as DatabaseCommand);
+     else changes=commandDetails(area.id,call);
      if(!changes.length||changes.length>60||changes.some(change=>change.label.length>300)){
       result('Open the app to review this change.',true);continue;
      }

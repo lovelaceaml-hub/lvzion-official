@@ -98,6 +98,11 @@ test('the service worker shows pushed text as is and opens only pages of this ap
  await push({title:'X',body:'Y',url:'//evil.example/'});
  assert.equal(shown[0].title,'Study Rooms');assert.equal(shown[0].options.body,'Your booking in Room 2 moved to 7:00 PM');
  assert.equal(shown[1].options.data.url,'/members');assert.equal(shown[2].options.data.url,'/members');
+ await push({title:'Expired',expiresAt:Date.now()-1});
+ assert.equal(shown.length,3);
+ await push({title:'Current',tag:'lvz-example',expiresAt:Date.now()+60_000});
+ assert.equal(shown[3].options.tag,'lvz-example');
+ assert.equal(shown[3].options.renotify,false);
  let task:Promise<void>|undefined;
  handlers.notificationclick({notification:{close:()=>{},data:{url:'/modules/study-rooms'}},waitUntil:(p:Promise<void>)=>task=p});await task;
  assert.deepEqual(opened,['https://lvz.test/modules/study-rooms']);

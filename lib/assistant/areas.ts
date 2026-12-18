@@ -1,6 +1,7 @@
 // Every part of lvz.app Little Assistant can read or propose changes in. Each area reuses the module's
 // own database functions and command parser, exactly as the module's own routes do, and always runs as
 // the signed-in member, so each module's existing permission checks decide what is visible and allowed.
+import type {ProjectedArea} from './field-lists.ts';
 import {parseCommand as parseWorship} from '../worship-duty/api-contract.ts';
 import {parseBookingCommand} from '../study-rooms/domain.ts';
 import {parseCommand as parseGospel} from '../gospel-planning/contract.ts';
@@ -8,17 +9,15 @@ import {parseCommand as parsePreaching} from '../preaching/contract.ts';
 import {parseCommand as parseGoals,parseHubCommand} from '../group-goals/contract.ts';
 import {parseCommand as parseGuidance} from '../guidance-teachers/domain.ts';
 import {parseCommand as parsePrayer} from '../morning-prayer/domain.ts';
-import {parseDatabaseCommand as parseContacts} from '../contacts/server-contract.ts';
+import {contactCall} from './contacts.ts';
 import {parseCommand as parseMember} from '../contracts.ts';
 import {parseFeedbackCommand} from '../worship-duty/feedback-contract.ts';
 import {planForLittle,songsForLittle} from './worship-little.ts';
-/** Contacts changes Little may propose (docs/contacts/README.md, Little Assistant). Sharing and owner-only changes stay in the app. */
-const LITTLE_CONTACTS=new Set(['create','interact','log','schedule','complete','reschedule','cancel-followup']);
 
 export type RpcCall={rpc:string;args:Record<string,unknown>};
 export type ReadOptions={today:string;date?:string;query?:string};
 export type Area={
- id:string;label:string;
+ id:ProjectedArea;label:string;
  /** Routes that belong to this area, for the optional `page` field. */
  pages:string[];
  /** What the area holds and, when it has a write, the shape of `command` for propose_change. */
@@ -68,7 +67,7 @@ export const AREAS:Area[]=[
   view:d=>planForLittle(d),
   write:c=>{const x=parseWorship(c);if(x.op!=='batch')throw new Error('Only a batch here');return{rpc:'worship_batch',args:{p_command:x}};}},
  {id:'worship-feedback',idKey:'requestId',label:'Worship Duty: feedback to the app owner',pages:[],
-  guide:'Notes the member sent to the app owner about Worship Duty (the owner sees everyone\'s). command sends one note in the member\'s own words, only when they ask to send feedback: {"op":"send","text","topic":"app"|"schedule"|"duties"|"manage"|"songs"|"little"}.',
+  guide:'Status of feedback to the app owner about Worship Duty. Read message text in Worship Duty. command sends one note in the member\'s own words, only when they ask to send feedback: {"op":"send","text","topic":"app"|"schedule"|"duties"|"manage"|"songs"|"little"}.',
   read:()=>({rpc:'worship_feedback_read',args:{}}),
   write:c=>({rpc:'worship_feedback_command',args:{p_command:{...parseFeedbackCommand(c),via:'little'}}})},
  {id:'study-rooms',idKey:'requestId',label:'Study Rooms',pages:['/modules/study-rooms'],
@@ -108,9 +107,9 @@ export const AREAS:Area[]=[
   read:o=>{const from=day(o.date,o.today);return{rpc:'mpg_live_home',args:{p_from:from,p_to:plus(from,14)}};},
   write:c=>{const x=parsePrayer(c);return{rpc:'mpg_live_command',args:{p_expected:x.expectedVersion,p_key:x.key,p_action:x.action}};}},
  {id:'contacts',idKey:'requestId',label:'Contacts',pages:['/modules/contacts'],
-  guide:'The member\'s own private contacts and follow-up agenda. command is {id, version, requestId?, operation, data} as the Contacts app sends it. Little may only add a person, add a note, log a call, text, study, visit or church day, and plan, finish, move or cancel a next step; sharing, removing a share, removing a log entry, editing details, stage, do not contact and archive stay in the Contacts app.',
+  guide:'Count items in the member\'s nameless agenda for their own contacts. Provide no names or due dates. Offer to add a new contact only, with {operation:"create",data:{name,preferred?,phone?,met_at?,met_with?,met_on?}}. Direct changes to an existing contact, notes and follow-ups to Contacts.',
   read:()=>({rpc:'contacts_little_agenda_r1',args:{}}),
-  write:c=>{const x=parseContacts(c);if(!LITTLE_CONTACTS.has(x.p_op))throw new Error('Open Contacts to do that');return{rpc:'contacts_little_command_r1',args:x};}},
+  write:contactCall},
  {id:'talk',label:'Talk: group boards, unit chats and duty department spaces',pages:['/talk'],
   guide:'The member\'s Talk spaces with how many messages are new and how many name them (forYou), and for one space the messages since they last read it (newOnly true, up to 100) or the last 30 when nothing is new, each with who, when, the text, replies with the newest few, polls and Worship Duty cards. query is the space name (for example "Demo Group A board", "Usher Brothers team"); leave it out for the space with the most new. Use it to summarise: decisions, questions waiting for the member (namesYou), times and places mentioned, and who said what. Read only: Little never posts, reacts or marks anything read; the member writes in Talk. Do not repeat long messages word for word.',
   read:o=>({rpc:'talk_little',args:{p_query:(o.query??'').trim().slice(0,80)||null}})},

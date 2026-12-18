@@ -196,3 +196,9 @@
 .members-app .merge-choice .merge-option input[type=radio]{display:block;border:0;box-shadow:none;background:none;flex:none;width:20px;height:20px;min-height:0;margin:2px 0 0;padding:0;accent-color:var(--lvz-ink)}
 .merge-option span{display:grid;gap:2px}
 .merge-option small{color:var(--lvz-ink-quiet)}
+
+.members-app[data-member-area] .ui-row{border-bottom:0}
+.member-manage-back{margin-top:var(--lvz-space-3)}
+.member-manage-overview .ui-section-head{margin-top:0}
+.member-manage-overview .ui-glass-tight{padding:0 var(--lvz-space-3)}
+.member-manage-overview .ui-row{min-height:56px;padding-block:var(--lvz-space-2)}

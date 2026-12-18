@@ -23,7 +23,7 @@ export function readHidden():HomeCardId[]{try{return parseHidden(window.localSto
 export function setHidden(id:HomeCardId,hidden:boolean):boolean{
  const now=readHidden().filter(x=>x!==id);if(hidden)now.push(id);
  let saved=true;try{window.localStorage.setItem(KEY,JSON.stringify(now));}catch{saved=false;}
- window.dispatchEvent(new Event(HOME_CARDS_CHANGED));return saved;
+ window.dispatchEvent(new CustomEvent(HOME_CARDS_CHANGED,{detail:{id,hidden,saved}}));return saved;
 }
 
 /** The member's next duty this week that has not ended, from My Week's items. */

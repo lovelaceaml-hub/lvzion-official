@@ -19,7 +19,7 @@ export type FrameAction={label:string;short?:string;icon:IconName;onClick?:()=>v
  * home: replaces the Home slot of the dock (the drawer and the header title still link Home).
  * overlay: an optional floating control the module pins above the dock.
  * module: an Atlas style key from lib/module-styles.ts; null wears the shared base; omitted follows the route. */
-type Controls={home?:FrameAction;left:FrameAction;right:FrameAction;more?:FrameAction[];onMore?:()=>void;moreActive?:boolean;onHome?:()=>void;onApps?:()=>void;name?:string;profileHref?:string;title?:string;headerContent?:ReactNode;viewport?:boolean;module?:string|null;dock?:'icons';overlay?:ReactNode};
+type Controls={home?:FrameAction;left:FrameAction;right:FrameAction;more?:FrameAction[];onMore?:()=>void;moreActive?:boolean;onHome?:()=>void;onApps?:()=>void;name?:string;profileHref?:string;headingHref?:string;title?:string;headerContent?:ReactNode;viewport?:boolean;module?:string|null;dock?:'icons';overlay?:ReactNode};
 type Registration={path:string;controls:Controls};
 const Register=createContext<((value:Registration|null)=>void)|null>(null);
 /** Modules provide real view actions; the root owns the persistent chrome. */
@@ -130,18 +130,24 @@ export default function AppFrame({children}:{children:ReactNode}){
   window.addEventListener('focus',check);document.addEventListener('visibilitychange',onVisible);
   return()=>{active?.abort();window.removeEventListener('focus',check);document.removeEventListener('visibilitychange',onVisible);};
  },[memberRoute,session,path]);
- useEffect(()=>{setApps(false);setMore(false);setDrawer(false);},[path]);
+ const lastChromePath=useRef<string|null>(null);
  // One Apps sheet (hm-p04): pages open it with openAppsSheet(), and an address ending ?apps=1 opens it on arrival.
  useEffect(()=>{
-  const show=()=>setApps(true);
-  window.addEventListener(APPS_OPEN,show);
+  if(lastChromePath.current!==path){
+   lastChromePath.current=path;
+   setApps(false);setMore(false);setDrawer(false);
+  }
   const params=new URLSearchParams(window.location.search);
   if(params.get('apps')==='1'){
    setApps(true);params.delete('apps');
    window.history.replaceState(window.history.state,'',window.location.pathname+(params.size?'?'+params:'')+window.location.hash);
   }
-  return()=>window.removeEventListener(APPS_OPEN,show);
  },[path]);
+ useEffect(()=>{
+  const show=()=>setApps(true);
+  window.addEventListener(APPS_OPEN,show);
+  return()=>window.removeEventListener(APPS_OPEN,show);
+ },[]);
  // One pill element slides (transform) to the active dock item; it hides when nothing in the dock is current.
  // The same pill moves down the side rail when the tabs stand vertically (iPhone Duo and phones on their side).
  useLayoutEffect(()=>{
@@ -181,7 +187,7 @@ export default function AppFrame({children}:{children:ReactNode}){
      {signedOutLink()}
     </>:<>
      <button type="button" className="app-frame-glass" aria-label="Open menu" aria-haspopup="dialog" aria-expanded={drawer!==false} onClick={()=>setDrawer('menu')}><Menu size={22}/></button>
-     <a className="app-frame-heading" href="/" aria-label={`${title}. Go to Home`}><strong>{title}</strong></a>
+     <a className="app-frame-heading" href={controls?.headingHref??'/'} aria-label={`${title}. Go to Home`}><strong>{title}</strong></a>
      <div className="app-frame-glass-group">
       <a href="/talk" className="app-frame-talk" aria-label={talkNew?`Talk, ${talkNew} with new messages`:'Talk'} aria-current={path==='/talk'||path.startsWith('/talk/')?'page':undefined} data-new={talkNew?'true':undefined}><MessageCircle size={20}/></a>
       <button type="button" aria-label="Search" onClick={()=>setDrawer('search')}><Search size={20}/></button>

@@ -4,6 +4,12 @@ Little Assistant is the chat helper across lvz.app ("Always here to lend a littl
 
 Before the Worship Duty switch, have an independent reviewer sign off on Little's privacy and activation using fictional data. Give the reviewer the release commit, the enabled areas and their approved field lists, and evidence for confirmation, retry behavior, and chat retention. Keep the assistant disabled until the review passes and the hosted steps are approved.
 
+## Model data
+
+The [area field lists](../lib/assistant/field-lists.ts) cover both the current page and every read requested during a chat. Only listed fields of the expected shape are sent. The authenticated module still decides which records the member may open, and the server keeps the original result for its confirmation checks.
+
+Study Rooms sends times, resources, and the member's own reservation references. Room notes and reasons stay in Study Rooms. Worship Duty sends the schedule, eligible planning information, song metadata, and feedback status. Feedback text stays in Worship Duty. Contacts sends a nameless agenda from its dedicated owner-scoped read. Stored email addresses and phone numbers stay in their modules. A member's prompt and recent chat messages are also sent when needed for the conversation.
+
 ## Before you start
 
 - Done: PR #125 is merged into `main` and deployed (December 11, 2026).
@@ -22,7 +28,7 @@ The base migration adds four private tables for chats, messages, proposals, and 
    ```sql
    select relname, relrowsecurity from pg_class where relname like 'assistant_%' and relkind='r' order by 1;
    ```
-4. Verify the pending Contacts migration for Little has been applied and the two dedicated Contacts RPCs are available before enabling Contacts in Little.
+4. Verify the pending Contacts migration for Little has been applied and the dedicated Contacts agenda, command, and receipt RPCs are available before enabling Contacts in Little.
 5. Record each applied migration in `docs/HOSTED-MIGRATION-LEDGER.json` (move them from `unapplied_repository_migrations` into `entries` with the hosted version and date).
 
 ## 2. Add the settings in Vercel (project `lvzion-official`, Production)
@@ -50,6 +56,14 @@ Deploy the merged `main` to production in the usual way (automatic deploys stay 
 5. Ask again and tap **Yes**: "Done: …". Check the change in the app, then undo it there.
 6. Open the history. Today's chat is under recent.
 7. Optional: with an ordinary member's account, ask for a change only a leader can make. Little Assistant should say who can do it and show no Yes/No card.
+
+## Contacts in chat
+
+Little can count the nameless agenda and propose a new contact. Make changes to existing contacts, notes and follow-ups in Contacts. The new contact card shows the name, any optional details, and the preferred contact method before Yes.
+
+A phone number, note, or other detail typed into chat can be saved in the member's chat history and included in later model requests for that chat. The three-day recent window moves older chats into the archive. Use Contacts for information that should stay within the contact record.
+
+A repeated confirmation can check for a matching Contacts receipt if the original response was interrupted. Check the affected app if Little cannot verify the result.
 
 ## Turning it off
 
