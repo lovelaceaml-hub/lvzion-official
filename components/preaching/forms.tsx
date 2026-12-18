@@ -32,8 +32,10 @@ export function PlanForm({data,session,send,busy,onDone,placeOnly}:{data:Workspa
   const toIso=(t:string)=>new Date(date+'T'+t+':00'+offset(date)).toISOString();
   return placeLoad(data.placeLoad??data.schedule,selected.id,toIso(from),toIso(to),session?.id);
  },[selected,date,from,to,data.placeLoad,data.schedule,session?.id]);
+ // A Partner needed session may keep its one member when a leader changes only its time or place.
+ const keepsAlone=!!session?.needsPartner&&chosen.length===1&&session.participants.length===1&&chosen[0]===session.participants[0].id;
  const valid=date&&from&&to&&to>from&&place&&(placeOnly?reason.trim()&&place!==session?.place?.id:
-  (self?(chosen.length>=1||needs):chosen.length>=2))&&new Set(chosen).size===chosen.length;
+  (self?(chosen.length>=1||needs):(chosen.length>=2||keepsAlone)))&&new Set(chosen).size===chosen.length;
  async function submit(){
   const payload:Record<string,unknown>={date,from,to,placeId:place,participants};
   if(session){payload.id=session.id;payload.expected=expected;if(reason.trim())payload.reason=reason.trim();}
