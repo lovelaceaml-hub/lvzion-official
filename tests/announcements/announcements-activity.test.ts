@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {readAnnouncementActivity} from '../lib/announcements/activity.ts';
+import {readAnnouncementActivity} from '../../lib/announcements/activity.ts';
 
 const TODAY='2026-12-18';
 const id=(n:number)=>`d1111111-1111-4111-8111-${String(n).padStart(12,'0')}`;

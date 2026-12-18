@@ -45,7 +45,7 @@ The delivery recovery migration and app use a matching claim and report format. 
 
 ## Checks
 
-Focused area `notifications` in `scripts/focused-checks.mjs`: `tests/notifications.test.ts` (calendar file, commands, Needs you, service worker), `tests/notifications-database.test.ts` (11 database checks on fictional data), `tests/browser/notifications.spec.ts`, `tests/browser/home-needs-you.spec.ts`, plus the frame harness.
+Focused area `notifications` in `scripts/focused-checks.mjs`: `tests/notifications/notifications.test.ts` (calendar file, commands, Needs you, service worker), `tests/notifications/notifications-database.test.ts` (11 database checks on fictional data), `tests/browser/notifications.spec.ts`, `tests/browser/home-needs-you.spec.ts`, plus the frame harness.
 
 ## Home cards
 

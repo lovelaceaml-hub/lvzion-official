@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
-import {calendarAddress,calendarFeed,fold,tokenFromPath} from '../lib/calendar/ics.ts';
-import {KINDS,deviceLabel,failure,keyBytes,needsHomeScreen,parseCommand,parseState} from '../lib/notifications/contract.ts';
-import {needsYou,reviewCounts} from '../lib/home/needs-you.ts';
+import {calendarAddress,calendarFeed,fold,tokenFromPath} from '../../lib/calendar/ics.ts';
+import {KINDS,deviceLabel,failure,keyBytes,needsHomeScreen,parseCommand,parseState} from '../../lib/notifications/contract.ts';
+import {needsYou,reviewCounts} from '../../lib/home/needs-you.ts';
 
 const token='a'.repeat(64);
 const uid='a-11111111-1111-4111-8111-111111111111';
@@ -109,7 +109,7 @@ test('the service worker shows pushed text as is and opens only pages of this ap
 });
 
 test('To review leads leaders to Manage and app-only managers to their app', async ()=>{
- const {reviewDestination}=await import('../lib/home/needs-you.ts');
+ const {reviewDestination}=await import('../../lib/home/needs-you.ts');
  const reviews=[{key:'m1',name:'Announcements',count:0,route:'/modules/announcements'},{key:'m2',name:'Talk',count:2,route:'/talk'}];
  assert.deepEqual(reviewDestination(reviews,true),{href:'/talk'},'a leader with only one app queue goes to that app');
  assert.deepEqual(reviewDestination([...reviews,{key:'members',name:'Members',count:1}],true),{section:'manage'});
@@ -120,7 +120,7 @@ test('To review leads leaders to Manage and app-only managers to their app', asy
 });
 
 test('this phone is matched to a listed phone by its key', async ()=>{
- const {endpointKey,parseState}=await import('../lib/notifications/contract.ts');
+ const {endpointKey,parseState}=await import('../../lib/notifications/contract.ts');
  const {createHash}=await import('node:crypto');
  const endpoint='https://web.push.apple.com/QAbc';
  assert.equal(await endpointKey(endpoint),createHash('sha256').update(endpoint).digest('hex').slice(0,16));
@@ -155,7 +155,7 @@ test('calendar responses cannot be reused after a link is revoked',async t=>{
   export const authAdminClient=()=>({rpc:async()=>({data:current})});
   export const calendarLinkEnabled=()=>true;
  `);
- const route=new URL('../app/api/calendar/[token]/route.ts',import.meta.url).href;
+ const route=new URL('../../app/api/calendar/[token]/route.ts',import.meta.url).href;
  const hook=registerHooks({resolve(specifier,context,next){
   if(decodeURI(context.parentURL??'')===decodeURI(route)){
    if(specifier.endsWith('/supabase')||specifier.endsWith('/push'))return next(stub,context);
@@ -166,7 +166,7 @@ test('calendar responses cannot be reused after a link is revoked',async t=>{
  t.after(()=>hook.deregister());
 
  const {setFeed}=await import(stub);
- const {GET}=await import('../app/api/calendar/[token]/route.ts');
+ const {GET}=await import('../../app/api/calendar/[token]/route.ts');
  const token='1'.repeat(64)+'.ics';
  const request=()=>GET(new Request('https://calendar.example.invalid/api/calendar/'+token),{params:Promise.resolve({token})});
  setFeed([{uid,title:'Fictional duty',app:'Worship Duty',startsAt:'2026-12-20T17:00:00Z',endsAt:'2026-12-20T18:00:00Z',location:null}]);
