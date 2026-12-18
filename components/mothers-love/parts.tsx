@@ -1,0 +1,130 @@
+'use client';
+import {useCallback,useEffect,useRef,useState} from 'react';
+import {EXPRESSIONS,MAX_MESSAGE,MAX_NAME,expressionById} from '../../lib/mothers-love/catalog';
+import {parseFeed,type Feed,type FeedItem} from '../../lib/mothers-love/contract';
+import {countGraphemes} from '../../lib/public-kit/graphemes';
+import {needsHold} from '../../lib/public-kit/hold';
+
+export type Mode='public'|'member';
+const base=(mode:Mode)=>mode==='member'?'/api/mothers-love/member':'/api/mothers-love';
+export async function readJSON(response:Response){
+ let data:unknown;try{data=await response.json();}catch{throw Error('The server answer could not be read. Try again.');}
+ if(!response.ok){const p=data as {error?:unknown};throw Error(typeof p?.error==='string'?p.error:'That did not work. Try again.');}
+ return data;
+}
+const post=(url:string,body:unknown)=>fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}).then(readJSON);
+export function when(value:string){
+ const d=new Date(value);if(Number.isNaN(d.getTime()))return '';
+ return new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).format(d);
+}
+
+export function ExpressionChips({ids,small}:{ids:number[];small?:boolean}){
+ return <ul className="ml-chips" data-small={small||undefined} aria-label="Expressions">{ids.map(id=>{const e=expressionById(id);return e&&<li key={id} style={{'--ml-tint':e.color} as React.CSSProperties}>
+  <img src={`/mothers-love/icons/icon${id}.png`} alt="" width={18} height={18}/><span>{e.name}</span></li>;})}</ul>;
+}
+
+function HeartButton({item,onToggle,disabled}:{item:FeedItem;onToggle:()=>void;disabled?:boolean}){
+ return <button type="button" className="ml-heart" aria-pressed={item.liked} disabled={disabled} onClick={onToggle}
+  aria-label={`${item.liked?'Remove your heart':'Send a heart'}. ${item.hearts} ${item.hearts===1?'heart':'hearts'}`}>
+  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.2 4.3 2.4.7-1.2 2.2-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21Z" fill={item.liked?'currentColor':'none'} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"/></svg>
+  <span>{item.hearts}</span></button>;
+}
+export function RecognitionCard({item,onHeart,busy}:{item:FeedItem;onHeart?:(item:FeedItem)=>void;busy?:boolean}){
+ return <article className="ml-card" data-featured={item.featured||undefined}>
+  <header><p className="ml-to">To <strong>{item.recipient}</strong></p>{item.featured&&<span className="ml-featured">Featured</span>}</header>
+  <p className="ml-message">{item.message}</p>
+  <ExpressionChips ids={item.expressionIds} small/>
+  <footer><time dateTime={item.firstPublishedAt}>{when(item.firstPublishedAt)}</time>{onHeart&&<HeartButton item={item} disabled={busy} onToggle={()=>onHeart(item)}/>}</footer>
+ </article>;
+}
+
+/** Latest 100 with Show older; checks for new ones every 10 seconds while the page is visible. */
+export function useFeed(mode:Mode){
+ const [feed,setFeed]=useState<Feed|null>(null),[older,setOlder]=useState<FeedItem[]>([]),[error,setError]=useState(''),[end,setEnd]=useState(false),[busy,setBusy]=useState('');
+ const load=useCallback(async()=>{
+  try{const f=parseFeed(await readJSON(await fetch(base(mode),{cache:'no-store'})));setFeed(f);setError('');if(f.items.length<100)setEnd(true);}
+  catch(e){setError(e instanceof Error?e.message:'Recognitions could not be loaded.');}
+ },[mode]);
+ useEffect(()=>{
+  void load();
+  const tick=()=>{if(document.visibilityState==='visible')void load();};
+  const t=window.setInterval(tick,10000);document.addEventListener('visibilitychange',tick);
+  return()=>{window.clearInterval(t);document.removeEventListener('visibilitychange',tick);};
+ },[load]);
+ const items=feed?[...feed.items,...older.filter(o=>!feed.items.some(i=>i.id===o.id))]:[];
+ async function more(){
+  const last=items[items.length-1];if(!last)return;setBusy('older');
+  try{const f=parseFeed(await readJSON(await fetch(`${base(mode)}?beforeAt=${encodeURIComponent(last.firstPublishedAt)}&beforeId=${last.id}`,{cache:'no-store'})));
+   setOlder(o=>[...o,...f.items]);if(f.items.length<100)setEnd(true);}
+  catch(e){setError(e instanceof Error?e.message:'Older recognitions could not be loaded.');}
+  finally{setBusy('');}
+ }
+ async function heart(item:FeedItem){
+  setBusy(item.id);
+  const apply=(liked:boolean,hearts:number)=>{const f=(i:FeedItem)=>i.id===item.id?{...i,liked,hearts}:i;setFeed(x=>x&&{...x,items:x.items.map(f)});setOlder(o=>o.map(f));};
+  apply(!item.liked,item.hearts+(item.liked?-1:1));
+  try{const r=await post(`${base(mode)}/heart`,{id:item.id,liked:!item.liked}) as {liked:boolean;hearts:number};apply(r.liked,r.hearts);}
+  catch(e){apply(item.liked,item.hearts);setError(e instanceof Error?e.message:'The heart could not be saved.');}
+  finally{setBusy('');}
+ }
+ return {feed,items,error,end:end||items.length===0,busy,more,heart,reload:load};
+}
+
+type Draft={submittedName:string;recipient:string;message:string;expressionIds:number[];requestKey:string};
+const DRAFT='lvz-ml-draft';
+const fresh=():Draft=>({submittedName:'',recipient:'',message:'',expressionIds:[],requestKey:crypto.randomUUID()});
+/**
+ * The send form: name (visitors only; members are named automatically), who you are thanking, one to nine
+ * expressions and a message up to 500 characters, then a preview, then a receipt. A half-written
+ * recognition stays in this tab across a reload. A retry after a poor connection never sends twice.
+ */
+export function SendForm({mode,memberName,open,onSent,recent}:{mode:Mode;memberName?:string;open:boolean;onSent?:()=>void;recent?:FeedItem[]}){
+ const [d,setD]=useState<Draft|null>(null),[step,setStep]=useState<'edit'|'preview'|'sending'|'done'>('edit'),[error,setError]=useState(''),[result,setResult]=useState<'published'|'held'|null>(null);
+ const first=useRef(true);
+ useEffect(()=>{try{const s=sessionStorage.getItem(DRAFT);setD(s?{...fresh(),...JSON.parse(s)}:fresh());}catch{setD(fresh());}},[]);
+ useEffect(()=>{if(!d)return;if(first.current){first.current=false;return;}try{sessionStorage.setItem(DRAFT,JSON.stringify(d));}catch{/* private mode */}},[d]);
+ if(!d)return null;
+ if(!open)return <div className="ml-closed" role="status">Sending is closed right now. Please come back later.</div>;
+ const edit=(patch:Partial<Draft>)=>{setD({...d,...patch,requestKey:crypto.randomUUID()});setError('');};
+ const nameLeft=MAX_NAME-countGraphemes(d.submittedName.trim()),toLeft=MAX_NAME-countGraphemes(d.recipient.trim()),msgLeft=MAX_MESSAGE-countGraphemes(d.message.trim());
+ const ready=(mode==='member'||(d.submittedName.trim()&&nameLeft>=0))&&d.recipient.trim()&&toLeft>=0&&d.message.trim()&&msgLeft>=0&&d.expressionIds.length>0;
+ const willHold=needsHold(mode==='member'?memberName:d.submittedName,d.recipient,d.message);
+ async function send(){
+  setStep('sending');setError('');
+  try{
+   const r=await post(mode==='member'?'/api/mothers-love/member/send':'/api/mothers-love/send',
+    {...(mode==='public'?{submittedName:d!.submittedName}:{}),recipient:d!.recipient,message:d!.message,expressionIds:d!.expressionIds,requestKey:d!.requestKey}) as {status:'published'|'held'};
+   setResult(r.status);setStep('done');try{sessionStorage.removeItem(DRAFT);}catch{/* ignore */}onSent?.();
+  }catch(e){setError(e instanceof Error?e.message:'It could not be sent. Try again.');setStep('preview');}
+ }
+ if(step==='done')return <div className="ml-receipt" role="status">
+  <h2>Thank you</h2>
+  <p>{result==='held'?'Your recognition is waiting for a reviewer and will appear once it is checked.':'Your recognition is on the wall now.'}</p>
+  <button type="button" className="ml-primary" onClick={()=>{setD(fresh());setStep('edit');setResult(null);}}>Send another</button>
+  {recent&&recent.length>0&&<><h3>Recently shared</h3><div className="ml-list">{recent.slice(0,3).map(i=><RecognitionCard key={i.id} item={i}/>)}</div></>}
+ </div>;
+ if(step!=='edit')return <div className="ml-preview">
+  <h2>Check before sending</h2>
+  <p className="ml-hint">{mode==='member'?`Sending as ${memberName}.`:`From ${d.submittedName.trim()}. Your name is seen only by reviewers.`}</p>
+  <RecognitionCard item={{id:'preview',recipient:d.recipient.trim(),message:d.message.trim(),expressionIds:[...d.expressionIds].sort((a,b)=>a-b),firstPublishedAt:new Date().toISOString(),featured:false,hearts:0,liked:false}}/>
+  {willHold&&<p className="ml-hint" role="note">This wording will wait for a reviewer before it appears.</p>}
+  {error&&<p className="ml-error" role="alert">{error}</p>}
+  <div className="ml-actions"><button type="button" className="ml-secondary" disabled={step==='sending'} onClick={()=>setStep('edit')}>Edit</button>
+   <button type="button" className="ml-primary" disabled={step==='sending'} onClick={()=>void send()}>{step==='sending'?'Sending…':'Send'}</button></div>
+ </div>;
+ return <form className="ml-form" onSubmit={e=>{e.preventDefault();if(ready)setStep('preview');}}>
+  {mode==='member'?<p className="ml-hint">Sending as <strong>{memberName}</strong>.</p>:
+   <label className="ml-field"><span>Your name</span><input value={d.submittedName} maxLength={400} autoComplete="name" onChange={e=>edit({submittedName:e.target.value})}/>
+    <small>Seen only by reviewers. {nameLeft<0?`${-nameLeft} too many`:''}</small></label>}
+  <label className="ml-field"><span>Who are you thanking?</span><input value={d.recipient} maxLength={400} onChange={e=>edit({recipient:e.target.value})}/>{toLeft<0&&<small>{-toLeft} too many</small>}</label>
+  <fieldset className="ml-field ml-pick"><legend>Which expressions did they show?</legend>
+   {EXPRESSIONS.map(e=><label key={e.id} style={{'--ml-tint':e.color} as React.CSSProperties}>
+    <input type="checkbox" checked={d.expressionIds.includes(e.id)} onChange={x=>edit({expressionIds:x.target.checked?[...d.expressionIds,e.id]:d.expressionIds.filter(i=>i!==e.id)})}/>
+    <img src={`/mothers-love/icons/icon${e.id}.png`} alt="" width={22} height={22}/><span><strong>{e.phrase}</strong><small>{e.principle}</small></span></label>)}
+  </fieldset>
+  <label className="ml-field"><span>Message</span><textarea rows={5} value={d.message} onChange={e=>edit({message:e.target.value})}/>
+   <small aria-live="polite">{msgLeft>=0?`${msgLeft} characters left`:`${-msgLeft} characters too many`}</small></label>
+  {willHold&&<p className="ml-hint" role="note">This wording will wait for a reviewer before it appears.</p>}
+  <button type="submit" className="ml-primary" disabled={!ready}>Preview</button>
+ </form>;
+}

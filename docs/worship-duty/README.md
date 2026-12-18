@@ -27,13 +27,37 @@ Order: foundation, then Slice 1 (My Duty, Schedule, Can't make it), Slice 2 (Man
 - HTTP: `GET /api/worship-duty/board?read=catalog`, `?read=services&from=YYYY-MM-DD&to=YYYY-MM-DD`; `POST /api/worship-duty/board` with `{group:'catalog'|'services', command}`. Only named reads and operations pass (`lib/worship-duty/board-handler.ts`).
 - Checks: `tests/worship-catalog-services-database.test.ts`, `tests/worship-board-http.test.ts`.
 
+### Slice 1: My Duties, Schedule, Can't make it, swaps and Tasks (migration `20261218200000_worship_board`, not applied yet)
+
+- **My Duties** is a month timeline in the duty app's compact layout: a date box per service day (today in black, a feast marked with a thin warm line), your duty cards in your own pastel (time, duty, a Waiting, Swap, Day off or Cancelled chip), the next one already open with its department team (you shown as "You", empty places as "Open"). Waiting requests and swaps sit at the top with Withdraw.
+- **Can't make it** opens a sheet: "Ask my leader" with an optional reason (only the leader sees it) and "Let trained teammates offer to cover" (on by default); or, when the owner has switched swaps on, "Swap with a teammate": teammates trained for the duty who are free that day, either taking it or trading one of their own duties within 120 days. The teammate answers, then a leader of that department approves, and only then both duties change. You stay on the duty until then.
+- **Schedule** is the month grid (your days in your pastel, an amber dot for an open duty, a warm dot for a feast) beside the chosen day: every service with its departments, names, Open places and "I can cover" where you are trained. Every placed member sees the whole schedule (wd-d12 a); a member who is not placed yet sees "Assigned member" instead of names. "Everyone / My departments" filters, kept on the device. "I'm away on ..." marks a day off. From 640px wide (iPhone Duo open, computers) the month and the day sit side by side in equal halves; from 900px the day gets a little more room.
+- **Tasks** (fourth tab for members, under More for leaders and presiders): swaps asked of you (Yes, No), swaps to approve (department leaders), duties you can cover, and your own waiting requests and swaps.
+- **Your color**: eight pastels, picked at the bottom of My Duties and kept on this device, as in the duty app (wd-f49).
+- Database: `worship_settings` (swaps switch, off until the owner turns it on), `worship_swaps` (one waiting swap per duty; pending, accepted, approved, partner declined, declined, withdrawn), `worship_board(from,to)` (one read for all three views, up to 100 days), `worship_swap_options(service,duty)` and `worship_board_command` (`settings`, `swap_ask`, `swap_answer`, `swap_withdraw`, `swap_decide`), all audited and version-checked. Approving re-checks pairs, days off and training before both duties change.
+- HTTP: `GET /api/worship-duty/board?read=board&from=&to=` and `?read=swapOptions&serviceId=&dutyId=`; `POST` with `{group:'duty'|'cover'|'board', command}`. Screens: `components/worship-duty/board/`.
+- Checks: `tests/worship-board-database.test.ts`, `tests/worship-board-http.test.ts`, `tests/browser/worship-board.spec.ts` (fictional preview route) and `tests/browser/worship-redesign.spec.ts`.
+
+### Slice 2: Manage with Fill, Checks and People (migration `20261218223000_worship_manage`, not applied yet)
+
+Under Manage, above the duty board, "Fill, checks and people" works on one department and one month:
+
+- **Fill** proposes a member for every empty duty, the duty app's way, ported with its tests (`lib/worship-duty/fill.ts`, `tests/worship-fill.test.ts`, including the 400 made-up months check): **Usual** (learns the last 60 days' habits), **Auto** (fairest first: no other duty that day, fewest this month, least served lately, served longest ago), **Rotation** (longest wait first; Presider and Opening Prayer have their own turns; an usher duty held with a prayer is not a turn) or **Random**. In every mode an usher duty goes first to someone praying in that service, a duty with a default goes only to its default, Manual only members are never proposed, and Fill moves its own picks to free someone before leaving a duty empty. Empty duties say why (default not free, no one takes it, no one free then, only manual picks, everyone free is serving). Fill looks only at the duties each kind of service has had in the past year (every duty for a new kind). The leader can leave a proposal out, then **Save** sends the rest through the checked batch save, one service's changes together; the database checks every rule again. Duties already saved never move.
+- **Checks** (next four weeks): double duties, empty duties a service usually has, members on a duty while marked away, and each member's load (last 4 weeks, coming up, last served).
+- **People**: who takes which duty, Manual only, and each duty's default (Opening Prayer to the overseer is the usual one; wd-d10 a). Department members come from Organization; adding people and invitations are not part of this app (standing no).
+- Pairs always OK together: the owner only (`pair`), never with Opening Prayer.
+- Database: `worship_duty_defaults`, `worship_roster_versions` (one version per department list), `worship_pair_versions`, `worship_plan_data(department,from,to)` (up to 62 days, plus 70 days before for habits; names only for the department's own list, other duties as member ids) and `worship_manage_command` (`qualify`, `manual`, `default`, `pair`), versioned and audited (`manage.*`). Saves use the existing `worship_batch`.
+- HTTP: `GET ?read=plan&department=&from=&to=`, `?read=catalog`; `POST {group:'manage'|'batch', command}`. Screen: `components/worship-duty/board/manage-tools.tsx`.
+- Checks: `tests/worship-fill.test.ts`, `tests/worship-manage-database.test.ts`, `tests/worship-board-http.test.ts`, `tests/browser/worship-board.spec.ts` (Manage block).
+- Still to port with later slices (planner's wd-p02): the cover "ask the next best" queue with timeouts, Feedback, View as, adding a year of services, and the import's name map checks.
+
 ## Who can do what
 
 Since Anthony's 2026-10-24 open-access decision every signed-in member can open Worship Duty and see their own duties. Everything else stays role-gated:
 
 | Section | Who |
 |---|---|
-| Schedule, My Duties | every signed-in member (own duties, own requests, own availability) |
+| Schedule, My Duties, Tasks | every signed-in member (own duties, own requests, own availability); names on the schedule for placed members |
 | Presider | the member assigned as Presider for that service, or a song editor |
 | Manage | a manager of the duty's department who also holds the Worship participation (`manager`) grant |
 | Setup | the owner |
@@ -42,10 +66,10 @@ Technical, group, unit and department titles are not interchangeable and grant n
 
 ## What it does
 
-- **Dock:** My Duties on the left; on the right Manage, Presider or Schedule (the member's main working view); More holds the other sections, Setup (owner) and Reload. The palette is Liquid Opal sapphire, in light and dark.
-- **My Duties:** summary counts and duty cards; request a change or withdraw the request (asking does not release the duty: the member stays assigned until a manager decides); the full schedule of a chosen service; day availability.
+- **Dock:** Schedule, My Duties, then Manage, Presider or Tasks (the member's main working view); More holds the other sections, Home, Setup (owner) and Reload.
+- **My Duties, Schedule, Tasks:** see Slice 1 above. Asking does not release the duty: the member stays assigned until a manager decides.
 - **Presider:** the song plan for one exact service (preparation songs in order, Glory, and Thanks and Choir where they apply); save and confirm. "Copy song plan" only fills a local preview and the clipboard; nothing is sent.
-- **Manage:** monthly planner (list or month calendar) that stages up to 40 changes and saves them as one reviewed, all-or-nothing batch; single-service editing; change requests waiting for a decision.
+- **Manage:** Fill, Checks and People (Slice 2 above); monthly planner (list or month calendar) that stages up to 40 changes and saves them as one reviewed, all-or-nothing batch; single-service editing; change requests waiting for a decision.
 - **Setup (owner):** Services (create as draft, edit, publish, cancel), People (department participation, Worship participation grant, qualifications, scheduling and song-editor grants, per-service availability, manual-only preference) and Songs (approved catalog). Publishing a service adds personal activities to members' week; rescheduling updates them and reopens that service's song plan.
 - Limits shown in the app: 80 services over 90 days, 120 setup services over a year, 200 active people, 500 songs.
 

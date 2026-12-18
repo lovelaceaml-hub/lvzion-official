@@ -207,6 +207,13 @@ test('notifications: preferences, phones, lock screen text, sender and calendar 
    assert.equal(await feed(second),null);
   });
 
+  await t.test('notification rows never block merging a duplicate member',async()=>{
+   await link(103,'create');
+   const blockers=await admin<string[]>('select app_private.merge_blockers($1::uuid) v',[mid(103)]);
+   for(const table of ['member_notification_settings','push_subscriptions','push_outbox','notification_audit','member_calendar_links'])
+    assert.ok(!blockers.includes('app_private.'+table),table+' blocks a merge');
+  });
+
   await t.test('the audit keeps operations only',async()=>{
    const cols=(await db.query<{column_name:string}>("select column_name from information_schema.columns where table_schema='app_private' and table_name='notification_audit' order by 1")).rows.map(r=>r.column_name);
    assert.deepEqual(cols,['at','id','member_id','operation']);

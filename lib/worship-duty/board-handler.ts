@@ -7,6 +7,7 @@ export type {RpcClient,HandlerDependencies};
 
 const json=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json','Cache-Control':'private, no-store, max-age=0','Vary':'Cookie','X-Content-Type-Options':'nosniff'}});
 const day=/^\d{4}-\d{2}-\d{2}$/;
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Reads: name -> database function and how to build its arguments from the query string. */
 export const READS:Record<string,{rpc:string;params:string[];args:(q:Record<string,string>)=>Record<string,unknown>}>={
@@ -15,11 +16,28 @@ export const READS:Record<string,{rpc:string;params:string[];args:(q:Record<stri
   if(!day.test(q.from??'')||!day.test(q.to??''))throw new WorshipError('Choose a date range.');
   return{p_from:q.from,p_to:q.to};
  }},
+ board:{rpc:'worship_board',params:['from','to'],args:q=>{
+  if(!day.test(q.from??'')||!day.test(q.to??''))throw new WorshipError('Choose a date range.');
+  return{p_from:q.from,p_to:q.to};
+ }},
+ plan:{rpc:'worship_plan_data',params:['department','from','to'],args:q=>{
+  if(!day.test(q.from??'')||!day.test(q.to??'')||!/^[A-Za-z0-9 '&.,()#-]{2,60}$/.test(q.department??''))throw new WorshipError('Choose a department and a date range.');
+  return{p_department:q.department,p_from:q.from,p_to:q.to};
+ }},
+ swapOptions:{rpc:'worship_swap_options',params:['serviceId','dutyId'],args:q=>{
+  if(!uuid.test(q.serviceId??'')||!/^[a-z][a-z0-9_]{2,40}$/.test(q.dutyId??''))throw new WorshipError('Choose one of your duties.');
+  return{p_service:q.serviceId,p_duty:q.dutyId};
+ }},
 };
 /** Writes: group -> database function and the operations it accepts. */
 export const WRITES:Record<string,{rpc:string;ops:string[]}>={
  catalog:{rpc:'worship_catalog_command',ops:['department_add','department_update','department_order','duty_add','duty_update','duty_order','name_add']},
  services:{rpc:'church_services_command',ops:['add','update','cancel']},
+ duty:{rpc:'worship_command',ops:['request','withdraw','availability']},
+ cover:{rpc:'worship_cover_command',ops:['ask','offer','take_back']},
+ board:{rpc:'worship_board_command',ops:['swap_ask','swap_answer','swap_withdraw','swap_decide','settings']},
+ manage:{rpc:'worship_manage_command',ops:['qualify','manual','default','pair']},
+ batch:{rpc:'worship_batch',ops:['batch']},
 };
 
 // Messages written in our own SQL are plain sentences meant for people; anything else gets a general line.

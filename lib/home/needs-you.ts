@@ -5,7 +5,7 @@
  */
 import type {ModuleNotice,AuthorizedModule} from '../app-runtime.ts';
 import type {OpenItem,WeekItem} from '../my-week/week.ts';
-import {clock} from '../my-week/week.ts';
+import {clock,hasStarted} from '../my-week/week.ts';
 
 export type NeedRow={key:string;title:string;detail:string;action:string;href?:string;target?:'week'|'manage'|'notice';noticeId?:string};
 export type ReviewCount={key:string;name:string;count:number;route?:string};
@@ -13,17 +13,19 @@ export type ReviewCount={key:string;name:string;count:number;route?:string};
 const dayName=(day:string,today:string,tomorrow:string)=>day===today?'Today':day===tomorrow?'Tomorrow':
  new Intl.DateTimeFormat('en-US',{weekday:'long',timeZone:'UTC'}).format(new Date(day+'T12:00:00Z'));
 
-export function needsYou({notices,open,items,today,tomorrow,reviewTotal,managed=new Set<string>()}:{
+export function needsYou({notices,open,items,today,tomorrow,now='00:00',reviewTotal,managed=new Set<string>()}:{
  notices:readonly ModuleNotice[];open:readonly OpenItem[]|null;items:readonly WeekItem[];today:string;tomorrow:string;reviewTotal:number;
+ /** Las Vegas clock time (HH:MM): a turn that has started can no longer be confirmed or offered for. */
+ now?:string;
  /** Apps this member manages: their asks are counted in the review row instead of listed one by one. */
  managed?:ReadonlySet<string>;
 }):NeedRow[]{
  const rows:NeedRow[]=[];
  // Hosting this member still has to confirm.
- for(const i of items)if(i.prayer&&!i.prayer.confirmed&&!i.prayer.requestId&&i.day>=today)
+ for(const i of items)if(i.prayer&&!i.prayer.confirmed&&!i.prayer.requestId&&i.day>=today&&!hasStarted(i,today,now))
   rows.push({key:'host-'+i.key,title:'Confirm you are hosting',detail:dayName(i.day,today,tomorrow)+' · '+clock(i.start)+' · Morning Prayer',action:'Confirm',target:'week'});
  // Duties this member is trained for that still need someone, from today on, not yet offered.
- for(const o of open??[])if(!o.offered&&o.day>=today)
+ for(const o of open??[])if(!o.offered&&o.day>=today&&!(o.day===today&&o.start<=now))
   rows.push({key:'cover-'+o.key,title:'Can you cover '+o.title+'?',detail:dayName(o.day,today,tomorrow)+' · '+clock(o.start)+' · '+o.meta,action:'Answer',target:'week'});
  // Module notices that ask for an action and are not read yet.
  for(const n of notices)if(n.requiresAction&&n.readAt===null&&!managed.has(n.moduleId))

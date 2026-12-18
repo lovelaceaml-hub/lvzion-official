@@ -14,8 +14,8 @@ import type {WorshipTransport} from '../../lib/worship-duty/client-transport';
 import {serviceClock,serviceDay,serviceLabel,vegasDate} from '../../lib/worship-duty/service-time';
 import {FrameControls} from '../app-frame';
 import type {FrameAction} from '../app-frame';
-import {ArrowDown,ArrowRight,ArrowUp,CalendarDays,Check,ChevronLeft,ChevronRight,ClipboardList,Clock3,ShieldCheck,UsersRound} from '../home-icons';
-import {EmptyState,Glass,IconBox,PageHeading,Row,SectionHeader,StatGrid,StatTile,Tag,TextAction} from '../ui-kit';
+import {ArrowDown,ArrowUp,CalendarDays,Check,ChevronLeft,ChevronRight,ClipboardList,Clock3,ShieldCheck,UsersRound} from '../home-icons';
+import {EmptyState,Glass,IconBox,PageHeading,Row,SectionHeader,Tag} from '../ui-kit';
 import {useSwipeTabs} from '../../lib/use-swipe-tabs';
 import {useUnsavedPlan} from './use-unsaved-plan';
 import MonthlyPlanner from './monthly-planner';
@@ -23,24 +23,26 @@ import Picker from '../picker';
 import ManageBoard from './manage-board';
 import {ASSISTANT_SAVED,WORSHIP_CHANGED,WORSHIP_GOTO} from '../assistant/host';
 import type {AlertItem} from '../../lib/worship-duty/alerts';
-import {DateBox,MonthGrid,STATUS,STATUS_TONE,Strip,eyebrowDate,longDate} from './parts';
+import {STATUS,STATUS_TONE,Strip,longDate} from './parts';
 import './worship-duty.css';
+import WorshipBoard from './board/board';
+import ManageTools from './board/manage-tools';
+import type {BoardClient} from './board/client';
 import {signInTo} from '../../lib/sign-in-return';
 const label=(s:ServiceView)=>serviceLabel(s.startsAt);
-type Tab='schedule'|'mine'|'presider'|'manage';
+type Tab='schedule'|'mine'|'tasks'|'presider'|'manage';
 type Act=(command:Command)=>Promise<boolean>;
-const TAB_NAMES:Record<Tab,string>={schedule:'Schedule',mine:'My Duties',presider:'Presider',manage:'Manage'};
-const TAB_ICONS={schedule:'calendar',mine:'clipboard',presider:'music',manage:'people'} as const;
-const EYEBROWS:Record<Tab,string>={schedule:'Prepare to serve',mine:'Your part matters',presider:'Prepare with care',manage:'Authorized management'};
-const LEDES:Record<Exclude<Tab,'manage'>,string>={schedule:'Your service calendar, in Las Vegas time.',mine:'Your published assignments, in Las Vegas time.',presider:'The song plan for each service you preside.'};
-const WEEK=7*24*60*60*1000;
+const TAB_NAMES:Record<Tab,string>={schedule:'Schedule',mine:'My Duties',tasks:'Tasks',presider:'Presider',manage:'Manage'};
+const TAB_ICONS={schedule:'calendar',mine:'clipboard',tasks:'bell',presider:'music',manage:'people'} as const;
+const EYEBROWS:Record<Tab,string>={schedule:'Prepare to serve',mine:'Your part matters',tasks:'Waiting on you',presider:'Prepare with care',manage:'Authorized management'};
+const LEDES:Record<Exclude<Tab,'manage'>,string>={schedule:'Every service and who serves, in Las Vegas time.',mine:'Your duties by date, in Las Vegas time.',tasks:'Swaps to answer, duties you can cover and your own requests.',presider:'The song plan for each service you preside.'};
 const asError=(error:unknown)=>error instanceof WorshipError?error:new WorshipError('The workspace could not be loaded. Reload to verify your access.',503,'unavailable');
 
-export default function ConnectedWorkspace({canSetup=false,transport}:{canSetup?:boolean;transport?:WorshipTransport}){
+export default function ConnectedWorkspace({canSetup=false,transport,board}:{canSetup?:boolean;transport?:WorshipTransport;board?:BoardClient}){
  const api=useMemo(()=>transport??createHttpTransport(),[transport]);
  const {markDirty,permitNavigation}=useUnsavedPlan();
  const [data,setData]=useState<Workspace|null>(null),[tab,setTab]=useState<Tab>('mine'),[selected,setSelected]=useState('');
- const [detail,setDetail]=useState(''),[month,setMonth]=useState(''),[day,setDay]=useState('');
+ const [detail,setDetail]=useState('');
  const [loading,setLoading]=useState(true),[pending,setPending]=useState(false),[readOnly,setReadOnly]=useState(false),[message,setMessage]=useState(''),[issue,setIssue]=useState<WorshipError|null>(null);
  const generation=useRef(0),writeLock=useRef(false),alive=useRef(true);
  const error=useCallback((e:unknown)=>{
@@ -77,10 +79,9 @@ export default function ConnectedWorkspace({canSetup=false,transport}:{canSetup?
  // The shared Little Assistant (components/assistant/host.tsx) reloads this view after it saves.
  useEffect(()=>{const reload=()=>void load();window.addEventListener(ASSISTANT_SAVED,reload);return()=>window.removeEventListener(ASSISTANT_SAVED,reload);},[load]);
  const service=data?.services.find(s=>s.id===selected),planServices=data?.services.filter(s=>s.canPlan)??[];
- const upcoming=data?.services.filter(s=>s.status==='published'&&!isClosed(s,data.now)&&s.assignments.some(a=>a.isMine))??[];
  const canManage=!!data?.manageDepartments.length,canPreside=planServices.length>0;
  const safeTab=tab==='manage'&&!canManage||tab==='presider'&&!canPreside?'mine':tab;
- const tabs:Tab[]=['schedule','mine',...(canPreside?['presider' as const]:[]),...(canManage?['manage' as const]:[])];
+ const tabs:Tab[]=['schedule','mine','tasks',...(canPreside?['presider' as const]:[]),...(canManage?['manage' as const]:[])];
  // The service detail opens from the calendar or a duty card and closes with any section change.
  const opened=(safeTab==='schedule'||safeTab==='mine')?data?.services.find(s=>s.id===detail):undefined;
  const changeTab=(next:Tab)=>{if(next===safeTab&&!opened||pending||loading||!permitNavigation())return;setTab(next);setDetail('');setMessage('');if(next==='presider'&&!planServices.some(s=>s.id===selected))setSelected(planServices[0]?.id??'');};
@@ -89,11 +90,11 @@ export default function ConnectedWorkspace({canSetup=false,transport}:{canSetup?
  const openService=(id:string)=>{setDetail(id);setMessage('');window.scrollTo?.({top:0});};
  const tabAction=(key:Tab):FrameAction=>({label:TAB_NAMES[key],icon:TAB_ICONS[key],onClick:()=>changeTab(key),active:safeTab===key,disabled:!data||pending||loading});
  const openSetup=()=>{if(permitNavigation())window.location.assign('/modules/worship-duty/setup');};
- // Icon dock: Schedule and My Duties, the center Apps launcher, then Manage or Presider (or Home); the rest is under More.
- const fourth:Tab|null=canManage?'manage':canPreside?'presider':null;
+ // Icon dock: Schedule, My Duties, then Manage, Presider or Tasks; the rest (Home included) is under More.
+ const fourth:Tab=canManage?'manage':canPreside?'presider':'tasks';
  const goHome=()=>{if(permitNavigation())window.location.assign('/members');};
  const homeAction:FrameAction={label:'Home',icon:'home',onClick:goHome};
- const more:FrameAction[]=[...tabs.filter(key=>key!=='mine'&&key!=='schedule'&&key!==fourth).map(tabAction),...(fourth?[homeAction]:[]),...(canSetup?[{label:'Setup',icon:'more' as const,onClick:openSetup}]:[]),{label:'Reload',icon:'clock',onClick:reload,disabled:loading||pending}];
+ const more:FrameAction[]=[...tabs.filter(key=>key!=='mine'&&key!=='schedule'&&key!==fourth).map(tabAction),homeAction,...(canSetup?[{label:'Setup',icon:'more' as const,onClick:openSetup}]:[]),{label:'Reload',icon:'clock',onClick:reload,disabled:loading||pending}];
  const inDock=safeTab==='schedule'||safeTab==='mine'||safeTab===fourth;
  // "What's new" items go straight to their place: leader items to Manage, songs to Presider, the rest to the service.
  const goTo=(item:Pick<AlertItem,'key'|'serviceId'>)=>{
@@ -112,11 +113,10 @@ export default function ConnectedWorkspace({canSetup=false,transport}:{canSetup?
   const q=new URLSearchParams(window.location.search),key=q.get('goto');
   if(key){goToRef.current({key,serviceId:q.get('service')??undefined});window.history.replaceState(null,'',window.location.pathname);}
  },[data]);
- const thisWeek=data?upcoming.filter(s=>Date.parse(s.startsAt)-Date.parse(data.now)<WEEK).length:0;
  const denied=!data&&issue&&(issue.status===401||issue.status===403);
  const serviceSelect=(list:ServiceView[])=><Picker label="Selected service" value={selected} placeholder="Choose a service" options={list.map(s=>({value:s.id,label:`${label(s)} · ${s.period}`}))} onChange={v=>{if(permitNavigation())setSelected(v);}} addLabel={canSetup?'Add a service in Setup':undefined} onAdd={canSetup?openSetup:undefined}/>;
  return <div className="ui-page wd-page" data-worship-workspace="">
-  <FrameControls title="Worship Duty" module="worship-duty" dock="icons" home={tabAction('schedule')} left={tabAction('mine')} right={fourth?tabAction(fourth):homeAction} more={more} moreActive={!!data&&!inDock} onHome={goHome}/>
+  <FrameControls title="Worship Duty" module="worship-duty" dock="icons" home={tabAction('schedule')} left={tabAction('mine')} right={tabAction(fourth)} more={more} moreActive={!!data&&!inDock} onHome={goHome}/>
   <main className="ui-main wd-main" aria-busy={loading||pending}>
    {opened?<>
     <button type="button" className="wd-back" onClick={()=>setDetail('')}><ChevronLeft size={20}/>{TAB_NAMES[safeTab]}</button>
@@ -133,16 +133,7 @@ export default function ConnectedWorkspace({canSetup=false,transport}:{canSetup?
    {data&&<fieldset className="wd-controls" disabled={pending||readOnly||loading} {...swipe}>
     {readOnly&&<p className="ui-notice" data-tone="warning">Read-only until the latest schedule and permissions are verified.</p>}
     {opened?<ServiceDetail service={opened} data={data} act={act}/>:<>
-     {safeTab==='schedule'&&<Schedule data={data} month={month} day={day} onMonth={m=>{setMonth(m);setDay('');}} onDay={setDay} onOpen={openService}/>}
-     {safeTab==='mine'&&<>
-      <StatGrid label="Your duty summary">
-       <StatTile label="Upcoming" value={upcoming.length} note={upcoming.length===1?'Published service':'Published services'}/>
-       <StatTile label="Next 7 days" value={thisWeek} note={thisWeek===1?'Service to prepare':'Services to prepare'}/>
-      </StatGrid>
-      <SectionHeader title="Coming up for you" action={<TextAction onClick={()=>changeTab('schedule')} label="Open the service schedule">Schedule</TextAction>}/>
-      {upcoming.length?<ul className="wd-cards">{upcoming.map((s,i)=><DutyCard key={s.id} service={s} data={data} next={i===0} act={act} onOpen={()=>openService(s.id)}/>)}</ul>
-       :<Glass><EmptyState icon={<ClipboardList/>} title="No upcoming duties">Your published assignments will appear here.</EmptyState></Glass>}
-     </>}
+     {(safeTab==='schedule'||safeTab==='mine'||safeTab==='tasks')&&<WorshipBoard key={safeTab} view={safeTab} client={board}/>}
      {safeTab==='presider'&&<div className="wd-reading">
       <Glass className="wd-next">
        <p className="ui-eyebrow">Service to prepare</p>
@@ -152,6 +143,7 @@ export default function ConnectedWorkspace({canSetup=false,transport}:{canSetup?
       {service&&service.canPlan&&<ProgramEditor key={`${service.id}:${service.version}:${data.programs.find(p=>p.serviceId===service.id)?.version??0}`} service={service} program={data.programs.find(p=>p.serviceId===service.id)} api={api} act={act} onError={error} onDirty={markDirty} now={data.now}/>}
      </div>}
      {safeTab==='manage'&&<>
+      <ManageTools departments={data.manageDepartments} client={board} onSaved={()=>void load()}/>
       <ManageBoard key={data.now} data={data} act={act} loadCover={api.leaderCover} onPlan={()=>document.getElementById('wd-planner')?.scrollIntoView?.({behavior:'smooth',block:'start'})}
        picker={({service,dutyId,currentId,excludeId,onSave})=><CandidateForm key={`${service.id}:${dutyId}:${service.version}`} service={service} dutyId={dutyId} api={api} onError={error} currentId={currentId} excludeId={excludeId} onSave={onSave}/>}/>
       <section id="wd-planner" className="wd-planner-section" aria-label="Plan the month"><MonthlyPlanner key={data.now} data={data} api={api} act={act} onError={error} onDirty={markDirty}/></section>
@@ -165,60 +157,6 @@ export default function ConnectedWorkspace({canSetup=false,transport}:{canSetup?
 /** The saved plan state of the selected service, as the Atlas "Preparation" tag. */
 function PlanTag({program}:{program?:ProgramView}){
  return <span className="wd-plan-tag"><Tag tone={program?.status==='confirmed'||program?.status==='sung'?'success':undefined}>{!program?'No song plan yet':program.status==='confirmed'?'Plan confirmed':program.status==='sung'?'Plan sung':'Draft plan'}</Tag></span>;
-}
-
-/** Atlas worship-calendar: month grid in glass, then the chosen day's services as rows. */
-function Schedule({data,month,day,onMonth,onDay,onOpen}:{data:Workspace;month:string;day:string;onMonth:(month:string)=>void;onDay:(date:string)=>void;onOpen:(id:string)=>void}){
- const today=vegasDate(data.now),shown=month||today.slice(0,7);
- const on=(date:string)=>data.services.filter(s=>vegasDate(s.startsAt)===date);
- const mineOn=(date:string)=>on(date).some(s=>s.assignments.some(a=>a.isMine));
- const days=[...new Set(data.services.map(s=>vegasDate(s.startsAt)).filter(d=>d.startsWith(shown)))].sort();
- const active=days.includes(day)?day:days.find(d=>d>=today)??days[days.length-1]??'';
- const services=active?on(active):[];
- const own=services.flatMap(s=>s.assignments.filter(a=>a.isMine).map(a=>`${title(a.dutyId)} · ${s.worship} ${s.period}`));
- return <div className="wd-schedule">
-  <MonthGrid month={shown} onMonth={onMonth} count={d=>on(d).length} mine={mineOn} selected={active} onSelect={onDay}
-   legend={<ul className="ui-legend wd-legend"><li><i className="wd-key" data-key="dot"/>Services</li><li><i className="wd-key" data-key="mine"/>You serve</li><li><i className="wd-key" data-key="selected"/>Selected</li></ul>}/>
-  {active?<section aria-labelledby="wd-day-title">
-   <SectionHeader id="wd-day-title" title={longDate(active)}/>
-   <Glass tight className="wd-day-card">
-    {own.length>0&&<Strip lead={<Tag>You serve</Tag>}>{own.join(', ')}</Strip>}
-    <ul className="ui-list">{services.map(s=><li key={s.id}><Row onClick={()=>onOpen(s.id)} lead={<IconBox><CalendarDays size={22}/></IconBox>} title={`${s.worship} · ${s.period}`} detail={`${serviceClock(s.startsAt)} · ${STATUS[s.status]}`}
-     end={s.assignments.some(a=>a.isMine)?<Tag>You</Tag>:s.status!=='published'?<Tag tone={STATUS_TONE[s.status]}>{STATUS[s.status]}</Tag>:undefined}/></li>)}</ul>
-   </Glass>
-  </section>:<Glass className="wd-state"><EmptyState icon={<CalendarDays/>} title="No services this month">Services appear on this calendar once they are scheduled.</EmptyState></Glass>}
-  <p className="wd-footnote">Shows services from the past week through the next 90 days.</p>
- </div>;
-}
-
-/** Atlas worship-duties card: date eyebrow, the duty, the service line and the actions. */
-function DutyCard({service:s,data,next,act,onOpen}:{service:ServiceView;data:Workspace;next:boolean;act:Act;onOpen:()=>void}){
- const mine=s.assignments.filter(a=>a.isMine);
- const requestFor=(dutyId:Duty)=>data.requests.find(r=>r.serviceId===s.id&&r.dutyId===dutyId&&r.isMine&&r.status==='pending');
- const requested=mine.filter(a=>requestFor(a.dutyId));
- const names=mine.map(a=>title(a.dutyId));
- const meta=`${s.worship} · ${s.period} · ${serviceClock(s.startsAt)}`;
- return <li className="ui-glass wd-duty" data-next={next||undefined}>
-  {next?<>
-   <p className="ui-eyebrow">{eyebrowDate(vegasDate(s.startsAt))}</p>
-   <h3 className="wd-duty-title">{names.length===1?names[0]:names.join(' and ')}</h3>
-   <p className="wd-duty-meta">{meta}</p>
-  </>:<div className="wd-duty-head">
-   <DateBox startsAt={s.startsAt}/>
-   <div className="ui-row-body"><strong>{names.length===1?names[0]:names.join(' and ')}</strong><small>{meta}</small></div>
-   {requested.length>0?<Tag tone="warning">Change requested</Tag>:<Tag>Upcoming</Tag>}
-  </div>}
-  {mine.filter(a=>a.availabilityConflict).map(a=><p key={a.dutyId} className="ui-notice" data-tone="warning">You marked this time unavailable. You are still assigned{mine.length>1?` as ${title(a.dutyId)}`:''}.</p>)}
-  {requested.length>0?<Strip lead={<Clock3 size={22}/>}>Change requested{mine.length>1?` for ${requested.map(a=>title(a.dutyId)).join(' and ')}`:''}. You remain assigned until your leader answers.</Strip>
-   :next&&<Strip lead={<Clock3 size={22}/>}>{serviceClock(s.startsAt)} – {serviceClock(s.endsAt)}, Las Vegas time</Strip>}
-  {mine.length===2&&<p className="wd-footnote">Two duties are recorded for this service. The server verifies the approved pairing.</p>}
-  <div className="wd-actions">
-   <button type="button" className="ui-button ui-button-secondary" onClick={onOpen}>View service<ArrowRight size={18}/></button>
-   {mine.map(a=>{const r=requestFor(a.dutyId),t=title(a.dutyId);return r
-    ?<button key={a.dutyId} type="button" className="ui-button ui-button-quiet" onClick={()=>void act({op:'withdraw',requestId:r.id})} aria-label={`Withdraw ${t} request`}>{mine.length>1?`Withdraw ${t} request`:'Withdraw request'}</button>
-    :<button key={a.dutyId} type="button" className="ui-button ui-button-quiet" onClick={()=>void act({op:'request',serviceId:s.id,dutyId:a.dutyId,expectedVersion:s.version})} aria-label={`Request change for ${t}`}>{mine.length>1?`Request change for ${t}`:'Request change'}</button>;})}
-  </div>
- </li>;
 }
 
 /** Atlas worship-service: time strip and availability, then assignments by department. */

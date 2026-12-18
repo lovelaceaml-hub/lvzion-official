@@ -115,3 +115,12 @@ test('this phone is matched to a listed phone by its key', async ()=>{
   devices:[{id:'a',label:'Phone',createdAt:'x',lastSentAt:null,key:'<b>'}],manages:false,push:{available:true,publicKey:null}});
  assert.equal(state.devices[0].key,'','an odd key is dropped');
 });
+
+test('a turn that has started today is no longer asked about', ()=>{
+ const host={key:'prayer-9',kind:'prayer' as const,source:'Morning Prayer',day:'2026-12-18',start:'07:00',end:'07:30',title:'Host morning prayer',meta:'',prayer:{occurrenceId:'9',confirmed:false}};
+ const cover={key:'s-usher_1',serviceId:'s',dutyId:'usher_1',day:'2026-12-18',start:'09:00',title:'Usher 1',meta:'',href:'',offered:false} as never;
+ const base={notices:[],open:[cover],items:[host],today:'2026-12-18',tomorrow:'2026-12-19',reviewTotal:0};
+ assert.deepEqual(needsYou({...base,now:'06:59'}).map(r=>r.key),['host-prayer-9','cover-s-usher_1']);
+ assert.deepEqual(needsYou({...base,now:'08:00'}).map(r=>r.key),['cover-s-usher_1']);
+ assert.deepEqual(needsYou({...base,now:'09:00'}).map(r=>r.key),[]);
+});

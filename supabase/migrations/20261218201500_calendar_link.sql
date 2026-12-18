@@ -11,6 +11,7 @@ create table app_private.member_calendar_links (
  created_at timestamptz not null default clock_timestamp(),
  last_read_at timestamptz
 );
+comment on table app_private.member_calendar_links is 'merge: stays. The calendar link of one member; the feed needs a working account.';
 alter table app_private.member_calendar_links enable row level security;
 revoke all on app_private.member_calendar_links from public,anon,authenticated,service_role;
 

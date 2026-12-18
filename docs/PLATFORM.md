@@ -64,6 +64,7 @@ Names only; values live in Vercel and Supabase, never in Git. `.env.example` lis
 | `LVZ_PUSH_ENABLED`, `LVZ_VAPID_PUBLIC_KEY`, `LVZ_VAPID_PRIVATE_KEY` | Phone notifications (off unless all three are set; [notifications guide](notifications/README.md)). The database wakes the sender with the Vault secrets `lvz_push_dispatch_url` and `lvz_push_dispatch_secret` (= `CRON_SECRET`) |
 | `LVZ_CALENDAR_LINK_ENABLED` | Members' private calendar links at `/api/calendar/<code>.ics` (off unless `true`) |
 | `LVZ_ROOMS_TV_SOURCE` | `lvz` makes the Church Display rooms slide show lvz.app's own bookings; unset keeps the public lobby feed. Needs migration `20261216200000` |
+| `LVZ_BULK_INVITES_ENABLED` | `true` shows **Invite several members** in Manage › Access. Unset or anything else hides it (the default on live; Anthony said no to it on December 18, 2026). The fictional previews always show it |
 
 ## Checks
 

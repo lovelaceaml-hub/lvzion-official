@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {CAMPAIGN_TAGLINE,CAMPAIGN_TITLE,EXPRESSIONS} from '../lib/mothers-love/catalog.ts';
 import {HOLD_WORDS,needsHold} from '../lib/public-kit/hold.ts';
 import {countGraphemes} from '../lib/public-kit/graphemes.ts';
-import {failure,parseCommand,parseCursor,parseFeed,parseHeart,parseManage,parseSend} from '../lib/mothers-love/contract.ts';
+import {failure,parseCommand,parseCursor,parseFeed,parseHeart,parseManage,parseSend,parseTvCommand,TV_SCENES} from '../lib/mothers-love/contract.ts';
 
 const id='11111111-1111-4111-8111-111111111111';
 test('catalog keeps the campaign wording and nine expressions',()=>{
@@ -68,4 +68,17 @@ test('errors map to plain messages and the public feed carries no sender detail'
  const feed=parseFeed({serverTime:'t',settings:{version:2,mode:'quiet',collectionOpen:true,live:true},items:[{id,recipient:'R',message:'M',expressionIds:[1],firstPublishedAt:'t',featured:false,hearts:2,liked:true,submittedName:'Hidden'}]});
  assert.equal(feed.settings.mode,'quiet');
  assert.ok(!('submittedName' in feed.items[0]));
+});
+test('TV settings: every one of the 11 screens once, 12 to 180 seconds, at least one on',()=>{
+ const id='0b1c2d3e-4f50-4617-8899-aabbccddeeff';
+ const playlist=TV_SCENES.map(scene=>({id:scene,enabled:true,durationSeconds:60}));
+ assert.equal(TV_SCENES.length,11);
+ assert.deepEqual(parseTvCommand({requestId:id,expectedVersion:3,motion:'calm'}),{requestId:id,expectedVersion:3,motion:'calm'});
+ assert.equal(parseTvCommand({requestId:id,expectedVersion:3,playlist}).playlist!.length,11);
+ assert.throws(()=>parseTvCommand({requestId:id,expectedVersion:3}));
+ assert.throws(()=>parseTvCommand({requestId:id,expectedVersion:3,playlist:playlist.slice(1)}),/Every screen/);
+ assert.throws(()=>parseTvCommand({requestId:id,expectedVersion:3,playlist:playlist.map(e=>({...e,enabled:false}))}),/at least one/);
+ assert.throws(()=>parseTvCommand({requestId:id,expectedVersion:3,playlist:playlist.map((e,i)=>i?e:{...e,durationSeconds:200})}),/12 to 180/);
+ assert.throws(()=>parseTvCommand({requestId:id,expectedVersion:3,motion:'wild'}));
+ assert.throws(()=>parseTvCommand({requestId:id,expectedVersion:3,pauseArrivals:'yes'}));
 });

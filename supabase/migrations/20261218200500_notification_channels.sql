@@ -69,6 +69,39 @@ create table app_private.notification_audit (
  at timestamptz not null default clock_timestamp()
 );
 
+-- Merging duplicate members (20261218171500): these rows stay on the old, now inactive record. Nothing is sent to it
+-- or shown for it, because sending and the calendar feed need a working member account. Any module can mark its own
+-- per-member settings or history the same way with a table comment, instead of editing the list below again.
+comment on table app_private.member_notification_settings is 'merge: stays. Notification choices of one member.';
+comment on table app_private.push_subscriptions is 'merge: stays. Phones of one member; unused once the account moves.';
+comment on table app_private.push_outbox is 'merge: stays. Phone messages, deleted 7 days after sending.';
+comment on table app_private.notification_audit is 'merge: stays. Operations only, no text.';
+create or replace function app_private.merge_blockers(p_member uuid) returns text[]
+ language plpgsql stable set search_path='' as $$
+declare r record;hit boolean;out_list text[]:='{}';
+begin
+ for r in
+  select distinct c.conrelid::regclass::text rel,a.attname col
+  from pg_constraint c
+  cross join lateral unnest(c.conkey,c.confkey) k(src,dst)
+  join pg_attribute a on a.attrelid=c.conrelid and a.attnum=k.src
+  join pg_attribute t on t.attrelid=c.confrelid and t.attnum=k.dst and t.attname='id'
+  where c.contype='f' and c.confrelid='public.members'::regclass
+   and c.conrelid::regclass::text not in ('app_private.audit_events','app_private.command_receipts','app_private.member_signup_names',
+    'app_private.self_service_enrollments','app_private.invitations','app_private.account_links','app_private.member_private_contacts',
+    'app_private.onboarding_matches','app_private.onboarding_match_approvals','app_private.member_merges',
+    'public.member_placements','app_private.role_assignments','app_private.access_requests','app_private.transfer_requests',
+    'app_private.concert_tickets','app_private.concert_invites','app_private.concert_registration_intake')
+   -- A table whose comment starts with "merge: stays" is per-member history or settings that stay on the old record.
+   and coalesce(obj_description(c.conrelid,'pg_class'),'') not like 'merge: stays%'
+ loop
+  execute format('select exists(select 1 from %s where %I=$1)',r.rel,r.col) into hit using p_member;
+  if hit and not r.rel=any(out_list) then out_list:=out_list||r.rel;end if;
+ end loop;
+ return out_list;
+end $$;
+revoke all on function app_private.merge_blockers(uuid) from public,anon,authenticated,service_role;
+
 do $$
 declare t text;
 begin

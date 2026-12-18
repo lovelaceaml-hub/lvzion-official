@@ -1,0 +1,94 @@
+/* Scene 9, Peace in Practice. The scene matches what the live TV shows today
+   (Plan 12 production, commit b7d92a0) apart from the two changes Anthony
+   asked for on 2026-09-19: one reserved bubble for the very long recognitions,
+   and a genuinely three dimensional turning heart.
+
+   Every class the scene's markup uses (.eyebrow, .subheading, .heart-host,
+   .floating-heart, .orb-slot, .orb, ...) already ships in renderer.css, so the
+   only rules needed here are the ones for the heart's layers (the rose solid,
+   and the gold ribbons and glow behind and in front of it), and the soft change of words inside the reserved bubble,
+   which stays in its place while one message hands over to the next. Every
+   selector is scoped to this scene's root.
+*/
+
+#tv .scene[data-scene='9'] .pip-heart-rig {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 52%;
+}
+#tv .scene[data-scene='9'] .pip-heart {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+/* The two ribbon layers reach 50 px past the heart's box on each side and
+   40 px below it, never above it, where the subheading is. The far side of the
+   ribbons and the glow sit behind the rose solid, the near side in front,
+   by their order in the rig. */
+#tv .scene[data-scene='9'] .pip-heart-back,
+#tv .scene[data-scene='9'] .pip-heart-front {
+  position: absolute;
+  left: -50px;
+  top: 0;
+  width: calc(100% + 100px);
+  height: calc(100% + 40px);
+  display: block;
+  pointer-events: none;
+}
+
+/* The WebGL 2 heart and ribbons (peace-in-practice-heart3d.js). Its one clear
+   canvas is wider than the heart's box, because the ribbons sweep well past
+   the heart on both sides; the rig's place and size are set by that script.
+   It never takes a pointer, so a click on the TV still advances the scene.
+   The host's drop shadow is for the Canvas 2D solid alone. */
+#tv .scene[data-scene='9'] .pip-heart3d-rig {
+  position: absolute;
+  pointer-events: none;
+}
+#tv .scene[data-scene='9'] .pip-heart3d {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#tv .scene[data-scene='9'] .heart-host.pip-heart-host-3d {
+  filter: none;
+}
+/* The ribbons keep the study's full sweep, so their thin tips rise behind the
+   heading at times. The words are drawn on top of them and are never covered. */
+#tv .scene[data-scene='9'] .scene-copy {
+  z-index: 2;
+}
+
+/* Reduced motion: the heart is drawn once at a three quarter angle and never
+   redrawn, so nothing here may animate it either. */
+@media (prefers-reduced-motion: reduce) {
+  #tv .scene[data-scene='9'] .pip-heart-rig,
+  #tv .scene[data-scene='9'] .pip-heart-rig canvas {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* The reserved bubble's words fade out, and the next message's words fade in. */
+#tv .scene[data-scene='9'] .orb-slot.pip-words-out .orb-content {
+  animation: pip-words-out 0.6s ease both;
+}
+#tv .scene[data-scene='9'] .orb-slot.pip-words-in .orb-content {
+  animation: pip-words-in 0.9s ease both;
+}
+@keyframes pip-words-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes pip-words-in { from { opacity: 0; } to { opacity: 1; } }
+#tv.still .scene[data-scene='9'] .orb-slot .orb-content {
+  animation: none;
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  #tv .scene[data-scene='9'] .orb-slot .orb-content {
+    animation: none;
+    opacity: 1;
+  }
+}

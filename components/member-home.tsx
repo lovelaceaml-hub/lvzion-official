@@ -109,7 +109,7 @@ export default function MemberHome({workspace:w,demo=false,manageHref,experience
  const reviews=reviewCounts({leadership:actionNotices(w).length,notices:experience?.notifications??[],modules:managedApps});
  const reviewTotal=reviews.reduce((n,r)=>n+r.count,0);
  const needs=demo?[]:needsYou({notices:experience?.notifications??[],open:myWeek.open,items:myWeek.items,today,tomorrow:addCalendarDays(today,1),
-  reviewTotal,managed:new Set(managedApps.map(m=>m.id))});
+  now:myWeek.now,reviewTotal,managed:new Set(managedApps.map(m=>m.id))});
  const weekNext=myWeek.loading?null:myWeek.items.find(i=>i.day>today||(i.day===today&&(!now||i.end>now)))??null;
  const route=(tab:string)=>manageHref+'?tab='+tab;
  const firstName=w.self.firstName??w.self.name.split(' ')[0];

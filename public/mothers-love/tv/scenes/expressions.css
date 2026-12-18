@@ -1,0 +1,220 @@
+/* Scene 7, The Nine Expressions. Every rule in this file is scoped to #tv .scene[data-scene="7"]. Colors stay as shipped in renderer.css. */
+
+#tv .scene[data-scene="7"] {
+  perspective: 1600px;
+  transform-style: preserve-3d;
+}
+
+/* The cards keep the scene's 1600px perspective about the same centre (this box fills the scene),
+   but they are no longer depth-sorted against each other: cards that pass over one another while
+   they glide between views would otherwise cut through each other where their tilted planes
+   cross. Stacking follows z-index instead, so the card in focus is always on top. The picture at
+   rest is unchanged, since resting cards never overlap. */
+#tv .scene[data-scene="7"] .educational {
+  position: absolute;
+  inset: 0;
+  perspective: 1600px;
+  transform-style: flat;
+}
+
+#tv .scene[data-scene="7"] .edu-card {
+  position: absolute;
+  border-radius: 26px;
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+  transition: box-shadow 700ms ease;
+  overflow: hidden;
+}
+
+/* Grid cards are 560 x 158 (Plan 17 moved them in from the scene edges), so two-line phrases need
+   the room above them trimmed: top padding 14 to 10, header gap 10 to 7 and a 1.22 line height keep
+   at least 30px of slack under every phrase at 1920 (the Studio measures this at about 0.46 scale
+   against a 12px floor). Font size stays 25px. */
+#tv .scene[data-scene="7"] .edu-card:not(.focused):not(.compact) .edu-front {
+  padding: 10px 24px 14px;
+}
+
+#tv .scene[data-scene="7"] .edu-card:not(.focused):not(.compact) .edu-phrase {
+  margin-top: 7px;
+  line-height: 1.22;
+}
+
+#tv .scene[data-scene="7"] .edu-card:not(.focused):not(.compact) .edu-detail {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#tv .scene[data-scene="7"] .edu-card.focused {
+  z-index: 9;
+  box-shadow: 0 0 0 3px #ECCB728A, 0 0 55px color-mix(in srgb, var(--tint) 25%, transparent), 0 26px 48px -18px #5C659252;
+  background: linear-gradient(135deg, #FFFEFB, color-mix(in srgb, var(--tint) 13%, #FFFEFB));
+}
+
+#tv .scene[data-scene="7"] .edu-card.focused .edu-front {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#tv .scene[data-scene="7"] .edu-card.focused .edu-detail {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 22px 48px 70px 48px;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+#tv .scene[data-scene="7"] .edu-card.focused .edu-header {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+
+#tv .scene[data-scene="7"] .edu-card.focused .edu-header .medallion {
+  width: 78px;
+  height: 78px;
+  flex-shrink: 0;
+}
+
+#tv .scene[data-scene="7"] .edu-card.focused .edu-header h2 {
+  font-size: 32px;
+  letter-spacing: -1.1px;
+  margin: 0 0 4px;
+  line-height: 1.15;
+}
+
+#tv .scene[data-scene="7"] .edu-card.focused .edu-phrase {
+  font-size: 42px;
+  line-height: 1.25;
+  margin: 4px 0 4px;
+}
+
+#tv .scene[data-scene="7"] .edu-card.focused .edu-principle {
+  font-size: 26px;
+  line-height: 1.32;
+  margin: 0 0 8px;
+}
+
+#tv .scene[data-scene="7"] .edu-card.focused .edu-explanation {
+  font-size: 24px;
+  line-height: 1.4;
+  margin: 0;
+}
+
+#tv .scene[data-scene="7"] .edu-card.focused .edu-source {
+  left: 48px;
+  bottom: 19px;
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+#tv .scene[data-scene="7"] .edu-card.compact {
+  opacity: 0.7;
+  z-index: 1;
+  /* A card leaving focus jumps to its compact slot, and its glow fading over 700ms would reach past
+     the scene box there, so the glow drops at once on leaving focus. Gaining focus still fades in. */
+  transition-duration: 0s;
+}
+
+/* Compact cards are 346 x 121, narrow enough that most phrases wrap to two lines: top padding 12 to
+   8, header gap 6 to 4 and a 1.2 line height keep at least 30px of slack under the phrase at 1920.
+   Font size stays 19px. */
+#tv .scene[data-scene="7"] .edu-card.compact .edu-front {
+  padding: 8px 16px 12px;
+}
+
+#tv .scene[data-scene="7"] .edu-card.compact .edu-header {
+  gap: 12px;
+}
+
+#tv .scene[data-scene="7"] .edu-card.compact .medallion {
+  width: 31px;
+  height: 31px;
+}
+
+#tv .scene[data-scene="7"] .edu-card.compact .edu-category {
+  font-size: 17px;
+}
+
+#tv .scene[data-scene="7"] .edu-card.compact .edu-number {
+  display: none;
+}
+
+#tv .scene[data-scene="7"] .edu-card.compact .edu-phrase {
+  font-size: 19px;
+  line-height: 1.2;
+  margin-top: 4px;
+}
+
+#tv .scene[data-scene="7"] .edu-card.compact .edu-detail {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#tv .scene[data-scene="7"] .edu-bloom {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+  opacity: 0;
+}
+
+#tv .scene[data-scene="7"] .edu-petal {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 140px;
+  height: 180px;
+  border-radius: 80% 30% 70% 35%;
+  background: linear-gradient(140deg, #fffef9, var(--tint));
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow: 0 4px 14px rgba(146, 128, 71, 0.12);
+  transform-origin: 30% 75%;
+  margin-left: -70px;
+  margin-top: -90px;
+  pointer-events: none;
+}
+
+#tv .scene[data-scene="7"] .edu-spark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff, var(--tint));
+  box-shadow: 0 0 12px var(--tint);
+  margin-left: -8px;
+  margin-top: -8px;
+  pointer-events: none;
+}
+
+/* Plan 17 Lane 7: the glide between the all-nine grid and the one-in-focus view. The script moves a
+   travelling card with transform and fades its words with opacity; nothing here animates. A card
+   in flight carries no shadow or glow, because a shadow scaled with the card would reach past the
+   16px edge budget; both drop at once on take-off (no fade, so nothing half-faded is
+   carried past the scene box) and return when the card lands, the glow with the 700ms fade it
+   always had. */
+#tv .scene[data-scene="7"] .edu-card.edu-moving,
+#tv .scene[data-scene="7"] .edu-card.focused.edu-moving {
+  box-shadow: none;
+  transition-duration: 0s;
+}
+
+#tv .scene[data-scene="7"] .edu-card.edu-moving .edu-front,
+#tv .scene[data-scene="7"] .edu-card.edu-moving .edu-detail {
+  will-change: transform, opacity;
+}
+
+/* In the last 0.8s of its hold the focused panel lets its ring and glow fade back to the plain card
+   shadow, in place and with the card's own 700ms box-shadow fade, so take-off has nothing to drop. */
+#tv .scene[data-scene="7"] .edu-card.focused.edu-settling {
+  box-shadow: 0 13px 25px -18px #4C628777;
+}
+
+/* Reduced motion crossfade: a frozen copy of the outgoing arrangement under the live one. */
+#tv .scene[data-scene="7"] .educational.edu-ghost {
+  pointer-events: none;
+}

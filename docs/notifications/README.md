@@ -50,3 +50,7 @@ Focused area `notifications` in `scripts/focused-checks.mjs`: `tests/notificatio
 - Home cards from modules (next duty, free room now, latest recognition) arrive with each rebuilt module.
 - Old Worship Duty calendar links show a "moved" entry at the Worship Duty switch (named request then).
 - Never yet checked: a real phone receiving a notification, a real calendar subscribing.
+
+## Merging duplicate members
+
+Notification settings, phones, outbox, audit and the calendar link stay on the old record when two member records are merged (they do nothing there, because sending and the feed need a working account). They are marked with a table comment starting `merge: stays`, which `app_private.merge_blockers` now skips. A module can mark its own per-member settings or history the same way.
