@@ -129,3 +129,94 @@ test('git changes preserve paths from both sides of a rename and a deletion', t 
     'tests/deleted.test.ts', 'tests/old module/case.test.ts', 'tests/renamed.test.ts',
   ]);
 });
+
+test('wave changes select their own module tests and browser specs', t => {
+  const root = fixture(t, {
+    'tests/media-team-model.test.ts': '',
+    'tests/media-team/database/access.test.ts': '',
+    'tests/browser/media-team/workspace.spec.ts': '',
+    'tests/platform-cron-receipts-database.test.ts': '',
+    'tests/platform-cron-receipts/routes/outcomes.test.ts': '',
+    'tests/browser/platform-cron-receipts/history.spec.ts': '',
+    'tests/group/prayer-counts/database/visibility.test.ts': '',
+    'tests/group/group-hub-prayer-counts-database.test.ts': '',
+    'tests/group/group-goals-prayer-routes.test.ts': '',
+    'tests/browser/group/prayer-counts/screens.spec.ts': '',
+    'tests/talk/talk-prayer-replies-database.test.ts': '',
+    'tests/browser/group-hub.spec.ts': '',
+    'tests/talk/talk-reports-database.test.ts': '',
+    'tests/browser/talk/moderation/report.spec.ts': '',
+    'tests/browser/concert-registration.spec.ts': '',
+    'tests/browser/preaching.spec.ts': '',
+    'tests/morning-prayer/morning-prayer-database.test.ts': '',
+    'tests/hosted-migration-ledger.test.ts': '',
+    'tests/migration-versions.test.ts': '',
+  });
+  const mediaUnit = ['tests/media-team-model.test.ts', 'tests/media-team/database/access.test.ts'];
+  const receiptUnit = ['tests/platform-cron-receipts-database.test.ts', 'tests/platform-cron-receipts/routes/outcomes.test.ts'];
+  const migrationChecks = ['tests/hosted-migration-ledger.test.ts', 'tests/migration-versions.test.ts'];
+
+  const cases = [
+    {files: ['components/media-team/workspace.tsx', 'tests/fixtures/media-team/round-2/project.json',
+      'tests/browser/examples/media-team/leader/notes.txt'], unit: mediaUnit, specs: ['tests/browser/media-team/workspace.spec.ts']},
+    {files: ['supabase/migrations/20261218185000_media_team_hub.sql'], unit: [...mediaUnit, ...migrationChecks],
+      specs: ['tests/browser/media-team/workspace.spec.ts']},
+    {files: ['lib/cron-outcomes.ts', 'lib/server/cron-receipt.ts', 'tests/fixtures/platform-cron-receipts.sql'],
+      unit: receiptUnit, specs: ['tests/browser/platform-cron-receipts/history.spec.ts']},
+    {files: ['supabase/migrations/20261218180000_platform_cron_receipts.sql'], unit: [...receiptUnit, ...migrationChecks],
+      specs: ['tests/browser/platform-cron-receipts/history.spec.ts']},
+    {files: ['supabase/migrations/20261121222231_concert_invitation_important_notes.sql'], unit: migrationChecks,
+      specs: ['tests/browser/concert-registration.spec.ts']},
+    {files: ['supabase/migrations/20261222150000_group_hub_prayer_counts.sql',
+      'supabase/migrations/20261222040000_our_group_daily_prayer_counts.sql'],
+      unit: [...migrationChecks, 'tests/group/prayer-counts/database/visibility.test.ts',
+        'tests/group/group-hub-prayer-counts-database.test.ts', 'tests/group/group-goals-prayer-routes.test.ts',
+        'tests/talk/talk-prayer-replies-database.test.ts'],
+      specs: ['tests/browser/group-hub.spec.ts', 'tests/browser/group/prayer-counts/screens.spec.ts']},
+  ];
+  for (const {files, unit, specs} of cases) {
+    for (const file of files) {
+      const result = plan([file], root);
+      assert.deepEqual(result.unit, [...unit].sort(), file);
+      assert.deepEqual(result.specs, [...specs].sort(), file);
+      assert.deepEqual(result.extra, [], file);
+    }
+  }
+
+  for (const file of ['app/api/group-goals/prayers/[id]/counts/route.ts',
+    'app/api/group-goals/prayers/[id]/replies/route.ts', 'lib/group-goals/prayer.ts']) {
+    const result = plan([file], root);
+    assert.ok(result.unit.includes('tests/group/group-goals-prayer-routes.test.ts'), file);
+    assert.ok(result.specs.includes('tests/browser/group-hub.spec.ts'), file);
+    assert.ok(!result.specs.includes('tests/browser/preaching.spec.ts'), file);
+  }
+
+  const replies = plan(['supabase/migrations/20261221150000_talk_prayer_replies.sql'], root);
+  assert.ok(replies.unit.includes('tests/talk/talk-prayer-replies-database.test.ts'));
+  assert.ok(replies.specs.includes('tests/browser/group-hub.spec.ts'));
+  assert.ok(replies.specs.includes('tests/browser/talk/moderation/report.spec.ts'));
+  assert.ok(!replies.unit.some(file => file.startsWith('tests/morning-prayer/')));
+
+  const reporting = plan(['supabase/migrations/20261222020000_talk_reports.sql'], root);
+  assert.ok(reporting.unit.includes('tests/talk/talk-reports-database.test.ts'));
+  assert.ok(reporting.unit.includes(receiptUnit[0]));
+  assert.ok(reporting.specs.includes('tests/browser/talk/moderation/report.spec.ts'));
+  assert.ok(!reporting.specs.includes('tests/browser/preaching.spec.ts'));
+
+  for (const file of ['app/api/concert/outreach/route.ts', 'app/api/talk/maintenance/route.ts']) {
+    assert.ok(plan([file], root).unit.includes(receiptUnit[0]), file);
+  }
+});
+
+test('nested examples outside a module folder select only tests that reference them', t => {
+  const example = 'tests/examples/shared-area/nested/story.txt';
+  const root = fixture(t, {
+    [example]: 'fictional',
+    'tests/consumer/uses-story.test.ts': `read('${example}');`,
+    'tests/browser/consumer/uses-story.spec.ts': "import story from '../../examples/shared-area/nested/story.txt';",
+    'tests/browser/consumer/other.spec.ts': '',
+  });
+  const selected = plan([example], root);
+  assert.deepEqual(selected.unit, ['tests/consumer/uses-story.test.ts']);
+  assert.deepEqual(selected.specs, ['tests/browser/consumer/uses-story.spec.ts']);
+});
