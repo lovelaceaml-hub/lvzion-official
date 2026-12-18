@@ -50,3 +50,17 @@ test('a draw repeats with the same seed and can differ with another',()=>{
  assert.ok(seen.size>1,'different seeds give different teams');
  for(const t of one.teams)assert.ok(t.members.length===2);
 });
+
+test('a third member can join later in a long shared window',()=>{
+ const r=suggestTeams({week,from:week,members:[m('a',weekly(2,'09:00','13:00')),m('b',weekly(2,'09:00','13:00')),m('c',weekly(2,'11:00','13:00'))],busy:[]});
+ assert.equal(r.teams.length,1);assert.equal(r.teams[0].members.length,3);
+ assert.deepEqual([r.teams[0].from,r.teams[0].to],['11:00','13:00']);
+});
+
+test('sessions in other weeks do not change who goes first',()=>{
+ const busy=[{start:'2027-01-12T18:00:00.000Z',end:'2027-01-12T19:00:00.000Z',members:['a']}];// the next week
+ const one=suggestTeams({week,from:week,members:['a','b','c'].map(id=>m(id,weekly(3,'10:00','12:00'))).slice(0,2),busy});
+ const two=suggestTeams({week,from:week,members:['a','b','c'].map(id=>m(id,weekly(3,'10:00','12:00'))).slice(0,2),busy:[]});
+ assert.deepEqual(one,two);
+ assert.equal(one.teams[0].members[0],'a','a is not moved back for a session in another week');
+});

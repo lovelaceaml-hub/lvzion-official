@@ -44,7 +44,9 @@ export function suggestTeams(input:SuggestInput):SuggestResult{
  const days=Array.from({length:7},(_,i)=>addDays(input.week,i)).filter(d=>d>=input.from);
  const ids=new Set(input.members.map(m=>m.id));
  const used=new Map<string,number>();
- for(const b of input.busy)for(const m of b.members)if(ids.has(m))used.set(m,(used.get(m)??0)+1);
+ // Fairness counts only sessions in the week being planned.
+ const end=addDays(input.week,7);
+ for(const b of input.busy){const d=sessionDay(b);if(d<input.week||d>=end)continue;for(const m of b.members)if(ids.has(m))used.set(m,(used.get(m)??0)+1);}
  // Free time per member per day: their ranges for that day, less any session they are already in.
  const free=new Map<string,Map<string,Span[]>>();
  for(const m of input.members){
@@ -83,7 +85,8 @@ export function suggestTeams(input:SuggestInput):SuggestResult{
   }
   if(!best)continue;
   open.delete(m.id);open.delete(best.id);
-  teams.push({day:best.day,span:[best.span[0],Math.min(best.span[1],best.span[0]+longest)],members:[m.id,best.id]});
+  // Keep the whole shared window until threes are made; it is cut to `longest` at the end.
+  teams.push({day:best.day,span:best.span,members:[m.id,best.id]});
  }
  // A three only so that nobody is left out.
  for(const m of order){
@@ -96,7 +99,7 @@ export function suggestTeams(input:SuggestInput):SuggestResult{
   }
  }
  return {
-  teams:teams.sort((a,b)=>a.day.localeCompare(b.day)||a.span[0]-b.span[0]).map(t=>({date:t.day,from:toTime(t.span[0]),to:toTime(t.span[1]),members:t.members})),
+  teams:teams.sort((a,b)=>a.day.localeCompare(b.day)||a.span[0]-b.span[0]).map(t=>({date:t.day,from:toTime(t.span[0]),to:toTime(Math.min(t.span[1],t.span[0]+longest)),members:t.members})),
   left:order.filter(m=>open.has(m.id)).map(m=>m.id),
  };
 }
