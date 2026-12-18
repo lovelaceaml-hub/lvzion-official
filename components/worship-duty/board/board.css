@@ -182,3 +182,10 @@ button.wds-age::after{content:"";position:absolute;inset:-8px}
 .wds-slot-empty{color:var(--lvz-ink-faint)}
 .wds-slot[data-active] .wds-slot-label{color:var(--lvz-ink);font-weight:var(--lvz-weight-bold)}
 @media (prefers-color-scheme:dark){.wds-age[data-age="red"]{background:#f87171;color:#111}.wds-age[data-age="yellow"]{background:#fde047}}
+
+/* Cover asks (Slice 4): tap members in the order to ask; the number shows the order. */
+.wdb-ask-pick{display:flex;align-items:center;gap:var(--lvz-space-3);width:100%;min-height:var(--lvz-tap);padding:var(--lvz-space-2);border:0;border-radius:var(--lvz-radius-md);background:none;color:var(--lvz-ink);font:inherit;text-align:left}
+.wdb-ask-pick>span:nth-child(2){flex:1}
+.wdb-ask-pick small{color:var(--lvz-ink-quiet)}
+.wdb-ask-order{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;border:2px solid var(--lvz-line-input);font-weight:700;font-size:13px}
+.wdb-ask-pick[aria-pressed="true"] .wdb-ask-order{border-color:transparent;background:var(--lvz-ink);color:var(--lvz-bg,#fff)}

@@ -822,6 +822,13 @@
    "note": "One app plan thread A1 Slice 3 (2026-12-18): song keys and categories, private lyrics, setlists that stand alone, history once per service (confirmed plans count 3 hours after the start), reads for presiders, song editors and the owner, the song editors' record and remove, and the Signal song tool's server-only ingest, counts and catalog plus the owner's catalog and lyrics load. Adds no songs or lyrics. Needs 20261218190000 to 20261218223000 first. Tested in disposable PGlite (tests/worship-songs-database.test.ts). Release is the coordinator's call (Anthony, 2026-12-18)."
   },
   {
+   "name": "worship_cover_asks",
+   "repository_version": "20261218235500",
+   "source": "supabase/migrations/20261218235500_worship_cover_asks.sql",
+   "status": "not applied",
+   "note": "One app plan thread A1 Slice 4 (2026-12-18): asking members to cover (one, or up to five in order; a day each, never later than 2 hours before), worship_cover_ask_command (ask, stop, answer), reads, candidates and a sweep scheduled with pg_cron as lvz-worship-cover-sweep every 5 minutes when pg_cron is available (it creates the extension). Needs 20261218190000 to 20261218233000 first. Tested in disposable PGlite (tests/worship-cover-asks-database.test.ts). Release is the coordinator's call (Anthony, 2026-12-18)."
+  },
+  {
    "name": "mothers_love",
    "repository_version": "20261218213000",
    "source": "supabase/migrations/20261218213000_mothers_love.sql",

@@ -105,3 +105,15 @@ export function setlistsFixture(from:string,to:string,now=Date.now()){
  const d=new Date(now-4*86400000).toLocaleDateString('en-CA',{timeZone:'America/Los_Angeles'});
  return{from,to,setlists:[{key:d+'_morning',date:d,label:'Morning',worship:'Sabbath Day',sources:['signal'],songs:['ns-1','ns-2']}]};
 }
+
+/** Fictional cover asks: one waits on Member A; one empty Usher Front needs someone; one ask in progress. */
+export function coverAsksFixture(now=Date.now()){
+ const at=(d:number)=>new Date(now+d*DAY).toISOString();
+ return{now:new Date(now).toISOString(),
+  forMe:[{askId:rid(40),serviceId:sid(2),dutyId:'usher_back',worship:'Sabbath Day',period:'Morning',startsAt:at(6),expiresAt:at(1)}],
+  led:[{askId:rid(41),serviceId:sid(2),dutyId:'usher_door',startsAt:at(6),status:'asking',closedReason:null,asked:'Fictional Member B',expiresAt:at(1),waiting:2,tried:[]},
+   {askId:rid(42),serviceId:sid(1),dutyId:'usher_back',startsAt:at(3),status:'declined',closedReason:null,asked:'Fictional Member C',expiresAt:at(-1),waiting:0,tried:[{name:'Fictional Member C',outcome:'declined'}]}],
+  needs:[{serviceId:sid(1),dutyId:'usher_front',worship:'Third Day',period:'Evening',startsAt:at(3),version:0,requestId:null,holder:null,asking:false}]};
+}
+export const coverCandidatesFixture=(serviceId:string,dutyId:string)=>({serviceId,dutyId,version:0,candidates:[
+ {memberId:OTHER,name:'Fictional Member B',load:1},{memberId:THIRD,name:'Fictional Member C',load:2},{memberId:'11111111-1111-4111-8111-000000000004',name:'Fictional Member D',load:3}]});
