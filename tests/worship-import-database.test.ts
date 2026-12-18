@@ -128,6 +128,46 @@ test('Worship Duty import: dry run, real run, second run and the side by side ch
    assert.deepEqual(r.differences.map(d=>d.kind).sort(),['duty-different','duty-unknown','name-unmatched']);
    assert.ok(!JSON.stringify(r).includes('Example'));
   });
+  await t.test('31-day schedule with four teacher places: zero differences after a non-overwriting retry', async () => {
+   const range = {from:'2025-01-01', to:'2025-01-31'};
+   const assignments = {
+    'Small Sanctuary #1':'Ava Example',
+    'Small Sanctuary #2':'Ben Example',
+    'Main Sanctuary #1':'Cara Example',
+    'Main Sanctuary #2':'Devin Example',
+    'Usher #1':'Gina Example',
+   };
+   const dates = ['2025-01-04','2025-01-11','2025-01-18','2025-01-25'];
+   const fixtures = readBackup({documents:Object.fromEntries(dates.map(date => [
+    'schedule/'+date+'_morning',{date, time:'09:00', service:'Morning', worship:'Sabbath Day', assignments}
+   ]))});
+   const mapping = mapNames(namesIn(fixtures), people);
+   assert.deepEqual(mapping.problems, []);
+   const payload = buildPayload(fixtures, mapping.ids, {dryRun:false});
+   const move = async (dryRun:boolean) => {
+    await server();
+    return one<Result>('select public.worship_import_load($1::jsonb) v',[JSON.stringify({...payload,dryRun})]);
+   };
+   const read = async () => {
+    await server();
+    return one<{names:Record<string,string>;services:LvzService[]}>(
+     'select public.worship_import_compare($1::date,$2::date) v',[range.from,range.to]);
+   };
+   const preview = await move(true);
+   assert.equal(preview.counts.pastDuties,20);
+   assert.equal((await read()).services.length,0);
+   const first = await move(false);
+   assert.deepEqual(first.refused,[]);
+   assert.equal(first.counts.pastDuties,20);
+   const snapshot = await read();
+   const retry = await move(false);
+   assert.deepEqual(retry.refused,[]);
+   assert.equal(retry.counts.pastDuties,0);
+   assert.equal(retry.counts.keptAsIs,20);
+   const after = await read();
+   assert.deepEqual(after,snapshot);
+   assert.deepEqual(compare(fixtures,after.services,mapping.ids,after.names,range),{differences:[],services:4,cells:20});
+  });
   await t.test('only the server may load, list people or compare; the history switch does not help members',async()=>{
    await admin();await db.query("select set_config('request.jwt.claim.sub',$1,false),set_config('request.jwt.claims',$2,false)",[user(101),JSON.stringify({sub:user(101),session_id:session(101)})]);await db.exec('set role authenticated');
    await denied(()=>one('select public.worship_import_load($1::jsonb) v',['{"dryRun":true}']),'42501');
