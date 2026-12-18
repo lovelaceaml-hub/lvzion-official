@@ -52,6 +52,8 @@ begin
      v_conf:=not exists(select 1 from app_private.account_links a where a.member_id=v_host and a.enabled and a.technical_enabled);
     else v_match:='paused';v_host:=null;v_name:=null;end if;
    else v_match:=case when n>1 then 'ambiguous' else 'name' end;end if;
+   -- A name only has nobody who could confirm it, so the official schedule stands (as assign does).
+   if v_host is null then v_conf:=true;end if;
   else raise exception 'INVALID_IMPORT' using errcode='22023';end if;
   select * into o from mpg_private.occurrences where series_id=p_series and local_date=v_date;
   -- A gathering moved away from this date in the app keeps its first date as original_date:

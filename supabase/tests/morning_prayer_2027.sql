@@ -237,6 +237,7 @@ select pg_temp.pass((select pg_temp.row_of(p,300)->>'hostId'=pg_temp.m(101)::tex
 select pg_temp.pass((select pg_temp.row_of(p,303)->>'match'='name' and pg_temp.row_of(p,304)->>'match'='ambiguous' and pg_temp.row_of(p,304)->>'hostId' is null from pv),'an unknown name stays a name only; two members with one name are never guessed');
 select pg_temp.pass((select pg_temp.row_of(p,302)->>'kind'='app_day' and pg_temp.row_of(p,301)->>'hostName' is null from pv),'PRAY DAILY APP becomes an app day and VOLUNTEER an open date');
 select pg_temp.pass((select (pg_temp.row_of(p,306)->>'hostConfirmed')::boolean and not (pg_temp.row_of(p,300)->>'hostConfirmed')::boolean from pv),'a host who cannot sign in counts as confirmed; one who can still confirms');
+select pg_temp.pass((select (pg_temp.row_of(p,303)->>'hostConfirmed')::boolean and (pg_temp.row_of(p,304)->>'hostConfirmed')::boolean from pv),'a name-only host counts as confirmed, since nobody could confirm it');
 select pg_temp.pass((select p->'missing' @> to_jsonb(array[pg_temp.day(305)]) from pv),'a date in the app that the file leaves out is listed, not deleted');
 select pg_temp.pass(not exists(select 1 from mpg_private.occurrences where local_date=(now() at time zone 'America/Los_Angeles')::date+300),'the review writes nothing');
 select pg_temp.denied($q$select pg_temp.preview(107,(select rows from file))$q$,'42501','a member cannot review an import');
