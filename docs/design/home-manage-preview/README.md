@@ -4,19 +4,21 @@ Open `index.html` in a browser with `app.html` beside it. This is an offline des
 
 ## Review v1
 
+Anthony approved implementation of all nine v1 pages on December 18, 2026. This approval covers the proposed layouts and flows. Keep production navigation unchanged until the Study Rooms switch has been verified and a release has separate approval.
+
 Start with **Home → Member**, choose **Compare**, then choose **Duo outer** and **Duo inner**. Select **Leader** to see Home with its review queue. Under **Manage → Group leader**, follow **To review → Placement** in After. Before has an extra **Open management tools** step. At narrow host window widths the two device previews stack. Use Before or After to review one pane at a time.
 
 | Page | Decision to review | Status |
 |---|---|---|
-| Home | Lead with pinned notice and Needs you, then authorized review work, My Week and Today. Keep Quick access on Home with Apps in the frame. Use the existing quiet palette and divider-free rows. | Pending |
-| Manage | Put queues and authorized destinations on the same page. Keep module actions in their own apps. | Pending |
-| My Week | Keep one agenda with a Calendar view. Land old workspace week links in the same place and keep Subscribe. | Pending |
-| My Group | Keep the current directory address, placement scope and names-only presentation. | Pending |
-| Profile | Keep the current address and a single route back to Home and My Week. | Pending |
-| Apps | Keep the same entry from every page and use Home favorites as a view of the same pin order. | Pending |
-| Settings and Home cards | Hide from Home, undo the hide, or restore in Settings. Keep all three conditional cards. | Pending |
-| Little Assistant | Keep the sheep and its Needs you count. Open beside Home on the upright inner screen. | Pending |
-| Notifications | Preserve the existing destination and notification settings path. | Pending |
+| Home | Lead with pinned notice and Needs you, then authorized review work, My Week and Today. Keep Quick access on Home with Apps in the frame. Use the existing quiet palette and divider-free rows. | Approved for implementation, 2026-12-18 |
+| Manage | Put queues and authorized destinations on the same page. Keep module actions in their own apps. | Approved for implementation, 2026-12-18 |
+| My Week | Keep one agenda with a Calendar view. Land old workspace week links in the same place and keep Subscribe. | Approved for implementation, 2026-12-18 |
+| My Group | Keep the current directory address, placement scope and names-only presentation. | Approved for implementation, 2026-12-18 |
+| Profile | Keep the current address and a single route back to Home and My Week. | Approved for implementation, 2026-12-18 |
+| Apps | Keep the same entry from every page and use Home favorites as a view of the same pin order. | Approved for implementation, 2026-12-18 |
+| Settings and Home cards | Hide from Home, undo the hide, or restore in Settings. Keep all three conditional cards. | Approved for implementation, 2026-12-18 |
+| Little Assistant | Keep the sheep and its Needs you count. Open beside Home on the upright inner screen. | Approved for implementation, 2026-12-18 |
+| Notifications | Preserve the existing destination and notification settings path. | Approved for implementation, 2026-12-18 |
 
 Choose **Keep After**, **Keep Before** or **Adjust** on each page, or approve the named v1 pages explicitly in chat. **Decision record** shows local readback for copying. **Reopen** clears a page vote and **Undo** restores the previous decision. The vote record persists on the review origin if browser storage is available. Demo card and pin edits persist while navigating within a pane and reset when the pane reloads. There is no shared review sync.
 
