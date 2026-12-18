@@ -1,11 +1,10 @@
 'use client';
 /**
- * Church Display management in the shared Liquid Opal material.
- * Content follows Atlas display-editor (slide tiles, a framed TV preview, fields in glass cards),
- * Playlist follows display-playlist (stat tiles, ordered glass rows, a floating save tray),
- * Publish frames the TV preview (display-tv) above versions, approval and the published playlist,
- * Screens follows display-devices (stat tiles, display and TV rows with status tags, pairing card).
- * The TV itself (/display) is not styled here.
+ * Church Display management, on the December 2026 look (styles/lvz-tokens.css and lvz-ui.css): small grey section
+ * labels, plain rows, grey empty states, the shared frame's header and tabs.
+ * Content: slide tiles, a framed TV preview and the slide's fields. Playlist: the order on the TV.
+ * Publish: the TV preview above versions, approval and the published playlist. Screens: TVs, pairing and settings.
+ * The TV itself (/display) keeps its own look and is not styled here.
  */
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {FrameControls} from './app-frame';
@@ -22,7 +21,7 @@ const tabs=['content','playlist','publish','screens'] as const;
 type Tab=typeof tabs[number];
 type Tone='info'|'success'|'warning'|'danger';
 const styles:DisplayStyle[]=['editorial','schedule','event','campaign'];
-const kinds:DisplayKind[]=['announcement','schedule','event','campaign','image','video','rooms','mothers-love'];
+const kinds:DisplayKind[]=['announcement','schedule','event','campaign','image','video','rooms','mothers-love','notices','serving'];
 const capital=(s:string)=>s.slice(0,1).toUpperCase()+s.slice(1);
 const two=(n:number)=>String(n).padStart(2,'0');
 const defaultWall=(days=0)=>churchLocal(new Date(Date.now()+days*86400000).toISOString());
@@ -55,10 +54,11 @@ function Card({id,icon,title,hint,children,className}:{id:string;icon:ReactNode;
   {children}
  </Glass>;
 }
-const defaultTitles:Partial<Record<DisplayKind,string>>={image:'New picture',video:'New video',rooms:'Study rooms today','mothers-love':"The Words of Mother's Love"};
+const defaultTitles:Partial<Record<DisplayKind,string>>={image:'New picture',video:'New video',rooms:'Study rooms today','mothers-love':"The Words of Mother's Love",notices:'This week at church',serving:'Serving today'};
+const defaultSeconds:Partial<Record<DisplayKind,number>>={video:60,rooms:20,'mothers-love':120,notices:20,serving:15};
 function newSlide(kind:DisplayKind):DisplaySlide{
  const date=churchLocal(new Date().toISOString()).slice(0,10);
- if(!isTextKind(kind))return{id:'slide-'+crypto.randomUUID().slice(0,12),kind,style:'editorial',title:defaultTitles[kind]!,duration:kind==='video'?60:kind==='rooms'?20:kind==='mothers-love'?120:15};
+ if(!isTextKind(kind))return{id:'slide-'+crypto.randomUUID().slice(0,12),kind,style:'editorial',title:defaultTitles[kind]!,duration:defaultSeconds[kind]??15};
  return{id:'slide-'+crypto.randomUUID().slice(0,12),kind,style:kind==='announcement'?'editorial':kind as DisplayStyle,
   title:'New '+kind,body:'Add approved details before publication.',duration:kind==='schedule'?20:15,
   ...(kind==='schedule'?{date,rows:[{time:'',label:''}]}:{}),
@@ -140,8 +140,11 @@ export default function DisplayManager(){
   setBusy(true);setStatus('');
   try{
    const r=await fetch('/api/display/manage',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify(action==='createScreen'?{action,...extra}:{action,screenId:screen.id,...extra})});
-   const data=await r.json() as Record<string,unknown>;
-   if(!r.ok)throw Error(typeof data.error==='string'?data.error:'Display change was rejected.');
+   // A refusal can come back without a JSON body (for example when access ends mid-session): say what happened
+   // instead of showing a parsing error (cd-f22).
+   const data=await r.json().catch(()=>({})) as Record<string,unknown>;
+   if(!r.ok)throw Error(typeof data.error==='string'?data.error:r.status===401?'Your sign-in has ended. Sign in again to manage the display.'
+    :r.status===403?'You can no longer change this display. Ask the display owner for access.':'Display change was rejected.');
    let notice=notices[action]??'Device access revoked.';
    if(action==='pair'&&typeof data.code==='string'){
     setPairCode(data.code);notice='One-time pairing code created. It expires in five minutes.';
@@ -176,7 +179,7 @@ export default function DisplayManager(){
  const onlineCount=paired.filter(d=>online(d.lastSeen)).length;
  const loop=slides.reduce((sum,s)=>sum+(Number.isFinite(s.duration)?s.duration:0),0);
  const addSlide=(kind:DisplayKind='announcement')=>{update(a=>[...a,newSlide(kind)]);setSelected(slides.length);};
- const quickAdd:{kind:DisplayKind;label:string}[]=[{kind:'announcement',label:'Text'},{kind:'image',label:'Picture'},{kind:'video',label:'Video'},{kind:'rooms',label:'Study rooms'},{kind:'mothers-love',label:"Mother's Love"}];
+ const quickAdd:{kind:DisplayKind;label:string}[]=[{kind:'announcement',label:'Text'},{kind:'image',label:'Picture'},{kind:'video',label:'Video'},{kind:'rooms',label:'Study rooms'},{kind:'mothers-love',label:"Mother's Love"},{kind:'notices',label:'Announcements'},{kind:'serving',label:'Serving today'}];
  const addButtons=(className:string)=>quickAdd.map(q=><button key={q.kind} type="button" className={className} disabled={busy||slides.length>=MAX_DISPLAY_SLIDES} onClick={()=>addSlide(q.kind)}><Plus size={18}/>{q.label}</button>);
  const updateRow=(index:number,s:DisplaySlide,row:number,patch:Partial<{time:string;label:string}>)=>
   change(index,{rows:(s.rows??[]).map((v,j)=>j===row?{...v,...patch}:v)});
@@ -194,7 +197,11 @@ export default function DisplayManager(){
   {s.kind==='video'&&<p className="ui-hint cd-span">The TV plays videos with sound and moves on when the video ends, or at this time if that comes first.</p>}
   <label className="cd-check cd-span"><input type="checkbox" checked={s.rotate===true} onChange={e=>change(index,{rotate:e.target.checked?true:undefined})}/>
    Take turns with the slides next to it that also take turns ({ROTATE_PER_LOOP} play each time around)</label>
-  {s.kind==='mothers-love'&&<p className="ui-hint cd-span">Plays the live Mother's Love TV for this long, with its song. When a new recognition is published, the TV switches to it right away and shows the new recognition.</p>}
+  {s.kind==='mothers-love'&&<label className="ui-field">Around services (seconds, optional)<input className="ui-input" type="number" min={DISPLAY_DURATION['mothers-love'].min} max={DISPLAY_DURATION['mothers-love'].max} value={s.serviceDuration??''} placeholder="Same as above"
+   onChange={e=>change(index,{serviceDuration:e.target.value===''?undefined:Number(e.target.value)})}/></label>}
+  {s.kind==='mothers-love'&&<p className="ui-hint cd-span">Plays the live Mother's Love TV for this long, with its song. Around services (from an hour before a service on the church calendar until an hour after it) it plays for the second length instead, if you set one. When a new recognition is published, the TV switches to it right away and shows the new recognition. If it does not load, the TV moves on.</p>}
+  {s.kind==='notices'&&<p className="ui-hint cd-span">Shows the announcements marked “Show on the church TV” in the Announcements app, pinned first: write them once there. Announcements for a group, unit or department never reach the TV. With none, the TV skips this slide.</p>}
+  {s.kind==='serving'&&<p className="ui-hint cd-span">Shows today’s services from the church calendar and the departments serving each one, from Worship Duty. No names. Finished services drop off, and with none left the TV skips this slide.</p>}
   {s.kind==='rooms'&&<p className="ui-hint cd-span">Shows today’s study-room bookings: the room and the time only, never who booked. Finished bookings drop off through the day.</p>}
   {(s.kind==='schedule'||s.kind==='event')&&<label className="ui-field">Date<input className="ui-input" type="date" value={s.date||''} onChange={e=>change(index,{date:e.target.value})}/></label>}
   {s.kind==='event'&&<><label className="ui-field">Event time<input className="ui-input" value={s.time||''} maxLength={72} onChange={e=>change(index,{time:e.target.value})}/></label><label className="ui-field">Location<input className="ui-input" value={s.location||''} maxLength={72} onChange={e=>change(index,{location:e.target.value})}/></label></>}
