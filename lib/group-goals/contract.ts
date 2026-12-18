@@ -183,7 +183,7 @@ export type Hub={groupId:string|null;students:Student[];myContacts:{id:string;na
  missedRecently:{memberId:string;name:string}[];events:GroupEvent[]};
 export type FullWorkspace=Workspace&{hub:Hub};
 /** What /api/group-goals returns: hub is null when its half failed to load, and the page shows that half's own message (og-f30). */
-export type GroupResponse=Workspace&{hub:Hub|null;hubError:string|null};
+export type GroupResponse=Workspace&{hub:Hub|null;hubError:string|null;prayersEnabled?:boolean};
 export const EMPTY_HUB:Hub={groupId:null,students:[],myContacts:[],care:[],canManageServices:false,services:[],missedRecently:[],events:[]};
 
 export type HubCommand=

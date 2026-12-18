@@ -202,7 +202,7 @@ function GroupWorkspace({group,setGroup,tab,setTab}:{group:string;setGroup:(id:s
      :current==='goals'?<Goals data={full} send={send} busy={busy}/>
      :needsHub&&!data.hub?<Empty title="This part did not load.">Refresh to try again.</Empty>
      :current==='students'?<Students data={full} send={send} busy={busy}/>
-     :current==='care'?<Care data={full} send={send} busy={busy}/>
+     :current==='care'?<Care data={full} send={send} busy={busy} prayersEnabled={data.prayersEnabled===true&&!error}/>
      :current==='calendar'?<Calendar data={full} send={send} busy={busy}/>
      :current==='talk'?<Talk data={full} send={send} busy={busy}/>
      :current==='plan'?<GospelPlan data={leaders} error={leadersError} week={week} onWeek={onWeek} send={sendLeader} busy={busy}/>
