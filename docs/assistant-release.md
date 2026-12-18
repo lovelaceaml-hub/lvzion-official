@@ -13,7 +13,7 @@ Study Rooms sends times, resources, and the member's own reservation references.
 ## Before you start
 
 - Done: PR #125 is merged into `main` and deployed (December 11, 2026).
-- An Anthropic API key for the lvz.app project. Review the provider settings and cost before enabling it. The default model is Haiku. The daily allowance is 30 counted questions per member, with up to 3 returned reservations per Las Vegas day under the current migrations.
+- A dedicated OpenAI API project key for lvz.app (recommended), or the legacy Anthropic setup. OpenAI uses GPT-6 Luna via Responses with provider response storage disabled. Review project billing controls before enabling. The daily allowance is 30 counted questions per member, with up to 3 returned reservations per Las Vegas day under the current migrations.
 
 ## 1. Apply the database change
 
@@ -35,9 +35,11 @@ The base migration adds four private tables for chats, messages, proposals, and 
 
 | Name | Value | Notes |
 |---|---|---|
-| `ANTHROPIC_API_KEY` | your key | Mark it **Sensitive**. Never put it in Git or chat. |
+| `OPENAI_API_KEY` | dedicated project key | Vercel project Secret. Never put it in Git or chat. |
+| `LVZ_ASSISTANT_PROVIDER` | `openai` (optional) | OpenAI is preferred when its key exists. With only a legacy Anthropic key, Little uses Anthropic. Failed model calls never switch providers. |
+| `ANTHROPIC_API_KEY` | leave empty | Only for the legacy Anthropic setup. |
 | `LVZ_ASSISTANT_ENABLED` | `true` | Apply only after separate activation approval. Changes take effect on deployment. |
-| `LVZ_ASSISTANT_MODEL` | leave empty | Optional. The default is `claude-haiku-5-5`. |
+| `LVZ_ASSISTANT_MODEL` | leave empty | Optional legacy Anthropic model override. |
 
 Verify the existing trusted server configuration (`SUPABASE_SECRET_KEY` and `LVZ_RATE_LIMIT_SECRET`) is present on the deployment. Little uses it for its own proposal records. Reads and module commands use the signed-in member's session.
 
