@@ -106,6 +106,8 @@ declare e app_private.gg_events;starts timestamptz;ends timestamptz;begin
  if e.cancelled_at is not null or e.start_time is null then return;end if;
  starts:=(e.starts_on+e.start_time) at time zone 'America/Los_Angeles';
  ends:=case when e.end_time is not null then (e.starts_on+e.end_time) at time zone 'America/Los_Angeles' else starts+interval '1 hour' end;
+ -- A wall time that falls in the spring-forward gap can collapse onto the start; keep the row valid.
+ if ends<=starts then ends:=starts+interval '1 hour';end if;
  insert into app_private.module_activities(module_id,recipient_member_id,title,context,location_label,begins_at,ends_at,status,external_reference)
  select app_private.gg_module_id(),r.member_id,e.title,'Our Group event',left(e.place,140),starts,ends,'scheduled','gg-event:'||e.id||':'||r.member_id
   from app_private.gg_rsvps r where r.event_id=e.id and r.answer='going' and app_private.gg_reads_event(r.member_id,e)

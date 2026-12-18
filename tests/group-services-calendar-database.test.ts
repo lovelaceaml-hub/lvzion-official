@@ -111,6 +111,14 @@ test('Our Group: church services list for attendance and Going events in the cal
   await cmd(P.isla,{op:'event.cancel',eventId:e1.id,expectedVersion:moved.version});
   assert.deepEqual(await feed(),[],'a cancelled event leaves the calendar');
   await cmd(P.ben,{op:'rsvp',eventId:e2.id,answer:null});
+  // Spring forward: 02:30 to 03:30 on the change day are one instant; answering Going still works.
+  const dst=await cmd(P.isla,{op:'event.save',eventId:null,expectedVersion:null,groupId:groupA,unitId:null,kind:'meeting',title:'Fictional early meeting',
+   date:shift(1),startTime:'09:00',endTime:'10:00',place:null,details:null});
+  await db.query("update app_private.gg_events set starts_on='2027-03-14',start_time='02:30',end_time='03:30' where id=$1",[dst.id]);
+  await cmd(P.ben,{op:'rsvp',eventId:dst.id,answer:'going'});
+  const d=(await feed()).find(i=>i.title==='Fictional early meeting')!;
+  assert.ok(Date.parse(d.endsAt)>Date.parse(d.startsAt),'a valid calendar row on the spring-forward day');
+  await cmd(P.ben,{op:'rsvp',eventId:dst.id,answer:null});
   assert.deepEqual(await feed(),[]);
  }finally{await db.close();}
 });
