@@ -100,6 +100,18 @@ test('Talk Activity runs its gated views and checks Home in both modes', () => {
   assert.ok(!other.extra.includes('browser:activity') && !other.extra.includes('browser:home-talk'));
 });
 
+test('Talk privacy checks follow Settings and Saved without requiring a change to the harness', () => {
+  for (const file of ['app/talk/settings/page.tsx', 'app/talk/saved/page.tsx',
+    'app/api/talk/settings/route.ts', 'app/api/talk/saved/route.ts',
+    'components/talk/settings.tsx', 'components/talk/saved.tsx', 'components/talk/use-talk-refresh.ts',
+    'lib/talk/settings.ts', 'lib/server/talk-v2.ts', 'supabase/migrations/20261221080000_talk_alert_preferences.sql']) {
+    const result = plan([file]);
+    assert.ok(result.extra.includes('browser:activity'), file);
+    assert.ok(!result.extra.includes('browser:home-talk'), file);
+  }
+  assert.ok(!plan(['components/talk/composer.tsx']).extra.includes('browser:activity'));
+});
+
 test('git changes preserve paths from both sides of a rename and a deletion', t => {
   const root = fixture(t, {'tests/old module/case.test.ts': '', 'tests/deleted.test.ts': ''});
   const git = (...args: string[]) => execFileSync('git', [
