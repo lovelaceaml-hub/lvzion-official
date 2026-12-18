@@ -16,6 +16,15 @@ test('a signed-out member returns to Study Rooms after signing in',async({page,b
  await signIn(page,'/sign-in?continue=study-rooms',baseURL);
  await expect(page).toHaveURL(baseURL+'/modules/study-rooms');
 });
+test('a signed-out member returns to the Talk view they opened',async({page,baseURL})=>{
+ await page.route('**/api/talk/**',route=>route.fulfill({status:401,json:{error:'Sign in to continue.'}}));
+ await page.goto('/talk/saved');
+ const link=page.locator('main').getByRole('link',{name:'Sign in',exact:true});
+ await expect(link).toHaveAttribute('href','/sign-in?continue=talk-saved');
+ await signIn(page,'/sign-in?continue=talk-saved',baseURL);
+ await expect(page).toHaveURL(baseURL+'/talk/saved');
+});
+
 test('plain sign-in still lands on Home',async({page,baseURL})=>{
  await signIn(page,'/sign-in',baseURL);
  await expect(page).toHaveURL(baseURL+'/members');

@@ -3,10 +3,24 @@
  * Only these names are accepted, never an address, so a link cannot use sign-in to send anyone elsewhere.
  */
 const APPS=['announcements','concert','contacts','continuous-display','gospel-planning','group-goals','guidance-teachers','mothers-love','preaching','study-rooms','work-mission-prayer','worship-duty'] as const;
-export type ReturnApp=typeof APPS[number];
+const TALK_RETURNS=[
+ ['talk','/talk'],
+ ['talk-saved','/talk/saved'],
+ ['talk-scheduled','/talk/scheduled'],
+ ['talk-threads','/talk/threads'],
+] as const;
+export type ReturnApp=typeof APPS[number]|typeof TALK_RETURNS[number][0];
 /** The sign-in link for an app's own page. */
 export const signInTo=(app:ReturnApp)=>'/sign-in?continue='+app;
-/** The app's path for a name on the list; null for anything else. */
-export function returnPath(name:unknown):string|null{const app=APPS.find(a=>a===name);return app?'/modules/'+app:null;}
-/** The sign-in link for the page being shown: back to its app, or plain sign-in anywhere else. */
-export function signInFrom(path:string|null):string{const app=APPS.find(a=>path==='/modules/'+a||path?.startsWith('/modules/'+a+'/'));return app?signInTo(app):'/sign-in';}
+/** The internal path for a name on the list; null for anything else. */
+export function returnPath(name:unknown):string|null{
+ const app=APPS.find(a=>a===name);
+ return app?'/modules/'+app:TALK_RETURNS.find(([key])=>key===name)?.[1]??null;
+}
+/** The sign-in link for the page being shown, using only fixed return destinations. */
+export function signInFrom(path:string|null):string{
+ const talk=TALK_RETURNS.find(([,destination])=>path===destination);
+ if(talk)return signInTo(talk[0]);
+ const app=APPS.find(a=>path==='/modules/'+a||path?.startsWith('/modules/'+a+'/'));
+ return app?signInTo(app):'/sign-in';
+}

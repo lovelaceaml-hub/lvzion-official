@@ -17,6 +17,18 @@ test('the header link keeps the app being shown, and is plain anywhere else',()=
  assert.equal(signInFrom('/modules/study-rooms/members'),'/sign-in?continue=study-rooms');
  for(const path of [null,'/','/members','/modules/','/modules/study-rooms-old','/modules/unknown','//evil.example/modules/study-rooms'])assert.equal(signInFrom(path),'/sign-in',String(path));
 });
+test('Talk returns to its inbox and named views using fixed destinations',()=>{
+ for(const [name,path] of [
+  ['talk','/talk'],['talk-saved','/talk/saved'],['talk-scheduled','/talk/scheduled'],['talk-threads','/talk/threads'],
+ ]){
+  assert.equal(returnPath(name),path);
+  assert.equal(signInFrom(path),'/sign-in?continue='+name);
+  assert.ok(existsSync('app'+path+'/page.tsx'),path);
+ }
+ assert.equal(returnPath('/talk/saved'),null);
+ assert.equal(signInFrom('/talk/saved/extra'),'/sign-in');
+});
+
 test('every sign-in link in an app names a real page on the list',()=>{
  const files=['app','components'].flatMap(root=>readdirSync(root,{recursive:true,encoding:'utf8'}).filter(f=>f.endsWith('.tsx')).map(f=>root+'/'+f));
  const used=new Set<string>();

@@ -21,7 +21,7 @@ export default async function HelpCard(){
   <ol>
    <li>Got an invitation email? Open it and choose your username and password.</li>
    <li>No invitation? Scan the code, enter your name and personal email, and send it.</li>
-   <li>A leader confirms who you are and links you to your member record. Then sign in at lvz.app.</li>
+   <li>An authorized leader checks your identity and matches your record. If you need to activate a login, ask your leader when invitations are available.</li>
   </ol>
   <p className="help-card-foot">Need help? Ask your group leader after service. Add lvz.app to your Home Screen once you are in.</p>
  </main>;

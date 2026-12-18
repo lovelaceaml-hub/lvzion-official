@@ -13,6 +13,10 @@ Phase 0 of the one app plan ([plan](../plans/ONE-CHURCH-APP.md); plan page tab "
 
 Anthony's choices that this follows (plan page, 2026-12-17): minimum password stays 6 (ac-d01); the match list is verified by all group leaders (ac-d04). Assumed until he says otherwise: the lobby QR opens Request access (ac-d03).
 
+## Request access and lobby help
+
+The printed account help card opens **Request access**. It is separate from the Concert check-in station at `/qr`. An organizational reviewer verifies the person, explicitly chooses the existing active member record, and records the decision in **Manage › Access**. The review records the match. To activate a login, the member still needs an authorized invitation and must complete its activation. While invitations are on hold, staff can help members who already have accounts use password recovery and record requests for later follow-up.
+
 ## Match list (Manage › Match list)
 
 Each name from the duty app sits next to the lvz.app member record it belongs to, so duty history later lands on the right person.
@@ -20,7 +24,7 @@ Each name from the duty app sits next to the lvz.app member record it belongs to
 - **Who sees it:** every current group leader, pastoral staff, member administrators and the owner. Nobody else; the tile does not appear for them.
 - **Owner adds names:** paste them, one per line (up to 400 per save; repeats are kept once). Apply the duty app's own name corrections before pasting. Names live only in the app's database, never in Git.
 - **Suggestions:** a name that exactly matches one active or unassigned member record shows "Suggested". It is only a hint: names alone never prove who someone is, and a suggestion is never confirmed by itself.
-- **Verifiers decide each name:** Confirm (or match to another record), or **Not this person or not sure** with a reason, which puts the name in the **Queue**. Any verifier can work the queue. **Start over** reopens a decided name. Every decision records who made it and is audited.
+- **Verifiers decide each name:** Confirm (or match to another record), or **Not this person or not sure** with a reason, which puts the name in the **Queue**. Any verifier can work the queue. **Start over** reopens a decided name. Every decision records who made it and is audited. If another verifier changes the row, check the refreshed row before deciding again.
 - **Owner only:** **Leave out** (with a reason) for a name that is not coming over, **Remove** for an open name added by mistake, and **Approve the list** once every name is matched or left out. Approval locks the list; withdrawing it (with a reason) unlocks it.
 - **Readiness** at the top: active members who can sign in, invitations waiting, new signups waiting for a leader, duty names matched, and matched people who can sign in. A switch waits until the people who use that app are in.
 - **Lobby help card:** `/members/help-card` (signed-in members) prints a card whose QR opens Request access, so a person with a record is matched to it and no second record is made.
