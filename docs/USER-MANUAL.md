@@ -54,7 +54,7 @@ Preaching moved to its own app (see Preaching). **My Group** holds leaders' memb
 
 ### Preaching
 
-Plan a preaching session with one or two partners from any group, or post it as "Partner needed". Your own plan is on the schedule at once; partners confirm or say they can't, and your leaders look it over afterwards. After the session, one partner records the shared result for everyone. **Schedule** shows your group's sessions by day, **Places** lists where members go (star the ones you use most so they come first, or tap **Suggest a place** to send a new one to the managers), and you can add the times you can usually go under My availability (only you and your leaders see them). [Preaching guide](preaching/README.md)
+Plan a preaching session with one or two partners from any group, or post it as "Partner needed". Your own plan is on the schedule at once; partners confirm or say they can't, and your leaders look it over afterwards. After the session, one partner records the shared result for everyone. **Schedule** shows your group's sessions by day, **Places** lists where members go (star the ones you use most so they come first, or tap **Suggest a place** to send a new one to the managers), and you can add the times you can usually go under My availability (only you and your leaders see them). Leaders can tap **Suggest teams** or **Cast lots** on Schedule to pair the members they lead from their availability, **Use** a team to plan it, and **Publish week** to send all of the week's proposals at once. [Preaching guide](preaching/README.md)
 
 ### Guidance Teachers
 
@@ -67,6 +67,8 @@ For your group and its units. **Overview** shows your next steps and the group a
 ### Talk
 
 Your group's board and your unit's chat, in one place. Open it with the speech bubble at the top of any page; a dot means something new. Write, add pictures or files (up to 15 MB), react with any emoji, and press and hold a message to edit or remove your own. Leaders can pin announcements and remove messages in their spaces.
+
+**Replies and mentions.** Press and hold a message and choose **Reply** to answer it in a side panel; the message then shows how many replies it has. You hear about new replies to messages you wrote, answered or were named in (choose **Stop telling me about this** to stop). Type **@** to name someone who can read the space, or **@leaders**; leaders can also use **@everyone**. Messages that name you are highlighted, and the Talk page shows **@** with a count. You can change a message for 24 hours after sending it. Leaders can close replies and pin up to 5 messages.
 
 House rules: each space says who can read it (the people placed there and their leaders). Keep it kind and about church life; share prayer and care needs in **Care** when they are private. Messages are kept for 90 days, pinned announcements while they stay pinned. There are no private messages between members. If something worries you, tell your group or unit leader. [Talk guide](talk/README.md)
 

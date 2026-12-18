@@ -93,3 +93,86 @@ test('header button, inbox, posting, any emoji, a picture, unread and privacy',a
   await expect(page.getByText('Fictional welcome')).toHaveCount(0);
  }finally{await gg.close();}
 });
+
+test('replies one level deep, @mentions with a picker, for-you counts, closing replies and stop telling me',async({page})=>{
+ const gg=await openGroupGoals(page,{as:member.gina,path:'/talk'});
+ try{
+  const header=page.getByRole('banner',{name:'Application header'});
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  // The @ picker lists people who can read the board.
+  const box=page.getByPlaceholder('Message Demo Group A');
+  await box.fill('Can @Be');
+  const menu=page.getByRole('listbox',{name:'People to mention'});
+  await expect(menu.getByRole('option',{name:/Ben Example/})).toBeVisible();
+  await expect(menu.getByRole('option',{name:/Cara Example/})).toHaveCount(0);
+  await expect(menu.getByRole('option',{name:/@everyone/})).toHaveCount(0);
+  await menu.getByRole('button',{name:/Ben Example/}).click();
+  await expect(box).toHaveValue('Can @Ben Example ');
+  await box.pressSequentially('bring chairs?');
+  await page.getByRole('button',{name:'Send',exact:true}).click();
+  const ask=page.locator('.talk-msg').filter({hasText:'bring chairs?'});
+  await expect(ask.locator('.talk-mention')).toHaveText('@Ben Example');
+  await capture(page,'talk-mention-sent');
+
+  // Ben sees it as for him, answers in the thread.
+  gg.use(member.ben);
+  await page.goto('/talk');
+  await expect(page.getByRole('link',{name:/Demo Group A board, 1 new, 1 for you/})).toBeVisible();
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  await expect(ask).toHaveAttribute('data-for-me','true');
+  await expect(ask.locator('.talk-mention')).toHaveAttribute('data-me','true');
+  await ask.getByRole('button',{name:/Actions for/}).click();
+  await page.getByRole('dialog',{name:'Message actions'}).getByRole('button',{name:'Reply'}).click();
+  const thread=page.getByRole('dialog',{name:'Replies'});
+  await expect(thread.getByText('No replies yet')).toBeVisible();
+  // Problems while replying show inside the sheet, not behind it.
+  await thread.locator('input[type=file]').setInputFiles({name:'Fictional tool.exe',mimeType:'application/x-msdownload',buffer:Buffer.from('x')});
+  await expect(thread.getByRole('status').filter({hasText:'can be shared'})).toBeVisible();
+  await thread.getByPlaceholder('Reply').fill('Fictional yes, six chairs');
+  await thread.getByRole('button',{name:'Send reply'}).click();
+  await expect(thread.locator('.talk-msg').filter({hasText:'Fictional yes, six chairs'})).toBeVisible();
+  await expect(thread.getByText('1 reply',{exact:true})).toBeVisible();
+  await capture(page,'talk-thread');
+  await thread.getByRole('button',{name:'Close replies view'}).click();
+  await expect(ask.getByRole('button',{name:/^1 reply/})).toBeVisible();
+  await expect(page.locator('.talk-msg').filter({hasText:'six chairs'})).toHaveCount(0);
+
+  // Gina follows her own question: the reply counts for her, and opening it clears that.
+  gg.use(member.gina);
+  await page.goto('/talk');
+  await expect(page.getByRole('link',{name:/Demo Group A board, 1 for you/})).toBeVisible();
+  await expect(header.getByRole('link',{name:'Talk, 1 with new messages'})).toBeVisible();
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  await ask.getByRole('button',{name:'1 reply, 1 new'}).click();
+  await expect(thread.locator('.talk-msg').filter({hasText:'six chairs'})).toBeVisible();
+  await expect(thread.getByRole('button',{name:'Stop telling me about this'})).toBeVisible();
+  await expect(thread.getByRole('button',{name:'Close replies',exact:true})).toHaveCount(0);
+  await thread.getByRole('button',{name:'Close replies view'}).click();
+  await expect(ask.getByRole('button',{name:'1 reply'})).toBeVisible();
+  await page.goto('/talk');
+  await expect(page.getByRole('link',{name:/Demo Group A board, /})).toHaveCount(0);
+
+  // Isla leads the group: she can use @everyone and close replies.
+  gg.use(member.isla);
+  await page.goto('/talk');
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  await box.fill('@ev');
+  await menu.getByRole('button',{name:/@everyone/}).click();
+  await box.pressSequentially('Fictional rehearsal moved');
+  await page.getByRole('button',{name:'Send',exact:true}).click();
+  await expect(page.locator('.talk-msg').filter({hasText:'rehearsal moved'}).locator('.talk-mention')).toHaveText('@everyone');
+  await ask.getByRole('button',{name:/^1 reply/}).click();
+  await thread.getByRole('button',{name:'Close replies',exact:true}).click();
+  await expect(thread.getByRole('button',{name:'Open replies'})).toBeVisible();
+  await thread.getByRole('button',{name:'Close replies view'}).click();
+
+  // Eira is named by @everyone, and cannot reply once replies are closed.
+  gg.use(member.eira);
+  await page.goto('/talk');
+  await expect(page.getByRole('link',{name:/Demo Group A board, 2 new, 1 for you/})).toBeVisible();
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  await ask.getByRole('button',{name:/1 reply.*closed/}).click();
+  await expect(thread.getByText('Replies are closed.')).toBeVisible();
+  await expect(thread.getByPlaceholder('Reply')).toHaveCount(0);
+ }finally{await gg.close();}
+});
