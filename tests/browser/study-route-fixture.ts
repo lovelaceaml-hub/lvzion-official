@@ -5,7 +5,7 @@ import {simulateAdmin,type AdminData} from '../../lib/study-rooms/admin';
 import {parseHistoryQuery,previewHistory} from '../../lib/study-rooms/history';
 
 type Options={manager?:boolean;nowMinute?:number;startGrace?:number;firstDay?:string|null;
- /** Switch guards (20261218100000); absent means a database without them. */ready?:boolean;takeover?:boolean;notices?:StudyNotice[];
+ /** Switch guards (20261218100001); absent means a database without them. */ready?:boolean;takeover?:boolean;notices?:StudyNotice[];
  /** More fictional bookings for today. */extra?:Booking[];
  /** Answers a command before the simulator does; return undefined to let it through. */answer?:(command:BookingCommand)=>unknown};
 export async function openStudyRoute(page:Page,{manager=false,nowMinute=540,startGrace,firstDay,ready,takeover,notices,extra=[],answer}:Options={}){

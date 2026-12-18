@@ -4,7 +4,7 @@ import {isPlainObject,uuidPattern} from './domain.ts';
 export type StudyPerson={id:string;name:string};
 export type StudySettings={bookingsOpen:boolean;startGrace:number;managers:StudyPerson[];candidates:StudyPerson[];/** Absent until the database has the first-day setting. */firstDay?:string|null;/** Confirmed, unfinished bookings dated before firstDay. */earlyBookings?:number;
  /** The first day as stored, also once it has arrived. */firstDaySet?:string|null;/** The day the old booking page stops taking bookings, as the owner confirmed it. */oldLastDay?:string|null;
- /** Both guards set: booking here can open. Absent before 20261218100000. */ready?:boolean;/** Priority booking is on. */takeover?:boolean};
+ /** Both guards set: booking here can open. Absent before 20261218100001. */ready?:boolean;/** Priority booking is on. */takeover?:boolean};
 export type StudySettingsCommand={action:'booking.set'|'grace.set'|'takeover.set';on:boolean}|{action:'manager.add'|'manager.remove';memberId:string}|{action:'firstDay.set'|'oldLastDay.set';day:string|null};
 
 export function parseStudySettings(value:unknown):StudySettingsCommand{

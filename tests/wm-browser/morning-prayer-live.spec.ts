@@ -20,7 +20,7 @@ async function setup(page:Page,manager=true){
  });
  await page.goto('/modules/work-mission-prayer');
  await expect(page.getByRole('heading',{name:'Your next gathering'})).toBeVisible();
- return {commands,setData:(value:typeof data)=>{data=value;},get data(){return data;}};
+ return {commands,setData:(value:Record<string,unknown>)=>{data=value as typeof data;},get data(){return data;}};
 }
 async function useMonthTextFallback(page:Page){
  await page.addInitScript(()=>{
@@ -259,3 +259,15 @@ test('persistent Home links home and a deliberate swipe changes tabs without wra
  await swipe(-80,0,700);await expect(current()).toHaveText('Schedule');
 });
 
+test('a member with only the default member view sees Materials and Join inside the window',async({page})=>{
+ const f=await setup(page,false);
+ const ready={...f.data,capabilities:['join_gathering','view_materials','view_schedule'],
+  meetingStates:[{occurrenceId:id(1),ready:true,configured:false}],
+  materials:[{key:'reading-member',kind:'reading',revision:1,body:{title:'Fictional reading',summary:'Fictional wording',items:['Fictional point'],sourceLabel:'Fictional chapter 2'}}]};
+ f.setData(ready);
+ await page.reload();
+ await expect(page.getByRole('button',{name:'Join the gathering'}).first()).toBeVisible();
+ await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'More',exact:true}).click();
+ await page.getByRole('dialog',{name:'More options'}).getByRole('button',{name:'Materials',exact:true}).click();
+ await expect(page.getByText('Fictional reading')).toBeVisible();
+});
