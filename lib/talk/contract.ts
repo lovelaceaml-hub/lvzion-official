@@ -49,9 +49,9 @@ export type CoverCard={card:'cover';serviceId:string;dutyId:string;duty:string;d
 /** The week's services in a department space, posted on Sunday (tk-s07). */
 export type WeekCard={card:'week';weekStart:string;department:string;services:{serviceId:string;worship:string;period:string;startsAt:string;places:number;open:number;mine:string[]}[]};
 export type Card=CoverCard|WeekCard;
-export type SpaceKind='group'|'unit'|'department';
+export type SpaceKind='group'|'unit'|'department'|'group_leaders';
 /** How a space is named in lists: a group's board, a unit's chat, a department's team space. */
-export const spaceTitle=(kind:SpaceKind,name:string)=>kind==='group'?name+' board':kind==='unit'?name+' chat':name+' team';
+export const spaceTitle=(kind:SpaceKind,name:string)=>kind==='group'?name+' board':kind==='unit'?name+' chat':kind==='department'?name+' team':name;
 /** The top of a department space: its next service with open places, and whether the Sunday post is on. */
 export type DepartmentInfo={key:string;weekly:boolean;next:{serviceId:string;worship:string;period:string;startsAt:string;open:number}|null};
 export type Poll={options:{text:string;count:number;mine:boolean}[];multi:boolean;closesAt:string|null;closed:boolean;voters:number;canClose:boolean};

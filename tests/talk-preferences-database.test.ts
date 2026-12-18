@@ -46,7 +46,7 @@ test('Talk levels default to For me and are private to members with current spac
    insert into app_private.role_assignments(member_id,role_key,group_id,appointed_at)
    values('${memberId(109)}','group_leader','${groupA}',now()-interval '1 day');
   `);
-  const board=(await db.query<{id:string}>('select id from app_private.talk_spaces where group_id=$1',[groupA])).rows[0].id;
+  const board=(await db.query<{id:string}>("select id from app_private.talk_spaces where group_id=$1 and kind='group'",[groupA])).rows[0].id;
   const unit=(await db.query<{id:string}>('select id from app_private.talk_spaces where unit_id=$1',[unitA1])).rows[0].id;
   const change={op:'space.level',spaceId:unit,level:'muted',requestId:randomUUID()};
 

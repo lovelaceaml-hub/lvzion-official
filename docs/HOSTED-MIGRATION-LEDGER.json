@@ -1326,6 +1326,14 @@
    "status": "not applied",
    "note": "Binds each Little Assistant proposal to one current question. Depends on duty_assistant and assistant_release_cap. Verified with fictional data on disposable PGlite. Apply only alongside the reviewed Little Assistant rollout, while disabled.",
    "source_sha256": "f9e0540a7198e3fc6b1ea4b3d46cce8cd1b5d3e5df887bd4638556a3f960c9b7"
+  },
+  {
+   "name": "talk_group_leaders",
+   "repository_version": "20261221140000",
+   "source": "supabase/migrations/20261221140000_talk_group_leaders.sql",
+   "status": "not applied",
+   "note": "Prepares one appointment-scoped Talk room per group, off by default. See docs/talk/group-leaders.md.",
+   "source_sha256": "2b2c6a40a40facda380ddd33748e66fb817d0d2c628d8b3364876ef7ca825ca1"
   }
  ],
  "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",
