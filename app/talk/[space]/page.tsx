@@ -2,12 +2,12 @@
 import {use} from 'react';
 import Link from 'next/link';
 import {talkSpaceTitle} from '../../../components/talk/space-kind';
-import {FrameControls} from '../../../components/app-frame';
+import TalkFrameControls from '../../../components/talk/frame-controls';
 import TalkConversation from '../../../components/talk/conversation';
 import {ChevronLeft} from '../../../components/home-icons';
 import {isUuid} from '../../../lib/talk/contract';
 import {EmptyState} from '../../../components/ui-kit';
-import {talkFrameControls,useTalkWorkspace} from '../../../components/talk/workspace';
+import {useTalkWorkspace} from '../../../components/talk/workspace';
 import {MessageCircle} from '../../../components/home-icons';
 
 /** One Talk space, full screen on the phone. */
@@ -25,7 +25,7 @@ export default function TalkSpacePage({params}:{params:Promise<{space:string}>})
   </header>}/>:<div className="ui-glass talk-empty"><EmptyState icon={<MessageCircle/>} title="Conversation not found"><Link href="/talk">Back to Talk</Link></EmptyState></div>;
  if(workspace)return conversation;
  return <main className="ui-main ui-narrow talk-page">
-  <FrameControls {...talkFrameControls}/>
+  <TalkFrameControls/>
   {conversation}
  </main>;
 }

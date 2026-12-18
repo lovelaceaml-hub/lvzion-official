@@ -2,18 +2,12 @@
 
 import {createContext,useCallback,useContext,useLayoutEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {useParams,usePathname} from 'next/navigation';
-import {FrameControls} from '../app-frame';
+import TalkFrameControls from './frame-controls';
 import {isUuid} from '../../lib/talk/contract';
 import TalkInbox from './inbox';
 
 const TalkWorkspaceContext=createContext<{denySpace:(id:string,status:number)=>void;allowSpace:(id:string)=>void}|null>(null);
 export const useTalkWorkspace=()=>useContext(TalkWorkspaceContext);
-
-export const talkFrameControls={
- title:'Talk',module:'talk',
- left:{label:'My Week',icon:'calendar' as const,href:'/members'},
- right:{label:'Talk',icon:'chat' as const,href:'/talk',active:true},
-};
 
 export default function TalkWorkspace({children}:{children:ReactNode}){
  const pathname=usePathname();
@@ -50,7 +44,7 @@ export default function TalkWorkspace({children}:{children:ReactNode}){
  if(!active)return children;
  return <TalkWorkspaceContext.Provider value={context}>
   <main className="ui-main talk-page talk-workspace" data-talk-v2="" data-open={pathname!=='/talk'?'true':undefined}>
-   <FrameControls {...talkFrameControls}/>
+   <TalkFrameControls/>
    <div className="talk-workspace-layout">
     <nav ref={inbox} className="talk-workspace-inbox" aria-label="Talk conversations">
      <header className="ui-heading talk-heading"><h1 tabIndex={-1} ref={heading}>Talk</h1></header>
