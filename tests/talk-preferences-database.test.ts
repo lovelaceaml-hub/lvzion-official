@@ -4,6 +4,7 @@ import {readFile,readdir} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import {PGlite} from '@electric-sql/pglite';
 import type {TalkPreferences} from '../lib/talk/contract.ts';
+import type {TalkQuietHours} from '../lib/talk/settings.ts';
 
 const groupA='22222222-2222-4222-8222-000000000001';
 const unitA1='33333333-3333-4333-8333-000000000001';
@@ -81,8 +82,54 @@ test('Talk levels default to For me and are private to members with current spac
    await tx.exec('set local role anon');
    await tx.query('select public.talk_preferences()');
   }),denied);
+  const alerts=(actor:number)=>call<{ordinaryText:boolean;quietHours:TalkQuietHours;showDetails:boolean}>(actor,'select public.talk_alert_preferences() result');
+  const setQuiet=(actor:number,enabled:boolean,start:string|null,end:string|null)=>call<TalkQuietHours>(actor,
+   'select public.talk_set_quiet_hours($1,$2,$3) result',[enabled,start,end]);
+  const optIn=(actor:number,enabled:boolean|null)=>call(actor,'select public.talk_set_ordinary_text($1) result',[enabled]);
+  const enableDetails=(actor:number)=>call(actor,'select public.talk_enable_shared_details() result');
+  const shared=(actor:number)=>call<{settings:{showDetails:boolean;version:number;[key:string]:number|boolean}}>(
+   actor,'select public.notification_settings() result');
+  const defaults={ordinaryText:false,showDetails:false,quietHours:{enabled:false,start:null,end:null}};
+  assert.deepEqual(await alerts(107),defaults);
+  await assert.rejects(optIn(107,true),{code:'23514',message:'TALK_SHOW_DETAILS_REQUIRED'});
+  const sharedBefore=await shared(107);
+  assert.deepEqual(await enableDetails(107),{showDetails:true});
+  assert.equal((await alerts(107)).ordinaryText,false,'shared details are separate from the Talk opt-in');
+  assert.deepEqual((await shared(107)).settings,{...sharedBefore.settings,showDetails:true,version:sharedBefore.settings.version+1});
+  await enableDetails(107);
+  assert.equal((await shared(107)).settings.version,sharedBefore.settings.version+1,'repeating enable does not save again');
+  assert.deepEqual(await optIn(107,true),{ordinaryText:true});
+  assert.deepEqual(await setQuiet(107,true,'21:00','07:00'),{enabled:true,start:'21:00',end:'07:00'});
+  assert.deepEqual(await alerts(107),{ordinaryText:true,showDetails:true,quietHours:{enabled:true,start:'21:00',end:'07:00'}});
+  assert.deepEqual(await alerts(109),defaults,'a group leader has no view of another member’s alert settings');
+  assert.deepEqual(await optIn(107,false),{ordinaryText:false});
+  for(const [start,end] of [[null,'07:00'],['24:00','07:00'],['21:00','21:00']]){
+   await assert.rejects(setQuiet(107,true,start,end),{code:'22023'});
+  }
+  await assert.rejects(optIn(107,null),{code:'22023'});
+  assert.deepEqual(await alerts(107),{ordinaryText:false,showDetails:true,quietHours:{enabled:true,start:'21:00',end:'07:00'}});
+  await setQuiet(107,false,'21:00','07:00');
+  assert.deepEqual(await alerts(107),{ordinaryText:false,showDetails:true,quietHours:{enabled:false,start:'21:00',end:'07:00'}});
+  await db.query('update app_private.member_notification_settings set show_details=false,reminders=false where member_id=$1',[memberId(107)]);
+  assert.equal((await alerts(107)).showDetails,false);
+  await assert.rejects(optIn(107,true),{code:'23514',message:'TALK_SHOW_DETAILS_REQUIRED'});
+  assert.deepEqual(await optIn(107,false),{ordinaryText:false},'members can opt out with Show details off');
+  const choices=(await shared(107)).settings;
+  await enableDetails(107);
+  assert.deepEqual((await shared(107)).settings,{...choices,showDetails:true,version:choices.version+1});
+  assert.equal((await alerts(107)).ordinaryText,false);
+  assert.equal(Number((await db.query<{count:number}>('select count(*)::int count from app_private.push_outbox where member_id=$1',[memberId(107)])).rows[0].count),0);
+  assert.equal(await level(109,board),'for_me','alert choices do not change space levels');
+  await assert.rejects(call(109,'select * from app_private.talk_alert_preferences'),denied);
+  await assert.rejects(db.transaction(async tx=>{
+   await tx.exec('set local role anon');
+   await tx.query('select public.talk_set_ordinary_text(true)');
+  }),denied);
   await db.query('delete from app_private.account_links where member_id=$1',[memberId(107)]);
   await assert.rejects(list(107),denied);
+  await assert.rejects(alerts(107),denied);
+  await assert.rejects(optIn(107,true),denied);
+  await assert.rejects(enableDetails(107),denied);
  }finally{
   await db.close();
  }
