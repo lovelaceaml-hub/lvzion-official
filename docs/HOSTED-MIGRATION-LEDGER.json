@@ -787,6 +787,13 @@
    "note": "Caps Little Assistant give-backs at 3 per member per Las Vegas day (PR #131). Depends on duty_assistant: apply it immediately after duty_assistant, in the same sitting. 2026-12-15 hosted check: no assistant_* tables or functions exist, so it cannot be applied before duty_assistant and the bypass it closes does not exist live yet."
   },
   {
+   "name": "announcements_audiences",
+   "repository_version": "20261218204700",
+   "source": "supabase/migrations/20261218204700_announcements_audiences.sql",
+   "status": "not applied",
+   "note": "Announcements audiences (one app plan an-p01, an-p03 to an-p05): members-only default, everyone/group/unit/department audiences checked on every read, group leaders post to their own group and units, pinning, first day, separate public and TV lists (tv_announcements, server only). Tested only in disposable PGlite (tests/announcements-database.test.ts, tests/announcements-audiences-database.test.ts). Count app_private.announcements just before applying (0 on 2026-12-18). Apply with the release that ships the new screen; the old screen keeps working on it (a post without audience is for everyone). Release is the coordinator's call."
+  },
+  {
    "name": "notification_channels",
    "repository_version": "20261218200500",
    "source": "supabase/migrations/20261218200500_notification_channels.sql",

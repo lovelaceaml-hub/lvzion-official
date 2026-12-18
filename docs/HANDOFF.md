@@ -21,11 +21,15 @@ Every approved app is open to every signed-in member, including Unassigned membe
 | Guidance Teachers | [/modules/guidance-teachers](https://lvz.app/modules/guidance-teachers) | 2026-10-31 | [Guidance Teachers](guidance-teachers/README.md) | A real assignment |
 | Event Invitation and Registration | [/modules/concert](https://lvz.app/modules/concert), public [/concert/rsvp](https://lvz.app/concert/rsvp) | 2026-11-12 | [Concert](concert/README.md) | Whether the thank-you and survey went out after the December 6 concert |
 | Our Group | [/modules/group-goals](https://lvz.app/modules/group-goals) | 2026-12-02 | [Our Group](group-goals/README.md) | A real group using it |
-| Announcements | [/modules/announcements](https://lvz.app/modules/announcements), public feed [/api/announcements/feed](https://lvz.app/api/announcements/feed) | 2026-12-15 | [Announcements](announcements/README.md) | A first real post, and signed-in screens |
+| Announcements | [/modules/announcements](https://lvz.app/modules/announcements), public feed [/api/announcements/feed](https://lvz.app/api/announcements/feed) | 2026-12-15 | [Announcements](announcements/README.md) | A first real post, and signed-in screens. Audiences merged, not released |
 | Talk (header button, not an app tile) | [/talk](https://lvz.app/talk) | Released December 18, 2026 (`dpl_BnBCdoYVb8aorpcGFUVUaahVuK6Y`) | [Talk](talk/README.md) | Everything on the hosted app |
 | Lobby check-in stations (not an app tile) | [/qr](https://lvz.app/qr) | 2026-11-30 | [QR stations](qr/README.md) | |
 
 No physical phone check has been recorded for any app.
+
+## Announcements with audiences · December 18, 2026 (merged, not released)
+
+One app plan, Announcements tab (build thread A7). Built with the recommended answers to the unanswered an-d01 to an-d06: new notices start members only in the database and the screen; a notice is for everyone, a group, a unit or a department, checked by the database on every read; managers post to anyone and group leaders to their own group and units; pinning and an optional first day; the phone widget feed and a new server-only church TV list read only notices for everyone that carry their own switch. Migration `20261218204700_announcements_audiences` is not applied ([ledger](HOSTED-MIGRATION-LEDGER.json)); production held 0 announcements on December 18, so nothing needs review. Still to come: the bad-language hold for public notices (waits for the Mother's Love word filter) and Church Display reading the TV list (Display thread). Guide: [announcements/README.md](announcements/README.md).
 
 ## December 2026 redesign and sheep assistant · December 11, 2026 (released)
 
