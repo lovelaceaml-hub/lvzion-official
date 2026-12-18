@@ -135,6 +135,24 @@ test('Talk moderation routes use current member authority and strictly project r
  assert.equal(changed.status,409);
  assert.equal((await changed.json()).code,'REPORT_CHANGED');
 
+ // Cleanup's read-only outcome can coexist with ordinary closed cases and an open case.
+ const mixed=[metadata,
+  {id:'aaaaaaaa-aaaa-4aaa-8aaa-000000000004',createdAt,closedAt,outcome:'dismissed'},
+  {id:'aaaaaaaa-aaaa-4aaa-8aaa-000000000005',createdAt,closedAt,outcome:'expired'},
+  {id:'aaaaaaaa-aaaa-4aaa-8aaa-000000000006',createdAt,closedAt,outcome:'removed'}];
+ data({openCount:1,cases:mixed.map(item=>({...item,...sensitive}))});
+ assert.deepEqual(await (await collection.GET(get())).json(),{openCount:1,cases:mixed});
+ for(const item of mixed){
+  data({...item,...sensitive});
+  const got=await detail.GET(get('/'+item.id),{params:Promise.resolve({id:item.id})});
+  assert.equal(got.status,200);
+  assert.deepEqual(await got.json(),item.outcome===null?
+   {...item,reporter,text:sensitive.text,reason:sensitive.reason,canRemove:true}:{...item,reporter});
+ }
+ const callsBefore=state.calls.length;
+ assert.equal((await detail.POST(post({outcome:'expired',confirmed:true}),context)).status,400);
+ assert.equal(state.calls.length,callsBefore);
+
  state.actor='current moderator';
  data({id:reportId,outcome:'dismissed'});
  assert.deepEqual(await (await detail.POST(post({outcome:'dismissed',confirmed:true}),context)).json(),{id:reportId,outcome:'dismissed'});

@@ -1,11 +1,12 @@
 import {isUuid} from './contract.ts';
 
 export const REPORT_REASON_LIMIT=500;
-export type ReportOutcome='dismissed'|'removed';
+export type ReportResolutionOutcome='dismissed'|'removed';
+export type ReportOutcome=ReportResolutionOutcome|'expired';
 export type ReportSubmission={messageId:string;reason:string};
-export type ReportResolution={outcome:ReportOutcome;confirmed:true};
+export type ReportResolution={outcome:ReportResolutionOutcome;confirmed:true};
 export type ReportReceipt={id:string};
-export type ReportResolutionReceipt=ReportReceipt&{outcome:ReportOutcome};
+export type ReportResolutionReceipt=ReportReceipt&{outcome:ReportResolutionOutcome};
 export type ReportCase={id:string;createdAt:string;closedAt:string|null;outcome:ReportOutcome|null};
 export type ReportQueue={openCount:number;cases:ReportCase[]};
 export type ReportCount=Pick<ReportQueue,'openCount'>;
@@ -15,7 +16,8 @@ export type ReportDetail=
 
 const record=(value:unknown):Record<string,unknown>|null=>
  value!==null&&typeof value==='object'&&!Array.isArray(value)?value as Record<string,unknown>:null;
-const outcome=(value:unknown):value is ReportOutcome=>value==='dismissed'||value==='removed';
+const resolutionOutcome=(value:unknown):value is ReportResolutionOutcome=>value==='dismissed'||value==='removed';
+const caseOutcome=(value:unknown):value is ReportOutcome=>resolutionOutcome(value)||value==='expired';
 const date=(value:unknown):value is string=>typeof value==='string'&&value.length<=40&&Number.isFinite(Date.parse(value));
 const count=(value:unknown):value is number=>typeof value==='number'&&Number.isSafeInteger(value)&&value>=0;
 const controls=/[\u0000-\u0009\u000b-\u001f\u007f]/;
@@ -29,7 +31,7 @@ export function parseReportSubmission(value:unknown):ReportSubmission|null{
 
 export function parseReportResolution(value:unknown):ReportResolution|null{
  const input=record(value);
- return input&&Object.keys(input).length===2&&outcome(input.outcome)&&input.confirmed===true?
+ return input&&Object.keys(input).length===2&&resolutionOutcome(input.outcome)&&input.confirmed===true?
   {outcome:input.outcome,confirmed:true}:null;
 }
 
@@ -38,7 +40,7 @@ export function reportReceipt(value:unknown):ReportReceipt|null{
  return row&&isUuid(row.id)?{id:row.id}:null;
 }
 
-export function reportResolutionReceipt(value:unknown,id:string,expected:ReportOutcome):ReportResolutionReceipt|null{
+export function reportResolutionReceipt(value:unknown,id:string,expected:ReportResolutionOutcome):ReportResolutionReceipt|null{
  const row=record(value);
  return row?.id===id&&row.outcome===expected?{id,outcome:expected}:null;
 }
@@ -52,7 +54,7 @@ function reportCase(value:unknown):ReportCase|null{
  const row=record(value);
  if(!row||!isUuid(row.id)||!date(row.createdAt))return null;
  if(row.outcome===null&&row.closedAt===null)return {id:row.id,createdAt:row.createdAt,outcome:null,closedAt:null};
- if(!outcome(row.outcome)||!date(row.closedAt))return null;
+ if(!caseOutcome(row.outcome)||!date(row.closedAt))return null;
  return {id:row.id,createdAt:row.createdAt,outcome:row.outcome,closedAt:row.closedAt};
 }
 
