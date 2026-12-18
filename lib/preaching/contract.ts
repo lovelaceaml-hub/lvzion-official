@@ -80,7 +80,7 @@ function placeFields(p:Json){
 
 export const ACTIONS=['availability.save','session.create','session.revise','session.publish','session.respond','session.cancel',
  'session.review','session.reject','report.save','place.add','place.edit','place.retire',
- 'favorite.place','favorite.region','request.add','request.withdraw','request.decide'] as const;
+ 'favorite.place','favorite.region','request.add','request.withdraw','request.decide','week.publish'] as const;
 export type Action=typeof ACTIONS[number];
 export type Command={action:Action;requestId:string;payload:Json};
 export function isCommandReceipt(value:unknown):boolean{
@@ -135,6 +135,12 @@ export function parseCommand(input:unknown):Command{
    payload={label,region:text(p.region,60,false,'region'),area:text(p.area,80,false,'area'),address:text(p.address,200,false,'address'),note:text(p.note,600,false,'note')};
    break;}
   case 'request.withdraw':keys(p,['id','expected']);payload=id();break;
+  case 'week.publish':{
+   keys(p,['sessions']);
+   if(!Array.isArray(p.sessions)||p.sessions.length<1||p.sessions.length>40)fail('Publish 1 to 40 sessions at a time.');
+   const sessions=(p.sessions as unknown[]).map(x=>{const o=object(x);keys(o,['id','expected']);return {id:uuid(o.id),expected:natural(o.expected)};});
+   if(new Set(sessions.map(x=>x.id)).size!==sessions.length)fail();
+   payload={sessions};break;}
   case 'request.decide':
    if(p.decision==='add'){keys(p,['id','expected','decision','label','region','area','address','kind','teamLimit']);payload={...id(),decision:'add',...placeFields(p)};}
    else{keys(p,['id','expected','decision','reason']);if(p.decision!=='decline')fail();payload={...id(),decision:'decline',reason:text(p.reason,600,true,'reason')};}

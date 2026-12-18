@@ -15,17 +15,19 @@ export function orderPlaces(places:Place[],favorites?:{places:string[];regions:s
 const placeOptions=(places:Place[],favorites?:{places:string[];regions:string[]})=>orderPlaces(places,favorites).map(p=>({value:p.id,label:(favorites?.places.includes(p.id)?'♥ ':'')+(p.region?p.label+' · '+p.region:p.label)}));
 
 /** Plan a session, or change one. A partner who did not plan it changes only the place, with a reason. */
-export function PlanForm({data,session,send,busy,onDone,placeOnly}:{data:Workspace;session?:Session;send:Send;busy:boolean;onDone:()=>void;placeOnly?:boolean}){
+/** A suggested team (Suggest teams or Cast lots) fills a leader's plan for members they lead. */
+export type PlanStart={date:string;from:string;to:string;members:string[]};
+export function PlanForm({data,session,initial,send,busy,onDone,placeOnly}:{data:Workspace;session?:Session;initial?:PlanStart;send:Send;busy:boolean;onDone:()=>void;placeOnly?:boolean}){
  const me=data.me;
- const start=session?{date:sessionDay(session),from:vegasTime24(session.start),to:vegasTime24(session.end)}:{date:data.today>data.week?data.today:data.week,...blankTime()};
+ const start=session?{date:sessionDay(session),from:vegasTime24(session.start),to:vegasTime24(session.end)}:initial?{date:initial.date,from:initial.from,to:initial.to}:{date:data.today>data.week?data.today:data.week,...blankTime()};
  const [date,setDate]=useState(start.date),[from,setFrom]=useState(start.from),[to,setTo]=useState(start.to);
  const [place,setPlace]=useState(session?.place?.id??''),[reason,setReason]=useState('');
  // Versions are taken with the fields being edited, so a change made elsewhere is refused, never overwritten.
  const [expected]=useState(session?.version??0);
  const others=session?session.participants.filter(p=>!p.self).map(p=>p.id):[];
  // A leader who is not placed plans only for members they lead.
- const [self,setSelf]=useState(session?session.mine:me.placed);
- const [partners,setPartners]=useState<string[]>(others.length?others:session&&!session.mine?session.participants.map(p=>p.id):['']);
+ const [self,setSelf]=useState(session?session.mine:initial?false:me.placed);
+ const [partners,setPartners]=useState<string[]>(initial?initial.members:others.length?others:session&&!session.mine?session.participants.map(p=>p.id):['']);
  const [needs,setNeeds]=useState(session?.needsPartner??false);
  // Partners from any group (pr-d04 c). Planning for others is only for members you lead.
  const pool=self?data.members.filter(m=>!m.self):data.led.map(m=>({...m,self:false}));
