@@ -1350,6 +1350,14 @@
    "status": "not applied",
    "note": "Limits Little follow-up changes to the member assigned to the step and adds a read-only result check for an exact Contacts command. Requires contacts_little_scope first. Verify with the fictional Contacts database test before Little activation.",
    "source_sha256": "1eeb788a98968157505b18f6d6c3104b85527ee604627427e8cb31704bfec4f8"
+  },
+  {
+   "name": "talk_group_leaders",
+   "repository_version": "20261221140000",
+   "source": "supabase/migrations/20261221140000_talk_group_leaders.sql",
+   "status": "not applied",
+   "note": "Prepares one appointment-scoped Talk room per group, off by default. See docs/talk/group-leaders.md.",
+   "source_sha256": "2b2c6a40a40facda380ddd33748e66fb817d0d2c628d8b3364876ef7ca825ca1"
   }
  ],
  "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",
