@@ -83,6 +83,8 @@ export type AssistantProps={open:boolean;onClose:()=>void;onReplyWhileClosed?:()
 type Recognition={lang:string;interimResults:boolean;onresult:((e:{results:ArrayLike<ArrayLike<{transcript:string}>>})=>void)|null;onend:(()=>void)|null;start:()=>void;stop:()=>void};
 const speech=()=>{if(typeof window==='undefined')return null;const w=window as unknown as Record<string,unknown>;return (w.SpeechRecognition??w.webkitSpeechRecognition) as (new()=>Recognition)|undefined??null;};
 
+/** Regular width touch screens: the iPhone Duo inner screen upright or sideways, and tablets. */
+const BESIDE='(min-width:640px) and (min-height:600px) and (pointer:coarse)';
 export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport,canPreside,onSaved,onGoTo,request,context='LV Zion'}:AssistantProps){
  const dialog=useRef<HTMLDialogElement>(null),scroller=useRef<HTMLDivElement>(null),input=useRef<HTMLInputElement>(null);
  const [lines,setLines]=useState<Line[]>([]),[chatId,setChatId]=useState<string|undefined>();
@@ -95,7 +97,18 @@ export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport
  useEffect(()=>{setCanDictate(!!speech());},[]);
  const limitReached=remaining===0;
 
- useEffect(()=>{const node=dialog.current;if(open&&!node?.open)node?.showModal();if(!open&&node?.open)node.close();},[open]);
+ // iPhone Duo inner screen and tablets: Little opens beside the page (not over it), so the member can see what
+ // they are asking about. Phones and computers keep the modal sheet and panel.
+ useEffect(()=>{
+  const node=dialog.current,root=document.documentElement;if(!node)return;
+  if(open&&!node.open){
+   if(window.matchMedia(BESIDE).matches){node.dataset.beside='true';root.dataset.lvzBeside='true';node.show();}
+   else{delete node.dataset.beside;node.showModal();}
+  }
+  if(!open&&node.open)node.close();
+  if(!open)delete root.dataset.lvzBeside;
+ },[open]);
+ useEffect(()=>()=>{delete document.documentElement.dataset.lvzBeside;},[]);
  const refreshHistory=useCallback(async()=>{
   try{const list=await transport.chats();setHistory(list);setRemaining(list.remaining);setBlocked('');setHistoryError('');}
   catch(e){const err=e instanceof AssistantError?e:null;if(err?.code==='disabled')setBlocked('disabled');else if(err?.code==='session')setBlocked('session');else setHistoryError(err?.message??'History is unavailable right now.');}
@@ -178,7 +191,7 @@ export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport
   </button></li>)}</ul>
  </section>;
 
- return <dialog ref={dialog} className="wd-assist" aria-label="Little Assistant" onClose={onClose} onCancel={e=>{if(topics){e.preventDefault();setTopics(false);}}}>
+ return <dialog ref={dialog} className="wd-assist" aria-label="Little Assistant" onClose={onClose} onCancel={e=>{if(topics){e.preventDefault();setTopics(false);}}} onKeyDown={e=>{if(e.key!=='Escape'||!dialog.current?.dataset.beside)return;e.preventDefault();if(topics)setTopics(false);else dialog.current.close();}}>
   <div className="wd-assist-frame" data-thinking={thinking||undefined} data-welcome={!blocked&&lines.length===0||undefined}>
    <header className="wd-assist-header">
     <button type="button" className="wd-assist-round" aria-label="History and a little update" aria-expanded={topics} onClick={()=>{setTopics(true);void refreshHistory();}}><Clock3 size={20}/></button>
