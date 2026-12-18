@@ -31,15 +31,24 @@ export async function recognitionPicture(item:FeedItem):Promise<Blob>{
  ctx.textAlign='left';ctx.fillStyle='#626674';ctx.font='600 30px system-ui, sans-serif';ctx.fillText('THANK YOU,',PAD+24,340);
  ctx.fillStyle='#303342';ctx.font='700 60px system-ui, sans-serif';
  let y=410;for(const l of lines(ctx,item.recipient,W-2*PAD-48).slice(0,2)){ctx.fillText(l,PAD+24,y);y+=72;}
- let size=44;ctx.font=`400 ${size}px Georgia, serif`;let body=lines(ctx,item.message,W-2*PAD-48);
- while(body.length*size*1.4>H-y-380&&size>28){size-=2;ctx.font=`400 ${size}px Georgia, serif`;body=lines(ctx,item.message,W-2*PAD-48);}
- y+=30;ctx.fillStyle='#303342';for(const l of body){ctx.fillText(l,PAD+24,y);y+=size*1.4;}
- let x=PAD+24;y=H-300;ctx.font='600 28px system-ui, sans-serif';
+ // Expression chips sit at the bottom, above the address; lay them out first so the message knows its room.
+ ctx.font='600 28px system-ui, sans-serif';
+ const chips:{id:number;name:string;color:string;w:number;row:number;x:number}[]=[];let cx=PAD+24,row=0;
  for(const id of item.expressionIds){const e=expressionById(id);if(!e)continue;const w=ctx.measureText(e.name).width+92;
-  if(x+w>W-PAD){x=PAD+24;y+=72;}
-  ctx.fillStyle=e.color+'33';ctx.beginPath();ctx.roundRect(x,y-44,w,60,30);ctx.fill();
-  const img=await icon(id);if(img)ctx.drawImage(img,x+14,y-36,44,44);
-  ctx.fillStyle='#303342';ctx.fillText(e.name,x+68,y-4);x+=w+14;}
+  if(cx+w>W-PAD&&cx>PAD+24){cx=PAD+24;row++;}chips.push({id,name:e.name,color:e.color,w,row,x:cx});cx+=w+14;}
+ const chipsTop=H-170-72*row-44;
+ // The whole message always fits: shrink first, and if many line breaks still do not fit, run the lines together.
+ const room=chipsTop-40-(y+30),width=W-2*PAD-48;let size=44,body:string[]=[];
+ for(const text of [item.message,item.message.replace(/\s*\n+\s*/g,' ')]){
+  for(size=44;size>=14;size-=2){ctx.font=`400 ${size}px Georgia, serif`;body=lines(ctx,text,width);if(body.length*size*1.4<=room)break;}
+  if(body.length*size*1.4<=room)break;
+ }
+ y+=30+size;ctx.fillStyle='#303342';for(const l of body){ctx.fillText(l,PAD+24,y);y+=size*1.4;}
+ ctx.font='600 28px system-ui, sans-serif';
+ for(const c of chips){const cy=H-170-72*(row-c.row);
+  ctx.fillStyle=c.color+'33';ctx.beginPath();ctx.roundRect(c.x,cy-44,c.w,60,30);ctx.fill();
+  const img=await icon(c.id);if(img)ctx.drawImage(img,c.x+14,cy-36,44,44);
+  ctx.fillStyle='#303342';ctx.fillText(c.name,c.x+68,cy-4);}
  ctx.fillStyle='#626674';ctx.font='400 28px system-ui, sans-serif';ctx.textAlign='center';
  ctx.fillText('lvz.app/mothers-love',W/2,H-110);
  return await new Promise<Blob>((ok,no)=>canvas.toBlob(b=>b?ok(b):no(Error('The picture could not be made.')),'image/png'));

@@ -125,3 +125,15 @@ test('share as a picture: drawn in the browser with recipient, message and expre
  expect([bytes.readUInt32BE(16),bytes.readUInt32BE(20)]).toEqual([1080,1350]);
  await expect(share).toContainText('Saved');
 });
+
+test('share as a picture: a message with many line breaks and all nine expressions still fits',async({page})=>{
+ const long=item(2,{message:('Thank you\n').repeat(40).trim()+' last fictional words',expressionIds:[1,2,3,4,5,6,7,8,9]});
+ const state=fresh({items:[long]});await api(page,state);
+ await page.goto('/mothers-love');
+ const download=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Share the recognition to Fictional Friend 2 as a picture'}).click();
+ const file=await download;
+ if(process.env.ML_SHARE_PICTURE_OUT)await file.saveAs(process.env.ML_SHARE_PICTURE_OUT);
+ const bytes=await (await import('node:fs/promises')).readFile(await file.path());
+ expect([bytes.readUInt32BE(16),bytes.readUInt32BE(20)]).toEqual([1080,1350]);
+});
