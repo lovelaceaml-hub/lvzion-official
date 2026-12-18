@@ -11,7 +11,8 @@ export const KINDS=[
 ] as const;
 export type Kind=typeof KINDS[number]['key'];
 export type Preferences=Record<Kind,boolean>&{showDetails:boolean;version:number};
-export type Device={id:string;label:string;createdAt:string;lastSentAt:string|null};
+/** key: the first 16 hex digits of the SHA-256 of the phone's push address, so a page can tell which listed phone it is on. */
+export type Device={id:string;label:string;createdAt:string;lastSentAt:string|null;key:string};
 export type NotificationState={settings:Preferences;devices:Device[];manages:boolean;push:{available:boolean;publicKey:string|null}};
 
 const obj=(v:unknown):Record<string,unknown>=>{if(!v||typeof v!=='object'||Array.isArray(v))throw new Error('Invalid notification data');return v as Record<string,unknown>;};
@@ -23,7 +24,7 @@ export function parseState(raw:unknown):NotificationState{
  if(!Number.isSafeInteger(settings.version)||settings.version<0)throw new Error('Invalid notification data');
  for(const k of KINDS)settings[k.key]=bool(s[k.key]);
  if(!Array.isArray(p.devices))throw new Error('Invalid notification data');
- const devices=p.devices.slice(0,10).map(d=>{const o=obj(d);return {id:String(o.id),label:String(o.label).slice(0,40),createdAt:String(o.createdAt),lastSentAt:o.lastSentAt==null?null:String(o.lastSentAt)};});
+ const devices=p.devices.slice(0,10).map(d=>{const o=obj(d);return {id:String(o.id),label:String(o.label).slice(0,40),createdAt:String(o.createdAt),lastSentAt:o.lastSentAt==null?null:String(o.lastSentAt),key:typeof o.key==='string'&&/^[0-9a-f]{16}$/.test(o.key)?o.key:''};});
  return {settings,devices,manages:bool(p.manages),push:{available:bool(push.available),publicKey:typeof push.publicKey==='string'?push.publicKey:null}};
 }
 
@@ -87,4 +88,10 @@ export function keyBytes(base64:string):Uint8Array<ArrayBuffer>{
  const raw=atob(padded),out=new Uint8Array(new ArrayBuffer(raw.length));
  for(let i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);
  return out;
+}
+
+/** The same key the database lists for a phone (Device.key), worked out from this browser's push address. */
+export async function endpointKey(endpoint:string):Promise<string>{
+ const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(endpoint));
+ return [...new Uint8Array(digest)].slice(0,8).map(b=>b.toString(16).padStart(2,'0')).join('');
 }

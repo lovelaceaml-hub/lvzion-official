@@ -7,7 +7,7 @@ import {PGlite} from '@electric-sql/pglite';
 // fictional seed only. Never connects to Supabase or any push service.
 const mid=(n:number)=>'44444444-4444-4444-8444-'+String(n).padStart(12,'0');
 const phone=(n:number)=>({op:'subscribe',endpoint:'https://push.example.invalid/send/'+n,p256dh:'B'+'a'.repeat(86),auth:'c'.repeat(22),label:'Test phone '+n});
-type Settings={settings:Record<string,boolean|number>;devices:{id:string;label:string}[];manages:boolean};
+type Settings={settings:Record<string,boolean|number>;devices:{id:string;label:string;key:string}[];manages:boolean};
 type Claimed={id:string;kind:string;title:string;body:string;url:string;subscriptions:{id:string;endpoint:string}[]};
 type Item={uid:string;title:string;location:string|null;app:string;startsAt:string;endsAt:string};
 
@@ -69,16 +69,24 @@ test('notifications: preferences, phones, lock screen text, sender and calendar 
    await notice(101,'kind,summary|false,\'changes\',\'Your booking in Room 2 moved to 7:00 PM\'');
    assert.equal(await admin<number>('select count(*)::int v from app_private.push_outbox'),0);
    let s=await cmd(101,phone(1));assert.equal(s.devices.length,1);assert.equal(s.devices[0].label,'Test phone 1');
+   // The key lets the page tell which listed phone it is on: the first 16 hex digits of SHA-256 of the push address.
+   const {createHash}=await import('node:crypto');
+   assert.equal(s.devices[0].key,createHash('sha256').update(phone(1).endpoint).digest('hex').slice(0,16));
    s=await cmd(101,phone(1));assert.equal(s.devices.length,1,'the same phone twice is one phone');
    await denied(()=>cmd(101,{...phone(2),p256dh:'short'}),'23514');
    await notice(101,'kind,summary|false,\'changes\',\'Your booking in Room 2 moved to 7:00 PM\'');
    await notice(101,'summary|true,\'Ava asked off for travel\'');
    await notice(101,'kind|false,\'reviews\'');
-   const bodies=(await db.query<{kind:string;body:string}>('select kind,body from app_private.push_outbox order by created_at,id')).rows;
+   const bodies=(await db.query<{kind:string;body:string;detail:string|null}>('select kind,body,detail from app_private.push_outbox order by created_at,id')).rows;
    assert.deepEqual(bodies.map(b=>b.kind),['changes','asks','reviews']);
-   assert.equal(bodies[0].body,'Your booking in Room 2 moved to 7:00 PM');
+   assert.equal(bodies[0].body,'You have an update in Announcements.');
+   assert.equal(bodies[0].detail,'Your booking in Room 2 moved to 7:00 PM');
    assert.equal(bodies[1].body,'Something in Announcements needs you.','an ask never shows its line');
-   assert.match(bodies[2].body,/^An item waits for your review in /);
+   assert.equal(bodies[1].detail,null,'an ask never keeps its line');
+   assert.match(bodies[2].body,/^An item waits for your review in /);assert.equal(bodies[2].detail,null);
+   const sent=await claim();
+   assert.deepEqual(sent.map(b=>b.body),['Your booking in Room 2 moved to 7:00 PM','Something in Announcements needs you.',bodies[2].body]);
+   await db.exec('update app_private.push_outbox set claimed_until=null,attempts=0');
    // The in-app list shows the own line, never an ask's.
    const home=await as<{notifications:{description:string;requiresAction:boolean}[]}>(101,'select public.member_module_home() v');
    assert.ok(home.notifications.some(n=>n.description==='Your booking in Room 2 moved to 7:00 PM'));
@@ -88,13 +96,19 @@ test('notifications: preferences, phones, lock screen text, sender and calendar 
   await t.test('Show details off and kinds off are respected',async()=>{
    await db.exec('delete from app_private.push_outbox');
    const base={op:'save',reminders:true,asks:true,changes:true,announcements:true,reviews:true};
-   await cmd(101,{...base,expectedVersion:2,showDetails:false});
+   // Queued with details on, then turned off before sending: the phone gets the generic line.
    await notice(101,'kind,summary|false,\'changes\',\'Your booking in Room 2 moved to 7:00 PM\'');
-   assert.equal(await admin<string>('select body v from app_private.push_outbox'),'You have an update in Announcements.');
+   await cmd(101,{...base,expectedVersion:2,showDetails:false});
+   assert.deepEqual((await claim()).map(b=>b.body),['You have an update in Announcements.']);
+   await db.exec('update app_private.push_outbox set claimed_until=null,attempts=0');
+   // A kind turned off is not queued, and what was queued for it is given up rather than sent.
    await cmd(101,{...base,expectedVersion:3,showDetails:true,changes:false});
    await notice(101,'kind,summary|false,\'changes\',\'Your booking moved again\'');
    assert.equal(await admin<number>('select count(*)::int v from app_private.push_outbox'),1);
+   assert.deepEqual(await claim(),[]);
+   assert.ok(await admin<string>('select failed_at::text v from app_private.push_outbox'));
    await cmd(101,{...base,expectedVersion:4,showDetails:true});
+   await db.exec('update app_private.push_outbox set failed_at=null,claimed_until=null,attempts=0');
   });
 
   await t.test('a notice for a module the member may not use, or a broken settings row, never fails the module',async()=>{
@@ -116,6 +130,19 @@ test('notifications: preferences, phones, lock screen text, sender and calendar 
    await report([{id:own.id,sent:[own.subscriptions[0].id]},{id:test.id,sent:[test.subscriptions[0].id],gone:[test.subscriptions[1].id]}]);
    assert.equal(await admin<number>('select count(*)::int v from app_private.push_outbox where sent_at is not null'),2);
    assert.equal((await settings(102)).devices.length,1,'the gone phone is forgotten');
+   // Two phones, one delivered and one failed: only the failed phone is tried again, then the item is done.
+   await cmd(102,phone(5));
+   await db.exec("insert into app_private.push_outbox(member_id,kind,title,body,url,reference) values('"+mid(102)+"','changes','X','Two','/','partial:1')");
+   let two=(await claim()).find(b=>b.body==='Two')!;
+   assert.equal(two.subscriptions.length,2);
+   await report([{id:two.id,sent:[two.subscriptions[0].id],failed:[two.subscriptions[1].id]}]);
+   assert.equal(await admin<string|null>("select sent_at::text v from app_private.push_outbox where reference='partial:1'"),null);
+   two=(await claim()).find(b=>b.body==='Two')!;
+   assert.deepEqual(two.subscriptions.map(x=>x.id),[two.subscriptions[0].id]);
+   assert.notEqual(two.subscriptions[0].id,undefined);
+   await report([{id:two.id,sent:[two.subscriptions[0].id]}]);
+   assert.ok(await admin<string>("select sent_at::text v from app_private.push_outbox where reference='partial:1'"));
+   await cmd(102,{op:'unsubscribe',endpoint:phone(5).endpoint});
    // A failed send is tried again later, and given up after five tries.
    await cmd(102,{op:'test'}).catch(()=>{});
    await db.exec("insert into app_private.push_outbox(member_id,kind,title,body,url,reference) values('"+mid(102)+"','changes','X','Y','/','retry:1')");
@@ -147,7 +174,8 @@ test('notifications: preferences, phones, lock screen text, sender and calendar 
    assert.equal(await admin<number>(`select app_private.push_queue_reminders(${at('17:59')}) v`),0);
    assert.equal(await admin<number>(`select app_private.push_queue_reminders(${at('18:00')}) v`),1,'only the member with a phone');
    assert.equal(await admin<number>(`select app_private.push_queue_reminders(${at('18:30')}) v`),0,'once');
-   assert.equal(await admin<string>('select body v from app_private.push_outbox'),'Tomorrow 7:30 PM: Usher 1');
+   assert.equal(await admin<string>('select detail v from app_private.push_outbox'),'Tomorrow 7:30 PM: Usher 1');
+   assert.equal(await admin<string>('select body v from app_private.push_outbox'),'You have something tomorrow in Announcements.');
   });
 
   await t.test('calendar link: create keeps one link, reset replaces it, remove ends it',async()=>{

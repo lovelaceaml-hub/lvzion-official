@@ -3,7 +3,7 @@ import {useCallback,useEffect,useState} from 'react';
 import {FrameControls} from './app-frame';
 import {EmptyState,PageHeading} from './ui-kit';
 import {Bell,CalendarDays} from './home-icons';
-import {KINDS,deviceLabel,keyBytes,needsHomeScreen,parseState} from '../lib/notifications/contract';
+import {KINDS,deviceLabel,endpointKey,keyBytes,needsHomeScreen,parseState} from '../lib/notifications/contract';
 import type {Kind,NotificationState,Preferences} from '../lib/notifications/contract';
 import './appearance.css';
 import './notification-settings.css';
@@ -17,7 +17,7 @@ async function send(payload:unknown):Promise<Response>{
 /** Settings > Notifications: phone notifications for this phone, which kinds arrive, and lock screen details. */
 export default function NotificationSettings(){
  const [state,setState]=useState<NotificationState|null>(null),[error,setError]=useState(''),[status,setStatus]=useState(''),[busy,setBusy]=useState(false);
- const [thisPhone,setThisPhone]=useState<string|null>(null),[support,setSupport]=useState<'unknown'|'ok'|'home-screen'|'unsupported'|'blocked'>('unknown');
+ const [thisPhone,setThisPhone]=useState<string|null>(null),[thisKey,setThisKey]=useState<string|null>(null),[support,setSupport]=useState<'unknown'|'ok'|'home-screen'|'unsupported'|'blocked'>('unknown');
  const load=useCallback(async()=>{
   try{
    const response=await fetch('/api/notifications',{cache:'no-store',credentials:'same-origin'});
@@ -36,6 +36,8 @@ export default function NotificationSettings(){
   setSupport('ok');
   void navigator.serviceWorker.getRegistration('/').then(r=>r?.pushManager.getSubscription()).then(s=>setThisPhone(s?.endpoint??null)).catch(()=>{});
  },[load]);
+
+ useEffect(()=>{let live=true;if(!thisPhone){setThisKey(null);return;}void endpointKey(thisPhone).then(k=>{if(live)setThisKey(k);}).catch(()=>{});return()=>{live=false;};},[thisPhone]);
 
  async function apply(payload:unknown,done:string){
   setBusy(true);setStatus('');
@@ -78,7 +80,8 @@ export default function NotificationSettings(){
   void apply({op:'save',expectedVersion:version,...flags},'Saved.');
  }
 
- const on=Boolean(thisPhone&&state?.devices.length);
+ // On only when this browser's own subscription is one of the member's listed phones.
+ const on=Boolean(thisKey&&state?.devices.some(d=>d.key===thisKey));
  return <main className="ui-page"><div className="ui-main ui-narrow appearance-main notify-main">
   <FrameControls {...controls}/>
   <PageHeading title="Notifications" lede="Choose what reaches your phone. Everything also stays in the app under Home."/>

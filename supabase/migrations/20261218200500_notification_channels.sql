@@ -46,6 +46,8 @@ create table app_private.push_outbox (
  kind text not null check(kind in ('reminders','asks','changes','announcements','reviews','test')),
  title text not null check(length(btrim(title)) between 1 and 80),
  body text not null check(length(btrim(body)) between 1 and 180),
+ -- The member's own line, shown instead of body only if Show details is on when it is sent.
+ detail text check(detail is null or length(btrim(detail)) between 1 and 180),
  url text not null check(url ~ '^/[A-Za-z0-9/_?=&.-]*$' and length(url)<=200),
  reference text not null check(length(reference) between 3 and 160),
  created_at timestamptz not null default clock_timestamp(),
@@ -53,6 +55,8 @@ create table app_private.push_outbox (
  attempts integer not null default 0 check(attempts>=0),
  sent_at timestamptz,
  failed_at timestamptz,
+ -- Phones that already have it, so a retry reaches only the ones that failed.
+ delivered uuid[] not null default '{}',
  unique(member_id,reference)
 );
 create index push_outbox_due on app_private.push_outbox(created_at) where sent_at is null and failed_at is null;
@@ -86,6 +90,12 @@ returns text language sql immutable set search_path='' as $$
   else 'You have an update in '||p_app||'.' end
 $$;
 
+-- The member's own line, or null when the kind never carries one.
+create function app_private.push_detail(p_kind text,p_summary text)
+returns text language sql immutable set search_path='' as $$
+ select case when p_kind in ('changes','announcements','reminders') and nullif(btrim(p_summary),'') is not null then left(p_summary,180) end
+$$;
+
 create function app_private.push_kind_on(s app_private.member_notification_settings,p_kind text)
 returns boolean language sql immutable set search_path='' as $$
  select case p_kind when 'reminders' then coalesce(s.reminders,true) when 'asks' then coalesce(s.asks,true)
@@ -105,8 +115,8 @@ begin
   select * into s from app_private.member_notification_settings where member_id=new.recipient_member_id;
   if not app_private.push_kind_on(s,k) then return new;end if;
   select m.display_name,m.route_path into app_name,app_route from app_private.app_modules m where m.id=new.module_id;
-  insert into app_private.push_outbox(member_id,kind,title,body,url,reference)
-   values(new.recipient_member_id,k,left(app_name,80),left(app_private.push_text(k,app_name,new.summary,coalesce(s.show_details,true)),180),app_route,'notice:'||new.id)
+  insert into app_private.push_outbox(member_id,kind,title,body,detail,url,reference)
+   values(new.recipient_member_id,k,left(app_name,80),left(app_private.push_text(k,app_name,null,false),180),app_private.push_detail(k,new.summary),app_route,'notice:'||new.id)
    on conflict(member_id,reference) do nothing;
  exception when others then
   return new;
@@ -126,7 +136,8 @@ begin
   'settings',jsonb_build_object('reminders',coalesce(s.reminders,true),'asks',coalesce(s.asks,true),'changes',coalesce(s.changes,true),
    'announcements',coalesce(s.announcements,true),'reviews',coalesce(s.reviews,true),'showDetails',coalesce(s.show_details,true),
    'version',coalesce(s.version,0)),
-  'devices',coalesce((select jsonb_agg(jsonb_build_object('id',p.id,'label',p.device_label,'createdAt',p.created_at,'lastSentAt',p.last_sent_at) order by p.created_at,p.id)
+  'devices',coalesce((select jsonb_agg(jsonb_build_object('id',p.id,'label',p.device_label,'createdAt',p.created_at,'lastSentAt',p.last_sent_at,
+   'key',left(encode(sha256(convert_to(p.endpoint,'UTF8')),'hex'),16)) order by p.created_at,p.id)
    from app_private.push_subscriptions p where p.member_id=actor),'[]'::jsonb),
   'manages',exists(select 1 from app_private.app_modules m where app_private.module_manager(actor,m.id))
  );
@@ -188,10 +199,10 @@ declare local_now timestamp:=p_now at time zone 'America/Los_Angeles'; tomorrow 
 begin
  if local_now::time<time '18:00' then return 0;end if;
  tomorrow:=local_now::date+1;
- insert into app_private.push_outbox(member_id,kind,title,body,url,reference)
+ insert into app_private.push_outbox(member_id,kind,title,body,detail,url,reference)
   select a.recipient_member_id,'reminders',left(m.display_name,80),
-   left(app_private.push_text('reminders',m.display_name,
-    'Tomorrow '||trim(to_char(a.begins_at at time zone 'America/Los_Angeles','FMHH12:MI AM'))||': '||a.title,coalesce(s.show_details,true)),180),
+   left(app_private.push_text('reminders',m.display_name,null,false),180),
+   app_private.push_detail('reminders','Tomorrow '||trim(to_char(a.begins_at at time zone 'America/Los_Angeles','FMHH12:MI AM'))||': '||a.title),
    m.route_path,'reminder:'||a.id||':'||tomorrow
   from app_private.module_activities a
   join app_private.app_modules m on m.id=a.module_id
@@ -203,10 +214,10 @@ begin
   on conflict(member_id,reference) do nothing;
  get diagnostics added=row_count;
  if to_regclass('mpg_private.occurrences') is not null then
-  insert into app_private.push_outbox(member_id,kind,title,body,url,reference)
+  insert into app_private.push_outbox(member_id,kind,title,body,detail,url,reference)
    select o.host_id,'reminders',left(m.display_name,80),
-    left(app_private.push_text('reminders',m.display_name,
-     'Tomorrow '||trim(to_char(o.starts_at at time zone 'America/Los_Angeles','FMHH12:MI AM'))||': you host morning prayer',coalesce(s.show_details,true)),180),
+    left(app_private.push_text('reminders',m.display_name,null,false),180),
+    app_private.push_detail('reminders','Tomorrow '||trim(to_char(o.starts_at at time zone 'America/Los_Angeles','FMHH12:MI AM'))||': you host morning prayer'),
     m.route_path,'reminder:prayer:'||o.id||':'||tomorrow
    from mpg_private.occurrences o
    join mpg_private.series r on r.id=o.series_id and r.enabled
@@ -232,7 +243,9 @@ begin
  -- Stale or orphaned items are given up rather than sent late.
  update app_private.push_outbox o set failed_at=now() where o.sent_at is null and o.failed_at is null
   and (o.created_at<now()-interval '1 day' or o.attempts>=5 or not app_private.has_member_account(o.member_id)
-   or not exists(select 1 from app_private.push_subscriptions p where p.member_id=o.member_id));
+   or not exists(select 1 from app_private.push_subscriptions p where p.member_id=o.member_id)
+   -- The member turned this kind off after it was queued.
+   or not app_private.push_kind_on((select s from app_private.member_notification_settings s where s.member_id=o.member_id),o.kind));
  with picked as (
   select o.id from app_private.push_outbox o
   where o.sent_at is null and o.failed_at is null and (o.claimed_until is null or o.claimed_until<now())
@@ -241,10 +254,12 @@ begin
   update app_private.push_outbox o set claimed_until=now()+interval '2 minutes',attempts=o.attempts+1
   from picked where o.id=picked.id returning o.*
  )
- select coalesce(jsonb_agg(jsonb_build_object('id',c.id,'kind',c.kind,'title',c.title,'body',c.body,'url',c.url,
+-- Show details is read now, at sending, so turning it off also covers what is already queued.
+ select coalesce(jsonb_agg(jsonb_build_object('id',c.id,'kind',c.kind,'title',c.title,
+  'body',case when c.detail is not null and coalesce(s.show_details,true) then c.detail else c.body end,'url',c.url,
   'subscriptions',(select coalesce(jsonb_agg(jsonb_build_object('id',p.id,'endpoint',p.endpoint,'p256dh',p.p256dh,'auth',p.auth)),'[]'::jsonb)
-   from app_private.push_subscriptions p where p.member_id=c.member_id)) order by c.created_at,c.id),'[]'::jsonb)
- into result from claimed c;
+   from app_private.push_subscriptions p where p.member_id=c.member_id and not p.id=any(c.delivered))) order by c.created_at,c.id),'[]'::jsonb)
+ into result from claimed c left join app_private.member_notification_settings s on s.member_id=c.member_id;
  return result;
 end $$;
 
@@ -258,7 +273,11 @@ begin
   update app_private.push_subscriptions set failures=failures+1 where id::text in (select jsonb_array_elements_text(coalesce(r->'failed','[]'::jsonb)));
   delete from app_private.push_subscriptions where failures>=10;
   update app_private.push_subscriptions set last_sent_at=now(),failures=0 where id::text in (select jsonb_array_elements_text(coalesce(r->'sent','[]'::jsonb)));
-  if jsonb_array_length(coalesce(r->'sent','[]'::jsonb))>0 or jsonb_array_length(coalesce(r->'failed','[]'::jsonb))=0 then
+  -- Remember the phones that have it; the item is done once no phone failed, otherwise only the failed ones retry.
+  update app_private.push_outbox o set delivered=array(select distinct x from unnest(o.delivered||array(
+    select p.id from app_private.push_subscriptions p where p.id::text in (select jsonb_array_elements_text(coalesce(r->'sent','[]'::jsonb))))) x)
+   where o.id::text=r->>'id' and o.sent_at is null;
+  if jsonb_array_length(coalesce(r->'failed','[]'::jsonb))=0 then
    update app_private.push_outbox set sent_at=now(),claimed_until=null where id::text=r->>'id' and sent_at is null;
   else
    update app_private.push_outbox set claimed_until=null where id::text=r->>'id' and sent_at is null;
@@ -338,7 +357,7 @@ create function public.push_report(p_results jsonb) returns integer language sql
 do $$
 declare f text;
 begin
- foreach f in array array['app_private.push_text(text,text,text,boolean)','app_private.push_kind_on(app_private.member_notification_settings,text)',
+ foreach f in array array['app_private.push_text(text,text,text,boolean)','app_private.push_kind_on(app_private.member_notification_settings,text)','app_private.push_detail(text,text)',
   'app_private.notice_to_push()','app_private.notification_settings()','app_private.notification_command(jsonb)',
   'app_private.push_queue_reminders(timestamptz)','app_private.push_claim(integer)','app_private.push_report(jsonb)',
   'public.notification_settings()','public.notification_command(jsonb)','public.push_claim(integer)','public.push_report(jsonb)'] loop

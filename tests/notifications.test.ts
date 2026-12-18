@@ -97,3 +97,21 @@ test('the service worker shows pushed text as is and opens only pages of this ap
  handlers.notificationclick({notification:{close:()=>{},data:{url:'/modules/study-rooms'}},waitUntil:(p:Promise<void>)=>task=p});await task;
  assert.deepEqual(opened,['https://lvz.test/modules/study-rooms']);
 });
+
+test('To review leads leaders to Manage and app-only managers to their app', async ()=>{
+ const {reviewDestination}=await import('../lib/home/needs-you.ts');
+ const reviews=[{key:'m1',name:'Announcements',count:0,route:'/modules/announcements'},{key:'m2',name:'Talk',count:2,route:'/talk'}];
+ assert.deepEqual(reviewDestination(reviews,true),{section:'manage'});
+ assert.deepEqual(reviewDestination(reviews,false),{href:'/talk'});
+ assert.equal(reviewDestination([{key:'members',name:'Members',count:1}],false),null);
+});
+
+test('this phone is matched to a listed phone by its key', async ()=>{
+ const {endpointKey,parseState}=await import('../lib/notifications/contract.ts');
+ const {createHash}=await import('node:crypto');
+ const endpoint='https://push.example.invalid/send/1';
+ assert.equal(await endpointKey(endpoint),createHash('sha256').update(endpoint).digest('hex').slice(0,16));
+ const state=parseState({settings:{reminders:true,asks:true,changes:true,announcements:true,reviews:true,showDetails:true,version:0},
+  devices:[{id:'a',label:'Phone',createdAt:'x',lastSentAt:null,key:'<b>'}],manages:false,push:{available:true,publicKey:null}});
+ assert.equal(state.devices[0].key,'','an odd key is dropped');
+});

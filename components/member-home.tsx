@@ -21,7 +21,7 @@ import './member-home.css';
 import {FrameControls} from './app-frame';
 import MyWeek,{weekRange} from './my-week';
 import {useMyWeek} from '../lib/my-week/use-my-week';
-import {needsYou,reviewCounts} from '../lib/home/needs-you';
+import {needsYou,reviewCounts,reviewDestination} from '../lib/home/needs-you';
 import type {NeedRow} from '../lib/home/needs-you';
 
 type Props={
@@ -142,9 +142,13 @@ export default function MemberHome({workspace:w,demo=false,manageHref,experience
   window.location.assign(notice.route);
  }
  function switchSection(view:Section){setSection(view);window.scrollTo({top:0,behavior:'instant'});}
+ function openReviews(){
+  const to=reviewDestination(reviews,userManages);
+  if(to&&'section' in to)switchSection('manage');else if(to)window.location.assign(to.href);
+ }
  function openNeed(n:NeedRow){
   if(n.target==='week'){choosePeriod('week');window.scrollTo({top:0,behavior:'instant'});return;}
-  if(n.target==='manage'){switchSection('manage');return;}
+  if(n.target==='manage'){openReviews();return;}
   const notice=(experience?.notifications??[]).find(x=>x.id===n.noticeId);
   if(notice){void openNotice(notice);return;}
   if(n.href)window.location.assign(n.href);
@@ -210,7 +214,7 @@ export default function MemberHome({workspace:w,demo=false,manageHref,experience
      :<PageHeading eyebrow={formatDay(today,{weekday:'long',month:'long',day:'numeric'})} title={<>{greeting(now||'09:00')}, {firstName}.</>}
      lede={group==='Unassigned'&&unit==='Unassigned'?'Your day, your apps and your group in one place.':group+' · '+unit}/>}
     {(userManages||reviews.length>0)&&period!=='week'&&<div className="ui-glass ui-glass-tight lvz-manage-entry" aria-label="To review">
-     <Row onClick={()=>switchSection('manage')} lead={<IconBox><ShieldCheck size={22}/></IconBox>} title="To review"
+     <Row onClick={openReviews} lead={<IconBox><ShieldCheck size={22}/></IconBox>} title="To review"
       detail={reviewTotal?reviews.map(r=>r.name+' '+r.count).join(' · '):'Nothing waiting for your review'}
       end={reviewTotal?<span className="ui-count">{reviewTotal}</span>:undefined}/>
     </div>}

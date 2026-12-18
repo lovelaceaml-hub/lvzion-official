@@ -23,6 +23,8 @@ What a notification may say:
 | Something about another member, or a review queue | Generic only | "Someone needs cover for a duty you can take." "1 item waits for your review." |
 | Anything, when the member turns **Show details** off | Generic only | "You have an update in Worship Duty." |
 
+Show details and the kinds are read again when each message is sent, so switching one off also covers anything already waiting to go out. With two or more phones, a phone that missed a message is tried again on its own.
+
 Never in a notification: another member's name, contact details, notes, the reason someone asked off, care or follow-up details, Contacts records.
 
 How it works and what is kept:

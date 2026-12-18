@@ -43,3 +43,13 @@ export function reviewCounts({leadership,notices,modules}:{leadership:number;not
  }
  return counts;
 }
+
+/**
+ * Where "To review" leads. Leaders with management tools open the Manage section; a member who manages
+ * only an app (a manager grant, no leadership role) goes straight to the first app with something waiting.
+ */
+export function reviewDestination(reviews:readonly ReviewCount[],userManages:boolean):{section:'manage'}|{href:string}|null{
+ if(userManages)return{section:'manage'};
+ const app=reviews.find(r=>r.route&&r.count>0)??reviews.find(r=>r.route);
+ return app?.route?{href:app.route}:null;
+}
