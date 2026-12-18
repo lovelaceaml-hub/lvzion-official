@@ -114,6 +114,21 @@ export function buildPayload(data:OldData,ids:Map<string,string|null>,opts:{dryR
  return payload;
 }
 
+/** The loader calls for a run. A dry run is one call, so it sees its own setup before rolling back. A real run sends
+ *  the setup first, then services in parts of 200 (each with the availability for its own dates, which the loader
+ *  sets before placing that service's duties), then setlists, each committed on its own (a second run changes nothing). */
+export function payloadParts(payload:ImportPayload,size=200):Partial<ImportPayload>[]{
+ if(payload.dryRun)return[payload];
+ const base={dryRun:false,capturedAt:payload.capturedAt};
+ const parts:Partial<ImportPayload>[]=[{...payload,services:[],setlists:[],serviceAvailability:[]}];
+ for(let i=0;i<payload.services.length;i+=size){
+  const services=payload.services.slice(i,i+size),days=new Set(services.map(s=>s.date));
+  parts.push({...base,services,serviceAvailability:payload.serviceAvailability.filter(a=>days.has(a.day))});
+ }
+ for(let i=0;i<payload.setlists.length;i+=size)parts.push({...base,setlists:payload.setlists.slice(i,i+size)});
+ return parts;
+}
+
 /** Counts only, safe to print: never a name. */
 export function summary(data:OldData,problems:readonly NameProblem[]){
  const by=(r:NameProblem['reason'])=>problems.filter(p=>p.reason===r).length;

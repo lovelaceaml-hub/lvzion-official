@@ -12,7 +12,7 @@
 // yes for that run, through the coordinator.
 import {readFile,writeFile} from 'node:fs/promises';
 import {isAbsolute,resolve} from 'node:path';
-import {buildPayload,mapNames,namesIn,readBackup,summary} from './worship-import/import-plan.ts';
+import {buildPayload,mapNames,namesIn,readBackup,payloadParts,summary} from './worship-import/import-plan.ts';
 const args=process.argv.slice(2),flag=n=>args.includes(n),value=n=>{const i=args.indexOf(n);return i>=0?args[i+1]:undefined;};
 const repo=resolve(new URL('..',import.meta.url).pathname);
 const outside=p=>{if(!p||!isAbsolute(p))throw new Error('Give absolute paths.');if(resolve(p).startsWith(repo))throw new Error('Keep import files outside the repository.');return p;};
@@ -31,11 +31,7 @@ try{
  if(apply&&problems.some(p=>p.reason!=='inactive'))throw new Error('Settle every name first (see --report), then run --apply again.');
  const payload=buildPayload(data,ids,{dryRun:!apply,placeMembers:flag('--place-members'),people});
  const totals={};const refused=[];
- // A dry run is one call, so it sees its own setup before rolling back. A real run sends the setup first, then
- // services and setlists in parts of 200, each committed on its own (a second run changes nothing).
- const parts=apply?[{...payload,services:[],setlists:[]}]:[payload];
- if(apply)for(let i=0;i<payload.services.length;i+=200)parts.push({dryRun:payload.dryRun,capturedAt:payload.capturedAt,services:payload.services.slice(i,i+200)});
- if(apply)for(let i=0;i<payload.setlists.length;i+=200)parts.push({dryRun:payload.dryRun,capturedAt:payload.capturedAt,setlists:payload.setlists.slice(i,i+200)});
+ const parts=payloadParts(payload);
  for(const part of parts){const r=await rpc('worship_import_load',{p:part});for(const [k,v] of Object.entries(r.counts))totals[k]=(totals[k]??0)+v;refused.push(...r.refused);}
  console.log(JSON.stringify({dryRun:!apply,loaded:totals,refused:refused.length,refusedByReason:refused.reduce((m,x)=>({...m,[x.reason]:(m[x.reason]??0)+1}),{})},null,1));
 }catch(e){console.error(e instanceof Error?e.message:'The import could not complete.');process.exitCode=1;}

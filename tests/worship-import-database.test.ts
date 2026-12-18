@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile,readdir} from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
-import {buildPayload,mapNames,namesIn,readBackup,type Person} from '../scripts/worship-import/import-plan.ts';
+import {buildPayload,payloadParts,mapNames,namesIn,readBackup,type Person} from '../scripts/worship-import/import-plan.ts';
 import {compare,type LvzService} from '../scripts/worship-import/side-by-side.ts';
 import {backup,PAST,SOON} from './fixtures/worship-import-backup.ts';
 // The one-time import rehearsed end to end on made-up data in disposable embedded PostgreSQL: dry run, real run,
@@ -41,7 +41,15 @@ test('Worship Duty import: dry run, real run, second run and the side by side ch
   const data=readBackup(backup());
   const {ids,problems}=mapNames(namesIn(data),people);
   assert.deepEqual(problems.map(p=>p.reason),['unknown'],'one made-up name has no member');
-  const load=async(dryRun:boolean)=>{await server();return one<Result>('select public.worship_import_load($1::jsonb) v',[JSON.stringify(buildPayload(data,ids,{dryRun}))]);};
+  // As the script does: one call for a dry run; setup, then services with their own dates' availability, then setlists.
+  const load=async(dryRun:boolean)=>{
+   await server();let total:Result|null=null;
+   for(const part of payloadParts(buildPayload(data,ids,{dryRun}),2)){
+    const r=await one<Result>('select public.worship_import_load($1::jsonb) v',[JSON.stringify(part)]);
+    if(!total)total=r;else{for(const [k,v] of Object.entries(r.counts))(total.counts as Record<string,number>)[k]=((total.counts as Record<string,number>)[k]??0)+(v as number);total.refused.push(...r.refused);}
+   }
+   return total!;
+  };
 
   await t.test('a dry run counts everything and leaves nothing behind but its record',async()=>{
    const r=await load(true);
