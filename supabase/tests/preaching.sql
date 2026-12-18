@@ -89,6 +89,9 @@ select pg_temp.pass((pg_temp.cmd(101,'availability.save',jsonb_build_object('mem
  'ranges',jsonb_build_array(jsonb_build_object('kind','date','date',pg_temp.day(3),'from','09:00','to','13:00'))))->>'version')='2','unit leader records availability for a member, with how and why');
 select pg_temp.pass(pg_temp.ws(107)->'availability'->>'enteredBy'='Ava Example' and pg_temp.notices(107,'preach:availability:')=1,'member sees who entered it and gets a notice');
 select pg_temp.fails(102,'availability.save',jsonb_build_object('expected',0,'ranges','[]'::jsonb,'method','in-person','reason','x'),'PR_INVALID','members cannot add how and why to their own entry');
+select pg_temp.cmd(109,'availability.save',jsonb_build_object('expected',0,'ranges',jsonb_build_array(jsonb_build_object('kind','date','date',pg_temp.day(-20),'from','09:00','to','10:00'),
+ jsonb_build_object('kind','date','date',pg_temp.day(5),'from','09:00','to','10:00'))));
+select pg_temp.pass(jsonb_array_length(pg_temp.ws(109)->'availability'->'ranges')=1,'a day already past is dropped and never blocks saving the rest');
 
 -- 5. A member's plan is official at once (pr-d05 b) and may include a partner from another group.
 create temp table t(k text primary key,v text);
@@ -102,6 +105,10 @@ select pg_temp.pass(pg_temp.activity(107,(select v from t where k='a'))='schedul
 select pg_temp.pass(pg_temp.find(pg_temp.ws(102)->'schedule',(select v from t where k='a')) is not null and pg_temp.find(pg_temp.ws(104)->'schedule',(select v from t where k='a')) is not null,'both groups see it on their group schedule');
 select pg_temp.pass(not(pg_temp.find(pg_temp.ws(102)->'schedule',(select v from t where k='a')) ? 'participants') and pg_temp.find(pg_temp.ws(102)->'mine',(select v from t where k='a')) is null,'the group schedule shows names, time and place only');
 select pg_temp.pass(pg_temp.find(pg_temp.ws(101)->'review',(select v from t where k='a')) is not null and pg_temp.find(pg_temp.ws(103)->'review',(select v from t where k='a')) is not null and pg_temp.ws(102)->'review'='null'::jsonb,'either group''s leader sees it to review; members get no review list');
+select pg_temp.pass((select e->'free' from jsonb_array_elements(pg_temp.find(pg_temp.ws(107)->'mine',(select v from t where k='a'))->'participants') e where e->>'id'=pg_temp.m(108)::text)='null'::jsonb
+ and (select e->'free' from jsonb_array_elements(pg_temp.find(pg_temp.ws(103)->'review',(select v from t where k='a'))->'participants') e where e->>'id'=pg_temp.m(107)::text)='null'::jsonb
+ and (select e->'free' from jsonb_array_elements(pg_temp.find(pg_temp.ws(103)->'review',(select v from t where k='a'))->'participants') e where e->>'id'=pg_temp.m(108)::text)<>'null'::jsonb,
+ 'availability hints only reach the member and their own leaders');
 select pg_temp.fails(102,'session.respond',jsonb_build_object('id',(select v from t where k='a'),'expected',1,'expectedResponse',0,'response','accepted'),'PR_DENIED','someone outside the session cannot answer');
 select pg_temp.pass((pg_temp.cmd(108,'session.respond',jsonb_build_object('id',(select v from t where k='a'),'expected',1,'expectedResponse',0,'response','accepted'))->>'version')='1','the partner accepts');
 select pg_temp.fails(108,'session.respond',jsonb_build_object('id',(select v from t where k='a'),'expected',1,'expectedResponse',0,'response','accepted'),'PR_STALE_RESPONSE','a stale answer is refused');

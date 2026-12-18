@@ -28,8 +28,8 @@ export function PlanForm({data,session,send,busy,onDone,placeOnly}:{data:Workspa
  const load=useMemo(()=>{
   if(!selected?.teamLimit||!date||!from||!to)return 0;
   const toIso=(t:string)=>new Date(date+'T'+t+':00'+offset(date)).toISOString();
-  return placeLoad(data.schedule,selected.id,toIso(from),toIso(to),session?.id);
- },[selected,date,from,to,data.schedule,session?.id]);
+  return placeLoad(data.placeLoad??data.schedule,selected.id,toIso(from),toIso(to),session?.id);
+ },[selected,date,from,to,data.placeLoad,data.schedule,session?.id]);
  const valid=date&&from&&to&&to>from&&place&&(placeOnly?reason.trim()&&place!==session?.place?.id:
   (self?(chosen.length>=1||needs):chosen.length>=2))&&new Set(chosen).size===chosen.length;
  async function submit(){

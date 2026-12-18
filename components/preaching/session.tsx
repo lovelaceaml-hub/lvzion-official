@@ -33,7 +33,7 @@ export function SessionDetail({session,now,send,busy,onOpen}:{session:Session;no
    <div><dt><UsersRound size={18}/><span className="ui-visually-hidden">People</span></dt><dd>
     <ul className="pr-people">{session.participants.map(p=><li key={p.id}><span>{p.self?'You':p.name}</span>
      {session.phase==='published'&&<small data-tone={p.response==='declined'?'danger':undefined}>{p.response==='accepted'?'Confirmed':p.response==='declined'?'Declined':p.reconfirm?'Confirming again':'Not answered yet'}</small>}
-     {session.leads&&!p.self&&!p.free&&future&&<small>Outside their availability</small>}</li>)}</ul>
+     {session.leads&&!p.self&&p.free===false&&future&&<small>Outside their availability</small>}</li>)}</ul>
    </dd></div>
   </dl>
   {session.changeReason&&<p className="pr-quiet">Last change: {session.changeReason}</p>}

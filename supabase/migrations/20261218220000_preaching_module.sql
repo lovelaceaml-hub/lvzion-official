@@ -302,7 +302,9 @@ declare w jsonb;out jsonb:='[]';d date;begin
   if w->>'kind'='date' then
    perform app_private.preach_keys(w,array['kind','date','from','to']);
    d:=app_private.preach_day(w->'date');
-   if d<app_private.preach_today()-7 or d>app_private.preach_today()+120 then raise exception 'PR_INVALID_TIME' using errcode='22007';end if;
+   if d>app_private.preach_today()+120 then raise exception 'PR_INVALID_TIME' using errcode='22007';end if;
+   -- A day already past is dropped quietly, so an old entry never blocks saving the rest.
+   if d<app_private.preach_today() then continue;end if;
    out:=out||jsonb_build_array(jsonb_build_object('kind','date','date',to_char(d,'YYYY-MM-DD'),'from',w->>'from','to',w->>'to'));
   else
    perform app_private.preach_keys(w,array['kind','weekday','from','to']);
@@ -708,7 +710,8 @@ create function app_private.preach_session_json(a uuid,s app_private.preach_sess
   'participants',(select jsonb_agg(jsonb_build_object('id',p.member_id,'name',app_private.preach_name(p.member_id),'self',p.member_id=a,
      'response',coalesce(r.response,'pending'),'responseVersion',coalesce(r.version,0),
      'reconfirm',r.response is null and s.version>1 and exists(select 1 from app_private.preach_response_history h where h.session_id=s.id and h.member_id=p.member_id and h.session_version<s.version),
-     'free',app_private.preach_free(p.member_id,s.starts_at,s.ends_at))
+     -- Availability is private to the member and their leaders: others get no hint.
+     'free',case when p.member_id=a or app_private.preach_leads_member(a,p.member_id) then app_private.preach_free(p.member_id,s.starts_at,s.ends_at) end)
     order by p.member_id=a desc,app_private.preach_name(p.member_id))
    from app_private.preach_participants p
    left join app_private.preach_responses r on r.session_id=p.session_id and r.session_version=p.session_version and r.member_id=p.member_id
@@ -743,7 +746,8 @@ declare a uuid;ap public.member_placements;mgr boolean;led uuid[];result jsonb;w
   'members',case when ap.id is null then '[]'::jsonb else coalesce((select jsonb_agg(jsonb_build_object('id',m.id,'name',m.display_name,'self',m.id=a) order by m.display_name,m.id)
    from public.members m where m.status='active' and (app_private.preach_placement(m.id)).id is not null),'[]'::jsonb) end,
   'led',coalesce((select jsonb_agg(jsonb_build_object('id',x.id,'name',app_private.preach_name(x.id))) from unnest(led) x(id)),'[]'::jsonb),
-  'availability',coalesce((select jsonb_build_object('version',x.version,'ranges',x.ranges,'savedAt',x.saved_at,
+  'availability',coalesce((select jsonb_build_object('version',x.version,'ranges',coalesce((select jsonb_agg(r) from jsonb_array_elements(x.ranges) r
+     where r->>'kind'<>'date' or (r->>'date')::date>=app_private.preach_today()),'[]'::jsonb),'savedAt',x.saved_at,
     'enteredBy',case when x.entered_by=a then null else app_private.preach_name(x.entered_by) end)
    from app_private.preach_availability x where x.member_id=a),jsonb_build_object('version',0,'ranges','[]'::jsonb,'savedAt',null,'enteredBy',null)),
   'mine',coalesce((select jsonb_agg(app_private.preach_session_json(a,s) order by s.starts_at,s.id) from (
@@ -754,6 +758,10 @@ declare a uuid;ap public.member_placements;mgr boolean;led uuid[];result jsonb;w
     select s.* from app_private.preach_sessions s where s.phase='published' and s.starts_at>=wk_start and s.starts_at<wk_end
      and exists(select 1 from unnest(app_private.preach_current(s.id)) x where (app_private.preach_placement(x)).group_id=ap.group_id)
     order by s.starts_at,s.id limit 300) s),'[]'::jsonb) end,
+  -- Teams at each place, every group, next 60 days: place and time only, for the "expected to be full" warning.
+  'placeLoad',coalesce((select jsonb_agg(jsonb_build_object('id',s.id,'start',s.starts_at,'end',s.ends_at,'place',jsonb_build_object('id',s.place_id)) order by s.starts_at)
+   from app_private.preach_sessions s join app_private.preach_places pl on pl.id=s.place_id and pl.team_limit is not null
+   where s.phase='published' and s.ends_at>now() and s.starts_at<now()+interval '60 days'),'[]'::jsonb),
   'review',case when cardinality(led)=0 then null else coalesce((select jsonb_agg(app_private.preach_session_json(a,s) order by s.starts_at,s.id) from (
     select s.* from app_private.preach_sessions s where s.phase in ('proposal','published') and app_private.preach_current(s.id)&&led
      and ((s.starts_at>=wk_start and s.starts_at<wk_end) or (s.ends_at>=now() and s.starts_at<now()+interval '28 days'))

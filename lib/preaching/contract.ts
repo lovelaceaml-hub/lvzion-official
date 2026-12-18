@@ -8,7 +8,7 @@ export const ZONE='America/Los_Angeles';
 export type Response='pending'|'accepted'|'declined';
 export type PlaceKind='campus'|'strip'|'community'|'other';
 export type Place={id:string;version:number;label:string;region:string;area:string;address:string;kind:PlaceKind;teamLimit:number|null;active:boolean};
-export type Participant={id:string;name:string;self:boolean;response:Response;responseVersion:number;reconfirm:boolean;free:boolean};
+export type Participant={id:string;name:string;self:boolean;response:Response;responseVersion:number;reconfirm:boolean;free:boolean|null};
 export type Report={version:number;outcome:'completed'|'not-held';note:string;counts:Record<string,number>|null;recordedAt:string;author:string;authorSelf:boolean;corrected:boolean};
 export type Phase='proposal'|'published'|'rejected'|'cancelled';
 export type Session={id:string;version:number;start:string;end:string;phase:Phase;origin:'member'|'leader'|'suggestion'|'lots';
@@ -20,7 +20,7 @@ export type Workspace={week:string;today:string;now:string;
  me:{id:string;name:string;placed:boolean;groupId:string|null;groupName:string|null;leader:boolean;manager:boolean};
  places:Place[];members:{id:string;name:string;self:boolean}[];led:{id:string;name:string}[];
  availability:{version:number;ranges:Range[];savedAt:string|null;enteredBy:string|null};
- mine:Session[];schedule:ScheduleItem[];review:Session[]|null;manage:{places:Place[]}|null};
+ mine:Session[];schedule:ScheduleItem[];placeLoad?:{id:string;start:string;end:string;place:{id:string}}[];review:Session[]|null;manage:{places:Place[]}|null};
 
 export class ContractError extends Error{}
 const fail=(message='Check the details and try again.'):never=>{throw new ContractError(message);};
