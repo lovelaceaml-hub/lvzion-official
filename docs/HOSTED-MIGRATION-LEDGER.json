@@ -801,6 +801,13 @@
    "note": "Contacts, the Bible study half (one app plan A5): activity log, three courses, per-member quiet days, planned studies, server search and counts, phone edit with history, sharing one contact with several chosen members. Adds tables and functions only; existing reads (contacts_workspace_r3, contacts_detail_r3) and the command keep working for the released screens. Tested only in disposable PGlite (tests/contacts-ministry-database.test.ts). Release is the coordinator's call; apply before deploying the new Contacts screens."
   },
   {
+   "name": "worship_board",
+   "repository_version": "20261218200000",
+   "source": "supabase/migrations/20261218200000_worship_board.sql",
+   "status": "not applied",
+   "note": "One app plan thread A1 Slice 1 (2026-12-18): worship_settings (swaps switch, off by default), worship_swaps, worship_board read for My Duties, Schedule and Tasks, worship_swap_options and worship_board_command (settings, swap ask, answer, withdraw, leader decide), audited and version-checked. Needs 20261218190000_worship_catalog_services first. Tested in disposable PGlite (tests/worship-board-database.test.ts). Release is the coordinator's call (Anthony, 2026-12-18)."
+  },
+  {
    "name": "mothers_love",
    "repository_version": "20261218213000",
    "source": "supabase/migrations/20261218213000_mothers_love.sql",

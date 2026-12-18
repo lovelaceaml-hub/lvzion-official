@@ -27,13 +27,24 @@ Order: foundation, then Slice 1 (My Duty, Schedule, Can't make it), Slice 2 (Man
 - HTTP: `GET /api/worship-duty/board?read=catalog`, `?read=services&from=YYYY-MM-DD&to=YYYY-MM-DD`; `POST /api/worship-duty/board` with `{group:'catalog'|'services', command}`. Only named reads and operations pass (`lib/worship-duty/board-handler.ts`).
 - Checks: `tests/worship-catalog-services-database.test.ts`, `tests/worship-board-http.test.ts`.
 
+### Slice 1: My Duties, Schedule, Can't make it, swaps and Tasks (migration `20261218200000_worship_board`, not applied yet)
+
+- **My Duties** is a month timeline in the duty app's compact layout: a date box per service day (today in black, a feast marked with a thin warm line), your duty cards in your own pastel (time, duty, a Waiting, Swap, Day off or Cancelled chip), the next one already open with its department team (you shown as "You", empty places as "Open"). Waiting requests and swaps sit at the top with Withdraw.
+- **Can't make it** opens a sheet: "Ask my leader" with an optional reason (only the leader sees it) and "Let trained teammates offer to cover" (on by default); or, when the owner has switched swaps on, "Swap with a teammate": teammates trained for the duty who are free that day, either taking it or trading one of their own duties within 120 days. The teammate answers, then a leader of that department approves, and only then both duties change. You stay on the duty until then.
+- **Schedule** is the month grid (your days in your pastel, an amber dot for an open duty, a warm dot for a feast) beside the chosen day: every service with its departments, names, Open places and "I can cover" where you are trained. Every placed member sees the whole schedule (wd-d12 a); a member who is not placed yet sees "Assigned member" instead of names. "Everyone / My departments" filters, kept on the device. "I'm away on ..." marks a day off. From 640px wide (iPhone Duo open, computers) the month and the day sit side by side in equal halves; from 900px the day gets a little more room.
+- **Tasks** (fourth tab for members, under More for leaders and presiders): swaps asked of you (Yes, No), swaps to approve (department leaders), duties you can cover, and your own waiting requests and swaps.
+- **Your color**: eight pastels, picked at the bottom of My Duties and kept on this device, as in the duty app (wd-f49).
+- Database: `worship_settings` (swaps switch, off until the owner turns it on), `worship_swaps` (one waiting swap per duty; pending, accepted, approved, partner declined, declined, withdrawn), `worship_board(from,to)` (one read for all three views, up to 100 days), `worship_swap_options(service,duty)` and `worship_board_command` (`settings`, `swap_ask`, `swap_answer`, `swap_withdraw`, `swap_decide`), all audited and version-checked. Approving re-checks pairs, days off and training before both duties change.
+- HTTP: `GET /api/worship-duty/board?read=board&from=&to=` and `?read=swapOptions&serviceId=&dutyId=`; `POST` with `{group:'duty'|'cover'|'board', command}`. Screens: `components/worship-duty/board/`.
+- Checks: `tests/worship-board-database.test.ts`, `tests/worship-board-http.test.ts`, `tests/browser/worship-board.spec.ts` (fictional preview route) and `tests/browser/worship-redesign.spec.ts`.
+
 ## Who can do what
 
 Since Anthony's 2026-10-24 open-access decision every signed-in member can open Worship Duty and see their own duties. Everything else stays role-gated:
 
 | Section | Who |
 |---|---|
-| Schedule, My Duties | every signed-in member (own duties, own requests, own availability) |
+| Schedule, My Duties, Tasks | every signed-in member (own duties, own requests, own availability); names on the schedule for placed members |
 | Presider | the member assigned as Presider for that service, or a song editor |
 | Manage | a manager of the duty's department who also holds the Worship participation (`manager`) grant |
 | Setup | the owner |
@@ -42,8 +53,8 @@ Technical, group, unit and department titles are not interchangeable and grant n
 
 ## What it does
 
-- **Dock:** My Duties on the left; on the right Manage, Presider or Schedule (the member's main working view); More holds the other sections, Setup (owner) and Reload. The palette is Liquid Opal sapphire, in light and dark.
-- **My Duties:** summary counts and duty cards; request a change or withdraw the request (asking does not release the duty: the member stays assigned until a manager decides); the full schedule of a chosen service; day availability.
+- **Dock:** Schedule, My Duties, then Manage, Presider or Tasks (the member's main working view); More holds the other sections, Home, Setup (owner) and Reload.
+- **My Duties, Schedule, Tasks:** see Slice 1 above. Asking does not release the duty: the member stays assigned until a manager decides.
 - **Presider:** the song plan for one exact service (preparation songs in order, Glory, and Thanks and Choir where they apply); save and confirm. "Copy song plan" only fills a local preview and the clipboard; nothing is sent.
 - **Manage:** monthly planner (list or month calendar) that stages up to 40 changes and saves them as one reviewed, all-or-nothing batch; single-service editing; change requests waiting for a decision.
 - **Setup (owner):** Services (create as draft, edit, publish, cancel), People (department participation, Worship participation grant, qualifications, scheduling and song-editor grants, per-service availability, manual-only preference) and Songs (approved catalog). Publishing a service adds personal activities to members' week; rescheduling updates them and reopens that service's song plan.
