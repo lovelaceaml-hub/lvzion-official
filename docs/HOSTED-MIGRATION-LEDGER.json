@@ -739,6 +739,13 @@
    "source": "supabase/migrations/20261216120000_assistant_release_cap.sql",
    "status": "not applied",
    "note": "Caps Little Assistant give-backs at 3 per member per Las Vegas day (PR #131). Depends on duty_assistant: apply it immediately after duty_assistant, in the same sitting. 2026-12-15 hosted check: no assistant_* tables or functions exist, so it cannot be applied before duty_assistant and the bypass it closes does not exist live yet."
+  },
+  {
+   "name": "morning_prayer_date_details",
+   "repository_version": "20261218133100",
+   "source": "supabase/migrations/20261218133100_morning_prayer_date_details.sql",
+   "status": "not applied",
+   "note": "Event label and reading per date (new columns occurrences.event_label, reading_ref, reading_title, reading_url with a shape check; reading links only https on watv.org or a subdomain) and the days each PWP week covers (materials.starts_on, ends_on, pwp only, at most 14 days). New details_command and public.mpg_details_command (date_details needs manage_schedule, pwp_dates needs edit_materials; neither bumps the date revision). Replaces workspace and live_home to return the new fields. Apply after morning_prayer_hosting_rules, only with Anthony's yes. Tested in PGlite."
   }
  ],
  "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",

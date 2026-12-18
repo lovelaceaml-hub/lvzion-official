@@ -3,7 +3,7 @@ import {BookOpen,CalendarDays,ChevronLeft,Sun} from '../home-icons';
 import {EmptyState,IconBox,PageHeading,Tag} from '../ui-kit';
 import styles from './morning-prayer.module.css';
 import {Lock} from './parts';
-import {clockTime,hostLine,longDay} from './shared';
+import {clockTime,hostLine,longDay,readingLine,safeReadingUrl} from './shared';
 import type {Occurrence} from './shared';
 import type {Screen} from './MorningPrayerLive';
 
@@ -22,6 +22,7 @@ export default function GatheringDetail({data,today,published,busy,cap,post,join
  </div>;
  const gathering=o.kind==='gathering';
  const reading=cap('view_materials')&&o.readingKey?published.find(m=>m.kind==='reading'&&m.key===o.readingKey):undefined;
+ const readingWords=readingLine(o),readingUrl=safeReadingUrl(o.readingUrl);
  const state=data.meetingStates?.find(s=>s.occurrenceId===o.id);
  const join=gathering&&joinable(o.id);
  const canVolunteer=cap('volunteer_host')&&gathering&&o.verified&&o.host==='Host needed'&&o.date>=today;
@@ -45,6 +46,8 @@ export default function GatheringDetail({data,today,published,busy,cap,post,join
     <dt>Begins</dt><dd>{clockTime(o.startsAt)}</dd>
     <dt>Ends</dt><dd>{clockTime(o.endsAt)}</dd>
     {gathering&&<><dt>Host</dt><dd>{o.host}</dd></>}
+    {gathering&&o.eventLabel&&<><dt>Event</dt><dd>{o.eventLabel}</dd></>}
+    {gathering&&readingWords&&<><dt>Reading</dt><dd>{readingUrl?<a href={readingUrl} target="_blank" rel="noopener noreferrer">{readingWords}</a>:readingWords}</dd></>}
     {gathering&&cap('join_gathering')&&<><dt>Meeting</dt><dd>{meeting}</dd></>}
    </dl>
    {!o.verified&&<p className="ui-notice" data-tone="warning">This date is waiting for confirmation.</p>}
