@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import type Anthropic from '@anthropic-ai/sdk';
-import {AREAS} from '../lib/assistant/areas.ts';
-import {handleAssistantRequest,type RpcClient} from '../lib/assistant/handler.ts';
-import type {Ai,AiRequest} from '../lib/assistant/planner.ts';
+import {AREAS} from '../../lib/assistant/areas.ts';
+import {handleAssistantRequest,type RpcClient} from '../../lib/assistant/handler.ts';
+import type {Ai,AiRequest} from '../../lib/assistant/planner.ts';
 
 const chat='aaaaaaaa-aaaa-4aaa-8aaa-000000000001';
 const proposal='aaaaaaaa-aaaa-4aaa-8aaa-000000000002';

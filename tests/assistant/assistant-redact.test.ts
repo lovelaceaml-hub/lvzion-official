@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {withoutFields} from '../lib/assistant/redact.ts';
-import {AREAS} from '../lib/assistant/areas.ts';
+import {withoutFields} from '../../lib/assistant/redact.ts';
+import {AREAS} from '../../lib/assistant/areas.ts';
 
 test('Little never receives listed fields, and nothing else is lost', ()=>{
  const hub={students:[{name:'Student A',stage:'lesson 3',note:'private'}],care:[{id:1,title:'prayer text',details:'care text',status:'open'}],note:'top note stays'};
