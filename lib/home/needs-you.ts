@@ -47,11 +47,13 @@ export function reviewCounts({leadership,notices,modules}:{leadership:number;not
 }
 
 /**
- * Where "To review" leads. Leaders with management tools open the Manage section; a member who manages
- * only an app (a manager grant, no leadership role) goes straight to the first app with something waiting.
+ * Where "To review" leads. Manage (which lists member requests and every app queue) for leaders with member
+ * requests or several app queues; otherwise straight to the one app with something waiting.
  */
 export function reviewDestination(reviews:readonly ReviewCount[],userManages:boolean):{section:'manage'}|{href:string}|null{
- if(userManages)return{section:'manage'};
- const app=reviews.find(r=>r.route&&r.count>0)??reviews.find(r=>r.route);
- return app?.route?{href:app.route}:null;
+ const app=reviews.find(r=>r.route&&r.count>0);
+ // Leaders open Manage when member requests wait (it also lists app queues); with only one app's queue, open that app.
+ if(userManages&&(reviews.some(r=>!r.route&&r.count>0)||!app||reviews.filter(r=>r.route&&r.count>0).length>1))return{section:'manage'};
+ const any=app??reviews.find(r=>r.route);
+ return any?.route?{href:any.route}:null;
 }

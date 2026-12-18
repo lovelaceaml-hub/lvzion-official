@@ -106,7 +106,10 @@ test('the service worker shows pushed text as is and opens only pages of this ap
 test('To review leads leaders to Manage and app-only managers to their app', async ()=>{
  const {reviewDestination}=await import('../lib/home/needs-you.ts');
  const reviews=[{key:'m1',name:'Announcements',count:0,route:'/modules/announcements'},{key:'m2',name:'Talk',count:2,route:'/talk'}];
- assert.deepEqual(reviewDestination(reviews,true),{section:'manage'});
+ assert.deepEqual(reviewDestination(reviews,true),{href:'/talk'},'a leader with only one app queue goes to that app');
+ assert.deepEqual(reviewDestination([...reviews,{key:'members',name:'Members',count:1}],true),{section:'manage'});
+ assert.deepEqual(reviewDestination([...reviews,{key:'m3',name:'Mother’s Love',count:1,route:'/modules/mothers-love'}],true),{section:'manage'});
+ assert.deepEqual(reviewDestination([],true),{section:'manage'});
  assert.deepEqual(reviewDestination(reviews,false),{href:'/talk'});
  assert.equal(reviewDestination([{key:'members',name:'Members',count:1}],false),null);
 });
