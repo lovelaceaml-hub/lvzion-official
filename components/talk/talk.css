@@ -161,3 +161,9 @@
 .talk-seen-sheet .ui-sheet-body{display:grid;gap:var(--lvz-space-3)}
 .talk-seen-list{display:grid;gap:2px;margin:0;padding:0;list-style:none}
 .talk-seen-list li{padding:10px 12px;border-radius:12px;background:var(--lvz-sunken)}
+
+/* Saved for later: the member's own mark, and the Saved page. */
+.talk-saved-mark{display:block;margin-top:2px;color:var(--lvz-ink-quiet);font-size:var(--lvz-text-xs)}
+.talk-saved li{display:grid;grid-template-columns:1fr auto;align-items:center;gap:var(--lvz-space-2)}
+.talk-saved li[data-due] .ui-row-body strong{font-weight:800}
+.talk-saved .talk-saved-done{margin-right:4px}

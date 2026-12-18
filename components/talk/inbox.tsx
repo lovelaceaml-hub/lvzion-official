@@ -2,8 +2,9 @@
 import {useCallback,useEffect,useState} from 'react';
 import type {Inbox,InboxSpace} from '../../lib/talk/contract';
 import {timeOf,dayDivider,sameDay} from '../../lib/talk/contract';
-import {CornerDownRight,MessageCircle,UsersRound} from '../home-icons';
+import {Clock3,CornerDownRight,MessageCircle,UsersRound} from '../home-icons';
 import {useThreads} from './threads';
+import {useSaved} from './saved';
 import {EmptyState,IconBox,Row} from '../ui-kit';
 import {signInFrom} from '../../lib/sign-in-return';
 import './talk.css';
@@ -34,6 +35,7 @@ const when=(iso:string|null)=>!iso?'No messages yet':sameDay(iso,new Date().toIS
 export default function TalkInbox(){
  const {inbox,error,load}=useInbox();
  const {view:threads}=useThreads();
+ const {view:saved}=useSaved();
  if(!inbox)return <div className="ui-glass talk-empty"><EmptyState icon={<MessageCircle/>} title={error?'Not available right now':'Opening Talk'} role="status"
   action={error?.status===401?<a className="ui-button" href={signInFrom('/talk')}>Sign in</a>:error?<button type="button" className="ui-button" onClick={()=>{void load();}}>Try again</button>:undefined}>{error?.text??'One moment…'}</EmptyState></div>;
  if(!inbox.spaces.length)return <div className="talk-empty-box"><p>Talk opens once a leader places you in a group. Your group's board and your unit's chat will appear here.</p></div>;
@@ -50,7 +52,11 @@ export default function TalkInbox(){
   <ul className="ui-list talk-threads-entry"><li data-unread={fresh>0?'true':undefined}>
    <Row href="/talk/threads" lead={<IconBox><CornerDownRight size={20}/></IconBox>} title="Threads" detail="Replies to what you wrote, answered or were named in"
     end={fresh>0?<span className="talk-ends"><span className="talk-count" aria-hidden="true">{fresh>99?'99+':fresh}</span></span>:undefined}
-    label={'Threads'+(fresh?', '+fresh+' with new replies':'')}/></li></ul>
+    label={'Threads'+(fresh?', '+fresh+' with new replies':'')}/></li>
+   <li data-unread={saved?.due?'true':undefined}>
+   <Row href="/talk/saved" lead={<IconBox><Clock3 size={20}/></IconBox>} title="Saved" detail="Messages you saved for later, with reminders"
+    end={saved?.due?<span className="talk-ends"><span className="talk-count" aria-hidden="true">{saved.due>99?'99+':saved.due}</span></span>:undefined}
+    label={'Saved'+(saved?.due?', '+saved.due+(saved.due===1?' reminder due':' reminders due'):'')}/></li></ul>
   {groups.map(([id,name])=><section key={id} aria-label={name}>
   {groups.length>1&&<h2 className="ui-section-title">{name}</h2>}
   <ul className="ui-list">{inbox.spaces.filter(s=>s.groupId===id).map(row)}</ul></section>)}</div>;
