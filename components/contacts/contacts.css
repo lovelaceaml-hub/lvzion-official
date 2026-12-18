@@ -112,6 +112,13 @@ button.ui-stat:hover{filter:brightness(1.03)}
  .ct-pane-empty .ui-empty-state{padding:var(--lvz-space-12) var(--lvz-space-6);background:var(--lvz-glass);border:var(--lvz-glass-border);border-radius:var(--lvz-radius-xl);box-shadow:var(--lvz-glass-shadow)}
 }
 @media (min-width:900px){.ct-layout{grid-template-columns:minmax(340px,420px) minmax(0,1fr);gap:var(--lvz-space-12)}}
+/* Little open beside the page takes half the screen, so Contacts goes back to one pane at a time until it closes. */
+html[data-lvz-beside] .ct-layout{display:block}
+html[data-lvz-beside] .ct-layout[data-pane="open"] .ct-list-pane{display:none}
+html[data-lvz-beside] .ct-layout[data-pane="closed"] .ct-record-pane{display:none}
+html[data-lvz-beside] .ct-record-pane{position:static;max-height:none;overflow:visible;padding:0}
+html[data-lvz-beside] .ct-back:not(.ct-back-always){display:inline-flex}
+html[data-lvz-beside] .ct-pane-empty{display:none}
 
 /* Privacy: the private workspace is never printed. */
 @media print{

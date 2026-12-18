@@ -130,7 +130,7 @@ export default function ContactsLiveWorkspace(){
   return()=>{document.removeEventListener('visibilitychange',visibility);window.removeEventListener('online',online);abortAll();};
  },[load,clearPrivate,abortAll]);
  // Opening a record, its notes or a form moves focus to its heading, so keyboard and screen reader users land on it.
- useEffect(()=>{if(detail||form){paneHeading.current?.focus({preventScroll:true});if(window.matchMedia('(max-width: 639px)').matches)window.scrollTo({top:0});}},[detail?.id,form,section]);
+ useEffect(()=>{if(detail||form){paneHeading.current?.focus({preventScroll:true});if(window.matchMedia('(max-width: 639px)').matches||document.documentElement.dataset.lvzBeside)window.scrollTo({top:0});}},[detail?.id,form,section]);
 
  async function open(id:string,preserveNotice=false){
   const version=++epoch.current;setDetail(null);setDuplicates(null);setDuplicatesLoading(false);setError('');if(!preserveNotice)setNotice('');setForm(null);pending.current=null;

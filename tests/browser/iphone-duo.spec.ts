@@ -120,3 +120,10 @@ for(const [name,width,two] of [['inner display upright',669,true],['phone',390,f
    await expect(page.locator('.ct-back')).toBeHidden();
   }else await expect(list).toBeHidden();
  });
+test('contacts go back to one pane while Little is open beside them',async({page})=>{
+ await page.setViewportSize({width:951,height:669});
+ await page.setContent(`<html data-lvz-beside="true"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${contactsCss()}</style><div class="ct-layout" data-pane="open"><section class="ct-list-pane">List</section><section class="ct-record-pane"><button class="ct-back">Back to contacts</button>Record</section></div></html>`);
+ await expect(page.locator('.ct-record-pane')).toBeVisible();
+ await expect(page.locator('.ct-list-pane')).toBeHidden();
+ await expect(page.locator('.ct-back')).toBeVisible();
+});
