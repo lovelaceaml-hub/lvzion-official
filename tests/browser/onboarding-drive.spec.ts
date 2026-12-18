@@ -44,6 +44,27 @@ test('the owner adds pasted names and cannot approve while names are open',async
  expect(sent[0]).toMatchObject({action:'load',names:['Cara Example','Devin Example']});
 });
 
+test('a stale match review starts again with the refreshed row',async({page})=>{
+ const initial=drive(false);
+ const refreshed=drive(false);
+ refreshed.rows[1]={...refreshed.rows[1],version:2,suggestedId:id(4,102)};
+ let stale=true;
+ await page.route('**/api/members',route=>route.fulfill({json:demoWorkspace(initialDemo(),id(4,105))}));
+ await page.route('**/api/members/drive',route=>{
+  if(route.request().method()==='GET')return route.fulfill({json:stale?initial:refreshed});
+  stale=false;
+  return route.fulfill({status:409,json:{error:'This name changed. Check it again.'}});
+ });
+ await page.goto('/members/manage?tab=manage&view=drive');
+ await page.getByRole('button',{name:/To check/}).click();
+ await page.getByText('Ava Example',{exact:true}).first().click();
+ await page.getByRole('button',{name:'Confirm',exact:true}).click();
+ await expect(page.getByRole('status').filter({hasText:'This name changed'})).toBeVisible();
+ await expect(page.getByText('Suggested: Ben Example · Demo Group A · Demo Unit A2')).toBeVisible();
+ await expect(page.getByRole('button',{name:'Confirm',exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Match to this record',exact:true})).toHaveCount(0);
+});
+
 test('an approved list is locked',async({page})=>{
  await open(page,{approved:true});
  await expect(page.getByText('Approved by Eira Example')).toBeVisible();
