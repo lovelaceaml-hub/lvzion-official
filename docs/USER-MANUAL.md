@@ -47,7 +47,11 @@ Managers prepare the lobby TV: add text, picture, video, study-room and Mother's
 
 ### Groups & Gospel Planning
 
-**Preaching** holds your availability, sessions you plan with one or two partners from your group, partner answers and one shared result per session. **My Group** holds leaders' member updates, the Gospel review, the published Gospel plan and requests to an overseer. Managers set meeting places and Gospel roles under More. [Gospel Planning guide](gospel-planning/README.md)
+Preaching moved to its own app (see Preaching). **My Group** holds leaders' member updates, the Gospel review, the published Gospel plan and requests to an overseer. Managers set meeting places and Gospel roles under More. [Gospel Planning guide](gospel-planning/README.md)
+
+### Preaching
+
+Plan a preaching session with one or two partners from any group, or post it as "Partner needed". Your own plan is on the schedule at once; partners confirm or say they can't, and your leaders look it over afterwards. After the session, one partner records the shared result for everyone. **Schedule** shows your group's sessions by day, **Places** lists where members go, and you can add the times you can usually go under My availability (only you and your leaders see them). [Preaching guide](preaching/README.md)
 
 ### Guidance Teachers
 

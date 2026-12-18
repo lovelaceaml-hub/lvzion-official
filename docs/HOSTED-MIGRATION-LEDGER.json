@@ -836,6 +836,13 @@
    "note": "Mother's Love module (one app plan A2, slice 1): public-page kit (bad-language hold, per-minute limiter) and the module's records, counting rules, hearts and review commands. Registers the module as a DRAFT with collection closed, so applying it changes nothing members see. Tested only in disposable PGlite (tests/mothers-love-database.test.ts). Applying it, approving the module and opening collection are named requests to the project coordinator. Guide: docs/mothers-love/README.md."
   },
   {
+   "name": "preaching_module",
+   "repository_version": "20261218220000",
+   "source": "supabase/migrations/20261218220000_preaching_module.sql",
+   "status": "not applied",
+   "note": "One app plan thread A4 slice 1 (2026-12-18): the Preaching module (app_private.preach_* tables, preaching_workspace and preaching_command), registered approved at /modules/preaching, starts empty. Tested in disposable PGlite (tests/preaching-database.test.ts, 74 assertions; tests/browser/preaching.spec.ts). Release is the coordinator's call (Anthony, 2026-12-18)."
+  },
+  {
    "name": "mothers_love_tv",
    "repository_version": "20261218223500",
    "source": "supabase/migrations/20261218223500_mothers_love_tv.sql",

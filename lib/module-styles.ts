@@ -15,6 +15,7 @@ export const moduleStyles:ModuleStyle[]=[
  {key:'continuous-display',routes:['/modules/continuous-display','/display-operations-review'],title:'Church Display',icon:'display',atlas:'Redesign 2026, shared palette'},
  {key:'members',routes:['/members/manage','/member-preview','/roster-preview','/enrollment-preview'],title:'Members',icon:'people',atlas:'Redesign 2026, shared palette'},
  {key:'gospel-planning',routes:['/modules/gospel-planning'],title:'Gospel Planning',icon:'clipboard',atlas:'Redesign 2026, shared palette'},
+ {key:'preaching',routes:['/modules/preaching'],title:'Preaching',icon:'people',atlas:'Redesign 2026, shared palette'},
  {key:'group-goals',routes:['/modules/group-goals'],title:'Our Group',icon:'target',atlas:'Redesign 2026, shared palette'},
  {key:'announcements',routes:['/modules/announcements'],title:'Announcements',icon:'bell',atlas:'Redesign 2026, shared palette'},
  {key:'worship-duty',routes:['/modules/worship-duty'],title:'Worship Duty',icon:'calendar',atlas:'Redesign 2026, shared palette'},

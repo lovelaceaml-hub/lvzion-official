@@ -1,19 +1,19 @@
 'use client';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {FrameControls} from '../../../components/app-frame';
-import Preaching from '../../../components/gospel-planning/preaching';
 import Group from '../../../components/gospel-planning/group';
 import Manage from '../../../components/gospel-planning/manage';
 import {NoticeContext,newRequestId,type Notice,type Send,type WeekControl} from '../../../components/gospel-planning/shared';
 import {ClipboardList} from '../../../components/home-icons';
 import {EmptyState,PageHeading} from '../../../components/ui-kit';
 import '../../../components/gospel-planning/gospel-planning.css';
-import {GROUP_SCOPED,isCommandReceipt,dayLabel,mondayOf,vegasDay,type Action,type Workspace} from '../../../lib/gospel-planning/contract';
+import {GROUP_SCOPED,isCommandReceipt,mondayOf,vegasDay,type Action,type Workspace} from '../../../lib/gospel-planning/contract';
 import {useSwipeTabs} from '../../../lib/use-swipe-tabs';
 import {signInTo} from '../../../lib/sign-in-return';
 
-type Tab='preaching'|'group'|'manage';
-const tabLabel:Record<Tab,string>={preaching:'My Preaching',group:'My Group',manage:'Manage'};
+// My Preaching moved to its own Preaching module (/modules/preaching, decision pr-d01 a on 2026-12-18).
+type Tab='group'|'manage';
+const tabLabel:Record<Tab,string>={group:'My Group',manage:'Manage'};
 const saved:Partial<Record<Action,string>>={
  'availability.save':'Availability saved.','session.create':'Session proposed. A leader publishes it to partners.',
  'session.revise':'Change saved. Everyone confirms the new version after it is published.','session.publish':'Published. Partners are asked to confirm.',
@@ -27,7 +27,7 @@ class RequestError extends Error{constructor(message:string,readonly status:numb
 
 export default function GospelPlanning(){
  const [week,setWeek]=useState(''),[data,setData]=useState<Workspace|null>(null),[error,setError]=useState<RequestError|null>(null);
- const [tab,setTab]=useState<Tab>('preaching'),[busy,setBusy]=useState(false),[notice,setNotice]=useState<Notice>(null);
+ const [tab,setTab]=useState<Tab>('group'),[busy,setBusy]=useState(false),[notice,setNotice]=useState<Notice>(null);
  // '' means the member's own group; otherwise a group they lead by appointment.
  const [group,setGroup]=useState('');
  const sequence=useRef(0);
@@ -76,12 +76,12 @@ export default function GospelPlanning(){
   finally{submitting.current=false;setBusy(false);}
  },[load,week,group,data]);
 
- const tabs=useMemo<Tab[]>(()=>data?.me.manager?['preaching','group','manage']:['preaching','group'],[data?.me.manager]);
- const current=tabs.includes(tab)?tab:'preaching';
+ const tabs=useMemo<Tab[]>(()=>data?.me.manager?['group','manage']:['group'],[data?.me.manager]);
+ const current=tabs.includes(tab)?tab:'group';
  const swipe=useSwipeTabs(tabs,current,setTab);
  const controls=useMemo(()=>({title:'Gospel Planning',
-  left:{label:'Preaching',icon:'calendar' as const,onClick:()=>setTab('preaching'),active:current==='preaching'},
-  right:{label:'My Group',icon:'people' as const,onClick:()=>setTab('group'),active:current==='group'},
+  left:{label:'My Group',icon:'people' as const,onClick:()=>setTab('group'),active:current==='group'},
+  right:{label:'Preaching',icon:'calendar' as const,href:'/modules/preaching'},
   more:data?.me.manager?[{label:'Manage Gospel Planning',icon:'more' as const,onClick:()=>setTab('manage'),active:current==='manage'}]:undefined}),[current,data?.me.manager]);
 
  if(!data)return <main className="ui-main ui-narrow gp-app">
@@ -101,9 +101,8 @@ export default function GospelPlanning(){
   </div>
  </main>;
 
- const me=data.me,placement=me.placed?[me.groupName,me.unitName??(me.inGroup?'No unit':'Group you lead')].filter(Boolean).join(' · '):'Not placed in a group yet';
- const heading=current==='preaching'?{eyebrow:dayLabel(data.today,'long'),title:'My preaching',lede:placement}
-  :current==='group'?{eyebrow:'Your group',title:me.placed?me.groupName??'My group':'My group',lede:me.placed?[me.unitName??(me.inGroup?'No unit':null),me.groupLeader?'Group leader':me.unitLeader?'Unit leader':'Member'].filter(Boolean).join(' · '):'My Group opens after placement.'}
+ const me=data.me;
+ const heading=current==='group'?{eyebrow:'Your group',title:me.placed?me.groupName??'My group':'My group',lede:me.placed?[me.unitName??(me.inGroup?'No unit':null),me.groupLeader?'Group leader':me.unitLeader?'Unit leader':'Member'].filter(Boolean).join(' · '):'My Group opens after placement.'}
   :{eyebrow:'Authorized management',title:'Places and roles',lede:'Approved meeting places and Gospel roles for every group.'};
  const control:WeekControl={week:data.week,today:data.today,onWeek:next=>{
   if(submitting.current||next===week)return;
@@ -122,7 +121,6 @@ export default function GospelPlanning(){
    {notice&&<p role="status" className="ui-notice" data-tone={notice.tone}>{notice.text}</p>}
    {error&&<p role="alert" className="ui-notice" data-tone="warning">{error.message} The screen shows the last loaded version.</p>}
    <div key={JSON.stringify([data.me.id,data.me.groupId,data.week])} id="gp-panel" role="tabpanel" aria-labelledby={'gp-tab-'+current} {...swipe}>
-    {current==='preaching'&&<Preaching data={data} send={send} busy={busy} control={control}/>}
     {current==='group'&&<Group data={data} send={send} busy={busy} control={control}/>}
     {current==='manage'&&<Manage data={data} send={send} busy={busy}/>}
    </div>
