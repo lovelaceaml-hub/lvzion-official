@@ -201,3 +201,46 @@
 .talk-card-list li{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .talk-card-list li>span{display:grid;color:var(--lvz-ink)}
 .talk-card-list small[data-open]{color:var(--lvz-ink);font-weight:var(--lvz-weight-strong)}
+
+/* Talk revision 2 uses the same fold split and Little behavior as the app frame. */
+.talk-workspace{min-width:0}
+.talk-workspace-layout>*{min-width:0}
+.talk-workspace .talk-heading h1{overflow-wrap:anywhere}
+.talk-workspace .talk-inbox a[aria-current="page"]{background:var(--lvz-sunken)}
+.talk-workspace .talk-inbox section + section{margin-top:var(--lvz-space-4)}
+.talk-workspace .talk-heading:focus-within h1:focus-visible,
+.talk-workspace .talk-empty-box h2:focus-visible{outline-offset:3px}
+@media (max-width:639px){
+ .talk-workspace:not([data-open]) .talk-workspace-detail{display:none}
+ .talk-workspace[data-open] .talk-workspace-inbox{display:none}
+}
+@media (min-width:640px){
+ .talk-workspace-layout{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--lvz-space-5);
+  height:calc(100dvh - var(--frame-top,64px) - var(--frame-dock,72px) - var(--lvz-space-3));
+ }
+ .talk-workspace .talk-workspace-layout>section,.talk-workspace .talk-workspace-layout>nav{
+  display:block;min-height:0;overflow:auto;overscroll-behavior-y:contain;padding:4px;
+  scroll-padding:var(--lvz-space-3) 0 100px;
+ }
+ .talk-workspace .talk-workspace-detail .talk{display:flex;flex-direction:column;min-height:100%}
+ .talk-workspace .talk-back{display:none}
+ .talk-workspace .talk-dock{position:sticky;inset:auto 0 0;margin-top:auto;padding:var(--lvz-space-2) 0;z-index:2;background:var(--lvz-ground)}
+ .talk-workspace .talk-dock>*{width:100%;max-width:none}
+ .talk-workspace .talk-msg{scroll-margin-top:var(--lvz-space-3)}
+ .talk-workspace .talk-notice{position:static}
+ .talk-workspace .talk-jump{position:sticky;inset:auto auto 88px;align-self:center;transform:none;z-index:2}
+ html[data-lvz-beside] .talk-workspace-layout{grid-template-columns:minmax(0,1fr)}
+ html[data-lvz-beside] .talk-workspace:not([data-open]) .talk-workspace-layout>section,
+ html[data-lvz-beside] .talk-workspace[data-open] .talk-workspace-layout>nav{display:none}
+ html[data-lvz-beside] .talk-workspace .talk-back{display:inline-flex;align-self:flex-start}
+}
+@media (min-width:900px){
+ .talk-workspace-layout{grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:var(--lvz-space-8)}
+}
+@media (horizontal-viewport-segments:2) and (min-width:640px){
+ html:not([data-lvz-beside]) .talk-workspace-layout{
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  column-gap:max(var(--lvz-space-5),calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0) + var(--lvz-space-3)));
+ }
+}

@@ -1,0 +1,5 @@
+.talk-activity .ui-heading{gap:0}
+.talk-activity-back{display:inline-flex;align-items:center;gap:2px;min-height:var(--lvz-tap);width:fit-content;color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm);font-weight:600;text-decoration:none}
+.talk-activity .ui-segmented{max-width:24rem}
+.talk-activity .ui-segmented>button{min-width:0;padding-inline:var(--lvz-space-3);white-space:normal}
+.talk-activity-limit{font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet)}
