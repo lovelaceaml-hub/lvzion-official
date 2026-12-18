@@ -13,6 +13,7 @@ import {ChevronLeft,ChevronRight,Check,Clock3,CalendarDays} from '../../home-ico
 import {EmptyState,Glass,Tag} from '../../ui-kit';
 import {ASSISTANT_SAVED,WORSHIP_CHANGED} from '../../assistant/host';
 import {Sheet} from './sheet';
+import {SendFeedback} from './feedback';
 import {AskedToCover} from './cover-asks';
 import {createBoardClient} from './client';
 import type {BoardClient,WriteGroup} from './client';
@@ -69,6 +70,7 @@ export default function WorshipBoard({view,client,onTasks}:{view:BoardView;clien
    {view==='tasks'&&<AskedToCover client={api} catalog={board.catalog} onAnswered={()=>{void load();window.dispatchEvent(new Event(WORSHIP_CHANGED));}}/>}
    {view==='tasks'&&<Tasks board={board} act={act}/>}
    {view==='mine'&&<PastelRow value={color} onChange={p=>{setPastel(p);write(PASTEL_KEY,p);}}/>}
+   {view==='mine'&&<SendFeedback client={api}/>}
   </fieldset>}
  </div>;
 }

@@ -9,11 +9,13 @@ import {parseCommand as parseGuidance} from '../guidance-teachers/domain.ts';
 import {parseCommand as parsePrayer} from '../morning-prayer/domain.ts';
 import {parseDatabaseCommand as parseContacts} from '../contacts/server-contract.ts';
 import {parseCommand as parseMember} from '../contracts.ts';
+import {parseFeedbackCommand} from '../worship-duty/feedback-contract.ts';
+import {planForLittle,songsForLittle} from './worship-little.ts';
 /** Contacts changes Little may propose (docs/contacts/README.md, Little Assistant). Sharing and owner-only changes stay in the app. */
 const LITTLE_CONTACTS=new Set(['create','interact','log','schedule','complete','reschedule','cancel-followup']);
 
 export type RpcCall={rpc:string;args:Record<string,unknown>};
-export type ReadOptions={today:string;date?:string};
+export type ReadOptions={today:string;date?:string;query?:string};
 export type Area={
  id:string;label:string;
  /** Routes that belong to this area, for the optional `page` field. */
@@ -21,6 +23,8 @@ export type Area={
  /** What the area holds and, when it has a write, the shape of `command` for propose_change. */
  guide:string;
  read:(o:ReadOptions)=>RpcCall;
+ /** Shapes what the module returned before Little sees it (checks still use the full answer). */
+ view?:(data:unknown,o:ReadOptions)=>unknown;
  /** Validates a proposed command with the module's own parser and returns the exact call its route makes. */
  write?:(command:unknown)=>RpcCall;
  /** The command field that carries the module's idempotency key, if any. */
@@ -46,9 +50,22 @@ export const AREAS:Area[]=[
   read:()=>({rpc:'member_workspace',args:{}}),
   write:c=>{const x=parseMember(c);const rpc=x.action.startsWith('enrollment.')?'enrollment_command':MEMBER_ADMIN.includes(x.action)?'admin_command':'member_command';return{rpc,args:{p_action:x.action,p_payload:x.payload,p_request_id:x.requestId}};}},
  {id:'worship-duty',label:'Worship Duty',pages:['/modules/worship-duty'],
-  guide:'Services, duties (dutyId), who serves (mine:true for the member\'s own), change requests, days off, song programs. command is one Worship command: {"op":"request","serviceId","dutyId","expectedVersion"} to ask to be replaced on an own duty; {"op":"withdraw","requestId"}; {"op":"availability","day","unavailable","expectedVersion":availabilityVersion}; leaders only: {"op":"assign","serviceId","dutyId","memberId" or null,"expectedVersion"}. expectedVersion is the service version (or availabilityVersion).',
+  guide:'Services, duties (dutyId), who serves (mine:true for the member\'s own), change requests, days off, song programs. command is one Worship command: {"op":"request","serviceId","dutyId","expectedVersion"} to ask to be replaced on an own duty; {"op":"withdraw","requestId"}; {"op":"availability","day","unavailable","expectedVersion":availabilityVersion}; leaders only: {"op":"assign","serviceId","dutyId","memberId" or null,"expectedVersion"}; presiders and song editors: {"op":"program",...} as described under worship-songs. expectedVersion is the service version (or availabilityVersion). When do I serve next and who serves a duty are answered from here.',
   read:()=>({rpc:'worship_workspace_v2',args:{}}),
-  write:c=>({rpc:'worship_command',args:{p_command:parseWorship(c)}})},
+  write:c=>{const x=parseWorship(c);if(x.op==='batch')throw new Error('Use worship-planning for a draft');return{rpc:'worship_command',args:{p_command:x}};}},
+ {id:'worship-songs',label:'Worship Duty: song book',pages:[],
+  guide:'Presiders and song editors only: the song book with when each song was last sung, songs sung recently, and rested songs to suggest. query is a song title, number or category. To plan songs for a service, propose a worship-duty command {"op":"program","serviceId","expectedVersion":service version,"expectedProgramVersion":the program version or 0,"status":"draft","items":[{"section":"preparation"|"glory"|"thanks"|"choir","position":1..,"songId"}]} with the service\'s whole list (glory, thanks and choir have position 1 only). Never confirm a list for the presider; leave status draft. Avoid songs sung in the last 10 days; if one is chosen anyway, say so and offer the less recent ones.',
+  read:()=>({rpc:'worship_song_book',args:{}}),
+  view:(d,o)=>songsForLittle(d,o.query,o.today)},
+ {id:'worship-planning',label:'Worship Duty: month planning for leaders',pages:[],
+  guide:'Department leaders only: one department\'s services for one month, who takes which duty, who is away, and who serves now. query is the department name (from worship-duty manageDepartments), date any day in the month. command drafts several duties at once: {"op":"batch","changes":[{"serviceId","dutyId","memberId" or null,"expectedVersion"}]} (at most 40). A pasted sheet goes in Manage, Fill, Paste from a sheet; for a short list the member types, match names to people exactly and ask when a name is unclear.',
+  read:o=>{const d=day(o.date,o.today),from=d.slice(0,8)+'01',end=new Date(Date.UTC(+d.slice(0,4),+d.slice(5,7),0)).toISOString().slice(0,10);return{rpc:'worship_plan_data',args:{p_department:(o.query??'').trim().slice(0,60),p_from:from,p_to:end}};},
+  view:d=>planForLittle(d),
+  write:c=>{const x=parseWorship(c);if(x.op!=='batch')throw new Error('Only a batch here');return{rpc:'worship_batch',args:{p_command:x}};}},
+ {id:'worship-feedback',idKey:'requestId',label:'Worship Duty: feedback to the app owner',pages:[],
+  guide:'Notes the member sent to the app owner about Worship Duty (the owner sees everyone\'s). command sends one note in the member\'s own words, only when they ask to send feedback: {"op":"send","text","topic":"app"|"schedule"|"duties"|"manage"|"songs"|"little"}.',
+  read:()=>({rpc:'worship_feedback_read',args:{}}),
+  write:c=>({rpc:'worship_feedback_command',args:{p_command:{...parseFeedbackCommand(c),via:'little'}}})},
  {id:'study-rooms',idKey:'requestId',label:'Study Rooms',pages:['/modules/study-rooms'],
   guide:'Rooms, whiteboards and TVs and the bookings for one day (minutes after midnight). command is a booking command: {"action":"reserve","resourceId","day","start","end","purpose":"contact"|"new-member"|"other","detail"} or {"action":"cancel","bookingId","reason","expectedVersion"}. When firstDay is set, booking here starts on that day: never propose a reserve for an earlier day, and say that earlier days are still booked on the current booking page. Cancelling still works for any day.',
   read:o=>({rpc:'study_room_schedule',args:{p_day:day(o.date,o.today)}}),

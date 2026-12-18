@@ -829,6 +829,13 @@
    "note": "One app plan thread A1 Slice 4 (2026-12-18): asking members to cover (one, or up to five in order; a day each, never later than 2 hours before), worship_cover_ask_command (ask, stop, answer), reads, candidates and a sweep scheduled with pg_cron as lvz-worship-cover-sweep every 5 minutes when pg_cron is available (it creates the extension). Needs 20261218190000 to 20261218233000 first. Tested in disposable PGlite (tests/worship-cover-asks-database.test.ts). Release is the coordinator's call (Anthony, 2026-12-18)."
   },
   {
+   "name": "worship_feedback",
+   "repository_version": "20261219001000",
+   "source": "supabase/migrations/20261219001000_worship_feedback.sql",
+   "status": "not applied",
+   "note": "One app plan thread A1 Slice 5 (2026-12-18): Worship Duty feedback (private worship_feedback, worship_feedback_command send/mark, worship_feedback_read; owner reads all, members their own, 10 a day, audited without the text). Needs 20261218190000 to 20261218235500 first. Tested in disposable PGlite (tests/worship-feedback-database.test.ts). Release is the coordinator's call (Anthony, 2026-12-18)."
+  },
+  {
    "name": "mothers_love",
    "repository_version": "20261218213000",
    "source": "supabase/migrations/20261218213000_mothers_love.sql",
