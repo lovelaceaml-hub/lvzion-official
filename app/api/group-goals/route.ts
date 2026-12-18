@@ -11,14 +11,17 @@ export async function GET(request:Request){
  // Optional: a group the member leads by appointment. The database decides whether it may be opened.
  const group=params.get('group');
  if(group!==null&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(group))return reply({error:'Choose a valid group.'},400);
- // Both halves load side by side (one app plan og-f30). With no group named, both resolve the same group in the
- // database (own placement, else the first group led); the page checks they agree before showing the hub half.
- const [goals,hub]=await Promise.all([client.rpc('group_goals_workspace',{p_group:group}),client.rpc('group_hub_workspace',{p_group:group})]);
+ // Both halves load side by side (one app plan og-f30). With no group named, the two reads may pick different default
+ // groups for an unplaced member who leads several (their orders differ), so the hub is read again for the goals'
+ // group when they disagree; the hub half is shown only for the group the goals half chose.
+ const [goals,first]=await Promise.all([client.rpc('group_goals_workspace',{p_group:group}),client.rpc('group_hub_workspace',{p_group:group})]);
  if(goals.error){
   const failure=commandFailure(goals.error);
   return reply(failure.status===403?{code:'FORBIDDEN',error:'Our Group is not available for this account or group.'}:failure,failure.status);
  }
  const chosen=(goals.data as {me?:{groupId?:string|null}}|null)?.me?.groupId??null;
+ let hub=first;
+ if(!group&&chosen&&!first.error&&(first.data as {groupId?:string|null}|null)?.groupId!==chosen)hub=await client.rpc('group_hub_workspace',{p_group:chosen});
  const hubData=hub.data as {groupId?:string|null}|null;
  const agrees=!hub.error&&hubData!==null&&(hubData.groupId??null)===chosen;
  return reply({...(goals.data as object),hub:agrees?hubData:null,
