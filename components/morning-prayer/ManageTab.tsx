@@ -6,6 +6,7 @@ import {EmptyState,IconBox,PageHeading,SectionHeader,Segmented,Tag} from '../ui-
 import styles from './morning-prayer.module.css';
 import Picker from '../picker';
 import MorningPrayerOperations from './MorningPrayerOperations';
+import {PwpImport,ScheduleImport} from './ImportPanels';
 import {CardSummary} from './parts';
 import {MONTH_PATTERN,ZONE,dayLabel,lines,monthLabel,pwpPeriod,statusTag} from './shared';
 import type {Kind,ManageArea,Occurrence,Workspace} from './shared';
@@ -143,6 +144,8 @@ export default function ManageTab(props:Screen&{
    <button type="button" disabled={busy} className="ui-button ui-button-block" onClick={saveGathering}>Save gathering</button>
   </div></details>}
 
+  {area==='schedule'&&cap('manage_schedule')&&<ScheduleImport busy={busy} version={data.version} onReload={props.onReload} onNotice={props.onNotice}/>}
+
   {area==='schedule'&&cap('review_requests')&&pending.length>0&&<section aria-labelledby="wm-requests-title">
    <SectionHeader id="wm-requests-title" title={<>Hosting requests <span className="ui-count">{pending.length}</span></>}/>
    <div className="ui-glass ui-glass-tight"><ul className="ui-list">{pending.map(r=><li key={r.id} className={'ui-row '+styles.rowWrap}>
@@ -200,6 +203,8 @@ export default function ManageTab(props:Screen&{
     </details>
    </li>)}</ul></div>:<div className="ui-glass"><EmptyState icon={<FileText/>} title="Nothing waiting">No drafts are waiting to be published.</EmptyState></div>}
   </section>}
+
+  {area==='materials'&&(cap('edit_materials')||cap('publish_materials'))&&<PwpImport busy={busy} version={data.version} onReload={props.onReload} onNotice={props.onNotice} canEdit={cap('edit_materials')} canPublish={cap('publish_materials')}/>}
 
   {area==='materials'&&cap('edit_materials')&&<PwpDates pwp={data.materialCatalog||published} busy={busy} post={post}/>}
 
