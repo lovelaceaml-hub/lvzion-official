@@ -11,7 +11,8 @@ export type Workspace={
  version:number;occurrences:Occurrence[];requests:HostRequest[];capabilities:Capability[];drafts:Draft[];
  eligibleHosts:{id:string;name:string}[];timezone:string;setupComplete:boolean;meetingAccessConfigured:boolean;
  materials?:Material[];materialCatalog?:Material[];upcoming?:Occurrence[];ownHosting?:Occurrence[];
- joinWindowMinutes?:number|null;meetingStates?:{occurrenceId:string;ready:boolean;configured:boolean}[];
+ joinWindowMinutes?:number|null;meetingStates?:{occurrenceId:string;ready:boolean;configured:boolean;source?:'series'|'date'|'stopped'|null}[];
+ seriesMeeting?:{set:boolean;setAt:string|null}|null;
 };
 export type ManageArea='schedule'|'materials'|'people';
 /** Short weekday, month and day for a calendar date, e.g. "Tue, Oct 14". */
