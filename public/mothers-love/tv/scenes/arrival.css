@@ -1,0 +1,720 @@
+/* Scene 3, Recognition Arrival. Every rule in this file is scoped to #tv .event-stage, to the
+   arrival's own #tv .arrival-sky backdrop, or to the waiting pill while an arrival is running.
+   Colors stay as shipped in renderer.css. */
+
+/* Full screen composition (Plan 17 Lane 14). The arrival frame is the whole TV surface inside
+   even 54 px margins: TV 54,54 to 1866,1026, centred top to bottom, instead of the old
+   recognition box (TV y 148 to 763). renderer.css keeps its own rule; this one outranks it.
+   The numbers match ARRIVAL_W and ARRIVAL_H in arrival.js. */
+#tv .event-stage {
+  top: 54px;
+  left: 54px;
+  width: 1812px;
+  height: 972px;
+  border-radius: 40px;
+}
+
+#tv .event-stage .event-sparkles {
+  width: 1812px;
+  height: 972px;
+}
+
+/* Single entrance words, grown with the canvas and centred top to bottom. */
+#tv .event-stage .event-kicker {
+  left: 48px;
+  top: 30px;
+  font-size: 20px;
+  letter-spacing: 3.2px;
+}
+
+#tv .event-stage .event-title {
+  left: 100px;
+  top: 50%;
+  width: 690px;
+  transform: translateY(-50%);
+}
+
+#tv .event-stage .event-title .eyebrow {
+  font-size: 21px;
+  letter-spacing: 4px;
+}
+
+#tv .event-stage .event-title h2 {
+  font-size: 74px;
+  line-height: 1.08;
+  letter-spacing: -1.8px;
+  margin: 18px 0 30px;
+}
+
+#tv .event-stage .event-title p {
+  font-size: 32px;
+  line-height: 1.4;
+}
+
+#tv .event-stage .countdown-caption {
+  left: 48px;
+  bottom: 30px;
+  font-size: 20px;
+}
+
+/* Group entrance words. The style caption moves to the bottom left, like the single
+   entrance's caption, so the top right corner is free for the waiting pill. */
+#tv .event-stage .group-title {
+  left: 48px;
+  top: 28px;
+  font-size: 42px;
+  letter-spacing: -.9px;
+}
+
+#tv .event-stage .group-kind {
+  left: 48px;
+  right: auto;
+  top: auto;
+  bottom: 30px;
+  font-size: 18px;
+  letter-spacing: 1.4px;
+  z-index: 4;
+}
+
+/* The waiting pill sits in the top right corner of the arrival frame, clear of every orb. */
+#tv:has(.event-stage.active) .queue-dock {
+  top: 72px;
+  right: 78px;
+}
+
+#tv .event-stage .event-orb {
+  border-radius: 50%;
+}
+
+/* Let the visual-only exit flight travel from the arrival frame toward the rail,
+   and lift the live arrival above the header, the footer and the bright backdrop. */
+#tv .event-stage.active {
+  overflow: visible;
+  z-index: 41;
+}
+
+/* Bright, heavenly full screen backdrop.
+   The element is mounted on #tv for the length of one arrival chain, so the
+   entrance covers the whole 1920 by 1080 TV surface, including the header and
+   the live recognition rail, then clears. Colours are the arrival's own
+   #tv:has(.event-stage.active) tokens from renderer.css. */
+#tv .arrival-sky {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1920px;
+  height: 1080px;
+  z-index: 40;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 600ms ease-out;
+}
+
+#tv:has(.event-stage.active) .arrival-sky {
+  opacity: 1;
+}
+
+#tv .arrival-sky-wash {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(168deg,
+    #fffdf7 0%,
+    color-mix(in srgb, var(--scene-floor, #ffe18e) 36%, #fffdf7) 50%,
+    color-mix(in srgb, var(--scene-top, #ffcccf) 34%, #fffdf7) 100%);
+}
+
+#tv .arrival-sky-glow {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 1180px 640px at 50% 2%, #ffffffee 0%, color-mix(in srgb, var(--scene-glow, #fff3b9b3) 72%, #ffffff) 44%, transparent 76%),
+    radial-gradient(ellipse 900px 520px at 7% 90%, color-mix(in srgb, var(--scene-side, #f7aed0) 32%, #ffffff), transparent 66%),
+    radial-gradient(ellipse 940px 540px at 93% 82%, color-mix(in srgb, var(--scene-floor, #ffe18e) 38%, #ffffff), transparent 64%);
+}
+
+#tv .arrival-sky-ray {
+  position: absolute;
+  top: -260px;
+  left: var(--ray-x, 0px);
+  width: var(--ray-w, 120px);
+  height: 1600px;
+  transform-origin: 50% 0;
+  transform: rotate(var(--ray-rot, 6deg));
+  background: linear-gradient(180deg,
+    #ffffff 0%,
+    #fffffff2 30%,
+    color-mix(in srgb, var(--scene-floor, #ffe18e) 22%, #ffffff) 58%,
+    transparent 92%);
+  filter: blur(14px);
+  opacity: .6;
+  animation: arrivalSkyRay 7s ease-in-out infinite alternate;
+  animation-delay: var(--ray-delay, 0s);
+}
+
+@keyframes arrivalSkyRay {
+  0% {
+    opacity: .38;
+    transform: rotate(var(--ray-rot, 6deg)) scaleY(.94);
+  }
+  100% {
+    opacity: .8;
+    transform: rotate(var(--ray-rot, 6deg)) scaleX(1.08) scaleY(1);
+  }
+}
+
+/* The living architecture behind the bubble. arrival.js turns and opens every piece from
+   the renderer clock; these rules only draw them. All of it is decoration. */
+#tv .event-stage .arrival-architecture {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  border-radius: 40px;
+  pointer-events: none;
+}
+
+#tv .event-stage .arrival-halo {
+  position: absolute;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+#tv .event-stage .arrival-halo > * {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  will-change: transform;
+}
+
+#tv .event-stage .arrival-halo-fan {
+  width: 760px;
+  height: 760px;
+  border-radius: 50%;
+  -webkit-mask-image: radial-gradient(circle closest-side, transparent 40%, #000 56%, transparent 100%);
+  mask-image: radial-gradient(circle closest-side, transparent 40%, #000 56%, transparent 100%);
+}
+
+#tv .event-stage .arrival-halo-fan.fan-a {
+  background: repeating-conic-gradient(from 0deg,
+    rgba(255, 255, 255, 0) 0deg, rgba(255, 255, 255, .92) 3deg, rgba(255, 255, 255, 0) 7deg,
+    rgba(250, 205, 110, .5) 11deg, rgba(255, 255, 255, 0) 15deg);
+}
+
+#tv .event-stage .arrival-halo-fan.fan-b {
+  background: repeating-conic-gradient(from 4deg,
+    rgba(255, 255, 255, 0) 0deg, rgba(255, 244, 205, .85) 5deg, rgba(255, 255, 255, 0) 11deg,
+    rgba(246, 170, 196, .42) 16deg, rgba(255, 255, 255, 0) 22.5deg);
+}
+
+#tv .event-stage .arrival-halo-bloom {
+  width: 1180px;
+  height: 1180px;
+  border-radius: 50%;
+  background: radial-gradient(circle closest-side,
+    #ffffff 0%, #ffffff 58%, rgba(255, 240, 190, .9) 66%, rgba(255, 214, 128, .46) 76%, rgba(255, 196, 206, .2) 88%, transparent 100%);
+}
+
+#tv .event-stage .arrival-rosette {
+  fill: none;
+}
+
+#tv .event-stage .arrival-petals {
+  overflow: visible;
+  opacity: .95;
+  filter: drop-shadow(0 3px 5px rgba(170, 120, 60, .2));
+}
+
+#tv .event-stage .arrival-petals .petal {
+  animation: arrivalPetalOpen 1.3s cubic-bezier(.2, .8, .2, 1.12) both;
+  animation-delay: var(--bloom-delay, 0s);
+}
+
+@keyframes arrivalPetalOpen {
+  from { transform: scale(0); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+#tv .event-stage .arrival-dawn {
+  position: absolute;
+  width: 900px;
+  height: 900px;
+  border-radius: 50%;
+  opacity: 0;
+  background: radial-gradient(circle closest-side, #ffffff 0%, rgba(255, 252, 235, .95) 30%, rgba(255, 232, 160, .5) 58%, transparent 100%);
+  will-change: transform, opacity;
+}
+
+#tv .event-stage .arrival-light {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle closest-side, rgba(255, 255, 255, .85) 0%, rgba(255, 245, 205, .45) 46%, transparent 100%);
+  animation: arrivalLightDrift var(--light-dur, 16s) ease-in-out infinite alternate;
+  animation-delay: var(--light-delay, 0s);
+  will-change: transform;
+}
+
+@keyframes arrivalLightDrift {
+  0% {
+    transform: translate(-30px, 36px) scale(.86);
+    opacity: .35;
+  }
+  100% {
+    transform: translate(46px, -58px) scale(1.18);
+    opacity: .95;
+  }
+}
+
+/* A light that travels round the panel edge: only a 3 px ring of the turning sweep shows. */
+#tv .event-stage .arrival-edge {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  padding: 3px;
+  border-radius: 40px;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+#tv .event-stage .arrival-edge i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 2200px;
+  height: 2200px;
+  margin: -1100px 0 0 -1100px;
+  background: conic-gradient(from 0deg,
+    transparent 0deg, transparent 50deg, #ffffff 78deg, #f0bd55 92deg, transparent 124deg,
+    transparent 230deg, #ffffff 258deg, #f3a5bd 272deg, transparent 304deg, transparent 360deg);
+  will-change: transform;
+}
+
+/* Words rise one by one; arrival.js sets each word's place and opacity. */
+#tv .event-stage .arrival-word {
+  display: inline-block;
+  will-change: transform, opacity;
+}
+
+/* 3D spinning ring */
+#tv .event-stage .arrival-ring {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+#tv .event-stage .arrival-ring::before {
+  content: "";
+  position: absolute;
+  inset: -14px;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--tint, #edd398) 85%, white);
+  box-shadow: 0 0 26px color-mix(in srgb, var(--tint, #edd398) 70%, transparent),
+              inset 0 0 16px color-mix(in srgb, var(--tint, #edd398) 45%, transparent);
+  pointer-events: none;
+}
+
+#tv .event-stage .arrival-ring::after {
+  content: "";
+  position: absolute;
+  inset: -26px;
+  border-radius: 50%;
+  border: 1.5px dashed color-mix(in srgb, var(--tint, #edd398) 50%, transparent);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--tint, #edd398) 35%, transparent);
+  pointer-events: none;
+}
+
+/* Shimmer sweep on recipient name */
+#tv .event-stage .event-orb .recipient {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+#tv .event-stage .event-orb .recipient::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  background: linear-gradient(108deg, transparent 0%, transparent 30%, rgba(213, 169, 66, 0.55) 45%, rgba(255, 249, 230, 0.9) 50%, rgba(213, 169, 66, 0.55) 55%, transparent 70%, transparent 100%);
+  mix-blend-mode: color-dodge;
+  transform: translateX(-150%);
+  animation: arrivalNameShimmer 3.2s ease-in-out forwards;
+}
+
+@keyframes arrivalNameShimmer {
+  0% {
+    transform: translateX(-150%);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(150%);
+    opacity: 0;
+  }
+}
+
+/* Base frame layer */
+#tv .event-stage .arrival-frame {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  overflow: hidden;
+  border-radius: 40px;
+}
+
+/* The small style caption stays readable above the frame's light. */
+#tv .event-stage .countdown-caption {
+  z-index: 3;
+}
+
+/* Frame Style 0: Light beam */
+#tv .event-stage .arrival-frame-light-beam .arrival-beam-column {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 1300px;
+  transform: translateX(-50%);
+  width: 750px;
+  background: radial-gradient(ellipse at 50% 50%, rgba(255, 248, 225, 0.45) 0%, rgba(246, 214, 138, 0.22) 42%, transparent 72%);
+  animation: arrivalBeamOpen 1.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  pointer-events: none;
+}
+
+#tv .event-stage .arrival-frame-light-beam .arrival-beam-column.group {
+  left: 906px;
+  width: 1460px;
+  background: radial-gradient(ellipse at 50% 50%, rgba(255, 248, 225, 0.35) 0%, rgba(246, 214, 138, 0.18) 50%, transparent 75%);
+}
+
+@keyframes arrivalBeamOpen {
+  from {
+    transform: translateX(-50%) scaleX(0.1);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(-50%) scaleX(1);
+    opacity: 1;
+  }
+}
+
+#tv .event-stage .arrival-frame-light-beam .arrival-beam-shaft {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--shaft-w, 4px);
+  background: linear-gradient(180deg, transparent 0%, rgba(255, 246, 222, 0.6) 25%, rgba(246, 212, 134, 0.75) 55%, transparent 100%);
+  filter: blur(2px);
+  animation: arrivalShaftPulse 2.6s ease-in-out infinite alternate;
+  animation-delay: var(--shaft-delay, 0s);
+  pointer-events: none;
+}
+
+@keyframes arrivalShaftPulse {
+  0% {
+    opacity: 0.3;
+    transform: scaleY(0.92);
+  }
+  100% {
+    opacity: 0.85;
+    transform: scaleY(1);
+  }
+}
+
+#tv .event-stage .arrival-frame-light-beam .arrival-beam-mote {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #fff9e6;
+  box-shadow: 0 0 10px #f6ce75;
+  animation: arrivalMoteFloat 4.5s ease-in-out infinite alternate;
+  animation-delay: var(--mote-delay, 0s);
+  pointer-events: none;
+}
+
+@keyframes arrivalMoteFloat {
+  0% {
+    transform: translateY(0) scale(0.8);
+    opacity: 0.3;
+  }
+  100% {
+    transform: translateY(-24px) scale(1.2);
+    opacity: 0.9;
+  }
+}
+
+/* Frame Style 1: Petal curtain */
+#tv .event-stage .arrival-frame-petal-curtain .arrival-curtain-half {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  pointer-events: none;
+}
+
+#tv .event-stage .arrival-frame-petal-curtain .arrival-curtain-half.left {
+  left: 0;
+  animation: arrivalCurtainLeft 2.2s cubic-bezier(0.16, 0.9, 0.28, 1) forwards;
+}
+
+#tv .event-stage .arrival-frame-petal-curtain .arrival-curtain-half.right {
+  right: 0;
+  animation: arrivalCurtainRight 2.2s cubic-bezier(0.16, 0.9, 0.28, 1) forwards;
+}
+
+@keyframes arrivalCurtainLeft {
+  0% {
+    transform: translateX(45%) scale(1.08);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateX(-35%) scale(0.92);
+    opacity: 0.35;
+  }
+}
+
+@keyframes arrivalCurtainRight {
+  0% {
+    transform: translateX(-45%) scale(1.08);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateX(35%) scale(0.92);
+    opacity: 0.35;
+  }
+}
+
+#tv .event-stage .arrival-frame-petal-curtain .arrival-curtain-petal {
+  position: absolute;
+  width: 88px;
+  height: 124px;
+  border-radius: 80% 30% 70% 35%;
+  background: linear-gradient(135deg, rgba(255, 250, 245, 0.92), rgba(246, 208, 218, 0.85) 60%, rgba(242, 196, 178, 0.78));
+  box-shadow: 0 4px 16px rgba(186, 132, 146, 0.22);
+  transform: rotate(var(--rot, 0deg));
+}
+
+#tv .event-stage .arrival-frame-petal-curtain .arrival-curtain-petal[data-tint="1"] {
+  background: linear-gradient(135deg, rgba(255, 252, 246, 0.92), rgba(255, 226, 200, 0.85) 60%, rgba(246, 200, 208, 0.78));
+}
+
+#tv .event-stage .arrival-frame-petal-curtain .arrival-curtain-petal[data-tint="2"] {
+  background: linear-gradient(135deg, rgba(255, 250, 248, 0.92), rgba(238, 212, 235, 0.85) 60%, rgba(248, 215, 196, 0.78));
+}
+
+#tv .event-stage .arrival-frame-petal-curtain .arrival-petal-float {
+  position: absolute;
+  width: 38px;
+  height: 52px;
+  border-radius: 75% 35% 65% 35%;
+  background: linear-gradient(135deg, rgba(255, 246, 240, 0.85), rgba(248, 216, 224, 0.7));
+  box-shadow: 0 4px 12px rgba(175, 120, 135, 0.18);
+  animation: arrivalFloatDrift 5s ease-in-out infinite alternate;
+  animation-delay: var(--delay, 0s);
+  pointer-events: none;
+}
+
+@keyframes arrivalFloatDrift {
+  0% {
+    transform: translateY(0) rotate(-10deg);
+    opacity: 0.4;
+  }
+  100% {
+    transform: translateY(-28px) rotate(15deg);
+    opacity: 0.85;
+  }
+}
+
+/* Frame Style 2: Aurora */
+#tv .event-stage .arrival-frame-aurora .arrival-aurora-ribbon {
+  position: absolute;
+  inset: -30px -40px;
+  pointer-events: none;
+  filter: blur(34px);
+  opacity: 0.6;
+}
+
+#tv .event-stage .arrival-frame-aurora .arrival-aurora-ribbon-0 {
+  background: linear-gradient(118deg, rgba(255, 255, 255, 0.7) 10%, rgba(255, 232, 170, 0.62) 48%, rgba(255, 206, 222, 0.6) 80%, transparent);
+  animation: arrivalAuroraDrift 11s ease-in-out infinite alternate;
+}
+
+#tv .event-stage .arrival-frame-aurora .arrival-aurora-ribbon-1 {
+  background: linear-gradient(128deg, rgba(255, 214, 228, 0.55) 15%, rgba(255, 250, 236, 0.7) 52%, rgba(255, 222, 140, 0.55) 85%, transparent);
+  animation: arrivalAuroraDrift 14s ease-in-out infinite alternate-reverse;
+  animation-delay: -3s;
+}
+
+#tv .event-stage .arrival-frame-aurora .arrival-aurora-ribbon-2 {
+  background: linear-gradient(105deg, rgba(255, 228, 160, 0.55) 12%, rgba(240, 226, 255, 0.5) 50%, rgba(255, 210, 222, 0.55) 82%, transparent);
+  animation: arrivalAuroraDrift 17s ease-in-out infinite alternate;
+  animation-delay: -6s;
+}
+
+@keyframes arrivalAuroraDrift {
+  0% {
+    transform: translateY(0) scale(0.98);
+    opacity: 0.45;
+  }
+  100% {
+    transform: translateY(-25px) scale(1.04);
+    opacity: 0.7;
+  }
+}
+
+#tv .event-stage .arrival-frame-aurora .arrival-aurora-star {
+  position: absolute;
+  width: var(--star-size, 3px);
+  height: var(--star-size, 3px);
+  border-radius: 50%;
+  background: #fffdf2;
+  box-shadow: 0 0 9px #e9b94a, 0 0 2px #d9a63a;
+  animation: arrivalStarBlink 3.2s ease-in-out infinite alternate;
+  animation-delay: var(--star-delay, 0s);
+  pointer-events: none;
+}
+
+@keyframes arrivalStarBlink {
+  0% {
+    opacity: 0.2;
+    transform: scale(0.7);
+  }
+  100% {
+    opacity: 0.9;
+    transform: scale(1.25);
+  }
+}
+
+/* Frame Style 3: Constellation gather */
+#tv .event-stage .arrival-frame-constellation .arrival-const-star {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fffdf5;
+  box-shadow: 0 0 12px #eed074, 0 0 4px #ffffff;
+  pointer-events: none;
+  animation: arrivalConstellationGather 2.8s cubic-bezier(0.18, 0.9, 0.32, 1) forwards;
+  animation-delay: var(--delay, 0s);
+}
+
+@keyframes arrivalConstellationGather {
+  0% {
+    transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(1.5);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(0px, 0px) scale(0.7);
+    opacity: 0.4;
+  }
+}
+
+#tv .event-stage .arrival-frame-constellation .arrival-const-line {
+  position: absolute;
+  width: 130px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, rgba(238, 208, 116, 0.65) 45%, transparent 100%);
+  transform: rotate(var(--rot, 0deg));
+  transform-origin: 0 50%;
+  animation: arrivalLineFade 3s ease-in-out infinite alternate;
+  animation-delay: var(--delay, 0s);
+  pointer-events: none;
+}
+
+@keyframes arrivalLineFade {
+  0% {
+    opacity: 0.15;
+  }
+  100% {
+    opacity: 0.65;
+  }
+}
+
+/* Exit burst */
+#tv .event-stage .arrival-burst-item {
+  position: absolute;
+  width: 32px;
+  height: 32px;
+  pointer-events: none;
+  z-index: 650;
+  transform: translate(-50%, -50%);
+  animation: arrivalBurstFly 1.25s cubic-bezier(0.12, 0.8, 0.32, 1) forwards;
+}
+
+#tv .event-stage .arrival-burst-item.heart svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 4px 6px rgba(186, 110, 133, 0.3));
+}
+
+#tv .event-stage .arrival-burst-item.petal svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 3px 5px rgba(175, 125, 105, 0.25));
+}
+
+@keyframes arrivalBurstFly {
+  0% {
+    transform: translate(-50%, -50%) scale(0.2) rotate(0deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--bx) * 0.3), calc(-50% + var(--by) * 0.3)) scale(1.1) rotate(calc(var(--brot) * 0.3));
+  }
+  100% {
+    transform: translate(calc(-50% + var(--bx)), calc(-50% + var(--by))) scale(0.5) rotate(var(--brot));
+    opacity: 0;
+  }
+}
+
+/* Still mode and reduced motion: the bright backdrop stays, its rays hold still. */
+#tv.still .event-stage *,
+#tv .event-stage.still *,
+#tv.still .arrival-sky,
+#tv.still .arrival-sky * {
+  animation: none !important;
+  transition: none !important;
+}
+
+#tv.still .event-stage .event-orb .recipient::after,
+#tv .event-stage.still .event-orb .recipient::after {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #tv .event-stage *,
+  #tv .arrival-sky,
+  #tv .arrival-sky * {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  #tv .event-stage .event-orb .recipient::after {
+    display: none !important;
+  }
+}

@@ -4,11 +4,14 @@
 import {parseCommand as parseWorship} from '../worship-duty/api-contract.ts';
 import {parseBookingCommand} from '../study-rooms/domain.ts';
 import {parseCommand as parseGospel} from '../gospel-planning/contract.ts';
+import {parseCommand as parsePreaching} from '../preaching/contract.ts';
 import {parseCommand as parseGoals,parseHubCommand} from '../group-goals/contract.ts';
 import {parseCommand as parseGuidance} from '../guidance-teachers/domain.ts';
 import {parseCommand as parsePrayer} from '../morning-prayer/domain.ts';
 import {parseDatabaseCommand as parseContacts} from '../contacts/server-contract.ts';
 import {parseCommand as parseMember} from '../contracts.ts';
+/** Contacts changes Little may propose (docs/contacts/README.md, Little Assistant). Sharing and owner-only changes stay in the app. */
+const LITTLE_CONTACTS=new Set(['create','interact','log','schedule','complete','reschedule','cancel-followup']);
 
 export type RpcCall={rpc:string;args:Record<string,unknown>};
 export type ReadOptions={today:string;date?:string};
@@ -60,9 +63,13 @@ export const AREAS:Area[]=[
   read:()=>({rpc:'group_hub_workspace',args:{p_group:null}}),
   write:c=>({rpc:'group_hub_command',args:{p_command:parseHubCommand(c)}})},
  {id:'gospel-planning',idKey:'requestId',label:'Gospel Planning',pages:['/modules/gospel-planning'],
-  guide:'The weekly gospel plan, sessions, updates and requests for the member\'s group. date picks the week. command is {action, payload, requestId?} as the Gospel Planning app sends it.',
+  guide:'The weekly gospel plan, member updates and requests for the member\'s group (preaching sessions are in the preaching area). date picks the week. command is {action, payload, requestId?} as the Gospel Planning app sends it.',
   read:o=>({rpc:'gospel_planning_workspace',args:{p_week:monday(day(o.date,o.today))}}),
   write:c=>{const x=parseGospel(c);return{rpc:'gospel_planning_command',args:{p_action:x.action,p_payload:x.payload,p_request_id:x.requestId}};}},
+ {id:'preaching',idKey:'requestId',label:'Preaching',pages:['/modules/preaching'],
+  guide:'The member\'s preaching sessions (mine), their group\'s published schedule, their availability, the places list and, for leaders, sessions to review. date picks the week. command is {action, payload, requestId?} as the Preaching app sends it, e.g. {"action":"session.respond","payload":{"id","expected":version,"expectedResponse":responseVersion,"response":"accepted"|"declined"}} or {"action":"session.create","payload":{"date","from":"HH:MM","to":"HH:MM","placeId","participants":[member ids including the member]}}.',
+  read:o=>({rpc:'preaching_workspace',args:{p_week:monday(day(o.date,o.today))}}),
+  write:c=>{const x=parsePreaching(c);return{rpc:'preaching_command',args:{p_action:x.action,p_payload:x.payload,p_request_id:x.requestId}};}},
  {id:'guidance-teachers',idKey:'requestId',label:'Guidance Teachers',pages:['/modules/guidance-teachers'],
   guide:'Guidance teacher services and positions for one date. command e.g. {"op":"assign","serviceId","expectedVersion","location","position":1|2,"memberId" or null}.',
   read:o=>({rpc:'guidance_teachers_workspace',args:{p_date:day(o.date,o.today)}}),
@@ -72,9 +79,9 @@ export const AREAS:Area[]=[
   read:o=>{const from=day(o.date,o.today);return{rpc:'mpg_live_home',args:{p_from:from,p_to:plus(from,14)}};},
   write:c=>{const x=parsePrayer(c);return{rpc:'mpg_live_command',args:{p_expected:x.expectedVersion,p_key:x.key,p_action:x.action}};}},
  {id:'contacts',idKey:'requestId',label:'Contacts',pages:['/modules/contacts'],
-  guide:'The member\'s own private contacts and follow-up agenda. command is {id, version, requestId?, operation, data} as the Contacts app sends it.',
+  guide:'The member\'s own private contacts and follow-up agenda. command is {id, version, requestId?, operation, data} as the Contacts app sends it. Little may only add a person, add a note, log a call, text, study, visit or church day, and plan, finish, move or cancel a next step; sharing, removing a share, removing a log entry, editing details, stage, do not contact and archive stay in the Contacts app.',
   read:()=>({rpc:'contacts_agenda_r3',args:{}}),
-  write:c=>({rpc:'contacts_command_r3',args:parseContacts(c)})},
+  write:c=>{const x=parseContacts(c);if(!LITTLE_CONTACTS.has(x.p_op))throw new Error('Open Contacts to do that');return{rpc:'contacts_command_r3',args:x};}},
  {id:'concert',label:'Event registration (concert)',pages:['/modules/concert'],
   guide:'The member\'s event invitations and tickets. Read only: registration and tickets stay in the event app.',
   read:()=>({rpc:'concert_workspace',args:{p_invite_digest:null}})},

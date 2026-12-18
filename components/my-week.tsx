@@ -8,12 +8,13 @@ import {useEffect,useRef,useState} from 'react';
 import {addCalendarDays,formatDay} from '../lib/member-experience';
 import {dueTag} from '../lib/contacts/presentation';
 import type {WeekFollowUp} from '../lib/contacts/server-contract';
+import {handOff} from '../lib/contacts/hand-off';
 import {REASONS,reasonLabel} from '../lib/worship-duty/cover-contract';
 import type {Reason} from '../lib/worship-duty/cover-contract';
 import {calendarFile,clock,hasStarted,nextItem,plural,urgentOpen} from '../lib/my-week/week';
 import type {Kind,OpenItem,WeekItem} from '../lib/my-week/week';
 import type {MyWeekState} from '../lib/my-week/use-my-week';
-import {CalendarDays,Check,ChevronLeft,ChevronRight,ClipboardList,DoorOpen,Info,Phone,Plus,Sun,UsersRound,X} from './home-icons';
+import {BookOpen,CalendarDays,Check,ChevronLeft,ChevronRight,ClipboardList,DoorOpen,Info,Phone,Plus,Sun,UsersRound,X} from './home-icons';
 import {EmptyState,IconBox,SectionHeader,Tag,TextAction,initialsOf} from './ui-kit';
 import './my-week.css';
 
@@ -85,14 +86,16 @@ export default function MyWeek({week:w}:{week:MyWeekState}){
   const done=w.done.includes(f.id),tag=dueTag(f.due),first=f.name.split(' ')[0];
   return <li key={f.id} className="mw-person" data-row={f.id} data-done={done||undefined} tabIndex={-1}>
    <IconBox round>{initialsOf(f.name)}</IconBox>
-   <div className="mw-item-body"><strong><a href="/modules/contacts">{f.name}</a></strong><p>{f.action}</p>
+   <div className="mw-item-body"><strong><a href="/modules/contacts" onClick={()=>handOff({id:f.contactId})}>{f.name}</a></strong><p>{f.action}</p>
     {done?<Tag tone="success">Followed up</Tag>:<Tag tone={tag==='Overdue'?'danger':tag==='Today'?'warning':undefined}>{tag??'By '+dueDay(f.due)}</Tag>}</div>
    {!done&&(confirming===f.id?<div className="mw-confirm" role="group" aria-label={'Mark '+f.name+' as followed up?'}>
      <button type="button" className="ui-button" autoFocus disabled={w.busy} onClick={()=>{void run(f.id,w.followedUp(f)).then(()=>setConfirming(''));}}>Yes, done</button>
      <button type="button" className="ui-button ui-button-secondary" onClick={()=>setConfirming('')}>Not yet</button>
     </div>:<div className="mw-person-actions">
      {f.phone&&<a className="mw-round" href={'tel:'+f.phone.replace(/[^\d+]/g,'')} aria-label={'Call '+first}><Phone size={19}/></a>}
-     <button type="button" className="mw-round" disabled={w.busy} aria-label={'Mark '+f.name+' as followed up'} onClick={()=>setConfirming(f.id)}><Check size={19}/></button>
+     {f.kind==='study'
+      ?<a className="mw-round" href="/modules/contacts" aria-label={'Log the study with '+f.name} onClick={()=>handOff({id:f.contactId,log:'study'})}><BookOpen size={19}/></a>
+      :<button type="button" className="mw-round" disabled={w.busy} aria-label={'Mark '+f.name+' as followed up'} onClick={()=>setConfirming(f.id)}><Check size={19}/></button>}
     </div>)}
   </li>;
  }

@@ -1,6 +1,8 @@
 /** Server transport core. Dependencies are injected for tests; no preview persona or fixture is accepted. */
-import {ContactsContractError,parseDatabaseCommand,parseRecordId,parseWorkspaceRequest,parseContactDetail,parseWorkspace,parseReceipt,parseDuplicateResults,parseAgenda,parseWeekRequest,parseWeekFollowUps} from './server-contract.ts';
-export type ContactsRpc='contacts_workspace_r3'|'contacts_detail_r3'|'contacts_command_r3'|'contacts_duplicates_r3'|'contacts_agenda_r3'|'contacts_week_r1';
+import {ContactsContractError,parseDatabaseCommand,parseRecordId,parseWorkspaceRequest,parseContactDetail,parseWorkspace,parseReceipt,parseDuplicateResults,parseAgenda,parseWeekRequest,parseWeekFollowUps,
+ parseListRequest,parseList,parseRecord,parseToday,parseStudies,parseEmpty,parsePeopleRequest,parsePeople,parseSettingsRequest,parseSettings} from './server-contract.ts';
+export type ContactsRpc='contacts_workspace_r3'|'contacts_detail_r3'|'contacts_command_r3'|'contacts_duplicates_r3'|'contacts_agenda_r3'|'contacts_week_r1'
+ |'contacts_list_r1'|'contacts_record_r1'|'contacts_today_r1'|'contacts_studies_r1'|'contacts_people_r1'|'contacts_settings_r1';
 export type RpcResult={data:unknown;error:{code?:string}|null};
 export type ContactsSession={rpc:(name:ContactsRpc,args:Record<string,unknown>)=>PromiseLike<RpcResult>};
 export type ContactsDependencies={released:()=>boolean;trustedOrigin:()=>string;requireSession:()=>Promise<ContactsSession>};
@@ -31,6 +33,12 @@ const routes:Record<string,(body:unknown)=>Route>={
  command:body=>{const parsed=parseDatabaseCommand(body);return {rpc:'contacts_command_r3',args:parsed,project:value=>parseReceipt(value,parsed.p_id)};},
  duplicates:body=>({rpc:'contacts_duplicates_r3',args:{p_id:parseRecordId(body)},project:parseDuplicateResults}),
  week:body=>({rpc:'contacts_week_r1',args:{p_through:parseWeekRequest(body)},project:parseWeekFollowUps}),
+ list:body=>({rpc:'contacts_list_r1',args:parseListRequest(body),project:parseList}),
+ record:body=>({rpc:'contacts_record_r1',args:{p_id:parseRecordId(body)},project:parseRecord}),
+ today:body=>({rpc:'contacts_today_r1',args:parseEmpty(body),project:parseToday}),
+ studies:body=>({rpc:'contacts_studies_r1',args:parseEmpty(body),project:parseStudies}),
+ people:body=>({rpc:'contacts_people_r1',args:{p_query:parsePeopleRequest(body)},project:parsePeople}),
+ settings:body=>{const quiet=parseSettingsRequest(body);return {rpc:'contacts_settings_r1',args:quiet===null?{}:{p_quiet:quiet},project:parseSettings};},
  agenda:body=>{if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).length)throw new ContactsContractError();return {rpc:'contacts_agenda_r3',args:{},project:parseAgenda};}
 };
 export async function handleContactsRequest(request:Request,dependencies:ContactsDependencies):Promise<Response>{
@@ -49,7 +57,7 @@ export async function handleContactsRequest(request:Request,dependencies:Contact
   const {rpc,args,project}=routes[path[2]](body);
   const result=await session.rpc(rpc,args);
   // My Week asks for this before its migration may be applied; "not here yet" is not an outage.
-  if(path[2]==='week'&&result.error?.code==='PGRST202')return reply({error:'Follow-ups for the week are not set up yet.'},404);
+  if(['week','list','record','today','studies','people','settings'].includes(path[2])&&result.error?.code==='PGRST202')return reply({error:path[2]==='week'?'Follow-ups for the week are not set up yet.':'This part of Contacts is not set up yet.'},404);
   if(result.error)return sqlError(result.error.code);
   // Do not forward arbitrary RPC JSON; explicit projection strips unapproved extra fields.
   try{return reply(project(result.data));}catch{return reply({error:'Contacts is temporarily unavailable.'},503);}

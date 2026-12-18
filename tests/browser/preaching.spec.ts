@@ -1,0 +1,178 @@
+// Preaching on the real module route. API calls run the actual SQL in a disposable in-process database
+// (see preaching-route-fixture.ts). Fictional people and places only.
+import {test,expect,type Page} from '@playwright/test';
+import {member,openPreaching} from './preaching-route-fixture';
+import {mondayOf,vegasDay} from '../../lib/preaching/contract';
+
+const shots=process.env.LVZ_SCREENSHOT_DIR;
+async function capture(page:Page,name:string){if(shots)await page.screenshot({path:`${shots}/${name}.png`,fullPage:true});}
+const status=(page:Page)=>page.locator('.pr-app > [role=status]');
+const tomorrow=vegasDay(new Date(Date.now()+864e5));
+const sessionSheet=(page:Page)=>page.getByRole('dialog',{name:'Session'});
+async function pick(page:Page,scope:ReturnType<Page['getByRole']>,label:RegExp,option:string){
+ await scope.getByRole('button',{name:label}).click();
+ await page.getByRole('option',{name:option}).click();
+}
+async function showWeekOf(page:Page,day:string){
+ if(mondayOf(day)!==mondayOf(vegasDay()))await page.getByRole('button',{name:/^Next week/}).click();
+}
+
+test('a member plans with a partner from another group, the leader reviews after, a partner records the one result',async({page})=>{
+ const pr=await openPreaching(page,{as:member.gina});
+ await expect(page.getByRole('heading',{name:'My preaching'})).toBeVisible();
+ await expect(page.getByText('No session planned yet')).toBeVisible();
+ await expect(page.locator('.app-frame')).toHaveAttribute('data-lvz-module','preaching');
+
+ await page.getByRole('button',{name:'Plan a session'}).click();
+ const plan=page.getByRole('dialog',{name:'Plan a session'});
+ await plan.getByLabel('Day').fill(tomorrow);
+ await plan.getByLabel('From').fill('10:00');
+ await plan.getByLabel('To').fill('12:00');
+ await pick(page,plan,/^Place/,'Fictional Library Lobby · North');
+ await pick(page,plan,/^Partner/,'Hugo Example');
+ await plan.getByRole('button',{name:'Plan it'}).click();
+ await expect(status(page)).toContainText('Partners are asked to confirm');
+ await expect(page.locator('.pr-row').first()).toContainText('Awaiting partner');
+
+ // Hugo is in another group and confirms.
+ await pr.as(member.hugo);
+ await page.getByRole('button',{name:/Fictional Library Lobby/}).first().click();
+ await sessionSheet(page).getByRole('button',{name:'Confirm'}).click();
+ // The open session updates in place; the list behind it follows.
+ await expect(sessionSheet(page).getByRole('button',{name:'Confirm'})).toHaveCount(0);
+ await expect(sessionSheet(page)).toContainText('Everyone confirmed this version');
+ await sessionSheet(page).getByRole('button',{name:'Close session'}).click();
+ await expect(page.locator('.pr-row').first()).toContainText('Confirmed');
+
+ // Ava leads Gina's unit and reviews the plan after it is official.
+ await pr.as(member.ava);
+ await page.locator('.app-frame-nav').getByRole('button',{name:'Schedule'}).click();
+ await expect(page.getByRole('heading',{name:'Schedule',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:/Fictional Library Lobby/}).first().click();
+ await sessionSheet(page).getByRole('button',{name:'Looks good'}).click();
+ await expect(sessionSheet(page).getByRole('button',{name:'Looks good'})).toHaveCount(0);
+ await sessionSheet(page).getByRole('button',{name:'Close session'}).click();
+ await expect(status(page)).toContainText('Marked as reviewed');
+ // The reviewed session stays one tap away for the leader.
+ await expect(page.locator('section[aria-labelledby="pr-members-you-lead"]')).toContainText('Fictional Library Lobby');
+ await showWeekOf(page,tomorrow);
+ await expect(page.locator('.pr-day')).toContainText('Gina Example');
+ await capture(page,'preaching-schedule-phone');
+
+ await pr.endSessions();
+ await pr.as(member.hugo);
+ await page.getByRole('button',{name:/Fictional Library Lobby/}).first().click();
+ await sessionSheet(page).getByRole('button',{name:'Record result'}).click();
+ const result=page.getByRole('dialog',{name:'Record the result'});
+ await result.getByLabel('Note (optional)').fill('Fictional shared note');
+ await result.getByRole('button',{name:'Save result'}).click();
+ await expect(status(page)).toContainText('Shared result saved');
+
+ await pr.as(member.gina);
+ await page.getByRole('button',{name:/Fictional Library Lobby/}).first().click();
+ await expect(sessionSheet(page)).toContainText('Recorded by Hugo Example');
+ await expect(sessionSheet(page).getByRole('button',{name:'Record result'})).toHaveCount(0);
+ await expect(sessionSheet(page).getByRole('button',{name:'Correct result'})).toBeVisible();
+ const reports=await pr.db.query<{n:number}>('select count(*)::int n from app_private.preach_reports');
+ expect(reports.rows[0].n).toBe(1);
+ await pr.close();
+});
+
+test('availability is saved and only the member and their leaders see it',async({page})=>{
+ const pr=await openPreaching(page,{as:member.gina});
+ await page.getByRole('button',{name:'Add',exact:true}).first().click();
+ const sheet=page.getByRole('dialog',{name:'My availability'});
+ await sheet.getByRole('button',{name:'Add',exact:true}).click();
+ await sheet.getByRole('button',{name:/^Save/}).click();
+ await expect(status(page)).toContainText('Availability saved');
+ await expect(page.locator('.pr-ranges li')).toHaveCount(1);
+ // Ava leads Gina's unit and adds a time for her, saying how she heard and why.
+ await pr.as(member.ava);
+ await page.locator('.app-frame-nav').getByRole('button',{name:'Schedule'}).click();
+ await page.getByRole('button',{name:'Enter availability for Gina Example'}).click();
+ const entry=page.getByRole('dialog',{name:'Availability of Gina Example'});
+ await expect(entry.locator('.pr-ranges li')).toHaveCount(1);
+ await entry.getByRole('button',{name:'Add',exact:true}).click();
+ await entry.getByLabel('Why you are entering it').fill('Told me after service');
+ await entry.getByRole('button',{name:/^Save/}).click();
+ await expect(status(page)).toContainText('Availability saved');
+ await pr.as(member.gina);
+ await page.locator('.app-frame-nav').getByRole('button',{name:'Preaching'}).click();
+ await expect(page.locator('.pr-ranges li')).toHaveCount(2);
+ await expect(page.getByText('Last entered for you by Ava Example')).toBeVisible();
+ await pr.close();
+});
+
+test('a manager adds a place and every member sees it by region',async({page})=>{
+ const pr=await openPreaching(page,{as:member.devin,places:false});
+ await page.locator('.app-frame-nav').getByRole('button',{name:'More'}).click();
+ await page.getByRole('button',{name:'Manage places'}).click();
+ await expect(page.getByRole('heading',{name:'Manage places'})).toBeVisible();
+ await page.getByRole('button',{name:'Add a place'}).click();
+ const form=page.getByRole('dialog',{name:'Add a place'});
+ await form.getByLabel('Name').fill('Fictional Town Square');
+ await form.getByLabel('Region').fill('South');
+ await form.getByRole('button',{name:'Add place'}).click();
+ await expect(status(page)).toContainText('Place added');
+ await pr.as(member.gina);
+ await page.locator('.app-frame-nav').getByRole('button',{name:'Places'}).click();
+ await expect(page.getByRole('heading',{name:'South'})).toBeVisible();
+ await expect(page.getByText('Fictional Town Square')).toBeVisible();
+ // A member stars a place and suggests a new one.
+ await page.getByRole('button',{name:'Add Fictional Town Square to favorites'}).click();
+ await expect(page.getByRole('heading',{name:'My favorites'})).toBeVisible();
+ await page.getByRole('button',{name:'Suggest a place'}).click();
+ const suggest=page.getByRole('dialog',{name:'Suggest a place'});
+ await suggest.getByLabel('Name').fill('Fictional Corner');
+ await suggest.getByLabel('Why it is a good place (optional)').fill('Busy on Saturdays');
+ await suggest.getByRole('button',{name:'Send suggestion'}).click();
+ await expect(status(page)).toContainText('Suggestion sent');
+ await expect(page.getByText('Waiting for a manager')).toBeVisible();
+ await page.locator('.app-frame-nav').getByRole('button',{name:'More'}).click();
+ await expect(page.getByRole('button',{name:'Manage places'})).toHaveCount(0);
+ await page.keyboard.press('Escape');
+ // The manager adds it with a kind.
+ await pr.as(member.devin);
+ await page.locator('.app-frame-nav').getByRole('button',{name:'More'}).click();
+ await page.getByRole('button',{name:'Manage places'}).click();
+ await page.getByRole('button',{name:'Add',exact:true}).click();
+ const decide=page.getByRole('dialog',{name:'Add the suggested place'});
+ await expect(decide.getByLabel('Name')).toHaveValue('Fictional Corner');
+ await pick(page,decide,/^Kind/,'Grocery');
+ await decide.getByRole('button',{name:'Add place'}).click();
+ await expect(status(page)).toContainText('The member is told');
+ await expect(page.getByText('No suggestions waiting')).toBeVisible();
+ await pr.as(member.gina);
+ await page.locator('.app-frame-nav').getByRole('button',{name:'Places'}).click();
+ await expect(page.getByText('Added to the list')).toBeVisible();
+ await capture(page,'preaching-places-phone');
+ await pr.close();
+});
+
+test('wide screens keep the list on the left and the open session on the right',async({page})=>{
+ const pr=await openPreaching(page,{as:member.gina});
+ await page.getByRole('button',{name:'Plan a session'}).click();
+ const plan=page.getByRole('dialog',{name:'Plan a session'});
+ await plan.getByLabel('Day').fill(tomorrow);
+ await pick(page,plan,/^Place/,'Fictional Library Lobby · North');
+ await plan.getByLabel('Partner needed').check();
+ await plan.getByRole('button',{name:'Plan it'}).click();
+ await expect(status(page)).toContainText('Partners are asked to confirm');
+ for(const width of [320,390,700,1280]){
+  await page.setViewportSize({width,height:width>900?900:800});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ }
+ await page.getByRole('button',{name:/Fictional Library Lobby/}).first().click();
+ await expect(page.locator('.pr-detail-pane .pr-detail')).toBeVisible();
+ await expect(sessionSheet(page)).toHaveCount(0);
+ await capture(page,'preaching-wide');
+ await pr.close();
+});
+
+test('protected endpoints refuse anonymous requests',async({request})=>{
+ const read=await request.get('/api/preaching?week=2026-12-14');
+ expect(read.status()).toBe(401);
+ expect(read.headers()['cache-control']).toContain('no-store');
+ const write=await request.post('/api/preaching/command',{data:{action:'availability.save',requestId:'51000000-0000-4000-8000-000000000001',payload:{expected:0,ranges:[]}}});
+ expect(write.status()).toBe(401);
+});

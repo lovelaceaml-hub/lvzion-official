@@ -21,6 +21,7 @@ import './member-home.css';
 import {FrameControls} from './app-frame';
 import MyWeek,{weekRange} from './my-week';
 import {useMyWeek} from '../lib/my-week/use-my-week';
+import MothersLoveHomeCard from './mothers-love/home-card';
 
 type Props={
  workspace:Workspace;demo?:boolean;manageHref:string;experience?:ModuleFeed;
@@ -211,6 +212,7 @@ export default function MemberHome({workspace:w,demo=false,manageHref,experience
       {demo&&<p className="lvz-hint">Favorites in this example are temporary and do not sync to an account.</p>}
       <SectionHeader title="Today at a glance" id="lvz-period-title" note={formatDay(today,{month:'short',day:'numeric'})}/>
       {agenda(emptyDay(today))}
+      {!demo&&<MothersLoveHomeCard/>}
      </>}
      {period==='week'&&<MyWeek week={myWeek}/>}
      {period==='calendar'&&<>

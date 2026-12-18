@@ -31,7 +31,7 @@ Reserve rooms, whiteboards and TVs. Choose Rooms, Whiteboards or TVs and a date 
 
 ### Contacts
 
-Your own private list of people you are reaching out to; nobody else, including leaders and the owner, can see it. Add a name, an optional phone and how they prefer to be reached. On a contact you can keep private notes, plan one next step at a time, mark **Do not contact**, close, archive or **Restore as closed**. **Follow-ups** shows your planned next steps; **More, Overview** shows counts. Contacts sends no messages and has no sharing or export. [Contacts guide](contacts/README.md)
+Your own list of people you are reaching out to and studying with. Nobody else, including leaders and the owner, can see it unless you share one person with chosen members. **Today** shows your week, your next steps and the people you have not reached for a while (you choose how many days in **More, Quiet days reminder**). **People** searches and filters everyone you can see. On a person, **Call** and **Text** open your phone, and **Log** records a call, text, study (place, course and lessons), visit or church day in a few taps. Plan one next step at a time, a follow-up or a study; it shows in **My Week**. Courses (Elohim Academy, Staff of Moses, Preaching Academy) fill in from the studies you log. **Share** lets chosen members see that person, including the phone and notes, and log too; you can remove them at any time. Contacts sends no messages and has no export. [Contacts guide](contacts/README.md)
 
 ### Work Mission · Morning Prayer
 
@@ -43,11 +43,15 @@ Managers prepare the lobby TV: add text, picture, video, study-room and Mother's
 
 ### Worship Duty
 
-**My Duties** shows your assigned duties; you can ask for a change (you stay assigned until a manager decides) and set the days you are available. Presiders plan the songs for their service; department managers schedule duties under Manage; the owner sets up services, people and songs. [Worship Duty guide](worship-duty/README.md)
+**My Duties** shows your duties month by month in your own color; tap **Can't make it** to ask your leader (with an optional reason, and teammates may offer to cover) or, when swaps are on, to swap with a teammate (they answer, then a leader approves). You stay on the duty until then. **Schedule** shows every service and who serves; tap a day to see it, offer to cover an open place, or mark yourself away. **Tasks** lists swaps to answer, duties you can cover, and duties a leader asked you to cover (answer with I'll cover or I can't; a yes makes the duty yours at once). Pick your color at the bottom of My Duties. Presiders plan the songs for their service: pick each song from one search line (number, title or, for presiders, a line of the lyrics), and the circle beside each song shows how recently it was sung (red within 10 days, yellow within a month, grey after, an empty ring when never); **Songs** shows the services and their songs and the rarely sung list, and song editors can record a past service; department managers schedule duties under Manage, where **Fill** proposes someone for every empty duty (Usual, Auto, Rotation or Random) for them to check and save, **Checks** shows double duties, empty duties and who is away, **Cover** asks one member, or up to five in order, to cover an empty or asked-off duty (each has a day to answer), and **People** sets who takes which duty, Manual only and defaults; the owner sets up services, people and songs. [Worship Duty guide](worship-duty/README.md)
 
 ### Groups & Gospel Planning
 
-**Preaching** holds your availability, sessions you plan with one or two partners from your group, partner answers and one shared result per session. **My Group** holds leaders' member updates, the Gospel review, the published Gospel plan and requests to an overseer. Managers set meeting places and Gospel roles under More. [Gospel Planning guide](gospel-planning/README.md)
+Preaching moved to its own app (see Preaching). **My Group** holds leaders' member updates, the Gospel review, the published Gospel plan and requests to an overseer. Managers set meeting places and Gospel roles under More. [Gospel Planning guide](gospel-planning/README.md)
+
+### Preaching
+
+Plan a preaching session with one or two partners from any group, or post it as "Partner needed". Your own plan is on the schedule at once; partners confirm or say they can't, and your leaders look it over afterwards. After the session, one partner records the shared result for everyone. **Schedule** shows your group's sessions by day, **Places** lists where members go (star the ones you use most so they come first, or tap **Suggest a place** to send a new one to the managers), and you can add the times you can usually go under My availability (only you and your leaders see them). [Preaching guide](preaching/README.md)
 
 ### Guidance Teachers
 
@@ -68,6 +72,10 @@ House rules: each space says who can read it (the people placed there and their 
 ### Announcements
 
 Church notices for every member, newest first. Each can have a message, a link and a last day, after which it disappears. Managers post with **New announcement** and take one down with **Remove**. **Show on phone widgets** (on by default) also lets the announcement appear on the iPhone Home Screen widget; anyone with the widget feed address can read those, so turn it off for members-only news.
+
+### Mother's Love (not open yet)
+
+The Words of Mother's Love: thank someone for showing one of the nine expressions. Open **Mother's Love** in Apps, or the public page lvz.app/mothers-love (no account needed, for visitors too). Tap **Send a recognition**, write who you are thanking, pick one or more expressions and a message (up to 500 characters), check the preview and send. Signed-in members are named with their member name; your name is seen only by reviewers, never on the page or the TV. It appears at once; only one with bad language waits for a reviewer. Tap the heart to thank a recognition (once each). Tap **Share** on a recognition to send it as a picture (who it thanks, the message and the expressions; never who sent it). Home shows the newest recognition once the app is open. **The nine expressions** and **Sharing guide** explain the campaign and privacy. Group leaders and pastoral staff review recognitions in **Manage** (the clipboard tab): **Review** lists the ones waiting, **All** finds any recognition, and each one shows its details, hearts and history with Publish, Hide, Invalidate, Restore, Feature and Edit (most need a reason). **Insights** shows the totals for this week, this month and all time and downloads a totals-only spreadsheet; **Settings** has Normal, Quiet and Neutral, a printable QR poster and the TV (which screens show and for how long, motion, pausing new arrivals; managers and the owner change it). The church TV shows Mother's Love as one of its turns, with the campaign song only during that turn. Not open yet: the app opens when the owner switches it on.
 
 ### Event Invitation and Registration
 
