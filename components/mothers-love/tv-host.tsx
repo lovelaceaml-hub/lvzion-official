@@ -28,6 +28,10 @@ export default function MothersLoveTv({qrDataUrl,submissionUrl,songUrl}:{qrDataU
  const [snapshot,setSnapshot]=useState<Snapshot|null>(null);
  const clock=useRef<{server:number;perf:number;received:number}|null>(null);
  const [tick,setTick]=useState(0);
+ // The renderer frame is created only after hydration: a server-rendered frame can finish loading before React
+ // attaches onLoad, and then the bootstrap is never sent and the TV stays blank.
+ const [mounted,setMounted]=useState(false);
+ useEffect(()=>setMounted(true),[]);
 
  // Read the snapshot every 5 seconds; a failed read keeps the last one until it is a minute old.
  useEffect(()=>{
@@ -88,8 +92,8 @@ export default function MothersLoveTv({qrDataUrl,submissionUrl,songUrl}:{qrDataU
  useEffect(()=>()=>channel.current?.port.close(),[]);
 
  return <main className="ml-tv" data-status={status} style={{position:'fixed',inset:0,background:'#fff9ed'}}>
-  <iframe ref={frame} src={RENDERER} title="The Words of Mother's Love" sandbox="allow-scripts" referrerPolicy="no-referrer" onLoad={onLoad}
-   style={{width:'100%',height:'100%',border:0,display:'block'}}/>
+  {mounted&&<iframe ref={frame} src={RENDERER} title="The Words of Mother's Love" sandbox="allow-scripts" referrerPolicy="no-referrer" onLoad={onLoad}
+   style={{width:'100%',height:'100%',border:0,display:'block'}}/>}
   {songUrl&&<audio ref={audio} src={songUrl} loop preload="auto"/>}
  </main>;
 }
