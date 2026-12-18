@@ -1,5 +1,5 @@
 -- All-day activities (asked by the Group build thread, 2026-12-18). An app may schedule an item for whole days
--- (an Our Group event with no start time). It is stored as Las Vegas midnight to Las Vegas midnight with all_day set,
+-- (an Our Group event with no start time), one row per day. It is stored as Las Vegas midnight to Las Vegas midnight with all_day set,
 -- so every reader that only knows times still sees a correct span. Home and My Week say "All day", the calendar
 -- link writes it as a date (DTSTART;VALUE=DATE) instead of a UTC midnight block, and the evening reminder says
 -- "Tomorrow: <title>" with no time. Data: none; existing rows stay timed.
@@ -7,10 +7,11 @@
 -- 20261218201500_calendar_link. Rollback: recreate the three functions from those migrations, then drop the column.
 
 alter table app_private.module_activities add column all_day boolean not null default false;
--- Whole days only: starts and ends at Las Vegas midnight, one to fourteen days.
+-- One whole Las Vegas day: midnight to the next midnight. A thing that lasts several days is one row per day, so
+-- every screen (Home, My Week, the downloads) shows it on each of its days.
 alter table app_private.module_activities add constraint module_activities_all_day_whole check(not all_day or (
  (begins_at at time zone 'America/Los_Angeles')::time=time '00:00' and (ends_at at time zone 'America/Los_Angeles')::time=time '00:00'
- and (ends_at at time zone 'America/Los_Angeles')::date-(begins_at at time zone 'America/Los_Angeles')::date between 1 and 14));
+ and (ends_at at time zone 'America/Los_Angeles')::date-(begins_at at time zone 'America/Los_Angeles')::date=1));
 
 create or replace function app_private.member_module_home()
 returns jsonb language plpgsql stable security definer set search_path='' as $$

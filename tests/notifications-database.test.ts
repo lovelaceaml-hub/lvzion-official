@@ -212,14 +212,14 @@ test('notifications: preferences, phones, lock screen text, sender and calendar 
    assert.equal(await feed(second),null);
   });
 
-  await t.test('all-day items: whole Las Vegas days only, a date in the calendar link and Home, no time in the reminder',async()=>{
+  await t.test('all-day items: one whole Las Vegas day per row, a date in the calendar link and Home, no time in the reminder',async()=>{
    const day=(n:number)=>`(((now() at time zone 'America/Los_Angeles')::date+${n})::timestamp at time zone 'America/Los_Angeles')`;
    await db.exec(`insert into app_private.module_activities(module_id,recipient_member_id,title,context,begins_at,ends_at,all_day)
     values('${app}','${mid(103)}','Group picnic','Our Group event',${day(1)},${day(2)},true)`);
    await assert.rejects(db.exec(`insert into app_private.module_activities(module_id,recipient_member_id,title,context,begins_at,ends_at,all_day)
     values('${app}','${mid(103)}','Half day','Our Group event',${day(1)},${day(1)}+interval '12 hours',true)`),/module_activities_all_day_whole/);
    await assert.rejects(db.exec(`insert into app_private.module_activities(module_id,recipient_member_id,title,context,begins_at,ends_at,all_day)
-    values('${app}','${mid(103)}','Too long','Our Group event',${day(1)},${day(20)},true)`),/module_activities_all_day_whole/);
+    values('${app}','${mid(103)}','Two days','Our Group event',${day(1)},${day(3)},true)`),/module_activities_all_day_whole/,'several days are one row per day');
    const token=(await link(103,'create')).token!;
    const items=(await feed(token)) as (Item&{allDay:boolean})[];
    assert.deepEqual(items.map(i=>[i.title,i.allDay]),[['Group picnic',true],['Usher 1',false]]);
