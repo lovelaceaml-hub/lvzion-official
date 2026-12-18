@@ -7,7 +7,7 @@ export type SetupSong={id:string;code:string;title:string;seconds:number;active:
 export type SetupState={version:number;services:SetupService[];members:SetupMember[];departments:Department[];songs:SetupSong[];membersHasMore:boolean;songsHasMore:boolean;servicesHasMore:boolean};
 const {fail:invalid,object:obj,trimmed:str,integer:int,bool,list:arr,oneOf:one,uuid,instant:untrimmedInstant,keys}=validators('Invalid Worship setup data.');
 const instant=(x:unknown)=>untrimmedInstant(str(x,40));
-const departments=(x:unknown)=>arr(x,8).map(d=>one(d,DEPARTMENTS));
+const departments=(x:unknown)=>arr(x,12).map(d=>one(d,DEPARTMENTS));
 export function parseSetupCommand(raw:unknown):Record<string,unknown>{
  const c=obj(raw),op=str(c.op,24);
  if(op==='create'||op==='move'){
@@ -31,6 +31,6 @@ export function parseSetupState(raw:unknown):SetupState{
  const c=obj(raw);
  return {version:int(c.version),departments:departments(c.departments),membersHasMore:bool(c.membersHasMore),songsHasMore:bool(c.songsHasMore),servicesHasMore:bool(c.servicesHasMore),
   services:arr(c.services,120).map(x=>{const s=obj(x),startsAt=instant(s.startsAt),endsAt=instant(s.endsAt);if(Date.parse(endsAt)<=Date.parse(startsAt))invalid();return{id:uuid(s.id),worship:str(s.worship,80,2),period:one(s.period,PERIODS),startsAt,endsAt,status:one(s.status,['draft','published','cancelled'] as const),version:int(s.version)};}),
-  members:arr(c.members,200).map(x=>{const m=obj(x);return{id:uuid(m.id),name:str(m.name,120,2),departments:departments(m.departments),duties:arr(m.duties,27).map(d=>one(d,DUTY_IDS)),hasAccess:bool(m.hasAccess),managerDepartments:departments(m.managerDepartments),manualDepartments:departments(m.manualDepartments),songEditor:bool(m.songEditor),availabilityVersion:int(m.availabilityVersion),serviceAvailability:arr(m.serviceAvailability,500).map(x=>{const a=obj(x);return{serviceId:uuid(a.serviceId),available:bool(a.available)};})};}),
+  members:arr(c.members,200).map(x=>{const m=obj(x);return{id:uuid(m.id),name:str(m.name,120,2),departments:departments(m.departments),duties:arr(m.duties,40).map(d=>one(d,DUTY_IDS)),hasAccess:bool(m.hasAccess),managerDepartments:departments(m.managerDepartments),manualDepartments:departments(m.manualDepartments),songEditor:bool(m.songEditor),availabilityVersion:int(m.availabilityVersion),serviceAvailability:arr(m.serviceAvailability,500).map(x=>{const a=obj(x);return{serviceId:uuid(a.serviceId),available:bool(a.available)};})};}),
   songs:arr(c.songs,500).map(x=>{const s=obj(x);return{id:uuid(s.id),code:str(s.code,30),title:str(s.title,150),seconds:int(s.seconds,3600,1),active:bool(s.active)};})};
 }

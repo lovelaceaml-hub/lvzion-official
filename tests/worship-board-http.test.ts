@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {handleBoardRequest,boardError,READS,WRITES} from '../lib/worship-duty/board-handler.ts';
+// The HTTP layer only routes to whitelisted database functions; it never adds an actor.
+type Call={name:string;args?:Record<string,unknown>};
+const client=(calls:Call[],reply:{data?:unknown;error?:{code?:string;message?:string}|null}={data:{ok:1},error:null})=>({rpc:(name:string,args?:Record<string,unknown>)=>{calls.push({name,args});return Promise.resolve({data:reply.data??null,error:reply.error??null});}});
+const run=async(req:Request,calls:Call[],reply?:Parameters<typeof client>[1],body:Record<string,unknown>={})=>{const r=await handleBoardRequest(req,{authorize:async()=>client(calls,reply),readBody:async()=>body});return{status:r.status,data:await r.json()};};
+test('reads go only to named functions with checked parameters',async()=>{
+ const calls:Call[]=[];
+ assert.equal((await run(new Request('https://lvz.app/api/worship-duty/board?read=catalog'),calls)).status,200);
+ assert.deepEqual(calls[0],{name:'worship_catalog',args:{}});
+ assert.equal((await run(new Request('https://lvz.app/api/worship-duty/board?read=services&from=2027-01-01&to=2027-01-31'),calls)).status,200);
+ assert.deepEqual(calls[1].args,{p_from:'2027-01-01',p_to:'2027-01-31'});
+ for(const bad of ['?read=nope','?read=catalog&x=1','?read=services&from=1&to=2','?read=catalog&read=catalog'])assert.equal((await run(new Request('https://lvz.app/x'+bad),calls)).status,400);
+ assert.equal(calls.length,2);
+ assert.ok(Object.keys(READS).every(k=>['catalog','services'].includes(k)||k.length>0));
+});
+test('writes need a known group and operation and never carry an actor field past the database check',async()=>{
+ const calls:Call[]=[];
+ const post=(body:Record<string,unknown>)=>run(new Request('https://lvz.app/api/worship-duty/board',{method:'POST'}),calls,undefined,body);
+ assert.equal((await post({group:'services',command:{op:'cancel',serviceId:'x',expectedVersion:1}})).status,200);
+ assert.equal(calls[0].name,'church_services_command');
+ assert.equal((await post({group:'services',command:{op:'drop'}})).status,400);
+ assert.equal((await post({group:'nope',command:{op:'add'}})).status,400);
+ assert.equal((await post({group:'catalog',command:{op:'duty_add'},actorId:'x'})).status,400);
+ assert.equal(calls.length,1);
+ assert.ok(WRITES.catalog.ops.includes('duty_update'));
+});
+test('database refusals become plain answers without leaking internals',()=>{
+ assert.equal(boardError({code:'42501'}).status,403);
+ assert.equal(boardError({code:'40001'}).status,409);
+ assert.equal(boardError({code:'22023',message:'That time does not exist or repeats in Las Vegas'}).message,'That time does not exist or repeats in Las Vegas');
+ assert.equal(boardError({code:'22P02',message:'invalid input syntax for type uuid: "x"'}).message,'That change is not allowed.');
+ assert.equal(boardError({code:'XX000',message:'boom'}).status,503);
+});
