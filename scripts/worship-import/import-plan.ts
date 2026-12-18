@@ -62,8 +62,10 @@ export function readBackup(backup:unknown,today=new Intl.DateTimeFormat('en-CA',
    const label=period(d.serviceLabel)??period(String(parts[1]).split('_')[1]?.replace(/-/g,' ')),date=str(d.date);
    const songs=(Array.isArray(d.songs)?d.songs:[]).map(str).filter(s=>/^[a-z0-9][a-z0-9-]{0,119}$/.test(s));
    if(!label||!DAY.test(date)||!songs.length||str(d.status)==='cancelled'){skip('setlists that are empty or unreadable');continue;}
-   // Song history is what was sung: a plan for a service still to come (or marked planned) is not moved.
-   if(date>=today||str(d.status).toLowerCase()==='planned'){skip('song plans for services still to come');continue;}
+   // Song history is what was sung: a plan for a service still to come (or marked planned) is not moved. A list for
+   // today counts only when it is marked sung (an evening move keeps the morning's songs, not the evening's plan).
+   const status=str(d.status).toLowerCase();
+   if(status==='planned'||date>today||(date===today&&status!=='sung')){skip('song plans for services still to come');continue;}
    out.setlists.push({date,label,worship:str(d.worship??d.worshipType),songs});
   }else if(['requests','coverAsks','tokens','accounts','notifyPrefs','sent','assistantChats','feedback'].includes(parts[0])&&parts.length===2)skip(parts[0]);
  }
@@ -118,16 +120,14 @@ export function buildPayload(data:OldData,ids:Map<string,string|null>,opts:{dryR
 }
 
 /** The loader calls for a run. A dry run is one call, so it sees its own setup before rolling back. A real run sends
- *  the setup first, then services in parts of 200 (each with the availability for its own dates, which the loader
- *  sets before placing that service's duties), then setlists, each committed on its own (a second run changes nothing). */
+ *  the setup first (with every date exception, which the loader holds so each service on that day gets it, whether it
+ *  is in the backup, already in lvz.app or added later), then services in parts of 200, then setlists, each committed
+ *  on its own (a second run changes nothing). */
 export function payloadParts(payload:ImportPayload,size=200):Partial<ImportPayload>[]{
  if(payload.dryRun)return[payload];
  const base={dryRun:false,capturedAt:payload.capturedAt};
- const parts:Partial<ImportPayload>[]=[{...payload,services:[],setlists:[],serviceAvailability:[]}];
- for(let i=0;i<payload.services.length;i+=size){
-  const services=payload.services.slice(i,i+size),days=new Set(services.map(s=>s.date));
-  parts.push({...base,services,serviceAvailability:payload.serviceAvailability.filter(a=>days.has(a.day))});
- }
+ const parts:Partial<ImportPayload>[]=[{...payload,services:[],setlists:[]}];
+ for(let i=0;i<payload.services.length;i+=size)parts.push({...base,services:payload.services.slice(i,i+size)});
  for(let i=0;i<payload.setlists.length;i+=size)parts.push({...base,setlists:payload.setlists.slice(i,i+size)});
  return parts;
 }

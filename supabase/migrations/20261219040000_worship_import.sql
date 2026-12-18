@@ -24,6 +24,42 @@ create table app_private.worship_import_runs (
 alter table app_private.worship_import_runs enable row level security;
 revoke all on app_private.worship_import_runs from public,anon,authenticated,service_role;
 
+-- Date exceptions from the duty app ("not at Morning on the 9th"), kept by member, day and service time ('*' for the
+-- whole day), so they reach a service whether it is in the backup, already in lvz.app, or added in lvz.app later.
+create table app_private.worship_import_held_availability (
+ member_id uuid not null references public.members on delete cascade,
+ day date not null,
+ period text not null check (period in ('*','Early Morning','Morning','Afternoon','Evening','Commemoration')),
+ available boolean not null,
+ primary key(member_id,day,period)
+);
+alter table app_private.worship_import_held_availability enable row level security;
+revoke all on app_private.worship_import_held_availability from public,anon,authenticated,service_role;
+
+-- Puts the held exceptions for one service's church day on that service: per member the service's own time wins over
+-- the whole day. A setting already stored in lvz.app is kept. Returns how many settings were added.
+create function app_private.worship_import_apply_held(p_service uuid) returns integer language plpgsql volatile security definer set search_path='' as $$
+declare v_n integer;
+begin
+ insert into app_private.worship_service_availability(member_id,service_id,available)
+  select distinct on (h.member_id) h.member_id,s.id,h.available
+  from app_private.worship_services s join app_private.worship_import_held_availability h
+   on h.day=(s.begins_at at time zone 'America/Los_Angeles')::date and h.period in ('*',s.period)
+  where s.id=p_service and s.status<>'cancelled'
+  order by h.member_id,(h.period='*')
+  on conflict(member_id,service_id) do nothing;
+ get diagnostics v_n=row_count;return v_n;
+end $$;
+revoke all on function app_private.worship_import_apply_held(uuid) from public,anon,authenticated,service_role;
+
+create function app_private.worship_import_held_on_service() returns trigger language plpgsql security definer set search_path='' as $$
+begin
+ perform app_private.worship_import_apply_held(new.id);return null;
+end $$;
+revoke all on function app_private.worship_import_held_on_service() from public,anon,authenticated,service_role;
+create trigger worship_import_held_on_service after insert or update of begins_at,period,status on app_private.worship_services
+ for each row execute function app_private.worship_import_held_on_service();
+
 -- Past duties written by the loader skip today's rules (the member may have left or the duty changed since).
 create or replace function app_private.worship_assignment_guard() returns trigger language plpgsql set search_path='' as $$
  declare s app_private.worship_services;others text[];
@@ -63,11 +99,11 @@ $$;
 -- p: {dryRun, capturedAt, services:[{date,time,label,worship,minutes?,duties:[{duty,memberId|null}]}],
 --  takes:[{memberId,duty}], defaults:[{duty,memberId}], pairs:[{a,b}], manualOnly:[{memberId,department}],
 --  weeklyAway:[{memberId,period}], daysOff:[{memberId,day}] (the whole day), serviceAvailability:[{memberId,day,label|null,available}]
---  (one service that day, or null for every service that day; a service's own setting wins over the day's), setlists:[{date,label,worship,songs:[key]}],
+--  (one service time that day, or null for every service that day; held so it reaches a service added later too; a service's own setting wins over the day's), setlists:[{date,label,worship,songs:[key]}],
 --  memberships:[{memberId,department}] (only when the script is asked to place members in departments)}
 create function app_private.worship_import_load(p jsonb) returns jsonb language plpgsql volatile security definer set search_path='' as $$
 declare v_dry boolean;v_owner uuid;v_counts jsonb;v_refused jsonb:='[]'::jsonb;v_item jsonb;v_cell jsonb;v_service app_private.worship_services;v_start timestamptz;
- v_duty text;v_dept text;v_key text;v_n integer;v_past boolean;
+ v_duty text;v_dept text;v_key text;v_n integer;v_past boolean;v_sid uuid;
  c_created int:=0;c_found int:=0;c_past int:=0;c_future int:=0;c_kept int:=0;c_unmatched int:=0;c_refused int:=0;c_takes int:=0;c_defaults int:=0;c_pairs int:=0;
  c_manual int:=0;c_weekly int:=0;c_days int:=0;c_setlists int:=0;c_members int:=0;c_unknown int:=0;c_avail int:=0;
 begin
@@ -120,6 +156,20 @@ begin
     on conflict do nothing;
    get diagnostics v_n=row_count;c_pairs:=c_pairs+v_n;
   end loop;
+  -- Date exceptions are held first, so every service on their day gets them: services in this run, services already in
+  -- lvz.app (just below) and services added later (the trigger above). A held entry already stored is kept.
+  for v_item in select value from jsonb_array_elements(coalesce(p->'serviceAvailability','[]'::jsonb)) loop
+   if coalesce(v_item->>'day','')!~'^\d{4}-\d{2}-\d{2}$' or jsonb_typeof(v_item->'available') is distinct from 'boolean'
+    or coalesce(v_item->>'label','*') not in ('*','Early Morning','Morning','Afternoon','Evening','Commemoration') then c_unknown:=c_unknown+1;continue;end if;
+   insert into app_private.worship_import_held_availability(member_id,day,period,available)
+    values((v_item->>'memberId')::uuid,(v_item->>'day')::date,coalesce(v_item->>'label','*'),(v_item->>'available')::boolean) on conflict do nothing;
+   get diagnostics v_n=row_count;c_avail:=c_avail+v_n;
+  end loop;
+  for v_sid in select s.id from app_private.worship_services s
+   where (s.begins_at at time zone 'America/Los_Angeles')::date in (select distinct (x->>'day')::date from jsonb_array_elements(coalesce(p->'serviceAvailability','[]'::jsonb)) x
+    where coalesce(x->>'day','')~'^\d{4}-\d{2}-\d{2}$') loop
+   perform app_private.worship_import_apply_held(v_sid);
+  end loop;
   for v_item in select value from jsonb_array_elements(coalesce(p->'services','[]'::jsonb)) loop
    if v_item->>'label' not in ('Early Morning','Morning','Afternoon','Evening','Commemoration') or coalesce(v_item->>'date','')!~'^\d{4}-\d{2}-\d{2}$'
     or coalesce(v_item->>'time','')!~'^\d{2}:\d{2}$' or length(btrim(coalesce(v_item->>'worship','')))<2 then
@@ -135,15 +185,8 @@ begin
     c_created:=c_created+1;
    end if;
    v_past:=v_service.begins_at<=clock_timestamp();
-   -- Availability for this one service, before its duties are placed: per member, the service's own entry wins over
-   -- the day-wide one. A setting already stored in lvz.app is kept (a second run never undoes a later change).
-   for v_cell in select distinct on (x->>'memberId') x from jsonb_array_elements(coalesce(p->'serviceAvailability','[]'::jsonb)) x
-    where x->>'day'=v_item->>'date' and (x->>'label' is null or x->>'label'=v_item->>'label') and jsonb_typeof(x->'available')='boolean'
-    order by x->>'memberId',x->>'label' nulls last loop
-    insert into app_private.worship_service_availability(member_id,service_id,available) values((v_cell->>'memberId')::uuid,v_service.id,(v_cell->>'available')::boolean)
-     on conflict(member_id,service_id) do nothing;
-    get diagnostics v_n=row_count;c_avail:=c_avail+v_n;
-   end loop;
+   -- Held date exceptions for this service, before its duties are placed (a new service already got them from the trigger).
+   perform app_private.worship_import_apply_held(v_service.id);
    for v_cell in select value from jsonb_array_elements(coalesce(v_item->'duties','[]'::jsonb)) loop
     v_duty:=app_private.worship_import_duty(v_cell->>'duty');
     if v_duty is null then c_unknown:=c_unknown+1;continue;end if;

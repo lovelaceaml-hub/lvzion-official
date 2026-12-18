@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {buildPayload,mapNames,namesIn,readBackup,summary,type Person} from '../scripts/worship-import/import-plan.ts';
 import {compare} from '../scripts/worship-import/side-by-side.ts';
 import {nameKey} from '../lib/worship-duty/sheet-paste.ts';
-import {backup,LATER,PAST,PAST2,SOON} from './fixtures/worship-import-backup.ts';
+import {backup,FAR,LATER,PAST,PAST2,SOON} from './fixtures/worship-import-backup.ts';
 // The import's reading, name map check and payload, and the side by side comparison, on a made-up backup.
 const id=(n:number)=>`44444444-4444-4444-8444-${String(n).padStart(12,'0')}`;
 const people:Person[]=['Ava','Ben','Cara','Devin','Eira','Finn','Gina','Hugo','Isla'].map((n,i)=>({memberId:id(101+i),name:n+' Example',status:i===5?'inactive':'active',departments:i===0?['Usher Brothers']:[]}));
@@ -14,7 +14,8 @@ test('the backup is read into services, rosters, settings and setlists; the rest
  assert.deepEqual(d.takes.map(t=>t.duty),['Usher #1','Usher #2','Usher #2']);
  assert.deepEqual(d.weeklyAway,[{name:'Ava Example',period:'Evening'},{name:'Ava Example',period:'Early Morning'}]);
  assert.deepEqual(d.daysOff.map(x=>x.day).sort(),[SOON,LATER].sort(),'"*" is the whole day');
- assert.deepEqual(d.serviceAvailability,[{name:'Ava Example',day:SOON,label:'Morning',available:true}],'one service keeps its own setting');
+ assert.deepEqual(d.serviceAvailability,[{name:'Ava Example',day:SOON,label:'Morning',available:true},{name:'Ava Example',day:FAR,label:'Afternoon',available:false}],
+  'one service keeps its own setting, also on a day with no service in the backup');
  assert.deepEqual(d.defaults,[{duty:'Usher #1',name:'Ava Example'}]);
  assert.deepEqual(d.pairs,[{a:'Usher #1',b:'Lobby Security'}]);
  assert.deepEqual(d.manualOnly,[{name:'Cara Example',department:'usher-brothers'}]);
@@ -23,6 +24,13 @@ test('the backup is read into services, rosters, settings and setlists; the rest
  assert.equal(d.notMoved['services that are cancelled or unreadable'],1);
  assert.equal(d.notMoved['inactive roster entries'],1);
  assert.equal(d.notMoved['song plans for services still to come'],1,'a planned list is not song history');
+});
+
+test('song history from the day of the move: a list marked sung counts, a plan or an unmarked list does not',()=>{
+ const day='2027-01-09',doc=(label:string,status?:string)=>({date:day,serviceLabel:label,songs:['001'],...(status?{status}:{})});
+ const d=readBackup({documents:{'setlists/a':doc('Morning','sung'),'setlists/b':doc('Afternoon'),'setlists/c':doc('Evening','planned')}},day);
+ assert.deepEqual(d.setlists.map(s=>s.label),['Morning']);
+ assert.equal(d.notMoved['song plans for services still to come'],2);
 });
 
 test('the name map check settles each name once, or says why not; a private map settles the rest',()=>{

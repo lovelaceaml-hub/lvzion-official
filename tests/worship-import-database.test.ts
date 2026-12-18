@@ -4,7 +4,7 @@ import {readFile,readdir} from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
 import {buildPayload,payloadParts,mapNames,namesIn,readBackup,type Person} from '../scripts/worship-import/import-plan.ts';
 import {compare,type LvzService} from '../scripts/worship-import/side-by-side.ts';
-import {backup,PAST,SOON} from './fixtures/worship-import-backup.ts';
+import {backup,FAR,PAST,SOON} from './fixtures/worship-import-backup.ts';
 // The one-time import rehearsed end to end on made-up data in disposable embedded PostgreSQL: dry run, real run,
 // a second run, the side by side check, and who may call the loader. No hosted project, no real names.
 const member=(n:number)=>`44444444-4444-4444-8444-${String(n).padStart(12,'0')}`;
@@ -55,7 +55,7 @@ test('Worship Duty import: dry run, real run, second run and the side by side ch
    const r=await load(true);
    assert.equal(r.dryRun,true);
    assert.deepEqual({...r.counts},{servicesCreated:3,servicesFound:0,pastDuties:4,upcomingDuties:2,keptAsIs:0,unmatchedNames:1,refused:0,unknownNames:1,
-    takes:3,defaults:1,pairs:1,manualOnly:1,weeklyAway:2,daysOff:2,serviceAvailability:1,setlists:1,departmentPlacements:0});
+    takes:3,defaults:1,pairs:1,manualOnly:1,weeklyAway:2,daysOff:2,serviceAvailability:2,setlists:1,departmentPlacements:0});
    for(const table of ['worship_services','worship_assignments','worship_qualifications','worship_setlists','worship_duty_defaults'])assert.equal(await count(table),0,table);
    assert.equal(await count('worship_import_runs'),1);
   });
@@ -88,6 +88,12 @@ test('Worship Duty import: dry run, real run, second run and the side by side ch
    await db.exec(`update app_private.worship_service_availability a set available=false from app_private.worship_services s where s.id=a.service_id and a.member_id='${member(101)}' and (s.begins_at at time zone 'America/Los_Angeles')::date='${SOON}'`);
    const r=await load(false);assert.equal(r.counts.serviceAvailability,0);
    await admin();assert.equal(await one<boolean>(`select a.available v ${pick}`),false);
+  });
+  await t.test('a date exception for a day with no service in the backup reaches a service added in lvz.app later',async()=>{
+   await admin();
+   await db.exec(`insert into app_private.worship_services(worship_type,period,begins_at,ends_at,status) values('Sabbath Day','Afternoon',('${FAR} 15:00'::timestamp at time zone 'America/Los_Angeles'),('${FAR} 17:00'::timestamp at time zone 'America/Los_Angeles'),'published')`);
+   assert.equal(await one<boolean>(`select a.available v from app_private.worship_service_availability a join app_private.worship_services s on s.id=a.service_id where a.member_id='${member(101)}' and s.period='Afternoon'`),false);
+   assert.equal(await one<number>(`select count(*)::int v from app_private.worship_service_availability a join app_private.worship_services s on s.id=a.service_id where s.period='Afternoon'`),1,'only the member it belongs to');
   });
   await t.test('the side by side check finds the one change made in lvz.app and nothing else',async()=>{
    await server();
