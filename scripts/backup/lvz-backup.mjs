@@ -22,6 +22,7 @@ import {mkdir, readFile, writeFile, mkdtemp, rm, stat} from 'node:fs/promises';
 import {dirname, join, resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import {pathToFileURL} from 'node:url';
+import {createInterface} from 'node:readline';
 import {pipeline} from 'node:stream/promises';
 import {Readable} from 'node:stream';
 import {createGzip, createGunzip} from 'node:zlib';
@@ -73,6 +74,20 @@ function tableCounts(url) {
   return counts;
 }
 
+// Rows per table in a `--use-copy` data dump: each COPY block holds one line per row (newlines inside
+// values are escaped) and ends with a line holding only "\.".
+export async function copyRowCounts(path) {
+  const counts = {};
+  let table = null;
+  const lines = createInterface({input: createReadStream(path), crlfDelay: Infinity});
+  for await (const line of lines) {
+    if (table) { if (line === '\\.') table = null; else counts[table]++; continue; }
+    const m = /^COPY "?([^".\s]+)"?\."?([^".\s]+)"? .*FROM stdin;$/.exec(line);
+    if (m) { table = `${m[1]}.${m[2]}`; counts[table] = counts[table] ?? 0; }
+  }
+  return counts;
+}
+
 async function gzipFile(path) {
   await pipeline(createReadStream(path), createGzip({level: 9}), createWriteStream(`${path}.gz`));
   await rm(path);
@@ -94,19 +109,23 @@ async function dump(dir) {
   const out = join(dir, 'db');
   await mkdir(out, {recursive: true});
 
-  // Counts first, then the dump: a row written in between can only make the dump larger, which the
-  // check allows for (it fails only when a table restored with fewer rows than counted).
-  const counts = tableCounts(db);
+  // Which tables the backup must hold comes from the live database; how many rows each must have
+  // comes from the data dump itself (one pg_dump snapshot), so a row added or removed by ordinary use
+  // while the job runs cannot make a complete backup look incomplete.
+  const live = tableCounts(db);
   for (const [file, flags] of [['roles.sql', ['--role-only']], ['schema.sql', []], ['data.sql', ['--data-only', '--use-copy', ...VECTOR_TABLES.flatMap(t => ['-x', t])]]]) {
     run(CLI, ['db', 'dump', `--remote=${db}`, ...flags, '-f', join(out, file)]);
-    await gzipFile(join(out, file));
   }
+  const dumped = await copyRowCounts(join(out, 'data.sql'));
+  const counts = Object.fromEntries(Object.keys(live).map(table => [table, dumped[table] ?? 0]));
+  for (const file of ['roles.sql', 'schema.sql', 'data.sql']) await gzipFile(join(out, file));
   // Migration history (the CLI leaves it out of the data dump); needed to restore into a new project.
   const history = run('psql', [db, '-X', '-v', 'ON_ERROR_STOP=1', '-c', '\\copy (select * from supabase_migrations.schema_migrations order by version) to stdout with csv header']);
   await writeFile(join(out, 'migrations.csv'), history);
 
   const objects = psql(db, `select bucket_id, name, coalesce(metadata->>'size','') from storage.objects order by 1,2`)
     .split('\n').filter(Boolean).map(l => { const [bucket, name, size] = l.split('\t'); return {bucket, name, size: size === '' ? null : Number(size)}; });
+  await mkdir(join(dir, 'storage'), {recursive: true}); // present even when there are no stored files
   const files = [];
   for (const o of objects) {
     const target = join(dir, 'storage', o.bucket, o.name);

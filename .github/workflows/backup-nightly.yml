@@ -62,6 +62,7 @@ jobs:
           day="$(date -u +%F)"
           rclone copy --quiet "$RUNNER_TEMP/backup/db" "lvz:db/$day"
           # Stored files are copied incrementally and never deleted from the backup.
+          rclone mkdir "lvz:storage"
           rclone copy --quiet "$RUNNER_TEMP/backup/storage" "lvz:storage"
           rm -rf "$RUNNER_TEMP/backup"
           echo "BACKUP_DAY=$day" >> "$GITHUB_ENV"
