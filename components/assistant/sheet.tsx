@@ -6,8 +6,8 @@
  */
 import {Fragment,useCallback,useEffect,useRef,useState,type CSSProperties,type FormEvent} from 'react';
 import {ArrowUp,Check,ChevronRight,Clock3,CornerDownRight,Mic,Plus,X} from '../home-icons';
-import {SHEEP_COLOR,type AlertItem,type Alerts,type SheepState} from '../../lib/worship-duty/alerts';
-import {AssistantError,DAILY_QUESTIONS,TOPIC_LABEL,type AssistantTransport,type ChatList,type ChatSummary,type Proposal} from '../../lib/worship-duty/assistant-client';
+import {SHEEP_COLOR,type AlertItem,type Alerts,type SheepState} from '../../lib/frame/sheep';
+import {AssistantError,DAILY_QUESTIONS,TOPIC_LABEL,type AssistantTransport,type ChatList,type ChatSummary,type Proposal} from '../../lib/assistant/client';
 import './assistant.css';
 
 const SHEEP_FILE:Record<SheepState,string>={x:'x',warning:'warning',bell:'bell',info:'info',sync:'sync',mail:'mail',check:'check',white:'white'};

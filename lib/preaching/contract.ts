@@ -11,13 +11,14 @@ export type PlaceKind=typeof PLACE_KINDS[number];
 export type PlaceRequest={id:string;version:number;label:string;region:string;area:string;address:string;note:string;
  status:'open'|'added'|'declined'|'withdrawn';reason:string|null;createdAt:string;decidedAt:string|null;placeId:string|null;from?:string};
 export type Place={id:string;version:number;label:string;region:string;area:string;address:string;kind:PlaceKind;teamLimit:number|null;active:boolean};
-export type Participant={id:string;name:string;self:boolean;response:Response;responseVersion:number;reconfirm:boolean;free:boolean|null};
+export type DayCheck={answer:'coming'|'cannot';version:number;at:string};
+export type Participant={id:string;name:string;self:boolean;response:Response;responseVersion:number;reconfirm:boolean;free:boolean|null;dayCheck?:DayCheck|null};
 export type Report={version:number;outcome:'completed'|'not-held';note:string;counts:Record<string,number>|null;recordedAt:string;author:string;authorSelf:boolean;corrected:boolean};
 export type Phase='proposal'|'published'|'rejected'|'cancelled';
 export type Session={id:string;version:number;start:string;end:string;phase:Phase;origin:'member'|'leader'|'suggestion'|'lots';
  needsPartner:boolean;mine:boolean;createdBySelf:boolean;creator:string;leads:boolean;reviewed:boolean;rejectReason:string|null;
  place:Place|null;changeReason:string|null;participants:Participant[];report:Report|null};
-export type ScheduleItem={id:string;start:string;end:string;needsPartner:boolean;mine:boolean;place:{id:string;label:string;region:string}|null;names:string[]};
+export type ScheduleItem={id:string;version?:number;start:string;end:string;needsPartner:boolean;mine:boolean;place:{id:string;label:string;region:string}|null;names:string[]};
 export type Range={kind:'date';date:string;from:string;to:string}|{kind:'weekly';weekday:number;from:string;to:string};
 export type Workspace={week:string;today:string;now:string;
  me:{id:string;name:string;placed:boolean;groupId:string|null;groupName:string|null;leader:boolean;manager:boolean};
@@ -80,7 +81,7 @@ function placeFields(p:Json){
 
 export const ACTIONS=['availability.save','session.create','session.revise','session.publish','session.respond','session.cancel',
  'session.review','session.reject','report.save','place.add','place.edit','place.retire',
- 'favorite.place','favorite.region','request.add','request.withdraw','request.decide','week.publish'] as const;
+ 'favorite.place','favorite.region','request.add','request.withdraw','request.decide','week.publish','day.check','session.join'] as const;
 export type Action=typeof ACTIONS[number];
 export type Command={action:Action;requestId:string;payload:Json};
 export function isCommandReceipt(value:unknown):boolean{
@@ -114,7 +115,8 @@ export function parseCommand(input:unknown):Command{
    payload={...id(),...when(p),placeId:uuid(p.placeId),participants:people(p.participants)};
    if(p.reason!==undefined)payload.reason=text(p.reason,600,false,'reason');
    break;
-  case 'session.publish':case 'session.cancel':case 'session.review':keys(p,['id','expected']);payload=id();break;
+  case 'session.publish':case 'session.cancel':case 'session.review':case 'session.join':keys(p,['id','expected']);payload=id();break;
+  case 'day.check':keys(p,['id','expected','expectedCheck','answer']);payload={...id(),expectedCheck:natural(p.expectedCheck),answer:choice(p.answer,['coming','cannot'] as const)};break;
   case 'session.reject':keys(p,['id','expected','reason']);payload={...id(),reason:text(p.reason,600,true,'reason')};break;
   case 'session.respond':keys(p,['id','expected','expectedResponse','response']);
    payload={...id(),expectedResponse:natural(p.expectedResponse),response:choice(p.response,['accepted','declined'] as const)};break;

@@ -7,6 +7,12 @@
 //   node scripts/mothers-love-copy/copy.mjs counts  --in <file>                  (counts only, no names or messages)
 //   node scripts/mothers-love-copy/copy.mjs import  --in <file> [--dry-run]      (writes LVZ_DATABASE_URL in one transaction)
 //   node scripts/mothers-love-copy/copy.mjs compare --in <file>                  (one by one comparison, ids only)
+//   node scripts/mothers-love-copy/copy.mjs sync    --in <file> [--dry-run]      (switch-day catch-up from a newer export)
+//
+// Rollback after the switch only (ml-p09): copy back what lvz.app has that the old site does not.
+//   node scripts/mothers-love-copy/copy.mjs export-back  --since <ISO time> --out <file>   (reads LVZ_DATABASE_URL, read only)
+//   node scripts/mothers-love-copy/copy.mjs import-back  --in <file> [--dry-run]           (writes OLD_WRITE_DATABASE_URL)
+//   node scripts/mothers-love-copy/copy.mjs compare-back --in <file>                       (reads OLD_DATABASE_URL, ids only)
 //
 // Connection strings come only from the environment (never arguments, files or logs) and must use
 // sslmode=verify-full. The export file holds real names and messages: it is written with owner-only access,
@@ -14,7 +20,7 @@
 import {spawnSync} from 'node:child_process';
 import {readFileSync,writeFileSync,statSync} from 'node:fs';
 import {resolve} from 'node:path';
-import {EXPORT_SQL,compareSql,exportCounts,importSql,reportMatches} from './sql.mjs';
+import {EXPORT_SQL,compareBackSql,compareSql,exportBackSql,exportCounts,importBackSql,importSql,reportMatches,syncSql} from './sql.mjs';
 
 const [command,...rest]=process.argv.slice(2);
 const flag=name=>{const i=rest.indexOf(name);return i>=0?rest[i+1]:undefined;};
@@ -61,4 +67,28 @@ if(command==='export'){
  const report=JSON.parse(psql(url('LVZ_DATABASE_URL'),compareSql(text),{readOnly:true}));
  console.log(JSON.stringify({matches:reportMatches(report),...report}));
  if(!reportMatches(report))process.exit(2);
-}else fail('Use export, counts, import or compare.');
+}else if(command==='sync'){
+ const text=readFileSync(file('--in',true),'utf8');
+ const dryRun=rest.includes('--dry-run');
+ psql(url('LVZ_DATABASE_URL'),syncSql(text,{dryRun}));
+ console.log(JSON.stringify({synced:!dryRun,dryRun,counts:exportCounts(JSON.parse(text))}));
+}else if(command==='export-back'){
+ const since=flag('--since');if(!since)fail('Give --since <switch time>.');
+ const sql=exportBackSql(since),out=file('--out',false);
+ const text=psql(url('LVZ_DATABASE_URL'),sql,{readOnly:true});
+ const data=JSON.parse(text);
+ writeFileSync(out,text,{mode:0o600,flag:'wx'});
+ console.log(JSON.stringify({exported:{recognitions:data.recognitions.length,hearts:data.hearts.length}}));
+}else if(command==='import-back'){
+ const text=readFileSync(file('--in',true),'utf8');
+ const dryRun=rest.includes('--dry-run');
+ psql(url('OLD_WRITE_DATABASE_URL'),importBackSql(text,{dryRun}));
+ const data=JSON.parse(text);
+ console.log(JSON.stringify({importedBack:!dryRun,dryRun,recognitions:data.recognitions.length,hearts:data.hearts.length}));
+}else if(command==='compare-back'){
+ const text=readFileSync(file('--in',true),'utf8');
+ const report=JSON.parse(psql(url('OLD_DATABASE_URL'),compareBackSql(text),{readOnly:true}));
+ const ok=report.missing.length===0&&report.olderVersion.length===0&&report.heartsMissing===0;
+ console.log(JSON.stringify({matches:ok,...report}));
+ if(!ok)process.exit(2);
+}else fail('Use export, counts, import, compare, sync, export-back, import-back or compare-back.');
