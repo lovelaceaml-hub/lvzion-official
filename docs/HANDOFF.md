@@ -4,7 +4,7 @@ Status as of December 18, 2026. [AGENTS.md](../AGENTS.md) holds the standing rul
 
 ## Pull request checks (December 18, 2026)
 
-Pull requests run focused checks only: the build plus the tests of the areas a change touches (`scripts/focused-checks.mjs`). The full suite runs only from the manual **Full suite (approved run)** workflow with `full_suite_approved` ticked, after Anthony approves that run. Details: [PLATFORM.md](PLATFORM.md#checks). The [offline ledger check](../tests/hosted-migration-ledger.test.ts) verifies SQL file coverage and recorded hashes. It does not query the hosted database. Module test folders remain open under ss-p02.
+Pull requests run focused checks only: the build plus the tests of the areas a change touches (`scripts/focused-checks.mjs`). The full suite runs only from the manual **Full suite (approved run)** workflow with `full_suite_approved` ticked, after Anthony approves that run. Details: [PLATFORM.md](PLATFORM.md#checks). The [offline ledger check](../tests/hosted-migration-ledger.test.ts) verifies SQL file coverage and recorded hashes. It does not query the hosted database. The folder moves under ss-p02 have started. Keep the remaining moves scoped and compare focused test discovery before and after each move.
 
 ## Merged since Home cards
 
@@ -15,6 +15,8 @@ The December 18 Home cards deployment in [Production](#production) remains the r
 - **Talk and Little.** #259 includes service-change signals for open departments and reply summaries that respect followed threads. #256 includes space preferences and dedicated owner-scoped Contacts operations. Keep Little off until the confirmation, privacy, migration and provider checks in [the release guide](assistant-release.md) are complete.
 - **Member actions.** #256 also covers Care permissions, upcoming activity labels, notification checks and acknowledgment storage. #261 adds the approved Got it flow. Without the acknowledgment migration the original Announcements workspace remains available. Keep push and calendar subscriptions off until their separate reviews.
 - **Readiness.** The year rehearsal (#238), Duty comparison and name-map handoff (#246 and #255), and Mother’s Love reconciliation (#254) used fictional examples. Real imports and switchovers remain separate decisions. #257 records the approved Home and Manage v1 design. Keep the current member navigation until the Rooms switch is verified and production adoption is approved.
+
+The [Home v1 approval](design/home-manage-preview/README.md) and [Talk revision 2 approval](talk/design/README.md) cover implementation. The Home and Talk switches default off. The [Talk rollout notes](talk/README.md#talk-revision-2-and-delivery) separate the new navigation from push delivery. The approvals do not change the date guards, old sites, TV sources or release requirements.
 
 Before any release, identify the exact candidate and reconcile the [ledger](HOSTED-MIGRATION-LEDGER.json) against hosted migration metadata. Check both the pending status in the historical entries and the unapplied list. Never apply a batch just because the files are on main.
 
