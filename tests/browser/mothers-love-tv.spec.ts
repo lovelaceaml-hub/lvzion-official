@@ -17,7 +17,7 @@ test('the TV shows published recognitions, never senders or waiting ones, and go
   const text=await tv.locator('body').innerText();
   expect(text).not.toContain('Fictional Sender');
   expect(text).not.toContain('Fictional Recipient 2');
-  await expect(page.locator('audio')).toHaveAttribute('src','/mothers-love/tv/campaign-song.mp3');
+  await expect(page.locator('audio')).toHaveCount(0); // no song file in this test server: the TV still runs, silently
   await expect(page.locator('.app-frame-header')).toHaveCount(0);
   await ml.db.exec("update app_private.ml_settings set mode='quiet'");
   await expect(page.locator('main.ml-tv')).toHaveAttribute('data-status','quiet',{timeout:12000});

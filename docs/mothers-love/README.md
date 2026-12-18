@@ -30,7 +30,7 @@ Plan tab: `mothers-love` in the one app plan. Review of the old app: the project
 | 2 | Public pages and the member page | Merged (PR #183) |
 | 3 | Manage and the QR poster | Merged (PR #185) |
 | 4 | TV slide in Church Display | Built (migration `20261218223500_mothers_love_tv`, not applied) |
-| 5 | Copy tool and one by one comparison | Not started |
+| 5 | Copy tool and one by one comparison | Built, rehearsed on fictional records only |
 | 6 | Home card and share as a picture | Not started |
 
 Switching on is a named request to the project coordinator, in this order: apply the migration, approve the module (`app_modules.status='approved'`), then a manager opens collection in Manage. Until then the module is a draft: nobody can use it, the public pages say it is not open, and nothing can be sent.
@@ -85,7 +85,7 @@ Shared pieces touched (one line each): `/mothers-love` is a public route in the 
 
 ## TV slide (slice 4)
 
-The old 11-screen TV is rebuilt as lvz.app's own files in `public/mothers-love/tv/` (renderer, scenes, artwork, the 3D heart and the campaign song), changed only to read this app: the QR and its caption open lvz.app/mothers-love/send.
+The old 11-screen TV is rebuilt as lvz.app's own files in `public/mothers-love/tv/` (renderer, scenes, artwork and the 3D heart; the campaign song is kept out of Git because this repository is public, and is served from the private `display-media` bucket as `mothers-love/campaign-song.mp3` with a signed link; without it the TV runs silently), changed only to read this app: the QR and its caption open lvz.app/mothers-love/send.
 
 - `/mothers-love/tv`: a full-screen page with no app frame. It loads the renderer in a sandboxed frame (scripts only, no network, no same origin), talks to it over a private message channel, reads `GET /api/mothers-love/tv` every 5 seconds and hands it the snapshot once a second with the server's clock. A failed read keeps the last snapshot for up to a minute, then the calm screen shows.
 - The snapshot (`ml_tv_snapshot`, service role only): the newest 100 published recognitions (recipient, message, expressions, hearts; never the sender), arrivals published in the last 15 minutes (each plays its entrance once), this month's days, this week (from Sunday), last week, this month, all time and the week's focus expression with its goal (least used last week; goal is one above the fourth highest of the others). Quiet and Neutral carry no recognitions; a draft module shows the calm screen.
@@ -94,7 +94,24 @@ The old 11-screen TV is rebuilt as lvz.app's own files in `public/mothers-love/t
 - TV settings in Manage, Settings, TV: which screens show, their order and seconds (12 to 180, at least one on), motion (Calm, Standard, Lively, Still), pause new arrivals, hold the current screen. Reviewers read them; a manager grant or the owner changes them (`ml_tv_command`, version checked, safe to repeat).
 - Framing: `/mothers-love/tv` and its renderer send `frame-ancestors 'self'`; every other page keeps `'none'`.
 
-Switch (named request to the coordinator): apply both migrations and approve the module (slice 1 steps), then set `NEXT_PUBLIC_LVZ_MOTHERS_LOVE_TV=native` in Vercel production and release. Rollback: remove the variable and release; the slide shows the old site again. The longer slide on service days (s05) is a Church Display setting and waits for the Display rebuild.
+Switch (named request to the coordinator): apply both migrations and approve the module (slice 1 steps), upload the campaign song to the private `display-media` bucket as `mothers-love/campaign-song.mp3` (copied from the old site's own file), then set `NEXT_PUBLIC_LVZ_MOTHERS_LOVE_TV=native` in Vercel production and release. Rollback: remove the variable and release; the slide shows the old site again. The longer slide on service days (s05) is a Church Display setting and waits for the Display rebuild.
+
+## One-time copy (slice 5)
+
+Anthony chose to move everything (ml-d05). The copy is a script, never a migration or app code (AGENTS.md, "One-time data moves"): `scripts/mothers-love-copy/copy.mjs` with its SQL in `scripts/mothers-love-copy/sql.mjs`.
+
+What it moves, keeping every id and time: every recognition (sender name, recipient, message, status, reason, version, featured; origin `copied`, no lvz.app member attached), its expressions, its counting record and the old daily totals (added to any day that already has new ones), every heart as a `legacy` heart (still counted, never matched to anyone), the reviewer history (the old login id kept as a reference only, shown as "Earlier reviewer") and the permanent archive. Not moved: old admin accounts, invitations, paired devices, rate limits and retry keys. Old reason "filter_error" is kept as is.
+
+Steps, each run only after Anthony's yes for that run, asked for by the coordinator as a named request:
+
+1. `export --out <file>` reads the old database in a read-only session (`OLD_DATABASE_URL`, a role that can read the `mothers_love` tables, `sslmode=verify-full`). The file holds real names and messages: it is written owner-only, must be outside the repository, and is deleted after step 4.
+2. `counts --in <file>` shows counts only. Expected on 2026-12-18: 496 recognitions, 3,478 hearts, 1,211 expressions (more if people sent since).
+3. `import --in <file> --dry-run`, then `import --in <file>` (`LVZ_DATABASE_URL`, one transaction; refuses if anything was copied before). Apply both Mother's Love migrations first.
+4. `compare --in <file>` checks every recognition one by one (fields, expressions, counting record, heart count) and every day's totals, and prints counts and only the ids that differ. Exit code 0 means everything matches.
+
+Needs `psql` 15 or newer. Rollback before the module opens: delete the rows with origin `copied`, the `legacy` hearts, the history rows with a legacy reference, the archive, and subtract the old daily totals (or restore the nightly backup).
+
+Runs: none yet.
 
 ## Checks
 
@@ -107,5 +124,7 @@ Switch (named request to the coordinator): apply both migrations and approve the
 
 - `node --experimental-strip-types --test tests/mothers-love-tv-database.test.ts` (TV snapshot contents and privacy, focus and goal, Quiet, TV settings rights, shapes and versions)
 - `npx playwright test tests/browser/mothers-love-tv.spec.ts` (the renderer shows published ones only, QR, song, Quiet, framing headers)
+
+- `node --experimental-strip-types --test tests/mothers-love-copy.test.ts` (copy rehearsal: fictional old tables, export, dry run, import next to a new day, one by one comparison, never twice, a changed record is caught by id)
 
 All run from `scripts/focused-checks.mjs` when a Mother's Love file changes.

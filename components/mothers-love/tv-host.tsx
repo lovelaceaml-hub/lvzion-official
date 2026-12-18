@@ -10,7 +10,6 @@ import {useEffect,useRef,useState} from 'react';
  */
 const VERSION='color-polish-v6';
 const RENDERER='/mothers-love/tv/renderer.html';
-const SONG='/mothers-love/tv/campaign-song.mp3';
 const POLL_MS=5000,STALE_MS=60000,VOLUME=0.35;
 type Snapshot={serverTime?:string;settings?:{mode?:string};recognitions?:{id:string;hearts?:number}[];hearts?:number;presentation?:{enabled?:boolean}};
 type Channel={nonce:string;port:MessagePort;sequence:number;ready:boolean};
@@ -24,7 +23,7 @@ function welcomeId(){
  return v&&/^[A-Za-z0-9-]{8,128}$/.test(v)?v:undefined;
 }
 
-export default function MothersLoveTv({qrDataUrl,submissionUrl}:{qrDataUrl:string;submissionUrl:string}){
+export default function MothersLoveTv({qrDataUrl,submissionUrl,songUrl}:{qrDataUrl:string;submissionUrl:string;songUrl:string|null}){
  const frame=useRef<HTMLIFrameElement>(null),channel=useRef<Channel|null>(null),audio=useRef<HTMLAudioElement>(null);
  const [snapshot,setSnapshot]=useState<Snapshot|null>(null);
  const clock=useRef<{server:number;perf:number;received:number}|null>(null);
@@ -74,7 +73,7 @@ export default function MothersLoveTv({qrDataUrl,submissionUrl}:{qrDataUrl:strin
   start();
   window.addEventListener('pointerdown',start,{capture:true});window.addEventListener('keydown',start,{capture:true});window.addEventListener('blur',start);
   return()=>{window.removeEventListener('pointerdown',start,{capture:true});window.removeEventListener('keydown',start,{capture:true});window.removeEventListener('blur',start);};
- },[status]);
+ },[status,songUrl]);
  useEffect(()=>()=>audio.current?.pause(),[]);
 
  function onLoad(){
@@ -91,6 +90,6 @@ export default function MothersLoveTv({qrDataUrl,submissionUrl}:{qrDataUrl:strin
  return <main className="ml-tv" data-status={status} style={{position:'fixed',inset:0,background:'#fff9ed'}}>
   <iframe ref={frame} src={RENDERER} title="The Words of Mother's Love" sandbox="allow-scripts" referrerPolicy="no-referrer" onLoad={onLoad}
    style={{width:'100%',height:'100%',border:0,display:'block'}}/>
-  <audio ref={audio} src={SONG} loop preload="auto"/>
+  {songUrl&&<audio ref={audio} src={songUrl} loop preload="auto"/>}
  </main>;
 }
