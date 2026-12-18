@@ -144,3 +144,14 @@
 .cd-ml-frame{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
 /* A picture shown whole (a portrait flyer on a wide TV) sits on a soft, dimmed copy of itself instead of black bars. */
 .cd-media-blur{position:absolute;inset:-6%;width:112%;height:112%;object-fit:cover;filter:blur(40px) brightness(.55) saturate(1.2);display:block}
+/* Lobby rooms screen: a card per room, its status, and the day from 10 AM to 11 PM with booked times. */
+.cd-room-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,36cqw),1fr));gap:1.6cqw;max-width:86cqw}
+.cd-room-card{display:grid;gap:.6cqw;padding:1.6cqw 2cqw;border-radius:var(--lvz-radius-lg);background:var(--lvz-sunken)}
+.cd-room-card strong{font-size:2.8cqw;font-weight:var(--lvz-weight-bold)}
+.cd-room-card span{font-size:2.1cqw;color:var(--lvz-ink-quiet);font-variant-numeric:tabular-nums}
+.cd-room-card[data-busy] span{color:var(--lvz-ink);font-weight:var(--lvz-weight-strong)}
+.cd-room-day{position:relative;height:1.1cqw;margin-top:.4cqw;border-radius:var(--lvz-radius-round);background:color-mix(in srgb,var(--lvz-line) 60%,transparent);overflow:hidden}
+.cd-room-day i{position:absolute;top:0;bottom:0;background:var(--lvz-ink-quiet);border-radius:var(--lvz-radius-round)}
+.cd-room-day i[data-past]{opacity:.35}
+.cd-room-day b{position:absolute;top:-.2cqw;bottom:-.2cqw;width:.3cqw;background:var(--lvz-time-marker,var(--lvz-accent))}
+.cd-rooms-reserve{margin:1.6cqw 0 0;font-size:1.9cqw;color:var(--lvz-ink-quiet)}
