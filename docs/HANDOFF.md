@@ -38,6 +38,9 @@ Anthony asked for iPhone Home Screen widgets for his next worship duty, today's 
 
 The accepted My Week design in the Home **Week** view and the **My Week** tab of the member workspace (no tab added). Duties, rooms and morning prayer turns for a week, "I can't make it", open duties for trained members, own follow-ups and a calendar file. Details: [worship-duty/README.md](worship-duty/README.md#asking-off-and-covering-my-week). Released with Anthony's yes in chat; migration `20261216213000_my_week_cover` is applied. Never yet checked: a signed-in hosted member, adding the calendar file on a real phone.
 
+## iPhone Duo layouts · December 18, 2026 (in review, not released)
+The shared frame fits both iPhone Duo screens: a side rail for the tabs on short or sideways touch screens, the bottom bar on the inner screen upright, fold-safe main action and sheets, even tile columns. Notes and checks: docs/design/iphone-duo/README.md. Needs a check on Anthony's phone after release.
+
 ## Production
 
 - Targets: https://lvz.app, Vercel project `lvzion-official`, Supabase `otecqlkqirncotytbfns` (details in [PLATFORM.md](PLATFORM.md#targets)).
