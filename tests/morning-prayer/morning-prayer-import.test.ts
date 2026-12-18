@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {parseCsv,parseSheetDate,parseSchedule,parsePwp,parts,readingLink} from '../lib/morning-prayer/import.ts';
+import {parseCsv,parseSheetDate,parseSchedule,parsePwp,parts,readingLink} from '../../lib/morning-prayer/import.ts';
 // Fictional names and wording only.
 test('CSV reader handles quotes, commas and line breaks, and refuses broken files',()=>{
  assert.deepEqual(parseCsv('a,b\r\n"x, y","say ""hi"""\n"two\nlines",z\n'),[['a','b'],['x, y','say "hi"'],['two\nlines','z']]);
