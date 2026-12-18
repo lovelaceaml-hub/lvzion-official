@@ -723,6 +723,24 @@
    "local_verification": "tests/talk-saved-database.test.ts (24 assertions), tests/talk-forwarding-database.test.ts, tests/talk.test.ts and tests/browser/talk.spec.ts on PGlite with fictional data, 2026-12-18"
   },
   {
+   "name": "talk_polls",
+   "repository_version": "20261219080000",
+   "source": "supabase/migrations/20261219080000_talk_polls.sql",
+   "status": "pending",
+   "requires": "Applied after talk_saved (20261219075000), whose command list it extends. Release decided by the project coordinator under Anthony's rule of 2026-12-18; apply before deploying the poll screens.",
+   "after_apply": "Read back: app_private.talk_polls and app_private.talk_poll_votes exist with row security on and no browser grants; app_private.talk_cmd_poll exists and authenticated cannot execute it; public.talk_poll_voters(uuid) executable by authenticated only; triggers talk_signal on both poll tables and talk_poll_clear on app_private.talk_messages. Record hosted_version, applied_on and read_back here.",
+   "local_verification": "tests/talk-polls-database.test.ts (40 assertions), tests/talk.test.ts and tests/browser/talk.spec.ts on PGlite with fictional data, 2026-12-18"
+  },
+  {
+   "name": "talk_scheduled",
+   "repository_version": "20261219081000",
+   "source": "supabase/migrations/20261219081000_talk_scheduled.sql",
+   "status": "pending",
+   "requires": "Applied after talk_polls (20261219080000), whose command list it extends. Needs pg_cron on the hosted project (already used by notification_sender_schedule). Release decided by the project coordinator under Anthony's rule of 2026-12-18; apply before deploying the Send later screens.",
+   "after_apply": "Read back: app_private.talk_scheduled exists with row security on and no browser grants; app_private.talk_cmd_schedule and app_private.talk_send_scheduled exist and authenticated cannot execute them; public.talk_scheduled_list() executable by authenticated only; cron.job has lvz-talk-scheduled every minute. Record hosted_version, applied_on and read_back here.",
+   "local_verification": "tests/talk-scheduled-database.test.ts (28 assertions), tests/talk.test.ts and tests/browser/talk.spec.ts on PGlite with fictional data, 2026-12-18"
+  },
+  {
    "name": "member_duplicate_merge",
    "hosted_version": "20261218171500",
    "repository_version": "20261218171500",

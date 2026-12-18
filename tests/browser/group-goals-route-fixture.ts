@@ -76,11 +76,18 @@ export async function openGroupGoals(page:Page,{as,commandReply,talkReply,gospel
  await page.route('**/api/talk/saved',async route=>{
   try{await route.fulfill({json:await call('select public.talk_saved_list() as value',[])});}catch(error){await route.fulfill(talkFail(error));}
  });
+ await page.route('**/api/talk/scheduled',async route=>{
+  try{await route.fulfill({json:await call('select public.talk_scheduled_list() as value',[])});}catch(error){await route.fulfill(talkFail(error));}
+ });
  await page.route('**/api/talk/threads',async route=>{
   try{await route.fulfill({json:await call('select public.talk_threads() as value',[])});}catch(error){await route.fulfill(talkFail(error));}
  });
  await page.route(/\/api\/talk\/seen\/[0-9a-f-]{36}$/,async route=>{
   try{await route.fulfill({json:await call('select public.talk_seen($1::uuid) as value',[new URL(route.request().url()).pathname.split('/').pop()])});}
+  catch(error){await route.fulfill(talkFail(error));}
+ });
+ await page.route(/\/api\/talk\/poll\/[0-9a-f-]{36}$/,async route=>{
+  try{await route.fulfill({json:await call('select public.talk_poll_voters($1::uuid) as value',[new URL(route.request().url()).pathname.split('/').pop()])});}
   catch(error){await route.fulfill(talkFail(error));}
  });
  await page.route(/\/api\/talk\/thread\/[0-9a-f-]{36}$/,async route=>{

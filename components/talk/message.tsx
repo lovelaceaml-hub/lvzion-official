@@ -4,6 +4,7 @@ import {MAX_TEXT,dayDivider,fileSize,mentionPieces,replyLabel,sameDay,timeOf,typ
 import {FileText,Smile} from '../home-icons';
 import {initialsOf} from '../ui-kit';
 import {reminderLabel} from './save';
+import {PollCard} from './poll';
 
 export function Avatar({name,milestone}:{name:string|null;milestone?:boolean}){
  return <span className="talk-avatar" aria-hidden="true" data-milestone={milestone?'true':undefined}>{milestone?'★':initialsOf(name??'?')}</span>;
@@ -84,9 +85,9 @@ export function SeenBy({message:m}:{message:Message}){
 
 export type Editing={id:string;body:string}|null;
 /** What sits under the name line: the text (or the edit box), edited mark, pictures and files, and reactions. */
-export function MessageContent({message:m,meId,who,editing,setEditing,saveEdit,react,openPicker}:{
+export function MessageContent({message:m,meId,who,editing,setEditing,saveEdit,react,openPicker,vote}:{
  message:Message;meId:string;who:string;editing:Editing;setEditing:(e:Editing)=>void;saveEdit:()=>void;
- react:(m:Message,emoji:string)=>void;openPicker:(m:Message)=>void;
+ react:(m:Message,emoji:string)=>void;openPicker:(m:Message)=>void;vote?:(m:Message,choices:number[])=>Promise<unknown>|void;
 }){
  if(m.removed)return <p className="talk-removed">This message was removed.</p>;
  return <>
@@ -97,6 +98,7 @@ export function MessageContent({message:m,meId,who,editing,setEditing,saveEdit,r
   </form>:m.body?<Body message={m} meId={meId}/>:null}
   {m.edited&&editing?.id!==m.id&&<small className="talk-edited">(edited)</small>}
   {m.forward&&<ForwardCard forward={m.forward}/>}
+  {m.poll&&<PollCard message={m} vote={vote}/>}
   <SeenBy message={m}/>
   {m.saved&&<small className="talk-saved-mark">Saved{m.remindAt?' · reminder '+reminderLabel(m.remindAt):''}</small>}
   <Files message={m}/>
