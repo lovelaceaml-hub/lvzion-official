@@ -65,7 +65,7 @@ async function confirm(client:RpcClient,input:Record<string,unknown>,deps:Assist
   const settled=record(await call(client,'assistant_settle',{p_proposal:proposalId,p_code:code}));
   status=String(settled.status);remaining=remainingOf(settled);
  }
- const stored=record(claimed.command),sends=stored.area==='worship-duty'&&record(stored.command).op==='request';
+ const stored=record(claimed.command),sends=stored.area==='worship-feedback'?'owner' as const:stored.area==='worship-duty'&&record(stored.command).op==='request';
  const text=outcomeText(status,code,summary,sends);
  // The outcome is part of the conversation. A failure to record it does not undo the answer.
  await client.rpc('assistant_note',{p_proposal:proposalId,p_text:text});

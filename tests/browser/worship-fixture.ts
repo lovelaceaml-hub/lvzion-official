@@ -117,3 +117,11 @@ export function coverAsksFixture(now=Date.now()){
 }
 export const coverCandidatesFixture=(serviceId:string,dutyId:string)=>({serviceId,dutyId,version:0,candidates:[
  {memberId:OTHER,name:'Fictional Member B',load:1},{memberId:THIRD,name:'Fictional Member C',load:2},{memberId:'11111111-1111-4111-8111-000000000004',name:'Fictional Member D',load:3}]});
+
+/** Fictional feedback: the owner sees two notes, one through Little; a member sees their own. */
+export function feedbackFixture(owner:boolean,now=Date.now()){
+ const at=(h:number)=>new Date(now-h*3600000).toISOString();
+ const notes=[{id:rid(60),text:'The month grid is easy to read on my phone.',topic:'schedule',viaLittle:false,status:'new',createdAt:at(2),mine:false,from:'Fictional Member B'},
+  {id:rid(61),text:'Little found the song I wanted.',topic:'little',viaLittle:true,status:'read',createdAt:at(30),mine:false,from:'Fictional Member C'}];
+ return owner?{owner:true,today:0,notes}:{owner:false,today:0,notes:[]};
+}
