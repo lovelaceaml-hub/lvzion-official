@@ -46,9 +46,10 @@ export default function ContactsLiveWorkspace(){
  const [busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState(''),[status,setStatus]=useState(0),[notice,setNotice]=useState('');
  const [confirm,setConfirm]=useState<Confirm|null>(null),[duplicates,setDuplicates]=useState<{id:string;name:string}[]|null>(null);
  const [called,setCalled]=useState<Called|null>(null);
- const requests=useRef(new Set<AbortController>()),epoch=useRef(0),pending=useRef<Packet|null>(null),submitting=useRef(false),calledRef=useRef<Called|null>(null);
+ const requests=useRef(new Set<AbortController>()),epoch=useRef(0),pending=useRef<Packet|null>(null),submitting=useRef(false),calledRef=useRef<Called|null>(null),recordTurn=useRef(0),viewRef=useRef<View>('today');
  const paneHeading=useRef<HTMLHeadingElement>(null),first=useRef(true);
  useEffect(()=>{calledRef.current=called;},[called]);
+ useEffect(()=>{viewRef.current=view;},[view]);
 
  const abortAll=useCallback(()=>{epoch.current++;for(const r of requests.current)r.abort();requests.current.clear();},[]);
  /** Private data never stays on screen while the page is hidden (another app, the lock screen). */
@@ -79,15 +80,17 @@ export default function ContactsLiveWorkspace(){
   catch(e){if(epoch.current===version)failure(e);}
  },[send,failure]);
  const openRecord=useCallback(async(id:string,keep=false)=>{
-  const version=epoch.current;if(!keep){setNotice('');setForm(null);setDuplicates(null);}setError('');
-  try{const value=await send<ContactRecord>('record',{id});if(epoch.current===version)setRecord(value);}
-  catch(e){if(epoch.current===version)failure(e);}
+  const version=epoch.current,turn=++recordTurn.current;if(!keep){setNotice('');setForm(null);setDuplicates(null);}setError('');
+  // Only the latest person opened may fill the pane: a slower earlier answer is dropped.
+  try{const value=await send<ContactRecord>('record',{id});if(epoch.current===version&&recordTurn.current===turn)setRecord(value);}
+  catch(e){if(epoch.current===version&&recordTurn.current===turn)failure(e);}
  },[send,failure]);
  /** Everything on screen, read fresh. The list is read first: it says who the member is. */
  const loadAll=useCallback(async()=>{
   setLoading(true);setError('');
   await loadList(query,filter);
   await loadToday();
+  if(viewRef.current==='studies'){const v=epoch.current;try{const value=await send<ContactsStudies>('studies',{});if(epoch.current===v)setStudies(value);}catch(e){if(epoch.current===v)failure(e);}}
   setLoading(false);
   const back=calledRef.current;if(back)void openRecord(back.id,true);
   // Opened from My Week: that person's page, or the study log for them.
@@ -127,24 +130,26 @@ export default function ContactsLiveWorkspace(){
  function showFilter(next:ListFilter){setFilter(next);setView('people');closePane();}
 
  /** One change. An unchanged retry reuses its request ID, so an uncertain save is never applied twice. */
- async function change(operation:string,data:Record<string,string>={},target:ContactRecord|null=record,then?:'log'){
-  if(submitting.current)return;submitting.current=true;const version=epoch.current;setBusy(true);setError('');setNotice('');
+ async function change(operation:string,data:Record<string,string>={},target:ContactRecord|null=record,then?:'log'):Promise<boolean>{
+  if(submitting.current)return false;submitting.current=true;const version=epoch.current;setBusy(true);setError('');setNotice('');
   const id=target?.id??pending.current?.id??crypto.randomUUID(),stamp=target?.version??0;
   const same=pending.current&&pending.current.operation===operation&&pending.current.id===(target?.id??pending.current.id)&&pending.current.version===stamp&&JSON.stringify(pending.current.data)===JSON.stringify(data);
   if(!same)pending.current={id,version:stamp,requestId:crypto.randomUUID(),operation,data};
   const packet=pending.current!;
   try{
    const receipt=await send<{id:string;version:number}>('command',packet);
-   if(epoch.current!==version)return;
+   if(epoch.current!==version)return false;
    pending.current=null;setForm(null);setNotice(operation==='log'?'Logged.':operation==='share'?'Shared.':'Saved.');
    if(calledRef.current?.id===receipt.id&&operation==='log')setCalled(null);
    await openRecord(receipt.id,true);
    if(then==='log')setForm({kind:'log'});
    void loadList(query,filter);void loadToday();
+   return true;
   }catch(e){
-   if(epoch.current!==version)return;
+   if(epoch.current!==version)return false;
    failure(e);
    if(e instanceof RequestFailure&&e.status===409&&target){pending.current=null;void openRecord(target.id,true);}
+   return false;
   }finally{submitting.current=false;if(epoch.current===version)setBusy(false);}
  }
  const findPeople=useCallback((q:string)=>send<{id:string;name:string}[]>('people',{query:q}),[send]);
@@ -254,7 +259,7 @@ export default function ContactsLiveWorkspace(){
      {!record&&!form&&<div className="ct-pane-empty"><Empty icon={<UsersRound/>} title="Choose a person">Their next step, lessons and history open here.</Empty></div>}
      {record&&!form&&<RecordPane record={record} memberId={memberId} busy={busy} headingRef={paneHeading} justCalled={called?.id===record.id?called.kind:null}
       onBack={closePane} onForm={(kind,extra)=>{setError('');setNotice('');pending.current=null;setForm(kind==='log'?{kind,activity:extra?.kind}:kind==='schedule'?{kind,reschedule:extra?.reschedule}:{kind});}}
-      onChange={(op,data,then)=>void change(op,data??{},record,then)} onConfirm={setConfirm} onCalled={kind=>setCalled({id:record.id,kind})} onDismissCalled={()=>setCalled(null)}
+      onChange={(op,data,then)=>change(op,data??{},record,then)} onConfirm={setConfirm} onCalled={kind=>setCalled({id:record.id,kind})} onDismissCalled={()=>setCalled(null)}
       onDuplicates={()=>void showDuplicates()} duplicates={duplicates} onOpen={id=>void openRecord(id)}/>}
      {form&&<div className="ct-form">
       <button type="button" className="ui-button ui-button-quiet ct-back ct-back-always" onClick={()=>{setForm(null);pending.current=null;}}>Cancel</button>

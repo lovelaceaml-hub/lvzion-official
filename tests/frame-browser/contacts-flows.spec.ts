@@ -104,3 +104,49 @@ test('from My Week: a planned study opens the study log for that person, once',a
  await expect(page.getByRole('button',{name:'Studied',exact:true})).toHaveAttribute('aria-pressed','true');
  expect(await page.evaluate(()=>sessionStorage.getItem('lvz-contacts-open'))).toBeNull();
 });
+
+test('a note that fails to save stays in the box to try again',async({page})=>{
+ const api=await contactsApi(page,[card(1)]);
+ await page.goto('/modules/contacts');
+ await openPerson(page,'Example Person 1');
+ const box=page.getByRole('textbox',{name:'Add a note'});
+ await box.fill('Example note to keep');
+ api.failNext=true;
+ await page.getByRole('button',{name:'Save note'}).click();
+ await expect(page.getByRole('alert').first()).toBeVisible();
+ await expect(box).toHaveValue('Example note to keep');
+ await page.getByRole('button',{name:'Save note'}).click();
+ await expect(page.getByText('Saved.')).toBeVisible();
+ await expect(box).toHaveValue('');
+ expect(api.commands.at(-1)!.requestId).toBe(api.commands.at(-2)!.requestId);
+});
+
+test('the slower answer for an earlier person never replaces the person opened last',async({page})=>{
+ await contactsApi(page,[card(1),card(2)]);
+ await page.route('**/api/contacts/record',async r=>{const {id}=JSON.parse(r.request().postData()??'{}');if(id===pid(1))await new Promise(f=>setTimeout(f,800));await r.fallback();});
+ await page.goto('/modules/contacts');
+ await nav(page).getByRole('button',{name:'People',exact:true}).click();
+ await page.getByRole('button',{name:/Example Person 1/}).first().click();
+ await page.getByRole('button',{name:/Example Person 2/}).first().click();
+ await expect(page.getByRole('heading',{name:'Example Person 2',exact:true})).toBeVisible();
+ await page.waitForTimeout(1000);
+ await expect(page.getByRole('heading',{name:'Example Person 2',exact:true})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Example Person 1',exact:true})).toHaveCount(0);
+});
+
+test('coming back to the app on Studies reads Studies again',async({page})=>{
+ await contactsApi(page,[card(1)],{studies:{recent:[],progress:[]}});
+ await page.goto('/modules/contacts');
+ await nav(page).getByRole('button',{name:'More',exact:true}).click();
+ await page.getByRole('dialog',{name:'More options'}).getByRole('button',{name:'Studies',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Studies',exact:true})).toBeVisible();
+ const again=page.waitForRequest('**/api/contacts/studies');
+ await page.evaluate(()=>{
+  const set=(v:boolean)=>Object.defineProperty(document,'hidden',{configurable:true,get:()=>v});
+  set(true);document.dispatchEvent(new Event('visibilitychange'));
+  set(false);document.dispatchEvent(new Event('visibilitychange'));
+ });
+ await again;
+ await expect(page.getByText('No studies in the last 30 days')).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Studies',exact:true})).toBeVisible();
+});
