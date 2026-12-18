@@ -28,6 +28,8 @@ export type Area={
  view?:(data:unknown,o:ReadOptions)=>unknown;
  /** Keys Little must never receive, removed at any depth after view (lib/assistant/redact.ts). The module lists its own. */
  neverRead?:readonly string[];
+ /** True when a command would replace a field in neverRead that Little never saw (an edit of an existing note, availability): Little may not propose it. */
+ blind?:(call:RpcCall)=>boolean;
  /** Validates a proposed command with the module's own parser and returns the exact call its route makes. */
  write?:(command:unknown)=>RpcCall;
  /** The command field that carries the module's idempotency key, if any. */
@@ -77,11 +79,13 @@ export const AREAS:Area[]=[
   guide:'Group, unit and personal goals and logged preaching and Bible study progress. command e.g. {"op":"log.save","logId":null,"expectedVersion":null,"date","preachingTimes","preachingMinutes","peoplePreached","studies","fruits","note"}.',
   read:()=>({rpc:'group_goals_workspace',args:{p_group:null}}),
   neverRead:['activity.note','myEntries.note'],
+  blind:c=>{const x=c.args.p_command as {op:string;logId?:string|null};return x.op==='log.save'&&x.logId!=null;},
   write:c=>({rpc:'group_goals_command',args:{p_command:parseGoals(c)}})},
  {id:'group-hub',idKey:'requestId',label:'Our Group: students, care and follow-ups, calendar and talk',pages:['/modules/group-goals'],
   guide:'Bible study students, prayer, care and follow-ups (leaders-only follow-ups replace Gospel Planning member updates), group calendar events and pinned posts. command is one group hub command (for example student.save or care.save) with the fields the Our Group app uses.',
   read:()=>({rpc:'group_hub_workspace',args:{p_group:null}}),
   neverRead:['students.note','care.title','care.details'],
+  blind:c=>{const x=c.args.p_command as {op:string;studentId?:string|null;careId?:string|null};return (x.op==='student.save'&&x.studentId!=null)||(x.op==='care.save'&&x.careId!=null);},
   write:c=>({rpc:'group_hub_command',args:{p_command:parseHubCommand(c)}})},
  {id:'gospel-planning',idKey:'requestId',label:'Our Group: Gospel plan and requests for overseer',pages:['/modules/group-goals','/modules/gospel-planning'],
   guide:'The leaders\' weekly Gospel review and plan for the member\'s group, requests for overseer and Gospel roles, inside Our Group since the group merge. Preaching sessions are in the preaching area; follow-ups about members are care items in the group hub area. date picks the week. command is {action, payload, requestId?} with action plan.save, plan.publish, request.create, request.respond, request.reply, request.withdraw, capability.grant or capability.end.',
@@ -93,6 +97,7 @@ export const AREAS:Area[]=[
   read:o=>({rpc:'preaching_workspace',args:{p_week:monday(day(o.date,o.today))}}),
   // Availability, day-of answers, reasons, report notes and counts, place suggestion notes and favorites stay with the member and their leaders.
   neverRead:['**.ranges','**.free','**.dayCheck','**.changeReason','**.rejectReason','**.reason','**.note','**.counts','favorites'],
+  blind:c=>c.args.p_action==='availability.save'||(c.args.p_action==='report.save'&&Number((c.args.p_payload as {expectedReport?:number}).expectedReport)>0),
   write:c=>{const x=parsePreaching(c);return{rpc:'preaching_command',args:{p_action:x.action,p_payload:x.payload,p_request_id:x.requestId}};}},
  {id:'guidance-teachers',idKey:'requestId',label:'Guidance Teachers',pages:['/modules/guidance-teachers'],
   guide:'Guidance teacher services and positions for one date. command e.g. {"op":"assign","serviceId","expectedVersion","location","position":1|2,"memberId" or null}.',

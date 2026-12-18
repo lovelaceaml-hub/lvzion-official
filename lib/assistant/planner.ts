@@ -142,6 +142,7 @@ export async function answerQuestion({question,page,history,enabled,ai,rpc,now=n
     let changes:Change[];let warning='';
     try{
      const call=area.write(command);
+     if(area.blind?.(call)){result('This would replace private text or availability that you cannot read, so it would be lost. Tell the member to change it in the app.',true);continue;}
      if(area.id==='worship-duty'){
       const c=call.args.p_command as Command;
       const checked=worshipCheck(c,parseWorkspace(readable.get(area.id)),now);
@@ -172,7 +173,9 @@ export function proposalCall(stored:unknown,enabled:ReadonlySet<string>):RpcCall
  const s=(stored&&typeof stored==='object'?stored:{}) as Record<string,unknown>;
  const area=typeof s.area==='string'?areaById(s.area,enabled):undefined;
  if(!area?.write)throw new Error('Area unavailable');
- return area.write(s.command);
+ const call=area.write(s.command);
+ if(area.blind?.(call))throw new Error('Edits a field Little cannot read');
+ return call;
 }
 
 /** What the member sees after answering Yes or No. `sends` is true for a change that goes to someone (a request). */
