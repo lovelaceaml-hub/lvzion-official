@@ -84,12 +84,14 @@ export default function AppFrame({children}:{children:ReactNode}){
  const immersive=path==='/display'||path==='/qr'||path==='/mothers-love/tv';
  const publicPage=isPublicRoute(path);
  const memberRoute=path.startsWith('/members')||path.startsWith('/modules')||path==='/appearance'||path==='/talk'||path.startsWith('/talk/');
- // A module that registered its controls has loaded a member view, so its
- // navigation stays; a signed-out shell without controls shows Sign in instead.
- const signedOut=publicPage||(session==='signed-out'&&!controls);
+ // Every page that is not public asks who is signed in (an unknown address included, plan hm-p01).
+ const checkSession=!publicPage&&!immersive;
+ // A module that registered its controls has loaded a member view, so its navigation stays; a signed-out shell
+ // without controls shows Sign in instead. Outside the member pages the member bar waits for a confirmed member.
+ const signedOut=publicPage||(session==='signed-out'&&!controls)||(!memberRoute&&session!=='member'&&!controls);
  const moduleKey=controls?.module===undefined?moduleStyleFor(path)?.key:controls.module;
  useEffect(()=>{
-  if(!memberRoute){setName('');setSession('unknown');return;}
+  if(!checkSession){setName('');setSession('unknown');return;}
   let active:AbortController|undefined;
   async function refresh(){
    active?.abort();
@@ -107,7 +109,7 @@ export default function AppFrame({children}:{children:ReactNode}){
   }
   void refresh();window.addEventListener('focus',refresh);
   return()=>{active?.abort();window.removeEventListener('focus',refresh);};
- },[memberRoute,path]);
+ },[checkSession,path]);
  // Talk (header button, Anthony's choice tk-d03 of 2026-12-18): a dot when any of the member's spaces has something new.
  const [talkNew,setTalkNew]=useState(0);
  useEffect(()=>{
