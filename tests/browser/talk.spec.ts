@@ -176,3 +176,52 @@ test('replies one level deep, @mentions with a picker, for-you counts, closing r
   await expect(thread.getByPlaceholder('Reply')).toHaveCount(0);
  }finally{await gg.close();}
 });
+
+test('forwarding a unit chat message to the group board: the card follows the original',async({page})=>{
+ const gg=await openGroupGoals(page,{as:member.gina,path:'/talk'});
+ try{
+  await page.getByRole('link',{name:/Demo Unit A1 chat/}).click();
+  await page.getByPlaceholder(/^Message Demo Unit A1/).fill('Fictional: rehearsal moved to 7 PM');
+  await page.getByRole('button',{name:'Send',exact:true}).click();
+  const original=page.locator('.talk-msg').filter({hasText:'rehearsal moved to 7 PM'});
+  await original.getByRole('button',{name:/Actions for/}).click();
+  await page.getByRole('dialog',{name:'Message actions'}).getByRole('button',{name:'Forward'}).click();
+  const sheet=page.getByRole('dialog',{name:'Forward your message'});
+  await expect(sheet.getByRole('radio',{name:/Demo Unit A1/})).toHaveCount(0);
+  await sheet.getByRole('radio',{name:/^Demo Group A Group board/}).check();
+  await expect(sheet.getByRole('note')).toContainText('Everyone who can read Demo Group A will see this message');
+  await sheet.getByLabel('Add a note (optional)').fill('Fictional note for everyone');
+  await capture(page,'talk-forward-sheet');
+  await sheet.getByRole('button',{name:'Forward',exact:true}).click();
+  await expect(page.getByRole('status').filter({hasText:'Forwarded to Demo Group A.'})).toBeVisible();
+
+  // Ben (unit A2) sees the card on the board but cannot open the unit chat it came from.
+  gg.use(member.ben);
+  await page.goto('/talk');
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  const card=page.locator('.talk-msg').filter({hasText:'Fictional note for everyone'});
+  await expect(card.getByRole('group',{name:/Forwarded from Demo Unit A1/})).toContainText('rehearsal moved to 7 PM');
+  await expect(card.getByRole('link',{name:'Open original'})).toHaveCount(0);
+  await capture(page,'talk-forward-card');
+
+  // Eira (unit A1) can open it.
+  gg.use(member.eira);
+  await page.goto('/talk');
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  await expect(card.getByRole('link',{name:'Open original'})).toBeVisible();
+
+  // Gina removes the original: the card no longer shows its text.
+  gg.use(member.gina);
+  await page.goto('/talk');
+  await page.getByRole('link',{name:/Demo Unit A1 chat/}).click();
+  await original.getByRole('button',{name:/Actions for/}).click();
+  page.once('dialog',d=>void d.accept());
+  await page.getByRole('dialog',{name:'Message actions'}).getByRole('button',{name:'Remove'}).click();
+  await expect(original).toHaveCount(0);
+  gg.use(member.ben);
+  await page.goto('/talk');
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  await expect(card.getByText('The original message was removed.')).toBeVisible();
+  await expect(card).not.toContainText('rehearsal moved');
+ }finally{await gg.close();}
+});

@@ -10,6 +10,7 @@ import {useTalkLive} from './live';
 import Composer,{type Send} from './composer';
 import {Avatar,MessageContent,ReplySummary,type Editing} from './message';
 import ThreadSheet from './thread';
+import ForwardSheet from './forward';
 import './talk.css';
 
 const POLL_MS=60000;
@@ -50,7 +51,7 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
  const [error,setError]=useState<{status:number;text:string}|null>(null),[notice,setNotice]=useState('');
  const [editing,setEditing]=useState<Editing>(null),[thread,setThread]=useState<string|null>(null),[version,setVersion]=useState(0);
  const [people,setPeople]=useState<Person[]>([]),[composerKey,setComposerKey]=useState(0);
- const [actions,setActions]=useState<Message|null>(null),[picker,setPicker]=useState<Message|null>(null);
+ const [actions,setActions]=useState<Message|null>(null),[picker,setPicker]=useState<Message|null>(null),[forwarding,setForwarding]=useState<Message|null>(null);
  const [newLine,setNewLine]=useState<string|null|undefined>(undefined),[away,setAway]=useState(false),[atEnd,setAtEnd]=useState(true);
  const sequence=useRef(0),list=useRef<HTMLOListElement>(null),sheet=useRef<HTMLDialogElement>(null);
  const stick=useRef(true),readSent=useRef(''),olderRef=useRef<Message[]>([]);
@@ -180,7 +181,7 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
   {header?.(view)}
   <p className="talk-who">{space.who}</p>
   {view.pinned.length>0&&<section className="talk-pins" aria-label="Pinned">
-   {view.pinned.slice(0,3).map(m=><a key={m.id} href={'#m-'+m.id} className="talk-pin" onClick={e=>void openPin(e,m.id)}><Pin size={16}/><span><strong>{who(m)}</strong> {m.body??'Picture or file'}</span></a>)}
+   {view.pinned.slice(0,3).map(m=><a key={m.id} href={'#m-'+m.id} className="talk-pin" onClick={e=>void openPin(e,m.id)}><Pin size={16}/><span><strong>{who(m)}</strong> {m.body??(m.forward?'Forwarded message':'Picture or file')}</span></a>)}
   </section>}
   {hasOlder&&<button type="button" className="ui-text-action talk-older" onClick={()=>{void loadOlder();}}>Show earlier messages</button>}
   {messages.length===0?<div className="talk-empty-box"><p>No messages yet. Say hello to {space.kind==='group'?'your group':'your unit'}.</p></div>:
@@ -217,6 +218,7 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
     </div>
     <div className="talk-action-list">
      {actions.canReply&&!actions.parentId&&thread!==actions.id&&<button type="button" onClick={()=>{setNotice('');setThread(actions.id);setActions(null);}}><CornerDownRight size={18}/> Reply</button>}
+     {actions.kind==='message'&&<button type="button" onClick={()=>{setForwarding(actions);setActions(null);}}>Forward</button>}
      {actions.body&&<button type="button" onClick={()=>{void navigator.clipboard?.writeText(actions.body??'');setActions(null);}}>Copy text</button>}
      {actions.canEdit&&<button type="button" onClick={()=>{setEditing({id:actions.id,body:actions.body??''});setActions(null);}}>Edit</button>}
      {actions.canPin&&<button type="button" onClick={()=>{void send('message.pin',{messageId:actions.id,pinned:!actions.pinned});setActions(null);}}>{actions.pinned?'Unpin':'Pin as an announcement'}</button>}
@@ -231,6 +233,7 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
   <ThreadSheet messageId={thread} spaceId={spaceId} meId={view.me.id} people={people} leader={space.leader} version={version} send={send} notice={notice} onNotice={setNotice}
    onChanged={()=>void load()} onClose={()=>{setThread(null);setNotice('');}} onActions={setActions} react={react} openPicker={setPicker}
    editing={editing} setEditing={setEditing} saveEdit={()=>void saveEdit()} who={who}/>
+  <ForwardSheet message={forwarding} spaceId={spaceId} who={forwarding?who(forwarding):''} send={send} onDone={setNotice} onClose={()=>setForwarding(null)}/>
   <EmojiPicker open={picker!==null} onClose={()=>setPicker(null)} onPick={e=>{const m=picker;setPicker(null);if(m)react(m,e);}}/>
  </div>;
 }
