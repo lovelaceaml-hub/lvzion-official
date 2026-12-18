@@ -69,7 +69,7 @@ Slice 5 alone: re-create `preach_act_report_save` from the slice 1 migration and
 
 ## My Week place labels
 
-Migration `20261220151500_preaching_place_activity_labels` is pending. A manager's place rename updates the generated label on each upcoming, scheduled activity for that place, including partners from other groups. Past, cancelled and custom labels stay as saved. The change runs on rename and does not backfill earlier renames.
+Migration `20261220151500_preaching_place_activity_labels` was applied on December 18. Both function bodies and the enabled trigger were checked before reconciling its journal entry. A manager's place rename updates the generated label on each upcoming, scheduled activity for that place, including partners from other groups. Past, cancelled and custom labels stay as saved. The change runs on rename and does not backfill earlier renames.
 
 To roll it back, remove the rename trigger and its function and restore `preach_sync_activities` from `20261218220000` in one transaction. Keep the labels already refreshed to match the catalog.
 

@@ -1,6 +1,6 @@
 # Talk moderation API
 
-This API starts off. It depends on the Talk reporting RPCs and a separate decision to enable `LVZ_TALK_MODERATION_ENABLED=true`. The existing Talk conversation, file and Seen by APIs use their own permissions.
+The [December 18 release](../HANDOFF.md#production) applied the Talk reporting RPCs and enabled `LVZ_TALK_MODERATION_ENABLED=true` in production. The existing Talk conversation, file and Seen by APIs use their own permissions.
 
 | Request | Input | Response |
 |---|---|---|
@@ -14,4 +14,4 @@ Case metadata contains `id`, `createdAt`, `closedAt`, and `outcome`. The last tw
 
 The reported author is excluded from review and resolution even when they are the owner. The owner can act on exactly the reported post through the case. Ordinary room and file access use their existing rules. Closed records retain their outcome, dates and reporter identity for 90 days under the reporting migration's retention rules.
 
-Turn off `LVZ_TALK_MODERATION_ENABLED` to close the API. UI integration and hosted migration have separate approvals.
+Turn off `LVZ_TALK_MODERATION_ENABLED` to close the API. Preserve the case history and retention checks during rollback.

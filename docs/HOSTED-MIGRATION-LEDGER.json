@@ -1263,6 +1263,234 @@
    "source_sha256": "20d2cca9250719c938519cc7a3f63daf34f9a3e60b9a54ebb984c1ebb443ca2e",
    "status": "applied",
    "repository_version": "20261218180000"
+  },
+  {
+   "name": "talk_department_live",
+   "repository_version": "20261220060000",
+   "source": "supabase/migrations/20261220060000_talk_department_live.sql",
+   "status": "applied",
+   "note": "Signals private Talk department topics when the Worship Duty service information shown in existing cards and the department header changes. Depends on talk_departments (20261219090000). Apply only with Anthony's hosted migration approval.",
+   "source_sha256": "9bfadca3edd103aa298fd1108e0346285a6cf6a360df44d158d9709aada85457",
+   "hosted_version": "20261218220505",
+   "applied_on": "2026-12-18",
+   "applied_via": "Supabase MCP apply_migration",
+   "verification": "Hosted journal version, name and SHA-256 checked against the original file. Release e737865."
+  },
+  {
+   "name": "talk_little_replies",
+   "repository_version": "20261220070000",
+   "source": "supabase/migrations/20261220070000_talk_little_replies.sql",
+   "status": "applied",
+   "note": "Include new replies in Little's read-only Talk summary. Requires 20261219091000_talk_little. Verified with fictional data in tests/talk-little-database.test.ts. Apply with separate owner approval and verify the existing execution grants and a reply-only summary.",
+   "source_sha256": "6448257c0f1718e0f6345b8af5fa675285a02ccfe8914de0c528be3cadd123c9",
+   "hosted_version": "20261218220514",
+   "applied_on": "2026-12-18",
+   "applied_via": "Supabase MCP apply_migration",
+   "verification": "Hosted journal version, name and SHA-256 checked against the original file. Release e737865."
+  },
+  {
+   "name": "talk_preferences",
+   "repository_version": "20261220080000",
+   "source": "supabase/migrations/20261220080000_talk_preferences.sql",
+   "status": "applied",
+   "note": "Adds member-owned Talk notification levels with For me as the default. Requires talk_departments. Apply only with separate approval.",
+   "source_sha256": "247ab3052d763db7fc415d1ae16900afe3f4a241c9f725eaf9eeb2e7ec144add",
+   "hosted_version": "20261218220515",
+   "applied_on": "2026-12-18",
+   "applied_via": "Supabase MCP apply_migration",
+   "verification": "Hosted journal version, name and SHA-256 checked against the original file. Release e737865."
+  },
+  {
+   "name": "notification_claim_access",
+   "repository_version": "20261220110000",
+   "source": "supabase/migrations/20261220110000_notification_claim_access.sql",
+   "status": "applied",
+   "note": "Checks queued notifications against current source permissions at claim time. Requires notification_channels, all_day_activities and talk_departments. Independent of the sender schedule.",
+   "source_sha256": "80d685205aedaf5703923cc1b78aabcf013d86a00c3d0c7ee151c6792201b5e9",
+   "hosted_version": "20261218220516",
+   "applied_on": "2026-12-18",
+   "applied_via": "Supabase MCP apply_migration",
+   "verification": "Hosted journal version, name and SHA-256 checked against the original file. Release e737865."
+  },
+  {
+   "name": "notification_delivery_recovery",
+   "repository_version": "20261220110100",
+   "source": "supabase/migrations/20261220110100_notification_delivery_recovery.sql",
+   "status": "applied",
+   "note": "Adds delivery deadlines, claim-attempt reports and standalone queue cleanup. Requires notification_claim_access. Release with the matching application while push remains off. No scheduler change.",
+   "source_sha256": "b7650a8418f7627f390d91f39bbf3d52d3bc3a0d0cc46271a0abaf44ca5d099f",
+   "hosted_version": "20261218220518",
+   "applied_on": "2026-12-18",
+   "applied_via": "Supabase MCP apply_migration",
+   "verification": "Hosted journal version, name and SHA-256 checked against the original file. Release e737865."
+  },
+  {
+   "name": "announcements_acknowledgments",
+   "repository_version": "20261220131300",
+   "source": "supabase/migrations/20261220131300_announcements_acknowledgments.sql",
+   "status": "applied",
+   "source_sha256": "bf2b87beace64865232fa446695a72afe67501a07929565b940c667f63959aff",
+   "note": "Additive Announcements Got it storage and authenticated RPCs. Apply only with Anthony’s approval for the acknowledgment release.",
+   "hosted_version": "20261218220519",
+   "applied_on": "2026-12-18",
+   "applied_via": "Supabase MCP apply_migration",
+   "verification": "Hosted journal version, name and SHA-256 checked against the original file. Release e737865."
+  },
+  {
+   "name": "group_hub_care_appointments",
+   "repository_version": "20261220140100",
+   "source": "supabase/migrations/20261220140100_group_hub_care_appointments.sql",
+   "status": "applied",
+   "note": "Our Group Care checks current leadership. Depends on group hub and is independent of the pending receipt migration.",
+   "source_sha256": "faddf2d5c83e66a0bee44e7a223218055e677e500e1d353fff8e0d1b441ce99d",
+   "hosted_version": "20261218220520",
+   "applied_on": "2026-12-18",
+   "applied_via": "Supabase MCP apply_migration",
+   "verification": "Hosted journal version, name and SHA-256 checked against the original file. Release e737865."
+  },
+  {
+   "name": "preaching_place_activity_labels",
+   "repository_version": "20261220151500",
+   "source": "supabase/migrations/20261220151500_preaching_place_activity_labels.sql",
+   "status": "applied",
+   "note": "Refreshes generated location labels on upcoming Preaching activities when a place is renamed. Leaves history, cancelled activities and custom labels intact. Tested in disposable PGlite. Apply only with release approval.",
+   "source_sha256": "98a8278c7e266056bfc49344150d89b95841792b02a433051e51f7694bffc138",
+   "hosted_version": "20261218220551",
+   "applied_on": "2026-12-18",
+   "applied_via": "Supabase MCP apply_migration",
+   "verification": "Hosted journal version, name and SHA-256 checked against the original file. Release e737865. The journal timestamp collided after the SQL committed. Verified both function bodies, the enabled trigger and its grant before recording the original SQL once under a fresh hosted version. No replay."
+  },
+  {
+   "name": "contacts_little_scope",
+   "repository_version": "20261220161600",
+   "source": "supabase/migrations/20261220161600_contacts_little_scope.sql",
+   "status": "applied",
+   "note": "Keeps the Little Contacts agenda and supported commands scoped to records owned by the signed-in member. Requires contacts_ministry first. Verify with the fictional Contacts database test before the Little release.",
+   "source_sha256": "fd5d18c1134191da588d97c8fde951350e273595099b38bae6afe37b69869404",
+   "hosted_version": "20261218220559",
+   "applied_on": "2026-12-18",
+   "applied_via": "Supabase MCP apply_migration",
+   "verification": "Hosted journal version, name and SHA-256 checked against the original file. Release e737865."
+  },
+  {
+   "name": "contacts_little_receipts",
+   "repository_version": "20261220162600",
+   "source": "supabase/migrations/20261220162600_contacts_little_receipts.sql",
+   "status": "applied",
+   "note": "Limits Little follow-up changes to the member assigned to the step and adds a read-only result check for an exact Contacts command. Requires contacts_little_scope first. Verify with the fictional Contacts database test before Little activation.",
+   "source_sha256": "1eeb788a98968157505b18f6d6c3104b85527ee604627427e8cb31704bfec4f8",
+   "hosted_version": "20261218220601",
+   "applied_on": "2026-12-18",
+   "applied_via": "Supabase MCP apply_migration",
+   "verification": "Hosted journal version, name and SHA-256 checked against the original file. Release e737865."
+  },
+  {
+   "name": "talk_activity",
+   "repository_version": "20261220200700",
+   "source": "supabase/migrations/20261220200700_talk_activity.sql",
+   "status": "applied",
+   "note": "Read-only member Talk Activity links. Requires 20261220080000_talk_preferences. Verify only authenticated execution and test muted and revoked spaces with approved fictional accounts after hosted migration approval.",
+   "source_sha256": "8a533bdfc695d812835e6fe1ab2ff5302763d44d597db73fee3a23b54f8862d8",
+   "hosted_version": "20261218220603",
+   "applied_on": "2026-12-18",
+   "applied_via": "Supabase MCP apply_migration",
+   "verification": "Hosted journal version, name and SHA-256 checked against the original file. Release e737865."
+  },
+  {
+   "name": "talk_alert_preferences",
+   "repository_version": "20261221080000",
+   "source": "supabase/migrations/20261221080000_talk_alert_preferences.sql",
+   "status": "applied",
+   "note": "Member-owned quiet hours and ordinary-message preview opt-in. Depends on the Talk engine and notification channels. Apply only with separate approval. No delivery integration.",
+   "source_sha256": "0bf8ca322ca53861f12ae4f367315ee69799ed8c70ff04b4c58c265709d76213",
+   "hosted_version": "20261218220605",
+   "applied_on": "2026-12-18",
+   "applied_via": "Supabase MCP apply_migration",
+   "verification": "Hosted journal version, name and SHA-256 checked against the original file. Release e737865."
+  },
+  {
+   "name": "talk_push_delivery",
+   "repository_version": "20261221110100",
+   "source": "supabase/migrations/20261221110100_talk_push_delivery.sql",
+   "status": "applied",
+   "note": "Adds current Talk recipient checks, quiet hours and optional ordinary message text for explicitly classified content. Requires notification_delivery_recovery and talk_preferences. Missing Talk alert preferences leave previews generic. The offline producer has no caller. No switch or scheduler is enabled.",
+   "source_sha256": "08c7e0295c3e22ed0f79f7357eeb6e162c7b5db888aa1bdbb104963be1f54f44",
+   "hosted_version": "20261218220608",
+   "applied_on": "2026-12-18",
+   "applied_via": "Supabase MCP apply_migration",
+   "verification": "Hosted journal version, name and SHA-256 checked against the original file. Release e737865."
+  },
+  {
+   "name": "talk_group_leaders",
+   "repository_version": "20261221140000",
+   "source": "supabase/migrations/20261221140000_talk_group_leaders.sql",
+   "status": "applied",
+   "note": "Prepares one appointment-scoped Talk room per group, off by default. See docs/talk/group-leaders.md.",
+   "source_sha256": "2b2c6a40a40facda380ddd33748e66fb817d0d2c628d8b3364876ef7ca825ca1",
+   "hosted_version": "20261218220610",
+   "applied_on": "2026-12-18",
+   "applied_via": "Supabase MCP apply_migration",
+   "verification": "Hosted journal version, name and SHA-256 checked against the original file. Release e737865."
+  },
+  {
+   "name": "talk_prayer_replies",
+   "repository_version": "20261221150000",
+   "source": "supabase/migrations/20261221150000_talk_prayer_replies.sql",
+   "status": "applied",
+   "note": "Adds scoped text-only replies to group-visible Our Group prayers and extends Talk maintenance to purge expired replies and receipts. Requires Talk replies and the Care appointments migration. Apply only with the prayer replies release approval.",
+   "source_sha256": "33d26ed87eeeb8e3bdb445e62403c42b8585cd62c773503b530fcf92c6e49c32",
+   "hosted_version": "20261218220616",
+   "applied_on": "2026-12-18",
+   "applied_via": "Supabase MCP apply_migration",
+   "verification": "Hosted journal version, name and SHA-256 checked against the original file. Release e737865."
+  },
+  {
+   "name": "talk_composer_push",
+   "repository_version": "20261221160100",
+   "source": "supabase/migrations/20261221160100_talk_composer_push.sql",
+   "status": "applied",
+   "note": "Connects new authenticated composer posts to the Talk notification producer. Requires talk_push_delivery and the group-leader room rules. The database producer setting starts off, and the separate Talk delivery switch stays off. No activation or schedule change.",
+   "source_sha256": "9d832170bc237b430475e0970a1fc1b48b8263d9e0b69c3f5cc1009f96a50041",
+   "hosted_version": "20261218220618",
+   "applied_on": "2026-12-18",
+   "applied_via": "Supabase MCP apply_migration",
+   "verification": "Hosted journal version, name and SHA-256 checked against the original file. Release e737865."
+  },
+  {
+   "name": "talk_reports",
+   "repository_version": "20261222020000",
+   "source": "supabase/migrations/20261222020000_talk_reports.sql",
+   "status": "applied",
+   "note": "Adds private Talk reporting and case-scoped review. Cases use current Talk permissions and expire through existing maintenance. Requires separate hosted approval.",
+   "source_sha256": "79fc452c8d7f431a44df5128f94384665d9d943847434174c0a9960b7dcae36b",
+   "hosted_version": "20261218220621",
+   "applied_on": "2026-12-18",
+   "applied_via": "Supabase MCP apply_migration",
+   "verification": "Hosted journal version, name and SHA-256 checked against the original file. Release e737865."
+  },
+  {
+   "name": "group_hub_prayer_counts",
+   "repository_version": "20261222150000",
+   "source": "supabase/migrations/20261222150000_group_hub_prayer_counts.sql",
+   "status": "applied",
+   "note": "Adds private daily totals on group-visible Care prayer topics and a separate group aggregate. Requires group_hub_care_appointments. No prior reactions become counts. Apply only with prayer count release approval.",
+   "source_sha256": "0745a225bef9ba0000012c0ce5c3248787e207c019f0d30747e2901374293307",
+   "hosted_version": "20261218220623",
+   "applied_on": "2026-12-18",
+   "applied_via": "Supabase MCP apply_migration",
+   "verification": "Hosted journal version, name and SHA-256 checked against the original file. Release e737865."
+  },
+  {
+   "name": "group_hub_prayer_count_sharing",
+   "repository_version": "20261222151000",
+   "source": "supabase/migrations/20261222151000_group_hub_prayer_count_sharing.sql",
+   "status": "applied",
+   "note": "Adds named daily prayer counts for the current group audience, without changing self-only writes. Requires group_hub_prayer_counts. Apply only with the approved prayer counts experience and disclosure.",
+   "source_sha256": "68f806b2649c8b840d1185a57a1ee9ce652bf270212c1cd9eb2d8f19b2ed166c",
+   "hosted_version": "20261218220625",
+   "applied_on": "2026-12-18",
+   "applied_via": "Supabase MCP apply_migration",
+   "verification": "Hosted journal version, name and SHA-256 checked against the original file. Release e737865."
   }
  ],
  "normalization": {
@@ -1293,169 +1521,17 @@
    "note": "Enables pg_cron and pg_net and schedules app_private.push_wake every 5 minutes plus a wake after each queued message. Does nothing until the Vault secrets lvz_push_dispatch_url and lvz_push_dispatch_secret exist. Apply only when phone notifications are switched on. Not testable in PGlite (no-op there)."
   },
   {
-   "name": "group_hub_care_appointments",
-   "repository_version": "20261220140100",
-   "source": "supabase/migrations/20261220140100_group_hub_care_appointments.sql",
-   "status": "not applied",
-   "note": "Our Group Care checks current leadership. Depends on group hub and is independent of the pending receipt migration.",
-   "source_sha256": "faddf2d5c83e66a0bee44e7a223218055e677e500e1d353fff8e0d1b441ce99d"
-  },
-  {
-   "name": "talk_prayer_replies",
-   "repository_version": "20261221150000",
-   "source": "supabase/migrations/20261221150000_talk_prayer_replies.sql",
-   "status": "not applied",
-   "note": "Adds scoped text-only replies to group-visible Our Group prayers and extends Talk maintenance to purge expired replies and receipts. Requires Talk replies and the Care appointments migration. Apply only with the prayer replies release approval.",
-   "source_sha256": "33d26ed87eeeb8e3bdb445e62403c42b8585cd62c773503b530fcf92c6e49c32"
-  },
-  {
-   "name": "group_hub_prayer_counts",
-   "repository_version": "20261222150000",
-   "source": "supabase/migrations/20261222150000_group_hub_prayer_counts.sql",
-   "status": "not applied",
-   "note": "Adds private daily totals on group-visible Care prayer topics and a separate group aggregate. Requires group_hub_care_appointments. No prior reactions become counts. Apply only with prayer count release approval.",
-   "source_sha256": "0745a225bef9ba0000012c0ce5c3248787e207c019f0d30747e2901374293307"
-  },
-  {
-   "name": "group_hub_prayer_count_sharing",
-   "repository_version": "20261222151000",
-   "source": "supabase/migrations/20261222151000_group_hub_prayer_count_sharing.sql",
-   "status": "not applied",
-   "note": "Adds named daily prayer counts for the current group audience, without changing self-only writes. Requires group_hub_prayer_counts. Apply only with the approved prayer counts experience and disclosure.",
-   "source_sha256": "68f806b2649c8b840d1185a57a1ee9ce652bf270212c1cd9eb2d8f19b2ed166c"
-  },
-  {
-   "name": "preaching_place_activity_labels",
-   "repository_version": "20261220151500",
-   "source": "supabase/migrations/20261220151500_preaching_place_activity_labels.sql",
-   "status": "not applied",
-   "note": "Refreshes generated location labels on upcoming Preaching activities when a place is renamed. Leaves history, cancelled activities and custom labels intact. Tested in disposable PGlite. Apply only with release approval.",
-   "source_sha256": "98a8278c7e266056bfc49344150d89b95841792b02a433051e51f7694bffc138"
-  },
-  {
-   "name": "talk_preferences",
-   "repository_version": "20261220080000",
-   "source": "supabase/migrations/20261220080000_talk_preferences.sql",
-   "status": "not applied",
-   "note": "Adds member-owned Talk notification levels with For me as the default. Requires talk_departments. Apply only with separate approval.",
-   "source_sha256": "247ab3052d763db7fc415d1ae16900afe3f4a241c9f725eaf9eeb2e7ec144add"
-  },
-  {
-   "name": "talk_alert_preferences",
-   "repository_version": "20261221080000",
-   "source": "supabase/migrations/20261221080000_talk_alert_preferences.sql",
-   "status": "not applied",
-   "note": "Member-owned quiet hours and ordinary-message preview opt-in. Depends on the Talk engine and notification channels. Apply only with separate approval. No delivery integration.",
-   "source_sha256": "0bf8ca322ca53861f12ae4f367315ee69799ed8c70ff04b4c58c265709d76213"
-  },
-  {
-   "name": "talk_activity",
-   "repository_version": "20261220200700",
-   "source": "supabase/migrations/20261220200700_talk_activity.sql",
-   "status": "not applied",
-   "note": "Read-only member Talk Activity links. Requires 20261220080000_talk_preferences. Verify only authenticated execution and test muted and revoked spaces with approved fictional accounts after hosted migration approval.",
-   "source_sha256": "8a533bdfc695d812835e6fe1ab2ff5302763d44d597db73fee3a23b54f8862d8"
-  },
-  {
-   "name": "notification_claim_access",
-   "repository_version": "20261220110000",
-   "source": "supabase/migrations/20261220110000_notification_claim_access.sql",
-   "status": "not applied",
-   "note": "Checks queued notifications against current source permissions at claim time. Requires notification_channels, all_day_activities and talk_departments. Independent of the sender schedule.",
-   "source_sha256": "80d685205aedaf5703923cc1b78aabcf013d86a00c3d0c7ee151c6792201b5e9"
-  },
-  {
-   "name": "notification_delivery_recovery",
-   "repository_version": "20261220110100",
-   "source": "supabase/migrations/20261220110100_notification_delivery_recovery.sql",
-   "status": "not applied",
-   "note": "Adds delivery deadlines, claim-attempt reports and standalone queue cleanup. Requires notification_claim_access. Release with the matching application while push remains off. No scheduler change.",
-   "source_sha256": "b7650a8418f7627f390d91f39bbf3d52d3bc3a0d0cc46271a0abaf44ca5d099f"
-  },
-  {
-   "name": "talk_push_delivery",
-   "repository_version": "20261221110100",
-   "source": "supabase/migrations/20261221110100_talk_push_delivery.sql",
-   "status": "not applied",
-   "note": "Adds current Talk recipient checks, quiet hours and optional ordinary message text for explicitly classified content. Requires notification_delivery_recovery and talk_preferences. Missing Talk alert preferences leave previews generic. The offline producer has no caller. No switch or scheduler is enabled.",
-   "source_sha256": "08c7e0295c3e22ed0f79f7357eeb6e162c7b5db888aa1bdbb104963be1f54f44"
-  },
-  {
-   "name": "talk_composer_push",
-   "repository_version": "20261221160100",
-   "source": "supabase/migrations/20261221160100_talk_composer_push.sql",
-   "status": "not applied",
-   "note": "Connects new authenticated composer posts to the Talk notification producer. Requires talk_push_delivery and the group-leader room rules. The database producer setting starts off, and the separate Talk delivery switch stays off. No activation or schedule change.",
-   "source_sha256": "9d832170bc237b430475e0970a1fc1b48b8263d9e0b69c3f5cc1009f96a50041"
-  },
-  {
-   "name": "announcements_acknowledgments",
-   "repository_version": "20261220131300",
-   "source": "supabase/migrations/20261220131300_announcements_acknowledgments.sql",
-   "status": "not applied",
-   "source_sha256": "bf2b87beace64865232fa446695a72afe67501a07929565b940c667f63959aff",
-   "note": "Additive Announcements Got it storage and authenticated RPCs. Apply only with Anthony’s approval for the acknowledgment release."
-  },
-  {
-   "name": "contacts_little_scope",
-   "repository_version": "20261220161600",
-   "source": "supabase/migrations/20261220161600_contacts_little_scope.sql",
-   "status": "not applied",
-   "note": "Keeps the Little Contacts agenda and supported commands scoped to records owned by the signed-in member. Requires contacts_ministry first. Verify with the fictional Contacts database test before the Little release.",
-   "source_sha256": "fd5d18c1134191da588d97c8fde951350e273595099b38bae6afe37b69869404"
-  },
-  {
-   "name": "talk_little_replies",
-   "repository_version": "20261220070000",
-   "source": "supabase/migrations/20261220070000_talk_little_replies.sql",
-   "status": "not applied",
-   "note": "Include new replies in Little's read-only Talk summary. Requires 20261219091000_talk_little. Verified with fictional data in tests/talk-little-database.test.ts. Apply with separate owner approval and verify the existing execution grants and a reply-only summary.",
-   "source_sha256": "6448257c0f1718e0f6345b8af5fa675285a02ccfe8914de0c528be3cadd123c9"
-  },
-  {
-   "name": "talk_department_live",
-   "repository_version": "20261220060000",
-   "source": "supabase/migrations/20261220060000_talk_department_live.sql",
-   "status": "not applied",
-   "note": "Signals private Talk department topics when the Worship Duty service information shown in existing cards and the department header changes. Depends on talk_departments (20261219090000). Apply only with Anthony's hosted migration approval.",
-   "source_sha256": "9bfadca3edd103aa298fd1108e0346285a6cf6a360df44d158d9709aada85457"
-  },
-  {
    "name": "assistant_confirm_binding",
    "repository_version": "20261220120000",
    "source": "supabase/migrations/20261220120000_assistant_confirm_binding.sql",
    "status": "not applied",
    "note": "Binds each Little Assistant proposal to one current question. Depends on duty_assistant and assistant_release_cap. Verified with fictional data on disposable PGlite. Apply only alongside the reviewed Little Assistant rollout, while disabled.",
    "source_sha256": "f9e0540a7198e3fc6b1ea4b3d46cce8cd1b5d3e5df887bd4638556a3f960c9b7"
-  },
-  {
-   "name": "contacts_little_receipts",
-   "repository_version": "20261220162600",
-   "source": "supabase/migrations/20261220162600_contacts_little_receipts.sql",
-   "status": "not applied",
-   "note": "Limits Little follow-up changes to the member assigned to the step and adds a read-only result check for an exact Contacts command. Requires contacts_little_scope first. Verify with the fictional Contacts database test before Little activation.",
-   "source_sha256": "1eeb788a98968157505b18f6d6c3104b85527ee604627427e8cb31704bfec4f8"
-  },
-  {
-   "name": "talk_group_leaders",
-   "repository_version": "20261221140000",
-   "source": "supabase/migrations/20261221140000_talk_group_leaders.sql",
-   "status": "not applied",
-   "note": "Prepares one appointment-scoped Talk room per group, off by default. See docs/talk/group-leaders.md.",
-   "source_sha256": "2b2c6a40a40facda380ddd33748e66fb817d0d2c628d8b3364876ef7ca825ca1"
-  },
-  {
-   "name": "talk_reports",
-   "repository_version": "20261222020000",
-   "source": "supabase/migrations/20261222020000_talk_reports.sql",
-   "status": "not applied",
-   "note": "Adds private Talk reporting and case-scoped review. Cases use current Talk permissions and expire through existing maintenance. Requires separate hosted approval.",
-   "source_sha256": "79fc452c8d7f431a44df5128f94384665d9d943847434174c0a9960b7dcae36b"
   }
  ],
  "warning": "Reconcile by hosted version, name and source before applying SQL. Never replay an applied change. If a historical file returns to the tree, move its existing record into entries with the original hosted version. Check both entries and unapplied_repository_migrations for held files. Do not infer current booking state from historical setup records.",
- "metadata_reconciled_at": "2026-12-18T19:32:50Z",
- "metadata_reconciliation": "Snapshot for fbe03f8. Of 112 hosted versions, 109 match applied entries in this tree by version and name. The other three hosted versions each contained one statement whose SHA-256 matched the exact source bytes at the recorded Git commit. Those files are restored to the tree and now mapped in entries under their original hosted versions. This verifies journal history only. Recheck the active definitions, grants and target before rollout.",
+ "metadata_reconciled_at": "2026-12-18T22:08:55Z",
+ "metadata_reconciliation": "All 132 hosted versions and names match the applied entries. Verified the 19 new source hashes for the December 18 e737865 release. The Our Group receipt digest in entries, three Assistant migrations and the notification sender schedule remain held.",
  "latest_correction_record": "docs/study-rooms/README.md#fresh-start-correction-october-16-2026",
  "owner_data_steps": [
   {

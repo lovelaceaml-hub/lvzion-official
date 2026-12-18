@@ -5,9 +5,9 @@ Talk maintenance and Concert outreach each keep one private receipt for the late
 - **Talk maintenance** records the number of file-queue entries cleared. A storage or acknowledgment problem leaves work waiting. A full page can hide remaining work, so the receipt leaves the waiting count blank and records the run as partial.
 - **Concert outreach** records send attempts accepted by the sender and failed attempts. Acceptance does not establish delivery. A deadline reached before the claimable queue drains records a partial run. A closed event is a successful no-op.
 
-## Readback after an approved release
+## Readback after the December 18 release
 
-Reconcile migration `20261218180000` and the matching app release against the hosted ledger under the approved operator procedure. Check that receipt RPC execution is granted to the service role and denied to anonymous and authenticated roles. Use the approved database editor with an operator account after the next naturally scheduled run.
+The receipt writer is live. The original hosted migration is `20261218060907`. Check the next naturally scheduled job. Check that receipt RPC execution is granted to the service role and denied to anonymous and authenticated roles. Use the approved database editor with an operator account after the next naturally scheduled run.
 
 ```sql
 select job, started_at, finished_at, outcome, completed, failed, waiting, last_success_at
