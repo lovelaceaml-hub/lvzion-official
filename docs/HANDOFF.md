@@ -42,6 +42,10 @@ Anthony asked for iPhone Home Screen widgets for his next worship duty, today's 
 
 The accepted My Week design in the Home **Week** view and the **My Week** tab of the member workspace (no tab added). Duties, rooms and morning prayer turns for a week, "I can't make it", open duties for trained members, own follow-ups and a calendar file. Details: [worship-duty/README.md](worship-duty/README.md#asking-off-and-covering-my-week). Released with Anthony's yes in chat; migration `20261216213000_my_week_cover` is applied. Never yet checked: a signed-in hosted member, adding the calendar file on a real phone.
 
+## Morning Prayer ready for 2027 · December 18, 2026 (in progress, not released)
+
+The separate Morning Prayer Gathering app (lv-wm-prayer) has no dates after 2026-12-31, and lvz.app's Work Mission Morning Prayer is empty (1 series, 7 grant rows for one member, 0 dates, 0 materials; read 2026-12-18). This work makes lvz.app carry the gatherings from Monday 2027-01-04, one pull request per step; status table in [morning-prayer/README.md](morning-prayer/README.md#ready-for-2027). Step 1 (members get Join and Materials, migration `20261218100000_morning_prayer_member_view`) is built and tested on fictional data, not released. Each release, hosted migration and loading of real dates waits for Anthony's yes. Biggest practical risk: only 4 of 75 active members have a working sign-in (2026-12-18), so hosts need invitations before the switch.
+
 ## Production
 
 - Targets: https://lvz.app, Vercel project `lvzion-official`, Supabase `otecqlkqirncotytbfns` (details in [PLATFORM.md](PLATFORM.md#targets)).
