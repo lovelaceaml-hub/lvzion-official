@@ -10,7 +10,8 @@ const closedAt='2026-12-19T00:30:00Z';
 const reporter={id:ids.reporter,name:'Fictional Casey Lin'};
 const unrelated={roomName:'Fictional private room',file:'Fictional attachment.pdf',context:'Fictional surrounding message'};
 type Resolution='dismissed'|'removed';
-const resolutions=new Map<string,Resolution>();
+const testState=globalThis as typeof globalThis&{talkReviewFixture?:Map<string,Resolution>};
+const resolutions=testState.talkReviewFixture??=new Map<string,Resolution>();
 const ok=(data:unknown)=>({data,error:null});
 const error=(code:string)=>({data:null,error:{code}});
 

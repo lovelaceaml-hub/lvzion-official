@@ -9,8 +9,12 @@ const proof=process.env.LVZ_TALK_REVIEW_PROOF_DIR;
 test.beforeEach(async({page,context,baseURL},info)=>{
  await context.addCookies([{name:'review-fixture',value:info.testId,url:baseURL!}]);
  // All fixture calls stay on loopback. Unmounted frame endpoints get a local empty response.
- await page.route('**/api/**',route=>new URL(route.request().url()).pathname.startsWith('/api/talk/reports')?
-  route.continue():route.fulfill({status:404,json:{}}));
+ await page.route('**/*',route=>{
+  const url=new URL(route.request().url());
+  if(url.origin!==baseURL)return route.abort();
+  if(url.pathname.startsWith('/api/')&&!url.pathname.startsWith('/api/talk/reports'))return route.fulfill({status:404,json:{}});
+  return route.continue();
+ });
 });
 
 test('default-off gate closes the review page and hides the Home entry',async({page,request})=>{
