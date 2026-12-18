@@ -35,6 +35,7 @@ export function envelope(input:unknown):{key:string;expectedVersion:number;actio
 }
 /** Plain-language reasons for the import's own refusals; anything else gets the usual reply. */
 const IMPORT_REASONS:Record<string,string>={
+ IMPORT_REVIEW_STALE:'Members changed since the review. Review the file again before saving.',
  IMPORT_SAFETY_STOP:'Stopped: this part would take the host off 30 or more dates. Check the file.',
  IMPORT_NOT_CHECKED:'Tick the box that the file matches the official schedule first.',
  INVALID_READING_LINK:'A reading link is not a watv.org page.',

@@ -8,7 +8,7 @@ import {IMPORT_PART,parsePwp,parseSchedule,parts} from '../../lib/morning-prayer
 import type {PwpWeek,ScheduleRow} from '../../lib/morning-prayer/import';
 
 type PlanRow={date:string;status:'new'|'unchanged'|'update'|'conflict';kind:'gathering'|'app_day';hostName:string|null;
- match:'member'|'name'|'ambiguous'|'paused'|null;losesHost:boolean;eventLabel:string|null;movedTo:string|null};
+ match:'member'|'name'|'ambiguous'|'paused'|null;losesHost:boolean;eventLabel:string|null;movedTo:string|null;reviewKey:string};
 /** sent: the exact rows this review covers; Save sends these, never a file chosen later. */
 type Preview={rows:PlanRow[];missing:string[];version:number;sent:ScheduleRow[]};
 type Saved={version:number;added?:number;updated?:number;unchanged?:number;kept?:string[];published?:number};
@@ -57,7 +57,8 @@ export function ScheduleImport({busy,onReload,onNotice}:Props){
   if(!preview)return;
   setWorking(true);
   try{
-   const done=await saveParts(preview.version,parts(preview.sent,IMPORT_PART),chunk=>({type:'schedule_import',rows:chunk,checked:true}));
+   const paired=preview.sent.map((row,i)=>({row,key:preview.rows[i].reviewKey}));
+   const done=await saveParts(preview.version,parts(paired,IMPORT_PART),chunk=>({type:'schedule_import',rows:chunk.map(p=>p.row),reviewed:chunk.map(p=>p.key),checked:true}));
    await onReload();setPreview(null);setChecked(false);setRows([]);
    onNotice('Schedule saved: '+done.added+' added, '+done.updated+' changed, '+done.unchanged+' already the same'+
     (done.kept.length?'; '+done.kept.length+' kept because they were changed in the app.':'.'));

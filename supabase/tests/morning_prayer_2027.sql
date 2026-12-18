@@ -221,7 +221,16 @@ create function pg_temp.r(days integer,host jsonb,event text default '',url text
  select jsonb_build_object('date',pg_temp.day(days),'host',host,'eventLabel',event,'readingRef','Fictional Book 1','readingTitle','Fictional title','readingUrl',url)$$;
 create function pg_temp.nm(name text) returns jsonb language sql immutable as $$select jsonb_build_object('kind','name','name',name)$$;
 create function pg_temp.preview(n integer,rows jsonb) returns jsonb language plpgsql as $$begin perform pg_temp.login(n);return public.mpg_import_preview(rows);end $$;
-create function pg_temp.imp(n integer,action jsonb) returns jsonb language plpgsql as $$begin perform pg_temp.login(n);return public.mpg_import_command(pg_temp.v(),gen_random_uuid(),action);end $$;
+-- Saves send back the review keys of a fresh review, as the app does; pg_temp.imp_raw sends the action as given.
+create function pg_temp.imp_raw(n integer,action jsonb) returns jsonb language plpgsql as $$begin perform pg_temp.login(n);return public.mpg_import_command(pg_temp.v(),gen_random_uuid(),action);end $$;
+create function pg_temp.imp(n integer,action jsonb) returns jsonb language plpgsql as $$
+begin
+ if action->>'type'='schedule_import' and not action?'reviewed' then
+  perform pg_temp.login(105);
+  action:=action||jsonb_build_object('reviewed',(select jsonb_agg(e->'reviewKey' order by o) from jsonb_array_elements(public.mpg_import_preview(action->'rows')->'rows') with ordinality x(e,o)));
+ end if;
+ return pg_temp.imp_raw(n,action);
+end $$;
 create function pg_temp.row_of(plan jsonb,days integer) returns jsonb language sql stable as $$select e from jsonb_array_elements(plan->'rows') e where e->>'date'=pg_temp.day(days)$$;
 create function pg_temp.occ(days integer) returns mpg_private.occurrences language sql stable as $$select * from mpg_private.occurrences where local_date=(now() at time zone 'America/Los_Angeles')::date+days$$;
 insert into public.members(id,display_name,status) select pg_temp.m(n),'Zed Twin','active' from generate_series(117,118) n;
@@ -275,6 +284,12 @@ select pg_temp.imp(105,jsonb_build_object('type','schedule_import','checked',tru
 select pg_temp.pass((select o.revision=2 from pg_temp.occ(52) o)
  and exists(select 1 from mpg_private.host_requests q where q.occurrence_id=(select id from pg_temp.occ(52)) and q.status='superseded')
  and not exists(select 1 from mpg_private.host_requests q where q.occurrence_id=(select id from pg_temp.occ(52)) and q.status='pending'),'a new host from the file supersedes the pending request');
+-- Members changing between review and save: the save stops and asks for a new review.
+create temporary table rv as select pg_temp.preview(105,jsonb_build_array(pg_temp.r(53,pg_temp.nm('Solo Reviewed')))) p;
+insert into public.members(id,display_name,status) values(pg_temp.m(119),'Solo Reviewed','active');
+select pg_temp.denied($q$select pg_temp.imp_raw(105,jsonb_build_object('type','schedule_import','checked',true,'rows',jsonb_build_array(pg_temp.r(53,pg_temp.nm('Solo Reviewed'))),
+ 'reviewed',(select jsonb_agg(e->'reviewKey') from rv,jsonb_array_elements(p->'rows') e)))$q$,'40001','a name that matches a different member than at review stops the save');
+select pg_temp.denied($q$select pg_temp.imp_raw(105,jsonb_build_object('type','schedule_import','checked',true,'rows',jsonb_build_array(pg_temp.r(54,'{"kind":"open"}'))))$q$,'40001','a save without the review keys stops');
 -- Safety stop: one part that would take the host off 30 dates is refused.
 select pg_temp.imp(105,jsonb_build_object('type','schedule_import','checked',true,'rows',(select jsonb_agg(pg_temp.r(n,pg_temp.nm('Ava Example'))) from generate_series(320,349) n)));
 select pg_temp.denied($q$select pg_temp.imp(105,jsonb_build_object('type','schedule_import','checked',true,'rows',(select jsonb_agg(pg_temp.r(n,'{"kind":"open"}')) from generate_series(320,349) n)))$q$,'22023','a part that would take the host off 30 dates stops');

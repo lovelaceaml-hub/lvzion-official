@@ -71,7 +71,9 @@ begin
   out:=out||jsonb_build_array(jsonb_build_object('date',v_date,'status',status,'occurrenceId',o.id,'kind',v_kind,
    'hostId',v_host,'hostName',coalesce(v_name,v_label),'hostLabel',v_label,'hostConfirmed',v_conf,'match',v_match,
    'losesHost',o.id is not null and (o.host_id is not null or o.host_label is not null) and v_host is null and v_label is null,
-   'eventLabel',v_event,'readingRef',v_ref,'readingTitle',v_title,'readingUrl',v_url,'movedTo',v_moved));
+   'eventLabel',v_event,'readingRef',v_ref,'readingTitle',v_title,'readingUrl',v_url,'movedTo',v_moved,
+   -- What the manager reviewed for this date; Save must send it back unchanged (see import_command).
+   'reviewKey',md5(concat_ws('|',v_date,status,v_kind,v_host,v_label,v_match,v_conf,v_moved))));
  end loop;
  return out;
 end $$;
@@ -119,7 +121,7 @@ begin
  if p_key is null or p_expected is null or p_expected<1 or jsonb_typeof(p_action) is distinct from 'object' or octet_length(p_action::text)>120000
   then raise exception 'INVALID_COMMAND' using errcode='22023';end if;
  for k in select jsonb_object_keys(p_action) loop
-  if not(k=any(case act when 'schedule_import' then array['type','rows','checked'] when 'pwp_import' then array['type','weeks','checked'] else array['type'] end))
+  if not(k=any(case act when 'schedule_import' then array['type','rows','checked','reviewed'] when 'pwp_import' then array['type','weeks','checked'] else array['type'] end))
    then raise exception 'INVALID_COMMAND' using errcode='22023';end if;
  end loop;
  if act<>'publish_checked' and p_action->'checked' is distinct from 'true'::jsonb then raise exception 'IMPORT_NOT_CHECKED' using errcode='22023';end if;
@@ -136,6 +138,10 @@ begin
   if jsonb_typeof(p_action->'rows') is distinct from 'array' or jsonb_array_length(p_action->'rows') not between 1 and 62
    then raise exception 'INVALID_IMPORT' using errcode='22023';end if;
   plan:=mpg_private.import_plan(sid,p_action->'rows');
+  -- Members can be added, renamed or paused after the review without changing the series version,
+  -- so each row must still resolve exactly as reviewed (same status, host match and confirmation).
+  if p_action->'reviewed' is distinct from (select jsonb_agg(x.value->'reviewKey' order by x.ordinality) from jsonb_array_elements(plan) with ordinality x)
+   then raise exception 'IMPORT_REVIEW_STALE' using errcode='40001';end if;
   if (select count(*) from jsonb_array_elements(plan) x where x->>'status'='update' and (x->>'losesHost')::boolean)>=30
    then raise exception 'IMPORT_SAFETY_STOP' using errcode='22023';end if;
   for e in select value from jsonb_array_elements(plan) loop
