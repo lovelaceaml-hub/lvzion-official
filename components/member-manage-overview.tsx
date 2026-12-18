@@ -1,0 +1,61 @@
+import type {ReactNode} from 'react';
+import type {Workspace} from '../lib/contracts';
+import type {ModuleFeed} from '../lib/app-runtime';
+import {actionNotices} from '../lib/member-experience';
+import {reviewCounts} from '../lib/home/needs-you';
+import {MEMBER_HOME,manageTool,type ManagementTool} from '../lib/home/member-area';
+import {Check,ShieldCheck} from './home-icons';
+import ModuleIcon from './module-icon';
+import {EmptyState,Glass,IconBox,Row,SectionHeader} from './ui-kit';
+
+type Tool={id:ManagementTool;label:string;icon:ReactNode};
+
+function moduleTool(route:string){
+ if(route==='/modules/worship-duty')return route+'?tab=manage';
+ if(route==='/modules/mothers-love')return route+'/manage';
+ if(route==='/modules/gospel-planning')return '/modules/group-goals?section=plan';
+ return route;
+}
+
+export default function MemberManageOverview({workspace,feed,tools,owner,loading,feedReady,feedFailed}:{
+ workspace:Workspace;feed?:ModuleFeed;tools:readonly Tool[];owner:boolean;loading:boolean;feedReady:boolean;feedFailed:boolean;
+}){
+ const modules=(feed?.modules??[]).filter(m=>m.canManage);
+ const notices=actionNotices(workspace);
+ const placements=notices.filter(n=>n.source==='transfer'||n.id.startsWith('enrollment-')).length;
+ const accounts=notices.length-placements;
+ const toolIds=new Set(tools.map(t=>t.id));
+ const reviews=reviewCounts({leadership:0,notices:feed?.notifications??[],modules});
+ const queues=[
+  ...(placements&&toolIds.has('placement')?[{key:'placement',label:'Placement requests',count:placements,href:manageTool('placement')}]:[]),
+  ...(accounts&&toolIds.has('access')?[{key:'access',label:'Account requests',count:accounts,href:manageTool('access')}]:[]),
+  ...reviews.map(r=>({key:r.key,label:r.name,count:r.count,href:moduleTool(r.route!)})),
+ ];
+ const checking=loading||!feedReady&&!feedFailed;
+ const anyTools=tools.length>0||modules.length>0||owner;
+ return <div className="member-view member-manage-overview">
+  {feedFailed&&<div className="ui-notice" data-tone="warning" role="alert">
+   Some app tools and review items could not load.
+   <button type="button" className="ui-button ui-button-secondary" onClick={()=>window.location.reload()}>Try again</button>
+  </div>}
+  <section aria-labelledby="member-review-title">
+   <SectionHeader title="To review" id="member-review-title"/>
+   <Glass tight>
+    {queues.length?<ul className="ui-list">{queues.map(q=><li key={q.key}><Row href={q.href}
+     lead={<IconBox><ShieldCheck size={20}/></IconBox>} title={q.label} detail={q.count===1?'1 item waiting':q.count+' items waiting'}/></li>)}</ul>
+     :<EmptyState icon={<Check/>} title={feedFailed?'No available review items':feedReady?'Nothing is waiting for your review.':'Checking for review items…'} role={checking?'status':undefined}/>}
+   </Glass>
+  </section>
+  <section aria-labelledby="member-tools-title">
+   <SectionHeader title="Tools you can use" id="member-tools-title"/>
+   <Glass tight>
+    {anyTools?<ul className="ui-list">
+     {tools.map(tool=><li key={tool.id}><Row href={manageTool(tool.id)} lead={<IconBox>{tool.icon}</IconBox>} title={tool.id==='access'?'Account access':tool.label}/></li>)}
+     {owner&&<li><Row href="/settings/apps" lead={<IconBox><ShieldCheck size={20}/></IconBox>} title="Open, pause or retire apps"/></li>}
+     {modules.map(m=><li key={m.id}><Row href={moduleTool(m.route)} lead={<IconBox><ModuleIcon route={m.route} size={20}/></IconBox>} title={m.name+' tools'}/></li>)}
+    </ul>:<EmptyState icon={<ShieldCheck/>} title={checking?'Checking your tools…':'No management tools available'}
+     role={checking?'status':undefined} action={<a className="ui-button ui-button-secondary" href={MEMBER_HOME}>Home</a>}/>}
+   </Glass>
+  </section>
+ </div>;
+}

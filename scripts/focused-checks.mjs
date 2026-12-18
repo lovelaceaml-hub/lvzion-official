@@ -85,6 +85,7 @@ const SHARED_CONSUMERS = [
 const NO_CODE = /(\.(md|txt|png|jpe?g|gif|webp|svg|pdf|mov|mp4)$|^LICENSE$|^\.gitignore$|^\.vscode\/)/i;
 
 const HARNESS = {
+  'browser:home-v1': ['npx', ['playwright', 'test', '--workers=2', 'tests/browser/home-manage-v1.spec.ts'], {LVZ_HOME_V1_BROWSER: 'true'}],
   'browser:frame': ['node', ['scripts/test-app-frame-browser.mjs']],
   'browser:morning-prayer': ['npm', ['run', 'test:morning-prayer:browser']],
   'races:morning-prayer': ['node', ['scripts/test-morning-prayer-races.mjs']],
@@ -115,6 +116,7 @@ export function plan(files, root = process.cwd()) {
   ]).filter(reference => reference.length >= 5);
 
   for (const file of code) {
+    if (file === 'tests/browser/home-manage-v1.spec.ts' || /member-area|member-manage-overview/.test(file)) extra.add('browser:home-v1');
     if (file.startsWith('tests/frame-browser/') || file.startsWith('tests/design-sweep/')) extra.add('browser:frame');
     if (file.startsWith('tests/wm-browser/')) extra.add('browser:morning-prayer');
     for (const area of AREAS) {
@@ -144,7 +146,7 @@ export function plan(files, root = process.cwd()) {
         selects(file)) unit.add(file);
   }
   for (const file of specFiles) {
-    if (selects(file)) specs.add(file);
+    if (file !== 'tests/browser/home-manage-v1.spec.ts' && selects(file)) specs.add(file);
   }
   for (const selection of [...selectedAreas, ...shared]) {
     for (const harness of selection.extra ?? []) extra.add(harness);
@@ -193,7 +195,10 @@ if (isMain) {
     if (p.extra.some(x => x.startsWith('races:')) && !process.env.LVZ_POSTGRES_BIN) {
       try {pgEnv.LVZ_POSTGRES_BIN = execFileSync('pg_config', ['--bindir'], {encoding: 'utf8'}).trim();} catch {}
     }
-    for (const key of p.extra) run(HARNESS[key][0], HARNESS[key][1], pgEnv);
+    for (const key of p.extra) {
+      const [command, args, env] = HARNESS[key];
+      run(command, args, {...pgEnv, ...env});
+    }
     console.log('\nFocused checks passed.');
   }
 }

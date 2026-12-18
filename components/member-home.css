@@ -136,3 +136,23 @@
 .lvz-pinned-entry{margin-bottom:var(--lvz-space-3)}
 .lvz-pinned-entry .ui-row-body strong{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .lvz-notifications .ui-page-lede a,.lvz-notifications p a{color:inherit;text-decoration:underline}
+
+/* Approved Home and Manage v1. Legacy pages still use their period strip and community rail. */
+[data-member-area] .ui-row{border-bottom:0}
+[data-member-area] .lvz-body{touch-action:pan-y}
+[data-member-area] .lvz-home-main,[data-member-area] .lvz-member-shortcuts{min-width:0}
+[data-member-area] .lvz-week-entry{margin-block:var(--lvz-space-3)}
+[data-member-area] .lvz-member-shortcuts{margin-top:var(--lvz-space-4)}
+[data-member-area] .lvz-favorite-grid .ui-quick{min-height:76px;justify-content:center;padding:var(--lvz-space-2)}
+[data-member-area] .lvz-favorite-grid .ui-quick span{display:block;overflow:visible;overflow-wrap:anywhere}
+[data-member-area] .lvz-agenda{padding-block:var(--lvz-space-2)}
+[data-member-area] .lvz-activity{grid-template-columns:minmax(44px,auto) minmax(0,1fr) 18px;gap:var(--lvz-space-3)}
+[data-member-area] .lvz-activity .ui-timeline-mark,[data-member-area] .lvz-now{display:none}
+[data-member-area] .lvz-time-group{min-width:44px}
+[data-member-area] .mw-view-mode{margin-bottom:var(--lvz-space-4)}
+[data-member-area] .mw-item{border-bottom:0}
+[data-member-area] .lvz-home-card-undo{justify-content:space-between;flex-wrap:wrap}
+@media (min-width:900px){
+ [data-member-area] .lvz-home-grid{grid-template-columns:minmax(0,1fr) minmax(280px,340px)}
+ [data-member-area] .lvz-member-shortcuts{margin-top:0}
+}

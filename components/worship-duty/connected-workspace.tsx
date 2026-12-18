@@ -116,6 +116,7 @@ export default function ConnectedWorkspace({canSetup=false,transport,board}:{can
  useEffect(()=>{
   if(!data||linked.current)return;linked.current=true;
   const q=new URLSearchParams(window.location.search),key=q.get('goto');
+  if(!key&&q.get('tab')==='manage'&&data.manageDepartments.length)setTab('manage');
   if(key){goToRef.current({key,serviceId:q.get('service')??undefined});window.history.replaceState(null,'',window.location.pathname);}
  },[data]);
  const denied=!data&&issue&&(issue.status===401||issue.status===403);
