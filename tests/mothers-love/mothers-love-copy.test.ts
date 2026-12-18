@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile,readdir} from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
-import {EXPORT_SQL,compareBackSql,compareSql,exportBackSql,exportCounts,importBackSql,importSql,reportBackMatches,reportMatches,syncSql} from '../scripts/mothers-love-copy/sql.mjs';
+import {EXPORT_SQL,compareBackSql,compareSql,exportBackSql,exportCounts,importBackSql,importSql,reportBackMatches,reportMatches,syncSql} from '../../scripts/mothers-love-copy/sql.mjs';
 
 // Rehearsal of the one-time Mother's Love copy with fictional records only: a stand-in for the old site's
 // tables (the columns the copy reads), exported, brought into lvz.app's real migrations, then compared one by one.
