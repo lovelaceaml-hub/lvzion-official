@@ -265,6 +265,16 @@ select pg_temp.pass((select pg_temp.row_of(pg_temp.preview(105,jsonb_build_array
  and pg_temp.row_of(pg_temp.preview(105,jsonb_build_array(pg_temp.r(45,pg_temp.nm('Fictional Guest')))),45)->>'movedTo'=pg_temp.day(46)),'a date moved in the app is kept, with where it moved');
 select pg_temp.pass((select x->'kept'=to_jsonb(array[pg_temp.day(45)]) and x->>'added'='0' from (select pg_temp.imp(105,jsonb_build_object('type','schedule_import','checked',true,'rows',jsonb_build_array(pg_temp.r(45,pg_temp.nm('Fictional Guest'))))) x) t)
  and not exists(select 1 from mpg_private.occurrences where local_date=(now() at time zone 'America/Los_Angeles')::date+45),'importing does not bring a moved date back');
+-- Re-importing: an event change keeps a pending hosting request; a new host supersedes it.
+select pg_temp.imp(105,jsonb_build_object('type','schedule_import','checked',true,'rows',jsonb_build_array(pg_temp.r(52,'{"kind":"open"}'))));
+select pg_temp.cmd(107,jsonb_build_object('type','volunteer','occurrenceIds',jsonb_build_array((select id from pg_temp.occ(52)))));
+select pg_temp.imp(105,jsonb_build_object('type','schedule_import','checked',true,'rows',jsonb_build_array(pg_temp.r(52,'{"kind":"open"}','New event'))));
+select pg_temp.pass((select o.revision=1 and o.event_label='New event' from pg_temp.occ(52) o)
+ and exists(select 1 from mpg_private.host_requests q where q.occurrence_id=(select id from pg_temp.occ(52)) and q.status='pending'),'an event change keeps the date revision and the pending request');
+select pg_temp.imp(105,jsonb_build_object('type','schedule_import','checked',true,'rows',jsonb_build_array(pg_temp.r(52,pg_temp.nm('Outside Visitor'),'New event'))));
+select pg_temp.pass((select o.revision=2 from pg_temp.occ(52) o)
+ and exists(select 1 from mpg_private.host_requests q where q.occurrence_id=(select id from pg_temp.occ(52)) and q.status='superseded')
+ and not exists(select 1 from mpg_private.host_requests q where q.occurrence_id=(select id from pg_temp.occ(52)) and q.status='pending'),'a new host from the file supersedes the pending request');
 -- Safety stop: one part that would take the host off 30 dates is refused.
 select pg_temp.imp(105,jsonb_build_object('type','schedule_import','checked',true,'rows',(select jsonb_agg(pg_temp.r(n,pg_temp.nm('Ava Example'))) from generate_series(320,349) n)));
 select pg_temp.denied($q$select pg_temp.imp(105,jsonb_build_object('type','schedule_import','checked',true,'rows',(select jsonb_agg(pg_temp.r(n,'{"kind":"open"}')) from generate_series(320,349) n)))$q$,'22023','a part that would take the host off 30 dates stops');

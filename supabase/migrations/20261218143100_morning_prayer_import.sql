@@ -148,13 +148,20 @@ begin
      e->>'kind'='gathering','reference',e->>'eventLabel',e->>'readingRef',e->>'readingTitle',e->>'readingUrl');
     new_count:=new_count+1;
    elsif e->>'status'='update' then
+    -- A new host or kind supersedes pending requests and bumps the revision (as the schedule command
+    -- does); an event or reading change alone keeps both (as details_command does).
+    update mpg_private.host_requests q set status='superseded',revision=q.revision+1,resolved_by=actor,resolved_at=clock_timestamp()
+     from mpg_private.occurrences o where q.occurrence_id=o.id and q.status='pending' and o.id=(e->>'occurrenceId')::uuid and o.series_id=sid
+     and (o.kind<>e->>'kind' or o.host_id is distinct from (e->>'hostId')::uuid or o.host_label is distinct from e->>'hostLabel');
     update mpg_private.occurrences o set
       access_epoch=case when o.kind<>e->>'kind' then o.access_epoch+1 else o.access_epoch end,
       kind=e->>'kind',host_id=(e->>'hostId')::uuid,host_label=e->>'hostLabel',
       host_confirmed=case when o.host_id is not distinct from (e->>'hostId')::uuid and o.host_label is not distinct from e->>'hostLabel'
        then o.host_confirmed else coalesce((e->>'hostConfirmed')::boolean,false) end,
       schedule_verified=e->>'kind'='gathering',event_label=e->>'eventLabel',reading_ref=e->>'readingRef',
-      reading_title=e->>'readingTitle',reading_url=e->>'readingUrl',revision=o.revision+1
+      reading_title=e->>'readingTitle',reading_url=e->>'readingUrl',
+      revision=case when o.kind<>e->>'kind' or o.host_id is distinct from (e->>'hostId')::uuid or o.host_label is distinct from e->>'hostLabel'
+       then o.revision+1 else o.revision end
      where o.id=(e->>'occurrenceId')::uuid and o.series_id=sid;
     updated:=updated+1;
    elsif e->>'status'='conflict' then conflicts:=conflicts||jsonb_build_array(e->'date');

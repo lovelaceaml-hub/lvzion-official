@@ -97,11 +97,13 @@ export function ScheduleImport({busy,onReload,onNotice}:Props){
 /** PWP weeks from the PWP sheet: saved as checked drafts with their days, then published in one step. */
 export function PwpImport({busy,version,onReload,onNotice,canEdit,canPublish}:Props&{canEdit:boolean;canPublish:boolean}){
  const [weeks,setWeeks]=useState<PwpWeek[]>([]),[problems,setProblems]=useState<string[]>([]),[checked,setChecked]=useState(false),[working,setWorking]=useState(false);
+ const pick=useRef(0); // only the latest file choice may fill the list
  async function choose(file:File|undefined){
+  const mine=++pick.current;
   setWeeks([]);setProblems([]);setChecked(false);
   if(!file)return;
-  try{const parsed=parsePwp(await readFile(file));setWeeks(parsed.rows);setProblems(parsed.problems);}
-  catch(e){setProblems([e instanceof Error?e.message:'This file cannot be read.']);}
+  try{const parsed=parsePwp(await readFile(file));if(mine!==pick.current)return;setWeeks(parsed.rows);setProblems(parsed.problems);setChecked(false);}
+  catch(e){if(mine===pick.current)setProblems([e instanceof Error?e.message:'This file cannot be read.']);}
  }
  async function save(){
   setWorking(true);
@@ -123,7 +125,7 @@ export function PwpImport({busy,version,onReload,onNotice,canEdit,canPublish}:Pr
   <CardSummary icon={<FileText size={22}/>} title="Import PWP weeks"/><div className={styles.disclosureBody}>
    {canEdit&&<>
     <p className={styles.quiet}>Save the PWP sheet as CSV (Month, Week, Date, Weekly PWP #1 and #2, Monthly PWP #1 to #3). Weeks are saved as drafts.</p>
-    <label className="ui-field">PWP file (CSV)<input className="ui-input" type="file" accept=".csv,text/csv" onChange={e=>void choose(e.target.files?.[0])}/></label>
+    <label className="ui-field">PWP file (CSV)<input className="ui-input" type="file" accept=".csv,text/csv" disabled={working} onChange={e=>void choose(e.target.files?.[0])}/></label>
     {problems.length>0&&<ul className={styles.importProblems} aria-label="Problems in the PWP file">{problems.map((p,i)=><li key={i}>{p}</li>)}</ul>}
     {weeks.length>0&&<>
      <ul className={'ui-list '+styles.importList} aria-label="PWP weeks to save">{weeks.map(w=><li key={w.key} className="ui-row">
