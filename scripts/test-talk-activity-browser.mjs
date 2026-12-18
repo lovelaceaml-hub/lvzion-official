@@ -13,7 +13,7 @@ const put=async(path,source)=>{
 };
 try{
  for(const source of ['components','lib','styles','package.json','app/layout.jsx','app/globals.css',
-  'app/talk/activity/page.tsx','app/api/talk/activity/view/route.ts']){
+  'app/talk/activity/page.tsx','app/api/talk/activity/view/route.ts','app/talk/settings/page.tsx','app/talk/saved/page.tsx']){
   await mkdir(join(dir,source,'..'),{recursive:true});
   await cp(join(root,source),join(dir,source),{recursive:true});
  }
@@ -46,7 +46,7 @@ try{
  `);
  for(const enabled of ['','true']){
   const code=await new Promise((resolve,reject)=>{
-   const child=spawn(process.execPath,[join(root,'node_modules/@playwright/test/cli.js'),'test','--config',join(dir,'playwright.config.mjs')],
+   const child=spawn(process.execPath,[join(root,'node_modules/@playwright/test/cli.js'),'test','--config',join(dir,'playwright.config.mjs'),...process.argv.slice(2)],
     {cwd:dir,stdio:'inherit',env:{...process.env,LVZ_TALK_V2_ENABLED:enabled,NEXT_TELEMETRY_DISABLED:'1'}});
    child.once('error',reject);
    child.once('exit',value=>resolve(value??1));
