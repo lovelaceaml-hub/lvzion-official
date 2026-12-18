@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {addDays,dateValue,today,formatTime,isFuture,parseCommand,parseWorkspace,parseCandidates,GuidanceError} from '../lib/guidance-teachers/domain.ts';
-import {handleGuidanceRequest,type Dependencies} from '../lib/guidance-teachers/http-handler.ts';
+import {addDays,dateValue,today,formatTime,isFuture,parseCommand,parseWorkspace,parseCandidates,GuidanceError} from '../../lib/guidance-teachers/domain.ts';
+import {handleGuidanceRequest,type Dependencies} from '../../lib/guidance-teachers/http-handler.ts';
 const id='10000000-0000-4000-8000-000000000001',other='10000000-0000-4000-8000-000000000002';
 const create={op:'create',requestId:id,title:'Morning Worship',date:'2027-03-15',startTime:'10:00',endTime:'11:00'};
 const slots=[{location:'main',position:1,memberId:id,name:'Teacher Example'},{location:'main',position:2,memberId:null,name:null},{location:'small',position:1,memberId:null,name:null},{location:'small',position:2,memberId:null,name:null}];
