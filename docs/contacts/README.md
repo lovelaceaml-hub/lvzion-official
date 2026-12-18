@@ -17,6 +17,32 @@ A private outreach notebook inside LV Zion Official. Since Anthony's 2026-10-24 
 
 Not available: sharing or reassigning contacts, leader oversight, export, import, merge, server-wide search, editing a saved phone, note corrections, and any email, SMS, Signal or call. Each needs its own approved privacy decision first.
 
+## Bible study half (one app plan, building December 18, 2026)
+
+Anthony's answers of December 18, 2026 ("1.no 2. yes several 3. yes to all 4. keep 5. set their own 6. yes") bring the Bible Study Contact Tracker's ministry half into Contacts, rebuilt here. Nothing is imported from the old tracker and its database is not counted. Status: the database and API are built and tested on fictional data (migration `20261218194500_contacts_ministry`, not yet applied to the hosted database); the screens follow.
+
+- **Activity log:** Called (answered, no answer, they called), Texted (replied, no reply, they texted), Studied (in person or online, lessons, response 1 to 5), Met in person, Came to church, each with an optional note and time. A wrong entry is removed by its author or the owner; the removal is recorded and nothing is deleted. The first entry moves a New contact to Active.
+- **Courses:** Elohim Academy (50), Staff of Moses (20), Preaching Academy (50), titles in `lib/contacts/courses.ts`. Progress is worked out from the logged studies; the next lesson is the lowest one not yet studied.
+- **Planned studies:** a next step can be a study (mode, course and lessons), so it shows in My Week. Still one open next step per contact.
+- **Quiet days:** days since the last logged contact, or since the day met, or since the record was made. Scheduling and stage changes do not count. Each member sets their own reminder (1 to 60 days, starts at 7).
+- **Search and counts** cover every contact a member can see (name, or phone digits when the search is a number), in pages of 100.
+- **Phone:** the owner can change or clear it; the earlier number is kept in the history.
+- **Where and when met, who was with you:** plain text on the record; gives nobody access.
+
+### Sharing (privacy note, sent to the coordinator before building, December 18, 2026)
+
+1. Only the owner shares a contact, by picking named members who can use Contacts (several allowed, up to 20). Never automatic, never by group, never to leaders or the owner by role. A shared member cannot pass it on.
+2. Before sharing the owner sees: "They will see the phone number, notes and everything logged." The owner sees who has it and can remove anyone at once.
+3. A shared member sees everything on that one contact and the owner's name. They may log activity and notes, and schedule or finish a next step assigned to themselves. Every entry shows who wrote it.
+4. Owner only: share, remove, edit details (name, phone, preferred way, where met), stage, do not contact, archive, possible duplicates.
+5. On removal access ends at once, including My Week; an open next step assigned to them is cancelled ("share removed"). Do not contact stops all logging for everyone; archive makes the record read-only.
+6. Notes written before a contact is shared become visible to the people it is shared with.
+7. Nothing is sent to anyone. Little Assistant reads only the nameless agenda, never shared contacts, notes or phones.
+8. The member picker returns only id and display name, for active members with a working sign-in, after two letters.
+9. Every share and removal is an audited, versioned command.
+
+Database: tables `phone_changes`, `courses`, `activities`, `activity_lessons`, `activity_removals`, `member_settings` (row level security forced, no browser grants), new columns on `records` (met_at, met_with, met_on) and `follow_ups` (kind, mode, course_key, lessons). Entry points: `contacts_list_r1`, `contacts_record_r1`, `contacts_today_r1`, `contacts_studies_r1`, `contacts_people_r1`, `contacts_settings_r1`, and the existing `contacts_command_r3` with new operations `log`, `remove-log`, `share`, `revoke`. API routes `/api/contacts/list|record|today|studies|people|settings`. The released r3 reads stay owner-only.
+
 ## Access and switches
 
 - The switch is the module status in the app (plan step ct-p01, December 18, 2026). The page and API run wherever the member system is configured (`contactsReleaseEnabled()` in `lib/server/contacts.ts`: production, an isolated preview database or the local stack, never production data on a preview); the database then requires the `contacts` module to be approved. The old production-only setting `LVZ_CONTACTS_OWNER_PILOT` is retired and ignored.
@@ -27,12 +53,12 @@ Not available: sharing or reassigning contacts, leader oversight, export, import
 
 - Screen: `app/modules/contacts/page.tsx`, `components/contacts/live-workspace.tsx` (December 2026 look, shared frame).
 - API: `app/api/contacts/[[...path]]/route.ts` → `lib/contacts/http-service.ts`; POST only, same origin, size-limited JSON, private no-store responses. Signed out returns 401, cross-origin 403.
-- Database: migration `20261014224708_contacts_private_owner_pilot_v1.sql` creates schema `contacts_private` (six tables, row level security enabled and forced, no browser table grants) and five authenticated RPCs. Changes carry an expected version and a request ID and are audited. The duplicate copy of this migration that used to sit beside this guide was removed on December 18, 2026; nothing read it.
+- Database: migration `20261014224708_contacts_private_owner_pilot_v1.sql` (extended by `20261218194500_contacts_ministry.sql`, above) creates schema `contacts_private` (six tables, row level security enabled and forced, no browser table grants) and five authenticated RPCs. Changes carry an expected version and a request ID and are audited. The duplicate copy of this migration that used to sit beside this guide was removed on December 18, 2026; nothing read it.
 
 ## Checks
 
 ```sh
-node --experimental-strip-types --test tests/contacts-*.test.ts
+node --experimental-strip-types --test tests/contacts-*.test.ts   # includes contacts-ministry-database (PGlite)
 npm run build
 ```
 
