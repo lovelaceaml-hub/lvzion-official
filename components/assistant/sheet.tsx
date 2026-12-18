@@ -5,10 +5,11 @@
  * described in docs/assistant-api.md; every save waits for the member's Yes.
  */
 import {Fragment,useCallback,useEffect,useRef,useState,type CSSProperties,type FormEvent} from 'react';
-import {ArrowUp,Check,ChevronRight,Clock3,CornerDownRight,Mic,Plus,X} from '../home-icons';
+import {ArrowUp,Check,ChevronRight,Clock3,CornerDownRight,Mic,Paperclip,Plus,X} from '../home-icons';
 import {SHEEP_COLOR,type AlertItem,type Alerts,type SheepState} from '../../lib/frame/sheep';
 import {needsLabel} from '../../lib/frame/needs';
 import {AssistantError,DAILY_QUESTIONS,TOPIC_LABEL,type AssistantTransport,type ChatList,type ChatSummary,type Proposal} from '../../lib/assistant/client';
+import {ATTACHMENT_ACCEPT,ATTACHMENT_ERROR,ATTACHMENT_MAX_BYTES,attachmentExtension} from '../../lib/assistant/attachments';
 import './assistant.css';
 
 const SHEEP_FILE:Record<SheepState,string>={x:'x',warning:'warning',bell:'bell',info:'info',sync:'sync',mail:'mail',check:'check',white:'white'};
@@ -93,6 +94,8 @@ const BESIDE='(min-width:640px) and (max-width:899px) and (min-height:600px) and
 export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport,canPreside,canManage=false,onSaved,onGoTo,request,context='LV Zion'}:AssistantProps){
  const dialog=useRef<HTMLDialogElement>(null),scroller=useRef<HTMLDivElement>(null),input=useRef<HTMLInputElement>(null);
  const [lines,setLines]=useState<Line[]>([]),[chatId,setChatId]=useState<string|undefined>();
+ const fileInput=useRef<HTMLInputElement>(null);
+ const [attachment,setAttachment]=useState<File|null>(null),[attachmentError,setAttachmentError]=useState('');
  const [draft,setDraft]=useState(''),[thinking,setThinking]=useState(false),[busy,setBusy]=useState('');
  const [remaining,setRemaining]=useState<number|null>(null),[blocked,setBlocked]=useState<''|'disabled'|'session'>('');
  const [history,setHistory]=useState<ChatList|null>(null),[topics,setTopics]=useState(false),[historyError,setHistoryError]=useState('');
@@ -152,14 +155,15 @@ export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport
   if(err.code==='session'){setBlocked('session');return;}
   setLines(l=>[...l,{id:nextId(),role:'note',text:err.message,at:new Date().toISOString()}]);
  };
- async function ask(text:string,fresh=false){
-  const message=text.trim().slice(0,500);
+ async function ask(text:string,fresh=false,file?:File){
+  const message=text.trim().slice(0,500)||(file?'Summarize this attachment.':'');
   if(!message||thinking||busy||limitReached||blocked)return;
-  setDraft('');setTopics(false);
+  setDraft('');setTopics(false);setAttachmentError('');
   setLines(l=>[...l.map(x=>x.proposal?.status==='pending'?{...x,proposal:{...x.proposal,status:'expired' as const}}:x),{id:nextId(),role:'member',text:message,at:new Date().toISOString()}]);
   setThinking(true);
   try{
-   const r=await transport.ask(message,fresh?undefined:chatId,typeof window==='undefined'?undefined:window.location.pathname);
+   const r=await transport.ask(message,fresh?undefined:chatId,typeof window==='undefined'?undefined:window.location.pathname,file);
+   if(file)setAttachment(null);
    setChatId(r.chatId);setRemaining(r.remaining);
    setLines(l=>[...l,{id:nextId(),role:'assistant',text:r.reply,at:new Date().toISOString(),proposal:r.proposal,fresh:true}]);
    if(!isOpen.current)onReplyWhileClosed?.();
@@ -183,12 +187,18 @@ export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport
   setTopics(false);setBusy('chat');
   try{
    const chat=await transport.chat(summary.id);
-   setChatId(chat.id);
+   setChatId(chat.id);setAttachment(null);setAttachmentError('');
    setLines(chat.messages.map(m=>({id:nextId(),role:m.role,text:m.text,at:m.at,proposal:m.proposal})));
   }catch(e){fail(e);}finally{setBusy('');}
  }
- function newChat(){setTopics(false);setChatId(undefined);setLines([]);setDraft('');}
- function submit(e:FormEvent){e.preventDefault();setPlus(false);void ask(draft);}
+ function newChat(){setTopics(false);setChatId(undefined);setLines([]);setDraft('');setAttachment(null);setAttachmentError('');}
+ function selectAttachment(element:HTMLInputElement){
+  const file=element.files?.[0];element.value='';
+  if(!file)return;
+  if(!attachmentExtension(file.name)||!file.size||file.size>ATTACHMENT_MAX_BYTES){setAttachmentError(ATTACHMENT_ERROR);return;}
+  setAttachment(file);setAttachmentError('');input.current?.focus();
+ }
+ function submit(e:FormEvent){e.preventDefault();setPlus(false);void ask(draft,false,attachment??undefined);}
  function dictate(){
   const Speech=speech();if(!Speech)return;
   if(listening){recognition.current?.stop();return;}
@@ -263,16 +273,24 @@ export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport
     <div><strong>That’s all {DAILY_QUESTIONS} questions for today</strong><p>They come back at midnight. Your chats stay in History, and Yes or No on a waiting answer still works.</p></div>
    </div>:<form className="wd-assist-composer" onSubmit={submit} data-focused={focused||plus||!!draft||undefined} onFocus={()=>setFocused(true)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))setFocused(false);}}>
     <div className="wd-assist-chips" aria-label="Context"><span className="wd-assist-chip">{context}</span><span className="wd-assist-chip">Las Vegas time</span></div>
+    <input ref={fileInput} type="file" hidden aria-label="Choose an image or file" accept={ATTACHMENT_ACCEPT} onChange={e=>selectAttachment(e.currentTarget)}/>
+    {attachment&&<div className="wd-assist-attachment">
+     <span className="wd-assist-attachment-name" title={attachment.name}>{attachment.name}</span>
+     <button type="button" className="wd-assist-icon" aria-label="Remove attachment" disabled={thinking} onClick={()=>{setAttachment(null);setAttachmentError('');}}><X size={18}/></button>
+    </div>}
+    {attachmentError&&<p className="wd-assist-foot" role="alert">{attachmentError}</p>}
     <div className="wd-assist-input">
-     <button type="button" className="wd-assist-icon" aria-label="Suggestions" aria-expanded={plus} onClick={()=>setPlus(v=>!v)}><Plus size={20}/></button>
+     <button type="button" className="wd-assist-icon" aria-label="Attachments and suggestions" aria-expanded={plus} onClick={()=>setPlus(v=>!v)}><Plus size={20}/></button>
      <label htmlFor="wd-assist-message" className="ui-visually-hidden">Ask Little</label>
      <input ref={input} id="wd-assist-message" value={draft} maxLength={500} autoComplete="off" placeholder="Ask Little" onChange={e=>setDraft(e.target.value)} disabled={thinking}/>
      <span className="wd-assist-model" aria-hidden="true">Little Assistant</span>
      {canDictate&&<button type="button" className="wd-assist-icon" aria-label={listening?'Stop dictation':'Dictate'} aria-pressed={listening} onClick={dictate} data-listening={listening||undefined}><Mic size={20}/></button>}
-     <button type="submit" className="wd-assist-send" aria-label="Send message" disabled={!draft.trim()||thinking||!!busy} data-ready={draft.trim()?true:undefined}><ArrowUp size={20}/></button>
+     <button type="submit" className="wd-assist-send" aria-label="Send message" disabled={(!draft.trim()&&!attachment)||thinking||!!busy} data-ready={!!draft.trim()||!!attachment||undefined}><ArrowUp size={20}/></button>
     </div>
-    {plus&&<ul className="ui-picker-pop wd-assist-plus" role="listbox" aria-label="Suggestions">{suggestions.map(x=><li key={x} role="option" aria-selected="false" tabIndex={0} onClick={()=>{setPlus(false);void ask(x);}} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setPlus(false);void ask(x);}}}><span>{x}</span></li>)}</ul>}
-    <p className="wd-assist-foot">Little Assistant asks before it saves anything.{remaining!==null&&<> <span className="wd-assist-remaining">{remaining} {remaining===1?'question':'questions'} left today</span></>}</p>
+    {plus&&<div className="ui-picker-pop wd-assist-plus">
+     <button type="button" className="ui-picker-add" disabled={thinking||!!busy} onClick={()=>{setPlus(false);fileInput.current?.click();}}><Paperclip size={18}/>Attach image or file</button>
+     <ul className="wd-assist-suggestions" role="listbox" aria-label="Suggestions">{suggestions.map(x=><li key={x} role="option" aria-selected="false" tabIndex={0} onClick={()=>{setPlus(false);void ask(x);}} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setPlus(false);void ask(x);}}}><span>{x}</span></li>)}</ul></div>}
+    <p className="wd-assist-foot">{attachment?"The file goes to OpenAI. Little keeps your question and reply in History and may use them in later answers.":"Little Assistant asks before it saves anything."}{remaining!==null&&<> <span className="wd-assist-remaining">{remaining} {remaining===1?'question':'questions'} left today</span></>}</p>
    </form>)}
 
    {topics&&<div className="wd-assist-topics-scrim" onClick={e=>{if(e.target===e.currentTarget)setTopics(false);}}>

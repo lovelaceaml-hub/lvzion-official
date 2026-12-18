@@ -6,6 +6,37 @@
  "verification_mode": "The original six foundation/runtime/owner entries have stored normalized definition comparisons. Later entries retain their entry-specific verification scope. The October 16 correction was tested, applied and read back; this update is not a complete re-hash of all hosted migrations.",
  "entries": [
   {
+   "name": "duty_assistant",
+   "repository_version": "20261211120000",
+   "source": "supabase/migrations/20261211120000_duty_assistant.sql",
+   "status": "applied",
+   "hosted_version": "20261218231611",
+   "applied_on": "2026-12-18",
+   "applied_via": "Supabase MCP apply_migration, with explicit production approval.",
+   "source_sha256": "2a8ad59c7a05dfcdeb627b713a6668fedcc83e1b5de427c720c9793d61fb8c01"
+  },
+  {
+   "name": "assistant_release_cap",
+   "repository_version": "20261216120000",
+   "source": "supabase/migrations/20261216120000_assistant_release_cap.sql",
+   "status": "applied",
+   "hosted_version": "20261218231612",
+   "applied_on": "2026-12-18",
+   "applied_via": "Supabase MCP apply_migration, with explicit production approval.",
+   "source_sha256": "877f5fa6095c274efee81fa30001284e358e8fa37f7f7aa053c5a471cc78c505"
+  },
+  {
+   "name": "assistant_confirm_binding",
+   "repository_version": "20261220120000",
+   "source": "supabase/migrations/20261220120000_assistant_confirm_binding.sql",
+   "status": "applied",
+   "hosted_version": "20261218231640",
+   "applied_on": "2026-12-18",
+   "applied_via": "Supabase MCP apply_migration, with explicit production approval.",
+   "source_sha256": "f9e0540a7198e3fc6b1ea4b3d46cce8cd1b5d3e5df887bd4638556a3f960c9b7",
+   "note": "The migration transaction committed before its history insert hit a same-second version collision. Verified binding columns, constraints and RPC grants, then recorded the history entry with an assertion-only migration. No schema statements were replayed."
+  },
+  {
    "name": "internalize_legacy_display_management_state",
    "repository_version": "20261218211655",
    "source": "supabase/migrations/20261218211655_internalize_legacy_display_management_state.sql",
@@ -1500,38 +1531,16 @@
  },
  "unapplied_repository_migrations": [
   {
-   "name": "duty_assistant",
-   "repository_version": "20261211120000",
-   "source": "supabase/migrations/20261211120000_duty_assistant.sql",
-   "status": "not applied",
-   "note": "Duty Assistant chats, messages, Yes/No proposals and daily usage. Tested only in disposable PGlite (tests/duty-assistant-database.test.ts, npm run test:db). Apply only with Anthony's approval, after the Worship Duty migrations. 2026-12-11: the code shipped with PR #125 (assistant switched off). Hosted check showed no assistant_* objects; the agent's apply_migration call was blocked by the permission check, so Anthony applies it (docs/assistant-release.md step 1)."
-  },
-  {
-   "name": "assistant_release_cap",
-   "repository_version": "20261216120000",
-   "source": "supabase/migrations/20261216120000_assistant_release_cap.sql",
-   "status": "not applied",
-   "note": "Caps Little Assistant give-backs at 3 per member per Las Vegas day (PR #131). Depends on duty_assistant: apply it immediately after duty_assistant, in the same sitting. 2026-12-15 hosted check: no assistant_* tables or functions exist, so it cannot be applied before duty_assistant and the bypass it closes does not exist live yet."
-  },
-  {
    "name": "notification_sender_schedule",
    "repository_version": "20261218202500",
    "source": "supabase/migrations/20261218202500_notification_sender_schedule.sql",
    "status": "not applied",
    "note": "Enables pg_cron and pg_net and schedules app_private.push_wake every 5 minutes plus a wake after each queued message. Does nothing until the Vault secrets lvz_push_dispatch_url and lvz_push_dispatch_secret exist. Apply only when phone notifications are switched on. Not testable in PGlite (no-op there)."
-  },
-  {
-   "name": "assistant_confirm_binding",
-   "repository_version": "20261220120000",
-   "source": "supabase/migrations/20261220120000_assistant_confirm_binding.sql",
-   "status": "not applied",
-   "note": "Binds each Little Assistant proposal to one current question. Depends on duty_assistant and assistant_release_cap. Verified with fictional data on disposable PGlite. Apply only alongside the reviewed Little Assistant rollout, while disabled.",
-   "source_sha256": "f9e0540a7198e3fc6b1ea4b3d46cce8cd1b5d3e5df887bd4638556a3f960c9b7"
   }
  ],
  "warning": "Reconcile by hosted version, name and source before applying SQL. Never replay an applied change. If a historical file returns to the tree, move its existing record into entries with the original hosted version. Check both entries and unapplied_repository_migrations for held files. Do not infer current booking state from historical setup records.",
  "metadata_reconciled_at": "2026-12-18T22:08:55Z",
- "metadata_reconciliation": "All 132 hosted versions and names match the applied entries. Verified the 19 new source hashes for the December 18 e737865 release. The Our Group receipt digest in entries, three Assistant migrations and the notification sender schedule remain held.",
+ "metadata_reconciliation": "All 135 hosted versions are recorded. The three Little Assistant migrations were applied and their tables, binding and grants were read back on December 18. The Our Group receipt digest and notification sender schedule remain held.",
  "latest_correction_record": "docs/study-rooms/README.md#fresh-start-correction-october-16-2026",
  "owner_data_steps": [
   {

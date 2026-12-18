@@ -329,3 +329,29 @@ test('Presider shows a skeleton, not loading text, until the songs arrive',async
  await expect(page.locator('.wd-skeleton')).toHaveCount(0,{timeout:5000});
  await expect(page.getByText('Preparation',{exact:true})).toBeVisible();
 });
+
+test('assistant attaches and removes a file without moving the send action',async({page})=>{
+ await openWorship(page,'white');
+ await page.route('**/api/assistant/ask',async route=>{
+  const {message,attachment}=route.request().postDataJSON();
+  expect(message).toBe('Summarize this attachment.');
+  expect(attachment).toEqual({name:'schedule.txt',data:Buffer.from('Fictional schedule').toString('base64')});
+  await route.fulfill({json:{chatId:'fictional',reply:'I read the fictional schedule.',remaining:29}});
+ });
+ await sheep(page).click();
+ const sheet=assistant(page);
+ const attach=async()=>{
+  await sheet.getByRole('button',{name:'Attachments and suggestions'}).click();
+  const choosing=page.waitForEvent('filechooser');
+  await sheet.getByRole('button',{name:'Attach image or file'}).click();
+  await (await choosing).setFiles({name:'schedule.txt',mimeType:'text/plain',buffer:Buffer.from('Fictional schedule')});
+ };
+ await attach();
+ await expect(sheet.getByText('schedule.txt',{exact:true})).toBeVisible();
+ await expect(sheet.getByText('The file goes to OpenAI',{exact:false})).toBeVisible();
+ await sheet.getByRole('button',{name:'Remove attachment'}).click();
+ await expect(sheet.getByRole('button',{name:'Send message'})).toBeDisabled();
+ await attach();
+ await sheet.getByRole('button',{name:'Send message'}).click();
+ await expect(sheet.getByText('I read the fictional schedule.')).toBeVisible();
+});

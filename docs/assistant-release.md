@@ -8,8 +8,8 @@ Before the Worship Duty switch, have an independent reviewer sign off on Little'
 
 - Rehearse with the fictional loopback setup, a disposable database, and a fake OpenAI adapter. Use fictional members, duties, bookings, and chats throughout the rehearsal. A protected Vercel Preview must not use production Supabase. Do not create a paid preview database or attach the production database to Preview.
 - The default access mode is `pilot`: set `LVZ_ASSISTANT_PILOT_MEMBER_ID` to one approved LVZ **membership ID**, not the Auth user's ID. Missing or invalid configuration and all other memberships are denied. Never commit the member ID or key. Setting `LVZ_ASSISTANT_ACCESS_MODE=full` is a separate rollout, not a test.
-- The pilot only sees the approved member’s published duties and Study Room availability. No module writes or confirmed proposals. The server writes the answer from verified reads. The duty catalog and earlier chat turns stay out of OpenAI requests. The submitted prompt and the resulting response still use the app’s chat records; do not enter names, numbers, or private details in a rehearsal.
-- Keep the Production flag off. For the first real model smoke test, use an isolated database with fictional members, schedules, bookings, and chats. A real OpenAI smoke call requires separate approval. Verify the OpenAI project’s costs and budget settings first. A synthetic prompt against a real account can still send that account's projected duty schedule. Never add live credentials to Git or chat.
+- The pilot’s app reads cover the approved member’s published duties and Study Room availability. The member can also submit an image or file for isolated analysis. No module writes or confirmed proposals. The server writes the answer from verified reads. The duty catalog and earlier chat turns stay out of OpenAI requests. The submitted prompt and the resulting response still use the app’s chat records; do not enter names, numbers, or private details in a rehearsal.
+- Keep the Production flag off. For the first real model smoke test, use an isolated database with fictional members, schedules, bookings, and chats. A real OpenAI smoke call requires separate approval. The Vercel production project key was verified with a fictional tool result, PNG, TXT and PDF without a database connection. A synthetic prompt against a real account can still send that account's projected duty schedule. Never add live credentials to Git or chat.
 - Get separate review and approval for the exact hosted migration and deployment before activating any hosted pilot.
 - The membership allowlist gates Little's HTTP routes. The existing authenticated database functions still allow members to begin and read their own chats within the database ownership rules. Confirm whether the hosted approval covers HTTP-only gating before applying the pending migrations. A database-wide one-member pilot needs a separate database change.
 - For Rooms, verify the same results when opening Little from Rooms and asking it to check another date. Rehearse booking pause, missing switch guards, dates before opening, the advance window, the start grace boundary, and unavailable rooms. The server calculates ordinary availability and writes the Rooms answer. The model receives only the date and status. It receives no Rooms resource labels, booking rows or member details. Little refers members to Study Rooms to verify the latest times and reserve there.
@@ -19,6 +19,12 @@ Before the Worship Duty switch, have an independent reviewer sign off on Little'
 The [area field lists](../lib/assistant/field-lists.ts) cover both the current page and every read requested during a chat. Only listed fields of the expected shape are sent. The authenticated module still decides which records the member may open, and the server keeps the original result for its confirmation checks.
 
 In full mode, Study Rooms sends times, resources, and the member's own reservation references. Room notes and reasons stay in Study Rooms. Worship Duty sends the schedule, eligible planning information, song metadata, and feedback status. Feedback text stays in Worship Duty. Contacts sends a nameless agenda from its dedicated owner-scoped read. Stored email addresses and phone numbers stay in their modules. A member's prompt and recent chat messages are also sent when needed for the conversation.
+
+## Images and files
+
+Use **Attach image or file** in the composer’s plus menu. Little accepts one PNG, JPEG, WebP, PDF, TXT, CSV, DOCX, XLSX or PPTX up to 2 MB per message. For a schedule screenshot, ask Little to transcribe or summarize it, then review the result in the app. Use PDF to preserve diagrams and page layout from Office documents.
+
+The attachment goes directly to OpenAI’s Responses API with response storage disabled. The original file and its name stay out of LVZ chat history. The question and answer are kept. In full mode they may be used as context in later questions, including text the answer extracted from the file. Attachment turns have no app tools or save proposals. Upload only material you can share with OpenAI.
 
 ## Before you start
 
@@ -75,7 +81,7 @@ Run these steps against an isolated fictional database with the fake adapter fir
 
 Little can count the nameless agenda and propose a new contact. Make changes to existing contacts, notes and follow-ups in Contacts. The new contact card shows the name, any optional details, and the preferred contact method before Yes.
 
-A phone number, note, or other detail typed into chat can be saved in the member's chat history and included in later model requests for that chat. The three-day recent window moves older chats into the archive. Use Contacts for information that should stay within the contact record.
+A phone number, note, or other detail typed into chat can be saved in the member's chat history and included in later model requests for that chat. The three-day recent window moves older chats into the archive. Chats remain readable in the archive until removed under the app’s data retention process. Use Contacts for information that should stay within the contact record.
 
 A repeated confirmation can check for a matching Contacts receipt if the original response was interrupted. Check the affected app if Little cannot verify the result.
 

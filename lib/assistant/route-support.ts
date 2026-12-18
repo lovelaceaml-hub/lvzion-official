@@ -5,7 +5,7 @@ import {contactsReleaseEnabled} from '../server/contacts';
 import {worshipOperationalEnabled} from '../worship-duty/activation';
 import {WorshipError} from '../worship-duty/validate';
 import {AREAS} from './areas';
-import {assistantConfigured,openaiAi} from './openai';
+import {assistantConfigured,openaiAi,openaiAttachmentAi} from './openai';
 import {assistantAccess,pilotAreas} from './pilot';
 import type {AssistantDependencies,RpcClient} from './handler';
 
@@ -34,4 +34,4 @@ function areas(pilot?:boolean):ReadonlySet<string>{
  const available=new Set(AREAS.map(a=>a.id).filter(id=>!off.has(id)));
  return pilot ? pilotAreas(available) : available;
 }
-export const assistantDependencies:AssistantDependencies={authorize,readBody:request=>body(request,8192),ai:openaiAi,areas};
+export const assistantDependencies:AssistantDependencies={authorize,readBody:body,ai:openaiAi,attachmentAi:openaiAttachmentAi,areas};
