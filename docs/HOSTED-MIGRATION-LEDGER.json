@@ -1262,6 +1262,13 @@
  },
  "unapplied_repository_migrations": [
   {
+   "name": "internalize_legacy_display_management_state",
+   "repository_version": "20261218211655",
+   "source": "supabase/migrations/20261218211655_internalize_legacy_display_management_state.sql",
+   "status": "not applied",
+   "note": "Revokes direct EXECUTE from authenticated on the legacy helper only. The postgres-owned R2 wrapper remains the supported path. Record the production version after verification."
+  },
+  {
    "name": "duty_assistant",
    "repository_version": "20261211120000",
    "source": "supabase/migrations/20261211120000_duty_assistant.sql",
