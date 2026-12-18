@@ -720,7 +720,7 @@
    "status": "pending",
    "requires": "Applied after talk_seen_by (20261219033000). Release decided by the project coordinator under Anthony's rule of 2026-12-18; apply before deploying the Saved screens.",
    "after_apply": "Read back: app_private.talk_saved exists with row security on and no browser grants; app_private.talk_cmd_forward and talk_cmd_save exist and authenticated cannot execute them; public.talk_saved_list() executable by authenticated only; a member can still forward. Record hosted_version, applied_on and read_back here.",
-   "local_verification": "tests/talk-saved-database.test.ts (20 assertions), tests/talk-forwarding-database.test.ts, tests/talk.test.ts and tests/browser/talk.spec.ts on PGlite with fictional data, 2026-12-18"
+   "local_verification": "tests/talk-saved-database.test.ts (24 assertions), tests/talk-forwarding-database.test.ts, tests/talk.test.ts and tests/browser/talk.spec.ts on PGlite with fictional data, 2026-12-18"
   },
   {
    "name": "member_duplicate_merge",

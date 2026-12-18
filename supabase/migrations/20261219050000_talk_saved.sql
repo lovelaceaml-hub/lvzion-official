@@ -33,16 +33,21 @@ create function app_private.talk_cmd_save(p_actor uuid,p jsonb) returns jsonb la
 declare a uuid:=p_actor;m app_private.talk_messages;v_at timestamptz;begin
  perform app_private.gg_keys(p,array['op','requestId','messageId','saved'],array['remindAt']);
  if jsonb_typeof(p->'saved') is distinct from 'boolean' then raise exception 'TALK_INVALID' using errcode='22023';end if;
- m:=app_private.talk_load_message(app_private.gg_uuid(p->'messageId'),a);
+ -- Taking something off your own list always works, even once the message is gone or out of reach.
  if not (p->>'saved')::boolean then
-  delete from app_private.talk_saved where member_id=a and message_id=m.id;
-  return jsonb_build_object('ok',true,'id',m.id);
+  delete from app_private.talk_saved where member_id=a and message_id=app_private.gg_uuid(p->'messageId');
+  return jsonb_build_object('ok',true,'id',app_private.gg_uuid(p->'messageId'));
  end if;
+ m:=app_private.talk_load_message(app_private.gg_uuid(p->'messageId'),a);
  if p ? 'remindAt' and p->'remindAt'<>'null'::jsonb then
   if jsonb_typeof(p->'remindAt') is distinct from 'string' or (p->>'remindAt') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+(Z|[+-][0-9]{2}:?[0-9]{2})$' then raise exception 'TALK_INVALID' using errcode='22023';end if;
   begin v_at:=(p->>'remindAt')::timestamptz;exception when others then raise exception 'TALK_INVALID' using errcode='22023';end;
   if v_at<clock_timestamp()-interval '5 minutes' or v_at>clock_timestamp()+interval '366 days' then raise exception 'TALK_REMIND' using errcode='23514';end if;
  end if;
+ -- Rows the Saved page no longer shows (a removed message, a space out of reach) are cleared first, so they never
+ -- count toward the 200.
+ delete from app_private.talk_saved sv using app_private.talk_messages x,app_private.talk_spaces xs
+  where sv.member_id=a and x.id=sv.message_id and xs.id=x.space_id and (x.deleted_at is not null or not app_private.talk_reads_space(a,xs));
  if not exists(select 1 from app_private.talk_saved where member_id=a and message_id=m.id)
   and (select count(*) from app_private.talk_saved where member_id=a)>=200 then raise exception 'TALK_LIMIT' using errcode='23514';end if;
  insert into app_private.talk_saved(member_id,message_id,remind_at) values(a,m.id,v_at)
