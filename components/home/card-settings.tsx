@@ -6,7 +6,7 @@ import {HOME_CARDS_CHANGED,HOME_CARD_LIST,readHidden,setHidden,type HomeCardId} 
 import '../appearance.css';
 import '../notification-settings.css';
 
-const controls={title:'Home cards',left:{label:'Home',icon:'calendar' as const,href:'/members'},right:{label:'Settings',icon:'contrast' as const,href:'/appearance'}};
+const controls={title:'Settings',left:{label:'Home',icon:'calendar' as const,href:'/members'},right:{label:'Settings',icon:'contrast' as const,href:'/appearance'}};
 
 /** Settings › Home cards (hm-p08): show or hide each card on this device. A card still shows only when its app is open to you. */
 export default function HomeCardSettings(){

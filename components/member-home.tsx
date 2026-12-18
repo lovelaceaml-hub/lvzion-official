@@ -145,7 +145,7 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
   if(key!=='week')myWeek.showToday();
  }
  const swipe=useSwipeTabs(periods,period,choosePeriod);
- function resetHome(){setSection('home');setPeriod('today');window.scrollTo({top:0,behavior:'instant'});}
+ function resetHome(){setSection('home');choosePeriod('today');window.scrollTo({top:0,behavior:'instant'});}
  function closeActivity(){activitySheet.current?.close();setSelectedEvent(null);}
  function closeModule(){moduleSheet.current?.close();setSelectedApp(null);}
  /** The one Apps sheet: the frame's for members, the same sheet with sample apps in the concept preview. */

@@ -29,22 +29,29 @@ test('Home shows the next duty and free rooms as cards, and a hidden card stays 
  await expect(free).not.toContainText('Whiteboard');
  await expect(page.getByRole('region',{name:"Mother's Love"})).toContainText('Fictional Friend with a Long Name');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
- await page.screenshot({path:'test-results/home-cards.png',fullPage:true});
+ await page.screenshot({path:'test-results/home-cards.png',fullPage:true,animations:'disabled'});
  await free.getByRole('button',{name:'Hide Rooms free now from Home'}).click();
  await expect(free).toHaveCount(0);
  await page.reload();
  await page.locator('.lvz-period-tabs').getByRole('button',{name:'Today',exact:true}).click();
  await expect(page.getByRole('region',{name:'Next duty'})).toBeVisible();
  await expect(page.getByRole('region',{name:'Rooms free now'})).toHaveCount(0);
- await page.goto('/settings/home');
+ await page.goto('/appearance');
+ await page.getByRole('link',{name:/Home cards/}).click();
+ await expect(page).toHaveURL('/settings/home');
  const sw=page.getByRole('switch',{name:'Rooms free now'});
  await expect(sw).toBeEnabled();
- await page.screenshot({path:'test-results/home-card-settings.png',fullPage:true});
+ await page.screenshot({path:'test-results/home-card-settings.png',fullPage:true,animations:'disabled'});
  await expect(sw).not.toBeChecked();
- await sw.click();
+ await sw.focus();
+ await sw.press('Space');
  await expect(page.getByRole('status').filter({hasText:'Rooms free now shows on Home.'})).toBeVisible();
  await page.goto('/members');
  await expect(page.getByRole('region',{name:'Rooms free now'})).toContainText('Room 2');
+ await page.locator('.lvz-period-tabs').getByRole('button',{name:'Week',exact:true}).click();
+ await page.getByRole('button',{name:'Next week'}).click();
+ await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Home',exact:true}).click();
+ await expect(page.getByRole('region',{name:'Next duty'})).toContainText('Saturday · 9:00 AM');
 });
 
 test('no cards when the apps have nothing to show',async({page})=>{
