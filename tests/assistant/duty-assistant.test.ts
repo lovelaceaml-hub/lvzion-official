@@ -1,6 +1,6 @@
+import type {ToolResult} from '../../lib/assistant/planner.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type Anthropic from '@anthropic-ai/sdk';
 import {handleAssistantRequest} from '../../lib/assistant/handler.ts';
 import type {RpcClient} from '../../lib/assistant/handler.ts';
 import {CONFIRM} from '../../lib/assistant/planner.ts';
@@ -42,11 +42,11 @@ function fakeDb(opts:{ws?:Workspace;remaining?:number;limit?:boolean;denied?:str
   }}};
  return{client,calls,stored:()=>storedProposal as {summary:string;command:{area:string;command:Record<string,unknown>}}|null};
 }
-const text=(t:string):AiResponse=>({stop_reason:'end_turn',content:[{type:'text',text:t,citations:null}] as Anthropic.ContentBlock[]});
-const use=(name:string,input:Record<string,unknown>,id='t1'):AiResponse=>({stop_reason:'tool_use',content:[{type:'tool_use',id,name,input,caller:{type:'direct'}}] as unknown as Anthropic.ContentBlock[]});
+const text=(t:string):AiResponse=>({stop_reason:'end_turn',content:[{type:'text',text:t}]});
+const use=(name:string,input:Record<string,unknown>,id='t1'):AiResponse=>({stop_reason:'tool_use',content:[{type:'tool_use',id,name,input}]});
 /** Replays model turns in order and records what the model was shown. */
 function script(...turns:AiResponse[]){const seen:AiRequest[]=[];return{seen,ai:async(r:AiRequest)=>{seen.push(structuredClone(r));const next=turns.shift();if(!next)throw new Error('script exhausted');return next;}};}
-const toolResults=(r:AiRequest)=>(r.messages.at(-1)!.content as Anthropic.ToolResultBlockParam[]);
+const toolResults=(r:AiRequest)=>(r.messages.at(-1)!.content as ToolResult[]);
 const post=(path:string,body:unknown)=>new Request('https://lvz.app/api/assistant/'+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
 const deps=(client:RpcClient,ai:(r:AiRequest)=>Promise<AiResponse>,areas=ALL)=>({authorize:async()=>client,readBody:async(r:Request)=>await r.json() as Record<string,unknown>,ai,areas:()=>areas});
 const booking={action:'reserve',resourceId:room,day:tomorrow,start:600,end:660,purpose:'other',detail:'Bible study with a friend'};

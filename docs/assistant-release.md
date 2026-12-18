@@ -6,10 +6,10 @@ Before the Worship Duty switch, have an independent reviewer sign off on Little'
 
 ## First pilot: rehearsal before any hosted activation
 
-- Use the existing fictional loopback setup and focused Assistant tests first. A protected Vercel Preview must not use production Supabase. Do not create a paid preview database or attach the production database to Preview.
+- Rehearse with the fictional loopback setup, a disposable database, and a fake OpenAI adapter. Use fictional members, duties, bookings, and chats throughout the rehearsal. A protected Vercel Preview must not use production Supabase. Do not create a paid preview database or attach the production database to Preview.
 - The default access mode is `pilot`: set `LVZ_ASSISTANT_PILOT_MEMBER_ID` to one approved LVZ **membership ID**, not the Auth user's ID. Missing or invalid configuration and all other memberships are denied. Never commit the member ID or key. Setting `LVZ_ASSISTANT_ACCESS_MODE=full` is a separate rollout, not a test.
-- The pilot only sees the approved member’s published duties and Study Room availability. No module writes or confirmed proposals. Earlier chat turns are not passed to Claude in pilot mode. The submitted prompt and the resulting response still use the app’s chat records; do not enter names, numbers, or private details in a rehearsal.
-- Keep the Production flag off. For the first real model smoke test, use an isolated database with fictional members, schedules, bookings, and chats. Use synthetic text and a dedicated Claude API workspace with auto-reload off and a small spend limit. A synthetic prompt against a real account can still send that account's projected duty schedule. Never add live credentials to Git or chat.
+- The pilot only sees the approved member’s published duties and Study Room availability. No module writes or confirmed proposals. The pilot sends no earlier chat turns to OpenAI. The submitted prompt and the resulting response still use the app’s chat records; do not enter names, numbers, or private details in a rehearsal.
+- Keep the Production flag off. For the first real model smoke test, use an isolated database with fictional members, schedules, bookings, and chats. A real OpenAI smoke call requires separate approval. Verify the OpenAI project’s costs and budget settings first. A synthetic prompt against a real account can still send that account's projected duty schedule. Never add live credentials to Git or chat.
 - Get separate review and approval for the exact hosted migration and deployment before activating any hosted pilot.
 - The membership allowlist gates Little's HTTP routes. The existing authenticated database functions still allow members to begin and read their own chats within the database ownership rules. Confirm whether the hosted approval covers HTTP-only gating before applying the pending migrations. A database-wide one-member pilot needs a separate database change.
 - For Rooms, verify the same results when opening Little from Rooms and asking it to check another date. Rehearse booking pause, missing switch guards, dates before opening, the advance window, the start grace boundary, and unavailable rooms. The server calculates ordinary availability and writes the Rooms answer. The model receives only the date and status. It receives no Rooms resource labels, booking rows or member details. Little refers members to Study Rooms to verify the latest times and reserve there.
@@ -18,12 +18,12 @@ Before the Worship Duty switch, have an independent reviewer sign off on Little'
 
 The [area field lists](../lib/assistant/field-lists.ts) cover both the current page and every read requested during a chat. Only listed fields of the expected shape are sent. The authenticated module still decides which records the member may open, and the server keeps the original result for its confirmation checks.
 
-Study Rooms sends times, resources, and the member's own reservation references. Room notes and reasons stay in Study Rooms. Worship Duty sends the schedule, eligible planning information, song metadata, and feedback status. Feedback text stays in Worship Duty. Contacts sends a nameless agenda from its dedicated owner-scoped read. Stored email addresses and phone numbers stay in their modules. A member's prompt and recent chat messages are also sent when needed for the conversation.
+In full mode, Study Rooms sends times, resources, and the member's own reservation references. Room notes and reasons stay in Study Rooms. Worship Duty sends the schedule, eligible planning information, song metadata, and feedback status. Feedback text stays in Worship Duty. Contacts sends a nameless agenda from its dedicated owner-scoped read. Stored email addresses and phone numbers stay in their modules. A member's prompt and recent chat messages are also sent when needed for the conversation.
 
 ## Before you start
 
 - Done: PR #125 is merged into `main` and deployed (December 11, 2026).
-- An Anthropic API key for the lvz.app project. Review the provider settings and cost before enabling it. The default model is Haiku. The daily allowance is 30 counted questions per member, with up to 3 returned reservations per Las Vegas day under the current migrations.
+- An OpenAI API key for the lvz.app project. Review the provider settings and cost before enabling it. The default model is GPT-6 Luna. The daily allowance is 30 counted questions per member, with up to 3 returned reservations per Las Vegas day under the current migrations.
 
 ## 1. Apply the database change
 
@@ -45,9 +45,9 @@ The base migration adds four private tables for chats, messages, proposals, and 
 
 | Name | Value | Notes |
 |---|---|---|
-| `ANTHROPIC_API_KEY` | your key | Mark it **Sensitive**. Never put it in Git or chat. |
+| `OPENAI_API_KEY` | your key | Mark it **Sensitive**. Never put it in Git or chat. |
 | `LVZ_ASSISTANT_ENABLED` | `true` | Apply only after separate activation approval. Changes take effect on deployment. |
-| `LVZ_ASSISTANT_MODEL` | leave empty | Optional. The default is `claude-haiku-5-5`. |
+| `LVZ_ASSISTANT_MODEL` | leave empty | Optional. The default is `gpt-6-luna`. |
 
 Verify the existing trusted server configuration (`SUPABASE_SECRET_KEY` and `LVZ_RATE_LIMIT_SECRET`) is present on the deployment. Little uses it for its own proposal records. Reads and module commands use the signed-in member's session.
 
@@ -57,7 +57,9 @@ Worship Duty still follows its own switch (`LVZ_WORSHIP_DUTY_ENABLED`); Contacts
 
 Deploy the merged `main` to production in the usual way (automatic deploys stay off). Keep the current deployment as the rollback.
 
-## 4. Smoke test (about 5 minutes, on your phone)
+## 4. Pilot rehearsal and smoke test
+
+Run these steps against an isolated fictional database with the fake adapter first. Use your isolated deployment address in place of the production address throughout this rehearsal.
 
 1. Signed out, open `https://lvz.app/api/assistant/chats`. Expect 401.
 2. Signed in with the approved pilot membership, open Little Assistant. The welcome screen shows "What can I help with?".

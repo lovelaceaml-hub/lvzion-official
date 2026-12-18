@@ -2,7 +2,6 @@
 // server handler (lib/assistant/handler.ts) with a fake database and a scripted model. Fictional data only.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import type Anthropic from '@anthropic-ai/sdk';
 import {handleAssistantRequest,type AssistantRoute,type RpcClient} from '../../lib/assistant/handler.ts';
 import type {AiRequest,AiResponse} from '../../lib/assistant/planner.ts';
 import {AREAS} from '../../lib/assistant/areas.ts';
@@ -27,8 +26,8 @@ function fakeDb(limit=false){
  }}};
  return{client,calls};
 }
-const use=(name:string,input:Record<string,unknown>,id:string):AiResponse=>({stop_reason:'tool_use',content:[{type:'tool_use',id,name,input,caller:{type:'direct'}}] as unknown as Anthropic.ContentBlock[]});
-const say=(t:string):AiResponse=>({stop_reason:'end_turn',content:[{type:'text',text:t,citations:null}] as Anthropic.ContentBlock[]});
+const use=(name:string,input:Record<string,unknown>,id:string):AiResponse=>({stop_reason:'tool_use',content:[{type:'tool_use',id,name,input}]});
+const say=(t:string):AiResponse=>({stop_reason:'end_turn',content:[{type:'text',text:t}]});
 function wired(client:RpcClient,turns:AiResponse[]){
  const deps={authorize:async()=>client,readBody:async(r:Request)=>await r.json() as Record<string,unknown>,ai:async(_:AiRequest)=>{const next=turns.shift();if(!next)throw Error('script exhausted');return next;},areas:()=>new Set(AREAS.map(a=>a.id))};
  return createAssistantTransport((async(path:string,init?:RequestInit)=>{

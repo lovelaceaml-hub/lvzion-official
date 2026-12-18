@@ -3,7 +3,6 @@ import {isDeepStrictEqual} from 'node:util';
 // Little Assistant reasoning boundary: the tools the model may use, and how a suggestion becomes a pending
 // proposal. Nothing here writes to any module. On Yes the member's own session runs the module's command,
 // so each module's database checks decide again.
-import type Anthropic from '@anthropic-ai/sdk';
 import {departmentOf,dutyLabel,hasDuty} from '../worship-duty/domain.ts';
 import {isClosed,parseWorkspace} from '../worship-duty/api-contract.ts';
 import type {Command,Workspace} from '../worship-duty/api-contract.ts';
@@ -26,8 +25,12 @@ export type Change={kind:string;area:string;label:string;[field:string]:unknown}
 export type StoredCommand={area:string;command:unknown};
 export type Proposal={summary:string;changes:Change[];command:StoredCommand&{validated:RpcCall}};
 export type HistoryItem={role:'member'|'assistant';text:string;at:string};
-export type AiRequest={system:string;messages:Anthropic.MessageParam[];tools:Anthropic.Tool[]};
-export type AiResponse=Pick<Anthropic.Message,'content'|'stop_reason'>;
+export type AiBlock={type:'text';text:string}|{type:'tool_use';id:string;name:string;input:unknown};
+export type ToolResult={type:'tool_result';tool_use_id:string;content:string;is_error?:boolean};
+type AiMessage={role:'user';content:string|ToolResult[]}|{role:'assistant';content:AiBlock[]};
+type AiTool={name:string;description:string;input_schema:Record<string,unknown>};
+export type AiRequest={system:string;messages:AiMessage[];tools:AiTool[]};
+export type AiResponse={content:AiBlock[];stop_reason:'end_turn'|'tool_use'};
 export type Ai=(request:AiRequest)=>Promise<AiResponse>;
 /** Runs one module call as the signed-in member. Returns the data or the database error code. */
 export type MemberRpc=(call:RpcCall)=>Promise<{data:unknown;code:string|null}>;
@@ -76,9 +79,9 @@ export function systemPrompt(enabled:ReadonlySet<string>,pilot=false):string{
  ].join('\n');
 }
 
-export function tools(enabled:ReadonlySet<string>,pilot=false):Anthropic.Tool[]{
+export function tools(enabled:ReadonlySet<string>,pilot=false):AiTool[]{
  const all=AREAS.filter(a=>enabled.has(a.id)),writable=pilot?[]:all.filter(a=>a.write);
- if(!all.length)return [];
+ if(pilot&&!all.length)return [];
  return [
   {name:'read_area',description:'Read what this member can see in one area of the app. Use date (YYYY-MM-DD) for areas that show one day, week or month, and query where the area says it takes one.',
    input_schema:{type:'object',additionalProperties:false,required:['area'],properties:{area:{type:'string',enum:all.map(a=>a.id)},date:{type:'string'},query:{type:'string'}}}},
@@ -167,7 +170,7 @@ export async function answerQuestion({question,page,history,enabled:available,ai
  const pageRooms=readOnlyPilot&&here?.id==='study-rooms'?await studyRooms():undefined;
  if(pageRooms)opening.pageData=JSON.stringify({day:pageRooms.day,status:pageRooms.status});
  else if(here){const r=await read(here);opening.pageData='data' in r?JSON.stringify(r.data).slice(0,MAX_READ):r.error;}
- const messages:Anthropic.MessageParam[]=[{role:'user',content:JSON.stringify(opening)}];
+ const messages:AiMessage[]=[{role:'user',content:JSON.stringify(opening)}];
  const request={system:systemPrompt(enabled,readOnlyPilot),tools:tools(enabled,readOnlyPilot)};
  let proposal:Proposal|undefined;
  for(let turn=0;turn<MAX_TURNS;turn++){
@@ -184,7 +187,7 @@ export async function answerQuestion({question,page,history,enabled:available,ai
    if(proposal)return{reply:`Review the proposed change below.\n\n${CONFIRM}`,proposal};
    return{reply:text||'I am not sure. Try asking about something in the app you can open.'};
   }
-  const results:Anthropic.ToolResultBlockParam[]=[];
+  const results:ToolResult[]=[];
   for(const block of response.content){
    if(block.type!=='tool_use')continue;
    const result=(content:string,is_error=false)=>results.push({type:'tool_result',tool_use_id:block.id,content,...(is_error?{is_error:true}:{})});
