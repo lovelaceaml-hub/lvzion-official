@@ -84,3 +84,56 @@ test('page and follow-up reads use the same deterministic Rooms answer; projecti
   {...turn,content:[{...turn.content[0],input:{area:'study-rooms',date:'2026-02-31'}}] as AiResponse['content']}:finish(frame)});
  assert.match(invalid.reply,/Choose a valid Study Rooms date/);
 });
+
+const dutyFixture={
+ memberId:'aaaaaaaa-aaaa-4aaa-8aaa-000000000001',timezone:'America/Los_Angeles',now:'2026-12-22T18:20:00Z',
+ services:[{
+  id:'aaaaaaaa-aaaa-4aaa-8aaa-000000000002',worship:'Sabbath Day',period:'Morning',
+  startsAt:'2026-12-23T18:00:00Z',endsAt:'2026-12-23T19:00:00Z',status:'published',version:1,canPlan:false,
+  assignments:[
+   {dutyId:'usher_1',isMine:true,filled:true,memberId:'aaaaaaaa-aaaa-4aaa-8aaa-000000000001',name:'Fictional own name',availabilityConflict:null},
+   {dutyId:'presider',isMine:false,filled:true,memberId:null,name:'Fictional other name',availabilityConflict:null},
+  ],
+ }],requests:[],programs:[],manageDepartments:[],daysOff:[],availabilityVersion:0,
+};
+const fromRooms='/modules/study-rooms',fromDuty='/modules/worship-duty';
+const dutyRead={area:'worship-duty'};
+const roomsRead={area:'study-rooms',date:today};
+async function crossArea(page:string,question:string,reads:Record<string,unknown>[],rooms:unknown=base){
+ const turns:AiResponse[]=[{stop_reason:'tool_use',content:reads.map((input,i)=>({
+  type:'tool_use',id:'fixture-'+i,name:'read_area',input,
+ })) as unknown as AiResponse['content']},falseAnswer];
+ const answer=await answerQuestion({page,question,history:[],enabled:new Set(['study-rooms','worship-duty']),
+  now:new Date(dutyFixture.now),readOnlyPilot:true,
+  rpc:async call=>({data:call.rpc==='study_room_schedule'?rooms:dutyFixture,code:null}),
+  ai:async()=>turns.shift()!,
+ });
+ assert.doesNotMatch(answer.reply,/Fictional model|Fictional own name|Fictional other name|presider/i);
+ return answer.reply;
+}
+
+test('a Duty-only request from Rooms returns only the requested Duty answer',async()=>{
+ const reply=await crossArea(fromRooms,'When do I serve?',[dutyRead]);
+ assert.match(reply,/Your published duties.*Dec 23.*Usher/s);
+ assert.doesNotMatch(reply,/Study Rooms|Demo Room/);
+});
+
+test('a Rooms-only request from Duty returns only verified room facts',async()=>{
+ const reply=await crossArea(fromDuty,'Is a room open today?',[roomsRead]);
+ assert.match(reply,/Open for new reservations.*Demo Room/s);
+ assert.doesNotMatch(reply,/Usher|published duties/);
+});
+
+test('mixed requests preserve Duty beside verified open, paused, and invalid Rooms results',async()=>{
+ const question='When do I serve and is a room open?';
+ for(const [context,requests,rooms,message] of [
+  [fromRooms,[dutyRead,roomsRead],base,/Open for new reservations.*Demo Room/s],
+  [fromDuty,[roomsRead,dutyRead],{...base,bookingsOpen:false},/reservations are paused/],
+  [fromRooms,[{...roomsRead,date:'2026-02-31'},dutyRead],base,/Choose a valid Study Rooms date/],
+ ] as const){
+  const reply=await crossArea(context,question,[...requests],rooms);
+  assert.match(reply,/Your published duties.*Usher/s);
+  assert.match(reply,message);
+  if(rooms!==base||requests.some(request=>'date' in request&&request.date==='2026-02-31'))assert.doesNotMatch(reply,/Demo Room at/);
+ }
+});

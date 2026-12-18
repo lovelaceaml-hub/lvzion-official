@@ -76,10 +76,11 @@ export async function readPilotRooms(requested:unknown,today:string,lookup:Looku
  return result(day,'open',[`Open for new reservations on ${formatDay(day)}, Las Vegas time.`,...lines].join('\n'));
 }
 
-export function pilotRoomsReply(results:readonly Result[]):string{
+export function pilotRoomsReply(results:readonly Result[],maxLength=3900):string{
  const text=[...new Map(results.map(r=>[r.day,r.text])).values()].join('\n\n');
  const suffix='Open Study Rooms to verify times and make reservations.';
- if(text.length+suffix.length+2<=3900)return text+'\n\n'+suffix;
- const limit=text.lastIndexOf('\n',3700);
- return (limit<0?'':text.slice(0,limit)+'\n\n')+'More results are available in Study Rooms. '+suffix;
+ if(text.length+suffix.length+2<=maxLength)return text+'\n\n'+suffix;
+ const remainder='More results are available in Study Rooms. '+suffix;
+ const limit=text.lastIndexOf('\n',Math.max(0,maxLength-remainder.length-2));
+ return (limit<0?'':text.slice(0,limit)+'\n\n')+remainder;
 }

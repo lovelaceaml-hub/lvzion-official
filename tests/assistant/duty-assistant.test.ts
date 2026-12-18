@@ -231,10 +231,14 @@ test('pilot answers both areas while refusing out-of-scope reads and any proposa
  const db=fakeDb();
  const pilot={...db.client,readOnlyPilot:true};
  const s=script(use('read_area',{area:'talk'},'t1'),use('propose_change',{area:'study-rooms',command:booking},'t2'),
-  use('read_area',{area:'study-rooms',date:tomorrow},'t3'),text('See Study Rooms for booking.'));
+  use('read_area',{area:'study-rooms',date:tomorrow},'t3'),use('read_area',{area:'worship-duty'},'t4'),text('All rooms are reserved.'));
  const res=await handleAssistantRequest(post('ask',{message:'When do I serve and is a room open?',page:'/modules/worship-duty'}),'ask',deps(pilot,s.ai));
  assert.equal(res.status,200);assert.match(res.headers.get('cache-control')??'',/no-store/);
- assert.equal((await res.json()).proposal,undefined);
+ const answer=await res.json();
+ assert.equal(answer.proposal,undefined);
+ assert.match(answer.reply,/Your published duties.*Usher/s);
+ assert.match(answer.reply,/Open for new reservations.*Room A/s);
+ assert.doesNotMatch(answer.reply,/All rooms are reserved/);
  assert.deepEqual(s.seen[0].tools.map(t=>t.name),['read_area']);
  const schema=s.seen[0].tools[0].input_schema.properties as {area:{enum:string[]}};
  assert.deepEqual(schema.area.enum,['worship-duty','study-rooms']);
@@ -245,7 +249,7 @@ test('pilot answers both areas while refusing out-of-scope reads and any proposa
  const opening=String(s.seen[0].messages[0].content);
  assert.match(opening,/usher_1/);
  assert.doesNotMatch(opening,/Ana Example|Assigned member|presider|44444444/);
- assert.deepEqual(db.calls.map(c=>c.name),['assistant_begin_v2','worship_workspace_v2','study_room_schedule','assistant_reply_v2']);
+ assert.deepEqual(db.calls.map(c=>c.name),['assistant_begin_v2','worship_workspace_v2','study_room_schedule','worship_workspace_v2','assistant_reply_v2']);
  assert.equal(db.calls.at(-1)?.args?.p_proposal,null);
 });
 
