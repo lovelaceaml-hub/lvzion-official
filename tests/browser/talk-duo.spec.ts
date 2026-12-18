@@ -135,6 +135,7 @@ test.describe('Talk v2 on an isolated loopback server',()=>{
    const threadLink=origin+room+'#thread-'+anchor.slice(2);
 
    fixture.use(member.isla);
+   await page.goto(origin+'/talk');
    const read=page.waitForResponse(r=>r.url().endsWith('/api/talk/command')&&r.request().postDataJSON().op==='read'&&r.ok());
    await page.goto(origin+room+'#'+anchor);
    await expect(message).toBeFocused();
@@ -143,12 +144,13 @@ test.describe('Talk v2 on an isolated loopback server',()=>{
    await expect(inbox.getByRole('button',{name:/Seen by/})).toHaveCount(0);
 
    fixture.use(member.ben);
+   await page.goto(origin+'/talk');
    await page.goto(threadLink);
    const thread=page.getByRole('dialog',{name:'Replies'});
    await expect(thread.getByText('Fictional Duo welcome message')).toBeVisible();
    await thread.getByRole('button',{name:'Stop telling me about this'}).click();
    await expect(thread.getByRole('button',{name:'Tell me about replies again'})).toBeVisible();
-   await page.goto(threadLink);
+   await page.reload();
    await expect(thread.getByRole('button',{name:'Tell me about replies again'})).toBeVisible();
    await thread.getByRole('button',{name:'Close replies view'}).click();
    await message.getByRole('button',{name:'Seen by 1'}).click();
@@ -179,6 +181,7 @@ test.describe('Talk v2 on an isolated loopback server',()=>{
    await expect(message).toHaveCount(0);
    await page.setViewportSize({width:466,height:678});
    await expect(detail.getByRole('heading',{name:'Not available right now'})).toBeVisible();
+   await page.goto(origin+'/talk');
    await page.goto(threadLink);
    await expect(detail.getByRole('heading',{name:'Not available right now'})).toBeVisible();
    await page.goBack();
