@@ -38,6 +38,13 @@ test('a service with no kind of worship is a Sabbath Day, as everywhere in lvz.a
  assert.equal(d.services[0].worship,'Sabbath Day');
 });
 
+test('a roster member with no duties yet is still checked and placed in their department',()=>{
+ const d=readBackup({documents:{'departments/usher-brothers/members/u9':{departmentId:'usher-brothers',memberName:'Isla Example',duties:[],active:true}}},'2027-01-01');
+ assert.deepEqual(namesIn(d),['Isla Example']);
+ const {ids}=mapNames(namesIn(d),people);
+ assert.deepEqual(buildPayload(d,ids,{dryRun:true,placeMembers:true,people}).memberships,[{memberId:id(109),department:'usher-brothers'}]);
+});
+
 test('the name map check settles each name once, or says why not; a private map settles the rest',()=>{
  const d=readBackup(backup());
  const names=namesIn(d);

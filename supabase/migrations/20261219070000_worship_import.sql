@@ -124,7 +124,7 @@ $$;
 --  memberships:[{memberId,department}] (only when the script is asked to place members in departments)}
 create function app_private.worship_import_load(p jsonb) returns jsonb language plpgsql volatile security definer set search_path='' as $$
 declare v_dry boolean;v_owner uuid;v_counts jsonb;v_refused jsonb:='[]'::jsonb;v_item jsonb;v_cell jsonb;v_service app_private.worship_services;v_start timestamptz;
- v_duty text;v_dept text;v_key text;v_n integer;v_past boolean;v_sid uuid;
+ v_duty text;v_dept text;v_key text;v_n integer;v_past boolean;v_sid uuid;v_before integer;
  c_created int:=0;c_found int:=0;c_past int:=0;c_future int:=0;c_kept int:=0;c_unmatched int:=0;c_refused int:=0;c_takes int:=0;c_defaults int:=0;c_pairs int:=0;
  c_manual int:=0;c_weekly int:=0;c_days int:=0;c_setlists int:=0;c_members int:=0;c_unknown int:=0;c_avail int:=0;
 begin
@@ -213,6 +213,7 @@ begin
    v_past:=v_service.begins_at<=clock_timestamp();
    -- Held date exceptions for this service, before its duties are placed (a new service already got them from the trigger).
    perform app_private.worship_import_apply_held(v_service.id);
+   v_before:=c_future;
    for v_cell in select value from jsonb_array_elements(coalesce(v_item->'duties','[]'::jsonb)) loop
     v_duty:=app_private.worship_import_duty(v_cell->>'duty');
     if v_duty is null then c_unknown:=c_unknown+1;continue;end if;
@@ -231,6 +232,8 @@ begin
      v_refused:=v_refused||jsonb_build_object('date',v_item->>'date','label',v_item->>'label','duty',v_duty,'reason',left(sqlerrm,80));c_refused:=c_refused+1;
     end;
    end loop;
+   -- Upcoming duties placed: the service's version moves on, so a Fill, paste or edit prepared before the move is refused.
+   if c_future>v_before then update app_private.worship_services set version=version+1 where id=v_service.id;end if;
   end loop;
   for v_item in select value from jsonb_array_elements(coalesce(p->'setlists','[]'::jsonb)) loop
    if coalesce(v_item->>'date','')!~'^\d{4}-\d{2}-\d{2}$' or v_item->>'label' not in ('Early Morning','Morning','Afternoon','Evening','Commemoration')

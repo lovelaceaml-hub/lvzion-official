@@ -69,6 +69,9 @@ test('Worship Duty import: dry run, real run, second run and the side by side ch
    assert.equal(await one<string>(`select song_key v from app_private.worship_setlist_songs order by position limit 1`),'001');
    assert.equal(await one<number>(`select count(*)::int v from app_private.worship_setlist_songs`),2,'a repeated song counts once');
    assert.equal(await one<string>(`select status v from app_private.worship_services where (begins_at at time zone 'America/Los_Angeles')::date='${SOON}'`),'published');
+   assert.equal(await one<number>(`select version v from app_private.worship_services where (begins_at at time zone 'America/Los_Angeles')::date='${SOON}'`),1,
+    'placing upcoming duties moves the service version on, so an older Fill or edit is refused');
+   assert.equal(await one<number>(`select version v from app_private.worship_services where (begins_at at time zone 'America/Los_Angeles')::date='${PAST}'`),0,'history only: no change');
    assert.equal(await count('church_services'),3,'every service joins the shared list');
    assert.equal(await one<boolean>(`select a.available v from app_private.worship_service_availability a join app_private.worship_services s on s.id=a.service_id where a.member_id='${member(101)}' and (s.begins_at at time zone 'America/Los_Angeles')::date='${SOON}'`),true,
     'away that day, but free for that one service, so the duty there still moved');

@@ -10,7 +10,7 @@ export type Person={memberId:string;name:string;status:string;departments:string
 export type NameMap=Record<string,string>;
 export type NameProblem={name:string;reason:'unknown'|'shared'|'bad-map'|'inactive'};
 export type OldService={date:string;time:string;label:string;worship:string;duties:{duty:string;name:string}[]};
-export type OldData={capturedAt:string|null;services:OldService[];takes:{name:string;duty:string;department:string}[];defaults:{duty:string;name:string}[];
+export type OldData={capturedAt:string|null;services:OldService[];roster:{name:string;department:string}[];takes:{name:string;duty:string;department:string}[];defaults:{duty:string;name:string}[];
  pairs:{a:string;b:string}[];manualOnly:{name:string;department:string}[];weeklyAway:{name:string;period:string}[];daysOff:{name:string;day:string}[];
  serviceAvailability:{name:string;day:string;label:string|null;available:boolean}[];setlists:{date:string;label:string;worship:string;songs:string[]}[];notMoved:Record<string,number>};
 export type ImportPayload={dryRun:boolean;capturedAt:string|null;services:{date:string;time:string;label:string;worship:string;duties:{duty:string;memberId:string|null}[]}[];
@@ -31,7 +31,7 @@ const DEFAULT_TIME:Record<string,string>={'Early Morning':'05:00','Morning':'09:
 /** Everything the import moves, read from the backup's documents ({path: data}). */
 export function readBackup(backup:unknown,today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())):OldData{
  const b=obj(backup),docs=obj(b.documents);
- const out:OldData={capturedAt:typeof b.capturedAt==='string'?b.capturedAt:null,services:[],takes:[],defaults:[],pairs:[],manualOnly:[],weeklyAway:[],daysOff:[],serviceAvailability:[],setlists:[],notMoved:{}};
+ const out:OldData={capturedAt:typeof b.capturedAt==='string'?b.capturedAt:null,services:[],roster:[],takes:[],defaults:[],pairs:[],manualOnly:[],weeklyAway:[],daysOff:[],serviceAvailability:[],setlists:[],notMoved:{}};
  const skip=(what:string)=>{out.notMoved[what]=(out.notMoved[what]??0)+1;};
  const settings=obj(docs['app/settings']);
  for(const [path,raw] of Object.entries(docs).sort(([a],[b])=>a.localeCompare(b))){
@@ -44,6 +44,7 @@ export function readBackup(backup:unknown,today=new Intl.DateTimeFormat('en-CA',
   }else if(parts[0]==='departments'&&parts[2]==='members'&&parts.length===4){
    const name=str(d.memberName??d.member),department=str(d.departmentId??d.department??parts[1]);
    if(!name||d.active===false||str(d.status)==='inactive'){skip('inactive roster entries');continue;}
+   out.roster.push({name,department});
    for(const duty of Array.isArray(d.duties)?d.duties:[])if(str(duty))out.takes.push({name,duty:str(duty),department});
    const av=obj(d.availability);
    for(const [key,status] of Object.entries(obj(av.recurring))){const p=period(key);if(p&&str(status).toLowerCase()==='unavailable')out.weeklyAway.push({name,period:p});else if(!p)skip('weekly availability not by service');}
@@ -77,7 +78,7 @@ export function readBackup(backup:unknown,today=new Intl.DateTimeFormat('en-CA',
 
 /** Every distinct name in the backup, in today's spelling of the duty app's own name map (app/nameMap). */
 export function namesIn(data:OldData):string[]{
- const all=[...data.services.flatMap(s=>s.duties.map(d=>d.name)),...data.takes.map(t=>t.name),...data.defaults.map(d=>d.name),...data.manualOnly.map(m=>m.name),
+ const all=[...data.services.flatMap(s=>s.duties.map(d=>d.name)),...data.roster.map(r=>r.name),...data.takes.map(t=>t.name),...data.defaults.map(d=>d.name),...data.manualOnly.map(m=>m.name),
   ...data.weeklyAway.map(w=>w.name),...data.daysOff.map(d=>d.name),...data.serviceAvailability.map(a=>a.name)];
  const seen=new Map<string,string>();for(const n of all)if(!seen.has(nameKey(n)))seen.set(nameKey(n),n);
  return [...seen.values()].sort((a,b)=>a.localeCompare(b));
@@ -114,7 +115,7 @@ export function buildPayload(data:OldData,ids:Map<string,string|null>,opts:{dryR
  if(opts.placeMembers){
   const slug=(d:string)=>d.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
   const placed=new Map((opts.people??[]).map(p=>[p.memberId,new Set(p.departments.map(slug))]));
-  payload.memberships=uniq(withId(data.takes).map(t=>({memberId:t.memberId,department:t.department})).filter(m=>!placed.get(m.memberId)?.has(slug(m.department))));
+  payload.memberships=uniq(withId(data.roster).map(t=>({memberId:t.memberId,department:t.department})).filter(m=>!placed.get(m.memberId)?.has(slug(m.department))));
  }
  return payload;
 }
