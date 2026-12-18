@@ -38,7 +38,7 @@ type Props={
  workspace:Workspace;
  /** Fictional content for the concept preview only (lib/demo-home.ts); the live Home passes nothing. */
  sample?:SampleHome;manageHref:string;experience?:ModuleFeed;experienceReady?:boolean;experienceFailed?:boolean;
- frame?:ReactNode;areaPage?:'home'|'week'|'notifications';calendar?:boolean;
+ frame?:ReactNode;talkActivity?:ReactNode;areaPage?:'home'|'week'|'notifications';calendar?:boolean;
  onModuleNoticeRead?:(noticeId:string)=>Promise<void>;
 };
 type Section='home'|'manage'|'notifications';
@@ -58,7 +58,7 @@ function nextMonth(day:string,offset:number){
 const longDay=(day:string)=>formatDay(day,{weekday:'long',month:'long',day:'numeric'});
 const plural=(n:number,one:string,many:string)=>n+' '+(n===1?one:many);
 
-export default function MemberHome({workspace:w,sample,manageHref,experience,experienceReady=false,experienceFailed=false,frame,areaPage,calendar,onModuleNoticeRead}:Props){
+export default function MemberHome({workspace:w,sample,manageHref,experience,experienceReady=false,experienceFailed=false,frame,talkActivity,areaPage,calendar,onModuleNoticeRead}:Props){
  const demo=sample!==undefined;
  const[section,setSection]=useState<Section>(areaPage==='notifications'?'notifications':'home');
  const[period,setPeriod]=useState<Period>(areaPage==='week'?'week':'today');
@@ -278,6 +278,7 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
      </div>}
      {period==='today'&&<>
       {attention}
+      {unified&&talkActivity&&<div className="ui-glass ui-glass-tight lvz-talk-activity-entry">{talkActivity}</div>}
       {unified?hasManage&&reviewEntry:hero()}
       {!demo&&(unified||!myWeek.loading)&&weekEntry}
       {!unified&&quickAccess}
