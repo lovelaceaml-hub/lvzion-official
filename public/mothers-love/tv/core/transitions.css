@@ -1,0 +1,41 @@
+/* The live TV's scene transition animates the two scene roots directly
+ * (see core/transitions.js); this layer stays empty and only its
+ * still-mode guard matters. */
+#tv #transition-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 950;
+  visibility: hidden;
+  opacity: 0;
+}
+
+#tv #transition-layer.active { visibility: visible; opacity: 1; }
+#tv #transition-layer:empty { visibility: hidden; opacity: 0; display: none; }
+
+#tv.still #transition-layer,
+#tv.still #transition-layer * {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* Bubble entrance after a scene change (core/transitions.js drives the two
+ * properties): the circle and its rings fade and grow in together, while the
+ * slot itself keeps the position and drift its scene gives it. */
+#tv .orb-slot[data-arriving] > .orb-life {
+  opacity: var(--arrive-o, 1);
+  transform: scale(var(--arrive-s, 1));
+  /* renderer.css eases .orb-life opacity over .6 s; the entrance sets every
+   * frame itself, so that ease would only make it lag and flash. */
+  transition: none;
+}
+
+#tv .orb-slot[data-arriving]::before {
+  opacity: calc(.7 * var(--arrive-o, 1));
+  transform: scale(var(--arrive-s, 1));
+}
+
+#tv .orb-slot[data-arriving]::after {
+  opacity: var(--arrive-o, 1);
+  transform: scale(var(--arrive-s, 1));
+}

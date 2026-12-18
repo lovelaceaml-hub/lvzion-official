@@ -2,7 +2,7 @@
  * Where a member goes after signing in: the app they were opening, or Home.
  * Only these names are accepted, never an address, so a link cannot use sign-in to send anyone elsewhere.
  */
-const APPS=['announcements','concert','contacts','continuous-display','gospel-planning','group-goals','guidance-teachers','study-rooms','work-mission-prayer','worship-duty'] as const;
+const APPS=['announcements','concert','contacts','continuous-display','gospel-planning','group-goals','guidance-teachers','mothers-love','preaching','study-rooms','work-mission-prayer','worship-duty'] as const;
 export type ReturnApp=typeof APPS[number];
 /** The sign-in link for an app's own page. */
 export const signInTo=(app:ReturnApp)=>'/sign-in?continue='+app;

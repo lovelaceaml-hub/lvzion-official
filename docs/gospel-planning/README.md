@@ -9,6 +9,10 @@
 - No meeting places or Gospel roles were configured at the last check (2026-10-25). Still to do: first setup (below) and signed-in live checks.
 - Draft PR #11 (`feature/gospel-planning-r1`, fictional preview and review SQL) was never merged; its useful parts were rebuilt in #68.
 
+## My Preaching moved (December 18, 2026)
+
+My Preaching is now its own module, [Preaching](../preaching/README.md) (plan choice pr-d01 a). This page keeps My Group and Manage; the dock's Preaching button opens the new module. The section below describes the old tab and stays for history. The `gp_private` preaching tables stay in place, unused; the Gospel Review week counts still read them (now always 0) until the group parts are rebuilt (thread B1), which should read the Preaching module instead.
+
 ## What it does
 
 One app at `/modules/gospel-planning`. Dock: Preaching (left), the center Apps button, My Group (right); More holds Manage Gospel Planning for module managers. A sideways swipe also changes tab.

@@ -792,6 +792,76 @@
    "source": "supabase/migrations/20261218204700_announcements_audiences.sql",
    "status": "not applied",
    "note": "Announcements audiences (one app plan an-p01, an-p03 to an-p05): members-only default, everyone/group/unit/department audiences checked on every read, group leaders post to their own group and units, pinning, first day, separate public and TV lists (tv_announcements, server only). Tested only in disposable PGlite (tests/announcements-database.test.ts, tests/announcements-audiences-database.test.ts). Count app_private.announcements just before applying (0 on 2026-12-18). Apply with the release that ships the new screen; the old screen keeps working on it (a post without audience is for everyone). Release is the coordinator's call."
+  },
+  {
+   "name": "worship_catalog_services",
+   "repository_version": "20261218190000",
+   "source": "supabase/migrations/20261218190000_worship_catalog_services.sql",
+   "status": "not applied",
+   "note": "One app plan thread A1 foundation (2026-12-18): the shared church services list (church_services, list and manager command), Worship services linked to it, and the duty catalog as owner-editable settings with Children's Teachers (9 departments, 31 duties) and the old-name table. Adds the Children's Teachers row to public.departments. Tested in disposable PGlite (tests/worship-catalog-services-database.test.ts plus the existing Worship and My Week database tests). Release is the coordinator's call (Anthony, 2026-12-18)."
+  },
+  {
+   "name": "contacts_ministry",
+   "repository_version": "20261218194500",
+   "source": "supabase/migrations/20261218194500_contacts_ministry.sql",
+   "status": "not applied",
+   "note": "Contacts, the Bible study half (one app plan A5): activity log, three courses, per-member quiet days, planned studies, server search and counts, phone edit with history, sharing one contact with several chosen members. Adds tables and functions only; existing reads (contacts_workspace_r3, contacts_detail_r3) and the command keep working for the released screens. Tested only in disposable PGlite (tests/contacts-ministry-database.test.ts). Release is the coordinator's call; apply before deploying the new Contacts screens."
+  },
+  {
+   "name": "worship_board",
+   "repository_version": "20261218200000",
+   "source": "supabase/migrations/20261218200000_worship_board.sql",
+   "status": "not applied",
+   "note": "One app plan thread A1 Slice 1 (2026-12-18): worship_settings (swaps switch, off by default), worship_swaps, worship_board read for My Duties, Schedule and Tasks, worship_swap_options and worship_board_command (settings, swap ask, answer, withdraw, leader decide), audited and version-checked. Needs 20261218190000_worship_catalog_services first. Tested in disposable PGlite (tests/worship-board-database.test.ts). Release is the coordinator's call (Anthony, 2026-12-18)."
+  },
+  {
+   "name": "worship_manage",
+   "repository_version": "20261218223000",
+   "source": "supabase/migrations/20261218223000_worship_manage.sql",
+   "status": "not applied",
+   "note": "One app plan thread A1 Slice 2 (2026-12-18): duty defaults, a version per department list and for pairs, worship_plan_data (the leaders' Fill and Checks read) and worship_manage_command (qualify, manual, default, owner pair), audited. Needs 20261218190000 and 20261218200000 first. Tested in disposable PGlite (tests/worship-manage-database.test.ts). Release is the coordinator's call (Anthony, 2026-12-18)."
+  },
+  {
+   "name": "worship_songs",
+   "repository_version": "20261218233000",
+   "source": "supabase/migrations/20261218233000_worship_songs.sql",
+   "status": "not applied",
+   "note": "One app plan thread A1 Slice 3 (2026-12-18): song keys and categories, private lyrics, setlists that stand alone, history once per service (confirmed plans count 3 hours after the start), reads for presiders, song editors and the owner, the song editors' record and remove, and the Signal song tool's server-only ingest, counts and catalog plus the owner's catalog and lyrics load. Adds no songs or lyrics. Needs 20261218190000 to 20261218223000 first. Tested in disposable PGlite (tests/worship-songs-database.test.ts). Release is the coordinator's call (Anthony, 2026-12-18)."
+  },
+  {
+   "name": "worship_cover_asks",
+   "repository_version": "20261218235500",
+   "source": "supabase/migrations/20261218235500_worship_cover_asks.sql",
+   "status": "not applied",
+   "note": "One app plan thread A1 Slice 4 (2026-12-18): asking members to cover (one, or up to five in order; a day each, never later than 2 hours before), worship_cover_ask_command (ask, stop, answer), reads, candidates and a sweep scheduled with pg_cron as lvz-worship-cover-sweep every 5 minutes when pg_cron is available (it creates the extension). Needs 20261218190000 to 20261218233000 first. Tested in disposable PGlite (tests/worship-cover-asks-database.test.ts). Release is the coordinator's call (Anthony, 2026-12-18)."
+  },
+  {
+   "name": "mothers_love",
+   "repository_version": "20261218213000",
+   "source": "supabase/migrations/20261218213000_mothers_love.sql",
+   "status": "not applied",
+   "note": "Mother's Love module (one app plan A2, slice 1): public-page kit (bad-language hold, per-minute limiter) and the module's records, counting rules, hearts and review commands. Registers the module as a DRAFT with collection closed, so applying it changes nothing members see. Tested only in disposable PGlite (tests/mothers-love-database.test.ts). Applying it, approving the module and opening collection are named requests to the project coordinator. Guide: docs/mothers-love/README.md."
+  },
+  {
+   "name": "preaching_module",
+   "repository_version": "20261218220000",
+   "source": "supabase/migrations/20261218220000_preaching_module.sql",
+   "status": "not applied",
+   "note": "One app plan thread A4 slice 1 (2026-12-18, PR #186 merged): the Preaching module (app_private.preach_* tables, preaching_workspace and preaching_command), registered approved at /modules/preaching, starts empty. Tested in disposable PGlite (tests/preaching-database.test.ts, with slice 2, 95+ assertions; tests/browser/preaching.spec.ts). Release is the coordinator's call (Anthony, 2026-12-18)."
+  },
+  {
+   "name": "mothers_love_tv",
+   "repository_version": "20261218223500",
+   "source": "supabase/migrations/20261218223500_mothers_love_tv.sql",
+   "status": "not applied",
+   "note": "Mother's Love TV (one app plan A2, slice 4): the TV snapshot for the slide inside Church Display (service role only; published recipients and messages, never senders; nothing in Quiet or Neutral) and the TV settings command for a manager grant or the owner. Needs 20261218213000_mothers_love first. Tested only in disposable PGlite (tests/mothers-love-tv-database.test.ts). Applying it is part of the Mother's Love switch-on named request."
+  },
+  {
+   "name": "preaching_places",
+   "repository_version": "20261219000000",
+   "source": "supabase/migrations/20261219000000_preaching_places.sql",
+   "status": "not applied",
+   "note": "One app plan thread A4 slice 2 (2026-12-18): wider place kinds (the public list's kinds), private favorite places and regions, member place suggestions that managers add or decline, and the workspace reader wrapped as preach_workspace_core plus preach_workspace_more. Needs 20261218220000_preaching_module first. Starts empty. Tested in disposable PGlite (tests/preaching-database.test.ts). Release is the coordinator's call (Anthony, 2026-12-18)."
   }
  ],
  "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",

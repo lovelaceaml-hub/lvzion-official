@@ -31,7 +31,7 @@ export function FrameControls(props:Controls){
  return null;
 }
 /** Pages anyone may open. They never show member navigation or the profile circle. */
-const publicRoutes=['/sign-in','/sign-up','/signup','/reset-password','/request-access','/activate','/auth','/install','/concert'];
+const publicRoutes=['/sign-in','/sign-up','/signup','/reset-password','/request-access','/activate','/auth','/install','/concert','/mothers-love'];
 export const isPublicRoute=(path:string)=>path==='/'||publicRoutes.some(r=>path===r||path.startsWith(r+'/'));
 function routeDetails(path:string):{title:string;icon:IconName}{
  if(path==='/appearance')return{title:'Appearance',icon:'contrast'};
@@ -81,7 +81,7 @@ export default function AppFrame({children}:{children:ReactNode}){
  const menu=useRef<HTMLDialogElement>(null),nav=useRef<HTMLElement>(null),pill=useRef<HTMLSpanElement>(null);
  const controls=registration?.path===path?registration.controls:null;
  const details=routeDetails(path);
- const immersive=path==='/display'||path==='/qr';
+ const immersive=path==='/display'||path==='/qr'||path==='/mothers-love/tv';
  const publicPage=isPublicRoute(path);
  const memberRoute=path.startsWith('/members')||path.startsWith('/modules')||path==='/appearance'||path==='/talk'||path.startsWith('/talk/');
  // A module that registered its controls has loaded a member view, so its

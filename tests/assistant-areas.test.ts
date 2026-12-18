@@ -28,6 +28,7 @@ const CASES:Case[]=[
  {area:'group-goals',read:'group_goals_workspace',write:'group_goals_command',command:{op:'log.save',logId:null,expectedVersion:null,date:tomorrow,preachingTimes:1,preachingMinutes:30,peoplePreached:2,studies:0,fruits:0,note:null}},
  {area:'group-hub',read:'group_hub_workspace',write:'group_hub_command',command:{op:'care.save',careId:null,expectedVersion:null,groupId:id(30),kind:'prayer',aboutMemberId:null,title:'Pray for travel',details:null,visibility:'group'}},
  {area:'gospel-planning',read:'gospel_planning_workspace',write:'gospel_planning_command',command:{action:'plan.save',payload:{week:monday,expected:0,review:'',plan:'Visit two families',nextAction:''}}},
+ {area:'preaching',read:'preaching_workspace',write:'preaching_command',command:{action:'session.respond',payload:{id:id(70),expected:1,expectedResponse:0,response:'accepted'}}},
  {area:'guidance-teachers',read:'guidance_teachers_workspace',write:'guidance_teachers_command',command:{op:'assign',serviceId:id(40),expectedVersion:1,location:'main',position:1,memberId:id(1)}},
  {area:'morning-prayer',read:'mpg_live_home',write:'mpg_live_command',command:{expectedVersion:1,action:{type:'volunteer',occurrenceIds:[id(50)]}}},
  {area:'contacts',read:'contacts_agenda_r3',write:'contacts_command_r3',command:{id:id(60),version:0,operation:'create',data:{name:'Ben Example'}}}
@@ -111,3 +112,12 @@ for(const r of READ_ONLY){
   await ask(outsider,o);assert.equal(lastResult(o.seen[1]).is_error,true);
  });
 }
+
+test('contacts: Little may log and plan, but sharing and owner-only changes stay in the app',()=>{
+ const area=AREAS.find(a=>a.id==='contacts')!;
+ const cmd=(operation:string,data:Record<string,unknown>,version=3)=>({id:'00000000-0000-4000-8000-000000000061',version,requestId:'00000000-0000-4000-8000-000000000062',operation,data});
+ assert.equal(area.write!(cmd('log',{kind:'call',outcome:'answered',at:'2026-12-18T10:00:00Z'})).rpc,'contacts_command_r3');
+ for(const [op,data] of [['share',{target:'00000000-0000-4000-8000-000000000063'}],['revoke',{target:'00000000-0000-4000-8000-000000000063'}],
+  ['remove-log',{target:'00000000-0000-4000-8000-000000000064'}],['dnc',{}],['archive',{}],['edit',{name:'Example Person'}]] as const)
+  assert.throws(()=>area.write!(cmd(op,data)),op);
+});

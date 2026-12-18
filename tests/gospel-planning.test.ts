@@ -145,6 +145,6 @@ test('API routes enforce sign-in, same-origin JSON and the strict parser',async(
  assert.match(read,/memberClient\(\)/);assert.match(read,/weekKey/);
  const page=await readFile('app/modules/gospel-planning/page.tsx','utf8');
  assert.match(page,/FrameControls/);assert.doesNotMatch(page,/localStorage\.setItem/);
- for(const file of ['components/gospel-planning/preaching.tsx','components/gospel-planning/group.tsx'])
+ for(const file of ['components/gospel-planning/group.tsx','components/preaching/session.tsx','components/preaching/workspace.tsx'])
   assert.doesNotMatch(await readFile(file,'utf8'),/href=\{?["'`][^"'`]*\?/,'Contacts links carry no session or contact data');
 });

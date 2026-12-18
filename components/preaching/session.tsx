@@ -1,0 +1,57 @@
+'use client';
+/** One session: its status, people and place, and the next step for this member or leader. */
+import {Check,MapPin,UsersRound} from '../home-icons';
+import {Tag} from '../ui-kit';
+import {dayLabel,nextAction,sessionDay,sessionStatus,timeRange,type Session} from '../../lib/preaching/contract';
+import {StatusTag,type Send} from './shared';
+
+export type Open=(kind:'change'|'place'|'result'|'reject',session:Session)=>void;
+
+export function SessionRow({session,now,onOpen,selected}:{session:Session;now:number;onOpen:()=>void;selected?:boolean}){
+ const status=sessionStatus(session,now),others=session.participants.filter(p=>!p.self||!session.mine);
+ return <button type="button" className="pr-row" aria-current={selected?'true':undefined} onClick={onOpen}>
+  <span className="pr-when"><strong>{dayLabel(sessionDay(session))}</strong><small>{timeRange(session.start,session.end)}</small></span>
+  <span className="pr-what"><strong>{session.place?.label??'Place removed'}</strong>
+   <small>{others.length?(session.mine?'With ':'')+others.map(p=>p.name).join(', '):'Partner needed'}</small></span>
+  <StatusTag status={status}/>
+ </button>;
+}
+
+export function SessionDetail({session,now,send,busy,onOpen}:{session:Session;now:number;send:Send;busy:boolean;onOpen:Open}){
+ const status=sessionStatus(session,now),self=session.participants.find(p=>p.self),step=nextAction(session,now);
+ const future=Date.parse(session.start)>now,open=session.phase==='published'||session.phase==='proposal';
+ const canEdit=open&&future&&!session.report&&(session.leads||(session.createdBySelf&&session.mine));
+ const canPlace=open&&future&&!session.report&&session.mine&&!canEdit;
+ const respond=(response:'accepted'|'declined')=>self&&send('session.respond',{id:session.id,expected:session.version,expectedResponse:self.responseVersion,response});
+ return <article className="pr-detail" aria-label="Session">
+  <div className="pr-detail-head"><StatusTag status={status}/>{session.origin!=='member'&&<Tag>Planned by a leader</Tag>}</div>
+  <h3>{dayLabel(sessionDay(session),'long')}</h3>
+  <p className="pr-detail-time">{timeRange(session.start,session.end)}</p>
+  <p className="pr-quiet">{status.detail}</p>
+  <dl className="pr-facts">
+   <div><dt><MapPin size={18}/><span className="ui-visually-hidden">Place</span></dt><dd>{session.place?<>{session.place.label}{session.place.region&&<small>{[session.place.area,session.place.region].filter(Boolean).join(', ')}</small>}{session.place.address&&<small>{session.place.address}</small>}</>:'Place removed'}</dd></div>
+   <div><dt><UsersRound size={18}/><span className="ui-visually-hidden">People</span></dt><dd>
+    <ul className="pr-people">{session.participants.map(p=><li key={p.id}><span>{p.self?'You':p.name}</span>
+     {session.phase==='published'&&<small data-tone={p.response==='declined'?'danger':undefined}>{p.response==='accepted'?'Confirmed':p.response==='declined'?'Declined':p.reconfirm?'Confirming again':'Not answered yet'}</small>}
+     {session.leads&&!p.self&&p.free===false&&future&&<small>Outside their availability</small>}</li>)}</ul>
+   </dd></div>
+  </dl>
+  {session.changeReason&&<p className="pr-quiet">Last change: {session.changeReason}</p>}
+  {session.report&&<div className="pr-report"><strong>{session.report.outcome==='completed'?'We went':'Not held'}</strong>{session.report.note&&<p>{session.report.note}</p>}
+   <small>Recorded by {session.report.authorSelf?'you':session.report.author}{session.report.corrected?' · corrected':''}</small></div>}
+  <div className="pr-actions">
+   {step==='respond'&&<><button type="button" className="ui-button" disabled={busy} onClick={()=>void respond('accepted')}><Check size={18}/>Confirm</button>
+    <button type="button" className="ui-button ui-button-secondary" disabled={busy} onClick={()=>void respond('declined')}>I can't</button></>}
+   {step==='report'&&<button type="button" className="ui-button" disabled={busy} onClick={()=>onOpen('result',session)}>Record result</button>}
+   {session.report&&session.mine&&self?.response==='accepted'&&<button type="button" className="ui-button ui-button-quiet" disabled={busy} onClick={()=>onOpen('result',session)}>Correct result</button>}
+   {self?.response==='accepted'&&!session.createdBySelf&&future&&session.phase==='published'&&!session.report&&<button type="button" className="ui-button ui-button-quiet" disabled={busy} onClick={()=>{if(window.confirm('Tell your partners you can no longer go?'))void respond('declined');}}>I can no longer go</button>}
+   {self?.response==='declined'&&future&&session.phase==='published'&&<button type="button" className="ui-button ui-button-quiet" disabled={busy} onClick={()=>void respond('accepted')}>I can go after all</button>}
+   {session.leads&&session.phase==='proposal'&&future&&<button type="button" className="ui-button" disabled={busy} onClick={()=>void send('session.publish',{id:session.id,expected:session.version})}>Publish</button>}
+   {session.leads&&session.phase==='published'&&!session.reviewed&&future&&<button type="button" className="ui-button ui-button-secondary" disabled={busy} onClick={()=>void send('session.review',{id:session.id,expected:session.version})}>Looks good</button>}
+   {canEdit&&<button type="button" className="ui-button ui-button-quiet" disabled={busy} onClick={()=>onOpen('change',session)}>Change</button>}
+   {canPlace&&<button type="button" className="ui-button ui-button-quiet" disabled={busy} onClick={()=>onOpen('place',session)}>Change place</button>}
+   {session.leads&&open&&future&&!session.report&&<button type="button" className="ui-button ui-button-quiet" disabled={busy} onClick={()=>onOpen('reject',session)}>Do not approve</button>}
+   {canEdit&&<button type="button" className="ui-button ui-button-quiet" disabled={busy} onClick={()=>{if(window.confirm('Cancel this session? Partners are told.'))void send('session.cancel',{id:session.id,expected:session.version});}}>Cancel session</button>}
+  </div>
+ </article>;
+}

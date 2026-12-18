@@ -51,3 +51,69 @@ export function fixture(scenario:Scenario,now=Date.now()):Fixture{
   seen:{duties:seenDuties,requests:seenRequests},
  };
 }
+
+/** The rebuilt board (/api/worship-duty/board?read=board) for the same scenario, with fictional names only. */
+export function boardFixture(scenario:Scenario,now=Date.now(),options:{swaps?:boolean}={}):Record<string,unknown>{
+ const {workspace}=fixture(scenario,now);
+ const services=(workspace.services as {id:string;worship:string;period:string;startsAt:string;endsAt:string;status:string;version:number;canPlan:boolean;assignments:Assignment[]}[]);
+ const dept=(id:string)=>id.startsWith('usher_')&&['usher_door','usher_front','usher_back'].includes(id)?'Usher Sisters':'Usher Brothers';
+ const manages=(workspace.manageDepartments as string[]);
+ const vegas=(t:number)=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t));
+ const board={
+  now:new Date(now).toISOString(),from:vegas(now-40*DAY),to:vegas(now+90*DAY),
+  me:{memberId:MEMBER,name:'Fictional Member A',placed:true,owner:false,manages,departments:['Usher Sisters'],songEditor:false},
+  settings:{swaps:options.swaps??true,version:1},
+  catalog:{version:1,names:{},departments:[
+   {key:'Usher Sisters',label:'Usher Sisters',separate:false,active:true,duties:[['usher_door','Usher Door'],['usher_front','Usher Front'],['usher_back','Usher Back']].map(([id,label])=>({id,label,kind:'usher',applies:'always',active:true}))},
+   {key:'Usher Brothers',label:'Usher Brothers',separate:false,active:true,duties:[['usher_1','Usher #1'],['usher_2','Usher #2']].map(([id,label])=>({id,label,kind:'usher',applies:'always',active:true}))},
+  ]},
+  visibleDepartments:['Usher Sisters','Usher Brothers'],
+  services:services.map(s=>({id:s.id,churchServiceId:null,worship:s.worship,period:s.period,startsAt:s.startsAt,endsAt:s.endsAt,place:'Main Sanctuary',note:null,status:s.status,version:s.version,canPlan:s.canPlan,
+   duties:s.assignments.map(a=>({dutyId:a.dutyId,department:dept(a.dutyId),memberId:a.memberId,name:a.memberId?a.name:null,isMine:a.isMine,version:1,askedOff:false,needsCover:!a.memberId,
+    canCover:!a.memberId&&dept(a.dutyId)==='Usher Sisters'&&!s.assignments.some(x=>x.isMine),offered:false,conflict:false}))})),
+  requests:[] as Record<string,unknown>[],
+  swaps:[] as Record<string,unknown>[],
+  daysOff:[],availabilityVersion:1,
+ };
+ if(scenario==='manager'){
+  // A teammate asks Member A to swap, and a swap in Member A's department waits for approval.
+  board.swaps.push({id:rid(20),serviceId:sid(2),dutyId:'usher_door',returnServiceId:null,returnDutyId:null,status:'pending',fromMe:false,toMe:true,leader:false,fromName:'Fictional Member B',toName:'Fictional Member A',startsAt:services[1].startsAt,returnStartsAt:null,createdAt:new Date(now-3600000).toISOString()});
+ }
+ return board;
+}
+export const swapOptionsFixture=(serviceId:string,dutyId:string)=>({serviceId,dutyId,version:1,teammates:[{memberId:OTHER,name:'Fictional Member B',oneWay:true,returns:[]}]});
+
+/** The Manage plan read (/api/worship-duty/board?read=plan) for a leader of Usher Sisters, fictional only. */
+export const THIRD='11111111-1111-4111-8111-000000000003';
+export function planFixture(scenario:Scenario,department:string,now=Date.now()):Record<string,unknown>{
+ const board=boardFixture(scenario,now) as {catalog:{departments:{key:string;duties:{id:string;label:string;kind:string;active:boolean}[]}[]};services:{id:string;worship:string;period:string;startsAt:string;status:string;version:number;duties:{dutyId:string;memberId:string|null}[]}[]};
+ const vegas=(t:number)=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t));
+ const duties=board.catalog.departments.find(d=>d.key===department)?.duties??[];
+ return{now:new Date(now).toISOString(),department,from:vegas(now-20*DAY),to:vegas(now+40*DAY),version:3,pairVersion:0,owner:false,duties,defaults:{},pairs:[],
+  roster:[[MEMBER,'Fictional Member A'],[OTHER,'Fictional Member B'],[THIRD,'Fictional Member C']].map(([memberId,name])=>({memberId,name,active:true,duties:duties.map(d=>d.id),manualOnly:false,weeklyAway:[],unavailable:[]})),
+  services:board.services.map(s=>({id:s.id,worship:s.worship,period:s.period,startsAt:s.startsAt,date:vegas(Date.parse(s.startsAt)),status:s.status,version:s.version,inRange:true,
+   applies:duties.map(d=>d.id),assignments:Object.fromEntries(s.duties.filter(d=>d.memberId).map(d=>[d.dutyId,d.memberId]))}))};
+}
+
+/** Fictional song book: the four sample songs of the Presider catalog with made-up history and one lyric line. */
+export function songBookFixture(now=Date.now(),canEdit=false){
+ const day=(ago:number)=>new Date(now-ago*86400000).toLocaleDateString('en-CA',{timeZone:'America/Los_Angeles'});
+ const rows:[string,string,number,string,number,string|null][]=[['NS 1','Sample Song One',210,'Faith',3,day(4)],['NS 2','Sample Song Two',185,'Glory',2,day(20)],['NS 3','Sample Song Three',240,'Faith',1,day(200)],['NS 4','Sample Song Four',200,'Hope',0,null]];
+ return{now:new Date(now).toISOString(),canEdit,lyrics:4,songs:rows.map(([code,title,seconds,category,times,last],i)=>({id:'77777777-7777-4777-8777-'+String(i+1).padStart(12,'0'),key:code.toLowerCase().replace(/[^a-z0-9]+/g,'-'),code,title,seconds,category,active:true,times,last}))};
+}
+export function setlistsFixture(from:string,to:string,now=Date.now()){
+ const d=new Date(now-4*86400000).toLocaleDateString('en-CA',{timeZone:'America/Los_Angeles'});
+ return{from,to,setlists:[{key:d+'_morning',date:d,label:'Morning',worship:'Sabbath Day',sources:['signal'],songs:['ns-1','ns-2']}]};
+}
+
+/** Fictional cover asks: one waits on Member A; one empty Usher Front needs someone; one ask in progress. */
+export function coverAsksFixture(now=Date.now()){
+ const at=(d:number)=>new Date(now+d*DAY).toISOString();
+ return{now:new Date(now).toISOString(),
+  forMe:[{askId:rid(40),serviceId:sid(2),dutyId:'usher_back',worship:'Sabbath Day',period:'Morning',startsAt:at(6),expiresAt:at(1)}],
+  led:[{askId:rid(41),serviceId:sid(2),dutyId:'usher_door',startsAt:at(6),status:'asking',closedReason:null,asked:'Fictional Member B',expiresAt:at(1),waiting:2,tried:[]},
+   {askId:rid(42),serviceId:sid(1),dutyId:'usher_back',startsAt:at(3),status:'declined',closedReason:null,asked:'Fictional Member C',expiresAt:at(-1),waiting:0,tried:[{name:'Fictional Member C',outcome:'declined'}]}],
+  needs:[{serviceId:sid(1),dutyId:'usher_front',worship:'Third Day',period:'Evening',startsAt:at(3),version:0,requestId:null,holder:null,asking:false}]};
+}
+export const coverCandidatesFixture=(serviceId:string,dutyId:string)=>({serviceId,dutyId,version:0,candidates:[
+ {memberId:OTHER,name:'Fictional Member B',load:1},{memberId:THIRD,name:'Fictional Member C',load:2},{memberId:'11111111-1111-4111-8111-000000000004',name:'Fictional Member D',load:3}]});
