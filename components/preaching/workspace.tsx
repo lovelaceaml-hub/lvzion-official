@@ -9,7 +9,7 @@ import {useCallback,useEffect,useMemo,useRef,useState,type ReactNode} from 'reac
 import {FrameControls} from '../app-frame';
 import {CalendarDays,Heart,MapPin,Plus} from '../home-icons';
 import {EmptyState,PageHeading,Tag} from '../ui-kit';
-import {clockLabel,vegasTime24,dayLabel,isCommandReceipt,mondayOf,nextAction,rangeLabel,sessionDay,timeRange,vegasDay,addDays,type Action,type PlaceRequest,type Session,type Workspace} from '../../lib/preaching/contract';
+import {PREACHING_CHANGED,clockLabel,vegasTime24,dayLabel,isCommandReceipt,mondayOf,nextAction,rangeLabel,sessionDay,timeRange,vegasDay,addDays,type Action,type PlaceRequest,type Session,type Workspace} from '../../lib/preaching/contract';
 import {signInTo} from '../../lib/sign-in-return';
 import {Empty,Section,Sheet,WeekBar,newRequestId,useWide,type Notice,type Send} from './shared';
 import {SessionDetail,SessionRow,type Open} from './session';
@@ -71,7 +71,7 @@ export default function PreachingWorkspace(){
     return false;
    }
    if(!isCommandReceipt(result))throw new Error('Missing receipt');
-   pending.current=null;setNotice({tone:'success',text:saved[action]??'Saved.'});await load(week);return true;
+   pending.current=null;setNotice({tone:'success',text:saved[action]??'Saved.'});await load(week);window.dispatchEvent(new Event(PREACHING_CHANGED));return true;
   }catch{setNotice({tone:'danger',text:'The save could not be confirmed. Retry the unchanged form or refresh to check.'});return false;}
   finally{submitting.current=false;setBusy(false);}
  },[data,load,week]);
@@ -87,6 +87,16 @@ export default function PreachingWorkspace(){
    {label:'Our Group',icon:'people' as const,href:'/modules/group-goals?section=plan'}],
   moreActive:current==='manage'}),[current,data?.me.manager,go]);
 
+ // A sheep item opens its session (/modules/preaching?session=<id>) once the data is here, then the address is cleaned.
+ const linked=useRef(false);
+ useEffect(()=>{
+  if(!data||linked.current)return;linked.current=true;
+  const url=new URL(window.location.href),id=url.searchParams.get('session');if(!id)return;
+  url.searchParams.delete('session');window.history.replaceState(null,'',url.pathname+url.search+url.hash);
+  const inMine=data.mine.some(s=>s.id===id);if(!inMine&&!data.review?.some(s=>s.id===id))return;
+  if(!inMine)setTab('schedule');
+  if(wide)setPicked(id);else setSheet({kind:'session',id});
+ },[data,wide]);
  if(!data)return <main className="ui-main ui-narrow pr-app">
   <FrameControls {...controls}/>
   <PageHeading eyebrow="Preaching" title="Preaching, planned together" lede="Your sessions, your group's schedule and the places."/>

@@ -34,10 +34,15 @@ test('a member plans with a partner from another group, the leader reviews after
  await expect(status(page)).toContainText('Partners are asked to confirm');
  await expect(page.locator('.pr-row').first()).toContainText('Awaiting partner');
 
- // Hugo is in another group and confirms.
+ // Hugo is in another group and confirms. The sheep asks him, and its link opens the session.
  await pr.as(member.hugo);
- await page.getByRole('button',{name:/Fictional Library Lobby/}).first().click();
+ await expect(page.getByRole('button',{name:'Ask Little Assistant: answer a preaching plan',exact:true})).toBeVisible();
+ const id=await page.evaluate(async week=>(await (await fetch('/api/preaching?week='+week)).json()).mine[0].id as string,mondayOf(vegasDay()));
+ await page.goto('/modules/preaching?session='+id);
+ await expect(sessionSheet(page).getByRole('button',{name:'Confirm'})).toBeVisible();
+ await expect(page).toHaveURL(/\/modules\/preaching$/);
  await sessionSheet(page).getByRole('button',{name:'Confirm'}).click();
+ await expect(page.getByRole('button',{name:'Ask Little Assistant: answer a preaching plan',exact:true})).toHaveCount(0);
  // The open session updates in place; the list behind it follows.
  await expect(sessionSheet(page).getByRole('button',{name:'Confirm'})).toHaveCount(0);
  await expect(sessionSheet(page)).toContainText('Everyone confirmed this version');
@@ -64,6 +69,10 @@ test('a member plans with a partner from another group, the leader reviews after
  await page.getByRole('button',{name:/Fictional Library Lobby/}).first().click();
  await sessionSheet(page).getByRole('button',{name:'Record result'}).click();
  const result=page.getByRole('dialog',{name:'Record the result'});
+ await result.getByLabel('Men, 30s',{exact:true}).fill('2');
+ await result.getByLabel('Students, High school, girl',{exact:true}).fill('1');
+ await expect(result).toContainText('3 in all');
+ await capture(page,'preaching-result-phone');
  await result.getByLabel('Note (optional)').fill('Fictional shared note');
  await result.getByRole('button',{name:'Save result'}).click();
  await expect(status(page)).toContainText('Shared result saved');
@@ -71,6 +80,7 @@ test('a member plans with a partner from another group, the leader reviews after
  await pr.as(member.gina);
  await page.getByRole('button',{name:/Fictional Library Lobby/}).first().click();
  await expect(sessionSheet(page)).toContainText('Recorded by Hugo Example');
+ await expect(sessionSheet(page)).toContainText('3 people preached to');
  await expect(sessionSheet(page).getByRole('button',{name:'Record result'})).toHaveCount(0);
  await expect(sessionSheet(page).getByRole('button',{name:'Correct result'})).toBeVisible();
  const reports=await pr.db.query<{n:number}>('select count(*)::int n from app_private.preach_reports');

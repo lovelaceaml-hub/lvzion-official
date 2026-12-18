@@ -1062,6 +1062,13 @@
    "source": "supabase/migrations/20261219073000_group_all_day_events.sql",
    "status": "not applied",
    "note": "One app plan thread B1 slice 5 (2026-12-18). Replaces app_private.gg_sync_event_activities so an Our Group event with no start time becomes an all-day module_activities row (all_day true, Las Vegas midnight to midnight) instead of staying out of the calendar link; then syncs existing Going answers on upcoming untimed events. Needs 20261219054000_group_services_calendar and 20261219061500_all_day_activities first. No member data added. Tested only in disposable PGlite (tests/group-services-calendar-database.test.ts). Guide: docs/group-goals/README.md."
+  },
+  {
+   "name": "preaching_counts",
+   "repository_version": "20261219090000",
+   "source": "supabase/migrations/20261219090000_preaching_counts.sql",
+   "status": "not applied",
+   "note": "One app plan thread A4 slice 5 (2026-12-18): people preached to in 20 categories saved with each result version (preach_reports.counts), and every saved result fills that day's Our Group numbers for each partner who confirmed and did not answer Cannot (1 time, the minutes, the people) through app_private.gg_fill_from_preaching; Not held removes them. Needs 20261219021000_preaching_day and 20261219020000_group_merge first. Tested in disposable PGlite (tests/preaching-database.test.ts). Release is the coordinator's call (Anthony, 2026-12-18)."
   }
  ],
  "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",

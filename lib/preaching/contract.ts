@@ -4,6 +4,8 @@
  * convenience, never an authorization boundary. All days and times are Las Vegas time.
  */
 export const ZONE='America/Los_Angeles';
+/** Window event after a Preaching save, so the sheep reads Preaching again. */
+export const PREACHING_CHANGED='lvz:preaching-changed';
 
 export type Response='pending'|'accepted'|'declined';
 export const PLACE_KINDS=['grocery','discount','big-box','home-improvement','mall','shopping-center','library','international-market','campus','strip','community','other'] as const;
@@ -26,6 +28,18 @@ export type Workspace={week:string;today:string;now:string;
  availability:{version:number;ranges:Range[];savedAt:string|null;enteredBy:string|null};
  mine:Session[];schedule:ScheduleItem[];placeLoad?:{id:string;start:string;end:string;place:{id:string}}[];review:Session[]|null;manage:{places:Place[];requests?:PlaceRequest[]}|null;
  favorites?:{places:string[];regions:string[]};requests?:PlaceRequest[]};
+
+/** People preached to: the 20 categories of the old Preaching Companion, saved with the shared result. */
+export const COUNT_GROUPS=[
+ {label:'Men',items:[['men_20s','20s'],['men_30s','30s'],['men_40s','40s'],['men_50s','50s'],['men_60s','60s'],['men_70s','70s']]},
+ {label:'Women',items:[['women_20s','20s'],['women_30s','30s'],['women_40s','40s'],['women_50s','50s'],['women_60s','60s'],['women_70s','70s']]},
+ {label:'Young adults',items:[['office_worker_m','Office worker, man'],['office_worker_f','Office worker, woman'],['university_student_m','University student, man'],['university_student_f','University student, woman']]},
+ {label:'Students',items:[['high_school_m','High school, boy'],['high_school_f','High school, girl'],['middle_school_m','Middle school, boy'],['middle_school_f','Middle school, girl']]},
+] as const;
+export const COUNT_KEYS:readonly string[]=COUNT_GROUPS.flatMap(g=>g.items.map(i=>i[0]));
+/** The most people one result can carry (Our Group keeps up to 999 a day per member). */
+export const MAX_PEOPLE=999;
+export const countTotal=(c:Record<string,number>|null|undefined)=>Object.values(c??{}).reduce((n,x)=>n+x,0);
 
 export class ContractError extends Error{}
 const fail=(message='Check the details and try again.'):never=>{throw new ContractError(message);};
@@ -121,9 +135,16 @@ export function parseCommand(input:unknown):Command{
   case 'session.respond':keys(p,['id','expected','expectedResponse','response']);
    payload={...id(),expectedResponse:natural(p.expectedResponse),response:choice(p.response,['accepted','declined'] as const)};break;
   case 'report.save':{
-   keys(p,['id','expected','expectedReport','outcome','note'],['reason']);
+   keys(p,['id','expected','expectedReport','outcome','note'],['reason','counts']);
    const expectedReport=natural(p.expectedReport);
    payload={...id(),expectedReport,outcome:choice(p.outcome,['completed','not-held'] as const),note:text(p.note,1200,false,'note')};
+   if(p.counts!==undefined){
+    const c=object(p.counts),out:Record<string,number>={};
+    for(const [k,v] of Object.entries(c)){if(!COUNT_KEYS.includes(k))fail();const n=natural(v);if(n>99)fail('A count is 0 to 99.');if(n>0)out[k]=n;}
+    if(Object.keys(out).length&&payload.outcome!=='completed')fail();
+    if(countTotal(out)>MAX_PEOPLE)fail('At most '+MAX_PEOPLE+' people in all.');
+    payload.counts=out;
+   }
    if(expectedReport>0)payload.reason=text(p.reason,600,true,'reason for the correction');else if(p.reason!==undefined)payload.reason=text(p.reason,600,false,'reason');
    break;}
   case 'place.add':keys(p,['label','region','area','address','kind','teamLimit']);payload=placeFields(p);break;

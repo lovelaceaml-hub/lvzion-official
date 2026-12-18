@@ -279,4 +279,23 @@ select pg_temp.pass(not has_table_privilege('authenticated','app_private.preach_
 select pg_temp.pass((select count(*) from app_private.module_notices where module_id=app_private.preach_module_id() and external_reference like 'preach:review:%' and kind is distinct from 'reviews')=0
  and exists(select 1 from app_private.module_notices where module_id=app_private.preach_module_id() and external_reference like 'preach:review:%'),'leader review notices use the Review queues setting');
 
+
+-- 17. Slice 5a: people preached to in 20 categories, kept with each result version.
+select pg_temp.fails(107,'report.save',jsonb_build_object('id',(select v from t where k='e'),'expected',1,'expectedReport',2,'outcome','completed','note','','reason','Counts','counts',jsonb_build_object('teens',1)),'PR_INVALID','only the 20 categories are accepted');
+select pg_temp.fails(107,'report.save',jsonb_build_object('id',(select v from t where k='e'),'expected',1,'expectedReport',2,'outcome','completed','note','','reason','Counts','counts',jsonb_build_object('men_30s',100)),'PR_INVALID','a count is 0 to 99');
+select pg_temp.fails(107,'report.save',jsonb_build_object('id',(select v from t where k='e'),'expected',1,'expectedReport',2,'outcome','not-held','note','','reason','Counts','counts',jsonb_build_object('men_30s',1)),'PR_INVALID','Not held carries no counts');
+select pg_temp.fails(107,'report.save',jsonb_build_object('id',(select v from t where k='e'),'expected',1,'expectedReport',2,'outcome','completed','note','','reason','Counts','counts',(select jsonb_object_agg(k,99) from unnest(app_private.preach_count_keys()) k)),'PR_INVALID','a result carries at most 999 people in all');
+select pg_temp.pass((pg_temp.cmd(107,'report.save',jsonb_build_object('id',(select v from t where k='e'),'expected',1,'expectedReport',2,'outcome','completed','note','Good talks','reason','Added counts',
+ 'counts',jsonb_build_object('men_30s',2,'women_40s',1,'university_student_f',0)))->>'version')='3','counts are saved with a new result version');
+select pg_temp.pass(pg_temp.find(pg_temp.ws(109)->'mine',(select v from t where k='e'))->'report'->'counts'='{"men_30s":2,"women_40s":1}'::jsonb
+ and (select counts from app_private.preach_reports where session_id=(select v from t where k='e')::uuid and version=2) is null,'zeros are not stored; the earlier version keeps its own counts');
+-- Slice 5b: the result fills Our Group for each partner who went, locked and replaced as a whole.
+select pg_temp.pass((select count(*) from app_private.gg_logs g where g.preach_session_id=(select v from t where k='e')::uuid and g.deleted_at is null
+ and g.source='preaching' and g.preaching_times=1 and g.people_preached=3 and g.preaching_minutes>0
+ and g.activity_date=((select starts_at from app_private.preach_sessions where id=(select v from t where k='e')::uuid) at time zone 'America/Los_Angeles')::date)
+ =1 and exists(select 1 from app_private.gg_logs where preach_session_id=(select v from t where k='e')::uuid and member_id=pg_temp.m(107) and deleted_at is null)
+ and not exists(select 1 from app_private.gg_logs where preach_session_id=(select v from t where k='e')::uuid and member_id=pg_temp.m(109)),'the partner who confirmed gets 1 time, the minutes and the 3 people in Our Group; one who never confirmed gets nothing');
+select pg_temp.cmd(107,'report.save',jsonb_build_object('id',(select v from t where k='e'),'expected',1,'expectedReport',3,'outcome','not-held','note','','reason','Did not go'));
+select pg_temp.pass(not exists(select 1 from app_private.gg_logs where preach_session_id=(select v from t where k='e')::uuid and deleted_at is null),'a Not held correction removes the Our Group entries');
+
 rollback;

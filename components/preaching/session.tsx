@@ -2,7 +2,7 @@
 /** One session: its status, people and place, and the next step for this member or leader. */
 import {Check,MapPin,UsersRound} from '../home-icons';
 import {Tag} from '../ui-kit';
-import {dayLabel,nextAction,sessionDay,sessionStatus,timeRange,vegasDay,type Session} from '../../lib/preaching/contract';
+import {countTotal,dayLabel,nextAction,sessionDay,sessionStatus,timeRange,vegasDay,type Session} from '../../lib/preaching/contract';
 import {StatusTag,type Send} from './shared';
 
 export type Open=(kind:'change'|'place'|'result'|'reject',session:Session)=>void;
@@ -46,7 +46,7 @@ export function SessionDetail({session,now,send,busy,onOpen}:{session:Session;no
     <button type="button" className="ui-button ui-button-secondary" aria-pressed={self.dayCheck?.answer==='cannot'} disabled={busy} onClick={()=>void check('cannot')}>Cannot go</button></div>
    <small>Cannot tells your partners and leaders. The session stays until someone changes or cancels it.</small></div>}
   {session.changeReason&&<p className="pr-quiet">Last change: {session.changeReason}</p>}
-  {session.report&&<div className="pr-report"><strong>{session.report.outcome==='completed'?'We went':'Not held'}</strong>{session.report.note&&<p>{session.report.note}</p>}
+  {session.report&&<div className="pr-report"><strong>{session.report.outcome==='completed'?'We went':'Not held'}</strong>{countTotal(session.report.counts)>0&&<span>{countTotal(session.report.counts)} {countTotal(session.report.counts)===1?'person':'people'} preached to</span>}{session.report.note&&<p>{session.report.note}</p>}
    <small>Recorded by {session.report.authorSelf?'you':session.report.author}{session.report.corrected?' · corrected':''}</small></div>}
   <div className="pr-actions">
    {step==='respond'&&<><button type="button" className="ui-button" disabled={busy} onClick={()=>void respond('accepted')}><Check size={18}/>Confirm</button>
