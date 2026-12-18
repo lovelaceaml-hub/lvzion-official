@@ -1,6 +1,7 @@
 // Every part of lvz.app Little Assistant can read or propose changes in. Each area reuses the module's
 // own database functions and command parser, exactly as the module's own routes do, and always runs as
 // the signed-in member, so each module's existing permission checks decide what is visible and allowed.
+import type {ProjectedArea} from './field-lists.ts';
 import {parseCommand as parseWorship} from '../worship-duty/api-contract.ts';
 import {parseBookingCommand} from '../study-rooms/domain.ts';
 import {parseCommand as parseGospel} from '../gospel-planning/contract.ts';
@@ -12,7 +13,6 @@ import {parseDatabaseCommand as parseContacts} from '../contacts/server-contract
 import {parseCommand as parseMember} from '../contracts.ts';
 import {parseFeedbackCommand} from '../worship-duty/feedback-contract.ts';
 import {planForLittle,songsForLittle} from './worship-little.ts';
-import type {ProjectedArea} from './field-lists.ts';
 /** Contacts changes Little may propose (docs/contacts/README.md, Little Assistant). Sharing and owner-only changes stay in the app. */
 const LITTLE_CONTACTS=new Set(['create','interact','log','schedule','complete','reschedule','cancel-followup']);
 
@@ -109,7 +109,7 @@ export const AREAS:Area[]=[
   read:o=>{const from=day(o.date,o.today);return{rpc:'mpg_live_home',args:{p_from:from,p_to:plus(from,14)}};},
   write:c=>{const x=parsePrayer(c);return{rpc:'mpg_live_command',args:{p_expected:x.expectedVersion,p_key:x.key,p_action:x.action}};}},
  {id:'contacts',idKey:'requestId',label:'Contacts',pages:['/modules/contacts'],
-  guide:'The member\'s nameless agenda for follow-ups on their own contacts. Open Contacts to look up a person or read a note. command is {id, version, requestId?, operation, data} as the Contacts app sends it. Little may only add a person, add a note, log a call, text, study, visit or church day, and plan, finish, move or cancel a next step; sharing, removing a share, removing a log entry, editing details, stage, do not contact and archive stay in the Contacts app.',
+  guide:'The member\'s own private contacts and follow-up agenda. command is {id, version, requestId?, operation, data} as the Contacts app sends it. Little may only add a person, add a note, log a call, text, study, visit or church day, and plan, finish, move or cancel a next step; sharing, removing a share, removing a log entry, editing details, stage, do not contact and archive stay in the Contacts app.',
   read:()=>({rpc:'contacts_little_agenda_r1',args:{}}),
   write:c=>{const x=parseContacts(c);if(!LITTLE_CONTACTS.has(x.p_op))throw new Error('Open Contacts to do that');return{rpc:'contacts_little_command_r1',args:x};}},
  {id:'talk',label:'Talk: group boards, unit chats and duty department spaces',pages:['/talk'],
