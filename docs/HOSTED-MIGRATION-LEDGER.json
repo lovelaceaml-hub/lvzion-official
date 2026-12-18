@@ -968,6 +968,13 @@
    "source": "supabase/migrations/20261219044000_group_contacts_former.sql",
    "status": "not applied",
    "note": "One app plan thread B1 slice 3 (2026-12-18). When contacts_private exists: clears student links to missing records, adds gg_students_contact_fk (ON DELETE SET NULL) and rewrites app_private.gg_my_contacts and gg_owns_contact as plain SQL (own open records only, og-p04). Adds gp_private.member_label and history_name and rebuilds gp_private.workspace so members who have left read as Former member (gp-d03 a). Needs 20261219020000_group_merge first. No data added. Tested only in disposable PGlite (tests/group-contacts-link-database.test.ts with the real Contacts migrations, and the Gospel database test). Guide: docs/group-goals/README.md."
+  },
+  {
+   "name": "mothers_love_notices",
+   "repository_version": "20261219050000",
+   "source": "supabase/migrations/20261219050000_mothers_love_notices.sql",
+   "status": "not applied",
+   "note": "Mother's Love reviewer notices (one app plan A2, ml-s03 and ml-s09): from 7 AM Las Vegas a daily review notice to every reviewer while recognitions wait (marked read once none wait), last month's totals (counts only) to reviewers in the first week of a month, and the sheep's waiting count for reviewers. Runs hourly on pg_cron (job lvz-mothers-love-notices; a no-op where pg_cron is missing). Needs 20261218213000_mothers_love and 20261218200500_notification_channels first. Tested only in disposable PGlite (tests/mothers-love-notices-database.test.ts). Applying it is part of the Mother's Love switch-on named request."
   }
  ],
  "warning": "Hosted versions differ from repository filenames. Never replay applied migrations or use blind db push. Re-read current hosted metadata before release, including concurrent module work. The fresh calendar correction is applied: Study Room booking is enabled for existing grants and weekly restrictions are empty. Do not reinstate superseded defaults.",
