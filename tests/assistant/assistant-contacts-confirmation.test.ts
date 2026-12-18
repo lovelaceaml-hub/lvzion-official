@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import type Anthropic from '@anthropic-ai/sdk';
 import {AREAS} from '../../lib/assistant/areas.ts';
 import {handleAssistantRequest,type RpcClient} from '../../lib/assistant/handler.ts';
 import type {Ai,AiRequest} from '../../lib/assistant/planner.ts';
@@ -57,8 +56,8 @@ function fakeAssistant({commitBeforeResponseLoss=true}={}){
   if(request.messages.length===1)return {stop_reason:'tool_use',content:[{
    type:'tool_use',name:'propose_change',id:'create-demo',
    input:{area:'contacts',summary:'The model supplied this summary',command},
-  }] as unknown as Anthropic.ContentBlock[]};
-  return {stop_reason:'end_turn',content:[{type:'text',text:'I prepared a change.',citations:null}]};
+  }]};
+  return {stop_reason:'end_turn',content:[{type:'text',text:'I prepared a change.'}]};
  });
  const confirm=(answer:'yes'|'no'='yes')=>post('confirm',{proposalId:proposal,answer},async()=>{throw new Error('Confirmation does not use a model');});
  return {calls,ask,confirm,isCommitted:()=>committed!==undefined,setReceiptVisible:()=>{showReceipt=true;}};

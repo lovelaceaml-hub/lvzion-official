@@ -1,6 +1,6 @@
+import type {AiResponse,ToolResult} from '../../lib/assistant/planner.ts';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import type Anthropic from '@anthropic-ai/sdk';
 import {AREAS} from '../../lib/assistant/areas.ts';
 import {AREA_FIELDS,projectArea,type ProjectedArea} from '../../lib/assistant/field-lists.ts';
 import {answerQuestion} from '../../lib/assistant/planner.ts';
@@ -12,7 +12,7 @@ const other='aaaaaaaa-aaaa-4aaa-8aaa-000000000002';
 const room='aaaaaaaa-aaaa-4aaa-8aaa-000000000003';
 const day='2026-12-22';
 const areaIds=new Set(AREAS.map(a=>a.id));
-const stop={stop_reason:'end_turn' as const,content:[{type:'text',text:'All done.',citations:null}] as Anthropic.ContentBlock[]};
+const stop:AiResponse={stop_reason:'end_turn' as const,content:[{type:'text',text:'All done.'}]};
 
 test('every Little area has a projection and unfamiliar roots and shapes are closed',()=>{
  assert.deepEqual([...areaIds].sort(),Object.keys(AREA_FIELDS).sort());
@@ -89,8 +89,8 @@ test('model tool results exclude fields that were already private and new unknow
    ai:async frame=>{
     if(frame.messages.length===1)return {stop_reason:'tool_use',content:[
      {type:'tool_use',name:'read_area',id:'read-test',input:{area}},
-    ] as Anthropic.ContentBlock[]};
-    const results=frame.messages.at(-1)!.content as Anthropic.ToolResultBlockParam[];
+    ]};
+    const results=frame.messages.at(-1)!.content as ToolResult[];
     assert.equal(results[0].is_error,undefined);
     seen=String(results[0].content);
     return stop;
@@ -112,9 +112,9 @@ test('Talk retains reply context and counts while files and unrelated links stay
 test('Little can prepare an exact cancellation using the projected own room slot',async()=>{
  const command={action:'cancel',bookingId:own,expectedVersion:3,reason:'Schedule changed'};
  const turns=[
-  {stop_reason:'tool_use' as const,content:[{type:'tool_use',name:'propose_change',id:'cancel-test',
+  {stop_reason:'tool_use' as const,content:[{type:'tool_use' as const,name:'propose_change',id:'cancel-test',
    input:{area:'study-rooms',summary:'Cancel my room',command},
-  }] as unknown as Anthropic.ContentBlock[]},
+  }]},
   stop,
  ];
  const schedule={day,resources:[{id:room,name:'Demo Room'}],bookings:[
@@ -152,8 +152,8 @@ test('Members sends no stored email or phone in the page context or a model tool
   assert.match(serialized,/Demo Member/);
   if(calls++===0)return {stop_reason:'tool_use',content:[
    {type:'tool_use',name:'read_area',id:'read-members',input:{area:'members'}},
-  ] as unknown as Anthropic.ContentBlock[]};
-  const result=(frame.messages.at(-1)!.content as Anthropic.ToolResultBlockParam[])[0];
+  ]};
+  const result=(frame.messages.at(-1)!.content as ToolResult[])[0];
   const read=JSON.parse(String(result.content));
   assert.equal(read.contacts,undefined);
   assert.deepEqual(read.self,{id:own,name});

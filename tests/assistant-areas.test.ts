@@ -1,6 +1,6 @@
+import type {ToolResult} from '../lib/assistant/planner.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type Anthropic from '@anthropic-ai/sdk';
 import {handleAssistantRequest} from '../lib/assistant/handler.ts';
 import type {RpcClient} from '../lib/assistant/handler.ts';
 import {CONFIRM} from '../lib/assistant/planner.ts';
@@ -61,10 +61,10 @@ function fakeDb(opts:{denied?:string[];manage?:string[];stored?:unknown}={}){
   }}};
  return{client,calls,proposal:()=>proposal};
 }
-const text=(t:string):AiResponse=>({stop_reason:'end_turn',content:[{type:'text',text:t,citations:null}] as Anthropic.ContentBlock[]});
-const use=(name:string,input:Record<string,unknown>,tid='t1'):AiResponse=>({stop_reason:'tool_use',content:[{type:'tool_use',id:tid,name,input,caller:{type:'direct'}}] as unknown as Anthropic.ContentBlock[]});
+const text=(t:string):AiResponse=>({stop_reason:'end_turn',content:[{type:'text',text:t}]});
+const use=(name:string,input:Record<string,unknown>,tid='t1'):AiResponse=>({stop_reason:'tool_use',content:[{type:'tool_use',id:tid,name,input}]});
 function script(...turns:AiResponse[]){const seen:AiRequest[]=[];return{seen,ai:async(r:AiRequest)=>{seen.push(structuredClone(r));const next=turns.shift();if(!next)throw new Error('script exhausted');return next;}};}
-const lastResult=(r:AiRequest)=>(r.messages.at(-1)!.content as Anthropic.ToolResultBlockParam[])[0];
+const lastResult=(r:AiRequest)=>(r.messages.at(-1)!.content as ToolResult[])[0];
 const post=(path:string,body:unknown)=>new Request('https://lvz.app/api/assistant/'+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
 const deps=(client:RpcClient,ai:(r:AiRequest)=>Promise<AiResponse>)=>({authorize:async()=>client,readBody:async(r:Request)=>await r.json() as Record<string,unknown>,ai,areas:()=>ALL});
 const ask=(db:ReturnType<typeof fakeDb>,s:ReturnType<typeof script>)=>handleAssistantRequest(post('ask',{message:'Please do it'}),'ask',deps(db.client,s.ai)).then(r=>r.json());
