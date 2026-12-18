@@ -26,6 +26,8 @@ jobs:
       RCLONE_CONFIG_GDRIVE_TYPE: drive
       RCLONE_CONFIG_GDRIVE_SCOPE: drive.file
       RCLONE_CONFIG_GDRIVE_TOKEN: ${{ secrets.LVZ_BACKUP_DRIVE_TOKEN }}
+      RCLONE_CONFIG_GDRIVE_CLIENT_ID: ${{ secrets.LVZ_BACKUP_DRIVE_CLIENT_ID }}
+      RCLONE_CONFIG_GDRIVE_CLIENT_SECRET: ${{ secrets.LVZ_BACKUP_DRIVE_CLIENT_SECRET }}
       RCLONE_CONFIG_LVZ_TYPE: crypt
       RCLONE_CONFIG_LVZ_REMOTE: 'gdrive:lvz.app backups'
       RCLONE_VERSION: v1.76.1
@@ -40,7 +42,7 @@ jobs:
       - name: Check the backup settings are in place
         run: |
           missing=0
-          for name in LVZ_BACKUP_DB_URL LVZ_BACKUP_SERVICE_KEY LVZ_BACKUP_PASSPHRASE RCLONE_CONFIG_GDRIVE_TOKEN; do
+          for name in LVZ_BACKUP_DB_URL LVZ_BACKUP_SERVICE_KEY LVZ_BACKUP_PASSPHRASE RCLONE_CONFIG_GDRIVE_TOKEN RCLONE_CONFIG_GDRIVE_CLIENT_ID RCLONE_CONFIG_GDRIVE_CLIENT_SECRET; do
             if [ -z "${!name}" ]; then echo "::error::$name is not set (see docs/BACKUP.md, Setup)"; missing=1; fi
           done
           exit $missing

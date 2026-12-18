@@ -38,9 +38,9 @@ Anthony asked for iPhone Home Screen widgets for his next worship duty, today's 
 
 The accepted My Week design in the Home **Week** view and the **My Week** tab of the member workspace (no tab added). Duties, rooms and morning prayer turns for a week, "I can't make it", open duties for trained members, own follow-ups and a calendar file. Details: [worship-duty/README.md](worship-duty/README.md#asking-off-and-covering-my-week). Released with Anthony's yes in chat; migration `20261216213000_my_week_cover` is applied. Never yet checked: a signed-in hosted member, adding the calendar file on a real phone.
 
-## Nightly backup · December 18, 2026 (built, waiting for its four secrets)
+## Nightly backup · December 18, 2026
 
-Phase 0 of the one app plan, Anthony's choice ov-d05 on December 17: every night at 2:23 AM Pacific a GitHub Actions job copies the whole database (sign-in records included), the migration history and every stored file into his Google Drive, encrypted, then downloads that copy and restores it into a throwaway database on the runner to prove it is complete. $0 a month. Guide: [BACKUP.md](BACKUP.md). Rehearsed end to end with fictional data on December 18 (166 tables and 2 files matched; a tampered copy failed as intended). The job fails until Anthony adds the four `LVZ_BACKUP_*` secrets; then the first hosted run and its restore check are the real rehearsal and get recorded here.
+Phase 0 of the one app plan, Anthony's choice ov-d05 on December 17: every night at 2:23 AM Pacific a GitHub Actions job copies the whole database (sign-in records included), the migration history and every stored file into his Google Drive, encrypted, then downloads that copy and restores it into a throwaway database on the runner to prove it is complete. $0 a month. Guide: [BACKUP.md](BACKUP.md). Rehearsed end to end with fictional data on December 18 (166 tables and 2 files matched; a tampered copy failed as intended). Its secrets and a read-only database login `lvz_backup` were set up on December 18 at Anthony's request ("You just do it"). The first hosted run and its restore check are the real rehearsal and get recorded here.
 
 ## Production
 
@@ -55,7 +55,7 @@ Phase 0 of the one app plan, Anthony's choice ov-d05 on December 17: every night
 
 ## Open items
 
-- Nightly backup: add the four secrets in [BACKUP.md](BACKUP.md#setup-anthony-once), then run it once and record the first hosted restore check above. No data from the other church apps moves in before that passes.
+- Nightly backup: record the first hosted run and restore check above ([BACKUP.md](BACKUP.md)). No data from the other church apps moves in before that passes.
 - Study Rooms is being made ready to replace the old booking page: [what is left before the switch](study-rooms/README.md#getting-ready-to-replace-the-old-booking-page). Its migration is applied. The **first day to book here** setting (migration `20261217010000_study_rooms_first_day`, off until the owner sets a day) is live (December 16, 2026, PR #146) and still empty. Set the day only once the switch date is agreed and lvrooms' matching last day is live. The Church Display still reads the old page's feed until `LVZ_ROOMS_TV_SOURCE=lvz`.
 - Signed-in checks on lvz.app for every app (column above) and a physical phone pass; a paired TV for Church Display.
 - Gospel Planning first setup: meeting places and Gospel roles ([steps](gospel-planning/README.md#first-setup-owner-in-the-app)).

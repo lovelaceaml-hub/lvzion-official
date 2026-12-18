@@ -23,18 +23,18 @@ Not included: Supabase's `realtime` and `vault` schemas (vault holds no rows tod
 - The passphrase exists in two places only: the GitHub secret `LVZ_BACKUP_PASSPHRASE` and Anthony's Mac Keychain (item `lvz-backup-passphrase`). Without it the backup cannot be read, so it must not be lost.
 - The repository is public. The run log shows only pass or fail, table names and totals, never member data, and the job uploads no workflow artifacts.
 
-## Setup (Anthony, once)
+## Setup (done 2026-12-18)
 
 GitHub secrets on `lovelaceaml-hub/lvzion-official` (Settings, Secrets and variables, Actions):
 
 | Secret | What it is |
 |---|---|
-| `LVZ_BACKUP_DB_URL` | Supabase dashboard, project lvzion-official, **Connect**, **Session pooler** connection string (port 5432), with the database password filled in. The direct connection does not work from GitHub (no IPv6). The app itself does not use this password, so resetting it in Database settings is safe |
-| `LVZ_BACKUP_SERVICE_KEY` | Supabase dashboard, Project settings, API keys, the secret key (used only to download stored files) |
-| `LVZ_BACKUP_PASSPHRASE` | A new random passphrase, also saved in the Mac Keychain |
-| `LVZ_BACKUP_DRIVE_TOKEN` | rclone's Google Drive sign-in for Anthony's personal Google account, `drive.file` scope |
+| `LVZ_BACKUP_DB_URL` | Session pooler address (`aws-0-us-west-1.pooler.supabase.com:5432`) for the read-only login `lvz_backup` (member of `pg_read_all_data`, bypasses row security, cannot write; made 2026-12-18 at Anthony's request). Its password is in the Mac Keychain as `lvz-backup-db-password`. The direct connection does not work from GitHub (no IPv6) |
+| `LVZ_BACKUP_SERVICE_KEY` | The project's service role key (used only to download stored files) |
+| `LVZ_BACKUP_PASSPHRASE` | The encryption passphrase, also in the Mac Keychain as `lvz-backup-passphrase` |
+| `LVZ_BACKUP_DRIVE_TOKEN`, `LVZ_BACKUP_DRIVE_CLIENT_ID`, `LVZ_BACKUP_DRIVE_CLIENT_SECRET` | Google Drive sign-in for Anthony's personal Google account, `drive.file` scope, through the Desktop sign-in client "lvz.app nightly backup" in his "Drive Backups" Google Cloud project (published, so the sign-in does not expire after 7 days). rclone's shared client was refused by Google's limit. The Mac keeps the matching rclone remote `lvzbackup` |
 
-The copy-paste commands are in the pull request that added this page and in the project handoff.
+All set on 2026-12-18 from Anthony's Mac; no value was printed or stored anywhere else.
 
 ## Restoring
 
