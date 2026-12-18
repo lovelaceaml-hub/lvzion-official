@@ -80,9 +80,19 @@ test('Our Group: church services list for attendance and Going events in the cal
   assert.equal(Date.parse(f[0].endsAt)-Date.parse(f[0].startsAt),2*3600e3);
   assert.ok(!JSON.stringify(f).includes('private details')&&!JSON.stringify(f).includes('Eira'),'no details and nobody else');
   await cmd(P.ben,{op:'rsvp',eventId:e2.id,answer:'going'});
-  f=await feed();
-  const allDay=f.find(i=>i.title==='Fictional picnic')!;
-  assert.equal(Date.parse(allDay.endsAt)-Date.parse(allDay.startsAt),24*3600e3,'no start time shows the whole day');
+  assert.deepEqual((await feed()).map(i=>i.title),['Fictional outing'],'an event with no start time stays out until the link carries all-day items');
+  // A member who moves to another group stops getting the old group's events, and gets them back on return.
+  const placement=(await db.query<{id:string}>('select id from public.member_placements where member_id=$1 and ended_at is null',[mid(P.ben)])).rows[0].id;
+  await db.exec(`begin;
+   update public.member_placements set ended_at=now()-interval '2 seconds' where id='${placement}';
+   insert into public.member_placements(member_id,group_id,started_at) values('${mid(P.ben)}','${groupB}',now()-interval '1 second');
+   commit;`);
+  assert.deepEqual(await feed(),[],'moved to another group: the old group\'s event leaves the calendar');
+  await db.exec(`begin;
+   update public.member_placements set ended_at=now()-interval '1 second' where member_id='${mid(P.ben)}' and ended_at is null;
+   insert into public.member_placements(member_id,group_id,started_at) values('${mid(P.ben)}','${groupA}',now()-interval '500 milliseconds');
+   commit;`);
+  assert.deepEqual((await feed()).map(i=>i.title),['Fictional outing'],'back in the group: it returns');
   // Moving the event moves it in the calendar; answering No or cancelling removes it.
   const moved=await cmd(P.isla,{op:'event.save',eventId:e1.id,expectedVersion:1,groupId:groupA,unitId:null,kind:'preaching',title:'Fictional outing moved',
    date:shift(5),startTime:'14:00',endTime:null,place:null,details:null});
@@ -90,7 +100,7 @@ test('Our Group: church services list for attendance and Going events in the cal
   const m=f.find(i=>i.title==='Fictional outing moved')!;
   assert.equal(m.location,null);assert.equal(Date.parse(m.endsAt)-Date.parse(m.startsAt),3600e3,'a start with no end shows one hour');
   await cmd(P.ben,{op:'rsvp',eventId:e2.id,answer:'no'});
-  assert.deepEqual((await feed()).map(i=>i.title),['Fictional outing moved']);
+  assert.deepEqual((await feed()).map(i=>i.title),['Fictional outing moved'],'answering No removes nothing else');
   await cmd(P.isla,{op:'event.cancel',eventId:e1.id,expectedVersion:moved.version});
   assert.deepEqual(await feed(),[],'a cancelled event leaves the calendar');
   await cmd(P.ben,{op:'rsvp',eventId:e2.id,answer:null});

@@ -5,8 +5,10 @@
 --    before (typed name and date).
 -- 2. og-s01: an Our Group event the member answered Going to appears in their private calendar link, through the
 --    shared module_activities rows the link already reads (title, place and time only; never details or who else goes).
---    The row is cancelled when the answer changes or the event is cancelled.
--- Rollback: drop the two triggers and app_private.gg_sync_event_activities; cancel module_activities rows whose
+--    The row is cancelled when the answer changes, the event is cancelled, or the member can no longer see the event.
+--    Events with no start time stay out until the link can carry all-day items.
+-- Rollback: drop the four triggers (gg_rsvps_calendar, gg_events_calendar, gg_placements_calendar, gg_roles_calendar)
+-- and their functions; cancel module_activities rows whose
 -- external_reference starts with 'gg-event:'; restore group_hub_command and group_hub_workspace from their definitions
 -- before this file (20261202190000 as patched by 20261219020000); drop gg_services_church_one and the column.
 -- No data is added.
@@ -71,24 +73,25 @@ begin
  execute replace(replace(definition,old_title,new_title),old_manage,new_manage);
 end $patch$;
 
--- og-s01: Going answers feed the private calendar link. Times are Las Vegas local; an event with no start time is
--- shown as the whole day, and one with a start but no end as one hour.
+-- og-s01: Going answers feed the private calendar link, only while the member may still see the event (the same
+-- rule as the hub: placement, unit and leadership). Times are Las Vegas local; one with a start but no end shows as
+-- one hour. An event with no start time stays out of the link until the link can carry all-day items.
 create function app_private.gg_sync_event_activities(p_event uuid) returns void language plpgsql set search_path='' as $$
 declare e app_private.gg_events;starts timestamptz;ends timestamptz;begin
  select * into e from app_private.gg_events where id=p_event;
  if e.id is null then return;end if;
  update app_private.module_activities x set status='cancelled'
   where x.module_id=app_private.gg_module_id() and x.external_reference like 'gg-event:'||e.id||':%' and x.status='scheduled'
-   and (e.cancelled_at is not null or not exists(select 1 from app_private.gg_rsvps r where r.event_id=e.id and r.answer='going'
-    and r.member_id::text=split_part(x.external_reference,':',3)));
- if e.cancelled_at is not null then return;end if;
- starts:=(e.starts_on+coalesce(e.start_time,time '00:00')) at time zone 'America/Los_Angeles';
- ends:=case when e.start_time is null then ((e.starts_on+1)+time '00:00') at time zone 'America/Los_Angeles'
-  when e.end_time is not null then (e.starts_on+e.end_time) at time zone 'America/Los_Angeles'
-  else starts+interval '1 hour' end;
+   and (e.cancelled_at is not null or e.start_time is null
+    or not app_private.gg_reads_event(split_part(x.external_reference,':',3)::uuid,e)
+    or not exists(select 1 from app_private.gg_rsvps r where r.event_id=e.id and r.answer='going'
+     and r.member_id::text=split_part(x.external_reference,':',3)));
+ if e.cancelled_at is not null or e.start_time is null then return;end if;
+ starts:=(e.starts_on+e.start_time) at time zone 'America/Los_Angeles';
+ ends:=case when e.end_time is not null then (e.starts_on+e.end_time) at time zone 'America/Los_Angeles' else starts+interval '1 hour' end;
  insert into app_private.module_activities(module_id,recipient_member_id,title,context,location_label,begins_at,ends_at,status,external_reference)
  select app_private.gg_module_id(),r.member_id,e.title,'Our Group event',left(e.place,140),starts,ends,'scheduled','gg-event:'||e.id||':'||r.member_id
-  from app_private.gg_rsvps r where r.event_id=e.id and r.answer='going'
+  from app_private.gg_rsvps r where r.event_id=e.id and r.answer='going' and app_private.gg_reads_event(r.member_id,e)
  on conflict (module_id,external_reference) where external_reference is not null do update
   set title=excluded.title,context=excluded.context,location_label=excluded.location_label,begins_at=excluded.begins_at,ends_at=excluded.ends_at,status='scheduled';
 end $$;
@@ -98,9 +101,29 @@ begin
  else perform app_private.gg_sync_event_activities(new.id);end if;
  return null;
 end $$;
+-- A change of placement or leadership re-checks that member's answered events, so a member who moves to another
+-- group or unit stops receiving the old one's events (and gets them back if they return).
+create function app_private.gg_recheck_member_events(p_member uuid) returns void language plpgsql set search_path='' as $$
+declare ev uuid;begin
+ for ev in select distinct r.event_id from app_private.gg_rsvps r join app_private.gg_events e on e.id=r.event_id
+  where r.member_id=p_member and r.answer='going' and e.cancelled_at is null and e.starts_on>=app_private.gg_today()-1
+ loop perform app_private.gg_sync_event_activities(ev);end loop;
+end $$;
+create function app_private.gg_member_access_trigger() returns trigger language plpgsql set search_path='' as $$
+begin
+ if tg_op in ('UPDATE','DELETE') and old.member_id is not null then perform app_private.gg_recheck_member_events(old.member_id);end if;
+ if tg_op in ('INSERT','UPDATE') and new.member_id is not null and (tg_op='INSERT' or new.member_id is distinct from old.member_id) then
+  perform app_private.gg_recheck_member_events(new.member_id);end if;
+ return null;
+end $$;
+create trigger gg_placements_calendar after insert or update or delete on public.member_placements
+ for each row execute function app_private.gg_member_access_trigger();
+create trigger gg_roles_calendar after insert or update or delete on app_private.role_assignments
+ for each row execute function app_private.gg_member_access_trigger();
 create trigger gg_rsvps_calendar after insert or update or delete on app_private.gg_rsvps
  for each row execute function app_private.gg_event_activity_trigger();
 create trigger gg_events_calendar after update on app_private.gg_events
  for each row execute function app_private.gg_event_activity_trigger();
-revoke all on function app_private.gg_sync_event_activities(uuid),app_private.gg_event_activity_trigger() from public,anon,authenticated,service_role;
+revoke all on function app_private.gg_sync_event_activities(uuid),app_private.gg_event_activity_trigger(),
+ app_private.gg_recheck_member_events(uuid),app_private.gg_member_access_trigger() from public,anon,authenticated,service_role;
 commit;

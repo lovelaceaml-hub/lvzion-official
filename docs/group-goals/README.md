@@ -54,8 +54,9 @@ open attendance for a service on the shared church services list (`app_private.c
 its date and name come from the list, and the leader still opens each session by hand (og-d04 a, og-p07). Group gatherings
 are still typed in. The pick list shows scheduled services two weeks either side of today that the group has not opened yet.
 An event a member answers Going to appears in their private calendar link (og-s01) with its title, place and time only
-(no details, nobody else); answering otherwise or cancelling the event removes it. An event with no start time shows as the
-whole day, one with no end as one hour. Checks: `tests/group-services-calendar-database.test.ts`, the contract test and the
+(no details, nobody else), and only while the member can still see the event: answering otherwise, cancelling the event
+or moving to another group or unit removes it (a placement or leadership change re-checks the member's events). One with
+no end shows as one hour; one with no start time stays out until the link can carry all-day items. Checks: `tests/group-services-calendar-database.test.ts`, the contract test and the
 `group-hub` browser spec.
 
 Little: the assistant's redact hook (frame thread) never reads care titles and details, student notes, log notes or
