@@ -17,8 +17,10 @@
 .app-frame-glass,.app-frame-glass-group{display:flex;align-items:center;height:46px;border:1px solid var(--lvz-line);border-radius:22px;background:color-mix(in srgb,var(--lvz-surface) 88%,transparent);box-shadow:0 2px 8px rgb(0 0 0 / 5%);color:var(--lvz-ink)}
 .app-frame-glass{justify-content:center;width:46px;padding:0}
 .app-frame-glass-group{padding:0}
-.app-frame-glass-group>button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:20px;background:none;color:inherit}
-.app-frame-glass:active,.app-frame-glass-group>button:active{transform:scale(.94)}
+.app-frame-glass-group>button,.app-frame-glass-group>a{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:20px;background:none;color:inherit}
+.app-frame-talk{position:relative;text-decoration:none}
+.app-frame-talk[data-new]::after{content:'';position:absolute;top:9px;right:9px;width:9px;height:9px;border-radius:50%;background:var(--lvz-alert,#d92d20);box-shadow:0 0 0 2px var(--lvz-surface)}
+.app-frame-glass:active,.app-frame-glass-group>:is(button,a):active{transform:scale(.94)}
 .app-frame-heading{justify-self:center;min-width:0;max-width:100%;display:flex;align-items:center;min-height:var(--lvz-tap);padding:0 var(--lvz-space-2);color:var(--lvz-ink);text-decoration:none;border-radius:12px}
 .app-frame-heading strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:600;letter-spacing:-.01em}
 .app-frame-brand{justify-self:start;grid-column:1 / 3}

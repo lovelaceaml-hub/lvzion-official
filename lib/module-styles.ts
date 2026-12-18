@@ -5,7 +5,7 @@
  * key lives in styles/lvz-tokens.css (Guidance Teachers has a route-scoped token file).
  * See docs/design/LVZ-DESIGN-CONTRACT.md.
  */
-export type ModuleIconName='room'|'people'|'sun'|'display'|'calendar'|'heart'|'music'|'clipboard'|'target'|'bell'|'apps';
+export type ModuleIconName='room'|'people'|'sun'|'display'|'calendar'|'heart'|'music'|'clipboard'|'target'|'bell'|'chat'|'apps';
 /** ownPalette: keeps its own colors (Concert); every other app wears the shared redesign palette. */
 export type ModuleStyle={key:string;routes:string[];title:string;icon:ModuleIconName;atlas:string;darkByDesign?:boolean;ownPalette?:boolean};
 export const moduleStyles:ModuleStyle[]=[
@@ -21,6 +21,7 @@ export const moduleStyles:ModuleStyle[]=[
  {key:'guidance-teachers',routes:['/modules/guidance-teachers'],title:'Guidance Teachers',icon:'people',atlas:'Redesign 2026, shared palette'},
  {key:'mothers-love',routes:['/modules/mothers-love'],title:'Mother’s Love',icon:'heart',atlas:'Redesign 2026, shared palette'},
  {key:'concert',routes:['/modules/concert','/concert'],title:'Event Invitation and Registration',icon:'heart',atlas:'Healing Concert, coral and sky blue',ownPalette:true},
+ {key:'talk',routes:['/talk'],title:'Talk',icon:'chat',atlas:'Redesign 2026, shared palette'},
  {key:'song-library',routes:['/modules/song-library'],title:'Song library',icon:'music',atlas:'Redesign 2026, shared palette'},
 ];
 const matches=(path:string,route:string)=>path===route||path.startsWith(route+'/');

@@ -24,7 +24,7 @@ export function ProgressBar({progress,target,label}:{progress:number;target:numb
 }
 
 /** Heart and Amen buttons. Each member may give each once; tapping again takes it back. */
-export function Reactions({type,id,reactions,send,label}:{type:'post'|'log';id:string;reactions:ReactionCounts;send:Send;label:string}){
+export function Reactions({type,id,reactions,send,label}:{type:'log';id:string;reactions:ReactionCounts;send:Send;label:string}){
  const toggle=(kind:'heart'|'amen')=>{void send('react',{targetType:type,targetId:id,kind,on:!reactions.mine.includes(kind)},true);};
  return <div className="gg-reactions" role="group" aria-label={'Encourage '+label}>
   <button type="button" aria-pressed={reactions.mine.includes('heart')} onClick={()=>toggle('heart')} aria-label={'Heart, '+reactions.heart}>
