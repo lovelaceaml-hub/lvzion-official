@@ -5,7 +5,7 @@
 -- 2. Favorites: a member stars places and regions; starred ones come first in the place picker. Private to them.
 -- 3. Place requests: any placed member suggests a place; a manager adds it (with any edits) or declines with a
 --    reason. The member gets a notice either way. Requests keep no history beyond their own row.
--- 4. preach_workspace gains 'favorites', 'requests' (the member's own, last 90 days) and manage.requests (open ones).
+-- 4. preach_workspace gains 'favorites', 'requests' (the member's own: open ones and those decided in the last 90 days) and manage.requests (open ones).
 --    The slice 1 reader is kept as preach_workspace_core and wrapped; later slices extend preach_workspace_more.
 -- Data: starts empty. Hosted: apply only when the coordinator releases it, after 20261218220000_preaching_module.
 -- Rollback: drop the two tables, the new handlers and preach_workspace, rename preach_workspace_core back, restore
@@ -156,7 +156,7 @@ create function app_private.preach_workspace_more(a uuid,p_week date,mgr boolean
    'places',coalesce((select jsonb_agg(f.place_id order by f.created_at) from app_private.preach_favorites f join app_private.preach_places pl on pl.id=f.place_id and pl.active where f.member_id=a),'[]'::jsonb),
    'regions',coalesce((select jsonb_agg(f.region order by f.created_at) from app_private.preach_favorites f where f.member_id=a and f.region is not null),'[]'::jsonb)),
   'requests',coalesce((select jsonb_agg(app_private.preach_request_json(r) order by r.created_at desc) from (
-    select * from app_private.preach_place_requests r where r.member_id=a and (r.status='open' or r.created_at>now()-interval '90 days') order by r.created_at desc limit 30) r),'[]'::jsonb),
+    select * from app_private.preach_place_requests r where r.member_id=a and (r.status='open' or coalesce(r.decided_at,r.created_at)>now()-interval '90 days') order by r.created_at desc limit 30) r),'[]'::jsonb),
   'manageRequests',case when mgr then coalesce((select jsonb_agg(app_private.preach_request_json(r)||jsonb_build_object('from',app_private.preach_name(r.member_id)) order by r.created_at)
     from (select * from app_private.preach_place_requests r where r.status='open' order by r.created_at limit 100) r),'[]'::jsonb) end) $$;
 create function app_private.preach_workspace(p_week date) returns jsonb language plpgsql security definer set search_path='' as $$
