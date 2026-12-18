@@ -20,6 +20,7 @@ const value = name => {const i = args.indexOf(name); return i >= 0 ? args[i + 1]
 // Areas: a changed file whose path matches `src` selects that area's tests. Test files are matched by
 // name with `tests` or by a directory matching the area key. `extra` lists the module harnesses.
 export const AREAS = [
+  {key: 'backup', src: /^(?:scripts\/backup\/|\.github\/workflows\/backup-nightly\.yml$)/, tests: /^backup-/},
   {key: 'study-rooms', src: /study[-_]?room|study[-_]group|study[-_]settings|study[-_]owner|lobby/i, tests: /^study-/,
     extra: ['races:study-rooms']},
   {key: 'worship-duty', src: /worship|duty[-_]assistant|song/i, tests: /^(worship|duty-assistant)/},
@@ -59,6 +60,7 @@ export const AREAS = [
 ];
 
 // Always run: quick checks that guard the whole app's runtime contract.
+const UNIT_TEST = /\.test\.(?:ts|mjs)$/;
 const SMOKE_UNIT = /^(contracts|production|app-runtime|fresh-start)\.test\.ts$/;
 const MIGRATION_RECORD = /^(docs\/HOSTED-MIGRATION-LEDGER\.json|supabase\/migrations\/.+\.sql)$/;
 const MIGRATION_TESTS = /^(hosted-migration-ledger|migration-versions)\.test\.ts$/;
@@ -131,7 +133,7 @@ const testInput = file => file.startsWith('tests/') && /\/(?:fixtures|examples)\
 
 export function plan(files, root = process.cwd()) {
   const discovered = discoverTests(root);
-  const unitFiles = discovered.filter(file => file.endsWith('.test.ts'));
+  const unitFiles = discovered.filter(file => UNIT_TEST.test(file));
   const specFiles = discovered.filter(file =>
     file.startsWith('tests/browser/') && file.endsWith('.spec.ts') &&
     posix.basename(file) !== 'route-shots.spec.ts');
@@ -171,7 +173,7 @@ export function plan(files, root = process.cwd()) {
   const selectedAreas = AREAS.filter(area => areas.has(area.key));
   const shared = SHARED_CONSUMERS.filter(consumer => sources.some(file => consumer.source.test(file)));
   const checkMigrations = sources.some(file => MIGRATION_RECORD.test(file));
-  const checkPlanner = code.some(file => PLANNER_FILES.has(file) || /^tests\/.*\.test\.ts$/.test(file));
+  const checkPlanner = code.some(file => PLANNER_FILES.has(file) || (file.startsWith('tests/') && UNIT_TEST.test(file)));
   // A test that names a changed source or fixture path runs too.
   function selects(file) {
     const name = posix.basename(file);
