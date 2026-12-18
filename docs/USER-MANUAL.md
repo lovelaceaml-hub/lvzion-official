@@ -31,7 +31,7 @@ Reserve rooms, whiteboards and TVs. Choose Rooms, Whiteboards or TVs and a date 
 
 ### Contacts
 
-Your own private list of people you are reaching out to; nobody else, including leaders and the owner, can see it. Add a name, an optional phone and how they prefer to be reached. On a contact you can keep private notes, plan one next step at a time, mark **Do not contact**, close, archive or **Restore as closed**. **Follow-ups** shows your planned next steps; **More, Overview** shows counts. Contacts sends no messages and has no sharing or export. [Contacts guide](contacts/README.md)
+Your own list of people you are reaching out to and studying with. Nobody else, including leaders and the owner, can see it unless you share one person with chosen members. **Today** shows your week, your next steps and the people you have not reached for a while (you choose how many days in **More, Quiet days reminder**). **People** searches and filters everyone you can see. On a person, **Call** and **Text** open your phone, and **Log** records a call, text, study (place, course and lessons), visit or church day in a few taps. Plan one next step at a time, a follow-up or a study; it shows in **My Week**. Courses (Elohim Academy, Staff of Moses, Preaching Academy) fill in from the studies you log. **Share** lets chosen members see that person, including the phone and notes, and log too; you can remove them at any time. Contacts sends no messages and has no export. [Contacts guide](contacts/README.md)
 
 ### Work Mission · Morning Prayer
 
