@@ -27,7 +27,7 @@ export const ACCEPT=Object.keys(FILE_TYPES).join(',');
 export type Reaction={emoji:string;count:number;mine:boolean};
 export type TalkFile={id:string;name:string;mime:string;size:number;kind:'image'|'file'};
 export type Mention={id:string;name:string};
-export type Message={id:string;spaceId:string;kind:'message'|'milestone';body:string|null;pinned:boolean;authorId:string|null;authorName:string|null;
+export type Message={id:string;spaceId:string;kind:'message'|'milestone'|'card';body:string|null;pinned:boolean;authorId:string|null;authorName:string|null;
  createdAt:string;edited:boolean;mine:boolean;canEdit:boolean;canRemove:boolean;canPin:boolean;files:TalkFile[];reactions:Reaction[];
  /** Removed, but kept as a line because replies under it are still open. */
  removed:boolean;parentId:string|null;canReply:boolean;canClose:boolean;repliesClosed:boolean;
@@ -40,29 +40,42 @@ export type Message={id:string;spaceId:string;kind:'message'|'milestone';body:st
  /** The reader's own saved mark and reminder. */
  saved?:boolean;remindAt?:string|null;
  /** A small poll: the message text is the question. */
- poll?:Poll|null};
+ poll?:Poll|null;
+ /** A module's card (no writer, no text): the live state of the record it points at. */
+ card?:Card|null};
+/** Cover card in a duty department space: never says who asked off or why. */
+export type CoverCard={card:'cover';serviceId:string;dutyId:string;duty:string;department:string;worship:string;period:string;startsAt:string;
+ state:'open'|'filled'|'past'|'gone';offered:boolean;canOffer:boolean};
+/** The week's services in a department space, posted on Sunday (tk-s07). */
+export type WeekCard={card:'week';weekStart:string;department:string;services:{serviceId:string;worship:string;period:string;startsAt:string;places:number;open:number;mine:string[]}[]};
+export type Card=CoverCard|WeekCard;
+export type SpaceKind='group'|'unit'|'department';
+/** How a space is named in lists: a group's board, a unit's chat, a department's team space. */
+export const spaceTitle=(kind:SpaceKind,name:string)=>kind==='group'?name+' board':kind==='unit'?name+' chat':name+' team';
+/** The top of a department space: its next service with open places, and whether the Sunday post is on. */
+export type DepartmentInfo={key:string;weekly:boolean;next:{serviceId:string;worship:string;period:string;startsAt:string;open:number}|null};
 export type Poll={options:{text:string;count:number;mine:boolean}[];multi:boolean;closesAt:string|null;closed:boolean;voters:number;canClose:boolean};
 /** Your own posts waiting to go out, soonest first, then any that could not be sent. */
-export type ScheduledView={items:{id:string;spaceId:string;spaceKind:'group'|'unit';spaceName:string;body:string;sendAt:string;createdAt:string;notSent:'access'|'limit'|null}[]};
+export type ScheduledView={items:{id:string;spaceId:string;spaceKind:SpaceKind;spaceName:string;body:string;sendAt:string;createdAt:string;notSent:'access'|'limit'|null}[]};
 export const SCHEDULE_DAYS=30;
 export type PollVoters={options:{text:string;people:{id:string;name:string}[]}[]};
-export type SavedView={items:{spaceId:string;spaceKind:'group'|'unit';spaceName:string;savedAt:string;remindAt:string|null;due:boolean;message:Message}[];due:number};
+export type SavedView={items:{spaceId:string;spaceKind:SpaceKind;spaceName:string;savedAt:string;remindAt:string|null;due:boolean;message:Message}[];due:number};
 export type Seen={people:{id:string;name:string}[];of:number};
 /** A forwarded original: its text, who wrote it and where. canOpen when the reader can open that space. */
 export type Forward={removed:true}|{removed:false;id:string;parentId:string|null;spaceId:string;spaceName:string;authorName:string|null;
  createdAt:string;edited:boolean;body:string|null;files:number;canOpen:boolean};
 export type Person={id:string;name:string;leader:boolean};
-export type SpaceInfo={id:string;kind:'group'|'unit';name:string;groupId:string;groupName:string;unitId:string|null;leader:boolean;canPost:boolean;who:string};
+export type SpaceInfo={id:string;kind:SpaceKind;name:string;groupId:string|null;groupName:string|null;unitId:string|null;leader:boolean;canPost:boolean;who:string;department?:DepartmentInfo|null};
 /** people comes with the newest page only: the members who can read the space, for @mentions. */
 export type SpaceView={space:SpaceInfo;me:{id:string;name:string};readAt:string|null;messages:Message[];more:boolean;pinned:Message[];people?:Person[]};
 export type ThreadView={spaceId:string;spaceName:string;message:Message;readAt:string|null;following:boolean;replies:Message[];
  /** Older replies left out (only the newest 500 are sent). */
  earlier:number};
-export type InboxSpace={id:string;kind:'group'|'unit';name:string;groupId:string;groupName:string;unitId:string|null;unread:number;forYou:number;lastAt:string|null;leader:boolean};
+export type InboxSpace={id:string;kind:SpaceKind;name:string;groupId:string|null;groupName:string|null;unitId:string|null;unread:number;forYou:number;lastAt:string|null;leader:boolean};
 export type Inbox={spaces:InboxSpace[]};
 export type Unread={spaces:number;forYou:number};
 /** The threads inbox: followed threads across spaces, newest reply first (at most 50), and how many have new replies. */
-export type ThreadsView={threads:{spaceId:string;spaceKind:'group'|'unit';spaceName:string;message:Message}[];newThreads:number};
+export type ThreadsView={threads:{spaceId:string;spaceKind:SpaceKind;spaceName:string;message:Message}[];newThreads:number};
 
 export type TalkCommand=
  |{op:'message.post';requestId:string;spaceId:string;body:string|null;fileIds:string[];pinned:boolean;
@@ -77,6 +90,7 @@ export type TalkCommand=
  |{op:'poll.create';requestId:string;spaceId:string;question:string;options:string[];multi:boolean;closesAt?:string|null}
  |{op:'poll.vote';requestId:string;messageId:string;choices:number[]}
  |{op:'poll.close';requestId:string;messageId:string}
+ |{op:'department.weekly';requestId:string;spaceId:string;on:boolean}
  |{op:'schedule.create';requestId:string;spaceId:string;body:string;sendAt:string}
  |{op:'schedule.cancel';requestId:string;scheduleId:string}
  |{op:'thread.close';requestId:string;messageId:string;closed:boolean}
@@ -203,6 +217,7 @@ export function parseTalkCommand(input:unknown):TalkCommand{
    return {op:'poll.vote',requestId,messageId:uuid(p.messageId),choices:[...new Set(p.choices as number[])]};
   }
   case 'poll.close':keys(p,['op','requestId','messageId']);return {op:'poll.close',requestId,messageId:uuid(p.messageId)};
+  case 'department.weekly':keys(p,['op','requestId','spaceId','on']);return {op:'department.weekly',requestId,spaceId:uuid(p.spaceId),on:bool(p.on)};
   case 'schedule.create':{
    keys(p,['op','requestId','spaceId','body','sendAt']);
    const body=text(p.body);
@@ -347,3 +362,7 @@ export function pollChoices(p:Pick<Poll,'options'|'multi'>,tapped:number):number
 }
 /** "1 reply" or "4 replies". */
 export const replyLabel=(n:number)=>n===1?'1 reply':n+' replies';
+/** A service's day and time in Las Vegas: "Sat, Dec 20, 10:00 AM". */
+export const serviceWhen=(iso:string)=>new Intl.DateTimeFormat('en-US',{timeZone:ZONE,weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).format(new Date(iso));
+/** "2 open places", "1 open place" or "All filled". */
+export const openLabel=(n:number)=>n===0?'All filled':n===1?'1 open place':n+' open places';

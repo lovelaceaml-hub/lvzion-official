@@ -104,6 +104,11 @@ export async function openGroupGoals(page:Page,{as,commandReply,talkReply,gospel
    await route.fulfill({json:talkReply?talkReply(receipt,command.op):receipt});
   }catch(error){await route.fulfill(talkFail(error));}
  });
+ // Worship Duty's offer to cover (the button on a Talk cover card), on the same database and SQL as /api/worship-duty/cover.
+ await page.route('**/api/worship-duty/cover',async route=>{
+  try{await call('select public.worship_cover_command($1::jsonb) as value',[JSON.stringify(route.request().postDataJSON())]);await route.fulfill({json:{ok:true}});}
+  catch(error){await route.fulfill({status:409,json:{error:(error as Error).message,code:'conflict'}});}
+ });
  await page.route('**/__test-upload/**',async route=>{uploads.set(new URL(route.request().url()).pathname.slice('/__test-upload/'.length),route.request().postDataBuffer()??Buffer.alloc(0));await route.fulfill({status:200,json:{Key:'ok'}});});
  await page.route(/\/api\/talk\/file\/[0-9a-f-]{36}(\?.*)?$/,async route=>{
   try{
