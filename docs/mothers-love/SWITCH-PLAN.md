@@ -8,7 +8,7 @@ The old site stays the only place to send and review until switch day. lvz.app i
 
 ### Getting ready (one named request)
 
-1. Apply `20261218213000_mothers_love` and `20261218223500_mothers_love_tv` to the hosted database and release lvz.app (the TV flag stays unset, so Church Display keeps the old slide).
+1. Apply `20261218213000_mothers_love`, `20261218223500_mothers_love_tv` and `20261219030000_mothers_love_notices` (after the shared `notification_channels`) to the hosted database and release lvz.app (the TV flag stays unset, so Church Display keeps the old slide).
 2. Approve the module. Sending on lvz.app stays **closed**; mode stays Normal.
 3. First real copy with the copy tool (`export`, `counts`, `import --dry-run`, `import`, `compare`; see the module guide). `compare` must report `matches: true`. Record the run in the guide.
 
