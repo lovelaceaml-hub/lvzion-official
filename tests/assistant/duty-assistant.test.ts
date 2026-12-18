@@ -217,3 +217,49 @@ test('an interrupted reply can return only the reservation for that question',as
  const released=db.calls.find(call=>call.name==='assistant_release_v2');
  assert.deepEqual(released?.args,{p_chat:chatId,p_question:'1'});
 });
+
+test('pilot access requires one explicit valid membership and fails closed',async()=>{
+ const {assistantAccess}=await import('../../lib/assistant/pilot.ts');
+ assert.equal(assistantAccess({},me),'denied');
+ assert.equal(assistantAccess({LVZ_ASSISTANT_PILOT_MEMBER_ID:me},me),'pilot');
+ assert.equal(assistantAccess({LVZ_ASSISTANT_PILOT_MEMBER_ID:me},chatId),'denied');
+ assert.equal(assistantAccess({LVZ_ASSISTANT_PILOT_MEMBER_ID:'any'},'any'),'denied');
+ assert.equal(assistantAccess({LVZ_ASSISTANT_ACCESS_MODE:'typo',LVZ_ASSISTANT_PILOT_MEMBER_ID:me},me),'denied');
+});
+
+test('pilot answers both areas while refusing out-of-scope reads and any proposal',async()=>{
+ const db=fakeDb();
+ const pilot={...db.client,readOnlyPilot:true};
+ const s=script(use('read_area',{area:'talk'},'t1'),use('propose_change',{area:'study-rooms',command:booking},'t2'),
+  use('read_area',{area:'study-rooms',date:tomorrow},'t3'),text('See Study Rooms for booking.'));
+ const res=await handleAssistantRequest(post('ask',{message:'When do I serve and is a room open?',page:'/modules/worship-duty'}),'ask',deps(pilot,s.ai));
+ assert.equal(res.status,200);assert.match(res.headers.get('cache-control')??'',/no-store/);
+ assert.equal((await res.json()).proposal,undefined);
+ assert.deepEqual(s.seen[0].tools.map(t=>t.name),['read_area']);
+ const schema=s.seen[0].tools[0].input_schema.properties as {area:{enum:string[]}};
+ assert.deepEqual(schema.area.enum,['worship-duty','study-rooms']);
+ assert.equal(toolResults(s.seen[1])[0].is_error,true);
+ assert.equal(toolResults(s.seen[2])[0].is_error,true);
+ assert.match(String(toolResults(s.seen[3])[0].content),/Room A/);
+ const opening=String(s.seen[0].messages[0].content);
+ assert.match(opening,/usher_1/);
+ assert.doesNotMatch(opening,/Ana Example|Assigned member|presider|44444444/);
+ assert.deepEqual(db.calls.map(c=>c.name),['assistant_begin_v2','worship_workspace_v2','study_room_schedule','assistant_reply_v2']);
+ assert.equal(db.calls.at(-1)?.args?.p_proposal,null);
+});
+
+test('pilot cannot confirm an existing suggestion and does not send earlier chats',async()=>{
+ const db=fakeDb();const pilot={readOnlyPilot:true,rpc:async(name:string,args?:Record<string,unknown>)=>{
+  const result=await db.client.rpc(name,args);
+  if(name==='assistant_begin_v2'&&result.data&&typeof result.data==='object')
+   return {...result,data:{...result.data,history:[{role:'member',text:'Old private chat entry',at:soon},{role:'member',text:'New question',at:soon}]}};
+  return result;
+ }};
+ const s=script(text('Ask about your schedule.'));
+ const yes=await handleAssistantRequest(post('confirm',{proposalId,answer:'yes'}),'confirm',deps(pilot,s.ai));
+ assert.equal(yes.status,403);assert.equal((await yes.json()).code,'read_only');
+ assert.equal(db.calls.length,0);
+ await handleAssistantRequest(post('ask',{message:'New question',page:'/modules/contacts'}),'ask',deps(pilot,s.ai));
+ assert.doesNotMatch(JSON.stringify(s.seen),/Old private chat entry|\/modules\/contacts/);
+ assert.deepEqual(db.calls.map(c=>c.name),['assistant_begin_v2','assistant_reply_v2']);
+});

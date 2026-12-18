@@ -4,6 +4,14 @@ Little Assistant is the chat helper across lvz.app ("Always here to lend a littl
 
 Before the Worship Duty switch, have an independent reviewer sign off on Little's privacy and activation using fictional data. Give the reviewer the release commit, the enabled areas and their approved field lists, and evidence for confirmation, retry behavior, and chat retention. Keep the assistant disabled until the review passes and the hosted steps are approved.
 
+## First pilot: rehearsal before any hosted activation
+
+- Use the existing fictional loopback setup and focused Assistant tests first. A protected Vercel Preview must not use production Supabase. Do not create a paid preview database or attach the production database to Preview.
+- The default access mode is `pilot`: set `LVZ_ASSISTANT_PILOT_MEMBER_ID` to one approved LVZ **membership ID**, not the Auth user's ID. Missing or invalid configuration and all other memberships are denied. Never commit the member ID or key. Setting `LVZ_ASSISTANT_ACCESS_MODE=full` is a separate rollout, not a test.
+- The pilot only sees the approved member’s published duties and Study Room availability. No module writes or confirmed proposals. Earlier chat turns are not passed to Claude in pilot mode. The submitted prompt and the resulting response still use the app’s chat records; do not enter names, numbers, or private details in a rehearsal.
+- Keep the Production flag off. For the first real model smoke test, use synthetic text only and a dedicated Claude API workspace with auto-reload off and a small spend limit. Never add live credentials to Git or chat.
+- Get separate review and approval for the exact hosted migration and deployment before activating any hosted pilot.
+
 ## Model data
 
 The [area field lists](../lib/assistant/field-lists.ts) cover both the current page and every read requested during a chat. Only listed fields of the expected shape are sent. The authenticated module still decides which records the member may open, and the server keeps the original result for its confirmation checks.
@@ -50,10 +58,10 @@ Deploy the merged `main` to production in the usual way (automatic deploys stay 
 ## 4. Smoke test (about 5 minutes, on your phone)
 
 1. Signed out, open `https://lvz.app/api/assistant/chats`. Expect 401.
-2. Signed in, open Little Assistant. The welcome screen shows "What can I help with?".
+2. Signed in with the approved pilot membership, open Little Assistant. The welcome screen shows "What can I help with?".
 3. Ask "When am I serving?". You get an answer, and the count of questions left drops by 1. The daily allowance counts questions, while a question can use several provider turns.
-4. Ask for a small change you are allowed to make, for example "Mark me unavailable next Tuesday". A Yes/No card appears. Tap **No**: "Okay, I did not save it." and nothing changes in the app.
-5. Ask again and tap **Yes**: "Done: …". Check the change in the app, then undo it there.
+4. In the pilot, ask for a change and verify it explains the limit with no proposal. Only after a separately approved full-mode release, ask for a small change you are allowed to make, for example "Mark me unavailable next Tuesday". A Yes/No card appears. Tap **No**: "Okay, I did not save it." and nothing changes in the app.
+5. Full mode only: Ask again and tap **Yes**: "Done: …". Check the change in the app, then undo it there.
 6. Open the history. Today's chat is under recent.
 7. Optional: with an ordinary member's account, ask for a change only a leader can make. Little Assistant should say who can do it and show no Yes/No card.
 
