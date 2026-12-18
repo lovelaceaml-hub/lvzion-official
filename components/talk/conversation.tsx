@@ -108,12 +108,13 @@ export default function TalkConversation({spaceId,header}:{spaceId:string;header
  // Mark read up to the newest message once the member can see it: the page is open and scrolled to the end.
  const newest=view?.messages.at(-1)?.createdAt??null;
  useEffect(()=>{
-  if(!view||!newest||!atEnd||document.visibilityState!=='visible'||readSent.current===newest)return;
+  // Not while the replies sheet covers the conversation; checked again when it closes.
+  if(!view||!newest||!atEnd||thread!==null||document.visibilityState!=='visible'||readSent.current===newest)return;
   if(view.readAt&&micros(view.readAt)>=micros(newest)){readSent.current=newest;return;}
   readSent.current=newest;
   // The database's own time string, so the read position keeps all six fraction digits.
   void send('read',{spaceId,at:newest},true).then(done=>{if(!done&&readSent.current===newest)readSent.current='';});
- },[view,newest,atEnd,send,spaceId]);
+ },[view,newest,atEnd,thread,send,spaceId]);
  // Stay at the newest message unless the member has scrolled up to read.
  useLayoutEffect(()=>{if(stick.current)window.scrollTo({top:document.documentElement.scrollHeight});},[messages.length,view]);
  useEffect(()=>{
