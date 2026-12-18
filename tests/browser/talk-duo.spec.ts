@@ -1,0 +1,191 @@
+import {spawn,type ChildProcess} from 'node:child_process';
+import {once} from 'node:events';
+import {createServer} from 'node:net';
+import {expect,test,type Page} from '@playwright/test';
+import {member,openGroupGoals} from './group-goals-route-fixture';
+
+async function loopbackPort(){
+ const listener=createServer();
+ const ready=once(listener,'listening');
+ listener.listen(0,'127.0.0.1');
+ await ready;
+ const address=listener.address();
+ if(!address||typeof address==='string')throw new Error('Expected a loopback port.');
+ await new Promise<void>((resolve,reject)=>listener.close(error=>error?reject(error):resolve()));
+ return address.port;
+}
+
+async function checkLeaderRoom(page:Page,roomUrl:string,fixture:Record<string,unknown>){
+ const room=new URL(roomUrl);
+ const original=fixture.space as {id:string};
+ const leaderTitle='Demo Group A leaders';
+ let allowed=true;
+ await page.route('**/api/talk/space/'+original.id,route=>route.fulfill(allowed
+  ?{json:{...fixture,space:{...original,kind:'group_leaders',name:leaderTitle},readAt:'2030-01-01T00:00:00Z'}}
+  :{status:403,json:{error:'This conversation is no longer available.'}}));
+ const token=['eyJhbGciOiJIUzI1NiJ9',Buffer.from(JSON.stringify({exp:4102444800})).toString('base64url'),'fictional'].join('.');
+ await page.route('**/api/talk/live',r=>r.fulfill({json:{url:'https://talk-leaders.example.invalid',key:'fictional',token,expiresAt:null}}));
+ await page.routeWebSocket('wss://talk-leaders.example.invalid/**',socket=>{
+  socket.onMessage(raw=>{
+   const frame=JSON.parse(raw.toString());
+   const [joinRef,ref,topic,event]=Array.isArray(frame)?frame:[null,frame.ref,frame.topic,frame.event];
+   if(event!=='phx_join'&&event!=='heartbeat')return;
+   const response={status:'ok',response:{}};
+   socket.send(JSON.stringify(Array.isArray(frame)?[joinRef,ref,topic,'phx_reply',response]:{ref,topic,event:'phx_reply',payload:response}));
+  });
+ });
+ await page.clock.install();
+ await page.goto(room.href);
+ await expect(page.getByRole('heading',{name:leaderTitle,exact:true})).toBeVisible();
+ await expect(page.locator('.talk[data-live=true]')).toBeVisible();
+ const draft=page.getByPlaceholder('Message '+leaderTitle);
+ await draft.fill('Fictional leader room draft');
+ await page.locator('.talk-msg').first().getByRole('button',{name:/Actions for/}).click();
+ const actions=page.getByRole('dialog',{name:'Message actions'});
+ await expect(actions).toBeVisible();
+ await expect(actions.getByRole('button',{name:'Forward',exact:true})).toHaveCount(0);
+ allowed=false;
+ // The socket stays connected and sends no invalidation when the appointment ends.
+ await page.clock.fastForward(60000);
+ await expect(page.getByText('Not available right now',{exact:true})).toBeVisible();
+ await expect(actions).toHaveCount(0);
+ await expect(draft).toHaveCount(0);
+ await expect(page.locator('.talk-msg')).toHaveCount(0);
+}
+
+test('Talk v2 is off by default and keeps the existing conversation route',async({page})=>{
+ const fixture=await openGroupGoals(page,{as:member.ben,path:'/talk'});
+ try{
+  const board=page.getByRole('link',{name:/Demo Group A board/});
+  await expect(board).toBeVisible();
+  await expect(page.locator('[data-talk-v2]')).toHaveCount(0);
+  await expect(page.locator('a[href="/talk/settings"],a[href="/talk/activity"]')).toHaveCount(0);
+  await board.click();
+  await expect(page.getByRole('heading',{name:'Demo Group A board'})).toBeVisible();
+  await expect(page.getByPlaceholder('Message Demo Group A')).toBeVisible();
+  await expect(board).toHaveCount(0);
+  await page.getByPlaceholder('Message Demo Group A').fill('Fictional leader room example');
+  const refresh=page.waitForResponse(r=>r.url().includes('/api/talk/space/')&&r.ok());
+  await page.getByRole('button',{name:'Send',exact:true}).click();
+  await checkLeaderRoom(page,page.url(),await (await refresh).json());
+ }finally{await fixture.close();}
+});
+
+test.describe('Talk v2 on an isolated loopback server',()=>{
+ let server:ChildProcess|undefined,origin:string;
+ test.beforeAll(async()=>{
+  const port=await loopbackPort();
+  origin='http://127.0.0.1:'+port;
+  server=spawn(process.execPath,['node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port',String(port)],{
+   env:{...process.env,LVZ_TALK_V2_ENABLED:'true',LVZ_MEMBER_SYSTEM_ENABLED:'false',LVZ_SELF_SERVICE_SIGNUP_ENABLED:'false'},
+   stdio:'ignore',
+  });
+  await expect.poll(async()=>fetch(origin+'/talk').then(r=>r.ok).catch(()=>false),{timeout:20000}).toBe(true);
+ });
+ test.afterAll(async()=>{
+  if(server&&server.exitCode===null&&server.signalCode===null){
+   const exited=once(server,'exit');
+   server.kill();
+   await exited;
+  }
+ });
+
+ test('Duo preserves history, writer-only Seen by and thread mute, then clears the revoked space',async({page})=>{
+  test.setTimeout(65000);
+  const fixture=await openGroupGoals(page,{as:member.ben,path:origin+'/talk'});
+  try{
+   const inbox=page.getByRole('navigation',{name:'Talk conversations'});
+   const detail=page.getByRole('region',{name:'Conversation',exact:true});
+   const board=inbox.getByRole('link',{name:/Demo Group A board/});
+   await expect(board).toBeVisible();
+   const room=(await board.getAttribute('href'))!;
+   await expect(inbox.getByRole('link',{name:/^Talk settings/})).toHaveAttribute('href','/talk/settings');
+   await expect(inbox.getByRole('link',{name:/^Activity/})).toHaveAttribute('href','/talk/activity');
+   // The workspace needs no preferences call and the composer uses the existing Talk command.
+   await page.route('**/api/talk/preferences',r=>r.fulfill({status:503,json:{error:'No preferences schema in this fixture.'}}));
+   await board.focus();
+   await page.keyboard.press('Enter');
+   const title=detail.getByRole('heading',{name:'Demo Group A board'});
+   await expect(title).toBeFocused();
+   await expect(inbox).toBeHidden();
+   await detail.getByRole('link',{name:'Talk',exact:true}).click();
+   await expect(board).toBeFocused();
+   await page.goBack();
+   await expect(title).toBeFocused();
+   await page.setViewportSize({width:669,height:951});
+   await expect(board).toBeVisible();
+   await expect(board).toHaveAttribute('aria-current','page');
+   await expect.poll(async()=>{
+    const [left,right]=await Promise.all([inbox.boundingBox(),detail.boundingBox()]);
+    return Math.abs(left!.width-right!.width);
+   }).toBeLessThan(2);
+   await page.setViewportSize({width:951,height:669});
+   await expect.poll(async()=>{
+    const [left,right]=await Promise.all([inbox.boundingBox(),detail.boundingBox()]);
+    return right!.width-left!.width;
+   }).toBeGreaterThan(20);
+   await page.setViewportSize({width:669,height:951});
+
+   const draft=detail.getByPlaceholder('Message Demo Group A');
+   await draft.fill('Fictional Duo welcome message');
+   await detail.getByRole('button',{name:'Send',exact:true}).click();
+   const message=detail.locator('.talk-msg').filter({hasText:'Fictional Duo welcome message'});
+   await expect(message).toBeVisible();
+   const anchor=(await message.getAttribute('id'))!;
+   const threadLink=origin+room+'#thread-'+anchor.slice(2);
+
+   fixture.use(member.isla);
+   await page.goto(origin+'/talk');
+   const read=page.waitForResponse(r=>r.url().endsWith('/api/talk/command')&&r.request().postDataJSON().op==='read'&&r.ok());
+   await page.goto(origin+room+'#'+anchor);
+   await expect(message).toBeFocused();
+   await read;
+   await expect(message.getByRole('button',{name:/Seen by/})).toHaveCount(0);
+   await expect(inbox.getByRole('button',{name:/Seen by/})).toHaveCount(0);
+
+   fixture.use(member.ben);
+   await page.goto(origin+'/talk');
+   await page.goto(threadLink);
+   const thread=page.getByRole('dialog',{name:'Replies'});
+   await expect(thread.getByText('Fictional Duo welcome message')).toBeVisible();
+   await thread.getByRole('button',{name:'Stop telling me about this'}).click();
+   await expect(thread.getByRole('button',{name:'Tell me about replies again'})).toBeVisible();
+   await page.reload();
+   await expect(thread.getByRole('button',{name:'Tell me about replies again'})).toBeVisible();
+   await thread.getByRole('button',{name:'Close replies view'}).click();
+   await message.getByRole('button',{name:'Seen by 1'}).click();
+   const seen=page.getByRole('dialog',{name:'Seen by'});
+   await expect(seen.getByRole('listitem')).toHaveText(['Isla Example']);
+   await seen.getByRole('button',{name:'Close'}).click();
+
+   await page.locator('.wd-sheep-button').click();
+   await expect(page.getByRole('dialog',{name:'Little Assistant'})).toHaveAttribute('data-beside','true');
+   await expect(inbox).toBeHidden();
+   await expect(draft).toBeVisible();
+   await page.getByRole('button',{name:'Close Little Assistant'}).click();
+   await expect(board).toBeVisible();
+
+   await draft.fill('Fictional unsent draft');
+   await message.getByRole('button',{name:/Actions for/}).click();
+   await expect(page.getByRole('dialog',{name:'Message actions'})).toBeVisible();
+   // Leave the last successful inbox response stale. A denied conversation must still redact its row immediately.
+   await page.route(/\/api\/talk$/,r=>r.fulfill({status:503,json:{error:'Temporary inbox error.'}}));
+   fixture.use(member.cara);
+   await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+   await expect(detail.getByRole('heading',{name:'Not available right now'})).toBeFocused();
+   await expect(page.getByRole('dialog',{name:'Message actions'})).toHaveCount(0);
+   await expect(draft).toHaveCount(0);
+   await expect(message).toHaveCount(0);
+   await expect(board).toHaveCount(0);
+   await page.evaluate(hash=>{location.hash=hash;},'#'+anchor);
+   await expect(message).toHaveCount(0);
+   await page.setViewportSize({width:466,height:678});
+   await expect(detail.getByRole('heading',{name:'Not available right now'})).toBeVisible();
+   await page.goto(origin+'/talk');
+   await page.goto(threadLink);
+   await expect(detail.getByRole('heading',{name:'Not available right now'})).toBeVisible();
+   await page.goBack();
+   await expect(message).toHaveCount(0);
+  }finally{await fixture.close();}
+ });
+});
