@@ -41,7 +41,7 @@ How it works and what is kept:
 
 - One private link per member, made of a long random code (244 random bits). No name or member number is in it.
 - Anyone who has the link can read those entries, so it is treated like a password: shown only to the member in Settings, never in a notice, a log or another page.
-- It shows only the member's own things: their duties (duty and service), their room bookings (room and time), the mornings they host prayer, and activities an app scheduled for them. Each entry has a title, time, place and the app's name, and a reminder one hour before (suggestion ss-s01).
+- It shows only the member's own things: their duties (duty and service), their room bookings (room and time), the mornings they host prayer, Our Group events they answered Going to (title, place and time only), and activities an app scheduled for them. Each entry has a title, time, place and the app's name, and a reminder one hour before (suggestion ss-s01).
 - It never shows another member's name, notes, contact details or reasons. Items from 30 days back to 180 days ahead.
 - **Reset** gives a new link at once; the old link stops working at the next refresh of the phone's calendar. **Remove** turns it off.
 - It stops by itself if the member's sign-in is suspended or the record becomes inactive or merged.
