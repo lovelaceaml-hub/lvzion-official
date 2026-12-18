@@ -10,9 +10,9 @@ Anthony's choice on 2026-12-17 (one app plan, decision ov-d05): "Nightly cloud b
 | Where it runs | GitHub Actions, [.github/workflows/backup-nightly.yml](../.github/workflows/backup-nightly.yml), using [scripts/backup/lvz-backup.mjs](../scripts/backup/lvz-backup.mjs). The dumps are Supabase's own `supabase db dump` scripts, run as the read-only `lvz_backup` login (without the CLI's `--role postgres`) in the Supabase Postgres 17 image |
 | What it copies | The whole Supabase database for `otecqlkqirncotytbfns` in Supabase's own backup format (roles, schema, data, including sign-in records in `auth` and file records in `storage`), the migration history, and every stored file (`display-media`, `concert-media` and any later bucket) |
 | Where it goes | Anthony's Google Drive, folder **lvz.app backups**, encrypted (file contents and file names) with rclone's crypt format |
-| Restore check | Every run downloads that night's encrypted copy back from Drive, restores it into a throwaway database on the GitHub runner (never production), and checks that every table came back with all its rows and every stored file matches its fingerprint. The run fails if anything is missing |
-| Kept | Every night's database copy is kept under `db/<date>`; stored files are added to `storage/` and never deleted from the backup. Nothing is pruned (about 21 MB of database and 309 MB of files on 2026-12-18, well inside Drive's free 15 GB) |
-| Cost | $0: GitHub Actions is free for this public repository, Google Drive's free space is enough, no paid service is used |
+| Restore check | Each run reads its database bundle and only its referenced Storage blobs back from Drive. It verifies their SHA-256 fingerprints, tests the database restore on the runner (never production), and writes a `verified` marker only after checks pass. |
+| Kept | Each run or rerun has its own immutable `runs/<GitHub-run-ID>-<attempt>/db` bundle, even on the same day. File bytes are kept once by SHA-256 in `blobs/sha256/`; only the files listed in that run’s manifest are restored. Old same-day paths and shared legacy files are left alone. Nothing is pruned automatically; monitor existing Drive capacity before it runs out. |
+| Cost | No new service or upgrade. The workflow uses the existing standard runner and encrypted Drive destination. Versioned data grows with unique file content and separate database bundles; do not add storage or paid runners without approval. |
 
 Not included: Supabase's `realtime` and `vault` schemas (vault holds no rows today) and the platform's own migration tables; settings kept outside the database (Vercel environment variables, Supabase Auth settings, SMTP and hook settings) are documented in [PLATFORM.md](PLATFORM.md) and not copied.
 
@@ -43,12 +43,25 @@ A restore into production, or into a new Supabase project, needs Anthony's yes f
 ```sh
 export RCLONE_CONFIG_LVZ_TYPE=crypt RCLONE_CONFIG_LVZ_REMOTE='lvzbackup:lvz.app backups'
 export RCLONE_CONFIG_LVZ_PASSWORD="$(rclone obscure "$(security find-generic-password -a anthony -s lvz-backup-passphrase -w)")"
-rclone lsf lvz:db                          # one folder per night
-rclone copy lvz:db/2026-12-18 ./restore/db # roles.sql.gz, schema.sql.gz, data.sql.gz, migrations.csv, manifest.json
-rclone copy lvz:storage ./restore/storage  # stored files by bucket
+rclone lsf -R --files-only --include '*/verified' lvz:runs
+# Choose the ID from one verified path. Use a new private, empty directory.
+run='123456789-1'
+restore="$(mktemp -d)"
+umask 077
+rclone copy "lvz:runs/$run/db" "$restore/db"
+node scripts/backup/lvz-backup.mjs blob-list "$restore" "$run" > "$restore/blob-list.txt"
+if [ -s "$restore/blob-list.txt" ]; then
+  rclone copy --files-from-raw "$restore/blob-list.txt" lvz:blobs/sha256 "$restore/blobs"
+fi
+node scripts/backup/lvz-backup.mjs verify "$restore" "$run"
+node scripts/backup/lvz-backup.mjs extract-storage "$restore" "$run"
 ```
 
-(`lvzbackup` is the rclone Drive remote made during setup.) To check a copy without touching anything hosted: `node scripts/backup/lvz-backup.mjs verify ./restore` (needs Docker; it starts a throwaway local Supabase and refuses any other target).
+(`lvzbackup` is the rclone Drive remote made during setup.) Confirm the `verified` marker before choosing a run. Read `db/manifest.json` privately for the capture time; separate same-day reruns deliberately coexist. `verify` needs Docker and the Supabase CLI; it starts a throwaway local Supabase and refuses other targets. `extract-storage` verifies the files before rebuilding the exact bucket paths into a fresh `storage` directory. Never overlay them onto an older restore.
+
+The Storage catalog comes from the backed-up Postgres data snapshot. The job checks file sizes and, where the snapshot contains an ETag, the download's ETag. It also rechecks the captured objects' versions and metadata before publishing; a mid-backup change or deletion fails without a verified marker. A file added after the data snapshot is intentionally absent. The database schema, roles and migration history are still captured separately from the data snapshot; avoid running migrations during backup.
+
+**Legacy backups.** Before the per-run format, `lvz:db/<date>` contained that date’s last database bundle and `lvz:storage` was a mutable shared tree. Do not assume a previous version survives there. For a legacy restore, copy those paths to `$restore/db` and `$restore/storage`, then run `node scripts/backup/lvz-backup.mjs verify "$restore"` without an ID. Verification fails if the historical files no longer match that date’s manifest. New runs do not modify those paths.
 
 Into a new Supabase project, following Supabase's restore guide: unzip the three files, then
 `psql --single-transaction -v ON_ERROR_STOP=1 -f roles.sql -f schema.sql -c 'SET session_replication_role = replica' -f data.sql -d <new project session pooler URL>`, upload `storage/<bucket>/` back into buckets of the same names, load `migrations.csv` into `supabase_migrations.schema_migrations`, and re-enter the settings listed in PLATFORM.md.
@@ -57,3 +70,6 @@ Into a new Supabase project, following Supabase's restore guide: unzip the three
 
 - 2026-12-18, fictional data (cloud session): a local Supabase stack with every repository migration, three fictional sign-in accounts, two fictional members and two stored files was backed up, encrypted with rclone crypt, read back, and restored into a second throwaway stack: 166 tables and 2 files matched. A tampered copy (one member row removed, one file changed) failed the check as intended.
 - 2026-12-18, real data (GitHub Actions run 50193476236, about 3 minutes): 168 tables and 15 stored files backed up, encrypted to Drive, downloaded again and restored into a throwaway database on the runner; every table had all its rows and every file matched its fingerprint. Two earlier runs that day stopped before reading anything (rclone read the `RCLONE_VERSION` setting as its own flag; the CLI's `--role postgres` needs the full owner role) and were fixed. Every nightly run repeats this check.
+
+- Versioned backup regression checks use fictional files only: `node --test tests/backup-snapshot.test.mjs tests/backup-log.test.ts` (Node 24). The new layout is not verified against production until its first authorized scheduled run completes.
+- 2026-12-18, versioned-layout rehearsal (fictional, on the Mac): two same-day attempts used real local PostgreSQL 16 dumps and rclone 1.76.1 crypt against a local folder. Both encrypted copies restored to separate throwaway PostgreSQL databases (3 and 2 catalog rows); the earlier copy retained the old and since-deleted files, and the second excluded the deleted file. Five file references across both attempts used four encrypted blobs. The hosted workflow and Drive were not run for this change.
