@@ -10,6 +10,7 @@
 -- 4. talk_command_more becomes a short list of commands; forwarding moves to talk_cmd_forward unchanged. Later
 --    slices add a talk_cmd_* function and a line here.
 -- Hosted: tested migration; the coordinator decides the release (Anthony's rule of 2026-12-18).
+-- Version 20261219075000 (was 20261219050000, which Mother's Love notices also used).
 -- Rollback (only while nothing is saved): drop talk_saved, talk_cmd_save, talk_saved_list (both schemas);
 -- rename talk_cmd_forward back to talk_command_more; restore talk_message_json from 20261219033000.
 begin;

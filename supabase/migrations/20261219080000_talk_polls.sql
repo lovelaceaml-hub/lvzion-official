@@ -12,7 +12,7 @@
 -- Hosted: tested migration; the coordinator decides the release (Anthony's rule of 2026-12-18).
 -- Rollback (only while no poll exists): drop talk_poll_votes, talk_polls, talk_cmd_poll, talk_poll_json,
 -- talk_poll_voters (both schemas), the two signal triggers and talk_poll_clear; restore talk_command_more and
--- talk_message_json from 20261219050000.
+-- talk_message_json from 20261219075000.
 begin;
 
 create table app_private.talk_polls(
