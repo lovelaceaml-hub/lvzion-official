@@ -10,13 +10,28 @@ Pull requests run focused checks only: the build plus the tests of the areas a c
 
 The [approved full-suite run](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/50370586624) passed on `fbe03f8` on December 18. The build, 977 Node tests, the database step, 380 main browser cases, 32 frame cases, 21 Morning Prayer browser cases and nine concurrency checks passed. The main browser job skipped 51 cases. See [Home and Activity checks](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/50362532903) for separate coverage with both switches enabled. These results use fictional data. Hosted sign-in, hardware and switchovers require separate checks.
 
+## December 18 review follow-up
+
+The review fixes below are separate from the deployment in [Production](#production). The checks used fictional records. Keep existing release switches and live data unchanged during verification.
+
+- Media Team (#354) checks availability before opening a project or accepting a command. Its shared pickers and drafts survive a successful access check for the same account. Talk (#349) uses the same picker for report reasons and refreshes the inbox after conversation activity.
+- Home (#350) preserves even Quick access columns and pinch zoom. Worship Duty (#353) invalidates stale proposals when a plan reloads. Late notifications (#348) discard expired details. The earlier Little pilot (#352) handles multiple Duty dates and distinguishes availability from existing reservations.
+- Four new database changes are pending. Verify the [ledger](HOSTED-MIGRATION-LEDGER.json) and hosted history before release. Leave the older receipt rewrite and automatic notification schedule on hold.
+
+| Repository version | Change | Verification before release |
+|---|---|---|
+| `20261223190000` | Media Team access (#354) | Paused and retired modules reject page, API and direct database access, including retries. |
+| `20261223200000` | Worship Duty swaps (#353) | Both services must still be published and existing assignments must remain compatible. |
+| `20261223220000` | Mother’s Love reviews (#351) | Concurrent retries of the same request return one result and record one action. |
+| `20261223230000` | Little Assistant refunds (#355) | Reserving and refunding a question use the same lock order and preserve the daily allowance. |
+
 ## December 18 feature rollout
 
 See [Production](#production) for the deployed revision and active features. The Home and Talk redesigns have their own switches.
 
 - **Study Rooms.** The pause rehearsal (#253) verifies holds and occupied slots survive unchanged. The [legacy Admin cutoff](https://github.com/lovelaceaml-hub/study-room-scheduler/pull/45) is merged separately. Verify both systems before any date changes. The usual window for January 1 starts at midnight Pacific as December 29 begins. Check for earlier special openings and use the [switch checklist](study-rooms/README.md#getting-ready-to-replace-the-old-booking-page).
 - **Accounts, Display and Concert.** #244 updates sign-in returns and account review, #241 keeps pairing accessible during public playback, and #245 uses neutral duplicate feedback. A new RSVP still gets a QR ticket immediately. No invitations, outreach or TV changes are part of these merges.
-- **Talk and Little.** #259 includes service-change signals for open departments and reply summaries that respect followed threads. #256 includes space preferences and dedicated owner-scoped Contacts operations. Keep Little off until the confirmation, privacy, migration and provider checks in [the release guide](assistant-release.md) are complete.
+- **Talk and Little.** #259 includes service-change signals for open departments and reply summaries that respect followed threads. #256 includes space preferences and dedicated owner-scoped Contacts operations. Little is live for signed-in members. See [the release guide](assistant-release.md) for the current mode and earlier pilot.
 - **Member actions.** #256 also covers Care permissions, upcoming activity labels, notification checks and acknowledgment storage. #261 adds the approved Got it flow. Without the acknowledgment migration the original Announcements workspace remains available. Keep push and calendar subscriptions off until their separate reviews.
 - **Readiness.** The year rehearsal (#238), Duty comparison and name-map handoff (#246 and #255), and Mother’s Love reconciliation (#254) used fictional examples. Real imports and switchovers remain separate decisions. #257 records the approved Home and Manage v1 design. Keep the current member navigation until the Rooms switch is verified and production adoption is approved.
 
