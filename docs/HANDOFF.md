@@ -2,10 +2,6 @@
 
 Status as of December 18, 2026. [AGENTS.md](../AGENTS.md) holds the standing rules and Anthony's dated decisions; this page says what is live, what has never been checked and where to start. Hosting, release steps, settings and checks are in [PLATFORM.md](PLATFORM.md).
 
-## Little on phones is a sheet (December 19, 2026, not released yet)
-
-Anthony could not leave Little on his iPhone Duo: on phones it covered the whole screen and its close button sat under the Dynamic Island on the right. Below 900 px (when not beside the page) Little now opens as a sheet with the dimmed page above it; the close button is on the top left, and a tap above or a drag of the header down closes it. Check: `tests/browser/iphone-duo.spec.ts`. The standalone Worship Duty app got the same fix (worship-duty-app PR 105). Release goes with the next lvz.app release the coordinator approves.
-
 ## Pull request checks (December 18, 2026)
 
 Pull requests run focused checks only: the build plus the tests of the areas a change touches (`scripts/focused-checks.mjs`). The full suite runs only from the manual **Full suite (approved run)** workflow with `full_suite_approved` ticked, after Anthony approves that run. Details: [PLATFORM.md](PLATFORM.md#checks). The [offline ledger check](../tests/hosted-migration-ledger.test.ts) verifies SQL file coverage and recorded hashes. It does not query the hosted database. The folder moves under ss-p02 have started. Keep the remaining moves scoped and compare focused test discovery before and after each move.
@@ -139,7 +135,9 @@ Thread B1 of the one app plan. Our Group and the group parts of Groups & Gospel 
 
 ## Production
 
-**Current production, December 18, 2026.** Anthony enabled Little Assistant for all signed-in LVZ members. Both LVZ domains point to [`dpl_AMCtXM1yakEW9AreSbP3YDaYj6Lq`](https://vercel.com/lvzion/lvzion-official/AMCtXM1yakEW9AreSbP3YDaYj6Lq), built from `2ea60e4` with `LVZ_ASSISTANT_ACCESS_MODE=full` and `LVZ_ASSISTANT_ENABLED=true`. Existing module permissions apply, and proposed saves still require the member’s confirmation. Staged and production smoke checks passed, including the assistant’s signed-out 401. Rollback deployment: `dpl_9mhCbK1JebmqEnxjr7VDbL2VPqMQ`.
+**Current production, December 19, 2026, 01:53 UTC.** Coordinator-approved frontend release of main `8331326`: [PR #342](https://github.com/lovelaceaml-hub/lvzion-official/pull/342) makes Little a sheet on phones (page visible above, close on the top left clear of the iPhone Duo's Dynamic Island, tap above or drag the header down to close) and includes [PR #341](https://github.com/lovelaceaml-hub/lvzion-official/pull/341) (phone photo uploads). Both domains point to [`dpl_EJ1F6MDnA58okebxsYwpNrNUbYYU`](https://vercel.com/lvzion/lvzion-official/EJ1F6MDnA58okebxsYwpNrNUbYYU). No migrations or switch changes; diff from `2ea60e4` checked. All six production smoke checks passed and the new sheet stylesheet is served. A CLI-staged build `dpl_9fNKo1v6ArDs2Dq6ZxYp1vFdi4eZ` (without #342) was left unpromoted on purpose. Physical phone check pending. Rollback: `dpl_AMCtXM1yakEW9AreSbP3YDaYj6Lq`.
+
+**Previous production, December 18, 2026.** Anthony enabled Little Assistant for all signed-in LVZ members. Both LVZ domains point to [`dpl_AMCtXM1yakEW9AreSbP3YDaYj6Lq`](https://vercel.com/lvzion/lvzion-official/AMCtXM1yakEW9AreSbP3YDaYj6Lq), built from `2ea60e4` with `LVZ_ASSISTANT_ACCESS_MODE=full` and `LVZ_ASSISTANT_ENABLED=true`. Existing module permissions apply, and proposed saves still require the member’s confirmation. Staged and production smoke checks passed, including the assistant’s signed-out 401. Rollback deployment: `dpl_9mhCbK1JebmqEnxjr7VDbL2VPqMQ`.
 
 **Previous production, December 18, 2026.** The [Little Assistant owner pilot](https://github.com/lovelaceaml-hub/lvzion-official/pull/338) is active on both production domains as [`dpl_9mhCbK1JebmqEnxjr7VDbL2VPqMQ`](https://vercel.com/lvzion/lvzion-official/9mhCbK1JebmqEnxjr7VDbL2VPqMQ), staged from `df96b5a` with the same tree as `2ea60e4` on main. The owner membership is configured server-side, and other memberships are denied at the HTTP routes. The pilot answers questions about the owner’s own published Worship Duty assignments and verified Study Rooms availability. Attachments use isolated GPT-6 Luna analysis and the pilot has no module writes.
 
