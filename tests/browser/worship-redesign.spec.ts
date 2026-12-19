@@ -355,3 +355,31 @@ test('assistant attaches and removes a file without moving the send action',asyn
  await sheet.getByRole('button',{name:'Send message'}).click();
  await expect(sheet.getByText('I read the fictional schedule.')).toBeVisible();
 });
+
+test('assistant prepares a large phone photo before uploading it',async({page})=>{
+ await openWorship(page,'white');
+ const base64=await page.evaluate(()=>{
+  const canvas=document.createElement('canvas');canvas.width=64;canvas.height=48;
+  const ctx=canvas.getContext('2d')!;ctx.fillStyle='#5274ad';ctx.fillRect(0,0,64,48);
+  return canvas.toDataURL('image/jpeg').split(',')[1];
+ });
+ const photo=Buffer.concat([Buffer.from(base64,'base64'),Buffer.alloc(3*1024*1024)]);
+ await page.route('**/api/assistant/ask',async route=>{
+  const {attachment}=route.request().postDataJSON();
+  expect(attachment.name).toBe('photo.jpg');
+  const sent=Buffer.from(attachment.data,'base64');
+  expect(sent.subarray(0,3)).toEqual(Buffer.from([255,216,255]));
+  expect(sent.length).toBeGreaterThan(0);
+  expect(sent.length).toBeLessThan(3*1024*1024);
+  await route.fulfill({json:{chatId:'fictional',reply:'I read the fictional photo.',remaining:29}});
+ });
+ await sheep(page).click();
+ const sheet=assistant(page);
+ await sheet.getByRole('button',{name:'Attachments and suggestions'}).click();
+ const choosing=page.waitForEvent('filechooser');
+ await sheet.getByRole('button',{name:'Attach image or file'}).click();
+ await (await choosing).setFiles({name:'IMG_001.jpeg',mimeType:'image/jpeg',buffer:photo});
+ await expect(sheet.getByText('IMG_001.jpeg',{exact:true})).toBeVisible();
+ await sheet.getByRole('button',{name:'Send message'}).click();
+ await expect(sheet.getByText('I read the fictional photo.')).toBeVisible();
+});

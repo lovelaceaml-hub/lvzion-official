@@ -9,7 +9,8 @@ import {ArrowUp,Check,ChevronRight,Clock3,CornerDownRight,Mic,Paperclip,Plus,X} 
 import {SHEEP_COLOR,type AlertItem,type Alerts,type SheepState} from '../../lib/frame/sheep';
 import {needsLabel} from '../../lib/frame/needs';
 import {AssistantError,DAILY_QUESTIONS,TOPIC_LABEL,type AssistantTransport,type ChatList,type ChatSummary,type Proposal} from '../../lib/assistant/client';
-import {ATTACHMENT_ACCEPT,ATTACHMENT_ERROR,ATTACHMENT_MAX_BYTES,attachmentExtension} from '../../lib/assistant/attachments';
+import {ATTACHMENT_ACCEPT} from '../../lib/assistant/attachments';
+import {attachmentIssue} from '../../lib/assistant/photo';
 import './assistant.css';
 
 const SHEEP_FILE:Record<SheepState,string>={x:'x',warning:'warning',bell:'bell',info:'info',sync:'sync',mail:'mail',check:'check',white:'white'};
@@ -195,7 +196,8 @@ export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport
  function selectAttachment(element:HTMLInputElement){
   const file=element.files?.[0];element.value='';
   if(!file)return;
-  if(!attachmentExtension(file.name)||!file.size||file.size>ATTACHMENT_MAX_BYTES){setAttachmentError(ATTACHMENT_ERROR);return;}
+  const issue=attachmentIssue(file);
+  if(issue){setAttachment(null);setAttachmentError(issue);return;}
   setAttachment(file);setAttachmentError('');input.current?.focus();
  }
  function submit(e:FormEvent){e.preventDefault();setPlus(false);void ask(draft,false,attachment??undefined);}
