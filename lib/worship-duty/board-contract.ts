@@ -40,7 +40,7 @@ export function parseBoard(raw:unknown):Board{
   services:list(o.services,400).map(x=>{const s=object(x);return{id:uuid(s.id),churchServiceId:nullable(s.churchServiceId,uuid),worship:text(s.worship,80),period:text(s.period,20),
    startsAt:instant(s.startsAt),endsAt:instant(s.endsAt),place:text(s.place,80),note:nullable(s.note,v=>text(v,300)),status:oneOf(s.status,['draft','published','cancelled'] as const),
    version:integer(s.version),canPlan:bool(s.canPlan),
-   duties:list(s.duties,80).map(y=>{const d=object(y);return{dutyId:id(d.dutyId),department:text(d.department,60),memberId:nullable(d.memberId,uuid),name:nullable(d.name,v=>text(v,120)),
+   duties:list(s.duties,Infinity).map(y=>{const d=object(y);return{dutyId:id(d.dutyId),department:text(d.department,60),memberId:nullable(d.memberId,uuid),name:nullable(d.name,v=>text(v,120)),
     isMine:bool(d.isMine),version:integer(d.version),askedOff:bool(d.askedOff),needsCover:bool(d.needsCover),canCover:bool(d.canCover),offered:bool(d.offered),conflict:bool(d.conflict)};})};}),
   requests:list(o.requests,100).map(x=>{const r=object(x);return{id:uuid(r.id),serviceId:uuid(r.serviceId),dutyId:id(r.dutyId),status:oneOf(r.status,['pending','withdrawn','approved','declined','closed'] as const),
    createdAt:instant(r.createdAt),reason:nullable(r.reason,v=>text(v,20)),coverOpen:bool(r.coverOpen),startsAt:instant(r.startsAt)};}),

@@ -62,7 +62,7 @@ export function parseWorkspace(raw:unknown):Workspace{
  const o=object(raw);if(o.timezone!=='America/Los_Angeles')fail();
  const services=unique(list(o.services,80).map(raw=>{
   const s=object(raw),startsAt=instant(s.startsAt),endsAt=instant(s.endsAt);if(Date.parse(endsAt)<=Date.parse(startsAt))fail();
-  const assignments=unique(list(s.assignments,80).map(raw=>{const a=object(raw);return{dutyId:duty(a.dutyId),filled:bool(a.filled),isMine:bool(a.isMine),memberId:nullableId(a.memberId),name:text(a.name,120),availabilityConflict:a.availabilityConflict===null?null:bool(a.availabilityConflict)};}),a=>a.dutyId);
+  const assignments=unique(list(s.assignments,Infinity).map(raw=>{const a=object(raw);return{dutyId:duty(a.dutyId),filled:bool(a.filled),isMine:bool(a.isMine),memberId:nullableId(a.memberId),name:text(a.name,120),availabilityConflict:a.availabilityConflict===null?null:bool(a.availabilityConflict)};}),a=>a.dutyId);
   return{id:uuid(s.id),worship:text(s.worship,80),period:oneOf(s.period,PERIODS),startsAt,endsAt,status:oneOf(s.status,['draft','published','cancelled'] as const),version:integer(s.version),canPlan:bool(s.canPlan),assignments};
  }),s=>s.id);
  const requests=unique(list(o.requests,100).map(raw=>{const r=object(raw);return{id:uuid(r.id),serviceId:uuid(r.serviceId),dutyId:duty(r.dutyId),isMine:bool(r.isMine),status:oneOf(r.status,['pending','withdrawn','approved','declined','closed'] as const),stale:bool(r.stale)};}),r=>r.id);

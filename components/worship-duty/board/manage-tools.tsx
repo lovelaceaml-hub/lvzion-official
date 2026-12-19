@@ -76,7 +76,8 @@ type Act=(run:()=>Promise<unknown>,done:string)=>Promise<boolean>;
 
 function FillView({plan,catalog,act,api}:{plan:PlanData;catalog:Catalog;act:Act;api:BoardClient}){
  const [mode,setMode]=useState<FillMode>('pattern');
- const [result,setResult]=useState<FillResult|null>(null);
+ const [review,setReview]=useState<{plan:PlanData;result:FillResult}|null>(null);
+ const result=review?.plan===plan?review.result:null;
  const [dropped,setDropped]=useState<Set<string>>(new Set());
  const names=new Map(plan.roster.map(m=>[m.memberId,m.name]));
  const service=(id:string)=>plan.services.find(s=>s.id===id)!;
@@ -87,14 +88,14 @@ function FillView({plan,catalog,act,api}:{plan:PlanData;catalog:Catalog;act:Act;
   // Success or not, the proposals end here: after a failed save the plan reloads, and old proposals checked
   // against the new versions could overwrite a change another leader just made. The leader runs Fill again.
   await act(async()=>{for(const changes of chunks)await api.write('batch',{op:'batch',changes});},`Saved ${kept.length} ${kept.length===1?'duty':'duties'}.`);
-  setResult(null);setDropped(new Set());
+  setReview(null);setDropped(new Set());
  };
  return <div className="wdb-fill">
   <div className="wdb-chips" role="radiogroup" aria-label="How to fill">
-   {FILL_MODES.map(([k,l])=><button key={k} type="button" role="radio" aria-checked={mode===k} className="wdb-chip" aria-pressed={mode===k} onClick={()=>{setMode(k);setResult(null);}}>{l}</button>)}
+   {FILL_MODES.map(([k,l])=><button key={k} type="button" role="radio" aria-checked={mode===k} className="wdb-chip" aria-pressed={mode===k} onClick={()=>{setMode(k);setReview(null);}}>{l}</button>)}
   </div>
   <p className="wdb-note">{FILL_MODES.find(m=>m[0]===mode)![2]}</p>
-  {!result&&<button type="button" className="ui-button ui-button-block" onClick={()=>{setDropped(new Set());setResult(runFill(plan,catalog,mode));}}>Fill empty duties</button>}
+  {!result&&<button type="button" className="ui-button ui-button-block" onClick={()=>{setDropped(new Set());setReview({plan,result:runFill(plan,catalog,mode)});}}>Fill empty duties</button>}
   {result&&ids.length===0&&<Glass className="wdb-empty"><EmptyState icon={<Check/>} title="Nothing to fill">Every duty this month is filled.</EmptyState></Glass>}
   {result&&ids.length>0&&<>
    <ul className="wdb-fill-list" aria-label="Proposals">{ids.map(id=>{const s=service(id);return <li key={id}>
@@ -111,7 +112,7 @@ function FillView({plan,catalog,act,api}:{plan:PlanData;catalog:Catalog;act:Act;
    </li>;})}</ul>
    <div className="wdb-actions">
     <button type="button" className="ui-button" disabled={!kept.length} onClick={()=>void save()}>Save {kept.length} {kept.length===1?'duty':'duties'}</button>
-    <button type="button" className="ui-button ui-button-secondary" onClick={()=>{setResult(null);setDropped(new Set());}}>Discard</button>
+    <button type="button" className="ui-button ui-button-secondary" onClick={()=>{setReview(null);setDropped(new Set());}}>Discard</button>
    </div>
    <p className="wdb-note">Members get their new duties once the service is published. Duties already saved never move.</p>
   </>}
@@ -121,12 +122,13 @@ function FillView({plan,catalog,act,api}:{plan:PlanData;catalog:Catalog;act:Act;
 /** Draft from a sheet: paste the cells, see exactly what changes for this department, then save like Fill. */
 function PasteView({plan,catalog,act,api}:{plan:PlanData;catalog:Catalog;act:Act;api:BoardClient}){
  const [open,setOpen]=useState(false),[text,setText]=useState('');
- const [result,setResult]=useState<PasteResult|null>(null),[warnings,setWarnings]=useState<string[]>([]);
+ const [review,setReview]=useState<{plan:PlanData;result:PasteResult}|null>(null),[warnings,setWarnings]=useState<string[]>([]);
+ const result=review?.plan===plan?review.result:null;
  const [dropped,setDropped]=useState<Set<string>>(new Set());
  const service=(id:string)=>plan.services.find(s=>s.id===id)!;
  const check=()=>{
   const {cells,warnings}=sheetCells(parseTable(text),vegasDay(Date.now()));
-  setWarnings(warnings);setResult(matchPaste(cells,plan,catalog));setDropped(new Set());setOpen(false);
+  setWarnings(warnings);setReview({plan,result:matchPaste(cells,plan,catalog)});setDropped(new Set());setOpen(false);
  };
  const kept=result?result.proposals.filter(p=>!dropped.has(p.serviceId+p.duty)):[];
  const ids=result?[...new Set(result.proposals.map(p=>p.serviceId))].sort((a,b)=>Date.parse(service(a).startsAt)-Date.parse(service(b).startsAt)):[];
@@ -134,7 +136,7 @@ function PasteView({plan,catalog,act,api}:{plan:PlanData;catalog:Catalog;act:Act
   const chunks=saveChunks(plan,kept);
   // As in Fill: a failed save drops these proposals (the pasted text stays) so the leader checks again on the fresh plan.
   if(await act(async()=>{for(const changes of chunks)await api.write('batch',{op:'batch',changes});},`Saved ${kept.length} ${kept.length===1?'duty':'duties'} from the sheet.`))setText('');
-  setResult(null);setDropped(new Set());
+  setReview(null);setDropped(new Set());
  };
  return <div className="wdb-paste">
   <h3 className="ui-section-title">From a sheet</h3>
@@ -158,8 +160,8 @@ function PasteView({plan,catalog,act,api}:{plan:PlanData;catalog:Catalog;act:Act
     <ul className="wdb-task-list" aria-label="Rows not used">{result.problems.slice(0,80).map((p,i)=><li key={i}><div><strong>Row {p.row}: {p.text}</strong><small>{p.reason}</small></div></li>)}</ul></div>}
    <div className="wdb-actions">
     <button type="button" className="ui-button" disabled={!kept.length} onClick={()=>void save()}>Save {kept.length} {kept.length===1?'duty':'duties'}</button>
-    <button type="button" className="ui-button ui-button-secondary" onClick={()=>{setResult(null);setOpen(true);}}>Change the rows</button>
-    <button type="button" className="ui-button ui-button-secondary" onClick={()=>{setResult(null);setText('');}}>Discard</button>
+    <button type="button" className="ui-button ui-button-secondary" onClick={()=>{setReview(null);setOpen(true);}}>Change the rows</button>
+    <button type="button" className="ui-button ui-button-secondary" onClick={()=>{setReview(null);setText('');}}>Discard</button>
    </div>
   </>}
  </div>;
