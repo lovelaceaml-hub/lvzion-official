@@ -14,7 +14,7 @@ import type {WorshipTransport} from '../../lib/worship-duty/client-transport';
 import {serviceClock,serviceDay,serviceLabel,vegasDate} from '../../lib/worship-duty/service-time';
 import {FrameControls} from '../app-frame';
 import type {FrameAction} from '../app-frame';
-import {ArrowDown,ArrowUp,CalendarDays,Check,ChevronLeft,ChevronRight,ClipboardList,Clock3,ShieldCheck,UsersRound} from '../home-icons';
+import {ArrowDown,ArrowUp,CalendarDays,Check,ChevronLeft,ChevronRight,ClipboardList,Clock3,ShieldCheck,UsersRound,X} from '../home-icons';
 import {EmptyState,Glass,IconBox,PageHeading,Row,SectionHeader,Tag} from '../ui-kit';
 import {useSwipeTabs} from '../../lib/use-swipe-tabs';
 import {useUnsavedPlan} from './use-unsaved-plan';
@@ -231,10 +231,12 @@ function ProgramEditor({service,program,api,board,act,onError,onDirty,now}:{serv
  const songOf=(id:string)=>book?.songs.find(x=>x.id===id);
  const SLOT_NAMES={preparation:'Preparation',glory:'Glory',thanks:'Thanks',choir:'Choir'} as const;
  const choose=(section:Exclude<ProgramItem['section'],'preparation'>)=>{const value=items.find(i=>i.section===section)?.songId??'',song=songOf(value),active=slot===section;
-  return <div className="wds-slot" data-active={active||undefined}><span className="wds-slot-label">{SLOT_NAMES[section]} song</span>
+  // Laid out like the Preparation songs (Anthony, 2026-12-19): the short label and the song on one line, then an X
+  // that takes the song off and starts choosing the next one, so there is no Change button.
+  return <div className="wds-slot" data-active={active||undefined}><span className="wds-slot-label">{SLOT_NAMES[section]}</span>
    {value?<span className="wds-slot-song">{song?<><span className="wds-num">{song.code}</span><span className="wds-title">{song.title}</span>{book&&<AgeDot song={song} today={today}/>}</>:<span className="wds-title">Song not available in current catalog</span>}</span>:<span className="wds-slot-song wds-slot-empty">Not chosen</span>}
-   <button type="button" className="ui-button ui-button-quiet" aria-pressed={active} aria-label={`${active?'Choosing':value?'Change':'Pick'} the ${SLOT_NAMES[section]} song`} onClick={()=>setSlot(active?'':section)}>{active?'Choosing':value?'Change':'Pick'}</button>
-   {value&&<button type="button" className="ui-button ui-button-quiet" aria-label={`Remove the ${SLOT_NAMES[section]} song`} onClick={()=>update(section,1,'')}>Remove</button>}
+   {value?<button type="button" className="wd-round wds-slot-clear" aria-label={`Remove the ${SLOT_NAMES[section]} song`} onClick={()=>{update(section,1,'');setSlot(section);}}><X size={16}/></button>
+    :<button type="button" className="ui-button ui-button-quiet" aria-pressed={active} aria-label={`${active?'Choosing':'Pick'} the ${SLOT_NAMES[section]} song`} onClick={()=>setSlot(active?'':section)}>{active?'Choosing':'Pick'}</button>}
   </div>;};
  const pick=(id:string)=>{if(!slot)return;if(slot==='preparation'){if(preparation.length<20)setPreparation([...preparation,{section:'preparation',position:preparation.length+1,songId:id}]);}else{update(slot,1,id);setSlot('');}};
  const save=(status:'draft'|'confirmed')=>act({op:'program',serviceId:service.id,expectedVersion:service.version,expectedProgramVersion:program?.version??0,status,items});

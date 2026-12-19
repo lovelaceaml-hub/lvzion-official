@@ -29,6 +29,10 @@ The [Home v1 approval](design/home-manage-preview/README.md) and [Talk revision 
 - [Talk reporting](talk/moderation-api.md) requires `20261222020000`. The three reporting screens were approved for implementation. Eligible reviewers see the reporter’s identity inside a case. The reported author cannot review it. Keep the Home count generic. Verify that the shared maintenance job still handles expired prayer replies and closes expired reports.
 - Prayer tracking and Talk reports are live. Both interfaces require a signed-in account and current access.
 
+### December 19 additions
+
+- Presider song plan: the Glory, Thanks and Choir slots now read "Glory", "Thanks" and "Choir" (no "song"), keep the song on the label's line, and drop the Change button. The X removes the song and starts choosing the next one (Anthony, 2026-12-19, matching the duty app's Presider). Code only, no migration; check `tests/browser/worship-songs.spec.ts`.
+
 Before any release, identify the exact candidate and reconcile the [ledger](HOSTED-MIGRATION-LEDGER.json) against hosted migration metadata. Check both the pending status in the historical entries and the unapplied list. Never apply a batch just because the files are on main.
 
 ## Live apps
