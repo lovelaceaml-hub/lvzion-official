@@ -32,11 +32,12 @@ test('header button, inbox, posting, any emoji, a picture, unread and privacy',a
   await expect(page.locator('.talk-pin')).toContainText('Fictional welcome');
 
   // A picture from the leader.
-  await page.locator('input[type=file]').setInputFiles({name:'Fictional photo.png',mimeType:'image/png',buffer:PNG});
+  const attachment=page.locator('.talk-dock input[type=file]');
+  await attachment.setInputFiles({name:'Fictional photo.png',mimeType:'image/png',buffer:PNG});
   await expect(page.locator('.talk-pending li[data-state="ready"]')).toHaveCount(1);
   await page.getByRole('button',{name:'Send',exact:true}).click();
   await expect(page.locator('.talk-pictures img[alt="Fictional photo.png"]')).toHaveJSProperty('naturalWidth',1);
-  await expect(page.locator('input[type=file]')).toHaveAttribute('accept',/image\/png/);
+  await expect(attachment).toHaveAttribute('accept',/image\/png/);
 
   // Gina (unit A1) has two new spaces; the header shows a dot.
   gg.use(member.gina);
