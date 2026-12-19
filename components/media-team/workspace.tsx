@@ -1,10 +1,11 @@
 'use client';
-import {useCallback,useEffect,useRef,useState,type FormEvent,type ReactNode} from 'react';
+import {createContext,useCallback,useContext,useEffect,useLayoutEffect,useRef,useState,type FormEvent,type ReactNode} from 'react';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {driveLink,taskStageLabel,type MediaView,type MediaEvent,type MediaTask,type Person} from '../../lib/media-team/model';
 import {mediaRequestIds,type MediaCommandData} from '../../lib/media-team/requests';
 import {dueThisWeek,fromPacific,pacificDisplay,pacificInput} from '../../lib/media-team/time';
+import Picker,{type PickerOption} from '../picker';
 import styles from './workspace.module.css';
 
 const home='/modules/media-team';
@@ -22,27 +23,77 @@ function url(data:FormData,optional=false){
  const safe=driveLink(raw);if(!safe)throw new Error('Paste a Google Drive file or folder link.');
  return safe;
 }
-function Form({children,label,send}:{children?:ReactNode;label:string;send:(f:FormData)=>Promise<void>}){
+type FormDraft=Map<string,string>;
+const DraftStore=createContext<Map<string,FormDraft>|null>(null);
+const PickerDraft=createContext<{initial:FormDraft|undefined;remember:(name:string,value:string)=>void}>({
+ initial:undefined,remember:()=>{},
+});
+function Form({children,draftKey,label,send}:{children?:ReactNode;draftKey?:string;label:string;send:(f:FormData)=>Promise<void>}){
  const [busy,setBusy]=useState(false),[status,setStatus]=useState(''),[failed,setFailed]=useState(false);
+ const formRef=useRef<HTMLFormElement>(null);
+ const drafts=useContext(DraftStore);
+ const initial=draftKey?drafts?.get(draftKey):undefined;
+ function remember(name:string,value:string){
+  if(!draftKey||!drafts)return;
+  const draft=drafts.get(draftKey)??new Map();
+  draft.set(name,value);
+  drafts.set(draftKey,draft);
+ }
+ useLayoutEffect(()=>{
+  const form=formRef.current;
+  if(!form||!initial?.size)return;
+  for(const [name,value] of initial){
+   const field=form.elements.namedItem(name);
+   if(field instanceof HTMLTextAreaElement||field instanceof HTMLInputElement&&field.type!=='hidden')field.value=value;
+  }
+  const details=form.closest('details');
+  if(details)details.open=true;
+ },[initial]);
  async function submit(e:FormEvent<HTMLFormElement>){
   e.preventDefault();if(busy)return;
-  const form=e.currentTarget,set=new FormData(form);setBusy(true);setStatus('');setFailed(false);
-  try{await send(set);setStatus('Saved.');}
+  const form=e.currentTarget,set=new FormData(form);
+  for(const picker of form.querySelectorAll<HTMLElement>('[data-media-required-picker]')){
+   const name=picker.dataset.mediaRequiredPicker;
+   if(name&&set.get(name))continue;
+   setFailed(true);setStatus('Choose '+picker.dataset.mediaPickerLabel+'.');
+   picker.querySelector('button')?.focus();
+   return;
+  }
+  setBusy(true);setStatus('');setFailed(false);
+  try{
+   await send(set);
+   if(draftKey)drafts?.delete(draftKey);
+   setStatus('Saved.');
+  }
   catch(error){setFailed(true);setStatus(error instanceof Error?error.message:'Could not save.');}
   finally{setBusy(false);}
  }
- return <form className={styles.form} onSubmit={submit}>
-  <fieldset disabled={busy}>{children}<button type="submit" className="ui-button">{busy?'Saving…':label}</button></fieldset>
+ return <form ref={formRef} className={styles.form} onSubmit={submit} onChange={e=>{
+  const field=e.target;
+  if((field instanceof HTMLInputElement||field instanceof HTMLTextAreaElement)&&field.name)remember(field.name,field.value);
+ }}>
+  <fieldset disabled={busy}><PickerDraft.Provider value={{initial,remember}}>{children}</PickerDraft.Provider><button type="submit" className="ui-button">{busy?'Saving…':label}</button></fieldset>
   {status&&<p role={failed?'alert':'status'}>{status}</p>}
  </form>;
 }
+function FormPicker({name,label,options,defaultValue='',optional=false,placeholder}:{name:string;label:string;options:PickerOption[];defaultValue?:string;optional?:boolean;placeholder?:string}){
+ const {initial,remember}=useContext(PickerDraft);
+ const [selected,setSelected]=useState(()=>initial?.get(name)??defaultValue);
+ const value=options.some(option=>option.value===selected&&!option.disabled)?selected:'';
+ return <div data-media-required-picker={optional?undefined:name} data-media-picker-label={label.toLowerCase()}>
+  <Picker label={label} value={value} options={options} placeholder={placeholder} onChange={next=>{
+   setSelected(next);remember(name,next);
+  }}/>
+  <input type="hidden" name={name} value={value}/>
+ </div>;
+}
 function PersonSelect({name,label,people,value,optional=false}:{name:string;label:string;people:Person[];value?:string|null;optional?:boolean}){
- return <label>{label}<select name={name} defaultValue={value??''} required={!optional}>
-  <option value="">{optional?'None':'Choose someone'}</option>{people.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
- </select></label>;
+ const options=people.map(person=>({value:person.id,label:person.name}));
+ if(optional)options.unshift({value:'',label:'None'});
+ return <FormPicker name={name} label={label} options={options} defaultValue={value??''} optional={optional} placeholder="Choose someone"/>;
 }
 function EventForm({save,event}:{save:Save;event?:MediaEvent}){
- return <Form label={event?'Save brief':'Create event'} send={d=>save(event?'edit':'create',{
+ return <Form draftKey={event?'brief:'+event.id:'create'} label={event?'Save brief':'Create event'} send={d=>save(event?'edit':'create',{
   ...(event?{event:event.id}:{}),title:val(d,'title'),brief:val(d,'brief'),location:val(d,'location'),callAt:date(d,'callAt'),drive:url(d,true)
  },!event)}>
   <label>Event name<input name="title" required maxLength={100} defaultValue={event?.title}/></label>
@@ -53,10 +104,12 @@ function EventForm({save,event}:{save:Save;event?:MediaEvent}){
  </Form>;
 }
 function TaskForm({save,event,people,task}:{save:Save;event:string;people:Person[];task?:MediaTask}){
- return <Form label={task?'Save assignment':'Add assignment'} send={d=>save(task?'edit-task':'task',{
+ return <Form draftKey={task?'edit-task:'+task.id:'new-task:'+event} label={task?'Save assignment':'Add assignment'} send={d=>save(task?'edit-task':'task',{
   event,...(task?{task:task.id}:{kind:val(d,'kind')}),title:val(d,'title'),owner:val(d,'owner'),backup:val(d,'backup'),dueAt:date(d,'dueAt')
  })}>
-  {!task&&<label>Work type<select name="kind" defaultValue="checklist"><option value="checklist">Checklist / coverage</option><option value="deliverable">Media deliverable (requires review)</option></select></label>}
+  {!task&&<FormPicker name="kind" label="Work type" defaultValue="checklist" options={[
+   {value:'checklist',label:'Checklist / coverage'},{value:'deliverable',label:'Media deliverable (requires review)'},
+  ]}/>}
   <label>Assignment<input name="title" required maxLength={120} defaultValue={task?.title}/></label>
   <PersonSelect name="owner" label="Owner" people={people} value={task?.owner_id}/>
   <PersonSelect name="backup" label="Backup (optional)" people={people} value={task?.backup_id} optional/>
@@ -80,12 +133,14 @@ function TaskCard({task,view,event,people,save}:{task:MediaTask;view:MediaView;e
   {mine&&task.state==='todo'&&<Form label="Start work" send={()=>save('start',ids)}/>}
   {mine&&task.kind==='checklist'&&(task.state==='todo'||task.state==='progress')&&<Form label="Mark complete" send={()=>save('complete',ids)}/>}
   {mine&&task.kind==='deliverable'&&(task.state==='todo'||task.state==='progress')&&<details><summary>Submit a Drive cut</summary>
-   <Form label="Send for review" send={d=>save('submit',{...ids,drive:url(d)})}>
+   <Form draftKey={'submit:'+task.id} label="Send for review" send={d=>save('submit',{...ids,drive:url(d)})}>
     <label>Drive cut<input name="drive" type="url" required maxLength={320}/></label>
    </Form></details>}
   {manager&&last&&task.state==='review'&&last.submitted_by!==view.actor&&
-   <Form key={last.version} label="Save review" send={d=>save('decide',{...ids,version:last.version,decision:val(d,'decision'),note:val(d,'note')})}>
-    <label>Review decision<select name="decision" defaultValue="changes"><option value="changes">Needs changes</option><option value="approved">Approve version {last.version}</option></select></label>
+   <Form key={last.version} draftKey={'review:'+task.id+':'+last.version} label="Save review" send={d=>save('decide',{...ids,version:last.version,decision:val(d,'decision'),note:val(d,'note')})}>
+    <FormPicker name="decision" label="Review decision" defaultValue="changes" options={[
+     {value:'changes',label:'Needs changes'},{value:'approved',label:'Approve version '+last.version},
+    ]}/>
     <label>Feedback (required for changes)<textarea name="note" maxLength={1000} rows={2}/></label>
    </Form>}
   {manager&&last&&task.state==='review'&&last.submitted_by===view.actor&&<p>Another coordinator must review your cut.</p>}
@@ -100,12 +155,14 @@ export default function MediaTeamWorkspace({eventId}:{eventId?:string}){
  const active=useRef<AbortController|null>(null);
  const scope=useRef<string|null>(null);
  const [requests]=useState(mediaRequestIds);
+ const [drafts]=useState(()=>new Map<string,FormDraft>());
  const deny=useCallback(()=>{
   scope.current=null;
   requests.clear();
+  drafts.clear();
   setView(null);
   setStatus('unavailable');
- },[requests]);
+ },[drafts,requests]);
  const clear=useCallback(()=>{
   active.current?.abort();
   setView(null);
@@ -127,13 +184,13 @@ export default function MediaTeamWorkspace({eventId}:{eventId?:string}){
    const next:MediaView=await response.json();
    if(request.signal.aborted)return;
    const nextScope=JSON.stringify([next.actor,next.role,next.owner]);
-   if(scope.current!==nextScope)requests.clear();
+   if(scope.current!==nextScope){requests.clear();drafts.clear();}
    scope.current=nextScope;
    setView(next);
   }catch{
    if(!request.signal.aborted){setView(null);setStatus('unavailable');}
   }
- },[deny,eventId,requests]);
+ },[deny,drafts,eventId,requests]);
  useEffect(()=>{
   function onVisibility(){
    clear();
@@ -148,12 +205,13 @@ export default function MediaTeamWorkspace({eventId}:{eventId?:string}){
   return()=>{
    active.current?.abort();
    requests.clear();
+   drafts.clear();
    window.clearInterval(timer);
    document.removeEventListener('visibilitychange',onVisibility);
    window.removeEventListener('pagehide',clear);
    window.removeEventListener('pageshow',onPageShow);
   };
- },[clear,refresh,requests]);
+ },[clear,drafts,refresh,requests]);
  async function save(action:string,data:MediaCommandData,jump=false){
   const submission=requests.begin(action,data);
   const response=await fetch('/api/media-team',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,requestId:submission.id,data})})
@@ -163,7 +221,7 @@ export default function MediaTeamWorkspace({eventId}:{eventId?:string}){
    if([401,403,404].includes(response.status)){deny();void refresh();}
    throw new Error(result?.error??'Could not confirm the save. Retry this submission to check the result.');
   }
-  if(!submission.confirm())return;
+  if(!submission.confirm())throw new Error('Access changed before the save could be confirmed.');
   if(jump&&typeof result.event==='string')router.push(project(result.event));
   else await refresh();
  }
@@ -172,7 +230,9 @@ export default function MediaTeamWorkspace({eventId}:{eventId?:string}){
   <p role="status">{status==='checking'?'Checking access…':'This workspace is unavailable.'}</p>
   {status==='unavailable'&&<div><button type="button" className="ui-button" onClick={()=>{clear();void refresh();}}>Check again</button></div>}
  </main>;
- return <MediaTeamContent key={view.actor+':'+view.role+':'+view.owner} view={view} eventId={eventId} save={save}/>;
+ return <DraftStore.Provider value={drafts}>
+  <MediaTeamContent key={view.actor+':'+view.role+':'+view.owner} view={view} eventId={eventId} save={save}/>
+ </DraftStore.Provider>;
 }
 function MediaTeamContent({view,eventId,save}:{view:MediaView;eventId?:string;save:Save}){
  const manager=view.role==='manager',event=view.events.find(e=>e.id===eventId);
@@ -200,9 +260,11 @@ function MediaTeamContent({view,eventId,save}:{view:MediaView;eventId?:string;sa
   {manager&&<details className={styles.card}><summary>New event or project</summary><EventForm save={save}/></details>}
   {view.owner&&<details className={styles.card}><summary>Manage Media Team roster</summary>
    <p>Only people on this roster can be added to individual projects. Changing a role does not send an invitation.</p>
-   <Form label="Save team access" send={d=>save('roster',{person:val(d,'person'),role:val(d,'role')})}>
+   <Form draftKey="roster" label="Save team access" send={d=>save('roster',{person:val(d,'person'),role:val(d,'role')})}>
     <PersonSelect name="person" label="Active LV Zion member" people={view.roster}/>
-    <label>Team role<select name="role" defaultValue="participant"><option value="participant">Participant</option><option value="manager">Coordinator</option><option value="disabled">Remove team access</option></select></label>
+    <FormPicker name="role" label="Team role" defaultValue="participant" options={[
+     {value:'participant',label:'Participant'},{value:'manager',label:'Coordinator'},{value:'disabled',label:'Remove team access'},
+    ]}/>
    </Form>
    <ul>{view.roster.filter(p=>p.enabled).map(p=><li key={p.id}>{p.name} · {p.role==='manager'?'Coordinator':'Participant'}</li>)}</ul>
   </details>}</>:<>
@@ -213,9 +275,9 @@ function MediaTeamContent({view,eventId,save}:{view:MediaView;eventId?:string;sa
    {manager&&<details><summary>Edit the pinned brief</summary><EventForm save={save} event={event}/></details>}
   </section>
   {manager&&<details className={styles.card}><summary>Project access</summary>
-   {allowed.length>0?<Form label="Add to project" send={d=>save('person',{event:event.id,person:val(d,'person')})}>
+   {allowed.length>0?<Form draftKey={'person:'+event.id} label="Add to project" send={d=>save('person',{event:event.id,person:val(d,'person')})}>
     <PersonSelect name="person" label="Team member" people={allowed}/></Form>:<p>No additional active team members to add.</p>}
-   {people.filter(p=>p.id!==view.actor).length>0&&<Form label="Remove project access" send={d=>save('remove-person',{event:event.id,person:val(d,'person')})}>
+   {people.filter(p=>p.id!==view.actor).length>0&&<Form draftKey={'remove-person:'+event.id} label="Remove project access" send={d=>save('remove-person',{event:event.id,person:val(d,'person')})}>
     <PersonSelect name="person" label="Project member" people={people.filter(p=>p.id!==view.actor)}/>
     <p>Reassign any work before removal.</p></Form>}
   </details>}
@@ -227,7 +289,7 @@ function MediaTeamContent({view,eventId,save}:{view:MediaView;eventId?:string;sa
   <section className={styles.card}><h2>Pinned decisions</h2>
    {view.notes.filter(n=>n.kind==='decision').length===0&&<p>No decisions pinned yet.</p>}
    {view.notes.filter(n=>n.kind==='decision').map(n=><p key={n.id} className={styles.prose}><strong>{n.author_name}</strong>: {n.body}</p>)}
-   {manager&&<Form label="Pin decision" send={d=>save('decision',{event:event.id,body:val(d,'body')})}>
+   {manager&&<Form draftKey={'decision:'+event.id} label="Pin decision" send={d=>save('decision',{event:event.id,body:val(d,'body')})}>
     <label>Decision<textarea name="body" rows={2} maxLength={2000} required/></label></Form>}
   </section>
   <section className={styles.card}><h2>Project discussion</h2>
@@ -235,7 +297,7 @@ function MediaTeamContent({view,eventId,save}:{view:MediaView;eventId?:string;sa
    {view.notes.filter(n=>n.kind==='discussion').map(n=><article key={n.id} className={styles.note}>
     <strong>{n.author_name}</strong><time dateTime={n.created_at}>{pacificDisplay(n.created_at)}</time><p className={styles.prose}>{n.body}</p>
    </article>)}
-   <Form label="Post update" send={d=>save('discussion',{event:event.id,body:val(d,'body')})}>
+   <Form draftKey={'discussion:'+event.id} label="Post update" send={d=>save('discussion',{event:event.id,body:val(d,'body')})}>
     <label>Update<textarea name="body" rows={3} maxLength={2000} required/></label>
    </Form>
   </section>

@@ -1531,6 +1531,14 @@
  },
  "unapplied_repository_migrations": [
   {
+   "name": "media_team_availability",
+   "repository_version": "20261223190000",
+   "source": "supabase/migrations/20261223190000_media_team_availability.sql",
+   "source_sha256": "1a3cb8b5eaac21768fea3c9b24fb31ccecb6de008e9bd2a8607805f8e3b07e81",
+   "status": "not applied",
+   "note": "Gates Media Team reads and writes through module_allowed before private data or receipts are returned. Requires the historical Media Team and module switches migrations. Apply with the matching application release."
+  },
+  {
    "name": "notification_sender_schedule",
    "repository_version": "20261218202500",
    "source": "supabase/migrations/20261218202500_notification_sender_schedule.sql",
