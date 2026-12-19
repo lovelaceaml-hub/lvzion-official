@@ -132,7 +132,7 @@ export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport
   const body=document.body;let lockedAt:number|null=null;
   const hold=(on:boolean)=>{
    if(on&&lockedAt===null){lockedAt=window.scrollY;Object.assign(body.style,{position:'fixed',top:`${-lockedAt}px`,left:'0',right:'0'});}
-   else if(!on&&lockedAt!==null){const y=lockedAt;lockedAt=null;Object.assign(body.style,{position:'',top:'',left:'',right:''});window.scrollTo(0,y);}
+   else if(!on&&lockedAt!==null){const y=lockedAt;lockedAt=null;Object.assign(body.style,{position:'',top:'',left:'',right:''});window.scrollTo({top:y,behavior:'instant'});}
   };
   let timer=0;
   const fit=()=>{
