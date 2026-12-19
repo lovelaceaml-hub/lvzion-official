@@ -40,7 +40,10 @@ self.addEventListener('fetch',event=>{
 self.addEventListener('push',event=>{
  let data={};
  try{data=event.data?event.data.json()??{}:{};}catch{data={};}
- if(typeof data.expiresAt==='number'&&data.expiresAt<=Date.now())return;
+ // A user-visible push still needs a notification after its deadline. Discard all stale details.
+ if(typeof data.expiresAt==='number'&&data.expiresAt<=Date.now()){
+  data={body:'Open LV Zion to check for updates.',tag:'lvz-expired'};
+ }
  const title=typeof data.title==='string'&&data.title?data.title.slice(0,80):'LV Zion';
  const body=typeof data.body==='string'?data.body.slice(0,180):'You have an update.';
  const url=typeof data.url==='string'&&/^\/(?!\/)[A-Za-z0-9/_?=&.-]*$/.test(data.url)?data.url:'/members';

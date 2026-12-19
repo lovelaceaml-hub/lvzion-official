@@ -1544,6 +1544,14 @@
    "status": "pending",
    "note": "Preserves existing duties in one-way swap eligibility and rejects approval if either locked service is no longer published. Requires worship_board and separate hosted approval.",
    "source_sha256": "ae9d93187227cb88318452273d9a8ea15562b426fe2754c46851184398f4fb55"
+  },
+  {
+   "name": "mothers_love_review_retry",
+   "repository_version": "20261223220000",
+   "source": "supabase/migrations/20261223220000_mothers_love_review_retry.sql",
+   "status": "pending",
+   "source_sha256": "1610e07e96c82b8f1ae0e13694fece5313a78801764fefa7fb386e35c71f4a9b",
+   "note": "Serialize concurrent reviewer requests for the same actor and request ID before reading the existing receipt."
   }
  ],
  "warning": "Reconcile by hosted version, name and source before applying SQL. Never replay an applied change. If a historical file returns to the tree, move its existing record into entries with the original hosted version. Check both entries and unapplied_repository_migrations for held files. Do not infer current booking state from historical setup records.",

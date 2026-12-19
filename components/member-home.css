@@ -142,13 +142,24 @@
 
 /* Approved Home and Manage v1. Legacy pages still use their period strip and community rail. */
 [data-member-area] .ui-row{border-bottom:0}
-[data-member-area] .lvz-body{touch-action:pan-y}
+[data-member-area] :is(.lvz-body,.lvz-feature-section){touch-action:pan-y pinch-zoom}
 [data-member-area] .lvz-home-main,[data-member-area] .lvz-member-shortcuts{min-width:0}
 .lvz-talk-activity-entry{margin-bottom:var(--lvz-space-3)}
 .lvz-talk-activity-entry:empty{display:none}
 [data-member-area] .lvz-week-entry{margin-block:var(--lvz-space-3)}
-[data-member-area] .lvz-member-shortcuts{margin-top:var(--lvz-space-4)}
-[data-member-area] .lvz-favorite-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,4.6em),1fr))}
+[data-member-area] .lvz-member-shortcuts{
+ margin-top:var(--lvz-space-4);
+ container:lvz-quick-access / inline-size;
+ font-size:var(--lvz-text-sm);
+}
+/* Keep an even number of tracks at the Duo fold. Measure against tile text and the available pane. */
+[data-member-area] .lvz-member-shortcuts .lvz-favorite-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+@container lvz-quick-access (min-width:20em){
+ [data-member-area] .lvz-member-shortcuts .lvz-favorite-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@container lvz-quick-access (min-width:42em){
+ [data-member-area] .lvz-member-shortcuts .lvz-favorite-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+}
 [data-member-area] .lvz-favorite-grid .ui-quick{min-height:76px;justify-content:center;padding:var(--lvz-space-2)}
 [data-member-area] .lvz-favorite-grid .ui-quick span{display:block;overflow:visible;overflow-wrap:anywhere}
 [data-member-area] .lvz-agenda{padding-block:var(--lvz-space-2)}
