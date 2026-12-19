@@ -1,3 +1,4 @@
+import {mediaTeamAvailability} from '../../../lib/server/media-team-access';
 import {redirect,notFound} from 'next/navigation';
 import {memberClient} from '../../../lib/server/supabase';
 import {signInTo} from '../../../lib/sign-in-return';
@@ -9,6 +10,9 @@ export const metadata={title:'Media Team · LV Zion',robots:{index:false,follow:
 export default async function MediaTeamPage({searchParams}:{searchParams:Promise<{event?:string}>}){
  const client=await memberClient();
  if(!client)redirect(signInTo('media-team'));
+ const availability=await mediaTeamAvailability(client);
+ if(availability==='denied')notFound();
+ if(availability==='unavailable')throw new Error('Media Team is unavailable.');
  const {event}=await searchParams;
  if(event!==undefined&&(typeof event!=='string'||!mediaId.test(event)))notFound();
  const {data,error}=await client.rpc('media_team_view',{p_event:event??null});

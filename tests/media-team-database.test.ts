@@ -113,6 +113,30 @@ test('Media Team authorized workflow, versioned reviews, retries and outsider de
   await command(102,'submit',{event,task:coordinatorCut,drive:drive(3)});
   await denied(()=>command(102,'decide',{event,task:coordinatorCut,version:1,decision:'approved'}));
   await command(101,'decide',{event,task:coordinatorCut,version:1,decision:'approved'});
+  const moduleId=(await db.query<{id:string}>("select id from app_private.app_modules where module_key='media-team'")).rows[0].id;
+  const toggle=(expectedStatus:string,status:string)=>actor(101,'select public.module_switch_command($1::jsonb) v',[JSON.stringify({
+   requestId:randomUUID(),moduleId,status,expectedStatus,reason:'Fictional availability check',
+  })]);
+  const before=(await view(101,event)).notes;
+  for(const status of ['paused','retired']){
+   await toggle('approved',status);
+   for(const who of [101,102,103]){
+    assert.ok(!(await tiles(who)).modules.some(m=>m.route==='/modules/media-team'));
+    await denied(()=>view(who));
+    await denied(()=>view(who,event));
+    await denied(()=>actor(who,'select app_private.media_team_view($1) v',[event]));
+    await denied(()=>command(who,'discussion',{event,body:'Closed workspace'}));
+   }
+   await denied(()=>command(103,'discussion',update,retry.id));
+   await denied(()=>actor(101,'select app_private.media_team_command($1,$2::jsonb,$3) v',
+    ['discussion',JSON.stringify({event,body:'Closed workspace'}),randomUUID()]));
+   await denied(()=>actor(101,'select app_private.media_team_view_open($1) v',[event]));
+   await denied(()=>actor(101,'select app_private.media_team_command_open($1,$2::jsonb,$3) v',
+    ['discussion',JSON.stringify({event,body:'Closed workspace'}),randomUUID()]));
+   await toggle(status,'approved');
+   assert.deepEqual((await view(101,event)).notes,before);
+   assert.ok((await tiles(103)).modules.some(m=>m.route==='/modules/media-team'));
+  }
   await command(101,'roster',{person:mid(103),role:'disabled'});
   await denied(()=>view(103,event));
   await denied(()=>command(103,'discussion',{event,body:'Removed.'}));
