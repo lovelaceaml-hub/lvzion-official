@@ -61,6 +61,14 @@ test('dispatch expires reminders, keeps retry tags stable and retries only the r
  assert.equal(fixture.sent[1].options.topic,first.options.topic);
  assert.equal(fixture.sent[1].payload.tag,first.payload.tag);
 
+ const beforeDenied=fixture.sent.length;
+ fixture.batch=[{...reminder,subscriptions:[
+  {id:'unsupported-host',endpoint:'https://push.example.invalid/fictional'},
+  {id:'unsupported-port',endpoint:'https://fcm.googleapis.com:8443/fictional'}
+ ]}];
+ assert.deepEqual(await dispatchPush(),{claimed:1,delivered:0,gone:2,failed:0});
+ assert.equal(fixture.sent.length,beforeDenied,'invalid destinations never reach the mock transport');
+
  fixture.batch=[{...reminder,attempt:undefined}];
  await assert.rejects(dispatchPush(),/Missing claim version or deadline/);
  assert.equal(fixture.sent.length,2,'an older database contract cannot send');
