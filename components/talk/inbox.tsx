@@ -42,8 +42,15 @@ export function useInbox(group:string|null=null,workspace=false){
 const when=(iso:string|null)=>!iso?'No messages yet':sameDay(iso,new Date().toISOString())?timeOf(iso):dayDivider(iso);
 
 /** Every space the member can read, their own group first, with unread shown in bold and a count. */
-export default function TalkInbox({navigation}:{navigation?:{selected:string|null;denied:ReadonlySet<string>}}={}){
+export default function TalkInbox({navigation}:{navigation?:{selected:string|null;denied:ReadonlySet<string>;revision:number}}={}){
  const {inbox,error,load}=useInbox(null,Boolean(navigation));
+ const revision=navigation?.revision;
+ const lastRevision=useRef(revision);
+ useEffect(()=>{
+  if(revision===lastRevision.current)return;
+  lastRevision.current=revision;
+  void load();
+ },[load,revision]);
  const {view:threads}=useThreads();
  const {view:saved}=useSaved();
  const {view:scheduled}=useScheduled();

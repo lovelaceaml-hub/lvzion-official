@@ -90,6 +90,40 @@ test.describe('Talk v2 on an isolated loopback server',()=>{
   }
  });
 
+ test('the persistent inbox refreshes for reads, new posts and Back',async({page})=>{
+  const fixture=await openGroupGoals(page,{as:member.ben,path:origin+'/talk'});
+  try{
+   const inbox=page.getByRole('navigation',{name:'Talk conversations'});
+   const board=inbox.getByRole('link',{name:/Demo Group A board/});
+   await board.click();
+   const draft=page.getByPlaceholder('Message Demo Group A');
+   await draft.fill('Fictional unread board post');
+   await page.getByRole('button',{name:'Send',exact:true}).click();
+   const message=page.locator('.talk-msg').filter({hasText:'Fictional unread board post'});
+   const id=(await message.getAttribute('id'))!.slice(2);
+   await fixture.db.query("update app_private.talk_messages set created_at=now()-interval '2 days' where id=$1",[id]);
+
+   fixture.use(member.gina);
+   await page.goto(origin+'/talk');
+   await page.setViewportSize({width:669,height:951});
+   await expect(board).toHaveAccessibleName('Demo Group A board, 1 new');
+   const timestamp=board.locator('small');
+   const oldTime=await timestamp.textContent();
+   await board.click();
+   await expect(board).toHaveAccessibleName('Demo Group A board');
+   await draft.fill('Fictional new activity');
+   await page.getByRole('button',{name:'Send',exact:true}).click();
+   await expect(timestamp).not.toHaveText(oldTime!);
+
+   await page.setViewportSize({width:390,height:844});
+   const refreshed=page.waitForResponse(response=>new URL(response.url()).pathname==='/api/talk'&&response.ok());
+   await page.getByRole('region',{name:'Conversation',exact:true}).getByRole('link',{name:'Talk',exact:true}).click();
+   await refreshed;
+   await expect(board).toBeVisible();
+   await expect(board).toHaveAccessibleName('Demo Group A board');
+  }finally{await fixture.close();}
+ });
+
  test('Duo preserves history, writer-only Seen by and thread mute, then clears the revoked space',async({page})=>{
   test.setTimeout(65000);
   const fixture=await openGroupGoals(page,{as:member.ben,path:origin+'/talk'});

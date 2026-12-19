@@ -22,7 +22,7 @@ import './talk.css';
 const POLL_MS=60000;
 
 /** Sends one Talk command. A retry of the same action (after a dropped connection) reuses its request id. */
-function useSend(onNotice:(text:string)=>void,after:()=>Promise<void>):Send{
+function useSend(onNotice:(text:string)=>void,after:()=>Promise<void>,afterRead?:()=>void):Send{
  const pending=useRef(new Map<string,string>());
  return useCallback(async(op,input,quiet)=>{
   const fingerprint=JSON.stringify([op,input]);
@@ -40,10 +40,11 @@ function useSend(onNotice:(text:string)=>void,after:()=>Promise<void>):Send{
    // Without a receipt the save is unconfirmed: keep the request id so trying again cannot post twice.
    if(!isSavedReceipt(result)){onNotice('The save could not be confirmed. Try again; it will not be sent twice.');return null;}
    pending.current.delete(fingerprint);
+   if(op==='read')afterRead?.();
    if(!quiet)await after();
    return result as {ok:true;id:string;uploadUrl?:string};
   }catch{onNotice('Could not reach the server. Check your connection and try again.');return null;}
- },[onNotice,after]);
+ },[onNotice,after,afterRead]);
 }
 
 /**
@@ -53,7 +54,7 @@ function useSend(onNotice:(text:string)=>void,after:()=>Promise<void>):Send{
  * Used by /talk/<space> and Our Group's Talk tab.
  */
 export default function TalkConversation({spaceId,header,workspace,back}:{spaceId:string;header?:(view:SpaceView)=>ReactNode;
- workspace?:{denySpace:(id:string,status:number)=>void;allowSpace:(id:string)=>void}|null;back?:ReactNode}){
+ workspace?:{denySpace:(id:string,status:number)=>void;allowSpace:(id:string)=>void;refreshInbox:()=>void}|null;back?:ReactNode}){
  const v2=Boolean(workspace);
  const reportingEnabled=useTalkReporting();
  const [reporting,setReporting]=useState<string|null>(null);
@@ -118,12 +119,13 @@ export default function TalkConversation({spaceId,header,workspace,back}:{spaceI
     if(earlier)earlier=earlier.filter(m=>micros(m.createdAt)>=micros(oldest));
    }
    workspace?.allowSpace(spaceId);
+   workspace?.refreshInbox();
    setView(result as SpaceView);setError(null);setVersion(v=>v+1);
    if(Array.isArray(result.people))setPeople(result.people as Person[]);
    if(earlier){olderRef.current=earlier;setOlder(earlier);}
   }catch{if(id===sequence.current)setError({status:0,text:'Could not reach the server. Check your connection and try again.'});}
  },[clearIfAccessLost,spaceId,v2,workspace]);
- const send=useSend(setNotice,load);
+ const send=useSend(setNotice,load,workspace?.refreshInbox);
  const checkThreadAccess=useCallback(()=>{setThread(null);setReporting(null);void load();},[load]);
  const cancelReport=useCallback(()=>setReporting(null),[]);
  // Someone read up to a time: reload (at most every 3 seconds) only if one of my own shown messages is at or before it,
