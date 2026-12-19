@@ -26,7 +26,7 @@ In full mode, Study Rooms sends times, resources, and the member's own reservati
 
 ## Images and files
 
-Use **Attach image or file** in the composer’s plus menu. Little accepts one PNG, JPEG, WebP, PDF, TXT, CSV, DOCX, XLSX or PPTX up to 2 MB per message. For a schedule screenshot, ask Little to transcribe or summarize it, then review the result in the app. Use PDF to preserve diagrams and page layout from Office documents.
+Use **Attach image or file** in the composer’s plus menu. Little accepts one PNG, JPEG, WebP, PDF, TXT, CSV, DOCX, XLSX or PPTX up to 3 MB per message. Larger photos (up to 30 MB) are resized on the device; HEIC is converted when the browser can decode it. If a HEIC photo cannot be read, use a screenshot or export as JPEG. For a schedule screenshot, ask Little to transcribe or summarize it, then review the result in the app. Use PDF to preserve diagrams and page layout from Office documents.
 
 The attachment goes directly to OpenAI’s Responses API with response storage disabled. The original file and its name stay out of LVZ chat history. The question and answer are kept. In full mode they may be used as context in later questions, including text the answer extracted from the file. Attachment turns have no app tools or save proposals. Upload only material you can share with OpenAI.
 

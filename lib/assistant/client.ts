@@ -1,3 +1,4 @@
+import {prepareAttachment} from './photo.ts';
 /**
  * Browser client for the Little Assistant API (docs/assistant-api.md). Every
  * response is checked before the chat uses it; unknown fields are ignored.
@@ -51,7 +52,10 @@ const FALLBACK:Record<AssistantCode,string>={invalid:'That message could not be 
 
 export type AssistantTransport={ask:(message:string,chatId?:string,page?:string,attachment?:File)=>Promise<AskResult>;confirm:(proposalId:string,answer:'yes'|'no')=>Promise<ConfirmResult>;chats:()=>Promise<ChatList>;chat:(id:string)=>Promise<Chat>};
 
-function readAttachment(file:File):Promise<{name:string;data:string}>{
+async function readAttachment(original:File):Promise<{name:string;data:string}>{
+ let file:File;
+ try { file=await prepareAttachment(original); }
+ catch(error) { throw new AssistantError(error instanceof Error?error.message:'This attachment could not be read.',400,'invalid'); }
  return new Promise((resolve,reject)=>{
   const reader=new FileReader();
   reader.onerror=()=>reject(new AssistantError('This attachment could not be read.',400,'invalid'));
@@ -72,6 +76,7 @@ export function createAssistantTransport(fetcher:typeof fetch=fetch):AssistantTr
   finally{clearTimeout(timer);}
   let data:unknown=null;
   try{data=await response.json();}catch{if(response.ok)throw bad();}
+  if(response.status===413)throw new AssistantError('This attachment is too large to send. Try a smaller file.',413,'invalid');
   if(!response.ok){
    const o=data&&typeof data==='object'?data as Record<string,unknown>:{};
    const code=CODES.includes(o.code as AssistantCode)?o.code as AssistantCode:response.status===401?'session':response.status===429?'limit':'unavailable';

@@ -75,3 +75,15 @@ test('OpenAI attachment requests use Responses without saving files or passing a
     [{role:'user',content:[{type:'input_text',text:'What is pictured?'},{type:'input_image',image_url:'data:image/png;base64,'+data,detail:'high'}]}],
   ]);
 });
+
+test('phone photo and document limits keep the encoded request under Vercel capacity', async()=>{
+ const {ATTACHMENT_BODY_LIMIT}=await import('../../lib/assistant/attachments.ts');
+ const {attachmentIssue,photoExtension}=await import('../../lib/assistant/photo.ts');
+ assert.equal(photoExtension({name:'moving-image',type:'image/heic'}),'heic');
+ assert.equal(attachmentIssue({name:'IMG_1000.HEIC',type:'',size:7*1024*1024}),undefined);
+ assert.match(attachmentIssue({name:'report.pdf',type:'application/pdf',size:4*1024*1024})??'',/3 MB/);
+ assert.match(attachmentIssue({name:'image.jpg',type:'image/jpeg',size:31*1024*1024})??'',/30 MB/);
+ assert.ok(ATTACHMENT_BODY_LIMIT < 4_500_000);
+ const data=Buffer.alloc(ATTACHMENT_MAX_BYTES,65).toString('base64');
+ assert.equal(parseAttachment({name:'large.txt',data})?.data.length,data.length);
+});

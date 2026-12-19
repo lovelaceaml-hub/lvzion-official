@@ -1,4 +1,5 @@
-export const ATTACHMENT_MAX_BYTES = 2 * 1024 * 1024;
+// Base64 plus JSON must stay below Vercel’s 4.5 MB request limit.
+export const ATTACHMENT_MAX_BYTES = 3 * 1024 * 1024;
 export const ATTACHMENT_BODY_LIMIT = Math.ceil(ATTACHMENT_MAX_BYTES / 3) * 4 + 8192;
 
 const formats = {
@@ -15,8 +16,8 @@ const formats = {
 } as const;
 type Extension = keyof typeof formats;
 
-export const ATTACHMENT_ACCEPT = Object.keys(formats).map(extension => '.' + extension).join(',');
-export const ATTACHMENT_ERROR = 'Choose a PNG, JPEG, WebP, PDF, text, CSV, Word, Excel or PowerPoint file up to 2 MB.';
+export const ATTACHMENT_ACCEPT = [...Object.keys(formats).map(extension => '.' + extension), ...new Set(Object.values(formats)), '.heic', '.heif', 'image/heic', 'image/heif'].join(',');
+export const ATTACHMENT_ERROR = 'Choose a photo or a PDF, text, CSV, Word, Excel or PowerPoint file up to 3 MB.';
 
 export function attachmentExtension(name: string): Extension | undefined {
   const extension = name.split('.').at(-1)?.toLowerCase();
