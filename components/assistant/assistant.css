@@ -211,6 +211,10 @@ html[data-lvz-beside] .app-frame[data-rail="right"] .ui-primary-dock{right:calc(
  .wd-assist:not([data-beside]) .wd-assist-scroll{padding-top:136px}
  .wd-assist:not([data-beside]) .wd-assist-topics{top:56px}
  .wd-assist[data-settle]{transition:translate .22s cubic-bezier(.17,.17,.3,1)}
+ /* Keyboard up: the sheet fills exactly what is visible (sheet.tsx sets the two values from visualViewport). */
+ .wd-assist[data-keyboard]:not([data-beside]){top:var(--assist-top);bottom:auto;height:var(--assist-height);border-radius:22px}
+ .wd-assist[data-keyboard]:not([data-beside]) .wd-assist-header-sheep{display:none}
+ .wd-assist[data-keyboard]:not([data-beside]) .wd-assist-scroll{padding-top:96px}
 }
 @media(max-width:899px) and (max-height:540px){
  .wd-assist:not([data-beside]){top:calc(env(safe-area-inset-top,0px) + 16px)}

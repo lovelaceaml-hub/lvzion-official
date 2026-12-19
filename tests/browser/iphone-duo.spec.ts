@@ -81,6 +81,8 @@ test('folding the phone while Little is open switches it to the sheet and back',
  await page.locator('.wd-sheep-button').click();
  const panel=page.locator('dialog.wd-assist');
  await expect(panel).toHaveAttribute('data-beside','true');
+ // Beside Little the page keeps scrolling; as a phone sheet it is held still.
+ await expect.poll(()=>page.evaluate(()=>getComputedStyle(document.body).position)).toBe('static');
  // The bottom bar narrows beside Little; the pill still sits on the active tab.
  const nav=page.locator('.app-frame-nav');
  const pillOnActive=async()=>{
@@ -93,10 +95,12 @@ test('folding the phone while Little is open switches it to the sheet and back',
  await expect(panel).toHaveAttribute('open','');
  expect(await page.evaluate(()=>document.querySelectorAll('dialog:modal').length)).toBe(1);
  await expect.poll(()=>page.evaluate(()=>document.documentElement.dataset.lvzBeside)).toBeUndefined();
+ await expect.poll(()=>page.evaluate(()=>getComputedStyle(document.body).position)).toBe('fixed');
  await page.setViewportSize({width:669,height:951});
  await expect(panel).toHaveAttribute('data-beside','true');
  await expect(panel).toHaveAttribute('open','');
  expect(await page.evaluate(()=>document.querySelectorAll('dialog:modal').length)).toBe(0);
+ await expect.poll(()=>page.evaluate(()=>getComputedStyle(document.body).position)).toBe('static');
 });
 test('the inner display sideways keeps Little as a sheet (wide layouts would not fit beside it)',async({page})=>{
  await page.setViewportSize({width:951,height:669});
@@ -142,6 +146,37 @@ test('on the outer display Little is a sheet that a tap, a drag or the close but
  await expect(sheet).toHaveAttribute('open','');
  await drag(320);
  await expect(sheet).not.toHaveAttribute('open','');
+});
+// Anthony, 2026-12-19: "The screen gets all messed up when I try to message assistant". A fake visualViewport
+// stands in for the iOS keyboard.
+test('with the keyboard up Little fills what is visible and the page behind stays put',async({page})=>{
+ await page.setViewportSize({width:466,height:678});
+ await openWorship(page,'white');
+ await page.evaluate(()=>{
+  const fake=Object.assign(new EventTarget(),{height:innerHeight,offsetTop:0,width:innerWidth,scale:1});
+  Object.defineProperty(window,'visualViewport',{configurable:true,get:()=>fake});
+  (window as unknown as {kb:(h:number,t:number)=>void}).kb=(h,t)=>{fake.height=h;fake.offsetTop=t;fake.dispatchEvent(new Event('resize'));};
+  document.documentElement.style.minHeight='3000px';window.scrollTo(0,300);
+ });
+ const before=await page.evaluate(()=>scrollY);
+ const sheet=page.locator('dialog.wd-assist');
+ await page.locator('.wd-sheep-button').click();
+ await expect(sheet).toHaveAttribute('open','');
+ expect(await page.evaluate(()=>getComputedStyle(document.body).position)).toBe('fixed');
+ await page.evaluate(()=>(window as unknown as {kb:(h:number,t:number)=>void}).kb(340,60));
+ await expect(sheet).toHaveAttribute('data-keyboard','true');
+ await page.waitForTimeout(450);
+ const box=(await sheet.boundingBox())!;
+ expect(Math.round(box.y)).toBe(66);
+ expect(Math.round(box.height)).toBe(328);
+ const input=(await sheet.locator('.wd-assist-input').boundingBox())!;
+ expect(input.y+input.height).toBeLessThanOrEqual(400);
+ await page.evaluate(()=>(window as unknown as {kb:(h:number,t:number)=>void}).kb(678,0));
+ await expect(sheet).not.toHaveAttribute('data-keyboard',/./);
+ await sheet.getByRole('button',{name:'Close Little Assistant'}).click();
+ await expect(sheet).not.toHaveAttribute('open','');
+ expect(await page.evaluate(()=>getComputedStyle(document.body).position)).toBe('static');
+ expect(await page.evaluate(()=>scrollY)).toBe(before);
 });
 // Two panes on the inner screen (decision duo-d01). The Contacts route needs a real session, so this checks the
 // shipped Contacts stylesheet on the same markup: the open contact sits beside an equal-width list from 640px.
