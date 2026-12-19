@@ -175,9 +175,10 @@ button.wds-age::after{content:"";position:absolute;inset:-8px}
 .wds-services>li>strong{display:inline-block;margin-right:var(--lvz-space-2)}
 .wds-services ol li,.wds-chosen li{display:flex;align-items:center;gap:var(--lvz-space-2);min-height:36px}
 .wds-record{display:grid;gap:var(--lvz-space-3);margin:var(--lvz-space-3) 0;padding:var(--lvz-space-4);border-radius:var(--lvz-radius-lg);background:var(--lvz-sunken)}
-.wds-slot{display:flex;align-items:center;gap:var(--lvz-space-2);flex-wrap:wrap;min-height:var(--lvz-tap)}
+.wds-slot{display:flex;align-items:center;gap:var(--lvz-space-2);min-height:var(--lvz-tap)}
+.wds-slot-clear{flex:none}
 .wds-slot+.wds-slot{margin-top:var(--lvz-space-2)}
-.wds-slot-label{flex:0 0 7.5em;color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm)}
+.wds-slot-label{flex:0 0 4.5em;color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm)}
 .wds-slot-song{flex:1;min-width:0;display:flex;align-items:center;gap:var(--lvz-space-2)}
 .wds-slot-empty{color:var(--lvz-ink-faint)}
 .wds-slot[data-active] .wds-slot-label{color:var(--lvz-ink);font-weight:var(--lvz-weight-bold)}

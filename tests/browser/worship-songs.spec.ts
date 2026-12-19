@@ -28,12 +28,17 @@ test('Presider: pick the Glory song from one search line, with age circles and h
  await expect(plan.getByRole('button',{name:/^Choose NS 2 Sample Song Two/})).toBeVisible();
  await expect(plan.getByRole('button',{name:/^Choose NS 1/})).toHaveCount(0);
  await plan.getByRole('button',{name:/^Choose NS 2 Sample Song Two/}).click();
- await expect(page.getByRole('button',{name:'Change the Glory song'})).toBeVisible();
- // Lyrics: presiders find a song by a line of its words.
- await page.getByRole('button',{name:'Change the Glory song'}).click();
+ // One line, short label, and an X instead of Change (Anthony, 2026-12-19).
+ await expect(page.getByRole('button',{name:'Change the Glory song'})).toHaveCount(0);
+ await expect(page.locator('.wds-slot-label',{hasText:/^Glory$/})).toBeVisible();
+ // The X takes the song off and starts choosing again. Lyrics: presiders find a song by a line of its words.
+ await page.getByRole('button',{name:'Remove the Glory song'}).click();
+ await expect(page.getByRole('button',{name:'Choosing the Glory song'})).toBeVisible();
  await page.getByRole('searchbox',{name:'Find a Glory song'}).fill('morning light');
  await expect(page.getByText('a made up line about the morning light')).toBeVisible();
- await page.getByRole('button',{name:'Change the Glory song'}).or(page.getByRole('button',{name:'Choosing the Glory song'})).first().click();
+ await page.getByRole('searchbox',{name:'Find a Glory song'}).fill('two');
+ await page.getByRole('button',{name:/^Choose NS 2 Sample Song Two/}).click();
+ await expect(page.getByRole('button',{name:'Remove the Glory song'})).toBeVisible();
  await page.getByRole('button',{name:'Save plan'}).click();
  const saved=mock.commands.find(c=>c.op==='program') as {items:{section:string;songId:string}[]}|undefined;
  expect(saved?.items).toContainEqual({section:'glory',position:1,songId:'77777777-7777-4777-8777-000000000002'});
