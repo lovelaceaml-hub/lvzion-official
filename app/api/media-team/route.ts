@@ -1,3 +1,4 @@
+import {mediaTeamAvailability} from '../../../lib/server/media-team-access';
 import {mediaId} from '../../../lib/media-team/model';
 import {memberClient} from '../../../lib/server/supabase';
 export const dynamic='force-dynamic';
@@ -10,6 +11,9 @@ export async function GET(req:Request){
  if(query.length>1||(event!==null&&!mediaId.test(event)))return json({error:'Invalid project.'},400);
  const client=await memberClient();
  if(!client)return json({error:'Sign in required.'},401);
+ const availability=await mediaTeamAvailability(client);
+ if(availability==='denied')return json({error:'Media Team is not available.'},404);
+ if(availability==='unavailable')return json({error:'Could not check Media Team access.'},503);
  const {data,error}=await client.rpc('media_team_view',{p_event:event});
  if(error?.code&&['42501','22P02','42883','PGRST202'].includes(error.code))return json({error:'Media Team is not available.'},404);
  if(error||!data)return json({error:'Could not read Media Team.'},503);
@@ -22,6 +26,9 @@ export async function POST(req:Request){
  if(!origin||req.headers.get('origin')!==origin||!/^(application\/json)(?:$|;)/i.test(req.headers.get('content-type')??''))return json({error:'Invalid origin or content type.'},403);
  const client=await memberClient();
  if(!client)return json({error:'Sign in required.'},401);
+ const availability=await mediaTeamAvailability(client);
+ if(availability==='denied')return json({error:'Media Team is not available.'},404);
+ if(availability==='unavailable')return json({error:'Could not check Media Team access.'},503);
  let raw:unknown;
  try{const body=await req.text();if(body.length>10000)return json({error:'Message too long.'},413);raw=JSON.parse(body);}
  catch{return json({error:'Invalid request.'},400);}

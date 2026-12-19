@@ -1531,12 +1531,12 @@
  },
  "unapplied_repository_migrations": [
   {
-   "name": "assistant_refund_lock_order",
-   "repository_version": "20261223230000",
-   "source": "supabase/migrations/20261223230000_assistant_refund_lock_order.sql",
+   "name": "media_team_availability",
+   "repository_version": "20261223190000",
+   "source": "supabase/migrations/20261223190000_media_team_availability.sql",
+   "source_sha256": "1a3cb8b5eaac21768fea3c9b24fb31ccecb6de008e9bd2a8607805f8e3b07e81",
    "status": "not applied",
-   "source_sha256": "73af177bf1384f97cd6fc83d2ac21f74ab366758b6611b37c4de7a420b0f189c",
-   "note": "Uses the same lock order for existing-chat reservations and refunds. Requires assistant_confirm_binding. Verified with fictional database checks."
+   "note": "Gates Media Team reads and writes through module_allowed before private data or receipts are returned. Requires the historical Media Team and module switches migrations. Apply with the matching application release."
   },
   {
    "name": "notification_sender_schedule",
@@ -1552,6 +1552,14 @@
    "status": "pending",
    "source_sha256": "1610e07e96c82b8f1ae0e13694fece5313a78801764fefa7fb386e35c71f4a9b",
    "note": "Serialize concurrent reviewer requests for the same actor and request ID before reading the existing receipt."
+  },
+  {
+   "name": "assistant_refund_lock_order",
+   "repository_version": "20261223230000",
+   "source": "supabase/migrations/20261223230000_assistant_refund_lock_order.sql",
+   "status": "not applied",
+   "source_sha256": "73af177bf1384f97cd6fc83d2ac21f74ab366758b6611b37c4de7a420b0f189c",
+   "note": "Uses the same lock order for existing-chat reservations and refunds. Requires assistant_confirm_binding. Verified with fictional database checks."
   }
  ],
  "warning": "Reconcile by hosted version, name and source before applying SQL. Never replay an applied change. If a historical file returns to the tree, move its existing record into entries with the original hosted version. Check both entries and unapplied_repository_migrations for held files. Do not infer current booking state from historical setup records.",
