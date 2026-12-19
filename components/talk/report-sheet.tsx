@@ -1,6 +1,7 @@
 'use client';
 
 import {createContext,useContext,useEffect,useId,useLayoutEffect,useRef,useState,type FormEvent,type ReactNode} from 'react';
+import Picker from '../picker';
 import {parseReportSubmission,reportReceipt} from '../../lib/talk/moderation';
 
 const ReportingEnabled=createContext(false);
@@ -10,13 +11,15 @@ export function TalkReporting({enabled,children}:{enabled:boolean;children:React
  return <ReportingEnabled.Provider value={enabled}>{children}</ReportingEnabled.Provider>;
 }
 
-const reasons=['Personal information','Harassment or disrespect','Something else'] as const;
+const reasons=['Personal information','Harassment or disrespect','Something else'].map(label=>({label,value:label}));
 const detailLimit=280;
 
 export default function ReportSheet({messageId,onClose,onSubmitted,onUnavailable}:{
  messageId:string;onClose:()=>void;onSubmitted:()=>void;onUnavailable:()=>void;
 }){
  const sheet=useRef<HTMLDialogElement>(null),active=useRef<AbortController|null>(null);
+ const reasonField=useRef<HTMLDivElement>(null),detailsField=useRef<HTMLTextAreaElement>(null);
+ const focusReason=()=>reasonField.current?.querySelector('button')?.focus();
  const title=useId(),disclosure=useId(),hint=useId();
  const [reason,setReason]=useState(''),[details,setDetails]=useState(''),[error,setError]=useState('');
  const [busy,setBusy]=useState(false);
@@ -24,6 +27,7 @@ export default function ReportSheet({messageId,onClose,onSubmitted,onUnavailable
  useLayoutEffect(()=>{
   const dialog=sheet.current;
   dialog?.showModal();
+  focusReason();
   return()=>{dialog?.close();};
  },[]);
  useEffect(()=>()=>{active.current?.abort();},[]);
@@ -31,9 +35,10 @@ export default function ReportSheet({messageId,onClose,onSubmitted,onUnavailable
  async function submit(event:FormEvent<HTMLFormElement>){
   event.preventDefault();
   if(active.current)return;
-  if(reason==='Something else'&&!details.trim()){setError('Add details for Something else.');return;}
+  if(!reasons.some(option=>option.value===reason)){setError('Choose a reason.');focusReason();return;}
+  if(reason==='Something else'&&!details.trim()){setError('Add details for Something else.');detailsField.current?.focus();return;}
   const submission=parseReportSubmission({messageId,reason:[reason,details.trim()].filter(Boolean).join(' · ')});
-  if(!submission||!reasons.some(option=>option===reason)){setError('Choose a reason and check your details.');return;}
+  if(!submission){setError('Check your details and try again.');detailsField.current?.focus();return;}
   const request=new AbortController();
   active.current=request;setBusy(true);setError('');
   try{
@@ -57,15 +62,13 @@ export default function ReportSheet({messageId,onClose,onSubmitted,onUnavailable
   <form className="ui-sheet-body" onSubmit={event=>void submit(event)}>
    <h2 id={title}>Report this post</h2>
    <p id={disclosure} className="talk-report-disclosure">Authorized reviewers can see your identity, the reported text, and your reason. The post stays visible while they review it.</p>
-   <label className="ui-field">Reason
-    <select className="ui-input" autoFocus required value={reason} disabled={busy} onChange={event=>{setReason(event.target.value);setError('');}}>
-     <option value="">Choose a reason</option>
-     {reasons.map(option=><option key={option}>{option}</option>)}
-    </select>
-   </label>
+   <div ref={reasonField}>
+    <Picker label="Reason" placeholder="Choose a reason" value={reason} options={reasons} disabled={busy}
+     onChange={value=>{setReason(value);setError('');focusReason();}}/>
+   </div>
    <label className="ui-field">Details
     <span id={hint} className="talk-report-hint">Required for Something else.</span>
-    <textarea className="ui-input" rows={2} maxLength={detailLimit} aria-describedby={hint} value={details} disabled={busy}
+    <textarea ref={detailsField} className="ui-input" aria-required={reason==='Something else'} rows={2} maxLength={detailLimit} aria-describedby={hint} value={details} disabled={busy}
      onChange={event=>{setDetails(event.target.value);setError('');}}/>
    </label>
    {error&&<p className="ui-notice" data-tone="warning" role="alert">{error}</p>}
