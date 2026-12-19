@@ -70,11 +70,12 @@ test('page and follow-up reads use the same deterministic Rooms answer; projecti
  const finish:Ai=async frame=>{frames.push(structuredClone(frame));return falseAnswer;};
  const options={question:'Is a room free?',history:[{role:'member' as const,text:'Private chat',at:'2026-12-22T18:20:00Z'}],
   enabled:new Set(['study-rooms']),now:new Date('2026-12-22T18:20:00Z'),readOnlyPilot:true,rpc:lookup(fixture)};
- const page=await answerQuestion({...options,page:'/modules/study-rooms',ai:finish});
  const turn:AiResponse={stop_reason:'tool_use',content:[{
   type:'tool_use',id:'fixture',name:'read_area',input:{area:'study-rooms',date:today},
  }] as unknown as AiResponse['content']};
- const follow=await answerQuestion({...options,page:null,ai:async frame=>frame.messages.length===1?turn:finish(frame)});
+ const ai:Ai=async frame=>frame.messages.length===1?turn:finish(frame);
+ const page=await answerQuestion({...options,page:'/modules/study-rooms',ai});
+ const follow=await answerQuestion({...options,page:null,ai});
  assert.equal(page.reply,follow.reply);
  assert.match(page.reply,/reservations are paused/);
  const seen=JSON.stringify(frames);
@@ -99,13 +100,13 @@ const dutyFixture={
 const fromRooms='/modules/study-rooms',fromDuty='/modules/worship-duty';
 const dutyRead={area:'worship-duty'};
 const roomsRead={area:'study-rooms',date:today};
-async function crossArea(page:string,question:string,reads:Record<string,unknown>[],rooms:unknown=base){
+async function crossArea(page:string,question:string,reads:Record<string,unknown>[],rooms:unknown=base,duty:unknown=dutyFixture){
  const turns:AiResponse[]=[{stop_reason:'tool_use',content:reads.map((input,i)=>({
   type:'tool_use',id:'fixture-'+i,name:'read_area',input,
  })) as unknown as AiResponse['content']},falseAnswer];
  const answer=await answerQuestion({page,question,history:[],enabled:new Set(['study-rooms','worship-duty']),
   now:new Date(dutyFixture.now),readOnlyPilot:true,
-  rpc:async call=>({data:call.rpc==='study_room_schedule'?rooms:dutyFixture,code:null}),
+  rpc:async call=>({data:call.rpc==='study_room_schedule'?rooms:duty,code:null}),
   ai:async()=>turns.shift()!,
  });
  assert.doesNotMatch(answer.reply,/Fictional model|Fictional own name|Fictional other name|presider/i);
@@ -136,4 +137,47 @@ test('mixed requests preserve Duty beside verified open, paused, and invalid Roo
   assert.match(reply,message);
   if(rooms!==base||requests.some(request=>'date' in request&&request.date==='2026-02-31'))assert.doesNotMatch(reply,/Demo Room at/);
  }
+});
+
+test('all requested Duty dates survive a mixed reply',async()=>{
+ const first=dutyFixture.services[0];
+ const duty={...dutyFixture,services:[first,{...first,id:'aaaaaaaa-aaaa-4aaa-8aaa-000000000003',
+  startsAt:'2026-12-24T18:30:00Z',endsAt:'2026-12-24T19:30:00Z'}]};
+ const reply=await crossArea(fromRooms,'When do I serve December 23 and 24, and is a room free?',[
+  {...dutyRead,date:'2026-12-23'},{...dutyRead,date:'2026-12-24'},roomsRead,
+ ],base,duty);
+ assert.match(reply,/Dec 23, 10:00 AM: Usher/);
+ assert.match(reply,/Dec 24, 10:30 AM: Usher/);
+ assert.match(reply,/Open for new reservations/);
+});
+
+test('empty replies distinguish covered dates from partial window and capped dates',async()=>{
+ const ask=(day:string,duty:unknown=dutyFixture)=>crossArea(fromRooms,'Do I serve that day?',[{...dutyRead,date:day}],base,duty);
+ assert.match(await ask('2026-12-24'),/No published duties for you/);
+ for(const day of ['2026-12-13','2026-12-15','2027-03-22','2027-04-01'])
+  assert.match(await ask(day),/cannot verify the full Worship Duty schedule/);
+ const first=dutyFixture.services[0];
+ const services=Array.from({length:80},(_,i)=>({...first,id:'aaaaaaaa-aaaa-4aaa-8aaa-'+String(500+i).padStart(12,'0')}));
+ const saturated={...dutyFixture,services};
+ assert.match(await ask('2026-12-24',saturated),/cannot verify the full/);
+ assert.match(await ask('2026-12-22',saturated),/No published duties for you/);
+});
+
+test('non-availability requests retain Duty and direct the pilot member to their Rooms records',async()=>{
+ for(const [purpose,message] of [['bookings',/see your existing reservations/],['change',/cannot change reservations/]] as const){
+  const reply=await crossArea(fromRooms,'When do I serve and what about my reservation?',[dutyRead,{...roomsRead,purpose}]);
+  assert.match(reply,/Your published duties.*Usher/s);
+  assert.match(reply,message);
+  assert.doesNotMatch(reply,/Demo Room at|Open for new reservations/);
+ }
+});
+
+test('full mode preserves the answer about an existing owned reservation after a Rooms read',async()=>{
+ const owned={id:'fictional-booking',resourceId:room.id,mine:true,day:today,start:630,end:660,state:'confirmed'};
+ const answer=await answerQuestion({page:fromRooms,question:'What bookings do I have today?',history:[],enabled:new Set(['study-rooms']),
+  now:new Date(dutyFixture.now),rpc:lookup({...base,bookings:[owned]}),ai:async frame=>frame.messages.length===1?
+   {stop_reason:'tool_use',content:[{type:'tool_use',id:'my-booking',name:'read_area',input:roomsRead}]}:
+   {stop_reason:'end_turn',content:[{type:'text',text:'Your reservation is 10:30 AM to 11:00 AM.'}]},
+ });
+ assert.equal(answer.reply,'Your reservation is 10:30 AM to 11:00 AM.');
 });
