@@ -81,6 +81,8 @@ test('folding the phone while Little is open switches it to the sheet and back',
  await page.locator('.wd-sheep-button').click();
  const panel=page.locator('dialog.wd-assist');
  await expect(panel).toHaveAttribute('data-beside','true');
+ // Beside Little the page keeps scrolling; as a phone sheet it is held still.
+ await expect.poll(()=>page.evaluate(()=>getComputedStyle(document.body).position)).toBe('static');
  // The bottom bar narrows beside Little; the pill still sits on the active tab.
  const nav=page.locator('.app-frame-nav');
  const pillOnActive=async()=>{
@@ -93,10 +95,12 @@ test('folding the phone while Little is open switches it to the sheet and back',
  await expect(panel).toHaveAttribute('open','');
  expect(await page.evaluate(()=>document.querySelectorAll('dialog:modal').length)).toBe(1);
  await expect.poll(()=>page.evaluate(()=>document.documentElement.dataset.lvzBeside)).toBeUndefined();
+ await expect.poll(()=>page.evaluate(()=>getComputedStyle(document.body).position)).toBe('fixed');
  await page.setViewportSize({width:669,height:951});
  await expect(panel).toHaveAttribute('data-beside','true');
  await expect(panel).toHaveAttribute('open','');
  expect(await page.evaluate(()=>document.querySelectorAll('dialog:modal').length)).toBe(0);
+ await expect.poll(()=>page.evaluate(()=>getComputedStyle(document.body).position)).toBe('static');
 });
 test('the inner display sideways keeps Little as a sheet (wide layouts would not fit beside it)',async({page})=>{
  await page.setViewportSize({width:951,height:669});

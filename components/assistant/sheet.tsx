@@ -127,25 +127,32 @@ export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport
   if(!open)return;
   const node=dialog.current,view=window.visualViewport;if(!node)return;
   const phone=()=>window.matchMedia('(max-width:899px)').matches&&!node.dataset.beside;
-  const body=document.body,y=window.scrollY,locked=phone();
-  if(locked)Object.assign(body.style,{position:'fixed',top:`${-y}px`,left:'0',right:'0'});
+  // The lock follows the mode: folding or unfolding the phone swaps sheet and beside panel, and the page beside
+  // Little must scroll again.
+  const body=document.body;let lockedAt:number|null=null;
+  const hold=(on:boolean)=>{
+   if(on&&lockedAt===null){lockedAt=window.scrollY;Object.assign(body.style,{position:'fixed',top:`${-lockedAt}px`,left:'0',right:'0'});}
+   else if(!on&&lockedAt!==null){const y=lockedAt;lockedAt=null;Object.assign(body.style,{position:'',top:'',left:'',right:''});window.scrollTo(0,y);}
+  };
   let timer=0;
   const fit=()=>{
+   hold(phone());
    if(!view)return;
    const keyboard=phone()&&window.innerHeight-view.height>120;
    if(keyboard){node.dataset.keyboard='true';node.style.setProperty('--assist-top',`${Math.round(view.offsetTop+6)}px`);node.style.setProperty('--assist-height',`${Math.round(Math.max(180,view.height-12))}px`);}
    else delete node.dataset.keyboard;
   };
   const soon=()=>{window.clearTimeout(timer);fit();timer=window.setTimeout(fit,350);};
-  view?.addEventListener('resize',fit);view?.addEventListener('scroll',fit);
+  const modes=window.matchMedia(BESIDE);
+  view?.addEventListener('resize',fit);view?.addEventListener('scroll',fit);modes.addEventListener('change',soon);
   node.addEventListener('focusin',soon);node.addEventListener('focusout',soon);
   fit();
   return()=>{
    window.clearTimeout(timer);
-   view?.removeEventListener('resize',fit);view?.removeEventListener('scroll',fit);
+   view?.removeEventListener('resize',fit);view?.removeEventListener('scroll',fit);modes.removeEventListener('change',soon);
    node.removeEventListener('focusin',soon);node.removeEventListener('focusout',soon);
    delete node.dataset.keyboard;
-   if(locked){Object.assign(body.style,{position:'',top:'',left:'',right:''});window.scrollTo(0,y);}
+   hold(false);
   };
  },[open]);
  // Folding or turning the phone while Little is open switches between beside and the modal sheet.
