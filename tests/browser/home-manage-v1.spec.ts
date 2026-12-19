@@ -1,5 +1,6 @@
 import {expect,test,type Page} from '@playwright/test';
 import {openMyWeek} from './my-week-fixture';
+import {FAVORITES_CHANGED} from '../../lib/frame/events';
 import {demoWorkspace,id,initialDemo} from '../../lib/demo';
 
 test.skip(process.env.LVZ_HOME_V1_BROWSER!=='true','Run with the isolated Home v1 gate enabled.');
@@ -117,6 +118,32 @@ test('Home cards can be hidden, undone with focus, or restored in Settings',asyn
  await setting.click();
  await page.goto('/members');
  await expect(page.getByRole('region',{name:'Rooms free now'})).toBeVisible();
+});
+
+test('three Quick access favorites leave the Duo fold clear and Home allows pinch zoom',async({page})=>{
+ await page.setViewportSize({width:669,height:951});
+ await openMyWeek(page,{waitForWeek:false});
+ const grid=page.getByRole('list',{name:'Quick access apps'});
+ await expect(grid.getByRole('button')).toHaveCount(4);
+ await page.evaluate(async event=>{
+  const feed=await (await fetch('/api/members/experience')).json();
+  const favorites=feed.modules.slice(0,3).map((module:{id:string})=>module.id);
+  window.dispatchEvent(new CustomEvent(event,{detail:{favorites}}));
+ },FAVORITES_CHANGED);
+ await expect(grid.getByRole('button')).toHaveCount(3);
+ const columnCount=()=>grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
+ expect(await columnCount()).toBe(6);
+ await noOverflow(page);
+ await expect(page.locator('.lvz-feature-section')).toHaveCSS('touch-action','pan-y pinch-zoom');
+
+ await page.setViewportSize({width:466,height:678});
+ expect(await columnCount()).toBe(4);
+ await noOverflow(page);
+ for(const destination of ['My Week','Notifications']){
+  await nav(page).getByRole('link',{name:destination}).click();
+  await expect(heading(page,destination)).toBeVisible();
+  await expect(page.locator('main.lvz-body')).toHaveCSS('touch-action','pan-y pinch-zoom');
+ }
 });
 
 test('Duo inner Little panel, dark layout, keyboard Apps dismissal and compact side rail',async({page})=>{
