@@ -143,6 +143,37 @@ test('on the outer display Little is a sheet that a tap, a drag or the close but
  await drag(320);
  await expect(sheet).not.toHaveAttribute('open','');
 });
+// Anthony, 2026-12-19: "The screen gets all messed up when I try to message assistant". A fake visualViewport
+// stands in for the iOS keyboard.
+test('with the keyboard up Little fills what is visible and the page behind stays put',async({page})=>{
+ await page.setViewportSize({width:466,height:678});
+ await openWorship(page,'white');
+ await page.evaluate(()=>{
+  const fake=Object.assign(new EventTarget(),{height:innerHeight,offsetTop:0,width:innerWidth,scale:1});
+  Object.defineProperty(window,'visualViewport',{configurable:true,get:()=>fake});
+  (window as unknown as {kb:(h:number,t:number)=>void}).kb=(h,t)=>{fake.height=h;fake.offsetTop=t;fake.dispatchEvent(new Event('resize'));};
+  document.documentElement.style.minHeight='3000px';window.scrollTo(0,300);
+ });
+ const before=await page.evaluate(()=>scrollY);
+ const sheet=page.locator('dialog.wd-assist');
+ await page.locator('.wd-sheep-button').click();
+ await expect(sheet).toHaveAttribute('open','');
+ expect(await page.evaluate(()=>getComputedStyle(document.body).position)).toBe('fixed');
+ await page.evaluate(()=>(window as unknown as {kb:(h:number,t:number)=>void}).kb(340,60));
+ await expect(sheet).toHaveAttribute('data-keyboard','true');
+ await page.waitForTimeout(450);
+ const box=(await sheet.boundingBox())!;
+ expect(Math.round(box.y)).toBe(66);
+ expect(Math.round(box.height)).toBe(328);
+ const input=(await sheet.locator('.wd-assist-input').boundingBox())!;
+ expect(input.y+input.height).toBeLessThanOrEqual(400);
+ await page.evaluate(()=>(window as unknown as {kb:(h:number,t:number)=>void}).kb(678,0));
+ await expect(sheet).not.toHaveAttribute('data-keyboard',/./);
+ await sheet.getByRole('button',{name:'Close Little Assistant'}).click();
+ await expect(sheet).not.toHaveAttribute('open','');
+ expect(await page.evaluate(()=>getComputedStyle(document.body).position)).toBe('static');
+ expect(await page.evaluate(()=>scrollY)).toBe(before);
+});
 // Two panes on the inner screen (decision duo-d01). The Contacts route needs a real session, so this checks the
 // shipped Contacts stylesheet on the same markup: the open contact sits beside an equal-width list from 640px.
 const contactsCss=()=>{const dir='.next/static/chunks';const file=readdirSync(dir).find(f=>f.endsWith('.css')&&readFileSync(`${dir}/${f}`,'utf8').includes('.ct-layout'));return readFileSync(`${dir}/${file}`,'utf8');};

@@ -58,7 +58,8 @@ How it works:
   (`components/assistant/sheet.tsx` `BESIDE`, `assistant.css`). Escape or the close button closes it. Phones get a
   sheet that leaves the dimmed page showing above it (Anthony, 2026-12-19: "Make it so it doesn't take over the
   entire screen"): the close button sits top left, clear of the Dynamic Island side, and a tap on the page above or a
-  drag of the header down closes it. Computers keep the modal side panel. Folding or turning the phone while Little is open switches between the
+  drag of the header down closes it. While the keyboard is up the sheet fills exactly the visible area and the page
+  behind is held still. Computers keep the modal side panel. Folding or turning the phone while Little is open switches between the
   panel and the sheet, and the tab pill follows the narrower bar. While Little is beside it, Contacts shows one pane
   at a time (there is not room for two), and Display, Worship Duty forms and the app tiles drop to one column or
   four tiles. The inner screen sideways keeps Little as a sheet: page layouts from 900 px up would not fit beside it.
