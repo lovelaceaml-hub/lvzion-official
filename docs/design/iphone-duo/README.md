@@ -55,8 +55,10 @@ How it works:
   (conversations and the open one).
 - **Little beside the page**: on a touch screen 640 to 899 wide and at least 600 tall (inner screen upright, small
   tablets) Little opens as a non-modal panel on the right, half the screen up to 400 px, and the page moves over and stays usable
-  (`components/assistant/sheet.tsx` `BESIDE`, `assistant.css`). Escape or the close button closes it. Phones keep the
-  full sheet, computers the modal side panel. Folding or turning the phone while Little is open switches between the
+  (`components/assistant/sheet.tsx` `BESIDE`, `assistant.css`). Escape or the close button closes it. Phones get a
+  sheet that leaves the dimmed page showing above it (Anthony, 2026-12-19: "Make it so it doesn't take over the
+  entire screen"): the close button sits top left, clear of the Dynamic Island side, and a tap on the page above or a
+  drag of the header down closes it. Computers keep the modal side panel. Folding or turning the phone while Little is open switches between the
   panel and the sheet, and the tab pill follows the narrower bar. While Little is beside it, Contacts shows one pane
   at a time (there is not room for two), and Display, Worship Duty forms and the app tiles drop to one column or
   four tiles. The inner screen sideways keeps Little as a sheet: page layouts from 900 px up would not fit beside it.

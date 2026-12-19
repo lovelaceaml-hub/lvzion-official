@@ -194,3 +194,24 @@ html[data-lvz-beside] .app-frame[data-rail="right"] .ui-primary-dock{right:calc(
 .wd-assist-suggestions{margin:0;padding:0;list-style:none}
 .wd-assist-attachment{display:flex;align-items:center;gap:6px;margin:0 4px 6px;padding:0 4px 0 12px;border:1px solid var(--lvz-line);border-radius:16px;background:var(--lvz-surface);color:var(--lvz-ink-quiet)}
 .wd-assist-attachment-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.875rem}
+
+/*
+ * Phones (Anthony, 2026-12-19: "I can't leave this screen. Make it so it doesn't take over the entire screen"):
+ * Little is a sheet, not the whole screen. The dimmed page stays visible above it; a tap there, a drag of the
+ * header down (grab handle) or the close button puts it away. The close button sits on the left, clear of the
+ * iPhone Duo's Dynamic Island and status column on the right; side safe areas are padded.
+ */
+@media(max-width:899px){
+ .wd-assist:not([data-beside]){top:calc(env(safe-area-inset-top,0px) + 56px);bottom:0;height:auto;padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px);border-radius:28px 28px 0 0;box-shadow:0 -12px 40px rgb(0 0 0 / 18%)}
+ .wd-assist:not([data-beside])::backdrop{background:rgb(17 17 19 / 32%)}
+ .wd-assist:not([data-beside])::before{content:"";position:absolute;z-index:4;top:7px;left:50%;width:38px;height:5px;margin-left:-19px;border-radius:3px;background:var(--lvz-ink-quiet);opacity:.45;pointer-events:none}
+ .wd-assist:not([data-beside]) .wd-assist-header{padding-top:18px;touch-action:none}
+ .wd-assist:not([data-beside]) .wd-assist-header>.wd-assist-close{order:-1}
+ .wd-assist:not([data-beside]) .wd-assist-header>.wd-assist-history{order:1}
+ .wd-assist:not([data-beside]) .wd-assist-scroll{padding-top:136px}
+ .wd-assist:not([data-beside]) .wd-assist-topics{top:56px}
+ .wd-assist[data-settle]{transition:translate .22s cubic-bezier(.17,.17,.3,1)}
+}
+@media(max-width:899px) and (max-height:540px){
+ .wd-assist:not([data-beside]){top:calc(env(safe-area-inset-top,0px) + 16px)}
+}
