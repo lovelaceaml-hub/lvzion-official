@@ -105,11 +105,43 @@ test('the inner display sideways keeps Little as a sheet (wide layouts would not
  await expect(page.locator('dialog.wd-assist')).not.toHaveAttribute('data-beside',/./);
  expect(await page.evaluate(()=>document.querySelectorAll('dialog:modal').length)).toBe(1);
 });
-test('a phone keeps Little as a full sheet',async({page})=>{
+test('a phone keeps Little as a modal sheet',async({page})=>{
  await openWorship(page,'white');
  await page.locator('.wd-sheep-button').click();
  await expect(page.locator('dialog.wd-assist')).not.toHaveAttribute('data-beside',/./);
  expect(await page.evaluate(()=>document.querySelectorAll('dialog:modal').length)).toBe(1);
+});
+// Anthony, 2026-12-19: "I can't leave this screen. Make it so it doesn't take over the entire screen".
+test('on the outer display Little is a sheet that a tap, a drag or the close button puts away',async({page})=>{
+ await page.setViewportSize({width:466,height:678});
+ await openWorship(page,'white');
+ const sheet=page.locator('dialog.wd-assist'),openIt=async()=>{await page.locator('.wd-sheep-button').click();await expect(sheet).toHaveAttribute('open','');await page.waitForTimeout(450);};
+ await openIt();
+ const box=(await sheet.boundingBox())!;
+ expect(box.y).toBeGreaterThanOrEqual(50);
+ expect(Math.round(box.y+box.height)).toBe(678);
+ const close=(await sheet.getByRole('button',{name:'Close Little Assistant'}).boundingBox())!;
+ expect(close.x).toBeLessThan(466/2);
+ // A tap on the dimmed page above closes it.
+ await page.mouse.click(233,20);
+ await expect(sheet).not.toHaveAttribute('open','');
+ // The close button closes it.
+ await openIt();
+ await sheet.getByRole('button',{name:'Close Little Assistant'}).click();
+ await expect(sheet).not.toHaveAttribute('open','');
+ // A short drag of the header springs back; a long one closes it.
+ await openIt();
+ const drag=async(distance:number)=>{
+  const pill=(await sheet.locator('.wd-assist-pill').boundingBox())!,x=pill.x+pill.width/2,y=pill.y+pill.height/2;
+  await page.mouse.move(x,y);await page.mouse.down();
+  for(let i=1;i<=10;i++){await page.mouse.move(x,y+distance*i/10);await page.waitForTimeout(30);}
+  await page.mouse.up();
+ };
+ await drag(40);
+ await page.waitForTimeout(350);
+ await expect(sheet).toHaveAttribute('open','');
+ await drag(320);
+ await expect(sheet).not.toHaveAttribute('open','');
 });
 // Two panes on the inner screen (decision duo-d01). The Contacts route needs a real session, so this checks the
 // shipped Contacts stylesheet on the same markup: the open contact sits beside an equal-width list from 640px.

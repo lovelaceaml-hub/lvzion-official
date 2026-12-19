@@ -2,6 +2,10 @@
 
 Status as of December 18, 2026. [AGENTS.md](../AGENTS.md) holds the standing rules and Anthony's dated decisions; this page says what is live, what has never been checked and where to start. Hosting, release steps, settings and checks are in [PLATFORM.md](PLATFORM.md).
 
+## Little on phones is a sheet (December 19, 2026, not released yet)
+
+Anthony could not leave Little on his iPhone Duo: on phones it covered the whole screen and its close button sat under the Dynamic Island on the right. Below 900 px (when not beside the page) Little now opens as a sheet with the dimmed page above it; the close button is on the top left, and a tap above or a drag of the header down closes it. Check: `tests/browser/iphone-duo.spec.ts`. The standalone Worship Duty app got the same fix (worship-duty-app PR 105). Release goes with the next lvz.app release the coordinator approves.
+
 ## Pull request checks (December 18, 2026)
 
 Pull requests run focused checks only: the build plus the tests of the areas a change touches (`scripts/focused-checks.mjs`). The full suite runs only from the manual **Full suite (approved run)** workflow with `full_suite_approved` ticked, after Anthony approves that run. Details: [PLATFORM.md](PLATFORM.md#checks). The [offline ledger check](../tests/hosted-migration-ledger.test.ts) verifies SQL file coverage and recorded hashes. It does not query the hosted database. The folder moves under ss-p02 have started. Keep the remaining moves scoped and compare focused test discovery before and after each move.

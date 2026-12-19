@@ -4,7 +4,7 @@
  * doubles as the notification light, and the chat sheet itself. The server side is
  * described in docs/assistant-api.md; every save waits for the member's Yes.
  */
-import {Fragment,useCallback,useEffect,useRef,useState,type CSSProperties,type FormEvent} from 'react';
+import {Fragment,useCallback,useEffect,useRef,useState,type CSSProperties,type FormEvent,type PointerEvent as ReactPointerEvent} from 'react';
 import {ArrowUp,Check,ChevronRight,Clock3,CornerDownRight,Mic,Paperclip,Plus,X} from '../home-icons';
 import {SHEEP_COLOR,type AlertItem,type Alerts,type SheepState} from '../../lib/frame/sheep';
 import {needsLabel} from '../../lib/frame/needs';
@@ -91,6 +91,8 @@ const speech=()=>{if(typeof window==='undefined')return null;const w=window as u
 /** Regular width touch screens below 900px: the iPhone Duo inner screen upright and small tablets. Wider screens
  * (the inner screen sideways, which also has the side rail) keep the sheet: page layouts from 900px up would not
  * fit in what is left beside Little. */
+/** True when a pointer is outside the dialog's box, i.e. on its dimmed backdrop. */
+const outside=(node:HTMLElement,e:{clientX:number;clientY:number})=>{const b=node.getBoundingClientRect();return e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom;};
 const BESIDE='(min-width:640px) and (max-width:899px) and (min-height:600px) and (pointer:coarse)';
 export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport,canPreside,canManage=false,onSaved,onGoTo,request,context='LV Zion'}:AssistantProps){
  const dialog=useRef<HTMLDialogElement>(null),scroller=useRef<HTMLDivElement>(null),input=useRef<HTMLInputElement>(null);
@@ -134,6 +136,31 @@ export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport
   query.addEventListener('change',swap);
   return()=>query.removeEventListener('change',swap);
  },[open]);
+ // Phones: a tap on the dimmed page above the sheet, or a drag of its header down past a third (or a quick flick),
+ // puts Little away (Anthony, 2026-12-19). A short drag springs back.
+ const backdropDown=useRef(false),swallow=useRef(false),drag=useRef<{id:number;y:number;t:number;dy:number}|null>(null);
+ const startDrag=(e:ReactPointerEvent<HTMLDialogElement>)=>{
+  swallow.current=false;
+  const node=e.currentTarget;
+  if(node.dataset.beside||!e.isPrimary||topics||!window.matchMedia('(max-width:899px)').matches)return;
+  if(!(e.target instanceof Element)||!e.target.closest('.wd-assist-header'))return;
+  drag.current={id:e.pointerId,y:e.clientY,t:performance.now(),dy:0};
+ };
+ const moveDrag=(e:ReactPointerEvent<HTMLDialogElement>)=>{
+  const d=drag.current;if(!d||e.pointerId!==d.id)return;
+  d.dy=Math.max(0,e.clientY-d.y);
+  if(d.dy>8)e.currentTarget.style.translate=`0 ${d.dy}px`;
+ };
+ const endDrag=(e:ReactPointerEvent<HTMLDialogElement>)=>{
+  const d=drag.current;if(!d||e.pointerId!==d.id)return;
+  drag.current=null;const node=e.currentTarget;
+  if(d.dy<=8){node.style.translate='';return;}
+  swallow.current=true;
+  const fast=d.dy>40&&d.dy/Math.max(1,performance.now()-d.t)>0.6;
+  if(e.type==='pointerup'&&(fast||d.dy>node.getBoundingClientRect().height/3)){node.style.translate='';onClose();return;}
+  node.dataset.settle='true';node.style.translate='';
+  window.setTimeout(()=>{delete node.dataset.settle;},260);
+ };
  const refreshHistory=useCallback(async()=>{
   try{const list=await transport.chats();setHistory(list);setRemaining(list.remaining);setBlocked('');setHistoryError('');}
   catch(e){const err=e instanceof AssistantError?e:null;if(err?.code==='disabled')setBlocked('disabled');else if(err?.code==='session')setBlocked('session');else setHistoryError(err?.message??'History is unavailable right now.');}
@@ -224,15 +251,15 @@ export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport
   </button></li>)}</ul>
  </section>;
 
- return <dialog ref={dialog} className="wd-assist" aria-label="Little Assistant" onClose={()=>{if(swapping.current){swapping.current=false;return;}onClose();}} onCancel={e=>{if(topics){e.preventDefault();setTopics(false);}}} onKeyDown={e=>{if(e.key!=='Escape'||!dialog.current?.dataset.beside)return;e.preventDefault();if(topics)setTopics(false);else dialog.current.close();}}>
+ return <dialog ref={dialog} className="wd-assist" aria-label="Little Assistant" onClose={()=>{if(swapping.current){swapping.current=false;return;}onClose();}} onCancel={e=>{if(topics){e.preventDefault();setTopics(false);}}} onKeyDown={e=>{if(e.key!=='Escape'||!dialog.current?.dataset.beside)return;e.preventDefault();if(topics)setTopics(false);else dialog.current.close();}} onPointerDown={e=>{backdropDown.current=e.target===e.currentTarget&&outside(e.currentTarget,e);startDrag(e);}} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} onClickCapture={e=>{if(swallow.current){swallow.current=false;e.preventDefault();e.stopPropagation();}}} onClick={e=>{if(backdropDown.current&&e.target===e.currentTarget&&outside(e.currentTarget,e)){backdropDown.current=false;onClose();}}}>
   <div className="wd-assist-frame" data-thinking={thinking||undefined} data-welcome={!blocked&&lines.length===0||undefined}>
    <header className="wd-assist-header">
-    <button type="button" className="wd-assist-round" aria-label="History and a little update" aria-expanded={topics} onClick={()=>{setTopics(true);void refreshHistory();}}><Clock3 size={20}/></button>
+    <button type="button" className="wd-assist-round wd-assist-history" aria-label="History and a little update" aria-expanded={topics} onClick={()=>{setTopics(true);void refreshHistory();}}><Clock3 size={20}/></button>
     <button type="button" className="wd-assist-name" aria-label="Little Assistant: history and a little update" onClick={()=>{setTopics(true);void refreshHistory();}}>
      <Sheep state="white" size={58} className="wd-assist-header-sheep"/>
      <span className="wd-assist-pill"><strong>Little Assistant</strong><span className="wd-assist-status" role="status">{status}</span></span>
     </button>
-    <button type="button" className="wd-assist-round" aria-label="Close Little Assistant" onClick={onClose}><X size={20}/></button>
+    <button type="button" className="wd-assist-round wd-assist-close" aria-label="Close Little Assistant" onClick={onClose}><X size={20}/></button>
    </header>
 
    <div className="wd-assist-scroll" ref={scroller}>
