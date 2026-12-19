@@ -134,6 +134,7 @@ test('Little Assistant: ownership, Yes/No gating, daily limit and archive',async
   });
   await t.test('confirmed commands are tied to the outstanding question and can be claimed only once',async()=>{
    await admin();await db.exec(await readFile('supabase/migrations/20261220120000_assistant_confirm_binding.sql','utf8'));
+   await db.exec(await readFile('supabase/migrations/20261223230000_assistant_refund_lock_order.sql','utf8'));
    await db.query('delete from app_private.assistant_daily_usage where member_id=$1',[member(102)]);
    const begin=async(chat:unknown=null)=>{await as(102);return rpc('public.assistant_begin_v2($1,$2)',[chat,'Which room?']);};
    const server=async()=>{await admin();await db.exec('set role service_role');};
@@ -186,6 +187,33 @@ test('Little Assistant: ownership, Yes/No gating, daily limit and archive',async
    let remaining=Number(before.remaining);
    while(remaining>0)remaining=Number((await begin(first.chatId)).remaining);
    await deny(()=>begin(first.chatId),'LVZ29');
+  });
+  await t.test('reservations and refunds keep the original member, question, chat and day',async()=>{
+   await admin();
+   await db.query('delete from app_private.assistant_daily_usage where member_id=$1',[member(102)]);
+   await as(102);
+   const yesterday=await rpc('public.assistant_begin_v2(null,$1)',['Earlier question']);
+   await as(101);
+   await deny(()=>rpc('public.assistant_begin_v2($1,$2)',[yesterday.chatId,'Another member']), 'LVZ04');
+   await admin();
+   await db.query('update app_private.assistant_daily_usage set day=day-1 where member_id=$1',[member(102)]);
+   await db.query('update app_private.assistant_messages set question_day=question_day-1 where id=$1',[yesterday.questionId]);
+   await as(102);
+   const today=await rpc('public.assistant_begin_v2($1,$2)',[yesterday.chatId,'New question']);
+   assert.notEqual(today.questionId,yesterday.questionId);
+   assert.equal(today.remaining,29);
+   const wrongChat=await rpc('public.assistant_begin_v2(null,$1)',['Separate chat']);
+   assert.equal(wrongChat.remaining,28);
+   await admin();await db.exec('set role service_role');
+   const refund=(actor:string,chat:unknown,question:unknown)=>rpc('public.assistant_release_v2($1,$2,$3)',[actor,chat,question]);
+   await deny(()=>refund(member(101),yesterday.chatId,yesterday.questionId),'LVZ04');
+   assert.deepEqual(await refund(member(102),wrongChat.chatId,yesterday.questionId),{refunded:false,remaining:28});
+   assert.deepEqual(await refund(member(102),yesterday.chatId,yesterday.questionId),{refunded:true,remaining:28});
+   assert.deepEqual(await refund(member(102),yesterday.chatId,yesterday.questionId),{refunded:false,remaining:28});
+   assert.deepEqual(await refund(member(102),today.chatId,today.questionId),{refunded:true,remaining:29});
+   await admin();
+   const rows=(await db.query('select questions,released from app_private.assistant_daily_usage where member_id=$1 order by day',[member(102)])).rows;
+   assert.deepEqual(rows,[{questions:0,released:1},{questions:1,released:1}]);
   });
  }finally{await db.close();}
 });

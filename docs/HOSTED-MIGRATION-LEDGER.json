@@ -1531,6 +1531,14 @@
  },
  "unapplied_repository_migrations": [
   {
+   "name": "assistant_refund_lock_order",
+   "repository_version": "20261223230000",
+   "source": "supabase/migrations/20261223230000_assistant_refund_lock_order.sql",
+   "status": "not applied",
+   "source_sha256": "73af177bf1384f97cd6fc83d2ac21f74ab366758b6611b37c4de7a420b0f189c",
+   "note": "Uses the same lock order for existing-chat reservations and refunds. Requires assistant_confirm_binding. Verified with fictional database checks."
+  },
+  {
    "name": "notification_sender_schedule",
    "repository_version": "20261218202500",
    "source": "supabase/migrations/20261218202500_notification_sender_schedule.sql",
