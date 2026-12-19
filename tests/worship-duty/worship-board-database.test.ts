@@ -86,6 +86,17 @@ test('the member board, visibility and swaps follow one set of rules',async t=>{
    await denied(()=>command({op:'settings',swaps:true,expectedVersion:0}),'42501');
    await admin();await db.exec('update app_private.worship_settings set swaps_enabled=true');
   });
+  await t.test('one-way swaps retain incompatible duties already held by the teammate',async()=>{
+   await admin();await db.exec('begin');
+   try{
+    await db.exec(`insert into app_private.worship_assignments(service_id,duty_id,member_id) values ('${S1}','usher_2','${member(109)}')`);
+    await as(101);
+    const options=await one<{teammates:{memberId:string;oneWay:boolean}[]}>('select public.worship_swap_options($1,$2) v',[S1,'usher_1']);
+    assert.ok(!options.teammates.some(teammate=>teammate.memberId===member(109)&&teammate.oneWay));
+    await denied(()=>command({op:'swap_ask',serviceId:S1,dutyId:'usher_1',expectedVersion:1,memberId:member(109),
+     returnServiceId:null,returnDutyId:null,returnVersion:null}),'23514');
+   }finally{await db.exec('rollback');await admin();}
+  });
   let swap='';
   await t.test('only the holder may offer a swap, to a teammate who fits',async()=>{
    await as(102);await denied(()=>one('select public.worship_swap_options($1,$2) v',[S1,'usher_1']),'42501');
@@ -98,6 +109,20 @@ test('the member board, visibility and swaps follow one set of rules',async t=>{
    await denied(()=>command({op:'swap_ask',serviceId:S1,dutyId:'usher_1',expectedVersion:9,memberId:member(102),returnServiceId:null,returnDutyId:null,returnVersion:null}),'40001');
    swap=(await command({op:'swap_ask',serviceId:S1,dutyId:'usher_1',expectedVersion:1,memberId:member(109),returnServiceId:S2,returnDutyId:'usher_1',returnVersion:1})).swapId;
    await denied(()=>command({op:'swap_ask',serviceId:S1,dutyId:'usher_1',expectedVersion:1,memberId:member(102),returnServiceId:null,returnDutyId:null,returnVersion:null}),'23505');
+  });
+  for(const cancelled of [S1,S2])await t.test(`swaps cannot be approved after the ${cancelled===S1?'original':'return'} service is cancelled`,async()=>{
+   await admin();await db.exec('begin');
+   try{
+    await as(109);await command({op:'swap_answer',swapId:swap,answer:'accept'});
+    await admin();await db.query("update app_private.worship_services set status='cancelled' where id=$1",[cancelled]);
+    await as(107);await db.exec('savepoint attempted_approval');
+    await denied(()=>command({op:'swap_decide',swapId:swap,answer:'approve'}),'40001');
+    await db.exec('rollback to savepoint attempted_approval');
+    const after=await board();
+    assert.equal(duty(after,S1,'usher_1').memberId,member(101));
+    assert.equal(duty(after,S2,'usher_1').memberId,member(109));
+    assert.equal(after.swaps.find(s=>s.id===swap)?.status,'accepted');
+   }finally{await db.exec('rollback');await admin();}
   });
   await t.test('the teammate answers, then a leader of both duties decides in one step',async()=>{
    await as(101);await denied(()=>command({op:'swap_answer',swapId:swap,answer:'accept'}),'42501');

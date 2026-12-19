@@ -5,6 +5,7 @@ import {THIRD,planFixture,sid} from './worship-fixture';
 import {openWorship} from './worship-route-fixture';
 const dock=(page:Page)=>page.getByRole('navigation',{name:'Main navigation'});
 const tools=(page:Page)=>page.getByRole('region',{name:'Fill, checks and people'});
+const vegasMonth=(time:number)=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit'}).format(new Date(time));
 
 for(const scenario of ['white','manager'] as const)test(`Little offers planning suggestions for ${scenario}`,async({page})=>{
  const mock=await openWorship(page,scenario);
@@ -66,4 +67,26 @@ test('Manage › Fill: paste sheet rows, check what changes and save it as one b
  await tools(page).locator('.wdb-paste').getByRole('button',{name:'Save 1 duty'}).click();
  await expect(page.getByText('Saved 1 duty from the sheet.')).toBeVisible();
  expect(mock.boardCommands.at(-1)).toEqual({group:'batch',command:{op:'batch',changes:[{serviceId:sid(1),dutyId:'usher_front',memberId:THIRD,expectedVersion:s1.version}]}});
+});
+
+
+test('a Paste save refreshes the plan and discards Fill proposals from before the save',async({page})=>{
+ const plan=planFixture('manager','Usher Sisters') as {services:{id:string;startsAt:string;period:string}[]};
+ const service=plan.services.find(s=>s.id===sid(1))!;
+ const date=new Date(service.startsAt).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'2-digit',timeZone:'America/Los_Angeles'});
+ const mock=await openWorship(page,'manager');
+ await dock(page).getByRole('button',{name:'Manage',exact:true}).click();
+ if(vegasMonth(Date.parse(service.startsAt))!==vegasMonth(Date.now()))await tools(page).getByRole('button',{name:'Next month'}).click();
+ const fill=tools(page).locator('.wdb-fill');
+ const paste=tools(page).locator('.wdb-paste');
+ await fill.getByRole('button',{name:'Fill empty duties'}).click();
+ await expect(fill.getByRole('button',{name:/^Save [1-9]\d* dut/})).toBeEnabled();
+ await paste.getByRole('button',{name:'Paste from a sheet'}).click();
+ const sheet=page.getByRole('dialog',{name:'Paste from a sheet'});
+ await sheet.getByLabel('Rows').fill(['Date\tService\tWorship\tDuty\tMember',`${date}\t${service.period}\t\tUsher Front\tFictional Member C`].join('\n'));
+ await sheet.getByRole('button',{name:'Check'}).click();
+ await paste.getByRole('button',{name:'Save 1 duty'}).click();
+ await expect(fill.getByRole('button',{name:'Fill empty duties'})).toBeEnabled();
+ await expect(fill.getByRole('button',{name:/^Save \d+ dut/})).toHaveCount(0);
+ expect(mock.boardCommands.filter(command=>command.group==='batch')).toHaveLength(1);
 });

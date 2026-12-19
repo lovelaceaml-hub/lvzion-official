@@ -1536,6 +1536,14 @@
    "source": "supabase/migrations/20261218202500_notification_sender_schedule.sql",
    "status": "not applied",
    "note": "Enables pg_cron and pg_net and schedules app_private.push_wake every 5 minutes plus a wake after each queued message. Does nothing until the Vault secrets lvz_push_dispatch_url and lvz_push_dispatch_secret exist. Apply only when phone notifications are switched on. Not testable in PGlite (no-op there)."
+  },
+  {
+   "name": "worship_swap_review_guards",
+   "repository_version": "20261223200000",
+   "source": "supabase/migrations/20261223200000_worship_swap_review_guards.sql",
+   "status": "pending",
+   "note": "Preserves existing duties in one-way swap eligibility and rejects approval if either locked service is no longer published. Requires worship_board and separate hosted approval.",
+   "source_sha256": "ae9d93187227cb88318452273d9a8ea15562b426fe2754c46851184398f4fb55"
   }
  ],
  "warning": "Reconcile by hosted version, name and source before applying SQL. Never replay an applied change. If a historical file returns to the tree, move its existing record into entries with the original hosted version. Check both entries and unapplied_repository_migrations for held files. Do not infer current booking state from historical setup records.",
