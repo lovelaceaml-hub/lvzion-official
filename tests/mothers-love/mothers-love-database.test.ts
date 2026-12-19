@@ -138,7 +138,16 @@ test('Mother\'s Love database: kit, sending, hold, hearts, counting rules, revie
   // Invalidate takes counts back once; again is refused; restore counts again.
   const req=randomUUID();
   r=(await command(105,{op:'invalidate',id:held.id,expectedVersion:r.version,reason:'spam'},req)).recognition!;
-  eq((await command(105,{op:'invalidate',id:held.id,expectedVersion:r.version-1,reason:'spam'},req)).recognition?.version,r.version,'repeat request returns the receipt');
+  // A cached retry also needs to acquire the actor/request lock before it can return.
+  const retry=await call<{version:number;locked:boolean}>(`with receipt as materialized (
+   select public.ml_command($1::jsonb) result
+  ), lock_key as (
+   select hashtextextended('ml-command:'||$2::text||':'||$3::text,0) k
+  ) select jsonb_build_object('version',result->'recognition'->'version','locked',exists(
+   select 1 from pg_locks,lock_key where locktype='advisory' and pid=pg_backend_pid() and granted
+    and classid::bigint=(k >> 32 & 4294967295::bigint) and objid::bigint=(k & 4294967295::bigint) and objsubid=1
+  )) v from receipt`,[JSON.stringify({op:'invalidate',id:held.id,expectedVersion:r.version-1,reason:'spam',requestId:req}),mid(105),req]);
+  eq(retry,{version:r.version,locked:true},'retry returns the receipt while holding its transaction lock');
   eq((await all()).recognitions,2);eq((await all()).expressionCounts,[1,1,0,0,0,0,0,0,1]);
   await rejects(()=>command(105,{op:'invalidate',id:held.id,expectedVersion:r.version,reason:'spam'}),'ML_STATE');
   r=(await command(105,{op:'restore',id:held.id,expectedVersion:r.version,reason:'correction'})).recognition!;
