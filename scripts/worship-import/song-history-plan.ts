@@ -29,8 +29,8 @@ export function planSongHistory(source:SongHistorySource,catalog:ReadonlySet<str
    uses.set(service,list);
   }
  }
- const setlists=[];
- const songRows=[];
+ const setlists:{setlist_key:string;sung_on:string;service_label:string;worship_type:string;source:'import'}[]=[];
+ const songRows:{setlist_key:string;position:number;song_key:string}[]=[];
  let backfills=0,sungListsWithoutHistory=0,historyOnlySongs=0,setlistOnlySongs=0,alternateServiceKeys=0;
  for(const [key,{date,songs,backfill}] of uses){
   const sourceList=source.setlists[key];
