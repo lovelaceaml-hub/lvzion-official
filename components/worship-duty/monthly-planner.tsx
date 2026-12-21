@@ -13,7 +13,7 @@ import type {WorshipTransport} from '../../lib/worship-duty/client-transport';
 import {serviceClock,serviceLabel,serviceLocalTime} from '../../lib/worship-duty/service-time';
 import Picker from '../picker';
 import {CalendarDays,UsersRound} from '../home-icons';
-import {DateStrip,EmptyState,Glass,IconBox,SectionHeader,Segmented,Tag,Tray} from '../ui-kit';
+import {DateStrip,EmptyState,Glass,SectionHeader,Segmented,Tag,Tray} from '../ui-kit';
 import {Callout,MonthGrid,STATUS,STATUS_TONE,Strip,longDate} from './parts';
 type Props={data:Workspace;api:WorshipTransport;act:(c:Command)=>Promise<boolean>;onError:(e:unknown)=>void;onDirty:(d:boolean)=>void};
 const noon=(date:string)=>new Date(date+'T12:00:00Z');
@@ -49,13 +49,13 @@ export default function MonthlyPlanner({data,api,act,onError,onDirty}:Props){
   {!services.length&&<Glass className="wd-state"><EmptyState icon={<CalendarDays/>} title="No services this month">The owner can create services in Setup.</EmptyState></Glass>}
   {calendar?<>
    <MonthGrid month={month} onMonth={m=>{setMonth(m);setDay('');}} count={d=>onDay(d).length} selected={activeDay} onSelect={setDay} level={3}/>
-   {activeDay&&<section aria-label="Services on the chosen day"><SectionHeader level={3} title={longDate(activeDay)}/><Glass tight><ul className="ui-list">{onDay(activeDay).map(s=><li key={s.id}><button type="button" className="ui-row wd-pick" aria-pressed={s.id===selected} onClick={()=>choose(s.id)}><IconBox><CalendarDays size={22}/></IconBox><span className="ui-row-body"><strong>{s.worship} · {s.period}</strong><small>{serviceClock(s.startsAt)} · {STATUS[s.status]}</small></span></button></li>)}</ul></Glass></section>}
+   {activeDay&&<section aria-label="Services on the chosen day"><SectionHeader level={3} title={longDate(activeDay)}/><Glass tight className="wd-flat"><ul className="ui-list">{onDay(activeDay).map(s=><li key={s.id}><button type="button" className="ui-row wd-pick" aria-pressed={s.id===selected} onClick={()=>choose(s.id)}><CalendarDays size={18} className="wd-inline-icon" aria-hidden="true"/><span className="ui-row-body"><strong>{s.worship} · {s.period}</strong><small>{serviceClock(s.startsAt)} · {STATUS[s.status]}</small></span></button></li>)}</ul></Glass></section>}
   </>:days.length>0&&<div className="wd-chips" data-no-swipe>
    <DateStrip label="Service days this month" days={days.map(date=>{const n=onDay(date).length;return {key:date,top:noon(date).toLocaleDateString('en-US',{weekday:'short',timeZone:'UTC'}),day:Number(date.slice(8)),
     bottom:n>1?`${n} services`:noon(date).toLocaleDateString('en-US',{month:'short',timeZone:'UTC'}),label:`${longDate(date)}, ${n} ${n===1?'service':'services'}`,selected:!!s&&dateOf(s)===date,onClick:()=>choose(onDay(date)[0].id)};})}/>
   </div>}
   {s&&!isClosed(s,data.now)&&departments.length>1&&activeDepartment&&<Segmented label="Department" className="wd-departments" value={activeDepartment} onChange={d=>{const first=duties.find(x=>x.department===d);if(first)setDuty(first.id);}} options={departments.map(d=>[d,d] as const)}/>}
-  {(s||!calendar&&services.length>0)&&<Glass className="wd-form-card">
+  {(s||!calendar&&services.length>0)&&<Glass className="wd-form-card wd-flat">
    {s&&<Strip lead={<Tag tone={STATUS_TONE[s.status]}>{STATUS[s.status]}</Tag>}>{s.worship} {s.period} <small className="wd-until">{serviceClock(s.startsAt)}</small></Strip>}
    {!calendar&&<Picker label="Planner service" value={selected} onChange={choose}
     options={[{value:'',label:'Choose a service'},...services.map(s=>({value:s.id,label:`${label(s)} · ${STATUS[s.status]}`}))]}/>}
@@ -77,7 +77,7 @@ export default function MonthlyPlanner({data,api,act,onError,onDirty}:Props){
   <p className="wd-footnote">Stage up to 40 changes, then review and save them together. A swap can resolve a conflict in the same batch. Every assignment must meet the availability and qualification rules.</p>
   <p className="wd-footnote">Shows the first 80 services from the past week through the next 90 days. A month outside that window may be incomplete.</p>
   {review&&!!changes.length&&<div className="wd-batch">
-   <Glass className="wd-review" role="region" aria-label="Assignment batch review"><h3 className="wd-subhead">Review before saving</h3>
+   <Glass className="wd-review wd-flat" role="region" aria-label="Assignment batch review"><h3 className="wd-subhead">Review before saving</h3>
     <ul className="ui-list">{changes.map(c=>{const service=data.services.find(s=>s.id===c.serviceId);return <li className="ui-row" key={c.serviceId+c.dutyId}><div className="ui-row-body"><strong>{dutyLabel(c.dutyId)}: {service?.assignments.find(a=>a.dutyId===c.dutyId)?.name??'Not filled'} → {c.memberId?names[c.memberId]??'Selected member':'Leave open'}</strong><small>{service?label(service):'Service no longer visible'}</small></div></li>;})}</ul>
     <button type="button" className="ui-button ui-button-block" onClick={async()=>{if(await act({op:'batch',changes})){setChanges([]);setReview(false);}}}>Apply reviewed assignments</button>
    </Glass>

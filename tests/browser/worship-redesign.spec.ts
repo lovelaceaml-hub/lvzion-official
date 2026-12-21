@@ -239,7 +239,7 @@ test.describe('Manage board',()=>{
   await expect(page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Manage',exact:true})).toHaveCount(0);
   await expect(page.locator('.wd-board')).toHaveCount(0);
  });
- test('computer: stat cards, a quiet table with row actions and the week list',async({page})=>{
+ test('computer: inline totals, a quiet table with row actions and the week list',async({page})=>{
   await page.setViewportSize({width:1440,height:900});
   await openWorship(page,'manager');
   await page.getByRole('navigation',{name:'Worship workspace sections'}).getByRole('button',{name:'Manage'}).click();
