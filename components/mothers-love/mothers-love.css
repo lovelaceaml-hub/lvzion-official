@@ -135,3 +135,39 @@ html[data-lvz-beside] .mlm-pane-empty{display:none}
 .ml-home-card p{margin:0}
 .ml-home-msg{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .ml-home-meta{font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet)}
+
+/* Campaign controls and forms must also fit a narrow phone with enlarged text. */
+.ml-warm .ml-hero nav a,.ml-links a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;text-align:center}
+.ml-warm :is(a,button,input,textarea):focus-visible{outline:2px solid var(--ml-heading);outline-offset:3px}
+.ml-warm,.ml-member,.ml-sheet{overflow-wrap:anywhere}
+.ml-links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 16px}
+.ml-form,.ml-field,.ml-card,.ml-card-actions,.mlm-facts dd,.mlm-screen-on{min-width:0}
+.ml-field :is(input:not([type=checkbox]),textarea){box-sizing:border-box;width:100%;min-width:0}
+.ml-pick input{margin:0;flex-shrink:0}
+.ml-card footer{flex-wrap:wrap;gap:0 8px}
+.ml-card-actions{flex-wrap:wrap}
+.ml-heart svg,.ml-share svg,.ml-chips img{flex-shrink:0}
+.ml-preview h3,.ml-receipt :is(h3,h4,p){margin:0}
+.ml-receipt .ml-primary{justify-self:start}
+.ml-preview .ml-actions>*{flex:1 1 7rem}
+
+/* Keep setting labels readable and give both reorder controls real touch targets. */
+.mlm-tabs.ui-segmented{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}
+.mlm-tabs.ui-segmented>button{padding:5px 2px;white-space:normal}
+.mlm-mode{min-width:0;margin:0;padding:0;border:0}
+.mlm-destructive .ui-button{color:var(--lvz-danger)}
+.mlm-range{grid-template-columns:repeat(2,minmax(0,1fr))}
+.mlm-range :is(label,input){min-width:0;width:100%}
+.mlm-bars li{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(2ch,auto)}
+.mlm-bar-name img,.mlm-screen-on input{flex-shrink:0}
+.mlm-screens li{grid-template-columns:minmax(0,1fr) minmax(0,5rem) auto}
+.mlm-screen-on{min-height:44px}
+.mlm-screen-secs .ui-input{width:100%;min-width:0;min-height:44px;padding-inline:6px}
+.mlm-screen-move .ui-button{min-width:44px;min-height:44px;padding-inline:8px}
+@media(max-width:24em){
+ .mlm-screens li{grid-template-columns:minmax(0,1fr) minmax(0,5rem) auto;gap:var(--lvz-space-1)}
+ .mlm-range{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:21em){
+ .mlm-tabs.ui-segmented{grid-template-columns:repeat(2,minmax(0,1fr));border-radius:var(--lvz-radius-lg)}
+}
