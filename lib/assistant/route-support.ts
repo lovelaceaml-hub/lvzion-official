@@ -1,5 +1,7 @@
 import 'server-only';
 import {authAdminClient,requireMember} from '../server/supabase';
+import {parseModuleFeed} from '../app-runtime';
+import {guidanceAvailable} from '../server/guidance-access';
 import {body} from '../server/http';
 import {contactsReleaseEnabled} from '../server/contacts';
 import {worshipOperationalEnabled} from '../worship-duty/activation';
@@ -21,15 +23,19 @@ async function authorize():Promise<RpcClient>{
   if(actor.error||typeof actor.data!=='string')throw new Error('Membership access unavailable');
   const access=assistantAccess(process.env,actor.data);
   if(access==='denied')throw new WorshipError('Little Assistant is not turned on for this account.',503,'disabled');
-  return {readOnlyPilot:access==='pilot',rpc:(name,args)=>assistantServerWrites.has(name)
-   ?admin.rpc(name,{...args,p_actor:actor.data})
-   :member.rpc(name,args)};
+  return {readOnlyPilot:access==='pilot',rpc:async(name,args)=>{
+   if(assistantServerWrites.has(name))return admin.rpc(name,{...args,p_actor:actor.data});
+   if(name.startsWith('guidance_teachers_')&&!await guidanceAvailable(member))return {data:null,error:{code:'42501'}};
+   const result=await member.rpc(name,args);
+   if(name==='member_module_home'&&!result.error)return {data:parseModuleFeed(result.data),error:null};
+   return result;
+  }};
  }catch(error){if(error instanceof WorshipError)throw error;throw new WorshipError('Sign in to an authorized member account.',401,'session');}
 }
 /** Areas whose module has its own release switch follow it; the rest are gated by their database functions. */
 function areas(pilot?:boolean):ReadonlySet<string>{
  const off=new Set<string>();
- if(!worshipOperationalEnabled(process.env))for(const a of AREAS)if(a.id.startsWith('worship-'))off.add(a.id);
+ if(!worshipOperationalEnabled(process.env))for(const a of AREAS)if(a.id.startsWith('worship-')||a.id==='guidance-teachers')off.add(a.id);
  if(!contactsReleaseEnabled())off.add('contacts');
  const available=new Set(AREAS.map(a=>a.id).filter(id=>!off.has(id)));
  return pilot ? pilotAreas(available) : available;

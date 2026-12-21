@@ -1,4 +1,4 @@
-/** Guidance Teachers is independent of Worship Duty. Calendar dates/times are Las Vegas civil time. */
+/** Guidance Teachers in Worship Duty. Calendar dates/times are Las Vegas civil time. */
 export const TIME_ZONE = 'America/Los_Angeles';
 export const LOCATIONS = [{id:'main',name:'Main Sanctuary'},{id:'small',name:'Small Sanctuary'}] as const;
 export type Location = typeof LOCATIONS[number]['id'];

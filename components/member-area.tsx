@@ -30,7 +30,7 @@ export default function MemberArea({location,talkActivity,talkReportNeed}:{locat
 function MemberAreaContent({data,location,submit,talkActivity,talkReportNeed}:{data:Workspace;location:MemberLocation;submit:(path:string,input:unknown,fallback:string)=>Promise<void>;talkActivity?:ReactNode;talkReportNeed?:ReactNode}){
  const [feed,setFeed,ready,failed]=useMemberFeed(data);
  const open=canManage(data);
- const canManageArea=open||feed.modules.some(m=>m.canManage);
+ const canManageArea=open||feed.modules.some(m=>m.canManage||m.guidance?.canManage);
  const hasGroup=data.self.groupId!==null||data.permissions.organization;
  const {tool}=location;
  const page=location.workspaceDefault&&!canManageArea?'week':location.page;

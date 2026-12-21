@@ -24,3 +24,24 @@ for(const width of [320,390]){
   await info.attach(`worship-compact-manage-${width}`,{body:await page.screenshot({animations:'disabled'}),contentType:'image/png'});
  });
 }
+
+test('teaching duties open inside Worship Duty on a crowded phone',async({page},info)=>{
+ await page.setViewportSize({width:320,height:740});
+ await openWorship(page,'white');
+ await page.goto('/worship-duty-preview?view=teaching');
+ const path='/modules/worship-duty/guidance-teachers';
+ await expect(page.getByRole('link',{name:'Guidance Teachers',exact:true})).toHaveAttribute('href',path);
+ await expect(page.getByRole('link',{name:/Guidance Teacher 1/})).toHaveAttribute('href',/^\/modules\/worship-duty\/guidance-teachers\?date=\d{4}-\d{2}-\d{2}$/);
+ await expect(page.getByText('No services this month')).toHaveCount(0);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ await info.attach('teaching-duty',{body:await page.screenshot(),contentType:'image/png'});
+ await page.route('**/api/guidance-teachers?*',r=>r.fulfill({json:{
+  date:new URL(r.request().url()).searchParams.get('date'),viewerId:'11111111-1111-4111-8111-111111111111',
+  canView:true,canManage:true,services:[]}}));
+ await page.goto('/worship-duty-preview?view=teachers');
+ await expect(page.getByRole('heading',{name:'Guidance Teachers',level:1})).toBeVisible();
+ await expect(page.locator('main').getByRole('link',{name:'Worship Duty'})).toHaveAttribute('href','/modules/worship-duty');
+ await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Manage',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Add worship service'})).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+});

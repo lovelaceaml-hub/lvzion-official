@@ -1,3 +1,4 @@
+import {GUIDANCE} from '../lib/worship-duty/guidance';
 import type {ReactNode} from 'react';
 import type {Workspace} from '../lib/contracts';
 import type {ModuleFeed} from '../lib/app-runtime';
@@ -20,7 +21,7 @@ function moduleTool(route:string){
 export default function MemberManageOverview({workspace,feed,tools,owner,loading,feedReady,feedFailed}:{
  workspace:Workspace;feed?:ModuleFeed;tools:readonly Tool[];owner:boolean;loading:boolean;feedReady:boolean;feedFailed:boolean;
 }){
- const modules=(feed?.modules??[]).filter(m=>m.canManage);
+ const modules=(feed?.modules??[]).filter(m=>m.canManage||m.guidance?.canManage);
  const notices=actionNotices(workspace);
  const placements=notices.filter(n=>n.source==='transfer'||n.id.startsWith('enrollment-')).length;
  const accounts=notices.length-placements;
@@ -52,7 +53,7 @@ export default function MemberManageOverview({workspace,feed,tools,owner,loading
     {anyTools?<ul className="ui-list">
      {tools.map(tool=><li key={tool.id}><Row href={manageTool(tool.id)} lead={<IconBox>{tool.icon}</IconBox>} title={tool.id==='access'?'Account access':tool.label}/></li>)}
      {owner&&<li><Row href="/settings/apps" lead={<IconBox><ShieldCheck size={20}/></IconBox>} title="App access"/></li>}
-     {modules.map(m=><li key={m.id}><Row href={moduleTool(m.route)} lead={<IconBox><ModuleIcon route={m.route} size={20}/></IconBox>} label={m.name+' tools'} title={m.name}/></li>)}
+     {modules.map(m=><li key={m.id}><Row href={m.canManage?moduleTool(m.route):GUIDANCE} lead={<IconBox><ModuleIcon route={m.route} size={20}/></IconBox>} label={m.name+' tools'} title={m.name}/></li>)}
     </ul>:<EmptyState icon={<ShieldCheck/>} title={checking?'Loading tools…':feedFailed?'Tools unavailable':'No management tools available'}
      role={checking?'status':undefined} action={!checking&&<a className="ui-button ui-button-secondary" href={MEMBER_HOME}>Home</a>}/>}
    </Glass>

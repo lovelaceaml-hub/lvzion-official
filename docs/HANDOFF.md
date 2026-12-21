@@ -10,6 +10,10 @@ Pull requests run focused checks only: the build plus the tests of the areas a c
 
 The [approved full-suite run](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/50370586624) passed on `fbe03f8` on December 18. The build, 977 Node tests, the database step, 380 main browser cases, 32 frame cases, 21 Morning Prayer browser cases and nine concurrency checks passed. The main browser job skipped 51 cases. See [Home and Activity checks](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/50362532903) for separate coverage with both switches enabled. These results use fictional data. Hosted sign-in, hardware and switchovers require separate checks.
 
+## December 21 Worship Duty correction
+
+Pending publication. Guidance Teachers is part of Worship Duty. Old bookmarks redirect, pins combine and assignment links open the scheduled day. No data move, new grant or migration. Verify the [teacher schedule](guidance-teachers/README.md) from My Duties and check a real assignment with a coordinator after release.
+
 ## December 21 compact layout
 
 Anthony approved [the compact revision](https://github.com/lovelaceaml-hub/lvzion-official/pull/382) for all core apps. [The shared pattern](design/redesign-2026-12/LVZ-APP.md#compact-core-apps) covers flat lists, short headings, touch targets and useful empty states. The frame and picker use the same module registry. Keep the Mother’s Love, Concert and RSVP themes, ticket and QR check-in screens, and TV output intact. Display management uses the compact layout.
@@ -72,7 +76,6 @@ Every approved app is open to every signed-in member, including Unassigned membe
 | Church Display | [/modules/continuous-display](https://lvz.app/modules/continuous-display), TV at [/display](https://lvz.app/display) | 2026-10-14; pictures, videos, rooms and Mother's Love since 2026-11-13; Announcements and Serving today slides released 2026-12-18 | [Church Display](continuous-display/README.md) | A paired physical TV |
 | Worship Duty | [/modules/worship-duty](https://lvz.app/modules/worship-duty) | 2026-10-24 | [Worship Duty](worship-duty/README.md) | Owner setup of real services; a member reading a real duty |
 | Groups & Gospel Planning | [/modules/gospel-planning](https://lvz.app/modules/gospel-planning) | 2026-10-24 | [Gospel Planning](gospel-planning/README.md) | Signed-in redirect to Our Group after the December 18 merge |
-| Guidance Teachers | [/modules/guidance-teachers](https://lvz.app/modules/guidance-teachers) | 2026-10-31 | [Guidance Teachers](guidance-teachers/README.md) | A real assignment |
 | Event Invitation and Registration | [/modules/concert](https://lvz.app/modules/concert), public [/concert/rsvp](https://lvz.app/concert/rsvp) | 2026-11-12 | [Concert](concert/README.md) | Whether the thank-you and survey went out after the December 6 concert |
 | Media Team | [/modules/media-team](https://lvz.app/modules/media-team) | Restored 2026-12-18 | [Media Team](media-team/README.md) | A live task and review with different participants |
 | Our Group | [/modules/group-goals](https://lvz.app/modules/group-goals) | 2026-12-02 | [Our Group](group-goals/README.md) | A real group using it |

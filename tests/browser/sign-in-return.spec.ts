@@ -35,7 +35,7 @@ for(const value of ['https://evil.example','//evil.example','/\\evil.example','j
   await expect(page).toHaveURL(baseURL+'/members');
  });
 test('apps that check on the server send a signed-out visitor to sign in and back',async({request})=>{
- for(const app of ['announcements','contacts','continuous-display','guidance-teachers','work-mission-prayer','worship-duty']){
+ for(const app of ['announcements','contacts','continuous-display','work-mission-prayer','worship-duty']){
   const response=await request.get('/modules/'+app,{maxRedirects:0});
   expect(response.status(),app).toBe(307);
   expect(response.headers().location,app).toBe('/sign-in?continue='+app);
@@ -73,4 +73,13 @@ test('event sign-in keeps its own shell and setup link',async({page})=>{
  await expect(surface.getByRole('heading',{name:'Sign in to manage the event'})).toBeVisible();
  await expect(surface).not.toHaveClass(/lvz-auth--compact/);
  await expect(surface.getByRole('link',{name:'Set up a concert registration account'})).toHaveAttribute('href','/concert/setup');
+});
+
+test('the old teacher bookmark opens the Worship Duty section and keeps its sign-in return',async({request})=>{
+ const old=await request.get('/modules/guidance-teachers',{maxRedirects:0});
+ expect(old.status()).toBe(307);
+ expect(old.headers().location).toBe('/modules/worship-duty/guidance-teachers');
+ const section=await request.get(old.headers().location,{maxRedirects:0});
+ expect(section.status()).toBe(307);
+ expect(section.headers().location).toBe('/sign-in?continue=guidance-teachers');
 });

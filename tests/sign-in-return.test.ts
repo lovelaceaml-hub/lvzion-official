@@ -42,7 +42,7 @@ test('every sign-in link in an app names a real page on the list',()=>{
   assert.ok(!source.includes('/sign-in?continue='),file+' should use signInTo');
   for(const [,name] of source.matchAll(/signInTo\('([^']*)'\)/g)){
    used.add(name);
-   assert.equal(returnPath(name),talkPages.get(name)??'/modules/'+name,file);
+   assert.equal(returnPath(name),name==='guidance-teachers'?'/modules/worship-duty/guidance-teachers':talkPages.get(name)??'/modules/'+name,file);
    assert.equal(signInTo(name as ReturnApp),'/sign-in?continue='+name);
  }
  }
@@ -55,4 +55,12 @@ test('every sign-in link in an app names a real page on the list',()=>{
  assert.ok(!used.has('gospel-planning'));assert.equal(returnPath('gospel-planning'),'/modules/gospel-planning');
  assert.ok(used.has('talk-activity'));
  assert.equal(used.size,13);
+});
+
+test('old and nested Guidance Teachers links return inside Worship Duty',()=>{
+ const path='/modules/worship-duty/guidance-teachers';
+ assert.equal(returnPath('guidance-teachers'),path);
+ assert.equal(signInFrom(path),signInTo('guidance-teachers'));
+ assert.equal(signInFrom('/modules/guidance-teachers'),signInTo('guidance-teachers'));
+ assert.ok(existsSync('app'+path+'/page.tsx'));
 });

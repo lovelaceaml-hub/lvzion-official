@@ -1,14 +1,14 @@
-# Guidance Teachers
+# Worship Duty · Guidance Teachers
 
-[Open the app](https://lvz.app/modules/guidance-teachers)
+[Worship Duty](../worship-duty/README.md) › Guidance Teachers
 
-Released 2026-10-31 as a separate app in LV Zion, not a replacement for Worship Duty: shared sign-in and app frame, its own services, assignments, permissions and audit history.
+Anthony placed Guidance Teachers inside Worship Duty on December 21, 2026. The October registry key stays internal for permissions, scheduling and history. The old address redirects to `/modules/worship-duty/guidance-teachers`. The [handoff](../HANDOFF.md) tracks publication.
 
 ## Current state
 
 - Live since 2026-10-31: deployment `dpl_FYf8yWy8KubKWWUP629zveGWQREA` (commit `0f1405d`), migration `20261031155741_guidance_teachers` applied the same day (see the [ledger](../HOSTED-MIGRATION-LEDGER.json)). Do not replay it.
 - Readback at release: module approved, owner can manage, four private tables with row level security and no direct API access, three public `SECURITY INVOKER` wrappers for `authenticated` only, zero services, slots, audit rows and new grants. The calendar starts empty.
-- Never yet verified: a real signed-in assignment on lvz.app and a phone check. Start at Apps, Guidance Teachers, Manage, Add service, then assign two teachers in each sanctuary.
+- Never yet verified: a real signed-in assignment on lvz.app and a phone check. Start at Apps, Worship Duty, Guidance Teachers, Manage, Add service, then assign two teachers in each sanctuary.
 
 ## Approved design decisions
 
@@ -19,7 +19,7 @@ Released 2026-10-31 as a separate app in LV Zion, not a replacement for Worship 
 5. Stack one card per worship service.
 6. Schedule Guidance Teachers only.
 7. Simple icons and slim persistent bottom navigation with the center Apps launcher.
-8. White surfaces with lavender accents.
+8. Use the shared Worship Duty palette and compact layout.
 9. Tap a slot, search members, select and confirm the assignment.
 10. A date selector at the top chooses the services to display.
 
@@ -27,9 +27,9 @@ Every service has exactly four slots: Main Sanctuary 1 and 2 and Small Sanctuary
 
 ## Use
 
-Open Apps, Guidance Teachers. Schedule is the default view (dock left). The dock's right button is Manage for managers and My duties for everyone else; More holds Refresh schedule (and My duties for managers). My duties filters the selected date; the full schedule is one tap away. The palette is white with lavender accents (`styles/guidance-teachers-tokens.css`, used by `components/guidance-teachers/guidance-teachers.css`). Manage adds a named service with its date/start/end time; tapping a slot opens the member picker. Assigned slots can be replaced or cleared. Future service details can be edited or cancelled. Past services are read-only; cancellation retains history. Times are explicitly Las Vegas local time.
+Open Apps › Worship Duty › Guidance Teachers. Schedule is the default view (dock left). The dock's right button is Manage for managers and My duties for everyone else; More holds Refresh schedule (and My duties for managers). My duties filters the selected date; the full schedule is one tap away. Manage adds a named service with its date/start/end time; tapping a slot opens the member picker. Assigned slots can be replaced or cleared. Future service details can be edited or cancelled. Past services are read-only; cancellation retains history. Times are explicitly Las Vegas local time.
 
-The app tile follows the shared signed-in-member Apps registry. Schedule names are stricter: only a module manager or a member assigned to at least one non-cancelled Guidance Teachers service receives the schedule. Other signed-in members see a neutral access notice, not names. Candidate search is manager-only and returns active members' names, IDs and availability only. It never returns contact details or organizational placement. Coordinators require a current explicit `manager` grant on this module; other-app management does not confer it. The existing bootstrap owner manages through the central owner-everywhere rule. No new coordinator grants are seeded.
+The schedule requires both Worship Duty and its teacher section to be open. Only Worship Duty appears in Apps. The member sees their own teaching activities on the Worship Duty calendar and in My Week. For the full schedule, only a module manager or a member assigned to at least one non-cancelled Guidance Teachers service receives the schedule. Other signed-in members see a neutral access notice, not names. Candidate search is manager-only and returns active members' names, IDs and availability only. It never returns contact details or organizational placement. Coordinators require a current explicit `manager` grant on this module; other-app management does not confer it. The existing bootstrap owner manages through the central owner-everywhere rule. No new coordinator grants are seeded.
 
 ## Integrity and privacy
 

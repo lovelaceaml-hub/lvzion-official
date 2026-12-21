@@ -1,5 +1,7 @@
 'use client';
 import {useCallback,useEffect,useRef,useState,type FormEvent,type ReactNode} from 'react';
+import {WORSHIP} from '../../lib/worship-duty/guidance';
+import {ASSISTANT_SAVED} from '../assistant/host';
 import {FrameControls} from '../app-frame';
 import {LOCATIONS,addDays,formatDate,formatTime,isFuture,parseCandidates,parseCommand,parseWorkspace,today,type Candidate,type Service,type Slot,type Workspace} from '../../lib/guidance-teachers/domain';
 import './guidance-teachers.css';
@@ -101,8 +103,8 @@ function ServiceEditor({service,date,onSave,onClose,busy}:{service?:Service;date
  </Sheet>;
 }
 type Modal={kind:'assign';service:Service;slot:Slot}|{kind:'edit';service:Service}|{kind:'create'}|null;
-export default function GuidanceWorkspace(){
- const [date,setDate]=useState(()=>today()),[anchor,setAnchor]=useState(()=>today()),[data,setData]=useState<Workspace|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState('');
+export default function GuidanceWorkspace({initialDate}:{initialDate?:string}){
+ const [date,setDate]=useState(()=>initialDate??today()),[anchor,setAnchor]=useState(()=>initialDate??today()),[data,setData]=useState<Workspace|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const [needsSignIn,setNeedsSignIn]=useState(false);
  const [mode,setMode]=useState<'schedule'|'mine'|'manage'>('schedule'),[modal,setModal]=useState<Modal>(null),[busy,setBusy]=useState(false);
  const sequence=useRef(0),activeRead=useRef<AbortController|null>(null),busyRef=useRef(false),attempt=useRef<{signature:string;id:string}|null>(null);
@@ -118,7 +120,7 @@ export default function GuidanceWorkspace(){
    if(e instanceof ResponseError&&(e.status===401||e.status===403)){setNeedsSignIn(e.status===401);setModal(null);}}return false;}
   finally{if(current===sequence.current)setLoading(false);}
  },[date]);
- useEffect(()=>{void load();const refresh=()=>{if(document.visibilityState==='visible'&&!busyRef.current)void load();};window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);return()=>{activeRead.current?.abort();++sequence.current;window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);};},[load]);
+ useEffect(()=>{void load();const refresh=()=>{if(document.visibilityState==='visible'&&!busyRef.current)void load();};window.addEventListener(ASSISTANT_SAVED,refresh);window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);return()=>{activeRead.current?.abort();++sequence.current;window.removeEventListener(ASSISTANT_SAVED,refresh);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);};},[load]);
  const current=data?.date===date?data:null,managing=mode==='manage'&&!!current?.canManage;
  function chooseDate(day:string){if(!day||busy)return;setDate(day);setNotice('');setModal(null);}
  function jump(day:string){setAnchor(day);chooseDate(day);}
@@ -139,11 +141,13 @@ export default function GuidanceWorkspace(){
  const services=(current?.canView?current.services:[]).filter(s=>mode!=='mine'||s.slots.some(a=>a.memberId===current?.viewerId));
  const right=current?.canManage?{label:'Manage',icon:'people' as const,active:mode==='manage',onClick:()=>{setMode(m=>m==='manage'?'schedule':'manage');setNotice('');}}:{label:'My duties',short:'My duties',icon:'user' as const,active:mode==='mine',onClick:()=>setMode(m=>m==='mine'?'schedule':'mine')};
  return <div className="gt-page">
-  <FrameControls title="Guidance Teachers" module="guidance-teachers" left={{label:'Schedule',icon:'calendar',active:mode==='schedule',onClick:()=>setMode('schedule')}} right={right} more={[{label:'Refresh schedule',icon:'clock',disabled:busy,onClick:()=>void load()},...(current?.canManage?[{label:'My duties',icon:'user' as const,onClick:()=>setMode('mine')}]:[])]}/>
+  <FrameControls title="Worship Duty" module="worship-duty" home={{label:'Worship Duty',icon:'clipboard',href:WORSHIP}} left={{label:'Schedule',icon:'calendar',active:mode==='schedule',onClick:()=>setMode('schedule')}} right={right} more={[{label:'Refresh schedule',icon:'clock',disabled:busy,onClick:()=>void load()},...(current?.canManage?[{label:'My duties',icon:'user' as const,onClick:()=>setMode('mine')}]:[])]}/>
   <main className="gt-main">
+   <a className="gt-back" href={WORSHIP}><Icon name="left" size={18}/>Worship Duty</a>
+   <h1 className="ui-title">Guidance Teachers</h1>
    <div className="gt-calendar-heading"><label className="gt-date-jump"><Icon name="calendar" size={18}/><span>{formatDate(date,{month:'long',year:'numeric'})}</span><input type="date" aria-label="Choose schedule date" value={date} disabled={busy} onChange={e=>e.target.value&&jump(e.target.value)}/></label><button className="gt-text-button" disabled={busy} onClick={()=>jump(today())}>Today</button></div>
    <nav className="gt-date-strip" aria-label="Service dates"><button className="gt-icon-button" aria-label="Previous four days" disabled={busy} onClick={()=>jump(addDays(anchor,-4))}><Icon name="left"/></button>{Array.from({length:4},(_,i)=>addDays(anchor,i)).map(day=><button key={day} type="button" className="gt-date-chip" aria-pressed={date===day} aria-label={formatDate(day)} disabled={busy} onClick={()=>chooseDate(day)}><span>{formatDate(day,{weekday:'short'})}</span><strong>{formatDate(day,{day:'numeric'})}</strong>{day.slice(0,7)!==date.slice(0,7)&&<small>{formatDate(day,{month:'short'})}</small>}</button>)}<button className="gt-icon-button" aria-label="Next four days" disabled={busy} onClick={()=>jump(addDays(anchor,4))}><Icon name="right"/></button></nav>
-   <header className="gt-day-heading"><div><p className="gt-kicker">{managing?'Manage services':mode==='mine'?'My duties':'Schedule'}</p><h1>{formatDate(date,{weekday:'long',month:'long',day:'numeric'})}</h1></div>{managing?<button className="gt-icon-button gt-add" aria-label="Add worship service" disabled={busy} onClick={()=>{attempt.current=null;setModal({kind:'create'});}}><Icon name="plus"/></button>:<button className="gt-icon-button" aria-label="Refresh schedule" disabled={loading||busy} onClick={()=>void load()}><Icon name="refresh" size={18}/></button>}</header>
+   <header className="gt-day-heading"><div><p className="gt-kicker">{managing?'Manage services':mode==='mine'?'My duties':'Schedule'}</p><h2>{formatDate(date,{weekday:'long',month:'long',day:'numeric'})}</h2></div>{managing?<button className="gt-icon-button gt-add" aria-label="Add worship service" disabled={busy} onClick={()=>{attempt.current=null;setModal({kind:'create'});}}><Icon name="plus"/></button>:<button className="gt-icon-button" aria-label="Refresh schedule" disabled={loading||busy} onClick={()=>void load()}><Icon name="refresh" size={18}/></button>}</header>
    {notice&&<p className="gt-notice" role="status">{notice}</p>}
    {error&&<div className="gt-error" role="alert"><p>{error}</p><button className="gt-text-button" disabled={busy} onClick={()=>void load()}>Refresh</button>{needsSignIn&&<a href={signInTo('guidance-teachers')}>Sign in</a>}</div>}
    {loading&&!current&&!error&&<div className="gt-empty" role="status"><Icon name="calendar" size={18}/><strong>Loading schedule…</strong></div>}

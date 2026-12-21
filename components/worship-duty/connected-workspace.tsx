@@ -30,6 +30,8 @@ import ManageTools from './board/manage-tools';
 import {SongFinder,SongsSection,AgeDot,useSongBook} from './board/songs';
 import type {SongBook} from '../../lib/worship-duty/song-contract';
 import {createBoardClient,type BoardClient} from './board/client';
+import type {MemberActivity} from '../../lib/member-experience';
+import {GUIDANCE} from '../../lib/worship-duty/guidance';
 import {signInTo} from '../../lib/sign-in-return';
 const label=(s:ServiceView)=>serviceLabel(s.startsAt);
 type Tab='schedule'|'mine'|'tasks'|'presider'|'manage';
@@ -38,7 +40,7 @@ const TAB_NAMES:Record<Tab,string>={schedule:'Schedule',mine:'My Duties',tasks:'
 const TAB_ICONS={schedule:'calendar',mine:'clipboard',tasks:'bell',presider:'music',manage:'people'} as const;
 const asError=(error:unknown)=>error instanceof WorshipError?error:new WorshipError('The workspace could not be loaded. Reload to verify your access.',503,'unavailable');
 
-export default function ConnectedWorkspace({canSetup=false,transport,board}:{canSetup?:boolean;transport?:WorshipTransport;board?:BoardClient}){
+export default function ConnectedWorkspace({canSetup=false,transport,board,guidance}:{guidance?:MemberActivity[];canSetup?:boolean;transport?:WorshipTransport;board?:BoardClient}){
  const api=useMemo(()=>transport??createHttpTransport(),[transport]);
  const songsApi=useMemo(()=>board??createBoardClient(),[board]);
  // Song editors and recent presiders may read the song book even with no service to plan right now.
@@ -97,7 +99,8 @@ export default function ConnectedWorkspace({canSetup=false,transport,board}:{can
  const fourth:Tab=canManage?'manage':canPreside?'presider':'tasks';
  const goHome=()=>{if(permitNavigation())window.location.assign('/members');};
  const homeAction:FrameAction={label:'Home',icon:'home',onClick:goHome};
- const more:FrameAction[]=[...tabs.filter(key=>key!=='mine'&&key!=='schedule'&&key!==fourth).map(tabAction),homeAction,...(canSetup?[{label:'Setup',icon:'more' as const,onClick:openSetup}]:[]),{label:'Reload',icon:'clock',onClick:reload,disabled:loading||pending}];
+ const teacherLink:FrameAction={label:'Guidance Teachers',icon:'book',onClick:()=>{if(permitNavigation())window.location.assign(GUIDANCE);}};
+ const more:FrameAction[]=[...(guidance?[teacherLink]:[]),...tabs.filter(key=>key!=='mine'&&key!=='schedule'&&key!==fourth).map(tabAction),homeAction,...(canSetup?[{label:'Setup',icon:'more' as const,onClick:openSetup}]:[]),{label:'Reload',icon:'clock',onClick:reload,disabled:loading||pending}];
  const inDock=safeTab==='schedule'||safeTab==='mine'||safeTab===fourth;
  // "What's new" items go straight to their place: leader items to Manage, songs to Presider, the rest to the service.
  const goTo=(item:Pick<AlertItem,'key'|'serviceId'>)=>{
@@ -126,7 +129,10 @@ export default function ConnectedWorkspace({canSetup=false,transport,board}:{can
     <button type="button" className="wd-back" onClick={()=>setDetail('')}><ChevronLeft size={20}/>{TAB_NAMES[safeTab]}</button>
     <PageHeading eyebrow={longDate(vegasDate(opened.startsAt))} title={opened.worship} lede={`${opened.period} service, in Las Vegas time.`}/>
    </>:denied?<PageHeading title="Worship Duty"/>:<PageHeading title={TAB_NAMES[safeTab]} lede={safeTab==='schedule'||safeTab==='mine'?'Las Vegas time':undefined}>
-    {canSetup&&<p className="wd-heading-links"><a className="ui-text-action" href="/modules/worship-duty/setup" onClick={e=>{if(!permitNavigation())e.preventDefault();}}>Setup<ChevronRight size={16}/></a></p>}
+    {(guidance||canSetup)&&<div className="wd-heading-links">
+     {guidance&&<a className="ui-text-action" href={GUIDANCE} onClick={e=>{if(!permitNavigation())e.preventDefault();}}>Guidance Teachers<ChevronRight size={16}/></a>}
+     {canSetup&&<a className="ui-text-action" href="/modules/worship-duty/setup" onClick={e=>{if(!permitNavigation())e.preventDefault();}}>Setup<ChevronRight size={16}/></a>}
+    </div>}
    </PageHeading>}
    {data&&tabs.length>1&&!opened&&<nav className="ui-tabs wd-sections" aria-label="Worship workspace sections" style={{'--wd-tab-count':tabs.length,'--wd-tab-index':Math.max(0,tabs.indexOf(safeTab))} as CSSProperties}><span className="wd-sections-pill" aria-hidden="true"/>{tabs.map(key=><button type="button" className="ui-tab" disabled={pending||loading} key={key} aria-current={safeTab===key?'page':undefined} onClick={()=>changeTab(key)}>{TAB_NAMES[key]}</button>)}</nav>}
    {message&&<p className="ui-notice" data-tone={message==='Saved.'?'success':'warning'} role="status">{message}</p>}
@@ -137,7 +143,7 @@ export default function ConnectedWorkspace({canSetup=false,transport,board}:{can
    {data&&<fieldset className="wd-controls" disabled={pending||readOnly||loading} {...swipe}>
     {readOnly&&<p className="ui-notice" data-tone="warning">Read-only until the latest schedule and permissions are verified.</p>}
     {opened?<ServiceDetail service={opened} data={data} act={act}/>:<>
-     {(safeTab==='schedule'||safeTab==='mine'||safeTab==='tasks')&&<WorshipBoard key={safeTab} view={safeTab} client={board}/>}
+     {(safeTab==='schedule'||safeTab==='mine'||safeTab==='tasks')&&<WorshipBoard key={safeTab} view={safeTab} client={board} guidance={guidance}/>}
      {safeTab==='presider'&&<div className="wd-reading">
       <div className="wd-next">
        {service?.canPlan&&<><h2>{service.worship}</h2><PlanTag program={data.programs.find(p=>p.serviceId===service.id)}/></>}

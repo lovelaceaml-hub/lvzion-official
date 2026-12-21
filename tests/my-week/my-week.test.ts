@@ -93,3 +93,12 @@ test('an all-day activity says All day and downloads as a date',()=>{
  const file=calendarFile(items,Date.parse('2026-12-15T00:00:00Z'));
  assert.ok(file.includes('DTSTART;VALUE=DATE:20261219\r\n')&&file.includes('DTEND;VALUE=DATE:20261220\r\n'));
 });
+
+test('a teaching assignment stays in My Week alongside worship duties and opens its own day',()=>{
+ const items=buildWeek({days,modules:modules.slice(0,2),worship,activities:[
+  {...activity(48,id(2),'Third Day · Guidance Teacher'),section:'guidance-teachers'},
+  activity(42,id(2),'Usher Door','2026-12-15')]});
+ assert.deepEqual(items.map(i=>i.kind),['duty','duty']);
+ assert.equal(items[1].href,'/modules/worship-duty/guidance-teachers?date=2026-12-16');
+ assert.equal(items[1].duty,undefined);
+});

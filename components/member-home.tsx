@@ -1,4 +1,5 @@
 'use client';
+import {guidanceDay} from '../lib/worship-duty/guidance';
 import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {
  ArrowRight,Bell,CalendarDays,Check,
@@ -128,7 +129,7 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
  // Needs you (hm-d01 a) and the manager review card (hm-s05): only things with one clear action.
  const managedApps=(experience?.modules??[]).filter(m=>m.canManage);
  const reviews=reviewCounts({leadership:actionNotices(w).length,notices:experience?.notifications??[],modules:managedApps});
- const hasManage=userManages||managedApps.length>0;
+ const hasManage=userManages||managedApps.length>0||!!experience?.modules.some(m=>m.guidance?.canManage);
  const reviewTotal=reviews.reduce((n,r)=>n+r.count,0);
  const needs=demo?[]:needsYou({notices:experience?.notifications??[],open:myWeek.open,items:myWeek.items,today,tomorrow:addCalendarDays(today,1),
   now:myWeek.now,reviewTotal,managed:new Set(managedApps.map(m=>m.id))});
@@ -375,6 +376,7 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
      <li><Row lead={<IconBox><CalendarDays size={20}/></IconBox>} title={longDay(selectedEvent.date)}/></li>
      <li><Row lead={<IconBox><Clock3 size={20}/></IconBox>} title={selectedEvent.allDay?'All day':displayTime(selectedEvent.startTime)+' to '+displayTime(selectedEvent.endTime)}/></li>
      {selectedEvent.location&&<li><Row lead={<IconBox><MapPin size={20}/></IconBox>} title={selectedEvent.location}/></li>}
+     {selectedEvent.section==='guidance-teachers'&&<li><Row title="Guidance Teachers" href={guidanceDay(selectedEvent.date)}/></li>}
     </ul></div>
     <p className="lvz-detail-context">{selectedEvent.context}</p>
     {selectedEvent.source==='fictional'&&<p className="ui-notice lvz-detail-warning" data-tone="warning"><Info size={18}/><span>Sample-only content. No real booking or check-in.</span></p>}

@@ -6,6 +6,7 @@ export type MemberActivity = {
  /** Whole day: the times read 00:00 and the screens say "All day". */
  allDay?:boolean;
  moduleId?:string;
+ section?:'guidance-teachers';
 };
 export type ModuleEntry = {
  id:string; name:string; shortName:string; description:string; accent:string;

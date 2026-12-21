@@ -1,7 +1,7 @@
 /* Guidance Teachers module tokens. Colors come from the shared redesign palette (styles/lvz-tokens.css);
  * only the module's own panel and card shadows are kept here, in neutral values. */
-[data-lvz-module="guidance-teachers"]{
+.gt-page{
  --gt-shadow:0 1px 2px rgb(0 0 0 / 4%);--gt-own-shadow:0 0 0 1px var(--lvz-line-input),0 1px 2px rgb(0 0 0 / 4%);
  --gt-panel:var(--lvz-surface);--gt-card:var(--lvz-surface);
 }
-:root[data-lvz-scheme="dark"] [data-lvz-module="guidance-teachers"]{--gt-shadow:none;--gt-own-shadow:0 0 0 1px var(--lvz-line-input)}
+:root[data-lvz-scheme="dark"] .gt-page{--gt-shadow:none;--gt-own-shadow:0 0 0 1px var(--lvz-line-input)}

@@ -1,3 +1,4 @@
+import {guidanceDay} from '../worship-duty/guidance.ts';
 /**
  * My Week: one member's duties, room bookings, hosting turns and other activities for seven days.
  * Pure merging of what each app's own endpoint already returned for this member; nothing here reads or
@@ -44,11 +45,12 @@ export function buildWeek({days,activities,modules,worship,cover,prayer}:{
  const items:WeekItem[]=[],inWeek=(day:string)=>days.includes(day);
  for(const a of activities){
   const app=modules.find(m=>m.id===a.moduleId);
-  if(!inWeek(a.date)||(worship&&app?.route===WORSHIP_ROUTE))continue; // the duty itself, with its actions, comes from Worship Duty below
+  const guidance=a.section==='guidance-teachers'&&app?.route===WORSHIP_ROUTE;
+  if(!inWeek(a.date)||(worship&&app?.route===WORSHIP_ROUTE&&!guidance))continue; // the duty itself, with its actions, comes from Worship Duty below
   const kind:Kind=app?.route===ROOMS_ROUTE?'room':app?.route===WORSHIP_ROUTE?'duty':'other';
   const title=kind==='room'&&a.title.startsWith(ROOM_PREFIX)?a.title.slice(ROOM_PREFIX.length):a.title;
   items.push({key:'activity-'+a.id,kind,source:app?.name??'Activity',day:a.date,start:a.startTime,end:a.endTime,title,
-   meta:[a.context,a.location!==title?a.location:''].filter(Boolean).join(' · '),...(app?.route?{href:app.route}:{}),...(a.allDay?{allDay:true}:{})});
+   meta:[a.context,a.location!==title?a.location:''].filter(Boolean).join(' · '),...(app?.route?{href:guidance?guidanceDay(a.date):app.route}:{}),...(a.allDay?{allDay:true}:{})});
  }
  for(const s of worship?.services??[]){
   const at=vegas(s.startsAt);if(s.status!=='published'||!inWeek(at.day))continue;

@@ -98,7 +98,7 @@ export const AREAS:Area[]=[
   neverRead:['**.ranges','**.free','**.dayCheck','**.changeReason','**.rejectReason','**.reason','**.note','**.counts','favorites'],
   blind:c=>c.args.p_action==='availability.save'||(c.args.p_action==='report.save'&&Number((c.args.p_payload as {expectedReport?:number}).expectedReport)>0),
   write:c=>{const x=parsePreaching(c);return{rpc:'preaching_command',args:{p_action:x.action,p_payload:x.payload,p_request_id:x.requestId}};}},
- {id:'guidance-teachers',idKey:'requestId',label:'Guidance Teachers',pages:['/modules/guidance-teachers'],
+ {id:'guidance-teachers',idKey:'requestId',label:'Worship Duty · Guidance Teachers',pages:['/modules/worship-duty/guidance-teachers','/modules/guidance-teachers'],
   guide:'Guidance teacher services and positions for one date. command e.g. {"op":"assign","serviceId","expectedVersion","location","position":1|2,"memberId" or null}.',
   read:o=>({rpc:'guidance_teachers_workspace',args:{p_date:day(o.date,o.today)}}),
   write:c=>({rpc:'guidance_teachers_command',args:{p_command:parseGuidance(c)}})},

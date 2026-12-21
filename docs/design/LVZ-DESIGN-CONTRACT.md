@@ -65,7 +65,6 @@ Each palette redefines palette tokens only, inside `[data-lvz-module="<key>"]`, 
 | Groups & Gospel Planning | `gospel-planning` | sky blue `#1863a3` | night sky |
 | Our Group | `group-goals` | meadow green `#22764a` | meadow night |
 | Worship Duty | `worship-duty` | sapphire `#1f4fbf` | midnight sapphire |
-| Guidance Teachers | `guidance-teachers` | white cards with lavender `#7753c2` | lavender night |
 | Event Invitation and Registration (Healing Concert) | `concert` | coral `#a52e47` with sky-blue tints and focus, from the concert artwork | coral and navy night |
 | Mother's Love (no route yet) | `mothers-love` | rose `#aa365d` | rose night |
 | Song library (no route yet) | `song-library` | Copper Noir, dark by design | same |

@@ -44,7 +44,8 @@ export default function ModuleSwitches(){
   }catch{setStatus('The connection dropped. Reload to check whether it changed.');}
   finally{setBusy(false);}
  }
- const groups=data?STATUS_ORDER.map(s=>({status:s,modules:data.modules.filter(m=>m.status===s)})).filter(g=>g.modules.length):[];
+ const teachers=data?.modules.find(m=>m.key==='guidance-teachers');
+ const groups=data?STATUS_ORDER.map(s=>({status:s,modules:data.modules.filter(m=>m.status===s&&m!==teachers)})).filter(g=>g.modules.length):[];
  return <main className="ui-page"><div className="ui-main ui-narrow appearance-main notify-main compact-settings switch-main">
   <FrameControls {...controls}/>
   <PageHeading title="Open, pause or retire apps" lede="Reopening restores member access. Public pages use separate settings. Each change logs your reason."/>
@@ -54,7 +55,8 @@ export default function ModuleSwitches(){
   {groups.map(g=><Fragment key={g.status}>
    <h2 className="settings-label">{STATUS_WORDS[g.status].label}</h2>
    <p className="settings-group-detail">{STATUS_WORDS[g.status].detail}</p>
-   <ul className="settings-card switch-list">{g.modules.map(m=><li key={m.id} className="switch-item">
+   <ul className="settings-card switch-list">{g.modules.flatMap(m=>m.key==='worship-duty'&&teachers?[m,teachers]:[m]).map(m=><li key={m.id} className="switch-item">
+    {m===teachers&&<small className="ui-hint">Worship Duty · {STATUS_WORDS[m.status].label}</small>}
     <div className="notify-row"><span className="settings-text"><strong>{m.name}</strong></span>
      {editing!==m.id&&<button type="button" className="ui-button ui-button-secondary" aria-label={'Change '+m.name}
       ref={node=>{if(node)changeButtons.current.set(m.id,node);else changeButtons.current.delete(m.id);}}

@@ -4,6 +4,10 @@
 
 Service duty scheduling inside LV Zion Official: who serves which duty at each service, change requests, availability and the Presider's song plan. Services, people, qualifications and songs start empty and are created in this app; nothing is imported from any other application. An empty schedule is a valid state.
 
+## Guidance Teachers
+
+Open **Guidance Teachers** beside the page heading or in More. My Duties and Schedule include the member's teaching assignments from the member activity feed. Select a shift to open its day. The [teacher schedule](../guidance-teachers/README.md) keeps its own coordinator access and four sanctuary slots. Both app switches must be open. Existing favorites point to Worship Duty.
+
 ## Current state
 
 - Live on lvz.app since 2026-10-24 (PR #48), with `LVZ_WORSHIP_DUTY_ENABLED=true` in Vercel Production. The page and API also need the normal production settings (`lib/worship-duty/activation.ts`).
