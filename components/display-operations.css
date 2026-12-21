@@ -4,6 +4,8 @@
 .cd-check{display:flex;align-items:center;gap:var(--lvz-space-3);min-height:var(--lvz-tap);font-weight:var(--lvz-weight-strong)}
 .cd-check input,.cd-choice input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--lvz-accent)}
 .cd-pair-fields{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);column-gap:var(--lvz-space-3)}
+.cd-pair-fields>*{min-width:0}
+@media (max-width:480px){.cd-pair-fields{grid-template-columns:minmax(0,1fr)}}
 .cd-choice{cursor:pointer}
 .cd-choice:has(input:checked) strong{color:var(--lvz-accent)}
 .cd-motion{margin-top:0}

@@ -9,7 +9,6 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {FrameControls} from './app-frame';
 import {ArrowDown,ArrowUp,Check,Clock3,FileText,Monitor,Plus,X} from './home-icons';
-import Picker from './picker';
 import {DisplayMediaPicker} from './display-media-picker';
 import {EmptyState,Glass,IconBox,PageHeading,SectionHeader,StatGrid,StatTile,Tag,Tray} from './ui-kit';
 import {useSwipeTabs} from '../lib/use-swipe-tabs';
@@ -17,7 +16,7 @@ import DisplayVisual from './display-visual';
 import type{ChurchOffset,DisplayFit,DisplayKind,DisplaySlide,DisplayStyle}from'../lib/continuous-display/live-contract';
 import {DISPLAY_DURATION,KIND_LABELS,ROTATE_PER_LOOP,MAX_DISPLAY_SLIDES,churchDateTime,churchLocal,churchTimeToUtc,isTextKind,offsetForChurchTime,parseDisplaySlides}from'../lib/continuous-display/live-contract';
 import type {DisplayScreenR2} from '../lib/continuous-display/operations';
-import {DisplayMotionEditor,KindIcon,OperatingHoursEditor,PublicationControls,NewScreenEditor,SlideEligibilityEditor} from './display-operations-controls';
+import {DisplayClockPicker,DisplayPicker,DisplayMotionEditor,KindIcon,OperatingHoursEditor,PublicationControls,NewScreenEditor,SlideEligibilityEditor} from './display-operations-controls';
 const tabs=['content','playlist','publish','screens'] as const;
 type Tab=typeof tabs[number];
 type Tone='info'|'success'|'warning'|'danger';
@@ -45,9 +44,6 @@ const notices:Record<string,string>={
  clearOverride:'Temporary emphasis ended.',
  revoke:'Device access revoked.'
 };
-function OffsetSelect({value,onChange}:{value:ChurchOffset;onChange:(offset:ChurchOffset)=>void}){
- return <label className="ui-field">Clock<select className="ui-input" value={value} onChange={e=>onChange(e.target.value as ChurchOffset)}><option value="-07:00">Daylight time (PDT)</option><option value="-08:00">Standard time (PST)</option></select></label>;
-}
 /** Glass card with an icon box, a title and one line of guidance. */
 function Card({id,icon,title,hint,children,className}:{id:string;icon:ReactNode;title:ReactNode;hint?:ReactNode;children:ReactNode;className?:string}){
  return <Glass className={'cd-card'+(className?' '+className:'')} aria-labelledby={id}>
@@ -192,12 +188,15 @@ export default function DisplayManager(){
  const updateRow=(index:number,s:DisplaySlide,row:number,patch:Partial<{time:string;label:string}>)=>
   change(index,{rows:(s.rows??[]).map((v,j)=>j===row?{...v,...patch}:v)});
  const fields=(index:number,s:DisplaySlide)=> <div className="cd-fields">
-  <Picker label="Content type" value={s.kind} options={kinds.map(kind=>({value:kind,label:KIND_LABELS[kind]}))} onChange={value=>replace(index,convertSlide(s,value as DisplayKind))}/>
-  {isTextKind(s.kind)&&<Picker label="Presentation style" value={s.style} options={styles.map(style=>({value:style,label:capital(style)}))} onChange={value=>change(index,{style:value as DisplayStyle})}/>}
+  <DisplayPicker label="Content type" value={s.kind} options={kinds.map(kind=>({value:kind,label:KIND_LABELS[kind]}))} onChange={value=>replace(index,convertSlide(s,value as DisplayKind))}/>
+  {isTextKind(s.kind)&&<DisplayPicker label="Presentation style" value={s.style} options={styles.map(style=>({value:style,label:capital(style)}))} onChange={value=>change(index,{style:value as DisplayStyle})}/>}
   {(s.kind==='image'||s.kind==='video')&&screen&&<div className="cd-span"><DisplayMediaPicker key={screen.id+':'+s.kind+':'+s.id} slide={s} screenId={screen.id} busy={busy}
    onUploaded={(media,seconds)=>change(index,{media,...(seconds?{duration:Math.min(DISPLAY_DURATION[s.kind].max,Math.max(DISPLAY_DURATION[s.kind].min,seconds))}:{})})}
    onStatus={(text,nextTone)=>setStatus(text,nextTone)}/></div>}
-  {(s.kind==='image'||s.kind==='video')&&<label className="ui-field">Fit on screen<select className="ui-input" value={s.fit??'contain'} onChange={e=>change(index,{fit:e.target.value as DisplayFit})}><option value="contain">Show the whole {s.kind==='video'?'video':'picture'}</option><option value="cover">Fill the screen (edges may be trimmed)</option></select></label>}
+  {(s.kind==='image'||s.kind==='video')&&<DisplayPicker label="Fit on screen" value={s.fit??'contain'} options={[
+   {value:'contain',label:`Show the whole ${s.kind==='video'?'video':'picture'}`},
+   {value:'cover',label:'Fill the screen (edges may be trimmed)'}
+  ]} onChange={fit=>change(index,{fit:fit as DisplayFit})}/>}
   <label className="ui-field cd-span">{isTextKind(s.kind)?'Headline':s.kind==='rooms'?'Heading on the TV':'Name (for your list; read aloud by screen readers)'}<input className="ui-input" value={s.title} maxLength={74} onChange={e=>change(index,{title:e.target.value})}/></label>
   {isTextKind(s.kind)?<label className="ui-field cd-span">Supporting message<textarea className="ui-input" value={s.body??''} maxLength={160} rows={3} onChange={e=>change(index,{body:e.target.value})}/></label>
   :<label className="ui-field cd-span">{s.kind==='rooms'?'Note under the heading (optional)':'Caption on the TV (optional)'}<textarea className="ui-input" value={s.body??''} maxLength={160} rows={2} onChange={e=>change(index,{body:e.target.value.trim()?e.target.value:undefined})}/></label>}
@@ -225,9 +224,9 @@ export default function DisplayManager(){
  const windowEditor=<Card id="cd-window-title" icon={<Clock3/>} title="When it shows" hint="Las Vegas time. Choose the matching clock on daylight saving changeover days.">
   <div className="cd-fields">
    <label className="ui-field">Starts<input className="ui-input" type="datetime-local" value={startWall} onChange={e=>editWindow(setStartWall)(e.target.value)}/></label>
-   <OffsetSelect value={startOffset} onChange={editWindow(setStartOffset)}/>
+   <DisplayClockPicker label="Start clock" value={startOffset} onChange={editWindow(setStartOffset)}/>
    <label className="ui-field">Ends<input className="ui-input" type="datetime-local" value={endWall} onChange={e=>editWindow(setEndWall)(e.target.value)}/></label>
-   <OffsetSelect value={endOffset} onChange={editWindow(setEndOffset)}/>
+   <DisplayClockPicker label="End clock" value={endOffset} onChange={editWindow(setEndOffset)}/>
   </div>
  </Card>;
  const preview=(slide:DisplaySlide|null,caption:string)=><aside className="cd-side" aria-label="TV preview">
@@ -240,7 +239,7 @@ export default function DisplayManager(){
   <main className="ui-main">
    <PageHeading eyebrow={allScreens.length===1?screen?.label:undefined} title={screen?headings[tab]:'Church Display'}/>
    {allScreens.length>1&&<div className="cd-context">
-    <Picker label="Choose display" hideLabel value={screen?.id??''} options={allScreens.map(candidate=>({value:candidate.id,label:candidate.label}))} onChange={value=>{
+    <DisplayPicker label="Choose display" hideLabel value={screen?.id??''} options={allScreens.map(candidate=>({value:candidate.id,label:candidate.label}))} onChange={value=>{
      if(value===screen?.id||(dirty&&!window.confirm('Discard unsaved slide changes before switching screens?')))return;
      preferredScreen.current=value;editing.current=false;setDirty(false);setPairCode('');void load();
     }}/>

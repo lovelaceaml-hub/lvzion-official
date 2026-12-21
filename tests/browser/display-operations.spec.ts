@@ -220,3 +220,29 @@ test('pairing code wraps by group inside a 320px card at enlarged text',async({p
  expect(groups.every(group=>group.inside)).toBe(true);
  expect(new Set(groups.map(group=>group.top)).size).toBeGreaterThan(1);
 });
+
+
+test('clock pickers save the chosen occurrence of a repeated Las Vegas hour',async({page})=>{
+ await page.clock.install({time:new Date(now)});
+ const screen={...baseScreen(),startsAt:'2026-11-01T08:30:00.000Z',endsAt:'2026-11-01T12:30:00.000Z',
+  items:[{...intro,startsAt:'2026-11-01T08:45:00.000Z',endsAt:'2026-11-01T11:15:00.000Z'}]};
+ await page.route('**/api/display/manage',route=>route.fulfill({json:route.request().method()==='POST'
+  ?{draftVersion:3}:{screens:[screen]}}));
+ await page.goto('/display-operations-review');
+ for(const label of ['Start clock','Show from clock']){
+  const trigger=page.getByRole('button',{name:label+' Daylight time (PDT)'});
+  await trigger.focus();
+  await trigger.press('ArrowDown');
+  const options=page.getByRole('listbox',{name:label,exact:true});
+  await expect(options).toBeFocused();
+  await options.press('ArrowDown');
+  await options.press('Enter');
+  await expect(page.getByRole('button',{name:label+' Standard time (PST)'})).toBeFocused();
+ }
+ const saved=page.waitForRequest(request=>request.url().endsWith('/api/display/manage')&&request.method()==='POST');
+ await page.getByRole('button',{name:'Save draft'}).click();
+ expect((await saved).postDataJSON()).toMatchObject({
+  action:'save',startsAt:'2026-11-01T09:30:00.000Z',endsAt:'2026-11-01T12:30:00.000Z',
+  slides:[{startsAt:'2026-11-01T09:45:00.000Z',endsAt:'2026-11-01T11:15:00.000Z'}]
+ });
+});

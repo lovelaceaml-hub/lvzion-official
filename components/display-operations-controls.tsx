@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useState,type ReactNode} from 'react';
+import {useEffect,useRef,useState,type ComponentProps,type ReactNode} from 'react';
 import {Bell,CalendarDays,Clock3,DoorOpen,FileText,Film,Heart,ImageIcon,MapPin,Plus,Settings,Sun,UsersRound} from './home-icons';
 import Picker from './picker';
 import {EmptyState,Glass,IconBox,SectionHeader,Tag} from './ui-kit';
@@ -33,6 +33,23 @@ const isoFromWall=(wall:string,current:string)=> {
  try{return churchTimeToUtc(wall,preferred);}
  catch{return churchTimeToUtc(wall,preferred==='-07:00'?'-08:00':'-07:00');}
 };
+export function DisplayPicker({onChange,...props}:ComponentProps<typeof Picker>){
+ const field=useRef<HTMLDivElement>(null);
+ return <div className="cd-picker-field" ref={field}><Picker {...props} onChange={value=>{
+  // Keep keyboard focus on the trigger when a choice removes the focused listbox.
+  if(document.activeElement?.getAttribute('role')==='listbox'&&field.current?.contains(document.activeElement)){
+   field.current.querySelector<HTMLButtonElement>('button[aria-haspopup="listbox"]')?.focus({preventScroll:true});
+  }
+  onChange(value);
+ }}/></div>;
+}
+const clockOptions=[
+ {value:'-07:00',label:'Daylight time (PDT)'},
+ {value:'-08:00',label:'Standard time (PST)'}
+];
+export function DisplayClockPicker({label,value,onChange}:{label:string;value:ChurchOffset;onChange:(offset:ChurchOffset)=>void}){
+ return <DisplayPicker label={label} value={value} options={clockOptions} onChange={offset=>onChange(offset as ChurchOffset)}/>;
+}
 export function SlideEligibilityEditor({slide,overallStartsAt,overallEndsAt,onChange,onError}:{
  slide:DisplaySlide;overallStartsAt?:string;overallEndsAt?:string;onChange:(patch:Partial<DisplaySlide>)=>void;onError:(message:string)=>void;
 }){
@@ -61,11 +78,8 @@ export function SlideEligibilityEditor({slide,overallStartsAt,overallEndsAt,onCh
     <label className="ui-field">{field==='startsAt'?'Show from':'Stop showing'}
      <input className="ui-input" type="datetime-local" value={churchLocal(slide[field]!)} onChange={e=>update(field,e.target.value)}/>
     </label>
-    <label className="ui-field">Clock
-     <select className="ui-input" value={offsetForChurchTime(slide[field]!)} onChange={e=>update(field,churchLocal(slide[field]!),e.target.value as ChurchOffset)}>
-      <option value="-07:00">Daylight time (PDT)</option><option value="-08:00">Standard time (PST)</option>
-     </select>
-    </label>
+    <DisplayClockPicker label={field==='startsAt'?'Show from clock':'Stop showing clock'} value={offsetForChurchTime(slide[field]!)}
+     onChange={offset=>update(field,churchLocal(slide[field]!),offset)}/>
    </div>)}
   </div>}
   <p className="ui-hint">The TV checks these dates itself, even offline. They must fit inside the dates for the whole playlist.</p>
@@ -126,9 +140,9 @@ export function PublicationControls({screen,busy,command,draftDirty}:{
    <p className="ui-hint">Feature a published slide until the timer or publication ends.</p></div></div>
    {overrideActive&&<p className="ui-notice">Featuring <strong>{screen.publishedItems?.find(s=>s.id===screen.overrideSlideId)?.title||'a published slide'}</strong> until {new Date(screen.overrideUntil!).toLocaleTimeString('en-US',{timeZone:CHURCH_TIME_ZONE})}.</p>}
    <div className="cd-fields">
-    <Picker label="Approved slide" value={selected} options={available.map(slide=>({value:slide.id,label:slide.title}))}
+    <DisplayPicker label="Approved slide" value={selected} options={available.map(slide=>({value:slide.id,label:slide.title}))}
      disabled={!available.length} placeholder="No published slides" onChange={setSelected}/>
-    <Picker label="Duration" value={String(minutes)} options={[1,5,10,15,30].map(value=>({value:String(value),label:`${value} minute${value===1?'':'s'}`}))}
+    <DisplayPicker label="Duration" value={String(minutes)} options={[1,5,10,15,30].map(value=>({value:String(value),label:`${value} minute${value===1?'':'s'}`}))}
      disabled={!available.length} onChange={value=>setMinutes(Number(value))}/>
    </div>
    <div className="cd-actions">

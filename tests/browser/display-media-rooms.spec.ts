@@ -81,6 +81,9 @@ test('phone editor adds a picture and a rooms board in one tap each and saves th
  await expect(page.getByText('The picture is uploaded.')).toBeVisible();
  expect(uploaded).toEqual({type:'image/png',bytes:png.length});
  await expect(page.locator('.cd-frame img.cd-media')).toHaveAttribute('src',`/api/display/media/${media}.png?screen=${screenId}`);
+ await page.getByRole('button',{name:'Fit on screen Show the whole picture'}).click();
+ await page.getByRole('option',{name:'Fill the screen (edges may be trimmed)'}).click();
+ await expect(page.getByRole('button',{name:'Fit on screen Fill the screen (edges may be trimmed)'})).toBeVisible();
  await page.getByRole('button',{name:'Add study rooms'}).click();
  await expect(page.getByText('Today’s study-room bookings appear here on the TV: room and time only.')).toBeVisible();
  await page.getByRole('button',{name:'Save draft'}).click();
@@ -88,6 +91,7 @@ test('phone editor adds a picture and a rooms board in one tap each and saves th
  const save=writes.find(w=>w.action==='save') as {slides:Record<string,unknown>[]};
  expect(save.slides.map(s=>s.kind)).toEqual(['image','rooms']);
  expect(save.slides[0].media).toBe(media+'.png');
+ expect(save.slides[0].fit).toBe('cover');
  expect(writes.find(w=>w.action==='mediaUpload')).toEqual({action:'mediaUpload',screenId,contentType:'image/png',size:png.length});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
