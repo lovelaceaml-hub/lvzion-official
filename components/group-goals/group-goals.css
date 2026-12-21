@@ -151,8 +151,13 @@ button.gg-row:hover{background:color-mix(in srgb,var(--lvz-ink) 6%,transparent)}
 .gg-prayer-history th,.gg-prayer-history td{padding:var(--lvz-space-2);text-align:start;border-bottom:1px solid var(--lvz-line)}
 .gg-prayer-history :is(th,td){overflow-wrap:anywhere}
 .gg-prayer-history :is(th:not(:first-child),td){text-align:end;font-variant-numeric:tabular-nums}
+.gg-duo{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--lvz-space-4);min-width:0}
+.gg-duo>*{min-width:0}
 @media(min-width:640px){
- .gg-prayer-layout[data-prayer-open]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:var(--lvz-space-4)}
- .gg-prayer-layout[data-prayer-open]>.gg-posts{display:flex;order:0}
- .gg-prayer-panel-topic{display:block}
+ html:not([data-lvz-beside]) :is(.gg-duo,.gg-prayer-layout[data-prayer-open]){
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:var(--lvz-space-4)
+ }
+ html:not([data-lvz-beside]) .gg-prayer-layout[data-prayer-open]>.gg-posts{display:flex;order:0}
+ html:not([data-lvz-beside]) .gg-prayer-panel-topic{display:block}
 }
+html[data-lvz-beside] .gg-unit-grid{grid-template-columns:minmax(0,1fr)}

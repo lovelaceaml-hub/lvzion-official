@@ -32,9 +32,7 @@ export default function Goals({data,send,busy}:Props){
  const invalid=!form||!/^\d{1,6}$/.test(form.target)||Number(form.target)<1||(form.scope==='unit'&&!form.unitId)
   ||(form.period==='custom'&&!form.endsOn)||(Boolean(form.endsOn)&&form.endsOn<form.startsOn);
 
- return <div className="gg-stack">
-  {scopes.length>0&&<div className="ui-primary-dock"><button type="button" className="ui-button" disabled={busy} onClick={start}><Plus size={20}/>New goal</button></div>}
-  {groups.map(([scope,title,list])=><Section key={scope} title={title}
+ const renderScope=([scope,title,list]:[Scope,string,Goal[]])=><Section key={scope} title={title}
    note={scope==='group'?'Group leaders set these.':scope==='unit'?'Unit leaders set these.':'Members set their own.'}>
    {list.length?<ul className="gg-goal-list">{list.map(g=><li key={g.id}>
     <div className="gg-goal-line"><strong>{g.title??metricInfo(g.metric).label}</strong>
@@ -45,8 +43,14 @@ export default function Goals({data,send,busy}:Props){
     {g.canEdit&&<div className="gg-actions gg-goal-actions"><CardAction disabled={busy} onClick={()=>edit(g)}>Edit</CardAction>
      <CardAction disabled={busy} onClick={()=>confirm({title:'End this goal?',message:'It will no longer show.',action:'End goal',run:()=>{void send('goal.end',{goalId:g.id,expectedVersion:g.version});}})}>End goal</CardAction></div>}
    </li>)}</ul>:<Empty title={'No '+title.toLowerCase()+'.'}/>}
-  </Section>)}
+  </Section>;
 
+ return <div className="gg-stack">
+  {scopes.length>0&&<div className="ui-primary-dock"><button type="button" className="ui-button" disabled={busy} onClick={start}><Plus size={20}/>New goal</button></div>}
+  <div className="gg-duo">
+   <div className="gg-stack">{groups.slice(0,2).map(renderScope)}</div>
+   {renderScope(groups[2])}
+  </div>
   <Sheet open={form!==null} title={form?.goalId?'Edit goal':'New goal'} onClose={()=>setForm(null)}>
    {form&&<form className="gg-form" onSubmit={e=>{e.preventDefault();if(!invalid)void save();}}>
     {!form.goalId&&scopes.length>1&&<Picker label="Goal for" value={form.scope} onChange={v=>setForm({...form,scope:v as Scope})} options={scopes.map(([k,v])=>({value:k,label:v}))}/>}
