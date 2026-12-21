@@ -207,3 +207,25 @@ for(const width of [320,390,669]){
   expect(await form.locator('.ct-form-card').evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
  });
 }
+
+test('compact Contacts keeps people and stage filters reachable on a 320px phone',async({page})=>{
+ await page.setViewportSize({width:320,height:820});
+ const people=[card(1),card(2,{name:'Fictional Alexandria Estrella Montgomery-Washington'})];
+ await contactsApi(page,people);
+ await page.goto('/modules/contacts');
+ await nav(page).getByRole('button',{name:'People',exact:true}).click();
+ const first=page.getByRole('button',{name:/Example Person 1/});
+ const row=await first.boundingBox();
+ expect(row?.height).toBeGreaterThanOrEqual(44);
+ expect(row?.height).toBeLessThanOrEqual(54);
+ await first.focus();
+ await page.keyboard.press('Enter');
+ const record=page.getByRole('region',{name:'Example Person 1'});
+ await expect(record.getByRole('heading',{name:'Example Person 1'})).toBeFocused();
+ await expect(record.getByRole('heading',{name:'Courses'})).toHaveCount(0);
+ await expect(record.getByRole('heading',{name:'History'})).toHaveCount(0);
+ await expect(record.getByRole('button',{name:'Plan a next step'})).toBeVisible();
+ await record.getByRole('button',{name:'Back'}).click();
+ await page.getByRole('group',{name:'By stage'}).getByRole('button',{name:/^Active/}).click();
+ await expect(page.getByRole('group',{name:'By stage'}).getByRole('button',{name:/^Active/})).toHaveAttribute('aria-pressed','true');
+});

@@ -27,15 +27,11 @@ export function Heading({eyebrow,title,lede,level=1,headingRef}:{eyebrow?:ReactN
  const Tag=level===1?'h1':'h2';
  return <header className="ui-heading ct-heading">{eyebrow?<p className="ui-eyebrow">{eyebrow}</p>:null}<Tag className="ui-title" ref={headingRef} tabIndex={headingRef?-1:undefined}>{title}</Tag>{lede?<p>{lede}</p>:null}</header>;
 }
-export function Empty({icon,title,children,action}:{icon:ReactNode;title:string;children?:ReactNode;action?:ReactNode}){
- return <div className="ui-empty-state"><span className="ui-empty-icon" aria-hidden="true">{icon}</span><strong>{title}</strong>{children?<p>{children}</p>:null}{action}</div>;
+export function Empty({icon,title,children,action}:{icon?:ReactNode;title:string;children?:ReactNode;action?:ReactNode}){
+ return <div className="ui-empty-state">{icon&&<span className="ui-empty-icon" aria-hidden="true">{icon}</span>}<strong>{title}</strong>{children?<p>{children}</p>:null}{action}</div>;
 }
 export function Section({title,note,children}:{title:string;note?:ReactNode;children:ReactNode}){
  return <section className="ct-section" aria-label={title}><div className="ui-section-head"><h3>{title}</h3>{note?<span>{note}</span>:null}</div>{children}</section>;
-}
-export function Stat({label,value,note,onClick,pressed}:{label:string;value:ReactNode;note?:string;onClick?:()=>void;pressed?:boolean}){
- const inner=<><span>{label}</span><strong>{value}</strong>{note?<small>{note}</small>:null}</>;
- return onClick?<button type="button" className="ui-stat" aria-pressed={pressed} onClick={onClick}>{inner}</button>:<div className="ui-stat">{inner}</div>;
 }
 /** A choice of a few short options as a row of pills (one pressed). */
 export function Choices<T extends string>({label,value,options,onChange}:{label:string;value:T|null;options:readonly (readonly [T,string])[];onChange:(value:T)=>void}){
