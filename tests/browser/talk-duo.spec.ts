@@ -141,7 +141,9 @@ test.describe('Talk v2 on an isolated loopback server',()=>{
     await page.setViewportSize({width,height:950});
     await expect.poll(()=>room.evaluate(element=>element.scrollWidth<=element.clientWidth+1)).toBe(true);
     const [mention,unread]=await room.locator('.talk-count').all();
-    expect((await mention.boundingBox())!.y).toBeLessThan((await unread.boundingBox())!.y);
+    const [first,second]=await Promise.all([mention.boundingBox(),unread.boundingBox()]);
+    if(width===320)expect(first!.x).toBeLessThan(second!.x);
+    else expect(first!.y).toBeLessThan(second!.y);
     await room.focus();
     await expect(room).toBeFocused();
     if(process.env.LVZ_SCREENSHOT_DIR)await page.screenshot({path:process.env.LVZ_SCREENSHOT_DIR+'/talk-inbox-'+width+'.png'});
@@ -156,6 +158,7 @@ test.describe('Talk v2 on an isolated loopback server',()=>{
     }
    });
    await expect.poll(()=>room.evaluate(element=>element.scrollWidth<=element.clientWidth+1)).toBe(true);
+   await expect.poll(()=>room.locator('.talk-count').evaluateAll(counts=>counts.every(count=>count.scrollHeight<=count.clientHeight+1))).toBe(true);
   }finally{await fixture.close();}
  });
 

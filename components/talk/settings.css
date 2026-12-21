@@ -21,3 +21,4 @@
 .talk-saved-v2-actions{display:flex;flex-wrap:wrap;gap:var(--lvz-space-2);margin-top:var(--lvz-space-3)}
 @container (min-width:18rem){.talk-setting-space{grid-template-columns:minmax(0,1fr) minmax(7.25rem,.75fr)}}
 @media (min-width:640px){.talk-settings-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--lvz-space-6)}}
+.talk-setting-card .ui-text-action{white-space:normal;overflow-wrap:anywhere}
