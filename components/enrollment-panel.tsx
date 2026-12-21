@@ -3,7 +3,7 @@ import {useRef,useState} from 'react';
 import type {Command,Workspace} from '../lib/contracts';
 import OnboardingPicker from './onboarding-picker';
 import PlacementPicker from './placement-picker';
-import {EmptyState,IconBox,Row,SectionHeader,initialsOf} from './ui-kit';
+import {EmptyState,Row,SectionHeader} from './ui-kit';
 import {UsersRound} from './home-icons';
 /** Atlas organization-placement: a member summary card, then the placement fields and one primary action. */
 export default function EnrollmentPanel({data:w,execute,demo=false}:{data:Workspace;execute:(c:Command)=>Promise<void>;demo?:boolean}){
@@ -19,17 +19,17 @@ export default function EnrollmentPanel({data:w,execute,demo=false}:{data:Worksp
  return <section className="member-card member-enrollment" aria-labelledby="enrollment-title"><SectionHeader id="enrollment-title" title="Unassigned members" note={waiting.length?waiting.length+' waiting':undefined}/>
   {message&&<p role="status" className="ui-notice member-message">{message}</p>}
  {waiting.map(m=><article className="member-enrollee" key={m.id} aria-label={m.name}>
-  <div className="ui-glass ui-glass-tight"><Row lead={<IconBox>{initialsOf(m.name)}</IconBox>} title={m.name} detail={m.email??undefined}/>
+  <div><Row title={m.name} detail={m.email??undefined}/>
    {m.firstName&&m.lastName&&<dl className="ui-pairs"><dt>First name</dt><dd>{m.firstName}</dd><dt>Last name</dt><dd>{m.lastName}</dd></dl>}</div>
-  <form className="ui-glass" onSubmit={e=>void submit(e,'enrollment.assign',m.id)}>
+  <form onSubmit={e=>void submit(e,'enrollment.assign',m.id)}>
    <PlacementPicker data={w} manageableOnly/>
    <OnboardingPicker label="Membership and identity verified" name="verified" defaultFirst required
     options={[{value:'no',label:'Not yet verified'},{value:'yes',label:'I independently verified membership and identity'}]}/>
    <label>Verification and placement reason<input name="reason" required minLength={5} maxLength={500} /></label><button className="member-primary" disabled={busy||!(w.units.some(u=>u.canManage)||w.groups.some(g=>g.canManage))}>Verify and assign member</button>
    <p className="fine-print">Verify membership and check for an existing record before assigning. Email confirmation only verifies the address.</p>
   </form>
-  <details className="member-disclosure ui-glass ui-glass-tight"><summary>Decline this signup</summary><p className="member-quiet">Decline an unverified or duplicate signup. This keeps existing records and the decision history.</p><form onSubmit={e=>void submit(e,'enrollment.reject',m.id)}><label>Reason for declining<input name="reason" required minLength={5} maxLength={500}/></label><button className="secondary" disabled={busy}>Decline signup</button></form></details>
+  <details className="member-disclosure"><summary>Decline this signup</summary><p className="member-quiet">Decline an unverified or duplicate signup. This keeps existing records and the decision history.</p><form onSubmit={e=>void submit(e,'enrollment.reject',m.id)}><label>Reason for declining<input name="reason" required minLength={5} maxLength={500}/></label><button className="secondary" disabled={busy}>Decline signup</button></form></details>
  </article>)}
- {!waiting.length&&<div className="ui-glass ui-glass-tight"><EmptyState icon={<UsersRound/>} title="No members are waiting for initial placement.">New signups appear here after they confirm their email.</EmptyState></div>}
+ {!waiting.length&&<div><EmptyState icon={<UsersRound/>} title="No members are waiting for initial placement."/></div>}
  </section>;
 }

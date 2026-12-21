@@ -5,8 +5,7 @@ import BulkInvite from './bulk-invite';
 import {useRef,useState} from 'react';
 import type {Action,Command,Workspace} from '../lib/contracts';
 import {unitPath} from '../lib/organization';
-import {Glass,IconBox,Row,SectionHeader,Tag,initialsOf} from './ui-kit';
-import {ShieldCheck} from './home-icons';
+import {Glass,Row,SectionHeader,Tag} from './ui-kit';
 export type InvitationInput={memberId:string;email:string;reason:string;requestId:string};
 /** Which management area to show: placement (signup queue), access (requests, invitations, accounts) or departments. */
 export type OnboardingView='placement'|'access'|'departments';
@@ -51,9 +50,10 @@ export default function OnboardingPanel({data:w,execute,invite,demo,view}:Props)
  return <>
  {status}
  {w.permissions.organization&&<section className="member-card member-access" aria-labelledby="access-requests-title"><SectionHeader id="access-requests-title" title="Account access requests" note={pending.length?plural(pending.length,'pending'):undefined}/>
- {pending.map(r=><form className="ui-glass member-request" key={r.id} onSubmit={e=>void submit(e,'access.review',{id:r.id})}>
- <Row lead={<IconBox>{initialsOf(r.name)}</IconBox>} title={r.name} detail={r.email} end={<Tag>Pending</Tag>}/>
- <dl className="ui-pairs"><dt>Requested</dt><dd>{day(r.createdAt)}</dd><dt>Verification</dt><dd>Not yet recorded</dd></dl>
+ {!!pending.length&&<p className="fine-print">Verify the person before matching a record. Approval does not sign anyone in.</p>}
+ {pending.map(r=><form className="member-request" key={r.id} onSubmit={e=>void submit(e,'access.review',{id:r.id})}>
+ <Row title={r.name} detail={r.email} end={<Tag>Pending</Tag>}/>
+ <dl className="ui-pairs"><dt>Requested</dt><dd>{day(r.createdAt)}</dd></dl>
  <OnboardingPicker label="Decision" name="decision" value={decisions[r.id]??'approved'}
   onChange={value=>setDecisions({...decisions,[r.id]:value})}
   options={[{value:'approved',label:'Approve after verification'},{value:'rejected',label:'Reject request'}]}/>
@@ -62,17 +62,16 @@ export default function OnboardingPanel({data:w,execute,invite,demo,view}:Props)
  <OnboardingPicker label="Identity verified" name="verified" defaultFirst
   options={[{value:'no',label:'Not yet verified'},{value:'yes',label:"I independently verified this person's identity"}]}/><Reason/>
  <button disabled={busy||(!unlinked.length&&decisions[r.id]!=='rejected')}>Record review</button></form>)}
- {!pending.length&&<div className="ui-glass ui-glass-tight"><p className="member-quiet member-pad">No pending requests.</p></div>}
- {!!reviewed.length&&<div className="ui-glass ui-glass-tight member-reviewed"><SectionHeader level={3} title="Reviewed"/><ul className="ui-list">{reviewed.map(r=><li key={r.id}><Row lead={<IconBox>{initialsOf(r.name)}</IconBox>} title={r.name} detail={r.email} end={<Tag tone={r.status==='approved'?'success':undefined}>{r.status}</Tag>}/></li>)}</ul></div>}
- <div className="ui-glass member-callout"><ShieldCheck size={24}/><div><strong>Access is deliberate</strong><p>Verify the person before matching an existing record. Approval alone never signs anyone in.</p></div></div>
+ {!pending.length&&<p className="member-quiet">No pending requests.</p>}
+ {!!reviewed.length&&<div className="member-reviewed"><SectionHeader level={3} title="Reviewed"/><ul className="ui-list">{reviewed.map(r=><li key={r.id}><Row title={r.name} detail={r.email} end={<Tag tone={r.status==='approved'?'success':undefined}>{r.status}</Tag>}/></li>)}</ul></div>}
  </section>}
  {w.permissions.memberManagement&&<Glass className="member-card" aria-labelledby="invitations-title"><SectionHeader id="invitations-title" title="Member invitations"/><p className="member-quiet">Invite only a verified person using their own email. Each invitation links one existing member record.</p>
  {!!unlinked.length&&<form onSubmit={e=>void deliver(e)}><OnboardingPicker label="Existing member" name="memberId" options={unlinkedOptions} required defaultFirst/><label>Verified personal email<input type="email" name="email" maxLength={254} required placeholder={demo?'test-109@example.invalid':'Personal email'}/></label><Reason/>
- <button disabled={busy}>{demo?'Simulate invitation':'Send invitation'}</button><p className="fine-print">If delivery fails, retry the unchanged form. Changing the member, email, or reason creates a new invitation and revokes the previous one.</p></form>}
+ <button disabled={busy}>{demo?'Simulate invitation':'Send invitation'}</button><p className="fine-print">Retry a failed send without editing. Changes replace the old link.</p></form>}
  {!unlinked.length&&<p className="member-quiet">No active unlinked members in your scope.</p>}
  {!!unlinked.length&&(demo||w.features?.bulkInvites===true)&&<details className="member-disclosure"><summary>Invite several members</summary><BulkInvite people={unlinked} demo={demo} invite={invite} place={p=>unitPath(w,p.unitId)}
   invited={new Set(data.invitations.filter(i=>!i.consumedAt&&!i.revokedAt&&new Date(i.expiresAt).getTime()>Date.now()).map(i=>i.memberId))}/></details>}
- {data.invitations.map(i=>{const person=w.managedMembers.find(m=>m.id===i.memberId);return <article className="sub-card" key={i.id}><Row lead={<IconBox>{initialsOf(person?.name??'Member')}</IconBox>} title={person?.name??'Authorized member'} detail={i.email} end={<Tag tone={i.consumedAt?'success':undefined}>{i.consumedAt?'Activated':i.revokedAt?'Revoked':i.delivery}</Tag>}/>{person&&<p className="fine-print">{unitPath(w,person.unitId)}</p>}<p className="fine-print">Expires {new Date(i.expiresAt).toLocaleString()}</p>{!i.consumedAt&&!i.revokedAt&&<form onSubmit={e=>void submit(e,'invitation.revoke',{id:i.id})}><Reason/><button className="secondary" disabled={busy}>Revoke invitation</button></form>}</article>;})}
+ {data.invitations.map(i=>{const person=w.managedMembers.find(m=>m.id===i.memberId);return <article className="sub-card" key={i.id}><Row title={person?.name??'Authorized member'} detail={i.email} end={<Tag tone={i.consumedAt?'success':undefined}>{i.consumedAt?'Activated':i.revokedAt?'Revoked':i.delivery}</Tag>}/>{person&&<p className="fine-print">{unitPath(w,person.unitId)}</p>}<p className="fine-print">Expires {new Date(i.expiresAt).toLocaleString()}</p>{!i.consumedAt&&!i.revokedAt&&<form onSubmit={e=>void submit(e,'invitation.revoke',{id:i.id})}><Reason/><button className="secondary" disabled={busy}>Revoke invitation</button></form>}</article>;})}
  </Glass>}
  {w.permissions.technical&&<Glass className="member-card" aria-labelledby="accounts-title"><SectionHeader id="accounts-title" title="Sign-in account controls"/><p className="member-quiet">Technical access is separate from membership status. Names, contacts, and ministry details are not added to this account list.</p>
  {data.accounts.map(a=><details className="member-disclosure" key={a.memberId}><summary>{a.username} · {a.enabled?'Enabled':'Suspended'}</summary><form onSubmit={e=>void submit(e,'account.access',{memberId:a.memberId,enabled:a.enabled?'false':'true'})}><Reason/><button disabled={busy||a.memberId===w.self.id}>{a.enabled?'Suspend sign-in access':'Enable fresh sign-in'}</button><p className="fine-print">Self-suspension is blocked. Re-enabling requires a fresh sign-in and does not change church membership status.</p></form></details>)}
