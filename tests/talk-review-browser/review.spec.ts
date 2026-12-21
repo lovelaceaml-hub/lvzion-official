@@ -63,11 +63,29 @@ test('moderation queue is generic and an outside owner can confirm removal of th
  await expect(sheet).toHaveCount(0);
  await expect(remove).toBeFocused();
 
- for(const width of [320,390,720,820,1440]){
-  await page.setViewportSize({width,height:900});
+ for(const [width,height] of [[320,740],[390,844],[466,678],[669,951],[951,669]]){
+  await page.setViewportSize({width,height});
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  }
- await page.setViewportSize({width:720,height:1000});
+ await page.setViewportSize({width:669,height:951});
+ const queue=page.getByRole('region',{name:'Queue',exact:true});
+ const allReports=page.getByRole('link',{name:'All reports'});
+ await expect(queue).toBeVisible();
+ await expect(allReports).toBeHidden();
+ await page.evaluate(()=>{document.documentElement.dataset.lvzBeside='';});
+ await expect(queue).toBeHidden();
+ await expect(allReports).toBeVisible();
+ await allReports.press('Enter');
+ await expect(row).toBeFocused();
+ await row.press('Enter');
+ await expect(title).toBeFocused();
+ await remove.press('Enter');
+ await expect(sheet.getByRole('button',{name:'Cancel'})).toBeFocused();
+ const besideBox=(await sheet.boundingBox())!;
+ expect(besideBox.x+besideBox.width).toBeLessThanOrEqual(669/2);
+ await page.keyboard.press('Escape');
+ await expect(remove).toBeFocused();
+ await page.evaluate(()=>{delete document.documentElement.dataset.lvzBeside;});
  await page.evaluate(()=>{document.documentElement.style.fontSize='200%';});
  await page.emulateMedia({colorScheme:'dark'});
  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
@@ -103,10 +121,14 @@ test('author roles, stale eligibility, and closed history remain case-scoped',as
  await expect(page.getByText(/Fictional reported post|Fictional personal information report/)).toHaveCount(0);
  await page.goto('/talk/reports?case='+pending);
  await expect(page.getByText('Fictional reported post')).toBeVisible();
+ await page.getByRole('button',{name:'Remove post',exact:true}).press('Enter');
+ await expect(page.getByRole('dialog').getByRole('button',{name:'Cancel'})).toBeFocused();
  await setRole('revoked');
  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
  await expect(page.getByText('This report is unavailable for your account.')).toBeVisible();
  await expect(page.getByText('Fictional reported post')).toHaveCount(0);
+ await expect(page.getByRole('dialog',{name:'Remove this post?'})).toHaveCount(0);
+ await expect(page.getByRole('heading',{name:'Case',exact:true})).toBeFocused();
  await setRole('moderator');
  await page.goto('/talk/reports?case='+pending);
  await page.getByRole('button',{name:'Remove post',exact:true}).click();

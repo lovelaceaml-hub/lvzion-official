@@ -66,6 +66,7 @@ export default function TalkReports(){
  const dialog=useRef<HTMLDialogElement>(null);
  const removeButton=useRef<HTMLButtonElement>(null);
  const detailHeading=useRef<HTMLHeadingElement>(null);
+ const reportCard=useRef<HTMLElement>(null);
  const queueHeading=useRef<HTMLHeadingElement>(null);
  const queuePanel=useRef<HTMLElement>(null);
  const previousSelection=useRef<string|null>(null);
@@ -77,6 +78,12 @@ export default function TalkReports(){
  const queue=current?.queue??null;
 
  const load=useTalkRefresh(useCallback(async(signal:AbortSignal)=>{
+  // Keep focus on the stable heading when a fresh read conceals the case or closes its confirmation.
+  const sheet=dialog.current;
+  if(sheet?.open||reportCard.current?.contains(document.activeElement)){
+   sheet?.close();
+   detailHeading.current?.focus();
+  }
   setLoaded(null);
   setConfirm(false);
   setMessage(null);
@@ -198,7 +205,7 @@ export default function TalkReports(){
       {current.queueStatus===401||current.detailStatus===401?<a href={signInFrom(route)}>Sign in to see Talk reports</a>:
        !selected||denied(current.queueStatus)||denied(current.detailStatus)?<p>This report is unavailable for your account.</p>:
         <><p>This report could not be opened.</p>{retry}</>}
-     </div>:<article className="talk-report-card">
+     </div>:<article className="talk-report-card" ref={reportCard}>
       <h3>{detail.outcome?labels[detail.outcome]:'Reported post'}</h3>
       {detail.closedAt===null&&<blockquote>{detail.text??'This post has no text to display.'}</blockquote>}
       <CaseFacts detail={detail}/>
