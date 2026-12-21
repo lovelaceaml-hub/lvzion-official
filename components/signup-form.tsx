@@ -126,7 +126,7 @@ export default function SignupForm({enabled,local,siteKey}:{enabled:boolean;loca
   </section>
  </AuthShell>;
 
- return <AuthShell compact split title="Create your account." lede="Use a personal email you can open."
+ return <AuthShell compact split title="Create your account."
   after={<div className="lvz-auth-after">
    <ul className="lvz-auth-links">
     <li><a className="ui-link" href="/sign-in">Already have an account? Sign in</a></li>
@@ -144,14 +144,13 @@ export default function SignupForm({enabled,local,siteKey}:{enabled:boolean;loca
      <div className="ui-field"><label htmlFor="signup-last-name">Last name</label>
       <input className="ui-input" id="signup-last-name" name="lastName" type="text" autoComplete="family-name" autoCapitalize="words" maxLength={80} required/></div>
     </div>
-    <p className="lvz-auth-help">This name appears on your member profile.</p>
     <div className="ui-field"><label htmlFor="signup-email">Personal email</label>
      <input className="ui-input" id="signup-email" name="email" type="email" autoComplete="username" inputMode="email" autoCapitalize="none" spellCheck={false} maxLength={254} placeholder="you@example.com" required/></div>
     <div className="ui-field"><div className="lvz-auth-labelrow"><label htmlFor="new-password">Password</label>
       <button type="button" className="ui-button ui-button-quiet" aria-pressed={show} onClick={()=>setShow(!show)}>{show?'Hide password':'Show password'}</button></div>
      <input className="ui-input" id="new-password" name="password" type={show?'text':'password'} autoComplete="new-password" minLength={6} maxLength={128} required aria-describedby="password-help"/></div>
-    <p id="password-help" className="lvz-auth-help">Use at least 6 characters. A password manager can suggest and save one.</p>
-    <p className="lvz-auth-note">Your profile stays <strong>Unassigned</strong> until an authorized leader verifies your membership and places you.</p>
+    <p id="password-help" className="lvz-auth-help">Use at least 6 characters.</p>
+    <p className="lvz-auth-note">You stay <strong>Unassigned</strong> until a leader verifies and places you.</p>
     <div hidden aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off"/></label></div>
     {enabled&&!local&&<CaptchaChallenge siteKey={siteKey} onToken={setCaptcha} onError={()=>setError('Verification unavailable. Reload and try again.')} resetVersion={resetVersion}/>}
     <button type="submit" className="ui-button ui-button-block" disabled={!enabled||busy||(!local&&!captcha)}>{busy?'Creating account…':<>Create account <ArrowRight size={20}/></>}</button>
