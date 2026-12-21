@@ -22,7 +22,8 @@
 .cd-manage .ui-picker-pop [role="option"]{padding-block:var(--lvz-space-1)}
 .cd-manage .ui-picker-pop [role="option"]>span{min-width:0;white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
 
-/* Layout: one column on phones; from 900px a sticky preview column sits beside the editor. */
+/* Use the actual content width, including the side rail and Little’s panel. */
+.cd-manage .ui-main{container:cd-manager / inline-size}
 .cd-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--lvz-space-4);align-items:start}
 .cd-layout>*{min-width:0}
 .cd-layout[data-tab="content"]{grid-template-areas:"strip" "side" "main"}
@@ -30,23 +31,31 @@
 .cd-layout[data-tab="playlist"],.cd-layout[data-tab="screens"]{grid-template-areas:"main"}
 .cd-area-strip{grid-area:strip}
 .cd-side{grid-area:side}
-.cd-area-main{grid-area:main;display:flex;flex-direction:column;gap:var(--lvz-space-4)}
+.cd-area-main{grid-area:main;container:cd-controls / inline-size;display:flex;flex-direction:column;gap:var(--lvz-space-4)}
 .cd-area-main>.ui-section-head{margin:var(--lvz-space-2) 0 calc(-1 * var(--lvz-space-1))}
-@media (min-width:900px){
- .cd-layout[data-tab="content"]{grid-template-columns:minmax(0,1fr) minmax(320px,420px);grid-template-areas:"strip side" "main side";column-gap:var(--lvz-space-8)}
- .cd-layout[data-tab="publish"]{grid-template-columns:minmax(0,1fr) minmax(320px,420px);grid-template-areas:"main side";column-gap:var(--lvz-space-8)}
- .cd-side{position:sticky;top:calc(var(--frame-top,var(--lvz-header-height)) + var(--lvz-space-4))}
+@container cd-manager (min-width:36em){
+ .cd-layout[data-tab="content"],.cd-layout[data-tab="publish"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .cd-layout[data-tab="content"]{grid-template-areas:"strip side" "main side"}
+ .cd-layout[data-tab="publish"]{grid-template-areas:"main side"}
+ .cd-side{position:sticky;top:calc(var(--frame-top,0px) + var(--lvz-space-2))}
+}
+@container cd-manager (min-width:52.5em){
+ .cd-layout[data-tab="content"],.cd-layout[data-tab="publish"]{grid-template-columns:minmax(0,1fr) minmax(320px,420px);column-gap:var(--lvz-space-8)}
 }
 
-/*
- * Table pose (Anthony chose it, 2026-12-18): when an iPhone Duo inner screen is half folded on a table, Safari
- * reports two stacked segments. The TV preview stays in the top half and the controls scroll in the bottom half.
- * Browsers without Viewport Segments ignore this.
- */
+/* Reserve the upper segment for the preview. The content and publish tabs have different rows. */
 @media (vertical-viewport-segments:2){
- .cd-layout[data-tab="content"],.cd-layout[data-tab="publish"]{grid-template-columns:minmax(0,1fr);grid-template-areas:"side" "strip" "main"}
- .cd-side{position:sticky;z-index:2;top:0;max-height:env(viewport-segment-height 0 0,50dvh);overflow:auto;background:var(--lvz-backdrop)}
- .cd-layout[data-tab="content"]>.cd-side,.cd-layout[data-tab="publish"]>.cd-side{margin-bottom:calc(env(viewport-segment-top 0 1,50dvh) - env(viewport-segment-bottom 0 0,50dvh))}
+ .cd-manage .cd-layout[data-tab="content"],.cd-manage .cd-layout[data-tab="publish"]{grid-template-columns:minmax(0,1fr)}
+ .cd-manage .cd-layout[data-tab="content"]{grid-template-areas:"side" "strip" "main"}
+ .cd-manage .cd-layout[data-tab="publish"]{grid-template-areas:"side" "main"}
+ .cd-side{
+  --cd-preview-top:calc(var(--frame-top,0px) + var(--lvz-space-2));
+  --cd-preview-height:calc(env(viewport-segment-bottom 0 0,50dvh) - var(--cd-preview-top));
+  position:sticky;z-index:2;top:var(--cd-preview-top);block-size:var(--cd-preview-height);
+  margin-bottom:calc(env(viewport-segment-top 0 1,50dvh) - env(viewport-segment-bottom 0 0,50dvh));
+  overflow:auto;background:var(--lvz-backdrop);
+ }
+ .cd-side .cd-frame{max-inline-size:calc((var(--cd-preview-height) - 2em) * 16 / 9)}
 }
 
 /* Management preview only. */
@@ -77,7 +86,7 @@
 .cd-card-head h2{margin:0;padding-top:2px;font-size:var(--lvz-text-lg);font-weight:var(--lvz-weight-bold);letter-spacing:-.02em;color:var(--lvz-ink);overflow-wrap:anywhere}
 .cd-card-head .ui-hint{margin:2px 0 0}
 .cd-card-head>.ui-button{flex:none;align-self:center;max-width:100%;white-space:normal}
-@media (max-width:480px){
+@container cd-controls (max-width:30em){
  .cd-editor .cd-card-head{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start}
  .cd-editor .cd-card-head>.ui-button{grid-column:2;justify-self:start;padding-inline:0}
 }
@@ -88,9 +97,9 @@
 .cd-fields textarea.ui-input{min-height:96px;resize:vertical}
 .cd-row-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) var(--lvz-tap);gap:var(--lvz-space-2);align-items:center;margin-bottom:var(--lvz-space-2)}
 .cd-add-row{width:100%;margin-top:var(--lvz-space-1)}
-@media (min-width:600px){.cd-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container cd-controls (min-width:28.75em){.cd-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .cd-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--lvz-space-3);margin-top:var(--lvz-space-2)}
-@media (min-width:600px){.cd-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container cd-controls (min-width:28.75em){.cd-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .cd-danger-text{color:var(--lvz-danger)}
 
 /* Round glass icon buttons (move, remove). */

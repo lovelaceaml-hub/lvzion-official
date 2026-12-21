@@ -5,7 +5,7 @@
 .cd-check input,.cd-choice input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--lvz-accent)}
 .cd-pair-fields{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);column-gap:var(--lvz-space-3)}
 .cd-pair-fields>*{min-width:0}
-@media (max-width:480px){.cd-pair-fields{grid-template-columns:minmax(0,1fr)}}
+@container cd-controls (max-width:30em){.cd-pair-fields{grid-template-columns:minmax(0,1fr)}}
 .cd-choice{cursor:pointer}
 .cd-choice:has(input:checked) strong{color:var(--lvz-accent)}
 .cd-motion{margin-top:0}
@@ -26,7 +26,7 @@
 .cd-day{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 var(--lvz-space-3);align-items:end}
 .cd-day>.cd-check{grid-column:1/-1}
 .cd-day .ui-field{margin-bottom:0}
-@media (min-width:600px){
+@container cd-controls (min-width:32.5em){
  .cd-day{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr)}
  .cd-day>.cd-check{grid-column:auto;align-self:center}
 }

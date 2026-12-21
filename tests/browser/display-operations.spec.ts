@@ -246,3 +246,49 @@ test('clock pickers save the chosen occurrence of a repeated Las Vegas hour',asy
   slides:[{startsAt:'2026-11-01T09:45:00.000Z',endsAt:'2026-11-01T11:15:00.000Z'}]
  });
 });
+
+test('Display uses both inner-screen columns and restores one column beside Little',async({page})=>{
+ await page.setViewportSize({width:669,height:951});
+ await page.route('**/api/display/manage',route=>route.fulfill({json:{screens:[baseScreen()]}}));
+ await page.goto('/display-operations-review');
+ await expect(page.getByRole('heading',{level:1,name:'Edit slides'})).toBeVisible();
+ const layout=page.locator('.cd-layout');
+ const geometry=()=>layout.evaluate(el=>{
+  const preview=el.querySelector('.cd-side')!.getBoundingClientRect();
+  const controls=el.querySelector('.cd-area-main')!.getBoundingClientRect();
+  return {previewLeft:preview.left,previewRight:preview.right,previewWidth:preview.width,
+   controlsRight:controls.right,controlsWidth:controls.width,stacked:preview.left===controls.left,
+   overflows:document.documentElement.scrollWidth>innerWidth};
+ });
+ const headline=page.getByLabel('Headline',{exact:true});
+ await headline.fill('Fictional draft kept while resizing');
+ let bounds=await geometry();
+ expect(bounds.previewLeft).toBeGreaterThan(bounds.controlsRight);
+ expect(Math.abs(bounds.previewWidth-bounds.controlsWidth)).toBeLessThanOrEqual(1);
+ await page.evaluate(()=>{
+  document.documentElement.dataset.lvzBeside='';
+  // The fictional review route may render without the member frame. Give it the same available width.
+  document.querySelector<HTMLElement>('.cd-manage')!.style.maxWidth='min(100%, 50vw)';
+ });
+ await expect.poll(async()=>(await geometry()).stacked).toBe(true);
+ bounds=await geometry();
+ expect(bounds.previewRight).toBeLessThanOrEqual(669/2);
+ expect(bounds.previewWidth).toBe(bounds.controlsWidth);
+ await expect(headline).toHaveValue('Fictional draft kept while resizing');
+
+ await page.evaluate(()=>{
+  delete document.documentElement.dataset.lvzBeside;
+  document.querySelector<HTMLElement>('.cd-manage')!.style.removeProperty('max-width');
+ });
+ for(const [width,height,stacked] of [[466,678,true],[390,844,true],[320,700,true],[951,669,false]] as const){
+  await page.setViewportSize({width,height});
+  await expect.poll(async()=>(await geometry()).stacked).toBe(stacked);
+  expect((await geometry()).overflows).toBe(false);
+ }
+ await page.locator('.ui-tabs').getByRole('button',{name:'Publish',exact:true}).click();
+ expect((await geometry()).previewLeft).toBeGreaterThan((await geometry()).controlsRight);
+ await page.setViewportSize({width:669,height:951});
+ await page.addStyleTag({content:':root{--lvz-text-md:32px}'});
+ await expect.poll(async()=>(await geometry()).stacked).toBe(true);
+ expect((await geometry()).overflows).toBe(false);
+});
