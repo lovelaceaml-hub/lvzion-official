@@ -65,6 +65,8 @@
 @media (orientation: portrait), (max-width: 31rem) {
   .qr-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: clamp(7rem, 34dvh, 23rem) minmax(15rem, 1fr); overflow: auto; }
   .qr-target { width: min(50%, 24dvh); }
+  .qr-grid:has(.qr-camera[data-unavailable]) { grid-template-rows: auto minmax(15rem, 1fr); }
+  .qr-camera[data-unavailable] video { display: none; }
 }
 @media (max-width: 30rem), (max-height: 30rem) {
   .qr-bar, .qr-grid, .qr-side { gap: .5rem; padding: .5rem; }

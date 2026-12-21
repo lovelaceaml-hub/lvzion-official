@@ -233,7 +233,7 @@ function Desk({onLock}: {onLock: () => void}) {
       <button type="button" className="qr-lock-button" onClick={() => void lock()}>Lock</button>
     </header>
     {status && !status.event ? <p className="qr-empty">No event is open for check-in right now.</p> : <div className="qr-grid" inert={walkIn ? true : undefined}>
-      <section className="qr-camera" aria-label="Scan a ticket">
+      <section className="qr-camera" data-unavailable={camera === 'off' || camera === 'denied' || undefined} aria-label="Scan a ticket">
         <video ref={video} playsInline muted aria-label="Camera view"/>
         {(camera === 'on' || camera === 'starting') && <span className="qr-target" aria-hidden="true"/>}
         {camera !== 'on' && <p className="qr-camera-note" role="status">{camera === 'starting' ? 'Starting the camera…' : camera === 'denied' ? 'Allow the camera for lvz.app in this browser’s settings, then reload.' : 'No camera found. Use the guest list.'}</p>}
