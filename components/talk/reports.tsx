@@ -177,7 +177,7 @@ export default function TalkReports(){
   <div className="talk-reports-layout" data-case-open={selection!==null||undefined}>
    <section className="talk-report-queue" aria-labelledby="talk-queue-title" ref={queuePanel}>
     <h2 className="ui-section-title" id="talk-queue-title" tabIndex={-1} ref={queueHeading}>Queue</h2>
-    {!current?<p className="talk-empty-box" role="status">Checking Talk reports…</p>:!queue?
+    {!current?<p className="talk-empty-box" role="status">Loading reports…</p>:!queue?
      <div className="talk-empty-box" role="status">
       {current.queueStatus===401?<a href={signInFrom(route)}>Sign in to see Talk reports</a>:
        denied(current.queueStatus)?<p>Talk reports are unavailable for your account.</p>:<><p>Talk reports could not be opened.</p>{retry}</>}
@@ -193,7 +193,7 @@ export default function TalkReports(){
    <section className="talk-report-panel" aria-labelledby="talk-report-title">
     {selection!==null&&<Link className="talk-back" href={route} prefetch={false} scroll={false}><ChevronLeft size={18}/>All reports</Link>}
     <h2 className="ui-section-title" id="talk-report-title" tabIndex={-1} ref={detailHeading}>{detail?.closedAt?'Closed case':detail?'Open case':'Case'}</h2>
-    {selection===null?(queue?.cases.length?<p className="talk-empty-box">Choose a report.</p>:null):!current?<p className="talk-empty-box" role="status">Checking this case…</p>:
+    {selection===null?(queue?.cases.length?<p className="talk-empty-box">Choose a report.</p>:null):!current?<p className="talk-empty-box" role="status">Loading case…</p>:
      !detail?<div className="talk-empty-box" role="status">
       {current.queueStatus===401||current.detailStatus===401?<a href={signInFrom(route)}>Sign in to see Talk reports</a>:
        !selected||denied(current.queueStatus)||denied(current.detailStatus)?<p>This report is unavailable for your account.</p>:

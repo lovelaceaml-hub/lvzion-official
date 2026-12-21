@@ -14,8 +14,8 @@ import type {Reason} from '../lib/worship-duty/cover-contract';
 import {calendarFile,clock,hasStarted,nextItem,plural,span,urgentOpen} from '../lib/my-week/week';
 import type {Kind,OpenItem,WeekItem} from '../lib/my-week/week';
 import type {MyWeekState} from '../lib/my-week/use-my-week';
-import {BookOpen,CalendarDays,Check,ChevronLeft,ChevronRight,ClipboardList,DoorOpen,Info,Phone,Plus,Sun,UsersRound,X} from './home-icons';
-import {EmptyState,IconBox,SectionHeader,Segmented,Tag,TextAction,initialsOf} from './ui-kit';
+import {BookOpen,CalendarDays,Check,ChevronLeft,ChevronRight,ClipboardList,DoorOpen,Phone,Sun,UsersRound,X} from './home-icons';
+import {SectionHeader,Segmented,Tag,TextAction} from './ui-kit';
 import './my-week.css';
 
 const ICON:Record<Kind,typeof Sun>={duty:ClipboardList,room:DoorOpen,prayer:Sun,other:CalendarDays};
@@ -83,17 +83,20 @@ export default function MyWeek({week:w,agendaMode}:{week:MyWeekState;agendaMode?
  const label=w.isThisWeek?'This week':weekRange(w.days);
 
  function itemRow(i:WeekItem){
+  const isNext=!unified&&i.key===next?.key;
+  const detail=i.meta?.startsWith(i.source+' · ')?i.meta.slice(i.source.length+3):i.meta;
   const Icon=ICON[i.kind],started=hasStarted(i,w.today,w.now),asked=i.duty?.asked,host=i.prayer;
   return <li key={i.key} className="mw-item" data-row={i.key} tabIndex={-1}>
-   <IconBox><Icon size={20}/></IconBox>
+   <Icon className="mw-row-icon" size={18} aria-hidden="true"/>
    <div className="mw-item-body">
-    <small>{i.source}, {span(i)}</small>
+    {isNext&&<small className="mw-upcoming">Next · {i.day===w.today?'Today':i.day===addCalendarDays(w.today,1)?'Tomorrow':weekday(i.day)}</small>}
+    <small>{span(i)} · {i.source}</small>
     <strong>{i.href&&!w.demo?<a href={i.href}>{i.title}</a>:i.title}</strong>
-    {i.meta&&<p>{i.meta}</p>}
+    {detail&&<p>{detail}</p>}
     {asked&&<Tag tone="warning">{asked.coverOpen?'Asked off':'Change requested'}{asked.reason?' ('+reasonLabel(asked.reason)+')':''}. {asked.coverOpen?'Your leader will find cover':'Waiting for your leader'}</Tag>}
     {host?.requestId&&<Tag tone="warning">Change requested. Waiting for a coordinator</Tag>}
     {host?.confirmed&&!host.requestId&&<Tag tone="success">Confirmed</Tag>}
-    {!started&&<div className="mw-actions">
+    {!started&&(asked||host||i.duty||(i.kind==='room'&&i.href))&&<div className="mw-actions">
      {(asked||host?.requestId)&&<button type="button" className="ui-button ui-button-secondary" disabled={w.busy} onClick={()=>void run(i.key,w.undoAskOff(i))}>Undo, I can make it</button>}
      {host&&!host.confirmed&&!host.requestId&&<button type="button" className="ui-button" disabled={w.busy} onClick={()=>void run(i.key,w.confirmHost(i))}>Confirm I’m hosting</button>}
      {((i.duty&&!asked)||(host&&!host.requestId))&&<button type="button" className="ui-button ui-button-secondary" disabled={w.busy} aria-label={'I can’t make it to '+i.title} onClick={()=>ask(i)}>I can’t make it</button>}
@@ -108,7 +111,7 @@ export default function MyWeek({week:w,agendaMode}:{week:MyWeekState;agendaMode?
  function personRow(f:WeekFollowUp){
   const done=w.done.includes(f.id),tag=dueTag(f.due),first=f.name.split(' ')[0];
   return <li key={f.id} className="mw-person" data-row={f.id} data-done={done||undefined} tabIndex={-1}>
-   <IconBox round>{initialsOf(f.name)}</IconBox>
+   <UsersRound className="mw-row-icon" size={18} aria-hidden="true"/>
    <div className="mw-item-body"><strong><a href="/modules/contacts" onClick={()=>handOff({id:f.contactId})}>{f.name}</a></strong><p>{f.action}</p>
     {done?<Tag tone="success">Followed up</Tag>:<Tag tone={tag==='Overdue'?'danger':tag==='Today'?'warning':undefined}>{tag??'By '+dueDay(f.due)}</Tag>}</div>
    {!done&&(confirming===f.id?<div className="mw-confirm" role="group" aria-label={'Mark '+f.name+' as followed up?'} onKeyDown={event=>{if(event.key==='Escape'){event.stopPropagation();cancelFollowUp(f.id);}}}>
@@ -128,63 +131,64 @@ export default function MyWeek({week:w,agendaMode}:{week:MyWeekState;agendaMode?
   <div className="mw-grid">
    <div className="mw-main">
     {w.failures.length>0&&<div className="ui-notice mw-problem" data-tone="warning" role="alert"><p>{w.failures.join(' and ')} could not load.</p><button type="button" className="ui-button ui-button-secondary" disabled={w.busy} onClick={()=>void w.reload()}>Try again</button></div>}
-    {!unified&&urgent&&<section className="ui-glass mw-lead" aria-labelledby="mw-urgent" data-row={urgent.key} tabIndex={-1}>
+    {!unified&&urgent&&<section className="mw-lead" aria-labelledby="mw-urgent" data-row={urgent.key} tabIndex={-1}>
      <div className="mw-lead-top"><small>{urgent.start>='17:00'?'Needs cover tonight':'Needs cover today'}</small><Tag tone="danger">{clock(urgent.start)}</Tag></div>
      <h2 id="mw-urgent">{urgent.title}</h2><p>{urgent.meta}. {why(urgent)}</p>
      <div className="mw-actions">{coverButton(urgent)}<a className="ui-button ui-button-secondary" href={urgent.href} aria-label={'See details for '+urgent.title}>Details</a></div>
     </section>}
-    {!unified&&next&&<section className="mw-lead mw-next" aria-labelledby="mw-next">
-     <div className="mw-lead-top"><small>Next up</small><span>{next.day===w.today?'Today':next.day===addCalendarDays(w.today,1)?'Tomorrow':weekday(next.day)}</span></div>
-     <h2 id="mw-next">{next.title}</h2><p>{[next.meta,span(next)].filter(Boolean).join(', ')}</p>
+    {!unified&&next&&next.day!==w.day&&<section className="mw-lead mw-next" aria-labelledby="mw-next">
+     <div className="mw-lead-top"><small>Next · {next.day===w.today?'Today':next.day===addCalendarDays(w.today,1)?'Tomorrow':weekday(next.day)} · {span(next)}</small></div>
+     <h2 id="mw-next">{next.title}</h2>{next.meta&&<p>{next.meta}</p>}
     </section>}
     <SectionHeader title={label} id="lvz-period-title" action={<div className="mw-week-nav">
      {!w.isThisWeek&&<TextAction onClick={w.showToday} label="Back to this week">Today</TextAction>}
      <button type="button" className="mw-round" aria-label="Previous week" disabled={w.busy} onClick={()=>w.moveWeek(-1)}><ChevronLeft size={20}/></button>
      <button type="button" className="mw-round" aria-label="Next week" disabled={w.busy} onClick={()=>w.moveWeek(1)}><ChevronRight size={20}/></button>
     </div>}/>
-    {displayingDay&&<><div className="mw-days" role="group" aria-label="Days this week" data-no-swipe>{w.days.map(d=>{
+    {displayingDay&&<><div className="mw-days" role="group" aria-label="Days this week" data-no-swipe>
+     {[w.days.slice(0,4),w.days.slice(4)].map(days=><div key={days[0]}>{days.map(d=>{
      const count=w.items.filter(i=>i.day===d).length,needs=(w.open??[]).some(o=>o.day===d&&!o.offered);
      return <button type="button" key={d} className="ui-day" aria-pressed={d===w.day} aria-current={d===w.today?'date':undefined} onClick={()=>w.setDay(d)}
       aria-label={'Select '+formatDay(d,{weekday:'long',month:'long',day:'numeric'})+', '+(count?plural(count,'activity','activities'):'nothing for you')+(needs?', a duty needs cover':'')}>
       <span>{formatDay(d,{weekday:'short'})}</span><strong>{Number(d.slice(-2))}</strong>
       <small aria-hidden="true">{Array.from({length:Math.min(count,3)},(_,n)=><i key={n}/>)}{needs&&<i data-tone="cover"/>}</small>
-     </button>;})}</div>
+     </button>;})}</div>)}</div>
     <SectionHeader title={(w.day===w.today?'Today, ':'')+weekday(w.day)+' '+Number(w.day.slice(-2))} id="mw-day" note={today.length?plural(today.length,'item','items'):undefined}/>
-    {today.length?<ul className="ui-glass mw-list" aria-labelledby="mw-day">{today.map(itemRow)}</ul>
-     :w.loading?<EmptyState icon={<CalendarDays/>} title="Loading your week…" role="status"/>
+    {today.length?<ul className="mw-list" aria-labelledby="mw-day">{today.map(itemRow)}</ul>
+     :w.loading?<p className="mw-empty" role="status">Loading week…</p>
      :w.failures.length?null
-     :w.items.length?<EmptyState icon={<CalendarDays/>} title={'Nothing scheduled on '+weekday(w.day)}>Choose another day.</EmptyState>
-     :<EmptyState icon={<CalendarDays/>} title="Nothing scheduled this week"/>}</>}
-    {!displayingDay&&(w.loading?<EmptyState icon={<CalendarDays/>} title="Loading your week…" role="status"/>
+     :w.items.length?<p className="mw-empty">Nothing scheduled on {weekday(w.day)}.</p>
+     :<p className="mw-empty">Nothing scheduled this week.</p>}</>}
+    {!displayingDay&&(w.loading?<p className="mw-empty" role="status">Loading week…</p>
      :w.items.length?w.days.map(day=>{
       const items=w.items.filter(i=>i.day===day);
       return items.length>0&&<section key={day} aria-labelledby={'agenda-'+day}>
        <SectionHeader title={formatDay(day,{weekday:'long',month:'short',day:'numeric'})} id={'agenda-'+day}/>
-       <ul className="ui-glass mw-list" aria-labelledby={'agenda-'+day}>{items.map(itemRow)}</ul>
+       <ul className="mw-list" aria-labelledby={'agenda-'+day}>{items.map(itemRow)}</ul>
       </section>;
-     }):!w.failures.length&&<EmptyState icon={<CalendarDays/>} title="Nothing scheduled this week"/>)}
+     }):!w.failures.length&&<p className="mw-empty">Nothing scheduled this week.</p>)}
 
    </div>
    <aside className="mw-side" aria-label="More this week">
-    {w.open&&!w.isPast&&<section aria-labelledby="mw-open"><SectionHeader title="Open duties that need cover" id="mw-open" note={waiting?String(waiting):undefined}/>
-     {shown.length?<ul className="ui-glass mw-list">{shown.map(o=><li key={o.key} className="mw-item" data-row={o.key} tabIndex={-1}>
-      <IconBox><ClipboardList size={20}/></IconBox>
+    {w.open&&!w.isPast&&<section aria-labelledby="mw-open"><SectionHeader title="Duties to cover" id="mw-open" note={waiting?String(waiting):undefined}/>
+     {shown.length?<ul className="mw-list">{shown.map(o=><li key={o.key} className="mw-item" data-row={o.key} tabIndex={-1}>
+      <ClipboardList className="mw-row-icon" size={18} aria-hidden="true"/>
       <div className="mw-item-body"><small>{weekday(o.day)}, {clock(o.start)}</small><strong><a href={o.href}>{o.title}</a></strong><p>{o.meta}. {why(o)}</p>
        {o.offered&&<Tag tone="success">You offered. Waiting for the leader</Tag>}
        <div className="mw-actions">{coverButton(o)}</div></div>
-     </li>)}</ul>:<EmptyState icon={<Check/>} title={urgent&&!unified?'No other open duties for you':'No open duties for you'}/>}
+     </li>)}</ul>:<p className="mw-empty">{urgent&&!unified?'No other open duties.':'No open duties for you.'}</p>}
      {listed.length>SHOWN&&<TextAction onClick={()=>setAll(v=>!v)}>{all?'Show fewer':'Show all '+listed.length}</TextAction>}
     </section>}
-    {w.people&&!w.isPast&&<section aria-labelledby="mw-people"><SectionHeader title="People to follow up with" id="mw-people" note={w.people.length?left+' left':undefined}/>
-     {w.people.length?<ul className="ui-glass mw-list">{w.people.map(personRow)}</ul>:<EmptyState icon={<UsersRound/>} title="No one to follow up with this week">Follow-ups you schedule in Contacts show here. Only you can see them.</EmptyState>}
+    {w.people&&!w.isPast&&<section aria-labelledby="mw-people"><SectionHeader title="Follow-ups" id="mw-people" note={w.people.length?left+' left':undefined}/>
+     {w.people.length?<ul className="mw-list">{w.people.map(personRow)}</ul>:<p className="mw-empty">No follow-ups this week. Only you can see your Contacts follow-ups.</p>}
     </section>}
     {!w.demo&&(subscribe||w.items.length>0)&&<section aria-labelledby="mw-calendar"><SectionHeader title="Calendar" id="mw-calendar"/>
-     {subscribe&&<div className="ui-glass mw-calendar"><p>Your private calendar updates automatically and gives you a reminder one hour before.</p>
-      <a className="ui-button ui-button-block" href="/settings/calendar"><CalendarDays size={18}/> Subscribe</a></div>}
-     {w.items.length>0&&<div className="ui-glass mw-calendar"><p>The calendar file contains this week only. Download it again if your schedule changes.</p>
-      <button type="button" className={'ui-button ui-button-block'+(subscribe?' ui-button-secondary':'')} onClick={addToCalendar}><Plus size={18}/> {subscribe?'Download this week':'Add to my calendar'}</button></div>}
+     {subscribe&&<div className="mw-calendar"><p>Private calendar · Auto-updates · 1-hour reminder</p>
+      <a className="ui-button" href="/settings/calendar">Subscribe</a></div>}
+     {w.items.length>0&&<div className="mw-calendar"><p>One week only. Download again if plans change.</p>
+      <button type="button" className={'ui-button'+(subscribe?' ui-button-secondary':'')} onClick={addToCalendar}>{subscribe?'Download this week':'Add to my calendar'}</button></div>}
     </section>}
-    {w.demo&&<p className="ui-hint"><Info size={16}/> Fictional preview. Duties, cover and follow-ups appear for signed-in members.</p>}
+    {w.demo&&<p className="mw-empty">Fictional preview. Sign in to see your schedule.</p>}
    </aside>
   </div>
   <div className="mw-toast" role="status" aria-live="polite" data-tone={message?.problem?'problem':undefined} data-show={message?true:undefined}>

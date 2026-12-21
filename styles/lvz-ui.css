@@ -267,3 +267,18 @@ body{letter-spacing:-.005em}
 
 /* Little open beside the page leaves half the width: four tiles a row. */
 html[data-lvz-beside] .ui-quick-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+
+/* Keep totals and empty states lightweight inside member tools. */
+.app-frame:not([data-lvz-module="concert"]) .ui-stats{gap:4px 12px}
+.app-frame:not([data-lvz-module="concert"]) .ui-stat{
+ min-height:var(--lvz-tap);padding:6px 0;gap:0;border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--lvz-ink);overflow-wrap:anywhere
+}
+.app-frame:not([data-lvz-module="concert"]) .ui-stat>span{font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet)}
+.app-frame:not([data-lvz-module="concert"]) .ui-stat>strong{font-size:var(--lvz-text-xl);line-height:1.25;font-variant-numeric:tabular-nums}
+.app-frame:not([data-lvz-module="concert"]) :is(a,button).ui-stat{padding-inline:8px;border-radius:12px}
+.app-frame:not([data-lvz-module="concert"]) .ui-stat:is([aria-pressed=true],[data-tone=accent]){background:var(--lvz-sunken);padding-inline:8px;border-radius:12px}
+.app-frame:not([data-lvz-module="concert"]) .ui-empty-state{background:transparent;border-radius:0;gap:3px;padding:12px 0}
+.app-frame:not([data-lvz-module="concert"]) .ui-empty-state:not(:has(p,.ui-button)){display:flex;flex-flow:row wrap;justify-content:flex-start;align-items:center;text-align:left;gap:8px;padding-block:6px}
+.app-frame:not([data-lvz-module="concert"]) .ui-empty-state>.ui-empty-icon{margin:0;color:var(--lvz-ink-quiet)}
+.app-frame:not([data-lvz-module="concert"]) .ui-empty-icon svg{width:18px;height:18px}
+.app-frame:not([data-lvz-module="concert"]) .ui-empty-state strong{color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm);font-weight:500}

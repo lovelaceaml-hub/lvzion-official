@@ -19,3 +19,21 @@
  .talk-inbox [data-talk-room]:has(.talk-ends)>svg:last-child{grid-column:3;grid-row:1}
  .talk-inbox [data-talk-room] .talk-ends{grid-column:2;grid-row:2;max-width:none;flex-direction:row;justify-content:flex-start}
 }
+
+/* Compact Talk rows. Keep the full label and a generous target at every size. */
+.talk-inbox,.talk-threads,.talk-list-actions{--talk-row-height:48px}
+.talk-inbox .ui-row,.talk-threads .ui-row,.talk-list-actions .ui-row{
+ min-height:var(--talk-row-height);padding-block:var(--lvz-space-1);gap:var(--lvz-space-2)
+}
+.talk-inbox .ui-row>.ui-icon-box,.talk-threads .ui-row>.ui-icon-box,.talk-list-actions .ui-row>.ui-icon-box{
+ width:24px;height:24px;background:transparent;color:var(--lvz-ink-quiet)
+}
+.talk-inbox .ui-row>.ui-icon-box svg,.talk-threads .ui-row>.ui-icon-box svg,.talk-list-actions .ui-row>.ui-icon-box svg{
+ width:18px;height:18px;stroke-width:1.6
+}
+.talk-inbox{gap:var(--lvz-space-3)}
+.talk-inbox section>.ui-section-title{margin-block:var(--lvz-space-2) var(--lvz-space-1)}
+.talk-list-actions .talk-saved-done{min-height:44px}
+.talk-list-state{margin-block:var(--lvz-space-2);color:var(--lvz-ink-quiet)}
+.talk-list-state p{margin:0}
+.talk-list-state .ui-text-action{min-height:44px}

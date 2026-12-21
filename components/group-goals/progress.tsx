@@ -2,7 +2,7 @@
 import {useState} from 'react';
 import {CardAction,Empty,Section,Sheet,useConfirm} from './kit';
 import {Pencil,Plus} from '../home-icons';
-import {Hero,Row,Segmented,initialsOf,IconBox} from '../ui-kit';
+import {Row,Segmented,initialsOf,IconBox} from '../ui-kit';
 import {dayLabel,entrySummary,metricInfo,periodLabel,type Entry} from '../../lib/group-goals/contract';
 import {ProgressBar,Reactions,TotalsRow,type Props} from './shared';
 
@@ -33,10 +33,9 @@ export default function Progress({data,send,busy}:Props){
   ||num(form.preachingTimes)+num(form.hours)+num(form.peoplePreached)+num(form.studies)+num(form.fruits)===0;
 
  return <div className="gg-stack">
-  {me.canLog?<Hero className="gg-hero" tag="Today" title="Log your activity" titleId="gg-log-title"
-   detail="Preaching, Bible studies and fruits."
-   action={<button type="button" className="ui-button gg-hero-button" onClick={()=>setForm(blank(data.today))}><Plus size={20}/> Log activity</button>}/>
-   :<p className="ui-hint">You lead this group. Members log their own activity; their progress shows here.</p>}
+  {me.canLog?<div className="gg-actions">
+   <button type="button" className="ui-button" onClick={()=>setForm(blank(data.today))}><Plus size={18}/>Log activity</button>
+  </div>:<p className="ui-hint">Members log their own activity.</p>}
 
   {(shared.length>0||mine.length>0)&&<Section title="Goals in progress">
    <ul className="gg-goal-list">{[...shared,...mine].map(g=><li key={g.id}>
@@ -71,7 +70,7 @@ export default function Progress({data,send,busy}:Props){
     <p className="gg-entry-summary">{entrySummary(e)}</p>
     {e.note&&<p className="gg-entry-note">{e.note}</p>}
     <Reactions type="log" id={e.id} reactions={e.reactions} send={send} label={(e.mine?'your':e.memberName+"'s")+' entry'}/>
-   </li>)}</ul>:<Empty title="No activity yet. Logged preaching and Bible studies appear here for everyone in the group."/>}
+   </li>)}</ul>:<Empty title="No recent activity."/>}
   </Section>
 
   {data.myEntries.length>0&&<Section title="My entries" note="Last 60 days. Edit Preaching results in Preaching.">

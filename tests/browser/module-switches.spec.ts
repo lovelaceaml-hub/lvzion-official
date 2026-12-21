@@ -64,9 +64,9 @@ test('Settings shows the owner row only to the owner',async({page})=>{
  await page.route('**/api/module-switches',r=>owner?r.fulfill({json:list()}):r.fulfill({status:403,json:{error:'Only the owner opens, pauses or retires apps.'}}));
  await page.goto('/appearance');
  await expect(page.getByRole('link',{name:/^Calendar link/})).toBeVisible();
- await expect(page.getByRole('link',{name:/^Open, pause or retire apps/})).toHaveCount(0);
+ await expect(page.getByRole('link',{name:'App access',exact:true})).toHaveCount(0);
  owner=true;await page.reload();
- await expect(page.getByRole('link',{name:/^Open, pause or retire apps/})).toHaveAttribute('href','/settings/apps');
+ await expect(page.getByRole('link',{name:'App access',exact:true})).toHaveAttribute('href','/settings/apps');
 });
 
 test('a member who is not the owner gets a plain message',async({page})=>{

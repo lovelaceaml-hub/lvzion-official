@@ -117,7 +117,7 @@ export default function TalkSaved({v2=false}:{v2?:boolean}={}){
       const what=excerpt(m.body)||(m.forward?'Forwarded message':'Picture or file');
       const where=spaceTitle(spaceKind,spaceName);
       return <article className="talk-saved-v2-card" key={m.id}>
-       <h3>{what}</h3><p className="talk-setting-detail">{where}{remindAt?' · '+(due?'Reminder due':reminderLabel(remindAt)):''}</p>
+       <h3>{what}</h3><p className="talk-setting-detail">{where}{remindAt&&!due?' · '+reminderLabel(remindAt):''}</p>
        <div className="talk-saved-v2-actions">
         {due&&<button type="button" className="ui-button" disabled={pending} onClick={()=>{void save(m.id,true);}}
          aria-label={'Done with the reminder for '+what}>Done</button>}

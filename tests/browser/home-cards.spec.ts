@@ -59,6 +59,6 @@ test('no cards when the apps have nothing to show',async({page})=>{
  await page.route(/\/api\/study-rooms\?day=/,r=>r.fulfill({json:{...rooms,nowMinute:1300}}));
  await page.reload();
  await page.locator('.lvz-period-tabs').getByRole('button',{name:'Today',exact:true}).click();
- await expect(page.getByRole('heading',{name:'Today at a glance'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Schedule'})).toBeVisible();
  await expect(page.locator('.lvz-home-card')).toHaveCount(0);
 });

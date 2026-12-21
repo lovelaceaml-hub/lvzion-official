@@ -202,8 +202,11 @@
 .members-app[data-member-area] .ui-row{border-bottom:0}
 .member-manage-back{margin-top:var(--lvz-space-3)}
 .member-manage-overview .ui-section-head{margin-top:0}
-.member-manage-overview .ui-glass-tight{padding:0 var(--lvz-space-3)}
-.member-manage-overview .ui-row{min-height:56px;padding-block:var(--lvz-space-2)}
+.member-manage-overview .ui-glass-tight{padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+.member-manage-overview .ui-row{min-height:46px;padding:6px 0}
+.member-manage-overview .ui-icon-box{background:none;width:20px;height:22px;color:var(--lvz-ink-quiet)}
+.member-manage-overview .ui-empty-state{padding:4px 0;flex-direction:row;gap:8px;justify-content:flex-start;background:none}
+.member-manage-overview .ui-empty-state strong{font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet)}
 
 /* Keep management controls usable when names and actions wrap. */
 .members-app :is(h1,legend,form button){overflow-wrap:anywhere}

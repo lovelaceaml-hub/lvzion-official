@@ -5,7 +5,7 @@
 .talk-report-queue .ui-row-body strong,.talk-report-card,.talk-report-facts{overflow-wrap:anywhere}
 .talk-report-card{padding:var(--lvz-space-4);border-radius:var(--lvz-radius-md);background:var(--lvz-surface)}
 .talk-report-card h3,.talk-report-confirm h2{margin:0;font-size:var(--lvz-text-lg)}
-.talk-report-card blockquote{margin:var(--lvz-space-2) 0 0;padding:var(--lvz-space-3);border-radius:var(--lvz-radius-md);background:var(--lvz-sunken);white-space:pre-wrap}
+.talk-report-card blockquote{margin:var(--lvz-space-2) 0 0;padding-inline-start:var(--lvz-space-3);border-inline-start:2px solid var(--lvz-line);white-space:pre-wrap}
 .talk-report-facts{display:grid;gap:var(--lvz-space-2);margin:var(--lvz-space-3) 0 0}
 .talk-report-facts dt{font-weight:var(--lvz-weight-strong)}
 .talk-report-facts dd{margin:0;color:var(--lvz-ink-quiet);white-space:pre-wrap}
@@ -28,3 +28,4 @@
  .talk-reports-layout{column-gap:max(var(--lvz-space-6),calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0) + var(--lvz-space-3)))}
  .talk-report-confirm{width:min(calc(50% - 1rem),calc(env(viewport-segment-width 1 0) - 2rem))}
 }
+.talk-report-queue .ui-row{min-height:48px;padding-block:var(--lvz-space-1)}
