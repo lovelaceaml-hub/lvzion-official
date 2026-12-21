@@ -69,3 +69,20 @@ test('member roster preview links to home and honors profile/directory deep link
  await expect(page.getByRole('heading',{name:'My profile'})).toBeVisible();
 });
 
+
+test('Apps keeps search results and favorite actions in reach on a narrow phone',async({page})=>{
+ await page.setViewportSize({width:320,height:700});
+ await page.goto('/experience-preview');
+ await page.getByRole('button',{name:'Open apps'}).click();
+ const sheet=page.getByRole('dialog',{name:'Apps',exact:true});
+ const search=sheet.getByRole('searchbox',{name:'Find an app'});
+ await search.fill('Example Module C');
+ await expect(sheet.getByRole('listitem')).toHaveCount(1);
+ await expect(sheet.getByRole('status')).toHaveText('1 app');
+ await expect(sheet.getByRole('button',{name:'Pin Example Module C'})).toBeEnabled();
+ await search.fill('No such app');
+ await expect(sheet.getByText('No matching apps.')).toBeVisible();
+ expect(await sheet.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+ await sheet.getByRole('button',{name:'Close apps'}).click();
+ await expect(sheet).toBeHidden();
+});
