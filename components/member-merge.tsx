@@ -43,7 +43,7 @@ export default function MemberMerge({check,reload}:Props){
       end={p.a.hasLogin&&p.b.hasLogin?<Tag tone="warning">Two logins</Tag>:undefined} onClick={()=>setOpenKey(openKey===k?null:k)}/>
      {openKey===k&&<PairEditor pair={p} busy={busy} onSend={c=>send(c,'Merged. You can undo it below.')}/>}
     </li>;})}</ul>
-   :<EmptyState icon={<UsersRound/>} title="No duplicates found">No two records share a name, an email or a phone number.</EmptyState>}
+   :<EmptyState icon={<UsersRound/>} title="No duplicates found">No matching names, emails or phone numbers.</EmptyState>}
   </section>
 
   {live.length>0&&<section aria-labelledby="merged-title"><SectionHeader id="merged-title" title="Merged"/>
@@ -60,12 +60,13 @@ function PairEditor({pair,busy,onSend}:{pair:DuplicatePair;busy:boolean;onSend:(
  const [keep,setKeep]=useState(suggestedKeep(pair));const [reason,setReason]=useState('');
  const kept=keep===pair.a.id?pair.a:pair.b,away=keep===pair.a.id?pair.b:pair.a;
  return <div className="drive-editor ui-glass">
-  <fieldset className="merge-choice"><legend>Keep which record?</legend>
+  <fieldset className="merge-choice"><legend>Record to keep</legend>
    {[pair.a,pair.b].map(m=><label key={m.id} className="merge-option"><input type="radio" name={`keep-${pair.a.id}`} value={m.id} checked={keep===m.id} disabled={busy} onChange={()=>setKeep(m.id)}/><span><strong>{m.name}</strong><small>{who(m)}</small></span></label>)}
   </fieldset>
+  <p className="fine-print">Matching names alone do not verify identity.</p>
   <label className="ui-field">How do you know it is the same person?<input className="ui-input" value={reason} maxLength={300} disabled={busy} onChange={e=>setReason(e.target.value)} placeholder="For example: confirmed with them at church"/></label>
   <p className="fine-print">{away.name} will become inactive{away.hasLogin?' and its login will move to the kept record':''}. You can undo this.</p>
-  <button type="button" className="ui-button" disabled={busy||reason.trim().length<5} onClick={()=>void onSend({action:'merge',keepId:kept.id,mergeId:away.id,reason})}>Merge into {kept.name}</button>
+  <button type="button" className="ui-button" disabled={busy||reason.trim().length<5} onClick={()=>void onSend({action:'merge',keepId:kept.id,mergeId:away.id,reason})}>{busy?'Merging…':`Merge into ${kept.name}`}</button>
  </div>;
 }
 
@@ -75,7 +76,7 @@ function MergedRow({entry,busy,onUndo}:{entry:MergeEntry;busy:boolean;onUndo:(re
   <Row title={`${entry.merged.name} into ${entry.kept.name}`} detail={`${entry.reason}${entry.mergedBy?` · ${entry.mergedBy}`:''}, ${new Date(entry.mergedAt).toLocaleDateString(undefined,{month:'short',day:'numeric'})}`}
    end={<Tag tone="success">Merged</Tag>} onClick={()=>setOpen(!open)}/>
   {open&&<div className="drive-editor ui-glass drive-actions">
-   <input className="ui-input" aria-label="Why the merge is undone" value={reason} maxLength={300} disabled={busy} onChange={e=>setReason(e.target.value)} placeholder="Why"/>
+   <label className="ui-field">Why the merge is undone<input className="ui-input" value={reason} maxLength={300} disabled={busy} onChange={e=>setReason(e.target.value)}/></label>
    <button type="button" className="ui-button ui-button-secondary" disabled={busy||reason.trim().length<5} onClick={()=>void onUndo(reason)}>Undo merge</button>
   </div>}
  </>;

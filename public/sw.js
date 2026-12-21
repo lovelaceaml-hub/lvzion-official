@@ -1,4 +1,4 @@
-/* LV Zion: cache only this public fallback and generic icons. Never cache application data. */
+/* LV Zion: cache only this public offline page and generic icons. Never cache application data. */
 'use strict';
 const CACHE_NAME = 'lvz-public-offline-v1';
 const ASSETS = ['/offline.html','/icons/lvz-192.png','/icons/lvz-512.png','/icons/lvz-maskable-512.png'];

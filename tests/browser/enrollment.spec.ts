@@ -31,9 +31,9 @@ test('leader must choose the hierarchy and explicitly verify before assigning',a
  await page.getByRole('button',{name:'Manage',exact:true}).click();
  await page.getByRole('button',{name:'Placement',exact:true}).click();
  const queue=page.locator('section').filter({has:page.getByRole('heading',{name:'Unassigned members',exact:true})});
- await queue.getByLabel('Age category').selectOption({label:'Demo Age Category'});
- await queue.getByLabel('Group').selectOption({label:'Demo Group A'});
- await queue.getByLabel('Unit').selectOption({label:'Demo Unit A1'});
+ await queue.getByRole('button',{name:/^Age category /}).click();await queue.getByRole('option',{name:'Demo Age Category',exact:true}).click();
+ await queue.getByRole('button',{name:/^Group /}).click();await queue.getByRole('option',{name:'Demo Group A',exact:true}).click();
+ await queue.getByRole('button',{name:/^Unit /}).click();await queue.getByRole('option',{name:'Demo Unit A1',exact:true}).click();
  await queue.getByLabel('Verification and placement reason').fill('Independently verified fictional identity');
  await queue.getByRole('button',{name:'Verify and assign member'}).click();
  await expect(queue.getByText('Verify membership and choose an authorized unit.')).toBeVisible();
