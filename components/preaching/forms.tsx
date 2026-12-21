@@ -61,7 +61,7 @@ export function PlanForm({data,session,initial,send,busy,onDone,placeOnly}:{data
   </>}
   <Picker label="Place" value={place} placeholder={data.places.length?'Choose a place':'No places yet'} options={placeOptions(data.places,data.favorites)} onChange={setPlace} disabled={!data.places.length}/>
   {!data.places.length&&<p className="ui-hint">A manager adds the places first.</p>}
-  {load>0&&selected?.teamLimit&&load>=selected.teamLimit&&<p className="ui-notice" data-tone="warning" role="status">This place is expected to be full: {load} {load===1?'team is':'teams are'} already there then (limit {selected.teamLimit}).</p>}
+  {load>0&&selected?.teamLimit&&load>=selected.teamLimit&&<p className="ui-notice" data-tone="warning" role="status">Expected to be full: {load} {load===1?'team':'teams'} scheduled (limit {selected.teamLimit}).</p>}
   {placeOnly&&<label className="ui-field">Why the place changes<textarea className="ui-input" rows={2} maxLength={600} required value={reason} onChange={e=>setReason(e.target.value)}/></label>}
   {!placeOnly&&<>
    {(self?[0,1]:[0,1,2]).map(i=>i===0||partners[i-1]?<div key={i} className="pr-partner">
@@ -144,7 +144,7 @@ export function ResultForm({session,send,busy,onDone}:{session:Session;send:Send
   </fieldset>}
   <label className="ui-field">Note (optional)<textarea className="ui-input" rows={3} maxLength={1200} value={note} onChange={e=>setNote(e.target.value)}/></label>
   {correcting&&<label className="ui-field">Why it changes<input className="ui-input" maxLength={600} required value={reason} onChange={e=>setReason(e.target.value)}/></label>}
-  <p className="ui-hint">One shared result for everyone in the session. {correcting?'The earlier version is kept.':''}</p>
+  <p className="ui-hint">Everyone in the session sees this result. {correcting?'The earlier version is kept.':''}</p>
   <button type="submit" className="ui-button ui-button-block" disabled={busy||tooMany||(correcting&&!reason.trim())}>{busy?'Saving…':correcting?'Save correction':'Save result'}</button>
  </form>;
 }

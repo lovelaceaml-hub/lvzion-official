@@ -44,6 +44,7 @@ test('a member plans with a partner from another group, the leader reviews after
  // Hugo is in another group and confirms. The sheep asks him, and its link opens the session.
  await pr.as(member.hugo);
  await expect(page.getByRole('button',{name:'Ask Little Assistant: answer a preaching plan',exact:true})).toBeVisible();
+ await expect(page.locator('.pr-row').filter({hasText:'Fictional Library Lobby'})).toHaveCount(1);
  const id=await page.evaluate(async week=>(await (await fetch('/api/preaching?week='+week)).json()).mine[0].id as string,mondayOf(vegasDay()));
  await page.goto('/modules/preaching?session='+id);
  await expect(sessionSheet(page).getByRole('button',{name:'Confirm'})).toBeVisible();

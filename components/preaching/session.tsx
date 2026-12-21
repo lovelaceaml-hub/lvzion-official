@@ -10,10 +10,10 @@ export type Open=(kind:'change'|'place'|'result'|'reject',session:Session)=>void
 export function SessionRow({session,now,onOpen,selected}:{session:Session;now:number;onOpen:()=>void;selected?:boolean}){
  const status=sessionStatus(session,now),others=session.participants.filter(p=>!p.self||!session.mine);
  return <button type="button" className="pr-row" aria-current={selected?'true':undefined} onClick={onOpen}>
-  <span className="pr-when"><strong>{dayLabel(sessionDay(session))}</strong><small>{timeRange(session.start,session.end)}</small></span>
   <span className="pr-what"><strong>{session.place?.label??'Place removed'}</strong>
-   <small>{others.length?(session.mine?'With ':'')+others.map(p=>p.name).join(', '):'Partner needed'}</small>
-   <span className="pr-row-tags"><StatusTag status={status}/></span></span>
+   <small>{dayLabel(sessionDay(session))} · {timeRange(session.start,session.end)}</small>
+   {others.length>0&&<small>{others.map(p=>p.name).join(', ')}</small>}</span>
+  <span className="pr-row-tags"><StatusTag status={status}/></span>
  </button>;
 }
 
