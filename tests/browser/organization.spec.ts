@@ -4,8 +4,11 @@ import type {Command} from '../../lib/contracts';
 import {enrollmentLeaderPreview,applyEnrollmentPreview} from '../../lib/enrollment-demo';
 
 const actor=id(4,105),categoryA=id(1,1),categoryB=id(1,2),groupA=id(2,1),groupB=id(2,2),unitA2=id(3,2),unitB=id(3,3);
-async function organizationPage(page:Page,{retryCreate=false,retryRename=false,actorId=actor}:{retryCreate?:boolean;retryRename?:boolean;actorId?:string}={}){
+async function organizationPage(page:Page,{retryCreate=false,retryRename=false,crowded=false,actorId=actor}:{retryCreate?:boolean;retryRename?:boolean;crowded?:boolean;actorId?:string}={}){
  let state:DemoState=initialDemo();state.categories=[{id:categoryA,name:'Category A'},{id:categoryB,name:'Category B'}];state.groups[0].name='Group 1';state.groups[1]={...state.groups[1],name:'Group 1',parentId:categoryB};state.units.forEach((u,i)=>u.name=i===1?'Unit 2':'Unit 1');
+ if(crowded)for(let n=200;n<240;n++)state.people.push({
+  id:id(4,n), name:'Fictional Member '+n+' With a Long Display Name', status:'active', groupId:groupA, unitId:unitA2,
+ });
  const commands:Command[]=[],receipts=new Set<string>();let failed=false;
  await page.route('**/api/members',r=>r.fulfill({json:demoWorkspace(state,actorId)}));
  await page.route('**/api/members/command',async r=>{const c=r.request().postDataJSON() as Command;commands.push(c);try{if(retryRename&&!failed&&c.action==='member.rename'){failed=true;await r.fulfill({status:503,json:{error:'Temporary save failure. Try again.'}});return;}if(!receipts.has(c.requestId)){state=demoCommand(state,actorId,c);receipts.add(c.requestId);}if(retryCreate&&!failed&&c.action==='organization.create'){failed=true;await r.fulfill({status:503,json:{error:'Temporary connection failure. Retry the unchanged form.'}});return;}await r.fulfill({json:{ok:true}});}catch(error){await r.fulfill({status:400,json:{error:(error as Error).message}});}});
@@ -101,4 +104,27 @@ test('member editor keeps a failed save in view and returns keyboard focus after
  await save.click();
  await expect(dialog).toHaveCount(0);
  await expect(page.getByRole('button',{name:/Ben Example Renamed/})).toBeFocused();
+});
+
+test('a long member list can reach and submit the last option with the keyboard',async({page})=>{
+ await page.setViewportSize({width:320,height:740});
+ const {commands}=await organizationPage(page,{crowded:true});
+ await page.getByText('Appoint organizational leadership',{exact:true}).click();
+ const form=page.locator('form').filter({has:page.getByRole('button',{name:'Record appointment',exact:true})});
+ const member=picker(form,'Member');
+ await member.focus();
+ await page.keyboard.press('ArrowDown');
+ const list=form.getByRole('listbox');
+ await expect(list).toBeFocused();
+ await page.keyboard.press('ArrowUp');
+ const last=list.getByRole('option',{name:'Fictional Member 239 With a Long Display Name'});
+ await expect(last).toHaveAttribute('data-active','true');
+ await expect.poll(()=>list.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
+ await page.keyboard.press('Enter');
+ await expect(member).toBeFocused();
+ await expect(member).toContainText('Fictional Member 239');
+ await form.getByLabel('Reason for this change').fill('Verified fictional assignment');
+ await form.getByRole('button',{name:'Record appointment',exact:true}).click();
+ await expect.poll(()=>commands.length).toBe(1);
+ expect(commands[0].payload).toMatchObject({memberId:id(4,239),role:'unit_leader',unitId:unitA2});
 });
