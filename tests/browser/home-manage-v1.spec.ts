@@ -59,7 +59,7 @@ test('leaders go directly from Home to authorized queues and tools',async({page}
  await expect(page.getByRole('heading',{name:'Tools'})).toBeVisible();
  await expect(page.getByRole('link',{name:'Account access'})).toBeVisible();
  await expect(page.getByRole('link',{name:'Duplicates'})).toHaveCount(0);
- await expect(page.getByRole('link',{name:'Open, pause or retire apps'})).toHaveCount(0);
+ await expect(page.getByRole('link',{name:'App access',exact:true})).toHaveCount(0);
  await expect(page.getByRole('link',{name:'Worship Duty tools'})).toHaveAttribute('href','/modules/worship-duty?tab=manage');
  await expect(page.getByText('Open management tools')).toHaveCount(0);
  await page.setViewportSize({width:320,height:780});

@@ -41,7 +41,7 @@ export default function AppearancePicker(){
    </div>
    {owner&&<><h2 className="settings-label">Owner</h2>
    <div className="settings-card">
-    <a className="settings-row" href="/settings/apps" aria-label="Open, pause or retire apps"><span className="settings-tile" aria-hidden="true"><SlidersHorizontal size={18}/></span><span className="settings-text"><strong>App access</strong></span><ChevronRight size={18}/></a>
+    <a className="settings-row" href="/settings/apps" aria-description="Open, pause or retire apps"><span className="settings-tile" aria-hidden="true"><SlidersHorizontal size={18}/></span><span className="settings-text"><strong>App access</strong></span><ChevronRight size={18}/></a>
    </div></>}
    <h2 className="settings-label">Account and help</h2>
    <div className="settings-card">

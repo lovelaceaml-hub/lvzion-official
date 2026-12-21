@@ -30,5 +30,7 @@
 .lvz-switcher-order-row span{flex:1;min-width:0;overflow-wrap:anywhere}
 .lvz-switcher-order-row button:disabled{opacity:.35}
 .lvz-switcher :focus-visible{outline-offset:-2px}
+.lvz-switcher-heading button{border-radius:50%}
+.lvz-switcher-heading button:focus-visible{outline-width:2px}
 @media(hover:hover){.lvz-switcher .lvz-app-open:hover,.lvz-switcher button:enabled:hover{background:var(--lvz-sunken)}}
 @media(forced-colors:active){.lvz-switcher-views button[aria-pressed=true]{text-decoration:underline}.lvz-switcher .lvz-pin-on{outline:2px solid Highlight;outline-offset:-4px}}

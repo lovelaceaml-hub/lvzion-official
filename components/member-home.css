@@ -81,11 +81,8 @@
 .lvz-day.lvz-day-active i{background:var(--lvz-on-accent)}
 
 /* Community rail: below the day on phones, a side column on wide screens. */
-.lvz-home-side{margin-top:var(--lvz-space-6)}
+.lvz-home-side{margin-top:12px}
 .lvz-rail{padding:var(--lvz-space-5)}
-.lvz-rail h2{margin-top:var(--lvz-space-2);font:var(--lvz-display-weight) var(--lvz-text-xl)/1.15 var(--lvz-font-display);letter-spacing:-.03em;overflow-wrap:anywhere}
-.lvz-rail-lede{margin-top:var(--lvz-space-1);color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm)}
-.lvz-rail-list{margin-top:var(--lvz-space-3);border-top:1px solid var(--lvz-line)}
 
 /* Manage and Notifications views */
 .lvz-management,.lvz-notifications{max-width:var(--lvz-reading-max);padding-top:var(--lvz-space-2)}
@@ -131,7 +128,6 @@
  .lvz-home-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:var(--lvz-space-8);align-items:start}
  .lvz-home-side{position:sticky;top:calc(96px + env(safe-area-inset-top,0px));margin-top:var(--lvz-space-3)}
  .lvz-rail{padding:0}
- .lvz-rail h2{font-size:var(--lvz-text-2xl)}
 }
 /* Needs you and the My Week line on Home (plan hm-d01 a, hm-f09). */
 .lvz-needs{margin-bottom:var(--lvz-space-4)}
@@ -218,3 +214,13 @@
 .lvz-body .lvz-activity-body small{font-size:var(--lvz-text-sm)}
 .lvz-body .lvz-activity .lvz-time-group{padding:0}
 .lvz-body .lvz-next-day .ui-row:hover,.lvz-body .lvz-activity:hover{background:var(--lvz-sunken)}
+
+.lvz-body .lvz-rail .ui-icon-box{background:none;width:20px;height:22px;color:var(--lvz-ink-quiet)}
+.lvz-body .lvz-rail .ui-row{padding:6px 0;min-height:46px}
+.lvz-body .lvz-rail .ui-row-body{gap:2px}
+.lvz-body .lvz-rail .ui-row-body small{line-height:1.35}
+:root[data-lvz-scheme=dark] .lvz-experience .lvz-period-tabs>button[aria-pressed=true]{background:transparent;box-shadow:none}
+@media(max-width:359px){
+ .lvz-experience .lvz-favorite-grid{grid-template-columns:1fr}
+ .lvz-favorite-grid .ui-quick.lvz-favorite-item{padding-right:56px}
+}

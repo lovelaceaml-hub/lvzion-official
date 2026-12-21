@@ -83,13 +83,16 @@ export default function MyWeek({week:w,agendaMode}:{week:MyWeekState;agendaMode?
  const label=w.isThisWeek?'This week':weekRange(w.days);
 
  function itemRow(i:WeekItem){
+  const isNext=!unified&&i.key===next?.key;
+  const detail=i.meta?.startsWith(i.source+' · ')?i.meta.slice(i.source.length+3):i.meta;
   const Icon=ICON[i.kind],started=hasStarted(i,w.today,w.now),asked=i.duty?.asked,host=i.prayer;
   return <li key={i.key} className="mw-item" data-row={i.key} tabIndex={-1}>
    <Icon className="mw-row-icon" size={18} aria-hidden="true"/>
    <div className="mw-item-body">
+    {isNext&&<small className="mw-upcoming">Next · {i.day===w.today?'Today':i.day===addCalendarDays(w.today,1)?'Tomorrow':weekday(i.day)}</small>}
     <small>{span(i)} · {i.source}</small>
     <strong>{i.href&&!w.demo?<a href={i.href}>{i.title}</a>:i.title}</strong>
-    {i.meta&&<p>{i.meta}</p>}
+    {detail&&<p>{detail}</p>}
     {asked&&<Tag tone="warning">{asked.coverOpen?'Asked off':'Change requested'}{asked.reason?' ('+reasonLabel(asked.reason)+')':''}. {asked.coverOpen?'Your leader will find cover':'Waiting for your leader'}</Tag>}
     {host?.requestId&&<Tag tone="warning">Change requested. Waiting for a coordinator</Tag>}
     {host?.confirmed&&!host.requestId&&<Tag tone="success">Confirmed</Tag>}
@@ -133,7 +136,7 @@ export default function MyWeek({week:w,agendaMode}:{week:MyWeekState;agendaMode?
      <h2 id="mw-urgent">{urgent.title}</h2><p>{urgent.meta}. {why(urgent)}</p>
      <div className="mw-actions">{coverButton(urgent)}<a className="ui-button ui-button-secondary" href={urgent.href} aria-label={'See details for '+urgent.title}>Details</a></div>
     </section>}
-    {!unified&&next&&<section className="mw-lead mw-next" aria-labelledby="mw-next">
+    {!unified&&next&&next.day!==w.day&&<section className="mw-lead mw-next" aria-labelledby="mw-next">
      <div className="mw-lead-top"><small>Next · {next.day===w.today?'Today':next.day===addCalendarDays(w.today,1)?'Tomorrow':weekday(next.day)} · {span(next)}</small></div>
      <h2 id="mw-next">{next.title}</h2>{next.meta&&<p>{next.meta}</p>}
     </section>}

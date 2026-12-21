@@ -16,7 +16,7 @@ test('an ordinary week shows each app once and what is next',async({page})=>{
  await openMyWeek(page);
  await expect(page.getByText('December 14 to 20')).toBeVisible();
  await expect(page.getByText('3 duties, 2 room bookings, 1 morning prayer. Las Vegas time.')).toBeVisible();
- await expect(page.getByRole('region',{name:'Usher Door'})).toContainText('Today');
+ await expect(page.locator('.mw-item').filter({hasText:'Usher Door'})).toContainText('Today');
  await expect(day(page,'Tuesday, December 15')).toHaveAttribute('aria-pressed','true');
  await expect(page.getByText('7:30 PM to 9:30 PM · Worship Duty')).toHaveCount(1);
  await day(page,'Saturday, December 19').click();
@@ -121,7 +121,7 @@ test('a part that fails is named instead of looking empty',async({page})=>{
 });
 test('the My Week tab of the member workspace shows the same week',async({page})=>{
  await openMyWeek(page,{path:'/members/manage?tab=week'});
- await expect(page.getByRole('region',{name:'Usher Door'})).toContainText('Next · Today');
+ await expect(page.locator('.mw-item').filter({hasText:'Usher Door'})).toContainText('Next · Today');
  await expect(page.getByRole('heading',{name:'Duties to cover'})).toBeVisible();
 });
 

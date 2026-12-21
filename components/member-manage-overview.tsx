@@ -51,7 +51,7 @@ export default function MemberManageOverview({workspace,feed,tools,owner,loading
    <Glass tight>
     {anyTools?<ul className="ui-list">
      {tools.map(tool=><li key={tool.id}><Row href={manageTool(tool.id)} lead={<IconBox>{tool.icon}</IconBox>} title={tool.id==='access'?'Account access':tool.label}/></li>)}
-     {owner&&<li><Row href="/settings/apps" lead={<IconBox><ShieldCheck size={20}/></IconBox>} label="Open, pause or retire apps" title="App access"/></li>}
+     {owner&&<li><Row href="/settings/apps" lead={<IconBox><ShieldCheck size={20}/></IconBox>} title="App access"/></li>}
      {modules.map(m=><li key={m.id}><Row href={moduleTool(m.route)} lead={<IconBox><ModuleIcon route={m.route} size={20}/></IconBox>} label={m.name+' tools'} title={m.name}/></li>)}
     </ul>:<EmptyState icon={<ShieldCheck/>} title={checking?'Loading tools…':feedFailed?'Tools unavailable':'No management tools available'}
      role={checking?'status':undefined} action={!checking&&<a className="ui-button ui-button-secondary" href={MEMBER_HOME}>Home</a>}/>}

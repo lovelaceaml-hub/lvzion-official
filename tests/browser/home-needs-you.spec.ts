@@ -100,6 +100,12 @@ test('one Apps sheet: pinning from the header saves favorites and Quick access f
  await page.route('**/api/members/experience/favorites',async r=>{saved=r.request().postDataJSON();const ids=(saved as {moduleIds:string[]}).moduleIds;await r.fulfill({json:{favorites:ids,favoriteVersion:1}});});
  await page.getByRole('banner').getByRole('button',{name:'Open apps'}).click();
  const sheet=page.getByRole('dialog',{name:'Apps',exact:true});
+ const row=sheet.locator('.lvz-app-row').filter({hasText:'Contacts'});
+ await expect(row).toHaveCount(1);
+ await expect(row.locator('small')).toHaveCount(0);
+ const height=await row.evaluate(el=>el.getBoundingClientRect().height);
+ expect(height).toBeGreaterThanOrEqual(44);
+ expect(height).toBeLessThanOrEqual(52);
  await sheet.getByRole('button',{name:'Pin Contacts'}).click();
  await expect(sheet.getByRole('button',{name:'Unpin Contacts'})).toHaveAttribute('aria-pressed','true');
  expect(saved).toEqual({moduleIds:[expect.any(String)],expectedVersion:0});

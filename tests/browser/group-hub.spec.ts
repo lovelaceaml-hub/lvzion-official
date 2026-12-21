@@ -99,7 +99,7 @@ test('students, prayer and care, calendar and attendance',async({page})=>{
   await expect(page.locator('.gg-service',{hasText:'Fictional Sabbath Morning'})).toContainText('Church service');
   await capture(page,'our-group-calendar-leader');
   await tab(page,'Overview');
-  await expect(page.getByRole('heading',{name:'Our group at a glance'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Group totals'})).toBeVisible();
   await capture(page,'our-group-overview-leader');
  }finally{await gg.close();}
 });

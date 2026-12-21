@@ -37,7 +37,7 @@ export function FrameControls(props:Controls){
 const publicRoutes=['/sign-in','/sign-up','/signup','/reset-password','/request-access','/activate','/auth','/install','/concert','/mothers-love'];
 export const isPublicRoute=(path:string)=>path==='/'||publicRoutes.some(r=>path===r||path.startsWith(r+'/'));
 function routeDetails(path:string):{title:string;icon:IconName}{
- if(path==='/appearance')return{title:'Appearance',icon:'contrast'};
+ if(path==='/appearance')return{title:'LV Zion',icon:'contrast'};
  const style=moduleStyleFor(path);
  if(style)return{title:style.title,icon:style.icon};
  if(path.startsWith('/modules/'))return{title:path.split('/')[2].split('-').filter(Boolean).map(s=>s[0].toUpperCase()+s.slice(1)).join(' ')||'Apps',icon:'apps'};

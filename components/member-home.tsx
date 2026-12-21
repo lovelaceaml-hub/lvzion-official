@@ -315,13 +315,10 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
    </aside>}
    {!unified&&period!=='week'&&<aside className="lvz-home-side" aria-label="Your community">
     <div className="ui-glass lvz-rail">
-     <p className="ui-eyebrow">Your group</p>
-       <h2>{group}</h2>
-     <p className="lvz-rail-lede">{unit==='Unassigned'?'A leader assigns your unit.':unit}</p>
      <ul className="ui-list lvz-rail-list">
       <li><Row href={route('people')} label={'Open your group directory, '+group} lead={<IconBox><UsersRound size={22}/></IconBox>}
-       title="Group directory" detail={'Names only · '+plural(w.directory.length,'visible member','visible members')}/></li>
-      {next&&<li><Row onClick={()=>setSelectedEvent(next)} lead={<IconBox><Clock3 size={22}/></IconBox>} title={next.title}
+       title="Group directory" detail={plural(w.directory.length,'member','members')+' · Names only'}/></li>
+      {period==='calendar'&&next&&<li><Row onClick={()=>setSelectedEvent(next)} lead={<IconBox><Clock3 size={22}/></IconBox>} title={next.title}
        detail={(next.date===today?'Today':formatDay(next.date,{weekday:'short',month:'short',day:'numeric'}))+' · '+(next.allDay?'All day':displayTime(next.startTime))}/></li>}
      </ul>
     </div>
