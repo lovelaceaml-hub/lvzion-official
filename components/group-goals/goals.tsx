@@ -33,7 +33,7 @@ export default function Goals({data,send,busy}:Props){
   ||(form.period==='custom'&&!form.endsOn)||(Boolean(form.endsOn)&&form.endsOn<form.startsOn);
 
  return <div className="gg-stack">
-  {scopes.length>0&&<div className="ui-primary-dock"><button type="button" className="ui-button" onClick={start}><Plus size={20}/>New goal</button></div>}
+  {scopes.length>0&&<div className="ui-primary-dock"><button type="button" className="ui-button" disabled={busy} onClick={start}><Plus size={20}/>New goal</button></div>}
   {groups.map(([scope,title,list])=><Section key={scope} title={title}
    note={scope==='group'?'Set by the group leader.':scope==='unit'?'Set by unit leaders.':'Each member sets their own.'}>
    {list.length?<ul className="gg-goal-list">{list.map(g=><li key={g.id}>
@@ -42,9 +42,9 @@ export default function Goals({data,send,busy}:Props){
     {g.status!=='active'&&<Tag tone={g.status==='finished'?'success':undefined}>{g.status==='finished'?'Finished':'Starts '+dayLabel(g.startsOn,false)}</Tag>}
     <div className="gg-goal-figure">{g.progress} / {g.target} <span>{metricInfo(g.metric).unit}</span></div>
     <ProgressBar progress={g.progress} target={g.target} label={(g.title??metricInfo(g.metric).label)+' progress'}/>
-    {g.canEdit&&<div className="gg-actions"><CardAction onClick={()=>edit(g)}>Edit</CardAction>
-     <CardAction onClick={()=>confirm({title:'End this goal?',message:'It will no longer show.',action:'End goal',run:()=>{void send('goal.end',{goalId:g.id,expectedVersion:g.version});}})}>End goal</CardAction></div>}
-   </li>)}</ul>:<Empty title="No goals yet."/>}
+    {g.canEdit&&<div className="gg-actions"><CardAction disabled={busy} onClick={()=>edit(g)}>Edit</CardAction>
+     <CardAction disabled={busy} onClick={()=>confirm({title:'End this goal?',message:'It will no longer show.',action:'End goal',run:()=>{void send('goal.end',{goalId:g.id,expectedVersion:g.version});}})}>End goal</CardAction></div>}
+   </li>)}</ul>:<Empty title={'No '+title.toLowerCase()+' yet.'}/>}
   </Section>)}
 
   <Sheet open={form!==null} title={form?.goalId?'Edit goal':'New goal'} onClose={()=>setForm(null)}>

@@ -29,7 +29,7 @@ test('the old address opens Our Group at the Gospel plan, and the leader week st
   await expect(page.getByText('not yet published')).toBeVisible();
 
   await gg.as(member.gina);
-  await expect(page.getByText('No plan has been published for this week.')).toBeVisible();
+  await expect(page.getByText('No plan published this week.')).toBeVisible();
   await expect(page.getByText('Fictional plan for the week')).toHaveCount(0);
   await expect(page.getByLabel('Preaching this week')).toHaveCount(0);
 
@@ -128,9 +128,18 @@ test('retrying an unchanged draft after an uncertain response reuses the command
 test('phone, Duo and desktop widths fit without sideways scrolling',async({page})=>{
  const gg=await openGroupGoals(page,{as:member.isla,gospel:true,path:'/modules/group-goals?section=plan'});
  try{
-  for(const width of [320,390,640,1280]){
+  const week=page.getByRole('group',{name:'Week',exact:true});
+  await week.getByRole('button',{name:'Previous week'}).click();
+  await expect(week.getByRole('button',{name:'This week'})).toBeVisible();
+  for(const [width,textSize] of [[320,'100%'],[320,'200%'],[390,'100%'],[669,'100%'],[1280,'100%']] as const){
    await page.setViewportSize({width,height:width>900?900:800});
+   await page.evaluate(size=>{document.documentElement.style.fontSize=size;},textSize);
    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+   const day=await week.locator('p').boundingBox();
+   const previous=await week.getByRole('button',{name:'Previous week'}).boundingBox();
+   const next=await week.getByRole('button',{name:'Next week'}).boundingBox();
+   expect(day!.x).toBeGreaterThanOrEqual(previous!.x+previous!.width);
+   expect(day!.x+day!.width).toBeLessThanOrEqual(next!.x);
   }
   expect(await page.locator(`[data-gg-viewer="${mid(member.isla)}"]`).count()).toBe(1);
  }finally{await gg.close();}

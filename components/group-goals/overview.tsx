@@ -27,7 +27,6 @@ export default function Overview({data,go}:Props){
 
  return <div className="gg-stack">
   {me.canLog&&<Hero className="gg-hero" tag="Today" title="Log your activity" titleId="gg-overview-log"
-   detail="Every effort counts. Your group sees it and cheers you on."
    action={<button type="button" className="ui-button gg-hero-button" onClick={()=>open('progress')}><Plus size={20}/> Log activity</button>}/>}
 
   <StatGrid label="This week">
@@ -40,9 +39,9 @@ export default function Overview({data,go}:Props){
     title={!p.body?'Picture or file':p.body.length>90?p.body.slice(0,90).trimEnd()+'…':p.body} detail={p.authorName??''}/></li>)}</ul>
   </Section>}
 
-  <Section title="Your next steps" note="The coming week.">
+  <Section title="Your next steps" note="Next 7 days">
    {myNext.length?<ul className="ui-list">{myNext.slice(0,6).map(n=><li key={n.key}><Row onClick={()=>open(n.tab)} lead={<IconBox>{n.icon}</IconBox>} title={n.title} detail={n.detail}/></li>)}</ul>
-    :<p className="ui-hint">Nothing due. Well done!</p>}
+    :<p className="ui-hint">Nothing due this week.</p>}
   </Section>
 
   <Section title="Our group at a glance">
