@@ -41,7 +41,7 @@ function routeDetails(path:string):{title:string;icon:IconName}{
  const style=moduleStyleFor(path);
  if(style)return{title:style.title,icon:style.icon};
  if(path.startsWith('/modules/'))return{title:path.split('/')[2].split('-').filter(Boolean).map(s=>s[0].toUpperCase()+s.slice(1)).join(' ')||'Apps',icon:'apps'};
- if(path==='/install')return{title:'Install LV Zion',icon:'apps'};
+ if(path==='/install')return{title:'LV Zion',icon:'apps'};
  return{title:'LV Zion',icon:'home'};
 }
 /**

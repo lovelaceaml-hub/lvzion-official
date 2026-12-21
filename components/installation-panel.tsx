@@ -41,7 +41,7 @@ export default function InstallationPanel(){
   <aside><ShieldCheck size={18}/><span>Installation doesn’t create an account. Your account permissions apply on every device.</span></aside>
   <section aria-labelledby="offline-guide">
    <h2 id="offline-guide">Offline page</h2>
-   <p>Only the notice and icons are saved offline. Member data and unsent changes aren’t saved.</p>
+   <p>Saves a connection notice and icons only. No member data or unsent changes.</p>
    <button type="button" className="ui-button" aria-live="polite" disabled={!!busy||offlineReady} onClick={()=>void offline()}>
     {offlineReady?<><Check size={18}/>Offline page saved</>:busy==='offline'?'Saving…':'Save offline page'}
    </button>
