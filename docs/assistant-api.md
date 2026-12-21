@@ -33,12 +33,11 @@ Little Assistant reads each area with that module's own database function, as th
 |---|---|---|
 | `apps` | Apps home and notices | (read only) |
 | `members` | Own profile, directory, departments, groups, units, managed members | Members app commands (e.g. own contact details; leader actions where their role allows) |
-| `worship-duty` | Services, duties, requests, days off | Request a change, withdraw, availability; leaders: assign or clear |
+| `worship-duty` | Services, duties including Guidance Teacher, requests, days off | Request a change, withdraw, availability; leaders: assign or clear |
 | `study-rooms` | One day's rooms and bookings | Reserve, cancel and the other booking actions |
 | `group-goals` | Goals and progress | Log progress, goals |
 | `group-hub` | Students, care, calendar, talk | Our Group hub commands |
 | `gospel-planning` | The week's plan, sessions, updates | Gospel Planning commands |
-| `guidance-teachers` | One date's services and positions | Guidance Teachers commands |
 | `morning-prayer` | The next two weeks of prayer meetings | Work Mission Prayer commands |
 | `contacts` | Own private contacts and agenda | Contacts commands |
 | `concert` | Own event invitations and tickets | (read only) |

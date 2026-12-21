@@ -6,8 +6,9 @@
  * Every name and action comes from worship_board; the database checks every change again.
  */
 import {useCallback,useEffect,useMemo,useRef,useState,type CSSProperties,type ReactNode} from 'react';
-import {addDays,addMonths,dayLong,dayShort,departmentName,dutyName,isFeast,monthName,myDuties,pendingRequest,started,tasksFor,vegasClock,vegasDay,waitingSwap,weekdayShort,WorshipError} from '../../../lib/worship-duty/board-contract';
+import {addDays,addMonths,dayLong,dayShort,departmentName,dutyName,slotName,isFeast,monthName,myDuties,pendingRequest,started,tasksFor,vegasClock,vegasDay,waitingSwap,weekdayShort,WorshipError} from '../../../lib/worship-duty/board-contract';
 import type {Board,BoardDuty,BoardService,BoardSwap,SwapOptions} from '../../../lib/worship-duty/board-contract';
+import {guidanceDepartment,guidanceRole,isGuidanceDuty} from '../../../lib/worship-duty/domain';
 import {REASONS} from '../../../lib/worship-duty/cover-contract';
 import {ChevronLeft,ChevronRight,Check,Clock3,CalendarDays} from '../../home-icons';
 import {EmptyState,Glass,Tag} from '../../ui-kit';
@@ -108,17 +109,18 @@ function MyDuty({board,month,today,act,api}:{board:Board;month:string;today:stri
     {own.length===0?<p className="wdb-quiet">{services.map(s=>`${s.worship} ${s.period}`).join(' · ')}{feast&&<span className="wdb-feast-mark">Feast</span>}</p>
     :<div className="wdb-cards">{own.map(({service:s,duty:d})=>{
      const key=s.id+':'+d.dutyId,isOpen=opened===key,req=pendingRequest(board,s.id,d.dutyId),swap=waitingSwap(board,s.id,d.dutyId),past=started(s,board.now);
+     const guidance=isGuidanceDuty(d.dutyId);
      const team=s.duties.filter(x=>x.department===d.department);
      return <article key={key} className="wdb-card" data-open={isOpen||undefined} data-cancelled={s.status==='cancelled'||undefined}>
-      <button type="button" className="wdb-card-head" aria-expanded={isOpen} onClick={()=>setOpen(isOpen?'':key)}>
-       <span className="wdb-time">{vegasClock(s.startsAt)}</span><strong>{dutyName(board.catalog,d.dutyId)}</strong>
+      <button type="button" className="wdb-card-head" data-guidance={guidance||undefined} aria-expanded={isOpen} onClick={()=>setOpen(isOpen?'':key)}>
+       <span className="wdb-time">{vegasClock(s.startsAt)}</span><strong>{guidance?<>Guidance Teacher <span className="wdb-sanctuary">{slotName(board.catalog,d.dutyId)}</span></>:dutyName(board.catalog,d.dutyId)}</strong>
        {s.status==='cancelled'?<Tag tone="danger">Cancelled</Tag>:req?<Tag tone="warning">Waiting</Tag>:swap?<Tag tone="warning">Swap</Tag>:d.conflict?<Tag tone="warning">Day off</Tag>:null}
        <ChevronRight size={18} className="wdb-chev"/>
       </button>
       {isOpen&&<div className="wdb-card-body">
-       <p className="wdb-meta">{s.worship} · {s.period} · {s.place}</p>
-       <p className="wdb-team-title">{departmentName(board.catalog,d.department)} team</p>
-       <ul className="wdb-team">{team.map(x=><li key={x.dutyId} data-mine={x.isMine||undefined}><span>{dutyName(board.catalog,x.dutyId)}</span><strong>{x.isMine?'You':x.name??'Open'}</strong></li>)}</ul>
+       <p className="wdb-meta">{s.worship} · {s.period}{!guidance&&' · '+s.place}</p>
+       <p className="wdb-team-title">{guidance?guidanceRole:departmentName(board.catalog,d.department)+' team'}</p>
+       <ul className="wdb-team">{team.map(x=><li key={x.dutyId} data-mine={x.isMine||undefined}><span>{slotName(board.catalog,x.dutyId)}</span><strong>{x.isMine?'You':x.name??'Open'}</strong></li>)}</ul>
        {d.conflict&&<p className="wdb-note">You marked this day off. You are still on this duty until your leader changes it.</p>}
        {!past&&s.status==='published'&&<div className="wdb-actions">
         {req?<button type="button" className="ui-button ui-button-secondary" onClick={()=>void act('duty',{op:'withdraw',requestId:req.id},'Request withdrawn.')}>Withdraw request</button>
@@ -215,8 +217,9 @@ function DayPane({board,date,services,filter,act}:{board:Board;date:string;servi
     {groups.length===0&&<p className="wdb-note">No duties to show.</p>}
     {groups.map(g=><div key={g} className="wdb-dept">
      <p className="wdb-team-title">{departmentName(board.catalog,g)}</p>
+     {g===guidanceDepartment&&<p className="wdb-note">{guidanceRole}</p>}
      <ul className="wdb-team">{shown.filter(d=>d.department===g).map(d=><li key={d.dutyId} data-mine={d.isMine||undefined} data-open={!d.name||undefined}>
-      <span>{dutyName(board.catalog,d.dutyId)}</span>
+      <span>{slotName(board.catalog,d.dutyId)}</span>
       <strong>{d.isMine?'You':d.name??'Open'}</strong>
       {d.canCover&&!started(s,board.now)&&(d.offered
        ?<button type="button" className="wdb-text-button" onClick={()=>void act('cover',{op:'take_back',serviceId:s.id,dutyId:d.dutyId},'Offer taken back.')}>Take back</button>

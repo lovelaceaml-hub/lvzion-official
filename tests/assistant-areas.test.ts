@@ -36,7 +36,6 @@ const CASES:Case[]=[
  {area:'group-hub',read:'group_hub_workspace',write:'group_hub_command',command:{op:'care.save',careId:null,expectedVersion:null,groupId:id(30),kind:'prayer',aboutMemberId:null,title:'Pray for travel',details:null,visibility:'group'}},
  {area:'gospel-planning',read:'gospel_planning_workspace',write:'gospel_planning_command',command:{action:'plan.save',payload:{week:monday,expected:0,review:'',plan:'Visit two families',nextAction:''}}},
  {area:'preaching',read:'preaching_workspace',write:'preaching_command',command:{action:'session.respond',payload:{id:id(70),expected:1,expectedResponse:0,response:'accepted'}}},
- {area:'guidance-teachers',read:'guidance_teachers_workspace',write:'guidance_teachers_command',command:{op:'assign',serviceId:id(40),expectedVersion:1,location:'main',position:1,memberId:id(1)}},
  {area:'morning-prayer',read:'mpg_live_home',write:'mpg_live_command',command:{expectedVersion:1,action:{type:'volunteer',occurrenceIds:[id(50)]}}},
  {area:'contacts',read:'contacts_little_agenda_r1',write:'contacts_little_command_r1',command:{id:id(60),version:0,operation:'create',data:{name:'Ben Example'}}}
 ];

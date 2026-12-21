@@ -155,3 +155,21 @@ test.describe('Manage: Fill, Checks and People',()=>{
   await expect.poll(()=>mock.boardCommands.at(-1)).toEqual({group:'manage',command:{op:'qualify',memberId:'11111111-1111-4111-8111-000000000003',dutyId:'usher_door',enabled:false,expectedVersion:3}});
  });
 });
+
+test('Guidance Teacher is a regular duty on the service roster',async({page},info)=>{
+ await page.setViewportSize({width:320,height:760});
+ await openWorship(page,'guidance');
+ await showMonthOf(page,4);
+ const card=page.locator('.wdb-card').filter({hasText:/Guidance Teacher\s*Main Sanctuary #1/});
+ await expect(card.getByText('Sit with the children during worship.')).toBeVisible();
+ await expect(card.getByRole('button',{name:"Can't make it"})).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ await info.attach('guidance-duty',{body:await page.screenshot(),contentType:'image/png'});
+ await dock(page).getByRole('button',{name:'Schedule',exact:true}).click();
+ await showMonthOf(page,4);
+ const group=page.locator('.wdb-dept').filter({hasText:'Guidance Teachers'});
+ await expect(group.getByRole('listitem')).toHaveCount(4);
+ await expect(group.getByText('Small Sanctuary #2')).toBeVisible();
+ await expect(page.getByText('Usher Sisters',{exact:true})).toBeVisible();
+ await expect(page.getByRole('link',{name:'Guidance Teachers'})).toHaveCount(0);
+});

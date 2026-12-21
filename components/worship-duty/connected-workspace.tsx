@@ -5,7 +5,7 @@
  * service, assignment and song comes from the authorized workspace; empty is valid.
  */
 import {useCallback,useEffect,useMemo,useRef,useState,type CSSProperties} from 'react';
-import {allDepartments,departmentOf,dutyLabel as title,hasChoir,hasThanks} from '../../lib/worship-duty/domain';
+import {departmentLabel,allDepartments,departmentOf,dutyLabel as title,hasChoir,hasThanks} from '../../lib/worship-duty/domain';
 import type {Duty} from '../../lib/worship-duty/domain';
 import {WorshipError,firstSuggestion,isClosed} from '../../lib/worship-duty/api-contract';
 import type {CandidateList,Command,ProgramItem,ProgramView,ServiceView,SongList,Workspace} from '../../lib/worship-duty/api-contract';
@@ -174,8 +174,8 @@ function ServiceDetail({service:s,data,act}:{service:ServiceView;data:Workspace;
    {mine.length>0&&<Row lead={<ClipboardList size={18} className="wd-inline-icon" aria-hidden="true"/>} title={mine.map(a=>title(a.dutyId)).join(' and ')} detail="Your duty for this service"/>}
    {!isClosed(s,data.now)&&<div className="ui-row wd-row-action"><CalendarDays size={18} className="wd-inline-icon" aria-hidden="true"/><div className="ui-row-body"><strong>{off?'Marked unavailable':'Available'} on {serviceDay(s.startsAt)}</strong><small>Applies to every service that Las Vegas day. Existing assignments are never removed by an availability change.</small></div><button type="button" className="ui-button ui-button-secondary" onClick={()=>void act({op:'availability',day:date,unavailable:!off,expectedVersion:data.availabilityVersion})}>{off?'Remove day off':'Mark day unavailable'}</button></div>}
   </Glass>
-  {groups.length?groups.map(([department,list])=><section key={department} aria-label={department}>
-   <SectionHeader title={department}/>
+  {groups.length?groups.map(([department,list])=><section key={department} aria-label={departmentLabel(department)}>
+   <SectionHeader title={departmentLabel(department)}/>
    <Glass tight className="wd-flat"><ul className="ui-list">{list.map(a=><li key={a.dutyId}><Row title={title(a.dutyId)} detail={a.name}
     end={a.isMine?<Tag>You</Tag>:!a.filled?<Tag tone="warning">Open</Tag>:undefined}/></li>)}</ul></Glass>
   </section>):<Glass className="wd-state"><EmptyState icon={<UsersRound/>} title="No duties listed">Assignments for this service will appear here.</EmptyState></Glass>}

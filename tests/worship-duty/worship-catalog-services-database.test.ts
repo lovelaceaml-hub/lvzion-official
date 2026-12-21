@@ -32,6 +32,16 @@ test('shared church services list and the duty catalog as settings',async t=>{
   const year=new Date().getUTCFullYear()+1;
   const day=(m:number,d:number)=>`${year}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
 
+  await t.test('the duplicate scheduler is retired and its commands are unavailable even to the owner',async()=>{
+   await db.exec('reset role');
+   assert.equal(await one("select status v from app_private.app_modules where module_key='guidance-teachers'"),'retired');
+   await as();
+   await deny(()=>one("select public.guidance_teachers_command('{}'::jsonb) v"),'42501');
+   await deny(()=>one('select public.guidance_teachers_workspace(current_date) v'),'42501');
+   await deny(()=>one('select public.guidance_teachers_candidates(gen_random_uuid()) v'),'42501');
+   await db.exec('reset role');
+  });
+
   await t.test('the catalog holds 9 departments and 31 duties with old names mapped',async()=>{
    await as();const c=await catalog();
    assert.equal(c.departments.length,9);

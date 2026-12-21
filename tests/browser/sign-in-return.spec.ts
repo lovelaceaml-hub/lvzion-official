@@ -35,11 +35,17 @@ for(const value of ['https://evil.example','//evil.example','/\\evil.example','j
   await expect(page).toHaveURL(baseURL+'/members');
  });
 test('apps that check on the server send a signed-out visitor to sign in and back',async({request})=>{
- for(const app of ['announcements','contacts','continuous-display','guidance-teachers','work-mission-prayer','worship-duty']){
+ for(const app of ['announcements','contacts','continuous-display','work-mission-prayer','worship-duty']){
   const response=await request.get('/modules/'+app,{maxRedirects:0});
   expect(response.status(),app).toBe(307);
   expect(response.headers().location,app).toBe('/sign-in?continue='+app);
  }
+});
+
+test('a former Guidance Teachers bookmark opens Worship Duty',async({request})=>{
+ const response=await request.get('/modules/guidance-teachers',{maxRedirects:0});
+ expect(response.status()).toBe(307);
+ expect(response.headers().location).toBe('/modules/worship-duty');
 });
 
 test('core sign-in fits enlarged text and keeps keyboard access to help',async({page})=>{

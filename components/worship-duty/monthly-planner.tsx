@@ -5,7 +5,7 @@
  * are staged in a floating tray and saved together after a visible review.
  */
 import {useEffect,useState} from 'react';
-import {CATALOG,dutyLabel,hasDuty} from '../../lib/worship-duty/domain';
+import {departmentLabel,CATALOG,dutyLabel,hasDuty} from '../../lib/worship-duty/domain';
 import type {Department,Duty} from '../../lib/worship-duty/domain';
 import type {Workspace,BatchChange,CandidateList,ServiceView,Command} from '../../lib/worship-duty/api-contract';
 import {firstSuggestion,isClosed,WorshipError} from '../../lib/worship-duty/api-contract';
@@ -54,7 +54,7 @@ export default function MonthlyPlanner({data,api,act,onError,onDirty}:Props){
    <DateStrip label="Service days this month" days={days.map(date=>{const n=onDay(date).length;return {key:date,top:noon(date).toLocaleDateString('en-US',{weekday:'short',timeZone:'UTC'}),day:Number(date.slice(8)),
     bottom:n>1?`${n} services`:noon(date).toLocaleDateString('en-US',{month:'short',timeZone:'UTC'}),label:`${longDate(date)}, ${n} ${n===1?'service':'services'}`,selected:!!s&&dateOf(s)===date,onClick:()=>choose(onDay(date)[0].id)};})}/>
   </div>}
-  {s&&!isClosed(s,data.now)&&departments.length>1&&activeDepartment&&<Segmented label="Department" className="wd-departments" value={activeDepartment} onChange={d=>{const first=duties.find(x=>x.department===d);if(first)setDuty(first.id);}} options={departments.map(d=>[d,d] as const)}/>}
+  {s&&!isClosed(s,data.now)&&departments.length>1&&activeDepartment&&<Segmented label="Department" className="wd-departments" value={activeDepartment} onChange={d=>{const first=duties.find(x=>x.department===d);if(first)setDuty(first.id);}} options={departments.map(d=>[d,departmentLabel(d)] as const)}/>}
   {(s||!calendar&&services.length>0)&&<Glass className="wd-form-card wd-flat">
    {s&&<Strip lead={<Tag tone={STATUS_TONE[s.status]}>{STATUS[s.status]}</Tag>}>{s.worship} {s.period} <small className="wd-until">{serviceClock(s.startsAt)}</small></Strip>}
    {!calendar&&<Picker label="Planner service" value={selected} onChange={choose}
@@ -62,7 +62,7 @@ export default function MonthlyPlanner({data,api,act,onError,onDirty}:Props){
    {s&&isClosed(s,data.now)&&<p className="ui-notice" data-tone="warning">This service is closed to ordinary edits.</p>}
    {s&&!isClosed(s,data.now)&&<>
     <Picker label="Planner duty" value={activeDuty??''} onChange={value=>setDuty(value as Duty)}
-     options={duties.map(d=>({value:d.id,label:departments.length>1?`${d.department} · ${d.label}`:d.label}))}/>
+     options={duties.map(d=>({value:d.id,label:departments.length>1?`${departmentLabel(d.department)} · ${d.label}`:d.label}))}/>
     <p className="ui-hint">Saved assignment: {s.assignments.find(a=>a.dutyId===activeDuty)?.name??'Not filled'}</p>
     <Picker label="Proposed member" disabled={!options} value={choice} onChange={setChoice} options={[
      {value:'',label:'Leave open'},

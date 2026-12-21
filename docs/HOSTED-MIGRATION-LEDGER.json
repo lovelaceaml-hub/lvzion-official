@@ -1575,6 +1575,14 @@
  },
  "unapplied_repository_migrations": [
   {
+   "name": "worship_retire_guidance_app",
+   "repository_version": "20261224010000",
+   "source": "supabase/migrations/20261224010000_worship_retire_guidance_app.sql",
+   "source_sha256": "c2e34c991c1d4ab80c97d950bad899f1d1ee8d185be4429c4e03ecea6f627bba",
+   "status": "pending",
+   "note": "Retire the empty duplicate scheduler and revoke its old RPCs. The four Worship Duty slots already exist. Stop if any scheduled legacy service is present. Awaiting hosted approval."
+  },
+  {
    "name": "notification_sender_schedule",
    "repository_version": "20261218202500",
    "source": "supabase/migrations/20261218202500_notification_sender_schedule.sql",

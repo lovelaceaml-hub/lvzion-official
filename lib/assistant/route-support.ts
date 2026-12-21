@@ -1,5 +1,6 @@
 import 'server-only';
 import {authAdminClient,requireMember} from '../server/supabase';
+import {parseModuleFeed} from '../app-runtime';
 import {body} from '../server/http';
 import {contactsReleaseEnabled} from '../server/contacts';
 import {worshipOperationalEnabled} from '../worship-duty/activation';
@@ -23,6 +24,7 @@ async function authorize():Promise<RpcClient>{
   if(access==='denied')throw new WorshipError('Little Assistant is not turned on for this account.',503,'disabled');
   return {readOnlyPilot:access==='pilot',rpc:(name,args)=>assistantServerWrites.has(name)
    ?admin.rpc(name,{...args,p_actor:actor.data})
+   :name==='member_module_home'?member.rpc(name,args).then(({data,error})=>({data:error?null:parseModuleFeed(data),error}))
    :member.rpc(name,args)};
  }catch(error){if(error instanceof WorshipError)throw error;throw new WorshipError('Sign in to an authorized member account.',401,'session');}
 }

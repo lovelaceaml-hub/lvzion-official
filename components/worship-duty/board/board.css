@@ -219,3 +219,12 @@ button.wds-age::after{content:"";position:absolute;inset:-8px}
 .wdb-paste-box{font-family:var(--lvz-font-mono,ui-monospace,monospace);font-size:var(--lvz-text-sm);white-space:pre;overflow:auto}
 .wdb-team strong small{display:block;font-weight:400;color:var(--lvz-ink-quiet)}
 .wdb-segmented>button{padding:0 var(--lvz-space-3)}
+
+/* Keep the role and assigned sanctuary together, even beside the date rail. */
+.wdb-sanctuary{display:block;font-size:var(--lvz-text-sm);font-weight:400}
+@media(max-width:389px){
+ .wdb-card-head[data-guidance]{grid-template-columns:minmax(0,1fr) auto;row-gap:0}
+ .wdb-card-head[data-guidance] strong{grid-area:2 / 1 / 3 / -1}
+ .wdb-card-head[data-guidance] .wdb-chev{grid-area:1 / 2}
+ .wdb-card-head[data-guidance] .ui-tag{grid-column:1 / -1}
+}

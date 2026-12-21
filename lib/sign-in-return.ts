@@ -17,6 +17,7 @@ export type ReturnApp=typeof APPS[number]|typeof TALK_RETURNS[number][0];
 export const signInTo=(app:ReturnApp)=>'/sign-in?continue='+app;
 /** The internal path for a name on the list; null for anything else. */
 export function returnPath(name:unknown):string|null{
+ if(name==='guidance-teachers')return '/modules/worship-duty';
  const app=APPS.find(a=>a===name);
  return app?'/modules/'+app:TALK_RETURNS.find(([key])=>key===name)?.[1]??null;
 }

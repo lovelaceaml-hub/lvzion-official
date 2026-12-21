@@ -26,3 +26,16 @@ test('duplicate favorite list is rejected',()=>{const p=feed();p.favorites=[a,a]
 test('favorites save validates exact fields and identifiers',()=>{assert.deepEqual(parseFavoriteChange({moduleIds:[a],expectedVersion:1}),{moduleIds:[a],expectedVersion:1});for(const value of [null,{moduleIds:[b,b],expectedVersion:1},{moduleIds:[a],expectedVersion:1,actorId:a},{moduleIds:['invalid'],expectedVersion:1},{moduleIds:[a],expectedVersion:-1},{moduleIds:[],expectedVersion:0.5},{moduleIds:[a,a],expectedVersion:1}])assert.throws(()=>parseFavoriteChange(value));});
 test('a max-eight favorite list accepted, ninth rejected',()=>{const list=Array.from({length:9},(_,i)=>'77777777-7777-4777-8777-'+String(i+1).padStart(12,'0'));assert.equal(parseFavoriteChange({moduleIds:list.slice(0,8),expectedVersion:0}).moduleIds.length,8);assert.throws(()=>parseFavoriteChange({moduleIds:list,expectedVersion:0}));});
 test('notice read accepts only one UUID parameter',()=>{assert.equal(parseNoticeRead({noticeId:notice}),notice);for(const v of [{noticeId:'other'},{noticeId:notice,memberId:a},{},null])assert.throws(()=>parseNoticeRead(v));});
+
+test('a stale Guidance Teachers entry never creates a second app or grants management',()=>{
+ const p=feed();
+ p.modules[0]={...moduleA,name:'Guidance Teachers',route:'/modules/guidance-teachers',canManage:true};
+ p.notifications[0].route=p.modules[0].route;
+ assert.deepEqual(parseModuleFeed(p),{...emptyModuleFeed(),favoriteVersion:1});
+ p.modules.push({...moduleA,id:b,name:'Worship Duty',route:'/modules/worship-duty'});
+ p.favorites=[a,b];
+ const result=parseModuleFeed(p);
+ assert.deepEqual(result.modules,[p.modules[1]]);
+ assert.deepEqual(result.favorites,[b]);
+ assert.deepEqual(parseModuleFeed(result),result);
+});

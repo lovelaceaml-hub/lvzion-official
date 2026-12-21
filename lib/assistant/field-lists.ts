@@ -148,9 +148,6 @@ export const AREA_FIELDS={
   placeLoad:list(fields('id start end',{place:fields('id')})),
   manage:fields('',{places:list(place),requests:list(placeRequest)}),requests:list(placeRequest),
  }),
- 'guidance-teachers':fields('date viewerId canView canManage',{
-  services:list(fields('id title date startTime endTime version',{slots:list(fields('location position memberId name'))})),
- }),
  'morning-prayer':fields('version timezone setupComplete meetingAccessConfigured joinWindowMinutes',{
   occurrences:list(occurrence),openDates:list(occurrence),upcoming:list(occurrence),ownHosting:list(occurrence),
   requests:list(fields('id occurrenceId kind status revision date isMine requester')),
