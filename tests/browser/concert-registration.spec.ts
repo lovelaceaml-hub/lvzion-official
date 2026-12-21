@@ -1025,7 +1025,10 @@ test('Concert organizers can read multiline invitation notes in the guest list',
   expect(await notes.textContent()).toContain(note);
   await expect(notes).toHaveCSS('white-space','pre-wrap');
   await page.setViewportSize({width:669,height:951});
-  await page.evaluate(() => document.documentElement.setAttribute('data-lvz-beside',''));
+  await page.locator('.wd-sheep-button').click();
+  const little = page.locator('dialog.wd-assist');
+  await expect(little).toHaveAttribute('data-beside','true');
+  await expect(page.locator('html')).toHaveAttribute('data-lvz-beside','true');
   const row = page.locator('.cc-guests .ui-row');
   await expect(row).toHaveCSS('display','grid');
   const details = await row.locator('.ui-row-body').boundingBox();
@@ -1035,15 +1038,24 @@ test('Concert organizers can read multiline invitation notes in the guest list',
 
 test('the Concert invitation clock and registration fit beside Little on the inner screen', async ({page}) => {
   await page.setViewportSize({width:669,height:951});
+  await page.clock.setFixedTime(new Date('2026-12-01T18:00:00Z'));
   await page.emulateMedia({reducedMotion:'reduce',colorScheme:'dark'});
   await mockConcert(page);
   await page.goto('/modules/concert');
-  await page.evaluate(() => document.documentElement.setAttribute('data-lvz-beside',''));
+  await page.locator('.wd-sheep-button').click();
+  const little = page.locator('dialog.wd-assist');
+  await expect(little).toHaveAttribute('data-beside','true');
+  await expect(page.locator('html')).toHaveAttribute('data-lvz-beside','true');
   const header = page.locator('.ml-header');
   const button = page.getByRole('button',{name:'Tap here to register',exact:true});
   await expect(button).toBeInViewport({ratio:1});
+  await expect(header.locator('.ml-time-unit')).toHaveCount(4);
   await expect.poll(() => header.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
-  expect((await header.boundingBox())!.width).toBeLessThan(335);
+  const panel = (await little.boundingBox())!;
+  for (const control of [header, button]) {
+    const bounds = (await control.boundingBox())!;
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(panel.x + 1);
+  }
   await button.click();
   await expect(page.getByRole('button',{name:'I am a guest.'})).toBeInViewport();
 });
