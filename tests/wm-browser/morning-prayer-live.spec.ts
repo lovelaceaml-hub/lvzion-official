@@ -495,7 +495,8 @@ test('Duo keeps the schedule beside an open gathering and phones keep one pane',
  const list=page.getByTestId('wm-schedule-list');
  const pane=page.getByRole('region',{name:'Selected gathering'});
  const first=list.getByRole('button',{name:/Mon 4 · Open host/});
- const secondRow=list.getByRole('button',{name:/Fictional second host/}).last();
+ const secondRow=list.getByRole('list',{name:'Gatherings this week'}).getByRole('button',{name:/Fictional second host/});
+ const secondHost=pane.getByRole('heading',{name:'Hosted by Fictional second host',exact:true});
  await expect(secondRow).toBeVisible();
  await first.focus();
  await page.keyboard.press('Enter');
@@ -515,13 +516,13 @@ test('Duo keeps the schedule beside an open gathering and phones keep one pane',
  }
 
  await secondRow.press('Enter');
- await expect(pane.getByText('Fictional second host',{exact:true})).toBeVisible();
+ await expect(secondHost).toBeVisible();
  await expect(pane.getByRole('button',{name:'Request to host this date'})).toHaveCount(0);
 
  for(const size of [{width:466,height:678},{width:390,height:844},{width:320,height:720}]){
   await page.setViewportSize(size);
   await expect(list).toBeHidden();
-  await expect(pane.getByText('Fictional second host',{exact:true})).toBeVisible();
+  await expect(secondHost).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(size.width+1);
  }
 
