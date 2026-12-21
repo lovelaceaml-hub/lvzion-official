@@ -12,10 +12,10 @@ import {MONTH_PATTERN,ZONE,dayLabel,lines,monthLabel,pwpPeriod,statusTag} from '
 import type {Kind,ManageArea,Occurrence,Workspace} from './shared';
 import type {Screen} from './MorningPrayerLive';
 const AREA_LABELS:Record<ManageArea,string>={schedule:'Schedule',materials:'Materials',people:'People'};
-const AREA_HEADINGS:Record<ManageArea,[string,string]>={
- schedule:['Plan the schedule.','Every date, host and meeting link is set deliberately.'],
- materials:['Prepare materials.','Drafts are checked against an approved source, then published separately.'],
- people:['Choose who takes part.','Only the app owner can change access.']
+const AREA_HEADINGS:Record<ManageArea,[string,string?]>={
+ schedule:['Manage schedule'],
+ materials:['Manage materials','Check drafts against an approved source before publishing.'],
+ people:['Manage access','Only the app owner can change access.']
 };
 
 // Form state lives in the shell so drafts survive tab switches and month reloads.
