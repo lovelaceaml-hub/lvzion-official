@@ -218,6 +218,9 @@ test('compact Contacts keeps people and stage filters reachable on a 320px phone
  const row=await first.boundingBox();
  expect(row?.height).toBeGreaterThanOrEqual(44);
  expect(row?.height).toBeLessThanOrEqual(54);
+ const longName=page.getByText(people[1].name,{exact:true});
+ await expect(longName).toBeVisible();
+ expect(await longName.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
  await first.focus();
  await page.keyboard.press('Enter');
  const record=page.getByRole('region',{name:'Example Person 1'});

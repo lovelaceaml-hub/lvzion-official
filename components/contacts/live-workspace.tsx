@@ -31,8 +31,7 @@ const formTitles={create:'Add contact',edit:'Edit details',log:'Log something',s
 type Called={id:string;kind:'call'|'text'};
 
 function rowDetail(c:ContactCard){
- if(c.archived)return 'Archived';
- if(c.doNotContact)return 'Do not contact';
+ if(c.archived||c.doNotContact)return null;
  const parts=[c.lifecycle==='paused'?'Paused':c.lifecycle==='closed'?'Closed':quietLabel(c.quietDays)+' quiet',progressLine(c.progress)];
  if(c.role==='shared')parts.push('Shared by '+c.ownerName);else if(c.sharedCount)parts.push('Shared with '+plural(c.sharedCount,'person','people'));
  return parts.join(' · ');
@@ -207,18 +206,18 @@ export default function ContactsLiveWorkspace(){
      </>}
 
      {view==='people'&&<>
-      <Heading eyebrow="Contacts" title="People"/>
+      <Heading title="People"/>
       <label className="ui-search ct-search"><Search size={20}/><span className="ui-visually-hidden">Search people</span><input type="search" maxLength={120} autoComplete="off" value={query} placeholder="Search names or phone numbers" onChange={e=>setQuery(e.target.value)}/></label>
       <div className="ui-segmented ct-segments" role="group" aria-label="Show people">
        {segments.map(([value,label])=><button key={value} type="button" aria-pressed={filter===value} onClick={()=>setFilter(value)}>{label} <span className="ct-seg-count">{list.counts[value]}</span></button>)}
       </div>
       {!segments.some(([v])=>v===filter)&&<p className="ct-filter-note">Showing {filterNames[filter]} only. <button type="button" className="ui-text-action" onClick={()=>setFilter('open')}>Show all open</button></p>}
-      {list.contacts.length>0&&<div className="ct-card"><ul className="ui-list">{list.contacts.map(c=><li key={c.id}>
+      {list.contacts.length>0&&<div className="ct-card"><ul className="ui-list">{list.contacts.map(c=>{const detail=rowDetail(c);return <li key={c.id}>
        <button type="button" className="ui-row ct-contact" aria-current={record?.id===c.id?'true':undefined} onClick={()=>void openRecord(c.id)} disabled={busy}>
         <span className="ui-icon-box" aria-hidden="true">{initialsOf(c.name)}</span>
-        <span className="ui-row-body"><strong>{c.name}</strong><small>{rowDetail(c)}</small></span>
+        <span className="ui-row-body"><strong>{c.name}</strong>{detail&&<small>{detail}</small>}</span>
         {(c.doNotContact||c.archived||c.lifecycle==='new')&&<StatusTag contact={c}/>}<ChevronRight size={18}/>
-       </button></li>)}</ul></div>}
+       </button></li>;})}</ul></div>}
       {!list.contacts.length&&<div className="ct-card"><Empty title={list.counts.all?'No one matches':'No contacts yet'} action={add}>{list.counts.all?'Change the search or the filter.':'People you add appear here with their next step.'}</Empty></div>}
       {add&&list.contacts.length>0&&<div className="ui-primary-dock">{add}</div>}
       {list.more&&<button type="button" className="ui-button ui-button-secondary ct-block" disabled={busy} onClick={()=>void more()}>Load next 100</button>}
