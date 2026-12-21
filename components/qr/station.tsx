@@ -235,13 +235,13 @@ function Desk({onLock}: {onLock: () => void}) {
     {status && !status.event ? <p className="qr-empty">No event is open for check-in right now.</p> : <div className="qr-grid" inert={walkIn ? true : undefined}>
       <section className="qr-camera" aria-label="Scan a ticket">
         <video ref={video} playsInline muted aria-label="Camera view"/>
-        <span className="qr-target" aria-hidden="true"/>
+        {(camera === 'on' || camera === 'starting') && <span className="qr-target" aria-hidden="true"/>}
         {camera !== 'on' && <p className="qr-camera-note" role="status">{camera === 'starting' ? 'Starting the camera…' : camera === 'denied' ? 'Allow the camera for lvz.app in this browser’s settings, then reload.' : 'No camera found. Use the guest list.'}</p>}
         {!shown && camera === 'on' && <p className="qr-hint">Hold your ticket QR code up to the screen</p>}
       </section>
       <section className="qr-side" aria-label="Find a guest">
         <label className="qr-search"><span>Guest list{guests ? ` · ${guests.length}` : ''}</span>
-          <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Type to jump to a name" autoComplete="off" autoCorrect="off" spellCheck={false}/>
+          <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search names" autoComplete="off" autoCorrect="off" spellCheck={false}/>
         </label>
         <ul className="qr-matches qr-guests" aria-label="Guest list">
           {shownGuests.map((m, i) => {
@@ -269,7 +269,7 @@ function Desk({onLock}: {onLock: () => void}) {
       {status?.event?.title && <span className="qr-welcome-event">{status.event.title}</span>}
     </button>}
     {walkIn && <div className="qr-sheet-backdrop">
-      <form className="qr-sheet" role="dialog" aria-modal="true" onSubmit={e => void addWalkIn(e)} aria-labelledby="qr-walk-title">
+      <form className="qr-sheet" role="dialog" aria-modal="true" aria-busy={walkBusy} onSubmit={e => void addWalkIn(e)} aria-labelledby="qr-walk-title">
         <header><h2 id="qr-walk-title">Walk-in guest</h2><p>We’ll email their QR tickets.</p></header>
         <div className="qr-sheet-body">
           <label className="qr-field"><span>Full name</span>
