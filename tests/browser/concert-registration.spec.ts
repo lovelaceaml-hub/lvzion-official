@@ -919,12 +919,26 @@ test('the lobby offers a neutral walk-in review before confirmation', async ({pa
   await page.goto('/qr');
   for (const digit of ['1', '2', '3', '4']) await page.getByRole('button', {name:digit,exact:true}).click();
   await page.getByRole('button', {name:'Unlock',exact:true}).click();
-  const search = page.getByPlaceholder('Type to jump to a name');
+  const search = page.getByPlaceholder('Search names');
   await search.fill('listed');
   await expect(page.getByRole('button', {name:'Check in Fictional Listed Guest'})).toBeVisible();
   await expect(page.getByRole('button', {name:'Check in Another Fictional Guest'})).toHaveCount(0);
   await search.clear();
-  await page.getByRole('button', {name:'Add a walk-in guest'}).click();
+  const addGuest = page.getByRole('button', {name:'Add a walk-in guest'});
+  await page.emulateMedia({colorScheme:'dark'});
+  for (const viewport of [{width:320,height:568},{width:390,height:844},{width:568,height:320},{width:768,height:1024}]) {
+    await page.setViewportSize(viewport);
+    await expect(addGuest).toBeInViewport({ratio:1});
+    await expect(page.getByRole('button',{name:'Lock',exact:true})).toBeInViewport({ratio:1});
+  }
+  await page.setViewportSize({width:320,height:568});
+  await addGuest.click();
+  await expect(page.locator('.qr-bar')).toHaveAttribute('inert', '');
+  await page.locator('.qr-lock-button').evaluate(button => button.focus());
+  await expect(page.getByRole('dialog').getByLabel('Full name')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(addGuest).toBeFocused();
+  await addGuest.click();
   const dialog = page.getByRole('dialog', {name:'Walk-in guest'});
   await dialog.getByLabel('Full name').fill('Fictional Guest');
   await dialog.getByLabel('Email').fill('guest@example.invalid');
