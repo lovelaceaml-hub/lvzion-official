@@ -190,14 +190,15 @@ test.describe('Talk v2 on an isolated loopback server',()=>{
  test('Talk panes and draft stay usable through folding, the side rail and the keyboard',async({page})=>{
   const fixture=await openGroupGoals(page,{as:member.ben,path:origin+'/talk'});
   try{
-   const inbox=page.getByRole('navigation',{name:'Talk conversations'});
+   const inbox=page.locator('nav.talk-workspace-inbox');
    const detail=page.getByRole('region',{name:'Conversation',exact:true});
-   await inbox.getByRole('link',{name:/Demo Group A board/}).click();
+   await page.getByRole('navigation',{name:'Talk conversations'}).getByRole('link',{name:/Demo Group A board/}).click();
    const input=detail.getByPlaceholder('Message Demo Group A');
    const dock=detail.locator('.talk-dock');
    await input.fill('Fictional draft across poses');
    for(const [width,height] of [[320,680],[390,844],[466,678],[669,951],[951,669]]){
     await page.setViewportSize({width,height});
+    // The persistent inbox stays mounted even when a compact conversation hides it from the accessibility tree.
     await expect(inbox).toHaveCount(1);
     if(width>=640)await expect(inbox).toBeVisible();else await expect(inbox).toBeHidden();
     await expect(input).toHaveValue('Fictional draft across poses');
@@ -210,6 +211,7 @@ test.describe('Talk v2 on an isolated loopback server',()=>{
    await page.locator('.wd-sheep-button').click();
    const little=page.getByRole('dialog',{name:'Little Assistant'});
    await expect(little).toHaveAttribute('data-beside','true');
+   await expect(inbox).toHaveCount(1);
    await expect(inbox).toBeHidden();
    await input.focus();
    await expect(input).toBeFocused();
