@@ -258,6 +258,9 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
         role={!demo&&!experienceReady&&!experienceFailed?'status':undefined}/></div>}
 </>;
 
+ const homeCards=!demo&&<HomeCards routes={homeCardRoutes} items={myWeek.items} itemsReady={myWeek.settled&&myWeek.isThisWeek}
+  today={today} now={now??''} undo={unified}/>;
+
  return <div className="lvz-experience" data-member-area={unified||undefined}>
   {frame??<FrameControls name={w.self.name} profileHref={route('profile')} onHome={resetHome} onApps={demo?openApps:undefined}
    left={{label:'Calendar',icon:'calendar',onClick:()=>{setSection('home');choosePeriod('calendar');},active:section==='home'&&period==='calendar'}}
@@ -287,9 +290,7 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
       {!demo&&!experienceReady&&!experienceFailed?<p role="status">Loading activity…</p>:
        !experienceFailed||activities.length>0?agenda(emptyDay(today)):null}
       {!unified&&!demo&&!myWeek.loading&&weekEntry}
-      {!unified&&quickAccess}
-      {demo&&<p className="lvz-hint">Demo favorites reset on reload.</p>}
-      {!demo&&<HomeCards routes={homeCardRoutes} items={myWeek.items} itemsReady={myWeek.settled&&myWeek.isThisWeek} today={today} now={now??''} undo={unified}/>}
+      {unified&&homeCards}
      </>}
      {period==='week'&&<MyWeek week={myWeek} agendaMode={unified?(calendar?'calendar':'agenda'):undefined}/>}
      {period==='calendar'&&<>
@@ -300,8 +301,6 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
         <button type="button" className="lvz-round-button" aria-label="Next month" onClick={()=>setAnchor(nextMonth(anchor,1))}><ChevronRight size={20}/></button></div>
        <div className="lvz-month-grid">{labels.map(day=><div className="lvz-weekday" key={day} aria-hidden="true">{day.slice(0,1)}</div>)}{monthCells(anchor).map(c=>dateCell(c.date,c.inMonth))}</div>
       </div>
-      <SectionHeader level={3} title={longDay(selectedDay)} action={backToToday}/>
-      {agenda(emptyDay(selectedDay))}
      </>}
     </section>
    </div>
@@ -313,7 +312,14 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
       :<EmptyState icon={<UsersRound/>} title="Awaiting placement">An authorized leader assigns your group.</EmptyState>}
     </div>
    </aside>}
-   {!unified&&period!=='week'&&<aside className="lvz-home-side" aria-label="Your community">
+   {!unified&&period!=='week'&&<aside className="lvz-home-side" aria-label={period==='today'?'Quick access and community':'Selected day and community'}>
+    {period==='today'?<>{quickAccess}
+     {demo&&<p className="lvz-hint">Demo favorites reset on reload.</p>}
+     {homeCards}
+    </>:<section aria-labelledby="lvz-selected-day">
+     <SectionHeader level={3} id="lvz-selected-day" title={longDay(selectedDay)} action={backToToday}/>
+     {agenda(emptyDay(selectedDay))}
+    </section>}
     <div className="ui-glass lvz-rail">
      <ul className="ui-list lvz-rail-list">
       <li><Row href={route('people')} label={'Open your group directory, '+group} lead={<IconBox><UsersRound size={22}/></IconBox>}
@@ -332,16 +338,22 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
     <StatTile label="Items to review" value={notices.length} tone={notices.length?'accent':undefined}/>
     <StatTile label="Departments" value={w.departments.filter(d=>d.canManage).length}/>
    </StatGrid>
+   <div className="lvz-manage-columns">
+   <div>
    <SectionHeader title="To review" note={notices.length?String(notices.length):undefined}/>
    <div className="ui-glass ui-glass-tight">
     {notices.length?<ul className="ui-list lvz-manage-actions">{notices.map(n=><li key={n.id}>
      <Row href={route('manage')} lead={<IconBox><Bell size={20}/></IconBox>} title={n.title} detail={n.description} end={<span className="lvz-review">Review</span>}/></li>)}</ul>:
      <EmptyState icon={<Check/>} title="No pending reviews"/>}
    </div>
+   </div>
+   <div>
    {reviews.some(r=>r.route&&r.count>0)&&<><SectionHeader title="In your apps"/>
     <div className="ui-glass ui-glass-tight"><ul className="ui-list lvz-manage-actions">{reviews.filter(r=>r.route&&r.count>0).map(r=><li key={r.key}>
      <Row href={r.route} lead={<IconBox><Bell size={20}/></IconBox>} title={r.name} detail={r.count===1?'1 item waits for your review':r.count+' items wait for your review'} end={<span className="lvz-review">Review</span>}/></li>)}</ul></div></>}
    <a href={route('manage')} className="ui-button ui-button-block lvz-primary-link"><ShieldCheck size={18}/> Open management tools <ArrowRight size={18}/></a>
+   </div>
+   </div>
   </section>}
   {section==='notifications'&&<section className="lvz-notifications">
     <PageHeading title="Notifications" lede={<a href="/settings/notifications">Notification settings</a>}/>

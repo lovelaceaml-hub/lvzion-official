@@ -12,6 +12,38 @@ test('the canonical My Week fallback opens Week in the legacy Home',async({page}
  await expect(page.getByRole('heading',{name:'My Week',level:1})).toBeVisible();
  await expect(page.getByRole('button',{name:'Week',exact:true})).toHaveAttribute('aria-pressed','true');
 });
+test('legacy Home and My Week use both Duo panes and stack on narrow screens',async({page})=>{
+ await page.setViewportSize({width:669,height:951});
+ await openMyWeek(page,{waitForWeek:false});
+ const noOverflow=async()=>expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ const home=page.locator('.lvz-home-main');
+ const shortcuts=page.getByRole('complementary',{name:'Quick access and community'});
+ await expect(shortcuts.getByRole('list',{name:'Quick access apps'})).toBeVisible();
+ expect((await shortcuts.boundingBox())!.x).toBeGreaterThan((await home.boundingBox())!.x);
+ const periods=page.getByRole('group',{name:'Activity time view'});
+ await periods.getByRole('button',{name:'Calendar',exact:true}).click();
+ const selected=page.getByRole('complementary',{name:'Selected day and community'});
+ await expect(selected.getByRole('region',{name:/Tuesday, December 15/})).toBeVisible();
+ expect((await selected.boundingBox())!.x).toBeGreaterThan((await home.boundingBox())!.x);
+
+ await periods.getByRole('button',{name:'Week',exact:true}).click();
+ await expect(side(page).getByRole('heading',{name:'Follow-ups'})).toBeVisible();
+ const main=page.locator('.mw-main');
+ for(const [width,height] of [[669,951],[951,669],[466,678],[390,844],[320,780]]){
+  await page.setViewportSize({width,height});
+  const [schedule,work]=await Promise.all([main.boundingBox(),side(page).boundingBox()]);
+  if(width>=669)expect(work!.x).toBeGreaterThan(schedule!.x);
+  else expect(work!.x).toBeCloseTo(schedule!.x,0);
+  await noOverflow();
+ }
+ await page.setViewportSize({width:669,height:951});
+ await page.locator('.wd-sheep-button').click();
+ await expect(page.locator('html')).toHaveAttribute('data-lvz-beside','true');
+ await expect.poll(async()=>Math.abs((await side(page).boundingBox())!.x-(await main.boundingBox())!.x)).toBeLessThan(2);
+ await noOverflow();
+ await page.keyboard.press('Escape');
+ await expect.poll(()=>page.locator('html').getAttribute('data-lvz-beside')).toBeNull();
+});
 test('an ordinary week shows each app once and what is next',async({page})=>{
  await openMyWeek(page);
  await expect(page.getByText('December 14 to 20')).toBeVisible();

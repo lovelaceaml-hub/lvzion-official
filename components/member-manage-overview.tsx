@@ -7,6 +7,7 @@ import {MEMBER_HOME,manageTool,type ManagementTool} from '../lib/home/member-are
 import {Check,ShieldCheck} from './home-icons';
 import ModuleIcon from './module-icon';
 import {EmptyState,Glass,IconBox,Row,SectionHeader} from './ui-kit';
+import './member-manage-overview.css';
 
 type Tool={id:ManagementTool;label:string;icon:ReactNode};
 
@@ -38,6 +39,7 @@ export default function MemberManageOverview({workspace,feed,tools,owner,loading
    <span>App tools and reviews could not load.</span>
    <button type="button" className="ui-button ui-button-secondary" onClick={()=>window.location.reload()}>Try again</button>
   </div>}
+  <div className="member-manage-columns">
   {(queues.length>0||!feedFailed)&&<section aria-labelledby="member-review-title">
    <div className={queues.length?undefined:'ui-visually-hidden'}><SectionHeader title="To review" id="member-review-title"/></div>
    <Glass tight>
@@ -57,5 +59,6 @@ export default function MemberManageOverview({workspace,feed,tools,owner,loading
      role={checking?'status':undefined} action={!checking&&<a className="ui-button ui-button-secondary" href={MEMBER_HOME}>Home</a>}/>}
    </Glass>
   </section>
+  </div>
  </div>;
 }

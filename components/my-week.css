@@ -76,9 +76,13 @@
 .mw-toast button{flex:none;display:grid;place-items:center;width:var(--lvz-tap);height:var(--lvz-tap);margin:-8px -10px -8px 0;border:0;border-radius:50%;background:none;color:inherit}
 @media (min-width:900px){.mw-toast{bottom:32px}}
 
-/* Wide: the days on the left; cover, people and calendar on the right. */
-@container (min-width:760px){
- .mw-grid{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:var(--lvz-space-8);align-items:start}
+/* Keep the schedule and follow-up work on opposite halves of the open Duo. */
+@container (min-width:580px){
+ .mw-grid:has(.mw-side > section){grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--lvz-space-6);align-items:start}
  .mw-side>section:first-child>.ui-section-head{margin-top:0}
  .mw-days{gap:var(--lvz-space-2)}
+}
+
+@container (min-width:900px){
+ .mw-grid:has(.mw-side > section){grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:var(--lvz-space-8)}
 }
