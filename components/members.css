@@ -206,6 +206,8 @@
 .member-manage-overview .ui-row{min-height:56px;padding-block:var(--lvz-space-2)}
 
 /* Keep management controls usable when names and actions wrap. */
+.members-app :is(h1,legend,form button){overflow-wrap:anywhere}
+.members-app form button{white-space:normal;padding-block:var(--lvz-space-2)}
 .member-dialog .member-message{margin:0;overflow-wrap:anywhere}
 .member-dialog-head .ui-icon-box{flex-shrink:0}
 .member-directory .name-list .ui-row,.merge .ui-row{min-width:0}
@@ -217,6 +219,7 @@
 .organization-units>li{border-bottom:0}
 .organization-units>li+li{margin-top:var(--lvz-space-2)}
 .organization-editor>summary:focus-visible,.organization-category>summary:focus-visible,.member-dialog summary:focus-visible{outline-offset:3px}
+.bulk-invite,.bulk-invite-rows>li,.bulk-invite .ui-field{grid-template-columns:minmax(0,1fr)}
 .bulk-invite .fine-print{margin:0}
 .bulk-invite-rows .ui-input{min-height:var(--lvz-tap)}
 @media(max-width:420px){
