@@ -54,6 +54,7 @@ test('a room manager keeps a private note and releases a forgotten booking with 
  await sheet.getByRole('button',{name:'Save note'}).click();
  await expect(sheet.getByText('Note removed.')).toBeVisible();
  await sheet.getByRole('button',{name:'Release this booking'}).click();
+ await expect(sheet.getByLabel('Reason',{exact:true})).toBeFocused();
  await expect(sheet.getByText('It is cancelled. The member is told, with your reason.')).toBeVisible();
  await sheet.getByLabel('Reason').fill('Nobody came for an hour');
  await sheet.getByRole('button',{name:'Confirm release'}).click();

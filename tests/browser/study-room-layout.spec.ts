@@ -37,7 +37,7 @@ for(const width of [390,1280])test(`owner setup view at ${width}px keeps the clo
 });
 test('signed-out shell explains access and offers sign in',async({page})=>{
  await page.goto('/modules/study-rooms');
- await expect(page.getByRole('heading',{name:'Study Room Reservation'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Study Rooms',exact:true})).toBeVisible();
  await expect(page.getByRole('main').getByRole('link',{name:'Sign in'})).toBeVisible();
  await expect(page.getByRole('status')).not.toHaveText('Loading Study Rooms…');
  await checkLayout(page);await capture(page,'signed-out-390');
