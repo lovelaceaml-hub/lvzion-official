@@ -10,6 +10,12 @@ Pull requests run focused checks only: the build plus the tests of the areas a c
 
 The [approved full-suite run](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/50370586624) passed on `fbe03f8` on December 18. The build, 977 Node tests, the database step, 380 main browser cases, 32 frame cases, 21 Morning Prayer browser cases and nine concurrency checks passed. The main browser job skipped 51 cases. See [Home and Activity checks](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/50362532903) for separate coverage with both switches enabled. These results use fictional data. Hosted sign-in, hardware and switchovers require separate checks.
 
+## December 21 compact layout
+
+Anthony approved [the compact revision](https://github.com/lovelaceaml-hub/lvzion-official/pull/382) for all core apps. [The shared pattern](design/redesign-2026-12/LVZ-APP.md#compact-core-apps) covers flat lists, short headings, touch targets and useful empty states. The frame and picker use the same module registry. Keep the Mother’s Love, Concert and RSVP themes, ticket and QR check-in screens, and TV output intact. Display management uses the compact layout.
+
+The December 20 Pacific release remains the production baseline until the next approved publication. No database migration or feature switch is required for this interface revision. Keep the existing calendar, TV sources, roles and member data in place.
+
 ## December 20 interface review
 
 The [review by area](design/2026-12-20-ui-review.md) records the shared controls, phone layouts, clearer labels and focused checks in #360 through #380. This work follows the deployment of `f0124d4`. It has no database changes and requires separate release approval. Keep the existing Home, Talk, booking and TV settings.

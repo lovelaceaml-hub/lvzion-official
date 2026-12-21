@@ -1,10 +1,6 @@
 type HorizontalBounds={left:number;right:number};
 type FoldSegments=readonly [HorizontalBounds,HorizontalBounds];
 
-export function isCorePickerRoute(path:string){
- return !/^\/(?:modules\/(?:concert|mothers-love)|concert|mothers-love|qr|display)(?:\/|$)/.test(path);
-}
-
 export function pickerHorizontalPlacement(anchor:HorizontalBounds,viewport:HorizontalBounds,segments?:FoldSegments){
  let {left,right}=viewport;
  let edge=12;

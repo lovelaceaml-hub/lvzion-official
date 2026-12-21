@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {isCorePickerRoute,pickerHorizontalPlacement} from '../lib/picker-fold.ts';
+import {usesCompactLayout} from '../lib/module-styles.ts';
+import {pickerHorizontalPlacement} from '../lib/picker-fold.ts';
 
 const viewport={left:0,right:690};
 const fold=[{left:0,right:330},{left:360,right:690}] as const;
@@ -37,6 +38,6 @@ test('intersects the trigger segment with the panned visual viewport',()=>{
 });
 
 test('enables segment placement on core routes and excludes themed routes and outputs',()=>{
- for(const route of ['/members/manage','/modules/study-rooms','/modules/continuous-display','/talk']) assert.equal(isCorePickerRoute(route),true);
- for(const route of ['/concert/rsvp','/modules/concert/scan','/modules/mothers-love/manage','/mothers-love/tv','/qr','/display']) assert.equal(isCorePickerRoute(route),false);
+ for(const route of ['/members/manage','/modules/study-rooms','/modules/continuous-display','/talk']) assert.equal(usesCompactLayout(route),true);
+ for(const route of ['/concert/rsvp','/modules/concert/scan','/modules/mothers-love/manage','/mothers-love/tv','/qr','/display']) assert.equal(usesCompactLayout(route),false);
 });
