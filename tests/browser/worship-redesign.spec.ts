@@ -122,8 +122,8 @@ test('assistant: history shows the last 3 days and an archive that can be reopen
  await openWorship(page,'white');
  await sheep(page).click();
  const sheet=assistant(page);
- await sheet.getByRole('button',{name:'History and a little update',exact:true}).click();
- const history=sheet.getByRole('region',{name:'History and a little update'});
+ await sheet.getByRole('button',{name:'Chat history',exact:true}).click();
+ const history=sheet.getByRole('region',{name:'Chat history'});
  await expect(history.getByRole('heading',{name:'Last 3 days'})).toBeVisible();
  await expect(history.getByRole('button',{name:/A little reminder.*You serve Saturday/})).toBeVisible();
  await expect(history.getByRole('button',{name:/A little update.*Your request is waiting/})).toBeVisible();
@@ -133,6 +133,41 @@ test('assistant: history shows the last 3 days and an archive that can be reopen
  await history.getByRole('button',{name:/Song ideas for the feast/}).click();
  await expect(sheet.getByText('Can you mark Dec 24 as a day I can’t serve?')).toBeVisible();
  await expect(sheet.getByRole('button',{name:'Yes',exact:true})).toBeVisible();
+});
+
+test('assistant: history owns focus and Escape closes the options before the sheet',async({page})=>{
+ await openWorship(page,'white');
+ await sheep(page).click();
+ const sheet=assistant(page);
+ const opener=sheet.getByRole('button',{name:'Chat history',exact:true});
+ await opener.click();
+ await expect(sheet.getByRole('button',{name:'Close history'})).toBeFocused();
+ await expect(sheet.getByRole('textbox',{name:'Ask Little'})).toHaveCount(0);
+ await page.keyboard.press('Escape');
+ await expect(opener).toBeFocused();
+ const options=sheet.getByRole('button',{name:'Attachments and suggestions'});
+ await options.click();
+ await expect(sheet.getByRole('button',{name:'Attach image or file'})).toBeVisible();
+ await page.keyboard.press('Escape');
+ await expect(options).toBeFocused();
+ await expect(sheet.getByRole('button',{name:'Attach image or file'})).toHaveCount(0);
+ await expect(sheet.getByRole('textbox',{name:'Ask Little'})).toBeVisible();
+});
+
+test('assistant: an invalid replacement keeps the selected attachment and its disclosure',async({page})=>{
+ await openWorship(page,'white');
+ await sheep(page).click();
+ const sheet=assistant(page);
+ const file=sheet.locator('input[type=file]');
+ await file.setInputFiles({name:'Fictional schedule.txt',mimeType:'text/plain',buffer:Buffer.from('Demo schedule')});
+ await file.setInputFiles({name:'unsupported.bin',mimeType:'application/octet-stream',buffer:Buffer.from('Example')});
+ await expect(sheet.getByRole('alert')).toContainText('Choose a photo or a PDF');
+ await expect(sheet.getByText('Fictional schedule.txt')).toBeVisible();
+ await expect(sheet.getByText(/The file goes to OpenAI/)).toBeVisible();
+ await expect(sheet.getByRole('button',{name:'Send message'})).toBeEnabled();
+ await sheet.getByRole('button',{name:'Remove attachment'}).click();
+ await expect(sheet.getByRole('alert')).toHaveCount(0);
+ await expect(sheet.getByRole('button',{name:'Send message'})).toBeDisabled();
 });
 
 test('assistant: neutral state when it is not turned on',async({page})=>{
