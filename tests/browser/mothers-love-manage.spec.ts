@@ -58,7 +58,7 @@ test('reasons are required, a stale version is refused, and the owner alone may 
   await pane.getByRole('button',{name:/^Reason/}).click();
   await page.getByRole('option',{name:'Test'}).click();
   await pane.getByRole('button',{name:'Delete for good'}).click();
-  await expect(page.getByText('No recognitions')).toBeVisible();
+  await expect(page.getByText('No recognitions match')).toBeVisible();
  }finally{await ml.close();}
 });
 
@@ -74,10 +74,14 @@ test('two panes from 640px, equal halves below 900px; one pane on a phone',async
   expect(Math.abs(a!.width-b!.width)).toBeLessThan(2);
   await page.setViewportSize({width:390,height:800});
   await expect(detail).toBeHidden();
-  await page.getByRole('button',{name:/Fictional Recipient 1/}).click();
+  const row=page.getByRole('button',{name:/Fictional Recipient 1/});
+  await row.focus();
+  await row.press('Enter');
   await expect(list).toBeHidden();
-  await page.getByRole('button',{name:'Back to the list'}).click();
+  await expect(page.getByRole('button',{name:'Back to the list'})).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(list).toBeVisible();
+  await expect(row).toBeFocused();
  }finally{await ml.close();}
 });
 
@@ -106,7 +110,7 @@ test('a manager turns a TV screen off and changes its seconds; a reviewer only r
   await tv.getByLabel('Seconds for Garden').fill('120');
   await tv.getByRole('button',{name:'Move Live feed earlier'}).click();
   await tv.getByRole('button',{name:'Save screens'}).click();
-  await expect(tv.getByRole('status')).toContainText('Saved');
+  await expect(tv.getByRole('status')).toHaveText('TV settings saved.');
   const saved=(await ml.db.query<{d:{playlist:{id:string;enabled:boolean;durationSeconds:number}[]}}>('select display d from app_private.ml_settings')).rows[0].d.playlist;
   expect(saved.find(e=>e.id==='orbit')!.enabled).toBe(false);
   expect(saved.find(e=>e.id==='garden')!.durationSeconds).toBe(120);
@@ -129,5 +133,29 @@ test('a manager turns a TV screen off and changes its seconds; a reviewer only r
   await page.getByRole('group',{name:'Manage views'}).getByRole('button',{name:/^Settings/}).click();
   await expect(page.getByText('A manager or the owner changes the TV.')).toBeVisible();
   await expect(page.getByRole('region',{name:'TV'}).getByRole('checkbox',{name:'Garden'})).toBeDisabled();
+ }finally{await ml.close();}
+});
+
+
+test('Manage fits narrow phone settings with long labels and reachable tabs',async({page},testInfo)=>{
+ await page.setViewportSize({width:320,height:740});
+ await page.emulateMedia({colorScheme:'dark'});
+ const ml=await openManage(page,{as:member.gina});
+ try{
+  await ml.open();
+  const tabs=page.getByRole('group',{name:'Manage views'});
+  expect(await tabs.evaluate(el=>el.scrollWidth-el.clientWidth)).toBe(0);
+  await tabs.getByRole('button',{name:'Settings'}).press('Enter');
+  const screen=page.locator('.mlm-screens li').filter({has:page.getByRole('checkbox',{name:'Live feed'})});
+  await expect(screen.getByRole('spinbutton')).toBeVisible();
+  expect(await screen.evaluate(el=>el.scrollWidth-el.clientWidth)).toBe(0);
+  expect((await screen.getByRole('button',{name:'Move Live feed earlier'}).boundingBox())!.width).toBeGreaterThanOrEqual(44);
+  await testInfo.attach('Manage 320',{body:await page.locator('.mlm-page').screenshot({path:testInfo.outputPath('manage-320.png'),animations:'disabled'}),contentType:'image/png'});
+  await page.evaluate(()=>{document.documentElement.style.fontSize='200%';});
+  expect(await screen.evaluate(el=>el.scrollWidth-el.clientWidth)).toBe(0);
+  await tabs.getByRole('button',{name:'Insights'}).press('Enter');
+  const dates=page.locator('.mlm-range');
+  await expect(dates).toBeVisible();
+  expect(await dates.evaluate(el=>el.scrollWidth-el.clientWidth)).toBe(0);
  }finally{await ml.close();}
 });

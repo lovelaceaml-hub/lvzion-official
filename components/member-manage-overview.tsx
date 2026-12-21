@@ -34,27 +34,27 @@ export default function MemberManageOverview({workspace,feed,tools,owner,loading
  const checking=loading||!feedReady&&!feedFailed;
  const anyTools=tools.length>0||modules.length>0||owner;
  return <div className="member-view member-manage-overview">
-  {feedFailed&&<div className="ui-notice" data-tone="warning" role="alert">
-   Some app tools and review items could not load.
+  {feedFailed&&<div className="ui-notice lvz-feed-problem" data-tone="warning" role="alert">
+   <span>App tools and reviews could not load.</span>
    <button type="button" className="ui-button ui-button-secondary" onClick={()=>window.location.reload()}>Try again</button>
   </div>}
-  <section aria-labelledby="member-review-title">
+  {(queues.length>0||!feedFailed)&&<section aria-labelledby="member-review-title">
    <SectionHeader title="To review" id="member-review-title"/>
    <Glass tight>
     {queues.length?<ul className="ui-list">{queues.map(q=><li key={q.key}><Row href={q.href}
      lead={<IconBox><ShieldCheck size={20}/></IconBox>} title={q.label} detail={q.count===1?'1 item waiting':q.count+' items waiting'}/></li>)}</ul>
-     :<EmptyState icon={<Check/>} title={feedFailed?'No available review items':feedReady?'Nothing is waiting for your review.':'Checking for review items…'} role={checking?'status':undefined}/>}
+     :<EmptyState icon={<Check/>} title={checking?'Loading reviews…':'No pending reviews'} role={checking?'status':undefined}/>}
    </Glass>
-  </section>
+  </section>}
   <section aria-labelledby="member-tools-title">
-   <SectionHeader title="Tools you can use" id="member-tools-title"/>
+   <SectionHeader title="Tools" id="member-tools-title"/>
    <Glass tight>
     {anyTools?<ul className="ui-list">
      {tools.map(tool=><li key={tool.id}><Row href={manageTool(tool.id)} lead={<IconBox>{tool.icon}</IconBox>} title={tool.id==='access'?'Account access':tool.label}/></li>)}
      {owner&&<li><Row href="/settings/apps" lead={<IconBox><ShieldCheck size={20}/></IconBox>} title="Open, pause or retire apps"/></li>}
      {modules.map(m=><li key={m.id}><Row href={moduleTool(m.route)} lead={<IconBox><ModuleIcon route={m.route} size={20}/></IconBox>} title={m.name+' tools'}/></li>)}
-    </ul>:<EmptyState icon={<ShieldCheck/>} title={checking?'Checking your tools…':'No management tools available'}
-     role={checking?'status':undefined} action={<a className="ui-button ui-button-secondary" href={MEMBER_HOME}>Home</a>}/>}
+    </ul>:<EmptyState icon={<ShieldCheck/>} title={checking?'Loading tools…':feedFailed?'Tools unavailable':'No management tools available'}
+     role={checking?'status':undefined} action={!checking&&<a className="ui-button ui-button-secondary" href={MEMBER_HOME}>Home</a>}/>}
    </Glass>
   </section>
  </div>;

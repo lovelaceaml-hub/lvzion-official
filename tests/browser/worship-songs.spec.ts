@@ -80,6 +80,35 @@ test('Members who are not song editors see no record or remove controls',async({
 test('a song editor with no service to plan still reaches Songs',async({page})=>{
  await openWorship(page,'white',{songEditor:true});
  await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Presider',exact:true}).click();
- await expect(page.getByText('No service to plan right now.',{exact:false})).toBeVisible();
+ await expect(page.getByText('No services to plan.',{exact:true})).toBeVisible();
  await expect(page.getByRole('heading',{name:'Songs'})).toBeVisible();
 });
+
+for(const width of [320,390,768]){
+ test(`Presider keeps the song search and clear control usable at ${width}px`,async({page},info)=>{
+  await page.setViewportSize({width,height:844});
+  await page.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
+  await openWorship(page,'manager');
+  await openPresider(page);
+  await page.getByRole('button',{name:'Pick the Glory song'}).click();
+  const finder=page.getByRole('searchbox',{name:'Find a Glory song'});
+  await finder.fill('two');
+  await page.getByRole('button',{name:/^Choose NS 2 Sample Song Two/}).click();
+  const clear=page.getByRole('button',{name:'Remove the Glory song'});
+  await clear.scrollIntoViewIfNeeded();
+  const slot=page.locator('.wds-slot').filter({has:clear});
+  await slot.evaluate(el=>{
+   const title=el.querySelector<HTMLElement>('.wds-title');
+   if(title){title.textContent='Fictional preparation and worship song with an unusually long title';title.style.fontSize='150%';}
+  });
+  const bounds=await clear.boundingBox();
+  expect(bounds).not.toBeNull();
+  expect(bounds!.x).toBeGreaterThanOrEqual(0);
+  expect(bounds!.x+bounds!.width).toBeLessThanOrEqual(width);
+  expect(bounds!.width).toBeGreaterThanOrEqual(44);
+  await info.attach(`presider-${width}`,{body:await page.screenshot({animations:'disabled'}),contentType:'image/png'});
+  await clear.focus();
+  await page.keyboard.press('Enter');
+  await expect(finder).toBeVisible();
+ });
+}

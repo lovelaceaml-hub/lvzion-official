@@ -59,11 +59,14 @@ test('sending: pick expressions, preview, then a receipt; a bad word waits for r
  await page.getByRole('checkbox',{name:/How Are You\?/}).check();
  await page.getByLabel('Message').fill('Thank you for waiting for everyone.');
  await expect(page.getByText(/characters left/)).toBeVisible();
- await preview.click();
+ await preview.focus();
+ await preview.press('Enter');
+ await expect(page.getByRole('heading',{name:'Check before sending'})).toBeFocused();
+ await expect(page.locator('.ml-preview').getByRole('button',{name:/Share the recognition/})).toHaveCount(0);
  await expect(page.getByText('From Fictional Sender. Your name is seen only by reviewers.')).toBeVisible();
  await page.getByRole('button',{name:'Send'}).click();
- await expect(page.getByRole('heading',{name:'Thank you'})).toBeVisible();
- await expect(page.getByText('Your recognition is on the wall now.')).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Thank you'})).toBeFocused();
+ await expect(page.getByText('Your recognition is published.')).toBeVisible();
  expect(state.sent).toHaveLength(1);
  expect(state.sent[0]).toMatchObject({submittedName:'Fictional Sender',recipient:'Fictional Teacher',expressionIds:[5,1]});
  expect(String(state.sent[0].requestKey)).toMatch(/^[0-9a-f-]{36}$/);
@@ -92,7 +95,7 @@ test('a half-written recognition survives a reload in the same tab, and limits a
 test('closed, resting and not-yet-open states say so plainly',async({page})=>{
  const state=fresh({open:false,items:[item(1)]});await api(page,state);
  await page.goto('/mothers-love/send');
- await expect(page.getByText('Sending is closed right now. Please come back later.')).toBeVisible();
+ await expect(page.getByText('Sending is closed.')).toBeVisible();
  await page.goto('/mothers-love');
  await expect(page.getByRole('link',{name:'Send a recognition'})).toHaveCount(0);
  state.mode='neutral';await page.reload();
@@ -106,8 +109,8 @@ test('guides: the nine expressions word for word, and the sharing guide',async({
  await expect(page.locator('.ml-expressions li')).toHaveCount(9);
  await expect(page.getByRole('heading',{name:"I'll pray (or root) for you. Everything will go well."})).toBeVisible();
  await page.goto('/mothers-love/sharing');
- await expect(page.getByText(/Your own name is seen only by the church members who review recognitions/)).toBeVisible();
- await expect(page.getByText(/No computer program or AI judges your words/)).toBeVisible();
+ await expect(page.getByText('Only reviewers see your name.',{exact:false})).toBeVisible();
+ await expect(page.getByText('No AI reviews recognitions.',{exact:false})).toBeVisible();
 });
 
 test('share as a picture: drawn in the browser with recipient, message and expressions, never the sender',async({page})=>{
@@ -139,5 +142,28 @@ test('share as a picture: long names, many line breaks, text without spaces and 
   if(process.env.ML_SHARE_PICTURE_OUT)await file.saveAs(process.env.ML_SHARE_PICTURE_OUT+'-'+n+'.png');
   const bytes=await (await import('node:fs/promises')).readFile(await file.path());
   expect([bytes.readUInt32BE(16),bytes.readUInt32BE(20)]).toEqual([1080,1350]);
+ }
+});
+
+
+test('campaign controls fit narrow screens and remain usable with larger text in dark mode',async({page},testInfo)=>{
+ await api(page,fresh({items:[item(1,{recipient:'FictionalRecipient'.repeat(5),featured:true})]}));
+ for(const width of [320,390]){
+  await page.setViewportSize({width,height:740});
+  await page.emulateMedia({colorScheme:width===390?'dark':'light'});
+  await page.goto('/mothers-love');
+  await expect(page.getByRole('button',{name:/Share the recognition/})).toBeVisible();
+  const nav=page.getByRole('navigation',{name:"Mother's Love"});
+  for(const link of await nav.getByRole('link').all())expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect(await page.locator('.ml-warm').evaluate(el=>el.scrollWidth)).toBeLessThanOrEqual(width);
+  const feedPicture=await page.locator('.ml-warm').screenshot({path:testInfo.outputPath('campaign-'+width+'.png'),animations:'disabled'});
+  await testInfo.attach('Campaign '+width,{body:feedPicture,contentType:'image/png'});
+  await page.goto('/mothers-love/send');
+  await expect(page.getByLabel('Who are you thanking?')).toBeVisible();
+  await page.evaluate(()=>{document.documentElement.style.fontSize='200%';});
+  expect(await page.locator('.ml-main').evaluate(el=>el.scrollWidth)).toBeLessThanOrEqual(width-32);
+  await page.getByLabel('Your name').focus();
+  await page.keyboard.press('Tab');
+  await expect(page.getByLabel('Who are you thanking?')).toBeFocused();
  }
 });

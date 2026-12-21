@@ -1,6 +1,6 @@
 # LV Zion Official: handoff
 
-Status as of December 18, 2026. [AGENTS.md](../AGENTS.md) holds the standing rules and Anthony's dated decisions; this page says what is live, what has never been checked and where to start. Hosting, release steps, settings and checks are in [PLATFORM.md](PLATFORM.md).
+Status as of December 21, 2026 UTC. [AGENTS.md](../AGENTS.md) holds the standing rules and Anthony's dated decisions; this page says what is live, what has never been checked and where to start. Hosting, release steps, settings and checks are in [PLATFORM.md](PLATFORM.md).
 
 ## Pull request checks (December 18, 2026)
 
@@ -12,13 +12,13 @@ The [approved full-suite run](https://github.com/lovelaceaml-hub/lvzion-official
 
 ## December 18 review follow-up
 
-The review fixes below are separate from the deployment in [Production](#production). The checks used fictional records. Keep existing release switches and live data unchanged during verification.
+The [December 21 UTC release](#production) includes these fixes. Feature tests used fictional records. The release preserved existing switches.
 
 - Media Team (#354) checks availability before opening a project or accepting a command. Its shared pickers and drafts survive a successful access check for the same account. Talk (#349) uses the same picker for report reasons and refreshes the inbox after conversation activity.
 - Home (#350) preserves even Quick access columns and pinch zoom. Worship Duty (#353) invalidates stale proposals when a plan reloads. Late notifications (#348) discard expired details. The earlier Little pilot (#352) handles multiple Duty dates and distinguishes availability from existing reservations.
-- Four new database changes are pending. Verify the [ledger](HOSTED-MIGRATION-LEDGER.json) and hosted history before release. Leave the older receipt rewrite and automatic notification schedule on hold.
+- All four database changes are applied and verified in the [ledger](HOSTED-MIGRATION-LEDGER.json). Leave the older receipt rewrite and automatic notification schedule on hold.
 
-| Repository version | Change | Verification before release |
+| Repository version | Change | Fictional verification |
 |---|---|---|
 | `20261223190000` | Media Team access (#354) | Paused and retired modules reject page, API and direct database access, including retries. |
 | `20261223200000` | Worship Duty swaps (#353) | Both services must still be published and existing assignments must remain compatible. |
@@ -154,7 +154,11 @@ Thread B1 of the one app plan. Our Group and the group parts of Groups & Gospel 
 
 ## Production
 
-**Current production, December 19, 2026, 02:23 UTC.** Coordinator-approved frontend release of main `26556d1` (contains `22baf03` and `14017c1`): [PR #344](https://github.com/lovelaceaml-hub/lvzion-official/pull/344) keeps Little steady while typing on a phone. While the keyboard is up the sheet fills exactly the visible area above it, and the page behind is held still while Little is open on a phone (released when Little sits beside the page). Both domains point to [`dpl_HmnvVUKbtk5bQFma2FxPuEkE65EP`](https://vercel.com/lvzion/lvzion-official/HmnvVUKbtk5bQFma2FxPuEkE65EP), built from GitHub main. Diff from `22baf03` checked: five files (Little's sheet, its stylesheet, its browser check and two docs), no migrations or switch changes. All six production smoke checks passed and the served stylesheet carries the keyboard rules. `dpl_9fNKo1v6ArDs2Dq6ZxYp1vFdi4eZ` stays unpromoted. Physical phone check pending. Rollback: `dpl_9vyXUva3c2SRiRaBxNeiy456fbUL`.
+**Current production, December 21, 2026, 06:45 UTC (December 20 Pacific).** With Anthony’s approval, [`f0124d4`](https://github.com/lovelaceaml-hub/lvzion-official/commit/f0124d4af9221a89abfd2d9bb47f0a3c47f5a842) shipped on [`dpl_8TsDQJe8QGohssKfeG14Dm6i11JC`](https://vercel.com/lvzion/lvzion-official/8TsDQJe8QGohssKfeG14Dm6i11JC). Both production domains point to the verified staged build. The [four review changes](#december-18-review-follow-up) matched their SQL checksums. All 139 hosted versions match. The previous compatible deployment is `dpl_HmnvVUKbtk5bQFma2FxPuEkE65EP`. Rolling back the app leaves the database changes in place.
+
+The protected build passed the staged route checks with Vercel access and no app session. All six production checks passed. The live Media Team, Talk report count, Little, Worship Duty and Our Group APIs rejected anonymous requests. The service worker includes the expired notification fallback. Signed-in submissions, real notification delivery and physical devices were not tested on this release. No feature switches or member records changed as part of this deployment.
+
+**Previous production, December 19, 2026, 02:23 UTC.** Coordinator-approved frontend release of main `26556d1` (contains `22baf03` and `14017c1`): [PR #344](https://github.com/lovelaceaml-hub/lvzion-official/pull/344) keeps Little steady while typing on a phone. While the keyboard is up the sheet fills exactly the visible area above it, and the page behind is held still while Little is open on a phone (released when Little sits beside the page). Both domains point to [`dpl_HmnvVUKbtk5bQFma2FxPuEkE65EP`](https://vercel.com/lvzion/lvzion-official/HmnvVUKbtk5bQFma2FxPuEkE65EP), built from GitHub main. Diff from `22baf03` checked: five files (Little's sheet, its stylesheet, its browser check and two docs), no migrations or switch changes. All six production smoke checks passed and the served stylesheet carries the keyboard rules. `dpl_9fNKo1v6ArDs2Dq6ZxYp1vFdi4eZ` stays unpromoted. Physical phone check pending. Rollback: `dpl_9vyXUva3c2SRiRaBxNeiy456fbUL`.
 
 **Previous production, December 19, 2026, 02:15 UTC.** Coordinator-approved frontend release of main `22baf03`: [PR #345](https://github.com/lovelaceaml-hub/lvzion-official/pull/345) shortens the Presider slot labels to Glory, Thanks and Choir, keeps each song on its label's line and replaces Change with an X that clears and starts choosing. Both domains point to [`dpl_9vyXUva3c2SRiRaBxNeiy456fbUL`](https://vercel.com/lvzion/lvzion-official/9vyXUva3c2SRiRaBxNeiy456fbUL), built from GitHub main. Diff from `8331326` checked: four files, no migrations or switch changes. All six production smoke checks passed. `dpl_9fNKo1v6ArDs2Dq6ZxYp1vFdi4eZ` stays unpromoted. Signed-in Presider screen and physical phone not checked. Rollback: `dpl_EJ1F6MDnA58okebxsYwpNrNUbYYU`.
 
