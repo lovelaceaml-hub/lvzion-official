@@ -16,10 +16,13 @@ export function pushKeys():{publicKey:string;privateKey:string}|null{
 }
 export const calendarLinkEnabled=()=>process.env.LVZ_CALENDAR_LINK_ENABLED==='true';
 
-/** The scheduler and Vercel send Authorization: Bearer CRON_SECRET. */
+// Bearer token characters with optional trailing padding. Require a full match, including at newlines.
+const DISPATCH_SECRET=/^[A-Za-z0-9._~+/-]{32,}={0,2}(?![\s\S])/;
+
+/** A configured dedicated secret takes precedence, even if invalid. */
 export function senderAuthorized(header:string|null):boolean{
- const secret=process.env.CRON_SECRET;
- if(!secret||secret.length<32||!header)return false;
+ const secret=process.env.LVZ_PUSH_DISPATCH_SECRET??process.env.CRON_SECRET;
+ if(!secret||!DISPATCH_SECRET.test(secret)||!header)return false;
  const a=Buffer.from(header),b=Buffer.from('Bearer '+secret);
  return a.length===b.length&&timingSafeEqual(a,b);
 }
