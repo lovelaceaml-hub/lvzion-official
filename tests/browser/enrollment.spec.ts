@@ -38,7 +38,7 @@ test('leader must choose the hierarchy and explicitly verify before assigning',a
  await pick(/^Group /,'Demo Group A');
  const unit=queue.getByRole('button',{name:/^Unit /});
  const submit=queue.getByRole('button',{name:'Verify and assign member'});
- const form=queue.locator('form').filter({has:submit});
+ const form=queue.locator('form').filter({has:page.getByRole('button',{name:'Verify and assign member'})});
  expect(await form.evaluate((el:HTMLFormElement)=>new FormData(el).has('unitId'))).toBe(false);
  await queue.getByLabel('Verification and placement reason').fill('Independently verified fictional identity');
  await submit.click();
