@@ -149,6 +149,11 @@ export default function AppFrame({children}:{children:ReactNode}){
   window.addEventListener(APPS_OPEN,show);
   return()=>window.removeEventListener(APPS_OPEN,show);
  },[]);
+ const left:FrameAction=controls?.left??{label:'My Week',icon:'calendar' as const,href:MY_WEEK};
+ const right:FrameAction=controls?.right??{label:'Profile',icon:'user' as const,href:'/members/manage?tab=profile'};
+ // Only remeasure for a different selection or layout. A module may register
+ // fresh callbacks on every keystroke without moving any of the tabs.
+ const home:FrameAction=controls?.home??{label:'Home',icon:'home' as const,onClick:controls?.onHome,href:controls?.onHome?undefined:'/members',active:path==='/members'};
  // One pill element slides (transform) to the active dock item; it hides when nothing in the dock is current.
  // The same pill moves down the side rail when the tabs stand vertically (iPhone Duo and phones on their side).
  useLayoutEffect(()=>{
@@ -165,10 +170,8 @@ export default function AppFrame({children}:{children:ReactNode}){
   const watch=typeof ResizeObserver==='undefined'||!nav.current?null:new ResizeObserver(place);
   if(watch&&nav.current)watch.observe(nav.current);
   return()=>{window.removeEventListener('resize',place);watch?.disconnect();};
- });
+ },[signedOut,immersive,path,rail,moduleKey,home.active,home.label,home.short,left.active,left.label,left.short,right.active,right.label,right.short,controls?.moreActive]);
  useEffect(()=>{if(more)menu.current?.showModal();else menu.current?.close();},[more]);
- const left=controls?.left??{label:'My Week',icon:'calendar' as const,href:MY_WEEK};
- const right=controls?.right??{label:'Profile',icon:'user' as const,href:'/members/manage?tab=profile'};
  const avatar=controls?.name?initials(controls.name):name;
  const title=controls?.title??details.title;
  function action(item:FrameAction,dock=false){const Symbol=icons[item.icon];const inner=<><Symbol size={22}/><span>{item.short??item.label}</span></>;const name=item.short&&item.short!==item.label?item.label:undefined;const tip=dock?item.label:undefined;
@@ -200,7 +203,7 @@ export default function AppFrame({children}:{children:ReactNode}){
    <div className="app-frame-content">{children}</div>
    {signedOut?null:<nav ref={nav} className="app-frame-nav" aria-label="Main navigation">
     <span ref={pill} className="app-frame-pill" aria-hidden="true" data-hidden="true"/>
-    {action(controls?.home??{label:'Home',icon:'home',onClick:controls?.onHome,href:controls?.onHome?undefined:'/members',active:path==='/members'},true)}
+    {action(home,true)}
     {action(left,true)}
     {action(right,true)}
     <button type="button" title="More" aria-current={controls?.moreActive?'page':undefined} aria-haspopup={controls?.onMore?undefined:'dialog'} onClick={()=>controls?.onMore?controls.onMore():setMore(true)}><MoreHorizontal size={24}/><span>More</span></button>

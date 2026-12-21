@@ -48,6 +48,9 @@ export default function Picker({label,value,options,onChange,placeholder='Choose
   const frame=root.current?.closest('.app-frame');
   const compact=frame?frame.hasAttribute('data-lvz-compact'):usesCompactLayout(window.location.pathname);
   const fold=compact?window.matchMedia('(horizontal-viewport-segments: 2)'):null;
+  // Dialog pickers own their overlay. Page pickers share the remaining space
+  // with the rail and Little, even without viewport-segment support.
+  const content=compact&&!root.current?.closest('dialog')?root.current?.closest('.app-frame-content'):null;
   const fit=()=>{
    const b=root.current?.querySelector('button')?.getBoundingClientRect();if(!b)return;
    const vw=viewport?.width??window.innerWidth,vh=viewport?.height??window.innerHeight;
@@ -56,10 +59,11 @@ export default function Picker({label,value,options,onChange,placeholder='Choose
    const up=below<Math.min(220,vh*.6)&&above>below;
    const style=fold?.matches&&list.current?getComputedStyle(list.current):null;
    const read=(property:keyof typeof foldEdges)=>Number.parseFloat(style?.getPropertyValue(property)??'');
+   const bounds=content?.getBoundingClientRect();
    const horizontal=pickerHorizontalPlacement(b,{left:x,right:x+vw},style?[
     {left:read('--picker-left-start'),right:read('--picker-left-end')},
     {left:read('--picker-right-start'),right:read('--picker-right-end')},
-   ]:undefined);
+   ]:undefined,bounds);
    if(!horizontal){setPlace(null);return;}
    const {left,width}=horizontal;
    const maxHeight=Math.max(1,Math.min(420,vh*.6,up?above:below));
@@ -67,10 +71,13 @@ export default function Picker({label,value,options,onChange,placeholder='Choose
     ...(up?{bottom:window.innerHeight-b.top+gap,top:'auto',transformOrigin:'bottom left'}:{top:b.bottom+gap})});
   };
   fit();
+  const watch=content&&typeof ResizeObserver!=='undefined'?new ResizeObserver(fit):null;
+  if(content)watch?.observe(content);
   fold?.addEventListener('change',fit);
   window.addEventListener('resize',fit);window.addEventListener('scroll',fit,true);
   viewport?.addEventListener('resize',fit);viewport?.addEventListener('scroll',fit);
   return()=>{
+   watch?.disconnect();
    fold?.removeEventListener('change',fit);
    window.removeEventListener('resize',fit);window.removeEventListener('scroll',fit,true);
    viewport?.removeEventListener('resize',fit);viewport?.removeEventListener('scroll',fit);

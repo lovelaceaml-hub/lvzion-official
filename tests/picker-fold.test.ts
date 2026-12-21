@@ -41,3 +41,11 @@ test('enables segment placement on core routes and excludes themed routes and ou
  for(const route of ['/members/manage','/modules/study-rooms','/modules/continuous-display','/talk']) assert.equal(usesCompactLayout(route),true);
  for(const route of ['/concert/rsvp','/modules/concert/scan','/modules/mothers-love/manage','/mothers-love/tv','/qr','/display']) assert.equal(usesCompactLayout(route),false);
 });
+
+test('intersects the active page beside Little with the fold and the panned viewport',()=>{
+ const trigger={left:220,right:307};
+ assert.deepEqual(pickerHorizontalPlacement(trigger,viewport,undefined,{left:0,right:334.5}),{left:12,width:310.5});
+ assert.deepEqual(pickerHorizontalPlacement(trigger,{left:80,right:460},fold,{left:0,right:345}),{left:92,width:226});
+ assert.deepEqual(pickerHorizontalPlacement(trigger,viewport,undefined,{left:76,right:320}),{left:88,width:220});
+ assert.equal(pickerHorizontalPlacement(trigger,{left:340,right:669},undefined,{left:0,right:334.5}),null);
+});
