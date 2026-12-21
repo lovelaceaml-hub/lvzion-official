@@ -3,9 +3,7 @@
  * from styles/lvz-tokens.css. Every app uses these instead of restyling the
  * same pieces; React wrappers for the composite pieces are in
  * components/ui-kit.tsx. Contract: docs/design/LVZ-DESIGN-CONTRACT.md.
- * The December 2026 redesign layer at the end of this file sets the current look
- * (Claude mobile app sample): flat cards, rows without dividers, grey empty boxes,
- * small grey section labels, black pill buttons, popovers and a pinned primary action.
+ * The shared base supports themed pages. Compact member layouts opt in through AppFrame.
  */
 *,*::before,*::after{box-sizing:border-box}
 html,body{margin:0;min-height:100%}
@@ -268,17 +266,48 @@ body{letter-spacing:-.005em}
 /* Little open beside the page leaves half the width: four tiles a row. */
 html[data-lvz-beside] .ui-quick-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
 
+/* Compact core layout. Forms and dialogs keep their own surfaces. */
+.app-frame[data-lvz-compact]{
+ --lvz-row-height:46px;
+ --lvz-row-icon:19px;
+}
+:where(.app-frame[data-lvz-compact]) .ui-heading{gap:4px;margin-block:8px 12px}
+:where(.app-frame[data-lvz-compact]) .ui-heading p{font-size:var(--lvz-text-sm)}
+:where(.app-frame[data-lvz-compact]) .ui-section-head{margin:16px 0 4px;flex-wrap:wrap;row-gap:4px}
+:where(.app-frame[data-lvz-compact]) .ui-section-head :is(h2,h3){font-size:var(--lvz-text-sm);overflow-wrap:anywhere}
+:where(.app-frame[data-lvz-compact]) .ui-section-head:has(.ui-text-action){margin-block:8px 2px}
+:where(.app-frame[data-lvz-compact]) .ui-glass-tight:has(>.ui-list:only-child,>.ui-row:only-child){
+ border:0;box-shadow:none;border-radius:0;background:none;padding:0
+}
+:where(.app-frame[data-lvz-compact]) .ui-row{
+ min-height:var(--lvz-row-height);padding-block:6px;gap:12px;line-height:1.35;overflow-wrap:anywhere
+}
+:where(.app-frame[data-lvz-compact]) .ui-row-body small{font-size:var(--lvz-text-sm)}
+:where(.app-frame[data-lvz-compact]) .ui-row>.ui-icon-box:not([data-round]):has(>svg:only-child){
+ width:20px;height:22px;box-shadow:none;border:0;background:none;color:var(--lvz-ink-quiet)
+}
+:where(.app-frame[data-lvz-compact]) .ui-row>.ui-icon-box:not([data-round])>svg:only-child{
+ width:var(--lvz-row-icon);height:var(--lvz-row-icon)
+}
+:where(.app-frame[data-lvz-compact]) .ui-pairs{border:0;margin-top:12px;padding-top:0;gap:8px 12px}
+:where(.app-frame[data-lvz-compact]) .ui-notice{border-radius:12px;margin-block:12px;padding:10px 12px}
+:where(.app-frame[data-lvz-compact]) .ui-text-action{max-width:100%;white-space:normal;text-align:left;overflow-wrap:anywhere}
+:where(.app-frame[data-lvz-compact]) .ui-text-action>svg{flex:none}
+@media(hover:hover){
+ :where(.app-frame[data-lvz-compact]) :is(a,button).ui-row:hover{background:var(--lvz-sunken);border-radius:8px}
+}
+
 /* Keep totals and empty states lightweight inside member tools. */
-.app-frame:not([data-lvz-module="concert"]) .ui-stats{gap:4px 12px}
-.app-frame:not([data-lvz-module="concert"]) .ui-stat{
+.app-frame[data-lvz-compact] .ui-stats{gap:4px 12px}
+.app-frame[data-lvz-compact] .ui-stat{
  min-height:var(--lvz-tap);padding:6px 0;gap:0;border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--lvz-ink);overflow-wrap:anywhere
 }
-.app-frame:not([data-lvz-module="concert"]) .ui-stat>span{font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet)}
-.app-frame:not([data-lvz-module="concert"]) .ui-stat>strong{font-size:var(--lvz-text-xl);line-height:1.25;font-variant-numeric:tabular-nums}
-.app-frame:not([data-lvz-module="concert"]) :is(a,button).ui-stat{padding-inline:8px;border-radius:12px}
-.app-frame:not([data-lvz-module="concert"]) .ui-stat:is([aria-pressed=true],[data-tone=accent]){background:var(--lvz-sunken);padding-inline:8px;border-radius:12px}
-.app-frame:not([data-lvz-module="concert"]) .ui-empty-state{background:transparent;border-radius:0;gap:3px;padding:12px 0}
-.app-frame:not([data-lvz-module="concert"]) .ui-empty-state:not(:has(p,.ui-button)){display:flex;flex-flow:row wrap;justify-content:flex-start;align-items:center;text-align:left;gap:8px;padding-block:6px}
-.app-frame:not([data-lvz-module="concert"]) .ui-empty-state>.ui-empty-icon{margin:0;color:var(--lvz-ink-quiet)}
-.app-frame:not([data-lvz-module="concert"]) .ui-empty-icon svg{width:18px;height:18px}
-.app-frame:not([data-lvz-module="concert"]) .ui-empty-state strong{color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm);font-weight:500}
+.app-frame[data-lvz-compact] .ui-stat>span{font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet)}
+.app-frame[data-lvz-compact] .ui-stat>strong{font-size:var(--lvz-text-xl);line-height:1.25;font-variant-numeric:tabular-nums}
+.app-frame[data-lvz-compact] :is(a,button).ui-stat{padding-inline:8px;border-radius:12px}
+.app-frame[data-lvz-compact] .ui-stat:is([aria-pressed=true],[data-tone=accent]){background:var(--lvz-sunken);padding-inline:8px;border-radius:12px}
+.app-frame[data-lvz-compact] .ui-empty-state{background:transparent;border-radius:0;gap:3px;padding:12px 0}
+.app-frame[data-lvz-compact] .ui-empty-state:not(:has(p,.ui-button)){display:flex;flex-flow:row wrap;justify-content:flex-start;align-items:center;text-align:left;gap:8px;padding-block:6px}
+.app-frame[data-lvz-compact] .ui-empty-state>.ui-empty-icon{margin:0;color:var(--lvz-ink-quiet)}
+.app-frame[data-lvz-compact] .ui-empty-icon svg{width:18px;height:18px}
+.app-frame[data-lvz-compact] .ui-empty-state strong{color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm);font-weight:500}

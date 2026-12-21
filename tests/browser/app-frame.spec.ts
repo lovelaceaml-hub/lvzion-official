@@ -118,3 +118,19 @@ test('a signed-in member on an unknown address keeps the member bar',async({page
  await expect(page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'My Week'})).toHaveAttribute('href','/members?view=week');
  await expect(page.getByRole('banner').getByRole('link',{name:'Sign in'})).toHaveCount(0);
 });
+
+test('core controls stay compact without changing themed pages',async({page})=>{
+ await page.setViewportSize({width:320,height:760});
+ for(const path of ['/mothers-love/expressions','/concert/rsvp']){
+  await page.goto(path);
+  const themed=page.locator('.app-frame');
+  await expect(themed).toHaveAttribute('data-route',path);
+  expect(await themed.getAttribute('data-lvz-compact')).toBeNull();
+  expect(await themed.evaluate(el=>getComputedStyle(el).getPropertyValue('--lvz-row-height'))).toBe('');
+ }
+ await page.goto('/install');
+ const frame=page.locator('.app-frame');
+ await expect(frame).toHaveAttribute('data-lvz-compact','true');
+ expect(await frame.evaluate(el=>getComputedStyle(el).getPropertyValue('--lvz-row-height').trim())).toBe('46px');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});

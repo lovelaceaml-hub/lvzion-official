@@ -196,3 +196,17 @@ html{scroll-padding-top:calc(76px + env(safe-area-inset-top,0px));scroll-padding
 .app-frame-drawer .app-frame-drawer-empty{color:var(--lvz-ink-quiet)}
 .app-frame-drawer .app-frame-drawer-search:focus-within{outline-color:var(--lvz-focus)}
 @media(max-width:350px){.app-frame-drawer-top{gap:6px;padding-inline:12px}.app-frame-drawer-brand{font-size:22px}}
+
+/* Match the Apps list while keeping the header and four primary tabs intact. */
+.app-frame[data-lvz-compact] .app-frame-menu .ui-sheet-body>div:not(.app-frame-menu-heading)>*,
+.app-frame[data-lvz-compact] .app-frame-menu .ui-sheet-body>a{
+ min-height:var(--lvz-row-height);padding:6px 2px;gap:14px;line-height:1.35;overflow-wrap:anywhere
+}
+.app-frame[data-lvz-compact] .app-frame-menu .ui-sheet-body>div:not(.app-frame-menu-heading)>* svg,
+.app-frame[data-lvz-compact] .app-frame-menu .ui-sheet-body>a svg{
+ flex:none;padding:0;background:none;width:var(--lvz-row-icon);height:var(--lvz-row-icon);border-radius:0
+}
+.app-frame[data-lvz-compact] .app-frame-menu .ui-sheet-body>div:nth-child(2)>*{margin-top:4px}
+.app-frame[data-lvz-compact] .whats-new-pop .settings-tile{background:none;width:20px;height:22px;color:var(--lvz-ink-quiet)}
+.app-frame[data-lvz-compact] .app-frame-drawer-label{margin-top:8px;font-size:var(--lvz-text-sm)}
+.app-frame[data-lvz-compact] .app-frame-drawer-row{min-height:var(--lvz-row-height);border-radius:8px}

@@ -2,12 +2,22 @@
 
 Anthony's December 10, 2026 redesign of Worship Duty, carried over from worship-duty-app (PR #73, `docs/design/redesign-2026-12/`: PLAN.md, the artboards and the sheep), then widened on December 11 to the whole app except the Concert pages, with the Claude mobile app as the sample for navigation and components (frames in `docs/design/redesign-2026-12/references/claude-mobile/`).
 
+## Compact core apps
+
+Anthony approved the compact revision on December 21, 2026. Use Home, Apps and Settings in [#382](https://github.com/lovelaceaml-hub/lvzion-official/pull/382) as references. The design applies to member, manager, account and setup screens.
+
+- Lead with the schedule, task or list. Display each fact once. Use a short heading and remove instructions that repeat the control. Keep important dates, audience, safety information and confirmation steps.
+- Use open rows, 18–20 px line icons and 44–48 px touch targets. Let long labels wrap and controls grow. Keep progress, pending, error and empty states distinct.
+- Use the shared picker for single choices. Reserve enclosed surfaces for controls, dialogs and content that needs clear grouping. Keep role checks and the same primary actions.
+- Scope compact rules to the app frame’s `data-lvz-compact` marker. The route and registered module both participate. Themed apps opt out through the module registry. Preserve the Mother’s Love campaign and tools, Concert, RSVP, tickets, check-in and public TV output.
+- Check a narrow phone, larger text, dark mode, keyboard focus and desktop. Test that the compact marker is absent on themed routes.
+
 ## Every app
 - **Frame:** round glass header buttons: menu on the left, search and Apps in one pill on the right, the app name small in the middle and the page's own large bold title below. Content fades and blurs under the header.
 - **Drawer:** slides in from the left and moves the page right with rounded corners. Home, an Apps section (collapse chevron, "Show more"), Recents (Little Assistant chats), and a bottom row with a round settings button, a grey Search pill and a round black button for a new assistant chat. The profile is at the top.
 - **Bottom bar:** four icon tabs (each app's own; More is the last) with one grey rounded pill sliding behind the active tab. No center Apps button. Phones only: on computers (900px and wider) the same tabs sit in the header as one labelled pill, and a page with its own section pill (Worship Duty) shows only that one.
 - **Sheep while scrolling:** it slides down and shrinks away while the page scrolls down, and returns on scroll up or after a short pause. Under Reduce Motion it just hides and reappears, with no slide.
-- **Pieces:** small grey section labels, rows without dividers, grey empty-state boxes with one sentence, a white popover picker with a check and "+ Add" (`components/picker.tsx`), and a black primary action pinned above the bar on list pages (`ui-primary-dock`; Contacts, Our Group goals and students).
+- **Pieces:** small grey section labels, rows without dividers, short empty states, a white popover picker with a check and "+ Add" (`components/picker.tsx`), and a black primary action pinned above the bar on list pages (`ui-primary-dock`; Contacts, Our Group goals and students).
 - **Sheep and Little Assistant ("Always here to lend a little help."; Little for short; formerly Duty Assistant):** on every member page (`components/assistant/`). The composer is a floating pill with +, a microphone (when the browser supports dictation) and send; focused, it grows into a card with context chips (the current app, Las Vegas time) and a model chip.
 - **Kept as before:** the Concert pages and the Concert QR check-in desk, and the Church Display TV output.
 

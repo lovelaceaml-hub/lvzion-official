@@ -30,18 +30,18 @@ export default function InstallationPanel(){
  }
  return <main className="lvz-install">
   <h1>{installed?'LV Zion is installed':'Install LV Zion'}</h1>
-  {!installed&&<section className="ui-glass" aria-label="Installation">
+  {!installed&&<section aria-label="Installation">
    {event?<button type="button" className="ui-button" disabled={!!busy} onClick={()=>void install()}>{busy==='install'?'Opening installer…':'Install LV Zion'}</button>:<>
     <h2>iPhone or iPad</h2>
-    <p>In Safari, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.</p>
+    <p>In Safari, choose <strong>Share</strong> → <strong>Add to Home Screen</strong>.</p>
     <h2>Android</h2>
-    <p>Open your browser menu and choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p>
+    <p>In your browser menu, choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p>
    </>}
   </section>}
-  <aside><ShieldCheck size={18}/><span>Installing doesn’t create an account. Your account permissions apply on every device.</span></aside>
-  <section className="ui-glass" aria-labelledby="offline-guide">
+  <aside><ShieldCheck size={18}/><span>Installation doesn’t create an account. Your account permissions apply on every device.</span></aside>
+  <section aria-labelledby="offline-guide">
    <h2 id="offline-guide">Offline page</h2>
-   <p>Save a notice and app icons for when you lose connection. No member data or unsent changes are saved offline.</p>
+   <p>Only the notice and icons are saved offline. Member data and unsent changes aren’t saved.</p>
    <button type="button" className="ui-button" aria-live="polite" disabled={!!busy||offlineReady} onClick={()=>void offline()}>
     {offlineReady?<><Check size={18}/>Offline page saved</>:busy==='offline'?'Saving…':'Save offline page'}
    </button>
