@@ -11,9 +11,8 @@ export function SessionRow({session,now,onOpen,selected}:{session:Session;now:nu
  const status=sessionStatus(session,now),others=session.participants.filter(p=>!p.self||!session.mine);
  return <button type="button" className="pr-row" aria-current={selected?'true':undefined} onClick={onOpen}>
   <span className="pr-what"><strong>{session.place?.label??'Place removed'}</strong>
-   <small>{dayLabel(sessionDay(session))} · {timeRange(session.start,session.end)}</small>
+   <span className="pr-row-meta"><small>{dayLabel(sessionDay(session))} · {timeRange(session.start,session.end)}</small><StatusTag status={status}/></span>
    {others.length>0&&<small>{others.map(p=>p.name).join(', ')}</small>}</span>
-  <span className="pr-row-tags"><StatusTag status={status}/></span>
  </button>;
 }
 

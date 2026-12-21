@@ -241,8 +241,9 @@ function Suggestions({data,busy,onUse}:{data:Workspace;busy:boolean;onUse:(start
  </Section>;
 }
 function ScheduleLine({s}:{s:Workspace['schedule'][number]}){
- return <><span className="pr-what"><strong>{s.names.join(', ')}</strong><small>{timeRange(s.start,s.end)} · {s.place?.label??'Place removed'}</small></span>
-  {(s.needsPartner||s.mine)&&<span className="pr-row-tags">{s.needsPartner&&<Tag tone="warning">Partner needed</Tag>}{s.mine&&<Tag>You</Tag>}</span>}</>;
+ return <span className="pr-what"><strong>{s.names.join(', ')}</strong>
+  <span className="pr-row-meta"><small>{timeRange(s.start,s.end)} · {s.place?.label??'Place removed'}</small>
+   {s.needsPartner&&<Tag tone="warning">Partner needed</Tag>}{s.mine&&<Tag>You</Tag>}</span></span>;
 }
 
 function regions(places:Workspace['places'],favorite:string[]=[]){

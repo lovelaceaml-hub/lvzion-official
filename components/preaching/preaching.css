@@ -82,12 +82,12 @@ button.pr-row:hover,.pr-row[aria-current="true"]{background:color-mix(in srgb,va
 .pr-section-head>h2,.pr-place-manage>span:first-child{flex:1 1 9rem}
 .pr-place-manage>span:first-child,.pr-detail,.pr-sheet-head h2{overflow-wrap:anywhere}
 .pr-place-manage>.pr-actions{margin-top:0}
-.pr-row-tags{display:flex;flex-wrap:wrap;gap:var(--lvz-space-1);max-width:38%}
-.pr-row-tags .ui-tag{min-width:0;min-height:0;padding:0;background:none;white-space:normal;overflow-wrap:anywhere}
-.pr-row-tags .ui-tag[data-tone="warning"]{color:var(--lvz-warning)}
-.pr-row-tags .ui-tag[data-tone="danger"]{color:var(--lvz-danger)}
-.pr-row-tags .ui-tag[data-tone="success"]{color:var(--lvz-success)}
-.pr-schedule-item>.pr-row{flex:1 1 15rem}
+.pr-row-meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--lvz-space-2)}
+.pr-row-meta .ui-tag{min-width:0;min-height:0;padding:0;background:none;white-space:normal;overflow-wrap:anywhere}
+.pr-row-meta .ui-tag[data-tone="warning"]{color:var(--lvz-warning)}
+.pr-row-meta .ui-tag[data-tone="danger"]{color:var(--lvz-danger)}
+.pr-row-meta .ui-tag[data-tone="success"]{color:var(--lvz-success)}
+.pr-schedule-item>.pr-row{flex:1 1 17rem}
 .pr-week{display:grid;grid-template-columns:auto minmax(0,1fr) auto}
 .pr-week strong{overflow-wrap:anywhere}
 .pr-today{grid-column:2;justify-self:center}
