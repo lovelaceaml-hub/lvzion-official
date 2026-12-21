@@ -102,10 +102,13 @@ export default function Composer({id,spaceId,name,people,meId,leader,parentId,se
    {options.map((o,i)=><li key={o.key} role="option" aria-selected={i===active} id={listId+'-'+i}>
     <button type="button" tabIndex={-1} onMouseDown={e=>e.preventDefault()} onClick={()=>pick(o)}><strong>{o.label}</strong>{o.detail&&<small>{o.detail}</small>}</button></li>)}
   </ul>}
-  {files.length>0&&<ul className="talk-pending" aria-label="Ready to send">{files.map(f=><li key={f.key} data-state={f.state}>
+  {files.length>0&&<ul className="talk-pending" aria-label="Attachments">{files.map(f=><li key={f.key} data-state={f.state}>
    {f.preview?<img src={f.preview} alt=""/>:<FileText size={20}/>}
-   <span>{f.state==='uploading'?'Adding…':f.state==='failed'?'Not added':f.name}</span>
-   <button type="button" aria-label={'Remove '+f.name} onClick={()=>unattach(f.key)}><X size={14}/></button></li>)}</ul>}
+   <div className="talk-pending-label">
+    <strong title={f.name}>{f.name}</strong>
+    <small aria-live="polite">{f.state==='uploading'?'Uploading…':f.state==='failed'?'Upload failed':'Ready'}</small>
+   </div>
+   <button type="button" aria-label={'Remove '+f.name} onClick={()=>unattach(f.key)}><X size={18}/></button></li>)}</ul>}
   {leader&&!parentId&&<label className="talk-pin-next"><input type="checkbox" checked={pinNext} onChange={e=>setPinNext(e.target.checked)}/> Pin as an announcement</label>}
   <div className="talk-composer-row">
    <button type="button" className="talk-round" aria-label="Add pictures or files" onClick={()=>fileInput.current?.click()}><Paperclip size={20}/></button>
@@ -128,7 +131,7 @@ export default function Composer({id,spaceId,name,people,meId,leader,parentId,se
     }}/>
    {onSchedule&&!parentId&&draft.trim()&&!files.length&&!sending&&<button type="button" className="talk-round" aria-label="Send later"
     onClick={()=>{const text=draft;onSchedule({text,clear:()=>{setDraft(d=>d===text?'':d);setPicked(new Set());if(box.current)box.current.style.height='';}});}}><Clock3 size={20}/></button>}
-   <button type="submit" className="talk-send" aria-label={parentId?'Send reply':'Send'} disabled={!canSend}><SendUp size={34}/></button>
+   <button type="submit" className="talk-send" aria-label={sending?'Sending…':parentId?'Send reply':'Send'} disabled={!canSend}><SendUp size={34}/></button>
   </div>
  </form>;
  return docked?<div className="ui-primary-dock talk-dock">{form}</div>:<div className="talk-thread-dock">{form}</div>;

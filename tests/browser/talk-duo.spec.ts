@@ -182,10 +182,10 @@ test.describe('Talk v2 on an isolated loopback server',()=>{
    await page.goto(threadLink);
    const thread=page.getByRole('dialog',{name:'Replies'});
    await expect(thread.getByText('Fictional Duo welcome message')).toBeVisible();
-   await thread.getByRole('button',{name:'Stop telling me about this'}).click();
-   await expect(thread.getByRole('button',{name:'Tell me about replies again'})).toBeVisible();
+   await thread.getByRole('button',{name:'Mute thread'}).click();
+   await expect(thread.getByRole('button',{name:'Unmute thread'})).toBeVisible();
    await page.reload();
-   await expect(thread.getByRole('button',{name:'Tell me about replies again'})).toBeVisible();
+   await expect(thread.getByRole('button',{name:'Unmute thread'})).toBeVisible();
    await thread.getByRole('button',{name:'Close replies view'}).click();
    await message.getByRole('button',{name:'Seen by 1'}).click();
    const seen=page.getByRole('dialog',{name:'Seen by'});
