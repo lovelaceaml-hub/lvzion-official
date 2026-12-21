@@ -1,4 +1,5 @@
 'use client';
+import {MY_WEEK} from '../lib/home/member-area';
 /** A new member's own profile while they wait for placement (Atlas main-profile, base palette). */
 import {useEffect,useState,type ReactNode} from 'react';
 import {usePathname} from 'next/navigation';
@@ -14,7 +15,7 @@ export default function UnassignedMember({data:w,demo=false,frame}:{data:Workspa
  // An intake member has no Needs you list, so no count from an earlier member in this tab may stay on the sheep.
  useEffect(()=>{if(!demo)clearNeeds();},[demo]);
  const onProfile=usePathname()!=='/members';
- return <main className="members-app unassigned-profile">{frame??<FrameControls module={null} title={onProfile?'Profile':undefined} left={{label:'My Week',icon:'calendar',href:'/members'}} right={{label:'Profile',icon:'user',href:'/members/manage?tab=profile',active:onProfile}}/>}
+ return <main className="members-app unassigned-profile">{frame??<FrameControls module={null} title={onProfile?'Profile':undefined} left={{label:'My Week',icon:'calendar',href:MY_WEEK}} right={{label:'Profile',icon:'user',href:'/members/manage?tab=profile',active:onProfile}}/>}
  {demo&&<p className="demo-note">Fictional preview. No account, email, or database changes.</p>}
  <PageHeading title="Waiting for placement" lede="An authorized leader will verify your membership and place you in a group."/>
  <div className="member-view">
