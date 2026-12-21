@@ -40,8 +40,8 @@ export default function ContinueAuth(){
   finally{setBusy(false);}
  }
 
- return <AuthShell title="Confirm your request"
-  lede="Continue only if you requested signup, account access, or password recovery. Confirming signs you in to the account linked to that email."
+ return <AuthShell compact title="Confirm your request"
+  lede="Confirm only if you requested signup, account access, or password recovery. This signs you in to the account linked to the email."
   after={<ul className="lvz-auth-links"><li><a className="ui-link" href="/sign-in" onClick={()=>forgetConfirmation(PENDING_KEY)}>Return to sign in</a></li></ul>}>
   <button type="button" className="ui-button ui-button-block" disabled={!ready||busy} onClick={confirm}>{busy?'Confirming…':'Confirm and continue'}</button>
   {!ready&&!message&&<p className="lvz-auth-after">Open the complete link from your latest signup, invitation, or recovery email.</p>}
