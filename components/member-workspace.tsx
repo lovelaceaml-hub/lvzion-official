@@ -164,7 +164,7 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite,areaPa
  {tab==='people'&&<div className="member-view member-detail">
   <SearchField label="Find a name" placeholder="Search your group" value={search} onChange={e=>setSearch(e.target.value)}/>
   {circles.length>1&&<Segmented label="Directory view" options={circles} value={circle} onChange={setCircle}/>}
-  {circle==='group'&&<Glass tight as="section" aria-label="Your group directory"><ul className="ui-list name-list">{w.directory.filter(p=>matches(p.name)).map(p=>personRow(p))}</ul>
+  {circle==='group'&&<Glass tight as="section" aria-label="Your group directory" className="member-group-directory"><ul className="ui-list name-list">{w.directory.filter(p=>matches(p.name)).map(p=>personRow(p))}</ul>
    {!w.directory.some(p=>matches(p.name))&&<EmptyState icon={<UsersRound/>} title={query?'No matching names':'No names yet'}>{query?'Try another spelling.':'Members appear here once they are placed in your group.'}</EmptyState>}</Glass>}
   {circle==='departments'&&w.departments.map(d=><Glass tight as="section" key={d.id} aria-label={d.name} className="member-circle"><SectionHeader level={3} title={d.name} note={plural(d.members.length,'member','members')}/>
    <ul className="ui-list">{d.members.filter(p=>matches(p.name)).map(p=>personRow(p))}</ul></Glass>)}
@@ -179,7 +179,7 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite,areaPa
   title={manage&&!toolsReady?'Checking access…':'This tool is unavailable'} role={manage&&!toolsReady?'status':undefined}/>}
  {tab==='manage'&&(!unified||area)&&<div className="member-view member-detail">
   {!unified&&views.length>1&&<QuickGrid label="Management areas" items={views.map(([key,label,icon])=>({key,label,icon,current:area===key,onClick:()=>{setView(key);setMessage('');}}))}/>}
-  {area==='members'&&<>
+  {area==='members'&&<div className="member-duo-panes">
    {perms.memberManagement&&<section className="member-card member-directory" aria-labelledby="members-managed-title">
     <SectionHeader id="members-managed-title" title="Members you manage" note={plural(w.managedMembers.length,'member','members')}/>
     <SearchField label="Find a member" placeholder="Find a member" value={memberSearch} onChange={e=>setMemberSearch(e.target.value)}/>
@@ -195,15 +195,17 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite,areaPa
     <details className="member-disclosure"><summary>End an appointment</summary><form onSubmit={e=>submit(e,'role.end')}><MemberFormPicker label="Active appointment" name="id" required disabled={busy} placeholder="No active appointments"
  options={w.appointments.filter(r=>!r.endedAt&&r.memberId!==w.self.id&&!r.departmentId&&r.role!=='technical_admin').map(r=>({value:r.id,label:(w.managedMembers.find(p=>p.id===r.memberId)?.name??'Member')+' · '+roleName(r.role)}))}/><Reason/><button disabled={busy}>End appointment</button></form></details>
    </Glass>}
-  </>}
-  {area==='placement'&&<>
+  </div>}
+  {area==='placement'&&<div className={w.transfers.length||w.unassignedMembers?.length?'member-duo-panes':'member-view'}>
+   <div className="member-duo-queue">
    <OnboardingPanel view="placement" data={w} execute={execute} demo={demo} invite={invite??(async()=>{throw new Error('Invitation delivery unavailable.');})}/>
    {!!w.transfers.length&&<Glass className="member-card" aria-labelledby="members-transfers-title"><SectionHeader id="members-transfers-title" title="Transfers needing attention" note={plural(w.transfers.length,'request','requests')}/>{w.transfers.map(t=><form className="sub-card" key={t.id} onSubmit={e=>submit(e,'transfer.decide',{id:t.id})}><Row title={t.name} detail={'Destination: '+placementPath(w,t.groupId,t.unitId)} end={<Tag tone="warning">{t.status}</Tag>}/><MemberFormPicker label="Decision" name="decision" disabled={busy} options={[
  ...(t.canDecide?[{value:'accepted',label:'Accept into receiving group'},{value:'rejected',label:'Reject request'}]:[]),
  ...(t.requestedBy===w.self.id?[{value:'cancelled',label:'Cancel my request'}]:[]),
  ]}/><Reason/><button disabled={busy||(!t.canDecide&&t.requestedBy!==w.self.id)}>Record decision</button></form>)}</Glass>}
+   </div>
    <OrganizationPanel data={w} execute={execute}/>
-  </>}
+  </div>}
   {area==='departments'&&<>
    {managedDepartments.map(d=><DepartmentCard key={d.id} name={d.name} id={d.id} members={d.members}>
     <details className="member-disclosure"><summary>Change membership</summary><form onSubmit={e=>submit(e,'department.membership',{departmentId:d.id})}><MemberFormPicker label="Visible member" name="memberId" required disabled={busy} placeholder="No visible members"

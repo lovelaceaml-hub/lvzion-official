@@ -4,13 +4,14 @@ import type {Command} from '../../lib/contracts';
 import {enrollmentLeaderPreview,applyEnrollmentPreview} from '../../lib/enrollment-demo';
 
 const actor=id(4,105),categoryA=id(1,1),categoryB=id(1,2),groupA=id(2,1),groupB=id(2,2),unitA2=id(3,2),unitB=id(3,3);
-async function organizationPage(page:Page,{retryCreate=false,retryRename=false,crowded=false,actorId=actor}:{retryCreate?:boolean;retryRename?:boolean;crowded?:boolean;actorId?:string}={}){
+async function organizationPage(page:Page,{retryCreate=false,retryRename=false,crowded=false,withQueue=false,actorId=actor}:{retryCreate?:boolean;retryRename?:boolean;crowded?:boolean;withQueue?:boolean;actorId?:string}={}){
  let state:DemoState=initialDemo();state.categories=[{id:categoryA,name:'Category A'},{id:categoryB,name:'Category B'}];state.groups[0].name='Group 1';state.groups[1]={...state.groups[1],name:'Group 1',parentId:categoryB};state.units.forEach((u,i)=>u.name=i===1?'Unit 2':'Unit 1');
  if(crowded)for(let n=200;n<240;n++)state.people.push({
   id:id(4,n), name:'Fictional Member '+n+' With a Long Display Name', status:'active', groupId:groupA, unitId:unitA2,
  });
  const commands:Command[]=[],receipts=new Set<string>();let failed=false;
- await page.route('**/api/members',r=>r.fulfill({json:demoWorkspace(state,actorId)}));
+ await page.route('**/api/members',r=>r.fulfill({json:{...demoWorkspace(state,actorId),
+  ...(withQueue?{unassignedMembers:enrollmentLeaderPreview().unassignedMembers}:{})}}));
  await page.route('**/api/members/command',async r=>{const c=r.request().postDataJSON() as Command;commands.push(c);try{if(retryRename&&!failed&&c.action==='member.rename'){failed=true;await r.fulfill({status:503,json:{error:'Temporary save failure. Try again.'}});return;}if(!receipts.has(c.requestId)){state=demoCommand(state,actorId,c);receipts.add(c.requestId);}if(retryCreate&&!failed&&c.action==='organization.create'){failed=true;await r.fulfill({status:503,json:{error:'Temporary connection failure. Retry the unchanged form.'}});return;}await r.fulfill({json:{ok:true}});}catch(error){await r.fulfill({status:400,json:{error:(error as Error).message}});}});
  await page.goto('/members/manage');await expect(page.locator('.member-tabs').getByRole('button',{name:'Manage',exact:true})).toHaveAttribute('aria-current','page');
  return {commands,getState:()=>state};
@@ -139,4 +140,29 @@ test('member rows use the compact list at 320px',async({page})=>{
  expect(box?.height).toBeLessThan(60);
  await expect(row).toHaveCSS('border-bottom-width','0px');
  await expect(row.locator('.ui-icon-box')).toHaveCount(0);
+});
+
+test('Duo gives member and placement work two panes until Little takes half', async ({page}) => {
+ await organizationPage(page,{withQueue:true});
+ await page.emulateMedia({colorScheme:'dark'});
+ const panes=page.locator('.member-duo-panes');
+ await expect(panes.getByRole('heading',{name:'Members you manage'})).toBeVisible();
+ for(const [width,height,wide] of [[320,740,false],[390,844,false],[466,678,false],[669,951,true],[951,669,true]] as const){
+  await page.setViewportSize({width,height});
+  expect(await panes.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(wide?2:1);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ }
+ await page.setViewportSize({width:669,height:951});
+ const appointments=panes.getByText('Appoint organizational leadership',{exact:true});
+ await appointments.focus();await page.keyboard.press('Enter');
+ await expect(panes.getByRole('button',{name:'Record appointment',exact:true})).toBeVisible();
+ await page.evaluate(()=>document.documentElement.setAttribute('data-lvz-beside',''));
+ expect(await panes.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(1);
+ await expect(panes.getByRole('button',{name:'Record appointment',exact:true})).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+
+ await page.evaluate(()=>document.documentElement.removeAttribute('data-lvz-beside'));
+ await openPlacement(page);
+ await expect(panes.getByRole('region',{name:'Organization setup'})).toBeVisible();
+ expect(await panes.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(2);
 });
