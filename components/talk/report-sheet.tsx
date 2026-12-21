@@ -3,6 +3,7 @@
 import {createContext,useContext,useEffect,useId,useLayoutEffect,useRef,useState,type FormEvent,type ReactNode} from 'react';
 import Picker from '../picker';
 import {parseReportSubmission,reportReceipt} from '../../lib/talk/moderation';
+import './reports.css';
 
 const ReportingEnabled=createContext(false);
 export const useTalkReporting=()=>useContext(ReportingEnabled);
