@@ -45,13 +45,13 @@ function shortPlace(w:Workspace,unitId?:string|null,groupId?:string|null){
  const unit=w.units.find(u=>u.id===unitId),group=w.groups.find(g=>g.id===(unit?.parentId??groupId));
  return group?[group.name,unit?.name??'No unit'].join(' · '):'Unassigned';
 }
-const viewCopy:Record<View,{title:string;lede:string}>={
- members:{title:'Manage with care.',lede:'Visibility follows the access you were granted.'},
- placement:{title:'Find the right place.',lede:'Verify each member before placing them.'},
- departments:{title:'Departments',lede:'Teams you are authorized to look after.'},
+const viewCopy:Record<View,{title:string;lede?:string}>={
+ members:{title:'Members'},
+ placement:{title:'Placement',lede:'Verify each member before placing them.'},
+ departments:{title:'Departments'},
  access:{title:'Access review',lede:'Verify each person before deciding on access.'},
  drive:{title:'Match list',lede:'Match each duty app name to the right member record.'},
- duplicates:{title:'Duplicates',lede:'Find people with two records and merge them into one.'},
+ duplicates:{title:'Duplicates'},
 };
 
 export default function MemberWorkspace({data:w,execute,demo=false,invite,areaPage,requestedTool,frame,areaFeed,areaFeedReady=false,areaFeedFailed=false}:Props){
@@ -68,7 +68,24 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite,areaPa
  const [drive,setDrive]=useState<Drive|null>(null);
  const loadDrive=async()=>{if(demo)return;try{const r=await fetch('/api/members/drive',{cache:'no-store'});setDrive(r.ok?parseDrive(await r.json()):null);}catch{setDrive(null);}};
  const manage=canManage(w);const perms=w.permissions;
- const dialog=useRef<HTMLDialogElement>(null);useEffect(()=>{if(selected)dialog.current?.showModal();},[selected]);
+ const dialog=useRef<HTMLDialogElement>(null);
+ const editorTrigger=useRef<HTMLElement|null>(null);
+ useEffect(()=>{if(selected&&!dialog.current?.open)dialog.current?.showModal();},[selected]);
+ function openEditor(id:string){
+  editorTrigger.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
+  setMessage('');
+  setSelectedId(id);
+ }
+ function closeEditor(){
+  dialog.current?.close();
+  setSelectedId(null);
+  editorTrigger.current?.focus();
+  editorTrigger.current=null;
+ }
+ function cancelEditor(){
+  setMessage('');
+  closeEditor();
+ }
  useEffect(()=>{if(unified)return;const params=new URLSearchParams(window.location.search);const requested=params.get('tab');const area=params.get('view');
   if(requested&&['week','people','manage','profile'].includes(requested))setTab(requested as Tab);else if(manage&&window.location.pathname==='/members/manage')setTab('manage');
   if(area&&['members','placement','departments','access','drive','duplicates'].includes(area))setView(area as View);setOpened(true);},[manage,unified]);
@@ -96,7 +113,7 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite,areaPa
   });
   return ()=>controller.abort();
  },[manage,tab,unified,w]);
- async function send(action:Action,payload:Record<string,string>){const body=JSON.stringify({action,payload});if(commandRetry.current?.body!==body)commandRetry.current={body,id:crypto.randomUUID()};setBusy(true);setMessage('');try{await execute({action,payload,requestId:commandRetry.current.id});commandRetry.current=null;setMessage(demo?'Fictional change saved for this session.':'Change saved.');setSelectedId(null);}catch(e){setMessage(e instanceof Error?e.message:'Change failed.');}finally{setBusy(false);}}
+ async function send(action:Action,payload:Record<string,string>){const body=JSON.stringify({action,payload});if(commandRetry.current?.body!==body)commandRetry.current={body,id:crypto.randomUUID()};setBusy(true);setMessage('');try{await execute({action,payload,requestId:commandRetry.current.id});commandRetry.current=null;setMessage(demo?'Fictional change saved for this session.':'Change saved.');if(selected)closeEditor();}catch(e){setMessage(e instanceof Error?e.message:'Change failed.');}finally{setBusy(false);}}
  function submit(e:React.FormEvent<HTMLFormElement>,action:Action,extra:Record<string,string>={}){e.preventDefault();void send(action,{...Object.fromEntries(new FormData(e.currentTarget).entries()) as Record<string,string>,...extra});}
  const placement=shortPlace(w,w.self.unitId,w.self.groupId);const groupName=w.groups.find(g=>g.id===w.self.groupId)?.name;
  const candidates=[...new Map([...w.directory,...w.managedMembers,...w.departments.flatMap(d=>d.members)].map(m=>[m.id,m])).values()];
@@ -118,15 +135,16 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite,areaPa
  // My Group: directory, departments and (for organization leaders) unassigned signups.
  const circles=([['group','My group'],...(w.departments.length?[['departments','Departments']]:[]),...(perms.organization?[['unassigned','Unassigned']]:[])] as [Circle,string][]);
  const query=search.trim().toLowerCase();const matches=(name:string)=>name.toLowerCase().includes(query);
+ const matchingMembers=w.managedMembers.filter(p=>p.name.toLowerCase().includes(memberSearch.trim().toLowerCase()));
  const managedById=new Map(w.managedMembers.map(m=>[m.id,m]));
  const personRow=(p:Person,detail?:ReactNode,end?:ReactNode)=>{const editable=managedById.get(p.id);
-  return <li key={p.id}><Row lead={<IconBox>{initialsOf(p.name)}</IconBox>} title={p.name} detail={detail??(editable?.unitId?w.units.find(u=>u.id===editable.unitId)?.name:undefined)} end={p.id===w.self.id?<Tag>You</Tag>:end} onClick={editable?()=>setSelectedId(editable.id):undefined}/></li>;};
+  return <li key={p.id}><Row lead={<IconBox>{initialsOf(p.name)}</IconBox>} title={p.name} detail={detail??(editable?.unitId?w.units.find(u=>u.id===editable.unitId)?.name:undefined)} end={p.id===w.self.id?<Tag>You</Tag>:end} onClick={editable?()=>openEditor(editable.id):undefined}/></li>;};
 
  const statusTag=(p:Person)=>p.status==='inactive'?<Tag>Inactive</Tag>:p.status==='intake'?<Tag tone="warning">Unassigned</Tag>:null;
  const audit=<Glass className="member-card member-audit" aria-labelledby="member-audit-title">
-  <SectionHeader id="member-audit-title" title="Recent authorized changes" note={w.audit.length?plural(w.audit.length,'entry','entries'):undefined}/>
+  <SectionHeader id="member-audit-title" title="Recent changes" note={w.audit.length?plural(w.audit.length,'entry','entries'):undefined}/>
   {w.audit.length?<ul className="ui-list">{w.audit.map(e=><li className="audit-row" key={e.id}><IconBox><FileText size={20}/></IconBox><span className="ui-row-body"><strong>{e.action.replaceAll('.',' / ')}</strong><small>{e.reason}</small><small>{new Date(e.at).toLocaleString()}</small></span></li>)}</ul>
-   :<p className="member-quiet">No changes recorded in your authorized view.</p>}
+   :<p className="member-quiet">No changes yet.</p>}
  </Glass>;
 
  const heading=tab==='week'?{eyebrow:weekRange(week.days),title:'My Week',lede:week.summary}
@@ -140,7 +158,7 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite,areaPa
  {unified&&tab==='manage'&&requestedTool&&<a className="ui-text-action member-manage-back" href={MANAGE}>Back to Manage</a>}
  <PageHeading eyebrow={heading.eyebrow} title={heading.title} lede={heading.lede}/>
  {!unified&&<nav className="member-tabs ui-segmented" aria-label="Member navigation">{([['week','My Week'],['people','My Group'],...(manage?[['manage','Manage']]:[]),['profile','Profile']] as [Tab,string][]).map(([key,label])=><button type="button" key={key} aria-current={tab===key?'page':undefined} onClick={()=>go(key)}>{label}</button>)}</nav>}
- {message&&<p role="status" className="ui-notice member-message">{message}</p>}
+ {!selected&&message&&<p role="status" className="ui-notice member-message">{message}</p>}
 
  {tab==='week'&&<div className="member-view"><MyWeek week={week}/></div>}
 
@@ -164,11 +182,12 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite,areaPa
   {!unified&&views.length>1&&<QuickGrid label="Management areas" items={views.map(([key,label,icon])=>({key,label,icon,current:area===key,onClick:()=>{setView(key);setMessage('');}}))}/>}
   {area==='members'&&<>
    {perms.memberManagement&&<section className="member-card member-directory" aria-labelledby="members-managed-title">
-    <SectionHeader id="members-managed-title" title="Members you manage" note={`${w.managedMembers.length} authorized`}/>
+    <SectionHeader id="members-managed-title" title="Members you manage" note={plural(w.managedMembers.length,'member','members')}/>
     <SearchField label="Find a member" placeholder="Find a member" value={memberSearch} onChange={e=>setMemberSearch(e.target.value)}/>
-    <div className="ui-glass ui-glass-tight"><ul className="ui-list name-list">{w.managedMembers.filter(p=>p.name.toLowerCase().includes(memberSearch.trim().toLowerCase())).map(p=><li key={p.id}><Row className="member-row" lead={<IconBox>{initialsOf(p.name)}</IconBox>} title={p.name} detail={shortPlace(w,p.unitId,p.groupId)} end={statusTag(p)} onClick={()=>setSelectedId(p.id)}/></li>)}</ul>
-     {!w.managedMembers.length&&<EmptyState icon={<UsersRound/>} title="No members in your scope">Members you are authorized to manage appear here.</EmptyState>}
-     <details className="member-disclosure"><summary>{demo?'Add a fictional member':'Add a member record'}</summary><form onSubmit={e=>submit(e,'member.create')}><label>Name<input name="name" required minLength={2} maxLength={120}/></label><PlacementPicker data={w} manageableOnly unitLabel="Primary unit"/><Reason/><button disabled={busy||!(w.units.some(u=>u.canManage)||w.groups.some(g=>g.canManage))}>Create member record</button><p className="fine-print">Creates a person and primary placement, not a login account.</p></form></details>
+    <div className="ui-glass ui-glass-tight"><ul className="ui-list name-list">{matchingMembers.map(p=><li key={p.id}><Row className="member-row" lead={<IconBox>{initialsOf(p.name)}</IconBox>} title={p.name} detail={shortPlace(w,p.unitId,p.groupId)} end={statusTag(p)} onClick={()=>openEditor(p.id)}/></li>)}</ul>
+     {!w.managedMembers.length&&<EmptyState icon={<UsersRound/>} title="No members in your scope"/>}
+     {!!w.managedMembers.length&&!matchingMembers.length&&<EmptyState icon={<UsersRound/>} title="No matching members"/>}
+     <details className="member-disclosure"><summary>{demo?'Add a fictional member':'Add a member record'}</summary><form onSubmit={e=>submit(e,'member.create')}><label>Name<input name="name" required minLength={2} maxLength={120}/></label><PlacementPicker data={w} manageableOnly unitLabel="Primary unit"/><Reason/><button disabled={busy||!(w.units.some(u=>u.canManage)||w.groups.some(g=>g.canManage))}>Create member record</button><p className="fine-print">Creates a member record without a login.</p></form></details>
     </div>
     {views.some(v=>v[0]==='placement')&&<button type="button" className="ui-button ui-button-secondary ui-button-block member-cta" onClick={openPlacement}>View placement workspace<ChevronRight size={20}/></button>}
    </section>}
@@ -216,13 +235,14 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite,areaPa
   {!demo&&<button type="button" className="ui-button ui-button-secondary ui-button-block member-cta" onClick={async()=>{const r=await postJson('/api/auth/sign-out',{});if(r.ok)location.assign('/sign-in');else setMessage('Sign-out failed. Please try again.');}}>Sign out</button>}
  </div>}
 
- {selected&&<dialog ref={dialog} onCancel={()=>setSelectedId(null)} aria-label="Manage member" className="ui-sheet member-dialog" data-no-swipe><div className="ui-sheet-body">
-  <div className="member-dialog-head"><IconBox>{initialsOf(selected.name)}</IconBox><div><h2>{selected.name}</h2><p>{placementPath(w,selected.groupId,selected.unitId)}</p></div><button type="button" className="ui-button ui-button-secondary" onClick={()=>setSelectedId(null)} aria-label="Close member editor">Close</button></div>
+ {selected&&<dialog ref={dialog} onCancel={e=>{e.preventDefault();cancelEditor();}} aria-label="Manage member" className="ui-sheet member-dialog" data-no-swipe><div className="ui-sheet-body">
+  <div className="member-dialog-head"><IconBox>{initialsOf(selected.name)}</IconBox><div><h2>{selected.name}</h2><p>{placementPath(w,selected.groupId,selected.unitId)}</p></div><button type="button" className="ui-button ui-button-secondary" onClick={cancelEditor} aria-label="Close member editor">Close</button></div>
+  {message&&<p role="alert" className="ui-notice member-message">{message}</p>}
   <div className="ui-glass"><form onSubmit={e=>submit(e,'member.rename',{memberId:selected.id})}><label>Official display name<input name="name" defaultValue={selected.name} required minLength={2} maxLength={120}/></label><Reason/><button disabled={busy}>Save name</button></form></div>
   {selected.status!=='intake'&&<details className="member-disclosure ui-glass"><summary>Change primary placement</summary><form onSubmit={e=>{e.preventDefault();const p=Object.fromEntries(new FormData(e.currentTarget).entries()) as Record<string,string>;const destGroup=w.units.find(u=>u.id===p.unitId)?.parentId??p.groupId;void send(destGroup!==selected.groupId&&!perms.organization?'transfer.request':'member.move',{...p,memberId:selected.id});}}><PlacementPicker data={w} excludeUnitId={selected.unitId} unitLabel="Destination unit"/><Reason/><button disabled={busy}>Submit placement change</button><p className="fine-print">Cross-group moves need receiving-group acceptance unless a separately authorized administrator transfers directly.</p></form></details>}
   {perms.organization&&selected.status!=='intake'&&selected.id!==w.self.id&&<details className="member-disclosure ui-glass"><summary>Change active status</summary><form onSubmit={e=>submit(e,'member.status',{memberId:selected.id,status:selected.status==='active'?'inactive':'active'})}><Reason/><button disabled={busy}>{selected.status==='active'?'Make inactive':'Reactivate'}</button><p className="fine-print">History is retained. Suspended sessions do not regain access after reactivation; a fresh sign-in is required.</p></form></details>}
  </div></dialog>}
- <footer className="member-footer">LV Zion Official · {demo?'Synthetic records only':'Permission-scoped member workspace'}</footer></main>;
+ </main>;
 }
 /** Atlas organization-departments card: icon, name, real member count, permission tag and a secondary pill that opens the members. */
 function DepartmentCard({id,name,members,children}:{id:string;name:string;members:Person[];children:ReactNode}){

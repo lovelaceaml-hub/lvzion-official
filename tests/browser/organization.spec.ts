@@ -4,11 +4,11 @@ import type {Command} from '../../lib/contracts';
 import {enrollmentLeaderPreview,applyEnrollmentPreview} from '../../lib/enrollment-demo';
 
 const actor=id(4,105),categoryA=id(1,1),categoryB=id(1,2),groupA=id(2,1),groupB=id(2,2),unitA2=id(3,2),unitB=id(3,3);
-async function organizationPage(page:Page,{retryCreate=false,actorId=actor}:{retryCreate?:boolean;actorId?:string}={}){
+async function organizationPage(page:Page,{retryCreate=false,retryRename=false,actorId=actor}:{retryCreate?:boolean;retryRename?:boolean;actorId?:string}={}){
  let state:DemoState=initialDemo();state.categories=[{id:categoryA,name:'Category A'},{id:categoryB,name:'Category B'}];state.groups[0].name='Group 1';state.groups[1]={...state.groups[1],name:'Group 1',parentId:categoryB};state.units.forEach((u,i)=>u.name=i===1?'Unit 2':'Unit 1');
  const commands:Command[]=[],receipts=new Set<string>();let failed=false;
  await page.route('**/api/members',r=>r.fulfill({json:demoWorkspace(state,actorId)}));
- await page.route('**/api/members/command',async r=>{const c=r.request().postDataJSON() as Command;commands.push(c);try{if(!receipts.has(c.requestId)){state=demoCommand(state,actorId,c);receipts.add(c.requestId);}if(retryCreate&&!failed&&c.action==='organization.create'){failed=true;await r.fulfill({status:503,json:{error:'Temporary connection failure. Retry the unchanged form.'}});return;}await r.fulfill({json:{ok:true}});}catch(error){await r.fulfill({status:400,json:{error:(error as Error).message}});}});
+ await page.route('**/api/members/command',async r=>{const c=r.request().postDataJSON() as Command;commands.push(c);try{if(retryRename&&!failed&&c.action==='member.rename'){failed=true;await r.fulfill({status:503,json:{error:'Temporary save failure. Try again.'}});return;}if(!receipts.has(c.requestId)){state=demoCommand(state,actorId,c);receipts.add(c.requestId);}if(retryCreate&&!failed&&c.action==='organization.create'){failed=true;await r.fulfill({status:503,json:{error:'Temporary connection failure. Retry the unchanged form.'}});return;}await r.fulfill({json:{ok:true}});}catch(error){await r.fulfill({status:400,json:{error:(error as Error).message}});}});
  await page.goto('/members/manage');await expect(page.locator('.member-tabs').getByRole('button',{name:'Manage',exact:true})).toHaveAttribute('aria-current','page');
  return {commands,getState:()=>state};
 }
@@ -75,4 +75,22 @@ test('technical-only access has no organization editing controls',async({page})=
 test('an empty unit can be renamed and archived while its history remains',async({page})=>{
  const {getState}=await organizationPage(page);await openPlacement(page);await category(page,'Category B').locator('summary').first().click();const branch=page.getByRole('article',{name:'Category B / Group 1',exact:true});await branch.getByText('Add a unit to Group 1',{exact:true}).click();const create=branch.getByRole('form',{name:'New unit in Category B / Group 1',exact:true});await create.getByLabel('Name',{exact:true}).fill('Unit 2');await create.getByLabel('Reason for this change').fill('Verified fictional empty unit setup');await create.getByRole('button',{name:'Create unit'}).click();await expect(setup(page).locator('.organization-totals dd')).toHaveText(['2','2','4']);
  await branch.getByText('Rename or archive Category B / Group 1 / Unit 2',{exact:true}).click();const rename=branch.getByRole('form',{name:'Rename Category B / Group 1 / Unit 2',exact:true});await rename.getByLabel('New name').fill('Renamed Unit');await rename.getByLabel('Reason for this change').fill('Verified fictional unit rename');await rename.getByRole('button',{name:'Save name'}).click();await expect(branch.getByText('Renamed Unit',{exact:true})).toBeVisible();const editor=branch.locator('details.organization-editor').filter({has:page.locator('summary').filter({hasText:'Rename or archive Category B / Group 1 / Renamed Unit'})});await editor.getByText('Archive this unit',{exact:true}).click();const archive=editor.getByRole('form',{name:'Archive Category B / Group 1 / Renamed Unit',exact:true});await archive.getByLabel('Reason for this change').fill('Verified fictional empty unit removal');await archive.getByRole('button',{name:'Archive empty entry'}).click();await expect(setup(page).locator('.organization-totals dd')).toHaveText(['2','2','3']);expect(getState().audit.map(a=>a.action)).toEqual(['organization.archive','organization.rename','organization.create']);
+});
+
+test('member editor keeps a failed save in view and returns keyboard focus after retry',async({page})=>{
+ await page.setViewportSize({width:320,height:740});
+ await page.emulateMedia({colorScheme:'dark'});
+ await organizationPage(page,{retryRename:true});
+ const row=page.getByRole('button',{name:/Ben Example/});
+ await row.focus();await page.keyboard.press('Enter');
+ const dialog=page.getByRole('dialog',{name:'Manage member'});
+ await dialog.getByLabel('Official display name').fill('Ben Example Renamed');
+ await dialog.getByLabel('Reason for this change').first().fill('Verified fictional spelling correction');
+ const save=dialog.getByRole('button',{name:'Save name'});
+ await save.click();
+ await expect(dialog.getByRole('alert')).toHaveText('Temporary save failure. Try again.');
+ await expect(dialog.getByLabel('Official display name')).toHaveValue('Ben Example Renamed');
+ await save.click();
+ await expect(dialog).toHaveCount(0);
+ await expect(page.getByRole('button',{name:/Ben Example Renamed/})).toBeFocused();
 });

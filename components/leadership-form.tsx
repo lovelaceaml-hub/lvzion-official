@@ -15,7 +15,7 @@ export default function LeadershipForm({data:w,busy,onSubmit}:{data:Workspace;bu
  <label htmlFor={prefix+'-role'}>Role</label><select id={prefix+'-role'} name="role" value={role} onChange={e=>setRole(e.target.value)}><option value="unit_leader">Unit leader</option><option value="group_leader">Group leader</option><option value="pastoral_staff">Pastoral staff</option><option value="member_administrator">Member administrator</option></select>
  {role==='unit_leader'&&<><label htmlFor={prefix+'-unit'}>Unit scope</label><select id={prefix+'-unit'} name="unitId" required value={unit?.id??''} onChange={e=>setScope({...chosen,unit:e.target.value})}><option value="">Choose the unit they lead</option>{w.units.map(u=><option key={u.id} value={u.id}>{unitPath(w,u.id)}</option>)}</select></>}
  {role==='group_leader'&&<><label htmlFor={prefix+'-group'}>Group scope</label><select id={prefix+'-group'} name="groupId" required value={group?.id??''} onChange={e=>setScope({...chosen,group:e.target.value})}><option value="">Choose the group they lead</option>{w.groups.map(g=><option key={g.id} value={g.id}>{groupPath(w,g.id)}</option>)}</select></>}
- {!members.length&&<p>No other active members are available. Verify and assign members before appointing leaders.</p>}
- <label>Reason for this change<input name="reason" required minLength={5} maxLength={500}/></label><button disabled={busy||!members.length}>Record appointment</button>
- <p className="fine-print">A leader can lead a group or unit outside their own placement. Appointments continue until an authorized person ends them.</p></form>;
+ {!members.length&&<p>Verify and place a member before appointing them.</p>}
+ <label>Reason for this change<input name="reason" required minLength={5} maxLength={500}/></label><button disabled={busy||!members.length}>{busy?'Saving…':'Record appointment'}</button>
+ <p className="fine-print">Leaders can serve outside their own placement. Appointments stay active until an authorized person ends them.</p></form>;
 }

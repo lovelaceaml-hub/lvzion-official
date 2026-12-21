@@ -19,7 +19,7 @@ export default function PlacementPicker({data,manageableOnly=false,excludeUnitId
  <label htmlFor={prefix+'-unit'}>{unitLabel}{groupOnly?' (optional)':''}</label>
  <select id={prefix+'-unit'} name={unit?'unitId':undefined} required={!!group&&!groupOnly} disabled={!group} value={unit?.id??''} onChange={e=>setChoice({...choice,unitId:e.target.value})}>
  <option value="">{groupOnly?'No unit (group only)':'Choose unit'}</option>{units.map(u=><option key={u.id} value={u.id}>{u.name}</option>)}</select>
- {group&&!units.length&&!groupOnly&&<p className="fine-print">No available units in this group. Choose another group or ask an authorized administrator to add a unit.</p>}
- <p className="placement-path" aria-live="polite">{unit?unitPath(data,unit.id):group&&groupOnly?groupPath(data,group.id)+' / No unit':'No group selected.'}</p>
+ {group&&!units.length&&!groupOnly&&<p className="fine-print">No available units. Choose another group or ask an administrator to add one.</p>}
+ <div aria-live="polite">{unit?<p className="placement-path">{unitPath(data,unit.id)}</p>:group&&groupOnly?<p className="placement-path">{groupPath(data,group.id)} / No unit</p>:null}</div>
  </fieldset>;
 }

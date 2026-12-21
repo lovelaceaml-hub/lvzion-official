@@ -202,3 +202,26 @@
 .member-manage-overview .ui-section-head{margin-top:0}
 .member-manage-overview .ui-glass-tight{padding:0 var(--lvz-space-3)}
 .member-manage-overview .ui-row{min-height:56px;padding-block:var(--lvz-space-2)}
+
+/* Keep management controls usable when names and actions wrap. */
+.member-dialog .member-message{margin:0;overflow-wrap:anywhere}
+.member-dialog-head .ui-icon-box{flex-shrink:0}
+.member-directory .name-list .ui-row,.merge .ui-row{min-width:0}
+.merge .merge-option span{min-width:0;overflow-wrap:anywhere}
+.merge .drive-editor .ui-button{max-width:100%;height:auto;padding-block:var(--lvz-space-2);white-space:normal;overflow-wrap:anywhere}
+.merge .drive-actions{align-items:end}
+.merge .drive-actions .ui-field{flex:1 1 12rem;min-width:0}
+.organization-totals .ui-stat{min-width:0;overflow-wrap:anywhere}
+.organization-units>li{border-bottom:0}
+.organization-units>li+li{margin-top:var(--lvz-space-2)}
+.organization-editor>summary:focus-visible,.organization-category>summary:focus-visible,.member-dialog summary:focus-visible{outline-offset:3px}
+.bulk-invite .fine-print{margin:0}
+.bulk-invite-rows .ui-input{min-height:var(--lvz-tap)}
+@media(max-width:420px){
+ .members-app .member-tabs>button{flex:1 1 0;min-width:min(7rem,46%);white-space:normal}
+ .organization-category,.organization-group{padding-inline:var(--lvz-space-3)}
+ .organization-totals .ui-stat{padding-inline:var(--lvz-space-2)}
+ .merge .drive-actions .ui-field,.merge .drive-actions .ui-button{width:100%}
+ .member-dialog-head{align-items:flex-start}
+ .member-dialog-head .ui-button{padding-inline:var(--lvz-space-2)}
+}

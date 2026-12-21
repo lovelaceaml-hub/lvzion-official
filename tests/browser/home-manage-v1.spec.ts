@@ -62,7 +62,7 @@ test('leaders go directly from Home to authorized queues and tools',async({page}
  await page.screenshot({path:'test-results/manage-v1-desktop.png',fullPage:true,animations:'disabled'});
  await page.getByRole('link',{name:/Placement requests/}).click();
  await expect(page).toHaveURL('/members/manage?tab=manage&view=placement');
- await expect(heading(page,'Find the right place.')).toBeVisible();
+ await expect(heading(page,'Placement')).toBeVisible();
  await expect(page.getByRole('heading',{name:'Transfers needing attention'})).toBeVisible();
  await page.getByRole('link',{name:'Back to Manage'}).click();
  await expect(heading(page,'Manage')).toBeVisible();

@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 test('roster rehearsal never accepts uploads or writes',async({page})=>{
  const mutations:string[]=[];page.on('request',r=>{if(r.method()==='POST'&&r.url().includes('/api/'))mutations.push(r.url());});
- await page.goto('/roster-preview');await expect(page.getByRole('heading',{name:'Review first. Import later.'})).toBeVisible();
+ await page.goto('/roster-preview');await expect(page.getByRole('heading',{name:'Roster review'})).toBeVisible();
  await expect(page.getByText('Records written: 0')).toBeVisible();await expect(page.locator('input[type=file]')).toHaveCount(0);
  await expect(page.getByText('Ready',{exact:true})).toHaveCount(3);
  await page.getByRole('button',{name:'Possible duplicates'}).click();await expect(page.getByText('Blocked',{exact:true})).toHaveCount(2);

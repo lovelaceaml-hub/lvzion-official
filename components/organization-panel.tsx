@@ -21,7 +21,7 @@ export default function OrganizationPanel({data:w,execute}:{data:Workspace;execu
  }
  if(!w.permissions.organization)return null;
  return <section className="member-card organization-panel" aria-label="Organization setup"><div className="ui-section-head"><h2>Age categories, groups and units</h2></div>
- <p className="member-quiet">Open an age category to see its groups and units. Members stay Unassigned until you verify and place them.</p>
+ <p className="member-quiet">Verify members before moving them out of Unassigned.</p>
  <dl className="organization-totals"><div className="ui-stat"><dt>Age categories</dt><dd>{w.categories.length}</dd></div><div className="ui-stat"><dt>Groups</dt><dd>{w.groups.length}</dd></div><div className="ui-stat"><dt>Units</dt><dd>{w.units.length}</dd></div></dl>
  {message&&<p ref={status} role="status" tabIndex={-1} className="ui-notice member-message">{message}</p>}
  <details className="organization-add member-disclosure ui-glass ui-glass-tight"><summary>Add an age category</summary><CreateEntry kind="category" title="New age category" busy={busy} run={run}/></details>
@@ -30,7 +30,7 @@ export default function OrganizationPanel({data:w,execute}:{data:Workspace;execu
  <summary><span className="ui-icon-box" aria-hidden="true">{initialsOf(category.name)}</span><span className="organization-summary"><span>{category.name}</span><small>{groups.length} groups · {unitCount} units</small></span></summary>
  <EntryEditor entry={category} kind="category" path={category.name} busy={busy} run={run}/>
  <details className="member-disclosure"><summary>Add a group to {category.name}</summary><CreateEntry kind="group" parentId={category.id} title={'New group in '+category.name} busy={busy} run={run}/></details>
- {!groups.length&&<p className="member-quiet">No groups in this age category yet.</p>}
+ {!groups.length&&<p className="member-quiet">No groups yet.</p>}
  {groups.map(group=>{const units=w.units.filter(u=>u.parentId===group.id);const path=groupPath(w,group.id);return <article className="organization-group" key={group.id} aria-label={path}>
  <div className="ui-section-head"><h3>{group.name}</h3><span className="ui-tag">{units.length} units</span></div>
  <EntryEditor entry={group} kind="group" path={path} busy={busy} run={run}/>
