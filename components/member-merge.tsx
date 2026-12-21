@@ -36,10 +36,10 @@ export default function MemberMerge({check,reload}:Props){
    <dl className="member-metrics" aria-label="Roster check">{rosterLines(check.counts).map(l=><div key={l.label}><dt>{l.label}</dt><dd>{l.value}</dd>{l.note&&<dd className="member-metric-note">{l.note}</dd>}</div>)}</dl>
   </section>
 
-  <section aria-labelledby="pairs-title"><SectionHeader id="pairs-title" title="Possible duplicates" note={check.pairs.length?`${check.pairs.length} pairs`:undefined}/>
+  <section aria-labelledby="pairs-title"><SectionHeader id="pairs-title" title="Possible duplicates" note={check.pairs.length?`${check.pairs.length} ${check.pairs.length===1?'pair':'pairs'}`:undefined}/>
    {check.pairs.length?<ul className="ui-list drive-rows">{check.pairs.map(p=>{const k=pairKey(p);
     return <li key={k}>
-     <Row title={`${p.a.name} and ${p.b.name}`} detail={reasonText(p.reasons)}
+     <Row title={p.a.name===p.b.name?p.a.name:`${p.a.name} and ${p.b.name}`} detail={reasonText(p.reasons)}
       end={p.a.hasLogin&&p.b.hasLogin?<Tag tone="warning">Two logins</Tag>:undefined} onClick={()=>setOpenKey(openKey===k?null:k)}/>
      {openKey===k&&<PairEditor pair={p} busy={busy} onSend={c=>send(c,'Merged. You can undo it below.')}/>}
     </li>;})}</ul>

@@ -312,6 +312,7 @@
 }
 .member-detail .organization-group h3{font-size:var(--lvz-text-md);color:var(--lvz-ink)}
 .member-detail .organization-unit{min-height:44px}
+.member-detail .organization-panel :is(.member-disclosure,.organization-units>li){border:0}
 .member-profile-summary{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 12px}
 .member-profile-summary h2{font-size:var(--lvz-text-lg);overflow-wrap:anywhere}
 .member-detail .member-department,.member-detail .member-roles{align-items:stretch;padding:0}
