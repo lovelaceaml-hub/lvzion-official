@@ -31,13 +31,21 @@ test('leader must choose the hierarchy and explicitly verify before assigning',a
  await page.getByRole('button',{name:'Manage',exact:true}).click();
  await page.getByRole('button',{name:'Placement',exact:true}).click();
  const queue=page.locator('section').filter({has:page.getByRole('heading',{name:'Unassigned members',exact:true})});
- await queue.getByLabel('Age category').selectOption({label:'Demo Age Category'});
- await queue.getByLabel('Group').selectOption({label:'Demo Group A'});
- await queue.getByLabel('Unit').selectOption({label:'Demo Unit A1'});
+ const pick=(label:RegExp,option:string)=>queue.getByRole('button',{name:label}).click()
+  .then(()=>queue.getByRole('option',{name:option,exact:true}).click());
+ await expect(queue.getByRole('button',{name:/^Group /})).toBeDisabled();
+ await pick(/^Age category /,'Demo Age Category');
+ await pick(/^Group /,'Demo Group A');
+ await pick(/^Unit /,'Demo Unit A1');
+ await expect(queue.locator('.placement-path')).toContainText('Demo Unit A1');
+ await pick(/^Unit /,'No unit (group only)');
+ const form=queue.locator('form').filter({has:queue.getByRole('button',{name:'Verify and assign member'})});
+ expect(await form.evaluate((el:HTMLFormElement)=>new FormData(el).has('unitId'))).toBe(false);
+ await pick(/^Unit /,'Demo Unit A1');
  await queue.getByLabel('Verification and placement reason').fill('Independently verified fictional identity');
  await queue.getByRole('button',{name:'Verify and assign member'}).click();
  await expect(queue.getByText('Verify membership and choose an authorized unit.')).toBeVisible();
- await queue.getByLabel('Membership and identity verified').selectOption('yes');
+ await pick(/^Membership and identity verified /,'I independently verified membership and identity');
  await queue.getByRole('button',{name:'Verify and assign member'}).click();
  await expect(queue.getByText('No members are waiting for initial placement.')).toBeVisible();
  await expect(page.getByText('enrollment / assign',{exact:true})).toBeVisible();

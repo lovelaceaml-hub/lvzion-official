@@ -1,0 +1,27 @@
+/* The legacy form and preview button rules also match the picker trigger. */
+.members-app form .onboarding-picker .ui-picker-button,
+.demo-selector .onboarding-picker .ui-picker-button{
+ justify-content:space-between;
+ min-height:var(--lvz-tap);
+ width:100%;
+ margin:0;
+ padding:var(--lvz-space-2) var(--lvz-space-3);
+ border:1px solid var(--lvz-line-input);
+ border-radius:var(--lvz-radius-md);
+ background:var(--lvz-surface);
+ color:var(--lvz-ink);
+ font-weight:500;
+ box-shadow:none;
+}
+.onboarding-picker .ui-picker-field{margin-bottom:0}
+.onboarding-picker .ui-picker-button>span{
+ white-space:normal;
+ overflow-wrap:anywhere;
+}
+.members-app form .onboarding-picker .onboarding-picker-value{
+ width:1px;
+ min-height:0;
+ padding:0;
+ border:0;
+ pointer-events:none;
+}
