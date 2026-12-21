@@ -5,7 +5,8 @@ import {CornerDownRight} from '../home-icons';
 import {IconBox,Row} from '../ui-kit';
 import {signInFrom} from '../../lib/sign-in-return';
 import TalkListStatus from './list-status';
-import {useTalkRefresh} from './use-talk-refresh';
+import {useLeaderRoomRecheck,useTalkRefresh} from './use-talk-refresh';
+import {isGroupLeaderSpace} from './space-kind';
 import './talk.css';
 import './lists.css';
 
@@ -39,6 +40,7 @@ const excerpt=(text:string|null,max=80)=>!text?'':text.length>max?text.slice(0,m
 /** Every thread the member follows (tk-f21), newest reply first. Opening one opens its replies in its space. */
 export default function TalkThreads(){
  const {view,error,load}=useThreads();
+ useLeaderRoomRecheck(Boolean(view?.threads.some(item=>isGroupLeaderSpace(item.spaceKind))),load);
  if(!view)return <TalkListStatus label="threads" error={error} signIn={signInFrom('/talk/threads')} retry={()=>{void load();}}/>;
  if(!view.threads.length)return <div className="talk-empty-box"><p>No threads yet. Replies to messages you wrote, answered or were mentioned in appear here.</p></div>;
  return <ul className="ui-list talk-threads" aria-label="Threads">

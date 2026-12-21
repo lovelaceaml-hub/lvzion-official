@@ -11,6 +11,7 @@ import {useScheduled} from './scheduled';
 import {IconBox,Row} from '../ui-kit';
 import {signInFrom} from '../../lib/sign-in-return';
 import TalkListStatus from './list-status';
+import {useLeaderRoomRecheck} from './use-talk-refresh';
 import './talk.css';
 import './lists.css';
 
@@ -25,7 +26,11 @@ export function useInbox(group:string|null=null,workspace=false){
    const d=await r.json().catch(()=>null);
    if(current!==sequence.current)return;
    if(!r.ok||!Array.isArray(d?.spaces)){
-    if(workspace&&[401,403,404].includes(r.status))setInbox(null);
+    if([401,403,404].includes(r.status))setInbox(previous=>{
+     if(workspace)return null;
+     if(!previous?.spaces.some(space=>isGroupLeaderSpace(space.kind)))return previous;
+     return {...previous,spaces:previous.spaces.filter(space=>!isGroupLeaderSpace(space.kind))};
+    });
     setError({status:r.status,text:d?.error??'Talk could not be opened.'});return;
    }
    setInbox(d as Inbox);setError(null);
@@ -38,6 +43,7 @@ export function useInbox(group:string|null=null,workspace=false){
   if(workspace)window.addEventListener('pageshow',refresh);
   return()=>{sequence.current++;window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('pageshow',refresh);};
  },[load,workspace]);
+ useLeaderRoomRecheck(Boolean(inbox?.spaces.some(space=>isGroupLeaderSpace(space.kind))),load);
  return {inbox,error,load};
 }
 

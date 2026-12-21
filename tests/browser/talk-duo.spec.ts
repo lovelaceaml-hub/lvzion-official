@@ -187,6 +187,38 @@ test.describe('Talk v2 on an isolated loopback server',()=>{
   }finally{await fixture.close();}
  });
 
+ test('idle Talk lists drop leader-room items after appointment loss',async({page})=>{
+  const fixture=await openGroupGoals(page,{as:member.isla,path:origin+'/talk'});
+  try{
+   const board={id:'10000000-0000-4000-8000-000000000001',kind:'group',name:'Fictional Valley',
+    groupId:'10000000-0000-4000-8000-000000000099',groupName:'Fictional Valley',unitId:null,leader:true,
+    unread:0,forYou:0,lastAt:null};
+   const leader={...board,id:'10000000-0000-4000-8000-000000000002',kind:'group_leaders',name:'Fictional Valley leaders'};
+   let appointed=true;
+   await page.clock.install();
+   await page.route('**/api/talk',route=>route.fulfill({json:{spaces:appointed?[board,leader]:[board]}}));
+   await page.reload();
+   const inbox=page.getByRole('navigation',{name:'Talk conversations'});
+   const leaderRoom=inbox.getByRole('link',{name:'Fictional Valley leaders',exact:true});
+   await expect(leaderRoom).toBeVisible();
+   appointed=false;
+   await page.clock.fastForward(60_000);
+   await expect(leaderRoom).toHaveCount(0);
+   await expect(inbox.getByRole('link',{name:'Fictional Valley board',exact:true})).toBeVisible();
+   appointed=true;
+   await page.route('**/api/talk/saved',route=>route.fulfill({json:{due:0,items:appointed?[{
+    spaceId:leader.id,spaceKind:leader.kind,spaceName:leader.name,due:false,remindAt:null,savedAt:leader.lastAt,
+    message:{id:'10000000-0000-4000-8000-000000000003',body:'Fictional private saved message'},
+   }]:[]}}));
+   await page.goto(origin+'/talk/saved');
+   const saved=page.getByRole('heading',{name:'Fictional private saved message'});
+   await expect(saved).toBeVisible();
+   appointed=false;
+   await page.clock.fastForward(60_000);
+   await expect(saved).toHaveCount(0);
+  }finally{await fixture.close();}
+ });
+
  test('Talk panes and draft stay usable through folding, the side rail and the keyboard',async({page})=>{
   const fixture=await openGroupGoals(page,{as:member.ben,path:origin+'/talk'});
   try{
