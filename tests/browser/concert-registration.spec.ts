@@ -933,7 +933,9 @@ test('the lobby offers a neutral walk-in review before confirmation', async ({pa
   }
   await page.setViewportSize({width:320,height:568});
   await addGuest.click();
-  await expect(page.getByRole('button',{name:'Lock',exact:true})).toHaveCount(0);
+  await expect(page.locator('.qr-bar')).toHaveAttribute('inert', '');
+  await page.locator('.qr-lock-button').evaluate(button => button.focus());
+  await expect(page.getByRole('dialog').getByLabel('Full name')).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(addGuest).toBeFocused();
   await addGuest.click();
