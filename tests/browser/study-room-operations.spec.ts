@@ -48,7 +48,7 @@ test('manager can configure inventory during an application-local booking pause'
 test('weekly calendars start empty and save only explicitly added intervals',async({page})=>{
  const f=await setup(page);
  await page.getByText('Manage weekly service restrictions').click();
- await expect(page.getByText('No weekly restrictions configured.')).toBeVisible();
+ await expect(page.getByText('No weekly restrictions.')).toBeVisible();
  await page.getByRole('button',{name:'Add weekly interval'}).click();
  await chooseStudyOption(page,'Weekly day 1',"Wednesday");
  await page.getByLabel('Weekly label 1').fill('Fictional room cleaning');
@@ -68,7 +68,7 @@ test('manager can save an empty weekly calendar and remove the final interval',a
  expect(f.commands[0]).toMatchObject({action:'weekly.replace',blocks:[],expectedVersion:1});
  await page.getByRole('button',{name:'Add weekly interval'}).click();
  await page.getByRole('button',{name:'Remove weekly interval 1'}).click();
- await expect(page.getByText('No weekly restrictions configured.')).toBeVisible();
+ await expect(page.getByText('No weekly restrictions.')).toBeVisible();
  await expect(page.getByRole('button',{name:'Review and save weekly restrictions'})).toBeEnabled();
  await page.getByLabel('Weekly change reason').fill('Remove the final unsaved restriction');
  await page.getByRole('button',{name:'Review and save weekly restrictions'}).click();

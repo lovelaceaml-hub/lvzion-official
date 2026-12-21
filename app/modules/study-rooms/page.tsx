@@ -112,7 +112,7 @@ export default function StudyRooms(){
  if(!data)return <div className="ui-page sr-app sr-shell">
   <main className="ui-main ui-narrow">
    <PageHeading title="Study Rooms"/>
-   <div className="ui-glass sr-shell-card">
+   <div className="sr-shell-card">
     <p role="status" className={error?'ui-notice':'ui-lede'} data-tone={error?(signedOut?'warning':'danger'):undefined}>{error||'Loading Study Rooms…'}</p>
     {error&&<p className="ui-hint">{signedOut?'Sign in to reserve a study room.':'Study Rooms is not available for this account right now.'}</p>}
     {error&&<div className="sr-shell-actions">

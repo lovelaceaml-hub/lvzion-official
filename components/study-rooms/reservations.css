@@ -1,6 +1,4 @@
-/* Study Rooms in Liquid Opal (Atlas study-*): a pill resource control, round date
-   chips, a frosted planner card of separated rounded tiles with a small legend,
-   and a floating selection tray. Tokens only; the frame supplies header and dock. */
+/* Compact Study Rooms. The timetable keeps distinct slots and sticky labels. */
 .sr-app{overflow-x:clip}
 .sr-main{padding-top:var(--lvz-space-2)}
 .sr-layout{min-width:0}
@@ -15,75 +13,11 @@
 .sr-app[data-view="schedule"]{height:100%;min-height:0}
 .sr-app[data-view="schedule"] .sr-main{display:flex;flex-direction:column;height:100%;min-height:0;padding-top:var(--lvz-space-3);padding-bottom:calc(var(--frame-bottom,112px) + var(--lvz-space-3))}
 .sr-app[data-view="schedule"] .sr-layout{display:flex;flex:1;flex-direction:column;min-height:0}
-.sr-app[data-view="schedule"] .sr-layout>.sr-reserve-dock{flex:none}
-.sr-app[data-view="schedule"] .sr-primary-column{display:flex;flex:1;flex-direction:column;min-height:0}
-.sr-app[data-view="schedule"] .sr-primary-column>*{flex:none}
-.sr-app[data-view="schedule"] .sr-main .ui-notice{margin:0 0 var(--lvz-space-3)}
-.sr-app[data-view="schedule"] .sr-freshness,.sr-app[data-view="schedule"] .sr-group-access{display:none}
-/* The Atlas phone planner has no page title; it stays for assistive technology. */
-.sr-app[data-view="schedule"] .ui-heading{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-
-.sr-resource-tabs{margin:0 0 var(--lvz-space-4)}
-.sr-resource-tabs>button{flex:1 1 auto;min-width:0;white-space:normal;overflow-wrap:anywhere}
-
-.sr-date-window{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:var(--lvz-space-2);align-items:center;margin:0 0 var(--lvz-space-4)}
-.sr-date-arrow{display:grid;place-items:center;width:44px;height:44px;padding:0;border:var(--lvz-glass-border);border-radius:var(--lvz-radius-round);background:var(--lvz-glass);box-shadow:var(--lvz-glass-shadow);color:var(--lvz-accent)}
-.sr-date-arrow:disabled{opacity:.45;cursor:default}
-.sr-next{transform:rotate(180deg)}
-.sr-date-days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--lvz-space-2)}
-.sr-day{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;min-height:78px;padding:var(--lvz-space-2) 2px;border:var(--lvz-glass-border);border-radius:var(--lvz-radius-xl);background:var(--lvz-glass);box-shadow:var(--lvz-glass-shadow);color:var(--lvz-ink-quiet);font-variant-numeric:tabular-nums;line-height:1.2;transition:background var(--lvz-duration-fast) var(--lvz-ease)}
-.sr-day>span,.sr-day>small{max-width:100%;font-size:var(--lvz-text-xs);overflow-wrap:anywhere}
-.sr-day>strong{font-size:var(--lvz-text-xl);font-weight:var(--lvz-weight-bold);letter-spacing:-.04em;line-height:1.15;color:var(--lvz-ink)}
-.sr-day[aria-pressed="true"]{background:var(--lvz-action);border-color:transparent;color:var(--lvz-on-accent);box-shadow:var(--lvz-action-shadow)}
-.sr-day[aria-pressed="true"]>strong{color:inherit}
-.sr-day>i{position:absolute;top:5px;left:50%;margin-left:-3px;width:6px;height:6px;border-radius:var(--lvz-radius-round);background:var(--lvz-accent);opacity:.7}
-.sr-day[aria-pressed="true"]>i{background:var(--lvz-on-accent)}
-
-/* Glass planner card: the scroller holds the timetable; the legend stays below. */
-.sr-planner{display:flex;flex:1;flex-direction:column;min-height:0;padding:var(--lvz-space-2) var(--lvz-space-2) var(--lvz-space-1)}
-.sr-app[data-view="schedule"] .sr-primary-column>.sr-planner{flex:1 1 auto}
-.sr-planner>.ui-empty-state{margin:auto}
-.sr-scroll{--sr-time-width:50px;position:relative;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scroll-padding:48px 0 0;border-radius:var(--lvz-radius-lg);scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--lvz-accent) 25%,transparent) transparent}
-.sr-scroll:focus-visible{outline:3px solid var(--lvz-focus);outline-offset:-3px}
-.sr-grid-canvas{position:relative;width:100%}
-.sr-scroll table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:var(--lvz-text-sm)}
-.sr-scroll th,.sr-scroll td{height:54px;padding:3px;border:0;text-align:center;vertical-align:middle}
-.sr-scroll thead th{position:sticky;top:0;z-index:5;height:44px;padding:var(--lvz-space-1) 2px;background:color-mix(in srgb,var(--lvz-surface) 72%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:var(--lvz-ink);font-size:var(--lvz-text-sm);font-weight:var(--lvz-weight-strong);overflow-wrap:anywhere}
-.sr-scroll thead th:first-child{left:0;z-index:6;width:var(--sr-time-width);font-size:var(--lvz-text-xs);font-weight:var(--lvz-weight-regular);color:var(--lvz-ink-quiet)}
-.sr-scroll tbody th{position:sticky;left:0;z-index:2;width:var(--sr-time-width);padding:0 2px;background:color-mix(in srgb,var(--lvz-surface) 72%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:var(--lvz-ink-quiet);font-size:var(--lvz-text-xs);font-weight:var(--lvz-weight-regular);white-space:nowrap}
-.sr-scroll tbody th span{display:block;line-height:1.25}
-.sr-scroll tbody th[data-now="true"] span{visibility:hidden}
-.sr-scroll td>button,.sr-scroll td>span{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;padding:2px;border:1px solid var(--lvz-line);border-radius:var(--lvz-radius-md);font-size:var(--lvz-text-xs);line-height:1.2;overflow-wrap:anywhere}
-.sr-scroll td>button{background:color-mix(in srgb,var(--lvz-surface) 86%,transparent);color:var(--lvz-accent);box-shadow:inset 0 1px 2px var(--lvz-glint);transition:background var(--lvz-duration-fast) var(--lvz-ease)}
-.sr-scroll td>button:hover:not(:disabled){background:var(--lvz-accent-soft)}
-.sr-scroll td>button:disabled{border-style:dashed;border-color:color-mix(in srgb,var(--lvz-line) 70%,transparent);background:transparent;box-shadow:none;cursor:default}
-.sr-scroll td>button:focus-visible{position:relative;z-index:3;outline-offset:1px}
-.sr-scroll td.sr-slot-selected>button,.sr-scroll td.sr-slot-selected>button:hover{border-color:transparent;background:var(--lvz-action);color:var(--lvz-on-accent);box-shadow:var(--lvz-action-shadow)}
-.sr-scroll td>span{background:color-mix(in srgb,var(--lvz-accent-soft) 72%,var(--lvz-sunken));color:var(--lvz-ink-quiet)}
-.sr-scroll td.sr-reserved[data-mine="true"]>span{background:var(--lvz-accent-soft);color:var(--lvz-accent);border-color:color-mix(in srgb,var(--lvz-accent) 35%,var(--lvz-line))}
-.sr-scroll td.sr-block>span{background:var(--lvz-sunken);color:var(--lvz-ink-quiet)}
-.sr-scroll td b{font-weight:var(--lvz-weight-regular)}
-.sr-scroll td.sr-reserved[data-mine="true"] b{font-weight:var(--lvz-weight-strong)}
-
-/* The Las Vegas clock follows actual row geometry and never blocks a slot. */
-.sr-now-marker{position:absolute;left:0;right:0;z-index:4;height:2px;pointer-events:none}
-.sr-now-marker::after{content:"";position:absolute;left:var(--sr-time-width);right:0;top:0;height:2px;border-radius:var(--lvz-radius-round);background:var(--lvz-time-marker)}
-.sr-now-marker::before{content:"";position:absolute;left:calc(var(--sr-time-width) - 3px);top:50%;width:8px;height:8px;transform:translateY(-50%);border-radius:var(--lvz-radius-round);background:var(--lvz-time-marker)}
-.sr-now-marker>span{position:absolute;left:2px;top:0;width:calc(var(--sr-time-width) - 8px);text-align:center;transform:translateY(-50%);padding:1px 2px;border-radius:var(--lvz-radius-sm);background:var(--lvz-time-marker);color:var(--lvz-surface);font-size:var(--lvz-text-xs);font-weight:var(--lvz-weight-bold);line-height:1.4;white-space:nowrap}
-
-.sr-legend{flex:none;align-items:center;gap:var(--lvz-space-5);margin:0;padding:var(--lvz-space-2) var(--lvz-space-3) var(--lvz-space-1)}
-.sr-legend>li{display:inline-flex;align-items:center;gap:var(--lvz-space-1)}
-.sr-legend svg{color:var(--lvz-accent)}
-.sr-legend-booked{display:inline-block;width:10px;height:10px;border-radius:calc(var(--lvz-radius-sm) / 3);background:color-mix(in srgb,var(--lvz-accent-soft) 72%,var(--lvz-sunken));border:1px solid var(--lvz-line)}
-
-/* Floating selection tray: summary on the left, the gradient pill on the right. */
-.sr-reserve-dock{display:flex;align-items:center;gap:var(--lvz-space-2);height:80px;margin-top:var(--lvz-space-3);padding:var(--lvz-space-3) var(--lvz-space-3) var(--lvz-space-3) var(--lvz-space-4);border:var(--lvz-glass-border);border-radius:var(--lvz-radius-xl);background:var(--lvz-glass-strong);box-shadow:var(--lvz-glass-shadow)}
-@supports((backdrop-filter:blur(14px)) or (-webkit-backdrop-filter:blur(14px))){.sr-reserve-dock{-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}}
-.sr-selection-summary,.sr-reserve-prompt{display:flex;flex:1;flex-direction:column;gap:2px;min-width:0;margin:0}
-.sr-selection-summary small,.sr-reserve-prompt small{font-size:var(--lvz-text-xs);font-weight:var(--lvz-weight-strong);letter-spacing:.12em;text-transform:uppercase;color:var(--lvz-ink-quiet)}
-.sr-selection-summary strong,.sr-reserve-prompt strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:var(--lvz-text-md);font-weight:var(--lvz-weight-strong);letter-spacing:-.01em;line-height:1.25;color:var(--lvz-ink);overflow-wrap:anywhere}
-.sr-reserve-prompt strong{font-weight:var(--lvz-weight-strong);color:var(--lvz-ink-quiet)}
-.sr-reserve-dock>.ui-hint{flex:1;min-width:0;margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font-size:var(--lvz-text-xs);line-height:1.3}
+.sr-app[data-view="schedule"] .sr-layout>.sr-reserve-dock{display:flex;align-items:center;flex-wrap:wrap;gap:var(--lvz-space-2);min-height:60px;margin-top:var(--lvz-space-2);padding:var(--lvz-space-1) 0}
+.sr-selection-summary,.sr-reserve-prompt{display:flex;flex:1 1 7rem;flex-direction:column;gap:2px;min-width:0;margin:0;overflow-wrap:anywhere}
+.sr-selection-summary small,.sr-reserve-prompt strong{font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet)}
+.sr-selection-summary strong{font-size:var(--lvz-text-md);line-height:1.25}
+.sr-reserve-dock>.ui-hint{flex:1 1 7rem;min-width:0;margin:0;font-size:var(--lvz-text-xs);line-height:1.3;overflow-wrap:anywhere}
 .sr-reserve-dock>.ui-button{flex:none;min-width:104px;padding:0 var(--lvz-space-3) 0 var(--lvz-space-4)}
 
 /* Wide screens: the Atlas context rail shows the selected resource, the tray sits beneath it. */
@@ -94,12 +28,11 @@
  .sr-scroll{--sr-time-width:68px}
  .sr-scroll tbody th{font-size:var(--lvz-text-sm)}
  .sr-scroll td>span{font-size:var(--lvz-text-sm)}
- .sr-planner{padding:var(--lvz-space-3) var(--lvz-space-3) var(--lvz-space-2)}
  .sr-app[data-view="schedule"] .ui-heading{gap:var(--lvz-space-1);margin:0 0 var(--lvz-space-3)}
  .sr-app[data-view="schedule"] .sr-main{padding-top:var(--lvz-space-4)}
  .sr-resource-tabs{min-height:52px;margin-bottom:var(--lvz-space-3)}
  .sr-date-window{margin-bottom:var(--lvz-space-3)}
- .sr-day{min-height:64px}
+ .sr-day{min-height:52px}
  .sr-day>i{top:var(--lvz-space-3);left:auto;right:var(--lvz-space-5);margin:0}
 }
 @media(min-width:1100px){
@@ -107,14 +40,11 @@
  .sr-app[data-view="schedule"] .sr-main{max-width:var(--lvz-content-max);padding-bottom:var(--lvz-space-8)}
  .sr-app[data-view="schedule"] .sr-layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:minmax(0,1fr) auto;column-gap:var(--lvz-space-6)}
  .sr-app[data-view="schedule"] .sr-primary-column{grid-column:1;grid-row:1 / span 2}
- .sr-rail{grid-column:2;grid-row:1;display:flex;flex-direction:column;align-items:flex-start;gap:var(--lvz-space-3);min-height:0;overflow:auto;padding:var(--lvz-space-6)}
- .sr-rail h2{margin:0;font:var(--lvz-weight-bold) var(--lvz-text-2xl)/1.1 var(--lvz-font-display);letter-spacing:-.04em;color:var(--lvz-ink)}
- .sr-rail>p{margin:0;font-size:var(--lvz-text-sm);line-height:1.6;color:var(--lvz-ink-quiet)}
- .sr-rail-art{display:grid;place-items:center;width:128px;height:128px;margin:var(--lvz-space-2) 0;border:1px solid var(--lvz-line);border-radius:var(--lvz-radius-round);background:color-mix(in srgb,var(--lvz-accent-soft) 70%,transparent);color:var(--lvz-accent)}
- .sr-rail-art svg{stroke-width:1}
- .sr-rail-divider{width:100%;height:1px;background:var(--lvz-line)}
- .sr-rail .ui-row{border:0;min-height:0;padding:0}
- .sr-app[data-view="schedule"] .sr-layout>.sr-reserve-dock{grid-column:2;grid-row:2;height:auto;flex-direction:column;align-items:stretch;gap:var(--lvz-space-3);padding:var(--lvz-space-5)}
+ .sr-rail{grid-column:2;grid-row:1;display:flex;align-items:flex-start;gap:var(--lvz-space-2);padding-block:var(--lvz-space-3);overflow:auto}
+ .sr-rail svg{flex:none;color:var(--lvz-ink-quiet)}
+ .sr-rail strong,.sr-rail small{display:block;overflow-wrap:anywhere}
+ .sr-rail small{color:var(--lvz-ink-quiet)}
+ .sr-app[data-view="schedule"] .sr-layout>.sr-reserve-dock{grid-column:2;grid-row:2;height:auto;flex-direction:column;align-items:stretch;gap:var(--lvz-space-2);padding:var(--lvz-space-2) 0}
  .sr-app[data-view="schedule"] .sr-layout>.sr-reserve-dock>.ui-button{width:100%}
 }
 /* Until the page has a side margin wide enough for the assistant button, the Reserve card stays above it. */
@@ -122,30 +52,27 @@
  .sr-app[data-view="schedule"] .sr-layout>.sr-reserve-dock{margin-bottom:calc(66px + var(--lvz-space-3))}
 }
 
-/* ---- Reservation cards (Atlas study-bookings) ---- */
-.sr-my-list{display:grid;gap:var(--lvz-space-3);margin:0}
-.sr-booking{display:grid;grid-template-columns:64px minmax(0,1fr);gap:var(--lvz-space-2) var(--lvz-space-4);align-items:start;padding:var(--lvz-space-5)}
-.sr-date-block{display:flex;flex-direction:column;align-items:center;padding:var(--lvz-space-2) var(--lvz-space-1);border:1px solid var(--lvz-line);border-radius:var(--lvz-radius-md);background:color-mix(in srgb,var(--lvz-accent-soft) 70%,transparent);line-height:1.2}
-.sr-date-block span,.sr-date-block small{font-size:var(--lvz-text-xs);text-transform:uppercase;letter-spacing:.06em;color:var(--lvz-ink-quiet)}
-.sr-date-block strong{font-size:var(--lvz-text-2xl);font-weight:var(--lvz-weight-bold);letter-spacing:-.04em;line-height:1.15;color:var(--lvz-accent)}
+/* ---- Reservation list ---- */
+.sr-my-list{display:grid;gap:var(--lvz-space-4);margin:0}
+.sr-booking{min-width:0;padding-block:var(--lvz-space-2)}
 .sr-item-body{display:flex;flex-direction:column;gap:var(--lvz-space-1);min-width:0}
-.sr-item-body h3{margin:0;font:var(--lvz-weight-bold) var(--lvz-text-xl)/1.15 var(--lvz-font-display);letter-spacing:-.03em;color:var(--lvz-ink);overflow-wrap:anywhere}
+.sr-item-body h3{margin:0;font:var(--lvz-weight-bold) var(--lvz-text-md)/1.3 var(--lvz-font-display);color:var(--lvz-ink);overflow-wrap:anywhere}
 .sr-item-body>strong{font-weight:var(--lvz-weight-strong);overflow-wrap:anywhere}
 .sr-item-body>small{font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet)}
 .sr-item-body p{margin:0;font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet);overflow-wrap:anywhere}
-.sr-item-body .sr-booking-time{font-size:var(--lvz-text-md)}
+
 .sr-meta{display:flex;flex-wrap:wrap;align-items:center;gap:var(--lvz-space-2);margin-top:var(--lvz-space-1)!important}
 .sr-state[data-tone="muted"]{background:var(--lvz-sunken);color:var(--lvz-ink-quiet);border-color:var(--lvz-line)}
 .sr-revision{font-size:var(--lvz-text-xs);color:var(--lvz-ink-quiet)}
-.sr-action-row{grid-column:1 / -1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--lvz-space-1) var(--lvz-space-2);margin-top:var(--lvz-space-2);padding-top:var(--lvz-space-2);border-top:1px solid var(--lvz-line)}
+.sr-action-row{grid-column:1 / -1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--lvz-space-1) var(--lvz-space-2);margin-top:var(--lvz-space-2);padding-top:0}
 .sr-action-row:empty{display:none}
 .sr-action-row .ui-button-quiet{min-height:var(--lvz-tap);padding:0 var(--lvz-space-2);font-size:var(--lvz-text-sm)}
 .sr-action-row .sr-cancel{margin-left:auto}
 .sr-inline-status{flex-basis:100%;margin:0;font-size:var(--lvz-text-sm);color:var(--lvz-success)}
-.sr-empty-card{padding:var(--lvz-space-2)}
-.sr-callout{display:flex;align-items:flex-start;gap:var(--lvz-space-4);margin-top:var(--lvz-space-4)}
-.sr-callout-icon{flex:none;color:var(--lvz-accent);padding-top:2px}
-.sr-callout strong{display:block;font-size:var(--lvz-text-lg);color:var(--lvz-ink)}
+.sr-callout{display:flex;align-items:flex-start;gap:var(--lvz-space-2);margin-top:var(--lvz-space-4)}
+.sr-callout-icon{flex:none;color:var(--lvz-ink-quiet);padding-top:2px}
+.sr-callout-icon svg{width:18px;height:18px}
+.sr-callout strong{display:block;font-size:var(--lvz-text-md);color:var(--lvz-ink)}
 .sr-callout p{margin:var(--lvz-space-1) 0 0;font-size:var(--lvz-text-sm);line-height:1.55;color:var(--lvz-ink-quiet)}
 .sr-view-tabs{margin-top:0}
 .sr-more .ui-list{margin:0}
@@ -164,24 +91,21 @@
 .sr-section>.ui-hint{margin:var(--lvz-space-2) 0 var(--lvz-space-4)}
 .sr-section>.ui-button{width:100%}
 .sr-inventory .ui-segmented{margin:0 0 var(--lvz-space-3)}
-.sr-resource-grid{display:grid;gap:var(--lvz-space-3);margin:0;padding:0;list-style:none}
-.sr-resource-card{display:flex;flex-direction:column;gap:var(--lvz-space-2)}
-.sr-resource-title{display:flex;align-items:center;flex-wrap:wrap;gap:var(--lvz-space-2) var(--lvz-space-3)}
-.sr-resource-title h3{flex:1 1 8rem;min-width:0;margin:0;font:var(--lvz-weight-bold) var(--lvz-text-lg)/1.25 var(--lvz-font-display);overflow-wrap:anywhere}
-.sr-view-button{align-self:flex-start;margin-top:var(--lvz-space-2)}
+.sr-inventory-list .ui-row,.sr-more .ui-row,.sr-owner .ui-row{min-height:var(--lvz-tap);padding:4px 0;border:0}
+.sr-inventory-list .ui-row-body,.sr-owner .ui-row-body{min-width:0;overflow-wrap:anywhere}
+.sr-inventory-list .ui-row>svg,.sr-more .ui-row>svg,.sr-history-row>svg{flex:none;color:var(--lvz-ink-quiet)}
 .sr-status-row{display:block;margin:0;font-size:var(--lvz-text-md)}
 .sr-status-dot{display:inline-block;vertical-align:middle;width:10px;height:10px;margin-right:var(--lvz-space-2);border-radius:var(--lvz-radius-round);background:var(--lvz-warning)}
 .sr-status-row[data-open="true"] .sr-status-dot{background:var(--lvz-success)}
 .sr-section .ui-empty-state{padding:var(--lvz-space-4) var(--lvz-space-2)}
 .sr-operations{display:flex;flex-direction:column;gap:var(--lvz-space-3)}
-.sr-side .sr-sub-heading{margin:var(--lvz-space-6) 0 var(--lvz-space-4)}
-.sr-sub-heading h2{margin:0;font:var(--lvz-display-weight) var(--lvz-text-2xl)/1.08 var(--lvz-font-display);letter-spacing:-.04em;color:var(--lvz-ink);text-wrap:balance}
-.sr-ops-head{padding:var(--lvz-space-4) var(--lvz-space-5)}
+.sr-side .sr-sub-heading{margin:0 0 var(--lvz-space-2)}
+.sr-sub-heading h2{margin:0;font:var(--lvz-weight-bold) var(--lvz-text-lg)/1.3 var(--lvz-font-display);letter-spacing:-.04em;color:var(--lvz-ink);text-wrap:balance}
 .sr-ops-head>.ui-notice{margin:var(--lvz-space-3) 0 0}
-.sr-disclosure.sr-disclosure-card{padding:0 var(--lvz-space-5);border:var(--lvz-glass-border)}
-.sr-disclosure-card>summary{min-height:64px;font-size:var(--lvz-text-lg);font-weight:var(--lvz-weight-bold);letter-spacing:-.02em}
+.sr-disclosure.sr-disclosure-card{border:0}
+.sr-disclosure-card>summary{min-height:var(--lvz-tap);font-size:var(--lvz-text-md);overflow-wrap:anywhere}
 .sr-disclosure-card[open]{padding-bottom:var(--lvz-space-4)}
-.sr-disclosure-card .ui-empty-state{padding:var(--lvz-space-4) 0}
+
 .sr-disclosure{border-top:1px solid var(--lvz-line)}
 .sr-disclosure:last-of-type{border-bottom:1px solid var(--lvz-line)}
 .sr-disclosure>summary{display:flex;align-items:center;justify-content:space-between;gap:var(--lvz-space-3);min-height:56px;padding:var(--lvz-space-2) 0;font-weight:var(--lvz-weight-strong);cursor:pointer;list-style:none;scroll-margin-block:120px}
@@ -205,7 +129,7 @@
 /* ---- Reservation sheets (Atlas study-confirm) ---- */
 .sr-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:var(--lvz-space-3)}
 .sr-two>*{min-width:0}
-.sr-form-card{padding:var(--lvz-space-4) var(--lvz-space-4) var(--lvz-space-1);margin-bottom:var(--lvz-space-3)}
+.sr-form-card{margin-bottom:var(--lvz-space-3)}
 .sr-field-note{margin:calc(-1 * var(--lvz-space-2)) 0 var(--lvz-space-3)}
 .sr-inline-check{display:flex;align-items:center;gap:var(--lvz-space-3);min-height:var(--lvz-tap);margin:0 0 var(--lvz-space-3);font-size:var(--lvz-text-md)}
 .sr-inline-check input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--lvz-accent)}
@@ -219,11 +143,11 @@
 .sr-sheet-head>.ui-eyebrow{min-width:0;overflow-wrap:anywhere}
 .sr-close{flex:none;width:var(--lvz-tap);min-height:var(--lvz-tap);padding:0;color:var(--lvz-ink)}
 .sr-sheet-actions{display:grid;gap:var(--lvz-space-2);margin-top:var(--lvz-space-5)}
-.sr-review{display:flex;flex-direction:column;align-items:center;text-align:center;padding:var(--lvz-space-6) var(--lvz-space-5) var(--lvz-space-5)}
+.sr-review{margin-top:var(--lvz-space-4)}
 .sr-review h3{margin:0;font:var(--lvz-weight-bold) var(--lvz-text-xl)/1.2 var(--lvz-font-display);letter-spacing:-.03em;overflow-wrap:anywhere}
 .sr-review>p{margin:var(--lvz-space-2) 0 0;color:var(--lvz-ink-quiet)}
 .sr-review .ui-pairs{width:100%;text-align:left}
-.sr-change-summary{margin:var(--lvz-space-4) 0;padding:var(--lvz-space-4) var(--lvz-space-5)}
+.sr-change-summary{margin:var(--lvz-space-4) 0}
 .sr-summary{font-size:var(--lvz-text-sm)}
 .sr-summary dt,.sr-summary dd{min-width:0;overflow-wrap:anywhere}
 .sr-dialog h2[tabindex]:focus{outline:none}
@@ -236,16 +160,15 @@
 @media(max-width:350px){
  .sr-date-window{gap:var(--lvz-space-1)}
  .sr-date-days{gap:var(--lvz-space-1)}
- .sr-day{min-height:72px;border-radius:var(--lvz-radius-lg)}
+ .sr-day{min-height:52px;border-radius:var(--lvz-radius-lg)}
  .sr-resource-tabs>button{padding:0 var(--lvz-space-2);font-size:var(--lvz-text-xs)}
  .sr-scroll thead th{font-size:var(--lvz-text-xs)}
  .sr-reserve-dock{padding-left:var(--lvz-space-4);gap:var(--lvz-space-2)}
  .sr-reserve-dock>.ui-button{min-width:104px;padding:0 var(--lvz-space-4)}
  .sr-legend{gap:var(--lvz-space-3)}
- .sr-booking{grid-template-columns:56px minmax(0,1fr);padding:var(--lvz-space-4)}
 }
 @media(max-height:700px){
- .sr-day{min-height:64px}
+ .sr-day{min-height:52px}
  .sr-resource-tabs{min-height:52px;margin-bottom:var(--lvz-space-3)}
  .sr-date-window{margin-bottom:var(--lvz-space-3)}
 }
@@ -258,13 +181,13 @@
 @media(forced-colors:active){.sr-scroll td.sr-slot-selected>button,.sr-day[aria-pressed="true"],.sr-resource-tabs>[aria-pressed="true"]{outline:2px solid Highlight}}
 
 /* Before booking starts here the notice explains it, so the tray gives its height to the timetable. */
-@media(max-width:1099px){.sr-app[data-early="true"] .sr-reserve-dock{height:60px;padding-block:var(--lvz-space-1)}}
+@media(max-width:1099px){.sr-app[data-early="true"] .sr-reserve-dock{min-height:52px}}
 @media(max-width:899px){.sr-app[data-early="true"] .sr-main .sr-gate{margin-bottom:var(--lvz-space-2);padding:var(--lvz-space-2) var(--lvz-space-3);line-height:1.3}}
 /* The shortest phones have no room left for a timetable row; nothing in it can be booked on these days. */
 @media(max-height:600px) and (max-width:899px){.sr-app[data-early="true"] .sr-planner{display:none}}
 
 /* Owner settings: cards with a gap between them. */
-.sr-owner>.ui-glass+.ui-glass{margin-top:var(--lvz-space-4)}
+.sr-owner>.sr-section{margin-top:var(--lvz-space-4)}
 
 /* A booked time that opens its details: looks like the quiet booked block, taps like a button. */
 .sr-scroll td.sr-reserved>button.sr-booked{background:color-mix(in srgb,var(--lvz-accent-soft) 72%,var(--lvz-sunken));color:var(--lvz-ink-quiet);box-shadow:none;cursor:pointer}
