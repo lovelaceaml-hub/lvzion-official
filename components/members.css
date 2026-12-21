@@ -326,6 +326,6 @@
  html:not([data-lvz-beside]) .member-duo-panes:has(> :nth-child(2)),
  html:not([data-lvz-beside]) .member-group-directory .name-list{
   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
-  column-gap:var(--lvz-space-5);align-items:start;
+  column-gap:var(--lvz-pane-gap,var(--lvz-space-5));align-items:start;
  }
 }

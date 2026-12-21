@@ -72,3 +72,27 @@ How it works:
 ## Next
 - Check every module on Anthony's phone in both screens, light and dark, including the Home Screen app.
 - Home Screen widgets: they follow the Claude app's widget sizes on each screen; check them on both Home Screens.
+
+## Compact layout, December 21
+
+Use both sides when the open screen has room for two related tasks. Preserve the same selected item, draft and permissions across a fold. The narrow layout keeps one usable workflow. A modal, a single question and a video can use one surface.
+
+| Area | Leading side | Other side |
+|---|---|---|
+| Home and My Week | Agenda or calendar | Shortcuts, selected day or follow-ups |
+| Apps while editing | Favorite order | Search results and pins |
+| Members and Settings | Member list, appearance or main controls | Related tasks, preferences or help |
+| Worship Duty | Service calendar | Roster with the existing Guidance Teacher positions |
+| Study Rooms | Bookings for the day | Selected booking and its actions |
+| Morning Prayer | Gathering schedule | Open gathering |
+| Contacts and Preaching | People, sessions or places | Selected record, session or suggestions |
+| Our Group | Topics, student filters or events | Counts and replies, student list or attendance |
+| Talk | Spaces or review queue | Conversation or selected case |
+| Announcements | Pinned | Latest, when both sections have content |
+| Media Team and Display | Brief or playlist controls | Assignments or preview |
+| Event check-in | Camera | Guest list |
+
+- The available width matters more than device identification. Account for the rail, larger type and Little. Keep buttons and the open picker inside the usable page. With Little open beside the app, collapse nested pane pairs.
+- In a two-segment browser, use the frame's `--lvz-pane-gap` as the column gap for centered equal panes. Use the regular spacing as fallback. The reported gap includes clearance on both edges. The two sides of Talk can use their measured layout offset.
+- Keep the campaign and RSVP themes. The public TV, a lobby station and a public form have different tasks from the signed-in app.
+- Regression views include 320 and 390 px phones, 466 × 678 and 678 × 466 outer screens, 669 × 951 and 951 × 669 inner screens and desktop. The Worship Duty browser check also simulates a 29 px fold. Use fictional records. Browser emulation does not verify physical Safari insets, touch or keyboard behavior.

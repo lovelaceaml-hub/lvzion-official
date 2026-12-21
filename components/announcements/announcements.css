@@ -16,7 +16,7 @@
 .an-current+.an-section{margin-top:var(--lvz-space-4)}
 /* Use the available reading width, so enlarged type and the beside panel keep a single list. */
 @container (min-width:35em){
- html:not([data-lvz-beside]) .an-current[data-paired]{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--lvz-space-6)}
+ html:not([data-lvz-beside]) .an-current[data-paired]{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--lvz-space-6) var(--lvz-pane-gap,var(--lvz-space-6))}
 }
 .an-section .ui-section-title{margin-top:0}
 .an-dates,.an-confirm-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11em),1fr));gap:var(--lvz-space-3)}

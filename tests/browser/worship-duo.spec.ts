@@ -56,3 +56,26 @@ test('Little leaves one usable Schedule column and preserves the selected day',a
  await expect(day).toHaveAttribute('aria-label',selected!);
  expect((await roster.boundingBox())!.x).toBeGreaterThanOrEqual((await calendar.boundingBox())!.x+(await calendar.boundingBox())!.width-1);
 });
+
+test('the reported crease stays clear with the roster or Little on the right',async({page})=>{
+ const session=await page.context().newCDPSession(page);
+ await session.send('Emulation.setDeviceMetricsOverride',{
+  width:669,height:951,deviceScaleFactor:1,mobile:true,
+  displayFeature:{orientation:'vertical',offset:320,maskLength:29},
+ });
+ await session.send('Emulation.setDevicePostureOverride',{posture:{type:'folded'}});
+ const {calendar,roster,day}=await openSchedule(page);
+ const selected=await day.getAttribute('aria-label');
+ const before=await calendar.boundingBox();
+ expect(before!.x+before!.width).toBeLessThanOrEqual(320);
+ expect((await roster.boundingBox())!.x).toBeGreaterThanOrEqual(349);
+ await page.locator('.wd-sheep-button').click();
+ const panel=page.locator('dialog.wd-assist');
+ await expect(panel).toHaveAttribute('data-beside','true');
+ await expect.poll(async()=> (await panel.boundingBox())!.x).toBeGreaterThanOrEqual(349);
+ const left=await roster.boundingBox();
+ expect(left!.x+left!.width).toBeLessThanOrEqual(320);
+ await panel.getByRole('button',{name:'Close Little Assistant'}).click();
+ await expect(day).toHaveAttribute('aria-label',selected!);
+ await expect.poll(async()=> (await roster.boundingBox())!.x).toBeGreaterThanOrEqual(349);
+});

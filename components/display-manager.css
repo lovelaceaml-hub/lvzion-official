@@ -34,7 +34,7 @@
 .cd-area-main{grid-area:main;container:cd-controls / inline-size;display:flex;flex-direction:column;gap:var(--lvz-space-4)}
 .cd-area-main>.ui-section-head{margin:var(--lvz-space-2) 0 calc(-1 * var(--lvz-space-1))}
 @container cd-manager (min-width:36em){
- .cd-layout[data-tab="content"],.cd-layout[data-tab="publish"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .cd-layout[data-tab="content"],.cd-layout[data-tab="publish"]{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--lvz-pane-gap,var(--lvz-space-4))}
  .cd-layout[data-tab="content"]{grid-template-areas:"strip side" "main side"}
  .cd-layout[data-tab="publish"]{grid-template-areas:"main side"}
  .cd-side{position:sticky;top:calc(var(--frame-top,0px) + var(--lvz-space-2))}

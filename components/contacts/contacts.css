@@ -125,7 +125,7 @@
 /* From 640px (iPhone Duo inner screen, tablets) the list stays on the left and the open record, notes or form sit
  * beside it. Below 900px the two halves are equal so the inner screen's fold falls between them (Apple HIG). */
 @media (min-width:640px){
- .ct-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--lvz-space-6);align-items:start}
+ .ct-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--lvz-space-6) var(--lvz-pane-gap,var(--lvz-space-6));align-items:start}
  .ct-record-pane{
   --ct-pane-top:calc(var(--frame-top,var(--lvz-header-height)) + var(--lvz-space-2));
   position:sticky;top:var(--ct-pane-top);

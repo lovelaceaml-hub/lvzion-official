@@ -27,7 +27,7 @@ Anthony's words on 2026-12-11: "Yes whole app same pr EXCEPT concert" and, on th
 - Sections are a small grey label then content; rows have no dividers; empty states are a short line with a useful action when needed; selectors use the popover picker (`components/picker.tsx`); a list page's main action is a black pill pinned above the bottom bar (`ui-primary-dock`).
 - The sheep button and Little Assistant ("Always here to lend a little help.", Little for short; formerly Duty Assistant) are on every member page. It knows Worship Duty now and Study Rooms next, and will grow to cover the whole app. Every save waits for the member's Yes.
 - Motion is small, CSS only, and off under Reduce Motion. Notes: `docs/design/redesign-2026-12/LVZ-APP.md`.
-- iPhone Duo (Anthony, 2026-12-17: "start designing for iphone duo since I use that"): every page fits both screens. Short or sideways touch screens put the four tabs in a side rail; the inner screen upright keeps the bottom bar; nothing important sits in the fold; even column counts. Notes: `docs/design/iphone-duo/README.md`.
+- iPhone Duo (Anthony, 2026-12-17: "start designing for iphone duo since I use that"): every page fits both screens. Short or sideways touch screens put the four tabs in a side rail; the inner screen upright keeps the bottom bar; nothing important sits in the fold; even column counts. On the open screen use both sides for related work, such as a list and its selected item. Keep edits, selections and keyboard focus through resizing. If Little uses one side, return the app to one usable pane. See [the Duo layout guide](docs/design/iphone-duo/README.md#compact-layout-december-21).
 
 ## One app plan: dated exceptions (Anthony, 2026-12-17)
 
