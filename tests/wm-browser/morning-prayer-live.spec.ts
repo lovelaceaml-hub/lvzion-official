@@ -71,7 +71,7 @@ test('unpublished draft can be corrected and edits reset source attestation',asy
  await page.getByRole('button',{name:'Materials',exact:true}).click();
  const panel=page.getByTestId('wm-revision-editor');
  await panel.locator('summary').click();
- await panel.getByLabel('Material to revise').selectOption('reading-draft');
+ await pick(panel,'Material to revise','Fictional draft title');
  await panel.getByLabel('I checked this revision against the approved source.').check();
  await panel.getByLabel('Title',{exact:true}).fill('Fictional corrected title');
  await expect(panel.getByLabel('I checked this revision against the approved source.')).not.toBeChecked();
@@ -83,8 +83,8 @@ test('owner permissions use explicit capability choices',async({page})=>{
  const f=await setup(page);await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'More',exact:true}).click();await page.getByRole('dialog',{name:'More options'}).getByRole('button',{name:'Manage',exact:true}).click();
  await page.getByRole('button',{name:'People',exact:true}).click();
  const panel=page.getByTestId('wm-member-access');
- await panel.getByRole('combobox',{name:/^Member/}).selectOption(id(11));
- await panel.getByLabel('Access level').selectOption('Host');
+ await pick(panel,'Member','Fictional Member · Fictional Group');
+ await pick(panel,'Access level','Host');
  await expect(panel.getByLabel('Access level')).toHaveValue('Host');
  await panel.getByRole('button',{name:'Save access'}).click();
  await expect.poll(()=>f.commands.length).toBe(1);
@@ -131,7 +131,13 @@ test('PWP draft uses month and week choices without exposing database keys',asyn
  await page.getByText('New reading or PWP',{exact:true}).click();
  await expect(page.getByLabel('Unique material key')).toHaveCount(0);
  await page.getByLabel('PWP month').fill('2026-12');
- await page.getByRole('combobox',{name:'Week',exact:true}).selectOption('3');
+ const weeks=page.getByRole('button',{name:/^Week Week/});
+ await weeks.press('ArrowDown');
+ const weekOptions=page.getByRole('listbox',{name:'Week',exact:true});
+ await expect(weekOptions).toBeFocused();
+ await page.keyboard.press('Escape');
+ await expect(weeks).toBeFocused();
+ await pick(page,'Week','Week 3');
  await page.getByLabel('Title',{exact:true}).fill('Fictional December PWP');
  await page.getByLabel('Summary',{exact:true}).fill('Fictional source wording');
  await page.getByLabel('Activities or points (one per line, up to five)').fill('Fictional activity');
@@ -145,7 +151,7 @@ test('reading drafts receive separate private identifiers for each successful cr
  const f=await setup(page);await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'More',exact:true}).click();await page.getByRole('dialog',{name:'More options'}).getByRole('button',{name:'Manage',exact:true}).click();
  await page.getByRole('button',{name:'Materials',exact:true}).click();
  await page.getByText('New reading or PWP',{exact:true}).click();
- await page.getByRole('combobox',{name:'Type',exact:true}).selectOption('reading');
+ await pick(page,'Type','Daily reading');
  for(let n=1;n<=2;n++){
   await page.getByLabel('Title',{exact:true}).fill('Fictional reading '+n);
   await page.getByLabel('Summary',{exact:true}).fill('Fictional source wording');

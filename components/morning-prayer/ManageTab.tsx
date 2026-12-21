@@ -138,9 +138,8 @@ export default function ManageTab(props:Screen&{
     <label className={field}>Start (Las Vegas)<input className={input} type="time" value={g.start} onChange={e=>g.set({start:e.target.value})}/></label>
     <label className={field}>End (Las Vegas)<input className={input} type="time" value={g.end} onChange={e=>g.set({end:e.target.value})}/></label>
    </div>
-   <label className={field}>Occurrence type<select className={input} value={g.kind} onChange={e=>g.set({kind:e.target.value as Kind})}>
-    <option value="gathering">Live gathering</option><option value="app_day">Pray Daily app day</option><option value="cancelled">Cancelled occurrence</option>
-   </select></label>
+   <Picker label="Occurrence type" value={g.kind} disabled={busy} onChange={value=>g.set({kind:value as Kind})}
+    options={[{value:'gathering',label:'Live gathering'},{value:'app_day',label:'Pray Daily app day'},{value:'cancelled',label:'Cancelled occurrence'}]}/>
    <button type="button" disabled={busy} className="ui-button ui-button-block" onClick={saveGathering}>Save gathering</button>
   </div></details>}
 
@@ -175,10 +174,9 @@ export default function ManageTab(props:Screen&{
      {o.verified&&o.kind==='gathering'&&<HostAssign o={o} hosts={data.eligibleHosts} busy={busy} post={post}/>}
      {o.kind==='gathering'&&<DateDetails key={o.id+':'+(o.eventLabel||'')+(o.readingRef||'')+(o.readingTitle||'')+(o.readingUrl||'')} o={o} busy={busy} post={post}/>}
      {readings.length>0&&<div className={styles.actions}>
-      <label className={field}>Reading for this date<select className={input} value={props.readingSelection} onChange={e=>props.onReadingSelection(e.target.value)}>
-       <option value="">Choose approved reading</option>{readings.map(x=><option key={x.key} value={x.key}>{x.body.title}</option>)}
-      </select></label>
-      <button type="button" className="ui-button ui-button-secondary" disabled={busy||!props.readingSelection} onClick={()=>void post({type:'link_reading',occurrenceId:o.id,readingKey:props.readingSelection},true)}>Link reading</button>
+      <Picker label="Reading for this date" value={props.readingSelection} disabled={busy} onChange={props.onReadingSelection}
+       options={[{value:'',label:'Choose approved reading'},...readings.map(x=>({value:x.key,label:x.body.title}))]}/>
+      <button type="button" className="ui-button ui-button-secondary" disabled={busy||!readings.some(reading=>reading.key===props.readingSelection)} onClick={()=>void post({type:'link_reading',occurrenceId:o.id,readingKey:props.readingSelection},true)}>Link reading</button>
      </div>}
     </div>
    </details>;})}</div>
@@ -211,12 +209,12 @@ export default function ManageTab(props:Screen&{
   {area==='materials'&&cap('edit_materials')&&<details className={styles.disclosure}><CardSummary icon={<Plus size={22}/>} title="New reading or PWP"/>
    <form className={styles.disclosureBody} action="/api/morning-prayer/setup" method="post" onSubmit={event=>{event.preventDefault();saveMaterial();}}>
     <p className={styles.quiet}>Copy the wording from an approved source. Publishing is a separate step.</p>
-    <label className={field}>Type<select className={input} value={m.kind} onChange={e=>m.edit({kind:e.target.value as typeof m.kind})}>
-     <option value="pwp">PWP</option><option value="reading">Daily reading</option>
-    </select></label>
+    <Picker label="Type" value={m.kind} disabled={busy} onChange={value=>m.edit({kind:value as typeof m.kind})}
+     options={[{value:'pwp',label:'PWP'},{value:'reading',label:'Daily reading'}]}/>
     {m.kind==='pwp'&&<div className={styles.two}>
      <label className={field}>PWP month<input className={input} type="month" required name="month" placeholder="YYYY-MM" pattern="[0-9]{4}-(0[1-9]|1[0-2])" value={m.month} onChange={e=>m.edit({month:e.target.value})}/></label>
-     <label className={field}>Week<select className={input} value={m.week} onChange={e=>m.edit({week:Number(e.target.value)})}>{[1,2,3,4,5].map(n=><option key={n} value={n}>Week {n}</option>)}</select></label>
+     <Picker label="Week" value={String(m.week)} disabled={busy} onChange={value=>m.edit({week:Number(value)})}
+      options={[1,2,3,4,5].map(n=>({value:String(n),label:'Week '+n}))}/>
     </div>}
     <label className={field}>Title<input className={input} required name="title" maxLength={100} value={m.title} onChange={e=>m.edit({title:e.target.value})}/></label>
     <label className={field}>Summary<textarea className={input} required name="summary" maxLength={400} rows={3} value={m.summary} onChange={e=>m.edit({summary:e.target.value})}/></label>
