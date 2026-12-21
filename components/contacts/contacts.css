@@ -2,7 +2,7 @@
  * comes from styles/lvz-tokens.css, every shared piece (heading, search, stat tiles, segmented pill, cards, rows,
  * tags, pairs, buttons, fields, notices, empty states, sheet) from styles/lvz-ui.css. Rows have no dividers. */
 
-.ct-main p{overflow-wrap:anywhere}
+.ct-main :is(p,h1,h2,h3,dd,dt,strong),.ct-confirm :is(h2,p){overflow-wrap:anywhere}
 .ct-loading{margin:var(--lvz-space-3) 0;color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm)}
 .ct-notice p{margin:0 0 var(--lvz-space-3)}
 .ct-notice-actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--lvz-space-4)}
@@ -19,7 +19,8 @@
 .ct-stats .ui-stat>strong{margin:var(--lvz-space-1) 0}
 button.ui-stat{transition:filter var(--lvz-duration-fast) var(--lvz-ease)}
 button.ui-stat:hover{filter:brightness(1.03)}
-.ct-segments{margin:var(--lvz-space-5) 0}
+.ct-segments{margin:var(--lvz-space-5) 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-radius:var(--lvz-radius-xl)}
+.ct-segments>button{flex-wrap:wrap;gap:2px var(--lvz-space-1);padding:var(--lvz-space-2);white-space:normal;overflow-wrap:anywhere}
 .ct-filter-note{display:flex;flex-wrap:wrap;align-items:center;gap:var(--lvz-space-1) var(--lvz-space-2);margin:calc(-1 * var(--lvz-space-2)) 0 var(--lvz-space-3);font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet)}
 
 /* Glass cards holding rows. */
@@ -90,7 +91,7 @@ button.ui-stat:hover{filter:brightness(1.03)}
 /* Bible study half: three stat tiles, choice pills, Call/Text/Log, course bars, counters, history. */
 .ct-stats-3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .ct-stats-3 .ui-stat{min-height:88px;padding:var(--lvz-space-3) var(--lvz-space-4)}
-.ct-stats-3 .ui-stat>span,.ct-stats-3 .ui-stat>small{hyphens:none;overflow-wrap:normal}
+.ct-stats-3 .ui-stat>span,.ct-stats-3 .ui-stat>small{hyphens:none;overflow-wrap:anywhere}
 .ct-due{color:var(--lvz-ink);font-weight:600}
 .ct-due[data-tone="warning"]{color:var(--lvz-warning,var(--lvz-ink))}
 .ct-overview{margin-top:var(--lvz-space-6)}
@@ -99,10 +100,10 @@ button.ui-stat:hover{filter:brightness(1.03)}
 .ct-seg-count{color:var(--lvz-ink-quiet);font-variant-numeric:tabular-nums}
 .ct-choices{margin:0 0 var(--lvz-space-4);padding:0;border:0;min-width:0}
 .ct-choices legend{margin-bottom:var(--lvz-space-2);font-size:var(--lvz-text-sm);font-weight:var(--lvz-weight-semibold)}
-.ct-choice-row{display:flex;flex-wrap:wrap;width:100%}
-.ct-choice-row button{flex:1 1 auto;min-height:var(--lvz-tap)}
+.ct-choice-row{display:flex;flex-wrap:wrap;align-items:stretch;width:100%;border-radius:var(--lvz-radius-xl)}
+.ct-choice-row>button{flex:1 1 auto;min-height:var(--lvz-tap);max-width:100%;padding:var(--lvz-space-2) var(--lvz-space-3);white-space:normal;overflow-wrap:anywhere}
 .ct-quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--lvz-space-2);margin-top:var(--lvz-space-5)}
-.ct-quick .ui-button{min-height:var(--lvz-tap);padding-inline:var(--lvz-space-2)}
+.ct-quick .ui-button{min-width:0;min-height:var(--lvz-tap);flex-wrap:wrap;padding:var(--lvz-space-2);gap:var(--lvz-space-1);white-space:normal;overflow-wrap:anywhere}
 .ct-just{margin:0 0 var(--lvz-space-4)}
 .ct-just p{margin:0}
 .ct-course{display:grid;gap:var(--lvz-space-1);padding:var(--lvz-space-3) 0}
@@ -111,7 +112,7 @@ button.ui-stat:hover{filter:brightness(1.03)}
 .ct-bar{display:block;height:6px;border-radius:999px;background:var(--lvz-fill,var(--lvz-line));overflow:hidden}
 .ct-bar>span{display:block;height:100%;border-radius:inherit;background:var(--lvz-ink)}
 .ct-counts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--lvz-space-2) var(--lvz-space-5);margin:0;padding:var(--lvz-space-4) var(--lvz-space-5);border-radius:var(--lvz-radius-xl);background:var(--lvz-glass)}
-.ct-counts div{display:flex;justify-content:space-between;gap:var(--lvz-space-3);font-size:var(--lvz-text-sm)}
+.ct-counts div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--lvz-space-2);font-size:var(--lvz-text-sm)}
 .ct-counts dt{color:var(--lvz-ink-quiet)}
 .ct-counts dd{margin:0;font-weight:var(--lvz-weight-semibold);font-variant-numeric:tabular-nums}
 .ct-history{align-items:flex-start}
@@ -124,6 +125,10 @@ button.ui-stat:hover{filter:brightness(1.03)}
 .ct-progress-row .ct-course{padding:0}
 .ct-sub{margin:var(--lvz-space-5) 0 var(--lvz-space-2);font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet);font-weight:var(--lvz-weight-semibold)}
 .ct-share-search{margin-top:var(--lvz-space-5)}
+.ct-share-row{gap:var(--lvz-space-2)}
+.ct-share-row>.ui-button{flex-shrink:0}
+.ct-share-error{display:flex;flex-wrap:wrap;align-items:center;gap:var(--lvz-space-2)}
+.ct-form-card .ui-input{min-width:0;max-width:100%}
 .ct-textarea-short{min-height:72px;resize:vertical}
 .ct-form-card .ui-picker{margin-bottom:var(--lvz-space-4)}
 .ct-confirm h2{margin:0 0 var(--lvz-space-2);font-size:var(--lvz-text-xl)}
@@ -137,10 +142,14 @@ button.ui-stat:hover{filter:brightness(1.03)}
  .ct-actions .ui-button{flex:1 1 auto}
 }
 @media (max-width:899px){.ct-actions .ui-button{flex:1 1 auto}}
+@media (max-width:359px), (640px <= width <= 760px){
+ .ct-segments{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 @media (max-width:359px){
  .ct-stats{grid-template-columns:minmax(0,1fr)}
  .ct-stats-3{grid-template-columns:repeat(3,minmax(0,1fr))}
- .ct-card{padding:var(--lvz-space-1) var(--lvz-space-4)}
+ .ct-card{padding:var(--lvz-space-1) var(--lvz-space-3)}
+ .ct-stats-3 .ui-stat{padding-inline:var(--lvz-space-2)}
 }
 
 /* From 640px (iPhone Duo inner screen, tablets) the list stays on the left and the open record, notes or form sit

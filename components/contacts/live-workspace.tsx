@@ -33,7 +33,7 @@ type Called={id:string;kind:'call'|'text'};
 function rowDetail(c:ContactCard){
  if(c.archived)return 'Archived';
  if(c.doNotContact)return 'Do not contact';
- const parts=[c.lifecycle==='paused'?'Paused':c.lifecycle==='closed'?'Closed':'Quiet '+quietLabel(c.quietDays).toLowerCase(),progressLine(c.progress)];
+ const parts=[c.lifecycle==='paused'?'Paused':c.lifecycle==='closed'?'Closed':quietLabel(c.quietDays)+' quiet',progressLine(c.progress)];
  if(c.role==='shared')parts.push('Shared by '+c.ownerName);else if(c.sharedCount)parts.push('Shared with '+plural(c.sharedCount,'person','people'));
  return parts.join(' · ');
 }
@@ -164,9 +164,9 @@ export default function ContactsLiveWorkspace(){
  const paneOpen=Boolean(list&&(record||form));
  const add=list?.canCreate?<button type="button" className="ui-button ct-add" disabled={busy} onClick={()=>{setRecord(null);setNotice('');setError('');setForm({kind:'create'});}}><Plus size={20}/>Add contact</button>:null;
  const logAny=list&&list.contacts.length>0?<button type="button" className="ui-button ct-add" disabled={busy} onClick={()=>{setRecord(null);setNotice('');setError('');setForm({kind:'log'});}}><Plus size={20}/>Log something</button>:add;
- const callLinks=(c:{id:string;phone:string|null})=>{const tel=phoneHref('tel',c.phone),sms=phoneHref('sms',c.phone);return <span className="ct-row-actions">
-  {tel&&<a className="ui-button ui-button-quiet ct-icon-button" href={tel} aria-label="Call" onClick={()=>setCalled({id:c.id,kind:'call'})}><Phone size={18}/></a>}
-  {sms&&<a className="ui-button ui-button-quiet ct-icon-button" href={sms} aria-label="Text" onClick={()=>setCalled({id:c.id,kind:'text'})}><MessageCircle size={18}/></a>}
+ const callLinks=(c:{id:string;name:string;phone:string|null})=>{const tel=phoneHref('tel',c.phone),sms=phoneHref('sms',c.phone);return <span className="ct-row-actions">
+  {tel&&<a className="ui-button ui-button-quiet ct-icon-button" href={tel} aria-label={`Call ${c.name}`} onClick={()=>setCalled({id:c.id,kind:'call'})}><Phone size={18}/></a>}
+  {sms&&<a className="ui-button ui-button-quiet ct-icon-button" href={sms} aria-label={`Text ${c.name}`} onClick={()=>setCalled({id:c.id,kind:'text'})}><MessageCircle size={18}/></a>}
  </span>;};
 
  return <div className="ui-page ct-page">
@@ -204,13 +204,13 @@ export default function ContactsLiveWorkspace(){
         </button>{callLinks(c)}</li>)}</ul>
         :<Empty icon={<Clock3/>} title="Nobody is quiet">Everyone has been reached within {today?.quietSetting??7} days.</Empty>}</div>
       </Section>
-      <p className="ct-legend">Quiet means nothing logged for that many days. Change the number in More, Quiet days reminder.</p>
+      <p className="ct-legend">Change your quiet-days reminder in More.</p>
       {logAny&&<div className="ui-primary-dock">{logAny}</div>}
      </>}
 
      {view==='people'&&<>
       <Heading eyebrow="Contacts" title="People"/>
-      <label className="ui-search ct-search"><Search size={20}/><span className="ui-visually-hidden">Search people</span><input type="search" maxLength={120} autoComplete="off" value={query} placeholder="Search names or phone numbers" onChange={e=>setQuery(e.target.value)}/></label>
+      <label className="ui-search ct-search"><Search size={20}/><span className="ui-visually-hidden">Search people</span><input type="search" maxLength={120} autoComplete="off" value={query} placeholder="Name or phone number" onChange={e=>setQuery(e.target.value)}/></label>
       <div className="ui-segmented ct-segments" role="group" aria-label="Show people">
        {segments.map(([value,label])=><button key={value} type="button" aria-pressed={filter===value} onClick={()=>setFilter(value)}>{label} <span className="ct-seg-count">{list.counts[value]}</span></button>)}
       </div>
@@ -229,24 +229,27 @@ export default function ContactsLiveWorkspace(){
       <div className="ui-stats ct-stats ct-stats-3 ct-overview" role="group" aria-label="By stage">
        {(['new','active','paused','closed','archived','dnc'] as const).map(f=><Stat key={f} label={filterNames[f]} value={list.counts[f]} pressed={filter===f} onClick={()=>setFilter(f)}/>)}
       </div>
-      <p className="ct-legend">{plural(list.contacts.length,'person','people')} shown. Search covers all your contacts and contacts shared with you: names, or phone numbers when you type digits. Notes are never searched.</p>
+      <p className="ct-legend">{plural(list.contacts.length,'person','people')} shown. Search excludes notes.</p>
      </>}
 
      {view==='studies'&&<>
-      <Heading eyebrow="Contacts" title="Studies" lede="Studies and church visits in the last 30 days, and lesson progress."/>
+      <Heading eyebrow="Contacts" title="Studies"/>
+      {!studies&&!error&&<p className="ct-loading" role="status">Loading studies…</p>}
+      {studies&&<>
       <Section title="Last 30 days">
-       <div className="ui-glass ct-card">{studies&&studies.recent.length?<ul className="ui-list">{studies.recent.map(s=><li key={s.id}>
+       <div className="ui-glass ct-card">{studies.recent.length?<ul className="ui-list">{studies.recent.map(s=><li key={s.id}>
         <button type="button" className="ui-row ct-contact" onClick={()=>void openRecord(s.contactId)}>
          <span className="ui-icon-box" aria-hidden="true">{s.kind==='study'?<BookOpen size={22}/>:<UsersRound size={22}/>}</span>
          <span className="ui-row-body"><strong>{s.name}</strong><small>{s.kind==='church'?'Came to church':(lessonsLabel(s.lessons)||'Study')+(s.mode==='virtual'?' · online':'')} · <When at={s.at} dateOnly/> · {s.authorName}</small></span><ChevronRight size={18}/>
-        </button></li>)}</ul>:<Empty icon={<BookOpen/>} title={studies?'No studies in the last 30 days':'Loading…'}>{studies?'Log a study from a person\'s page.':null}</Empty>}</div>
+        </button></li>)}</ul>:<Empty icon={<BookOpen/>} title="No studies or visits in the last 30 days"/>}</div>
       </Section>
       <Section title="Progress">
-       <div className="ui-glass ct-card">{studies&&studies.progress.length?studies.progress.map(p=><button key={p.contactId} type="button" className="ct-progress-row" onClick={()=>void openRecord(p.contactId)}>
+       <div className="ui-glass ct-card">{studies.progress.length?studies.progress.map(p=><button key={p.contactId} type="button" className="ct-progress-row" onClick={()=>void openRecord(p.contactId)}>
         <strong>{p.name}{p.archived?' (archived)':''}</strong>
         {startedCourses(p.progress).map(c=><span key={c.key} className="ct-course"><span className="ct-course-head"><span>{c.short}</span><span>{c.done}/{c.total}</span></span><span className="ct-bar" aria-hidden="true"><span style={{width:`${Math.round(c.done/c.total*100)}%`}}/></span><small>{c.complete?'Complete':`Next ${c.short} ${c.next}`}</small></span>)}
-       </button>):<Empty icon={<BookOpen/>} title="No lessons yet">Progress appears once a study is logged with its lessons.</Empty>}</div>
+       </button>):<Empty icon={<BookOpen/>} title="No lessons logged"/>}</div>
       </Section>
+      </>}
      </>}
 
      {view==='reminder'&&<>
