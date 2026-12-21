@@ -165,7 +165,9 @@ html[data-lvz-beside] .mlm-pane-empty{display:none}
 .mlm-screen-secs .ui-input{width:100%;min-width:0;min-height:44px;padding-inline:6px}
 .mlm-screen-move .ui-button{min-width:44px;min-height:44px;padding-inline:8px}
 @media(max-width:24em){
- .mlm-screens li{grid-template-columns:minmax(0,1fr) minmax(0,5rem) auto;gap:var(--lvz-space-1)}
+ .mlm-screens li{grid-template-columns:minmax(4rem,1fr) auto;gap:0 var(--lvz-space-2)}
+ .mlm-screen-on{grid-column:1/-1}
+ .mlm-screen-secs{max-width:7rem}
  .mlm-range{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:21em){

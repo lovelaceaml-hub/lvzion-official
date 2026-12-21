@@ -109,8 +109,8 @@ test('guides: the nine expressions word for word, and the sharing guide',async({
  await expect(page.locator('.ml-expressions li')).toHaveCount(9);
  await expect(page.getByRole('heading',{name:"I'll pray (or root) for you. Everything will go well."})).toBeVisible();
  await page.goto('/mothers-love/sharing');
- await expect(page.getByText(Only reviewers see your name.)).toBeVisible();
- await expect(page.getByText(No AI reviews recognitions.)).toBeVisible();
+ await expect(page.getByText('Only reviewers see your name.',{exact:false})).toBeVisible();
+ await expect(page.getByText('No AI reviews recognitions.',{exact:false})).toBeVisible();
 });
 
 test('share as a picture: drawn in the browser with recipient, message and expressions, never the sender',async({page})=>{

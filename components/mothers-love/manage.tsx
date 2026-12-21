@@ -54,7 +54,7 @@ function DetailPane({id,onChanged,onClose}:{id:string;onChanged:()=>void;onClose
   finally{setBusy(false);}
  }
  const backButton=<button ref={back} type="button" className="ui-button ui-button-quiet mlm-back" onClick={onClose}>Back to the list</button>;
- if(!d)return <>{backButton}{error?<p className="ui-notice" data-tone="danger" role="alert">{error}</p>:<p className="ui-hint" role="status">Loading recognition…</p>}</>;
+ if(!d)return <article className="mlm-detail">{backButton}{error?<p className="ui-notice" data-tone="danger" role="alert">{error}</p>:<p className="ui-hint" role="status">Loading recognition…</p>}</article>;
  const needsReason=(op:string)=>['hide','invalidate','restore','delete','edit'].includes(op);
  const btn=(op:string,label:string,quiet=true)=><button type="button" className={'ui-button'+(quiet?' ui-button-quiet':'')} disabled={busy||(needsReason(op)&&!reason)} onClick={()=>{
   if(op==='delete'&&!window.confirm('Delete this recognition for good? Its counts come off the totals. This cannot be undone.'))return;void act(op);}}>{label}</button>;
