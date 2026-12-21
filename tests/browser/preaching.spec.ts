@@ -166,6 +166,10 @@ test('a manager adds a place and every member sees it by region',async({page})=>
  await page.locator('.app-frame-nav').getByRole('button',{name:'Places'}).click();
  await expect(page.getByText('Added to the list')).toBeVisible();
  await capture(page,'preaching-places-phone');
+ await page.setViewportSize({width:669,height:951});
+ await expect(page.locator('.pr-place-layout')).toHaveCSS('display','grid');
+ await expect(page.getByRole('heading',{name:'My suggestions'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'South'})).toBeVisible();
  await pr.close();
 });
 
@@ -228,24 +232,53 @@ test('a member posts Partner needed and someone in the group joins from the sche
  await pr.close();
 });
 
-test('wide screens keep the list on the left and the open session on the right',async({page})=>{
+test('Duo uses both panes for an open session and one pane beside Little',async({page})=>{
+ await page.setViewportSize({width:466,height:678});
  const pr=await openPreaching(page,{as:member.gina});
- await page.getByRole('button',{name:'Plan a session'}).click();
- const plan=page.getByRole('dialog',{name:'Plan a session'});
- await plan.getByLabel('Day').fill(tomorrow);
- await pick(page,plan,/^Place/,'Fictional Library Lobby · North');
- await plan.getByLabel('Partner needed').check();
- await plan.getByRole('button',{name:'Plan it'}).click();
- await expect(status(page)).toContainText('Partners are asked to confirm');
- for(const width of [320,390,640,700,1280]){
-  await page.setViewportSize({width,height:width>900?900:800});
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
- }
- await page.getByRole('button',{name:/Fictional Library Lobby/}).first().click();
- await expect(page.locator('.pr-detail-pane .pr-detail')).toBeVisible();
- await expect(sessionSheet(page)).toHaveCount(0);
- await capture(page,'preaching-wide');
- await pr.close();
+ try{
+  await page.getByRole('button',{name:'Plan a session'}).click();
+  const plan=page.getByRole('dialog',{name:'Plan a session'});
+  await plan.getByLabel('Day').fill(tomorrow);
+  await pick(page,plan,/^Place/,'Fictional Library Lobby · North');
+  await plan.getByLabel('Partner needed').check();
+  await plan.getByRole('button',{name:'Plan it'}).click();
+  await expect(status(page)).toContainText('Partners are asked to confirm');
+
+  const layout=page.locator('.pr-layout'),pane=page.locator('.pr-detail-pane');
+  const row=page.getByRole('button',{name:/Fictional Library Lobby/}).first();
+  await row.focus();
+  await page.keyboard.press('Enter');
+  await expect(sessionSheet(page).getByRole('heading',{name:'Session',exact:true})).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(row).toBeFocused();
+
+  await page.setViewportSize({width:669,height:951});
+  await expect(layout).toHaveCSS('display','block');
+  await row.click();
+  await expect(pane).toBeVisible();
+  const listBox=await layout.locator('.pr-list-pane').boundingBox(),detailBox=await pane.boundingBox();
+  expect(detailBox!.x).toBeGreaterThan(listBox!.x);
+  expect(Math.abs(detailBox!.width-listBox!.width)).toBeLessThan(2);
+  await capture(page,'preaching-duo-inner');
+
+  await page.evaluate(()=>document.documentElement.setAttribute('data-lvz-beside',''));
+  await expect(layout).toHaveCSS('display','block');
+  await expect(pane).toBeHidden();
+  await row.click();
+  const modal=sessionSheet(page);
+  await expect(modal).toBeVisible();
+  const bounds=await modal.boundingBox();
+  expect(bounds!.x+bounds!.width).toBeLessThanOrEqual(335);
+  await page.keyboard.press('Escape');
+  await expect(modal).toBeHidden();
+  await page.evaluate(()=>document.documentElement.removeAttribute('data-lvz-beside'));
+  await expect(pane).toBeVisible();
+
+  for(const [width,height] of [[951,669],[390,844],[320,568]]){
+   await page.setViewportSize({width,height});
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+  }
+ }finally{await pr.close();}
 });
 
 test('a narrow dark phone keeps the suggestion form and retry usable by keyboard',async({page})=>{

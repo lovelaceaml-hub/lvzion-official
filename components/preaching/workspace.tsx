@@ -264,32 +264,32 @@ function Places({data,busy,send}:{data:Workspace;busy:boolean;send:Send}){
   <span><strong>{p.label}</strong>
    <small>{[kindLabel(p.kind),p.area,p.address,p.teamLimit?'Up to '+p.teamLimit+(p.teamLimit===1?' team':' teams'):''].filter(Boolean).join(' · ')}</small></span>
   <FavoriteButton on={fav.places.includes(p.id)} label={p.label} disabled={busy} onToggle={()=>void send('favorite.place',{placeId:p.id,on:!fav.places.includes(p.id)})}/></li>;
- return <>
-  {mine.length>0&&<Section title="My suggestions"><ul className="pr-plain">{mine.map(r=><li key={r.id} className="pr-place pr-place-manage">
+ return <div className="pr-place-layout">
+  {mine.length>0&&<div><Section title="My suggestions"><ul className="pr-plain">{mine.map(r=><li key={r.id} className="pr-place pr-place-manage">
    <span><strong>{r.label}</strong><small>{requestStatus[r.status]}{r.reason?': '+r.reason:''}</small></span>
    {r.status==='open'&&<button type="button" className="ui-button ui-button-quiet" disabled={busy} onClick={()=>void send('request.withdraw',{id:r.id,expected:r.version})}>Withdraw</button>}
-  </li>)}</ul></Section>}
-  {!data.places.length?<EmptyState icon={<MapPin/>} title="No places yet">{data.me.placed?'Suggest a place for a manager to review.':'Approved places will appear here.'}</EmptyState>:<>
+  </li>)}</ul></Section></div>}
+  <div>{!data.places.length?<EmptyState icon={<MapPin/>} title="No places yet">{data.me.placed?'Suggest a place for a manager to review.':'Approved places will appear here.'}</EmptyState>:<>
    {favoritePlaces.length>0&&<Section title="My favorites"><ul className="pr-plain">{favoritePlaces.map(row)}</ul></Section>}
    {regions(data.places,fav.regions).map(([region,list])=>{const on=fav.regions.some(r=>r.toLowerCase()===region.toLowerCase());
     return <Section key={region} title={region} action={region==='Other places'?undefined:<FavoriteButton on={on} label={region} disabled={busy} onToggle={()=>void send('favorite.region',{region,on:!on})}/>}>
      <ul className="pr-plain">{list.map(row)}</ul></Section>;})}
-  </>}
- </>;
+  </>}</div>
+ </div>;
 }
 function ManagePlaces({data,busy,send,onEdit,onAdd,onDecline}:{data:Workspace;busy:boolean;send:Send;onEdit:(id:string)=>void;onAdd:(r:PlaceRequest)=>void;onDecline:(r:PlaceRequest)=>void}){
  const list=data.manage?.places.filter(p=>p.active)??[],requests=data.manage?.requests??[];
- return <>
-  <Section title="Suggestions from members">{requests.length?<ul className="pr-plain">{requests.map(r=><li key={r.id} className="pr-place pr-place-manage">
+ return <div className="pr-place-layout">
+  <div><Section title="Suggestions from members">{requests.length?<ul className="pr-plain">{requests.map(r=><li key={r.id} className="pr-place pr-place-manage">
    <span><strong>{r.label}</strong><small>{[r.from,r.region,r.address,r.note].filter(Boolean).join(' · ')}</small></span>
    <span className="pr-actions"><button type="button" className="ui-button ui-button-quiet" disabled={busy} onClick={()=>onAdd(r)}>Add</button>
     <button type="button" className="ui-button ui-button-quiet" disabled={busy} onClick={()=>onDecline(r)}>Decline</button></span>
-  </li>)}</ul>:<Empty>No suggestions waiting.</Empty>}</Section>
-  {!list.length?<EmptyState icon={<MapPin/>} title="No places yet">Add the first place members can choose.</EmptyState>:
+  </li>)}</ul>:<Empty>No suggestions waiting.</Empty>}</Section></div>
+  <div>{!list.length?<EmptyState icon={<MapPin/>} title="No places yet">Add the first place members can choose.</EmptyState>:
   <Section title="Active places"><ul className="pr-plain">{list.map(p=><li key={p.id} className="pr-place pr-place-manage">
    <span><strong>{p.label}</strong><small>{[p.region,kindLabel(p.kind),p.teamLimit?'Up to '+p.teamLimit:''].filter(Boolean).join(' · ')}</small></span>
    <span className="pr-actions"><button type="button" className="ui-button ui-button-quiet" disabled={busy} onClick={()=>onEdit(p.id)}>Change</button>
     <button type="button" className="ui-button ui-button-quiet" disabled={busy} onClick={()=>{if(window.confirm('Remove '+p.label+' from the list? Sessions already planned keep it.'))void send('place.retire',{id:p.id,expected:p.version});}}>Remove</button></span>
-  </li>)}</ul></Section>}
- </>;
+  </li>)}</ul></Section>}</div>
+ </div>;
 }
