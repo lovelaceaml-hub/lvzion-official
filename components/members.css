@@ -44,6 +44,8 @@
 .members-app form button:disabled{opacity:.55;cursor:not-allowed;filter:none}
 .placement-path{padding:var(--lvz-space-3) var(--lvz-space-4);border:1px solid var(--lvz-line);border-radius:var(--lvz-radius-md);background:color-mix(in srgb,var(--lvz-accent-soft) 70%,transparent);color:var(--lvz-ink);font-size:var(--lvz-text-sm);overflow-wrap:anywhere}
 
+.placement-summary:empty{position:absolute}
+
 /* Disclosures: a text action with a chevron; open content follows below. */
 .member-disclosure{min-width:0}
 .member-disclosure>summary,.organization-category>summary{list-style:none;cursor:pointer}
