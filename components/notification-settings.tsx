@@ -100,13 +100,13 @@ export default function NotificationSettings(){
  const on=Boolean(thisKey&&state?.devices.some(d=>d.key===thisKey));
  return <main className="ui-page"><div className="ui-main ui-narrow appearance-main notify-main">
   <FrameControls {...controls}/>
-  <PageHeading title="Notifications" lede="Choose what reaches your phone. Everything also stays in the app under Home."/>
+  <PageHeading title="Notifications" lede="Choose which alerts reach your phone. In-app notices are on Home."/>
   {error&&<div className="ui-glass"><EmptyState icon={<Bell/>} title="Not available" role="alert">{error}{error.startsWith('Sign in')&&<> <a href="/sign-in?next=/settings/notifications">Sign in</a></>}</EmptyState></div>}
   {!state&&!error&&<p className="ui-hint" role="status">Loading your settings…</p>}
   {state&&<>
    <h2 className="settings-label">This phone</h2>
    <div className="settings-card notify-card">
-    {!state.push.available?<p className="notify-note">Phone notifications are not turned on for LV Zion yet. You will see everything on Home in the meantime.</p>
+    {!state.push.available?<p className="notify-note">Phone notifications are not turned on for LV Zion yet.</p>
      :support==='home-screen'?<p className="notify-note">On iPhone, add LV Zion to your Home Screen first: open it in Safari, tap Share, then Add to Home Screen. Then open it from the Home Screen and come back here. <a href="/install">How to install</a></p>
      :support==='unsupported'?<p className="notify-note">This browser cannot show notifications from LV Zion.</p>
      :support==='blocked'?<p className="notify-note">Notifications are blocked for LV Zion in this phone's settings. Allow them there, then come back.</p>
@@ -128,7 +128,7 @@ export default function NotificationSettings(){
    <h2 className="settings-label">Lock screen</h2>
    <div className="settings-card notify-card">
     <label className="notify-row notify-switch">
-     <span className="settings-text"><strong>Show details</strong><small>What and when, for your own duty, booking or hosting. Anything about other people always says only that something needs you.</small></span>
+     <span className="settings-text"><strong>Show details</strong><small>Show times and details for your own duties, bookings and hosting. Review alerts stay generic.</small></span>
      <input type="checkbox" role="switch" checked={state.settings.showDetails} disabled={busy} onChange={e=>toggle('showDetails',e.target.checked)}/>
     </label>
    </div>
@@ -136,13 +136,13 @@ export default function NotificationSettings(){
    {state.devices.length>0&&<><h2 className="settings-label">Your phones</h2>
     <div className="settings-card notify-card">{state.devices.map(d=><div key={d.id} className="notify-row">
      <span className="settings-text"><strong>{d.label}</strong><small>Added {new Date(d.createdAt).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</small></span>
-     <button type="button" className="ui-button ui-button-secondary" disabled={busy} onClick={()=>void apply({op:'unsubscribe',id:d.id},'That phone will not get notifications any more.')}>Remove</button>
+     <button type="button" className="ui-button ui-button-secondary" disabled={busy} aria-label={'Remove '+d.label} onClick={()=>void apply({op:'unsubscribe',id:d.id},'Phone removed.')}>Remove</button>
     </div>)}</div></>}
 
    <h2 className="settings-label">Calendar</h2>
    <div className="settings-card"><a className="settings-row" href="/settings/calendar"><span className="settings-tile" aria-hidden="true"><CalendarDays size={18}/></span>
-    <span className="settings-text"><strong>Your calendar link</strong><small>Keep your phone's calendar up to date, with a reminder one hour before</small></span></a></div>
-   <p className="ui-hint">No email is sent for these. <a href="/members">Back to Home</a></p>
+    <span className="settings-text"><strong>Your calendar link</strong><small>Subscribe to your own activities</small></span></a></div>
+   <p className="ui-hint">These alerts don’t send email. <a href="/members">Back to Home</a></p>
   </>}
   <p className="ui-hint notify-status" role="status" aria-live="polite">{status}</p>
  </div></main>;
