@@ -44,6 +44,7 @@ test('signed out: a plain message and nothing else',async({page})=>{
 });
 
 test('calendar link: make, copy and reset with a confirm',async({page,context})=>{
+ await page.setViewportSize({width:320,height:740});
  await context.grantPermissions(['clipboard-read','clipboard-write']);
  const token='0123456789abcdef'.repeat(4),next='fedcba9876543210'.repeat(4);
  const view=(t:string|null)=>({link:t?{https:'http://127.0.0.1:3017/api/calendar/'+t+'.ics',webcal:'webcal://127.0.0.1:3017/api/calendar/'+t+'.ics'}:null,createdAt:null,lastReadAt:null});
@@ -56,13 +57,22 @@ test('calendar link: make, copy and reset with a confirm',async({page,context})=
  await page.getByRole('button',{name:'Make my link'}).click();
  await expect(page.getByText(token)).toBeVisible();
  await expect(page.getByRole('link',{name:'Add to calendar'})).toHaveAttribute('href',/^webcal:\/\//);
+ await expect(page.getByRole('link',{name:'Add to calendar'})).toBeFocused();
  await page.getByRole('button',{name:'Copy'}).click();
  await expect(page.getByText('Link copied. Keep it private.')).toBeVisible();
  await page.getByRole('button',{name:'Reset',exact:true}).click();
  expect(ops).toEqual(['create']);
+ const cancel=page.getByRole('button',{name:'Cancel',exact:true});
+ await expect(cancel).toBeFocused();
+ await page.keyboard.press('Enter');
+ await expect(page.getByRole('button',{name:'Reset',exact:true})).toBeFocused();
+ expect(ops).toEqual(['create']);
+ await page.keyboard.press('Enter');
  await page.getByRole('button',{name:'Yes, reset'}).click();
  await expect(page.getByText(next)).toBeVisible();
  expect(ops).toEqual(['create','reset']);
+ await expect(page.getByRole('button',{name:'Reset',exact:true})).toBeFocused();
+ expect(await page.locator('main').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
  await page.screenshot({path:'test-results/calendar-link.png'});
 });
 
