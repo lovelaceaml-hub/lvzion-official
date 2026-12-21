@@ -817,7 +817,10 @@ for (const partySize of [2,10]) test('a guest can switch between party tickets w
   await page.getByRole('button',{name:'Close ticket options'}).click();
   await page.emulateMedia({reducedMotion:'reduce'});
   await expect(dialog.getByRole('button',{name:'Save all'})).toBeVisible();
-  for(const viewport of [{width:320,height:568},{width:568,height:320}]) {
+  for(const viewport of [
+    {width:320,height:568},{width:390,height:844},{width:466,height:678},
+    {width:669,height:951},{width:951,height:669},{width:568,height:320},
+  ]) {
     await page.setViewportSize(viewport);
     await expect(dialog.getByRole('img',{name:'Ticket QR code'})).toBeInViewport({ratio:1});
     await expect(dialog.getByRole('button',{name:'Share',exact:true})).toBeInViewport({ratio:1});
@@ -926,10 +929,19 @@ test('the lobby offers a neutral walk-in review before confirmation', async ({pa
   await search.clear();
   const addGuest = page.getByRole('button', {name:'Add a walk-in guest'});
   await page.emulateMedia({colorScheme:'dark'});
-  for (const viewport of [{width:320,height:568},{width:390,height:844},{width:568,height:320},{width:768,height:1024}]) {
+  for (const viewport of [
+    {width:320,height:568},{width:390,height:844},{width:466,height:678},
+    {width:669,height:951},{width:951,height:669},{width:568,height:320},{width:768,height:1024},
+  ]) {
     await page.setViewportSize(viewport);
     await expect(addGuest).toBeInViewport({ratio:1});
     await expect(page.getByRole('button',{name:'Lock',exact:true})).toBeInViewport({ratio:1});
+    if (viewport.width === 669) {
+      const camera = await page.getByRole('region',{name:'Scan a ticket'}).boundingBox();
+      const guestList = await page.getByRole('region',{name:'Find a guest'}).boundingBox();
+      expect(camera!.x + camera!.width).toBeLessThan(guestList!.x);
+      expect(Math.abs(camera!.width - guestList!.width)).toBeLessThan(1);
+    }
   }
   await page.setViewportSize({width:320,height:568});
   await addGuest.click();
@@ -997,7 +1009,11 @@ test('Concert organizers can read multiline invitation notes in the guest list',
   const note = 'Fictional first line\nFictional second line';
   await mockConcert(page);
   await page.route('**/api/concert', route => route.fulfill({json:{...workspace,canManage:true,email:'organizer@example.invalid'}}));
-  await page.route('**/api/concert/attendance', route => route.fulfill({json:{event:workspace.event,tickets:[]}}));
+  await page.route('**/api/concert/attendance', route => route.fulfill({json:{event:workspace.event,tickets:[{
+    id:'10000000-0000-4000-8000-000000000003',name:'Fictional Attendee with a Long Guest Name',
+    email:'fictional-attendee-with-a-long-address@example.invalid',phone:null,partySize:2,member:false,
+    invitedBy:'Fictional Sender',createdAt:'2026-12-06T16:00:00Z',checkedInAt:null,checkedInBy:null,
+  }]}}));
   await page.route('**/api/concert/report', route => route.fulfill({json:{invitationCount:1,intake:[],invitations:[{
     id:'fictional',name:'Fictional Guest',details:null,registered:false,sender:'Fictional Sender',
     relationship:'Friend',firstVisit:false,notes:note,
@@ -1008,4 +1024,26 @@ test('Concert organizers can read multiline invitation notes in the guest list',
   await expect(notes).toBeVisible();
   expect(await notes.textContent()).toContain(note);
   await expect(notes).toHaveCSS('white-space','pre-wrap');
+  await page.setViewportSize({width:669,height:951});
+  await page.evaluate(() => document.documentElement.setAttribute('data-lvz-beside',''));
+  const row = page.locator('.cc-guests .ui-row');
+  await expect(row).toHaveCSS('display','grid');
+  const details = await row.locator('.ui-row-body').boundingBox();
+  const actions = await row.locator('.cc-row-actions').boundingBox();
+  expect(details!.y+details!.height).toBeLessThanOrEqual(actions!.y);
+});
+
+test('the Concert invitation clock and registration fit beside Little on the inner screen', async ({page}) => {
+  await page.setViewportSize({width:669,height:951});
+  await page.emulateMedia({reducedMotion:'reduce',colorScheme:'dark'});
+  await mockConcert(page);
+  await page.goto('/modules/concert');
+  await page.evaluate(() => document.documentElement.setAttribute('data-lvz-beside',''));
+  const header = page.locator('.ml-header');
+  const button = page.getByRole('button',{name:'Tap here to register',exact:true});
+  await expect(button).toBeInViewport({ratio:1});
+  await expect.poll(() => header.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  expect((await header.boundingBox())!.width).toBeLessThan(335);
+  await button.click();
+  await expect(page.getByRole('button',{name:'I am a guest.'})).toBeInViewport();
 });

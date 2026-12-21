@@ -270,6 +270,12 @@
 .cc-guests .ui-row { align-items: flex-start; }
 .cc-guests .ui-row-body { overflow-wrap: anywhere; }
 .cc-row-actions { display: grid; gap: .25rem; }
+.cc-guests { container-type: inline-size; }
+@container (width < 23rem) {
+  .cc-guests .ui-row { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+  .cc-row-actions { grid-column: 2; display: flex; flex-wrap: wrap; }
+  .cc-row-actions .ui-button { max-width: 100%; white-space: normal; }
+}
 
 .cc-scan-frame {
   position: relative;
