@@ -9,6 +9,15 @@
  */
 import {useEffect,useId,useLayoutEffect,useRef,useState,type CSSProperties} from 'react';
 import {Check,ChevronsUpDown,Plus} from './home-icons';
+import {isCorePickerRoute,pickerHorizontalPlacement} from '../lib/picker-fold';
+
+// Use the same segment coordinates as the shell, including on CSS-only implementations.
+const foldEdges={
+ '--picker-left-start':'env(viewport-segment-left 0 0, -1px)',
+ '--picker-left-end':'env(viewport-segment-right 0 0, -1px)',
+ '--picker-right-start':'env(viewport-segment-left 1 0, -1px)',
+ '--picker-right-end':'env(viewport-segment-right 1 0, -1px)',
+};
 
 export type PickerOption={value:string;label:string;disabled?:boolean};
 export default function Picker({label,value,options,onChange,placeholder='Choose',addLabel,onAdd,disabled,hideLabel}:{label:string;value:string;options:PickerOption[];onChange:(value:string)=>void;placeholder?:string;addLabel?:string;onAdd?:()=>void;disabled?:boolean;hideLabel?:boolean}){
@@ -35,22 +44,31 @@ export default function Picker({label,value,options,onChange,placeholder='Choose
   if(!open){setPlace(null);return;}
   if(disabled){setOpen(false);return;}
   const viewport=window.visualViewport;
+  const fold=isCorePickerRoute(window.location.pathname)?window.matchMedia('(horizontal-viewport-segments: 2)'):null;
   const fit=()=>{
    const b=root.current?.querySelector('button')?.getBoundingClientRect();if(!b)return;
    const vw=viewport?.width??window.innerWidth,vh=viewport?.height??window.innerHeight;
    const x=viewport?.offsetLeft??0,y=viewport?.offsetTop??0,gap=6,edge=12;
    const below=y+vh-b.bottom-gap-edge,above=b.top-y-gap-edge;
    const up=below<Math.min(220,vh*.6)&&above>below;
-   const width=Math.min(360,Math.max(1,vw-2*edge));
-   const left=Math.max(x+edge,Math.min(b.left,x+vw-edge-width));
+   const style=fold?.matches&&list.current?getComputedStyle(list.current):null;
+   const read=(property:keyof typeof foldEdges)=>Number.parseFloat(style?.getPropertyValue(property)??'');
+   const horizontal=pickerHorizontalPlacement(b,{left:x,right:x+vw},style?[
+    {left:read('--picker-left-start'),right:read('--picker-left-end')},
+    {left:read('--picker-right-start'),right:read('--picker-right-end')},
+   ]:undefined);
+   if(!horizontal){setPlace(null);return;}
+   const {left,width}=horizontal;
    const maxHeight=Math.max(1,Math.min(420,vh*.6,up?above:below));
    setPlace({position:'fixed',left,width,minWidth:0,maxWidth:width,maxHeight,
     ...(up?{bottom:window.innerHeight-b.top+gap,top:'auto',transformOrigin:'bottom left'}:{top:b.bottom+gap})});
   };
   fit();
+  fold?.addEventListener('change',fit);
   window.addEventListener('resize',fit);window.addEventListener('scroll',fit,true);
   viewport?.addEventListener('resize',fit);viewport?.addEventListener('scroll',fit);
   return()=>{
+   fold?.removeEventListener('change',fit);
    window.removeEventListener('resize',fit);window.removeEventListener('scroll',fit,true);
    viewport?.removeEventListener('resize',fit);viewport?.removeEventListener('scroll',fit);
   };
@@ -72,7 +90,7 @@ export default function Picker({label,value,options,onChange,placeholder='Choose
     onKeyDown={e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();show(e.key==='ArrowUp');}}}>
     <span id={id+'-value'}>{current?.label??placeholder}</span><ChevronsUpDown size={18}/>
    </button>
-   {open&&<ul id={id} ref={list} className="ui-picker-pop" style={place??{visibility:'hidden'}} role="listbox" aria-labelledby={id+'-label'} tabIndex={-1} aria-activedescendant={highlighted<0?undefined:`${id}-o${highlighted}`}
+   {open&&<ul id={id} ref={list} className="ui-picker-pop" style={{...foldEdges,...(place??{visibility:'hidden'})}} role="listbox" aria-labelledby={id+'-label'} tabIndex={-1} aria-activedescendant={highlighted<0?undefined:`${id}-o${highlighted}`}
     onKeyDown={e=>{
      if(e.key==='Escape'){e.preventDefault();e.stopPropagation();restore();return;}
      if(e.target!==e.currentTarget)return;
