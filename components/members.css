@@ -317,3 +317,15 @@
 .member-profile-summary h2{font-size:var(--lvz-text-lg);overflow-wrap:anywhere}
 .member-detail .member-department,.member-detail .member-roles{align-items:stretch;padding:0}
 .member-detail .member-toggle{min-height:46px;align-self:flex-start}
+
+/* Keep each workflow in reading order. Little takes the right half on the open phone. */
+.member-duo-panes,.member-duo-queue{display:grid;gap:var(--lvz-space-4);min-width:0}
+.member-duo-panes>*{min-width:0}
+.member-duo-panes :is(h2,summary){overflow-wrap:anywhere}
+@media(min-width:640px){
+ html:not([data-lvz-beside]) .member-duo-panes:has(> :nth-child(2)),
+ html:not([data-lvz-beside]) .member-group-directory .name-list{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  column-gap:var(--lvz-space-5);align-items:start;
+ }
+}
