@@ -462,3 +462,21 @@ test('volunteering drops a date that gains a host during refresh',async({page})=
  await expect(page.getByText('No open dates to host this month or next.')).toBeVisible();
  expect(f.commands).toHaveLength(0);
 });
+
+
+test('the compact overview keeps every date reachable on a 320px phone',async({page})=>{
+ await page.setViewportSize({width:320,height:720});
+ await setup(page);
+ const strip=page.getByRole('group',{name:'The next seven days'});
+ const dates=strip.getByRole('button');
+ await expect(dates).toHaveCount(7);
+ const boxes=await dates.evaluateAll(buttons=>buttons.map(button=>{
+  const {width,height,top}=button.getBoundingClientRect();
+  return {width,height,top};
+ }));
+ expect(boxes.every(({width,height})=>width>=44&&height>=44)).toBe(true);
+ expect(boxes[4].top).toBeGreaterThan(boxes[0].top);
+ await dates.last().focus();
+ await page.keyboard.press('Enter');
+ await expect(page.getByRole('heading',{name:'Host schedule'})).toBeVisible();
+});

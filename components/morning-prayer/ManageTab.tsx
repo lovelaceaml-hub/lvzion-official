@@ -100,7 +100,7 @@ export default function ManageTab(props:Screen&{
  const {data,rows,today,published,busy,cap,post,canManage,ownerAccess,gathering:g,material:m}=props;
  if(!canManage)return <div className={styles.screen}>
   <PageHeading title="Manage"/>
-  <div className="ui-glass"><EmptyState icon={<ShieldCheck/>} title="You do not manage Morning Prayer">The app owner assigns management separately from group and department roles.</EmptyState></div>
+  <div className={styles.state}><EmptyState icon={<ShieldCheck/>} title="You do not manage Morning Prayer">The app owner assigns management separately from group and department roles.</EmptyState></div>
  </div>;
  const areas:ManageArea[]=[
   ...(cap('manage_schedule')||cap('review_requests')?['schedule' as const]:[]),
@@ -126,7 +126,7 @@ export default function ManageTab(props:Screen&{
   <PageHeading title={heading} lede={lede}/>
   {areas.length>1&&<Segmented label="Manage sections" value={area} onChange={props.onArea} options={areas.map(x=>[x,AREA_LABELS[x]] as const)}/>}
 
-  {area==='schedule'&&<label className={'ui-glass ui-glass-tight '+styles.monthRow}><span>Month</span><input className={input} type="month" value={props.monthDraft} placeholder="YYYY-MM" pattern="[0-9]{4}-(0[1-9]|1[0-2])" onChange={e=>{
+  {area==='schedule'&&<label className={styles.monthRow}><span>Month</span><input className={input} type="month" value={props.monthDraft} placeholder="YYYY-MM" pattern="[0-9]{4}-(0[1-9]|1[0-2])" onChange={e=>{
    const value=e.target.value;props.onMonthDraft(value);
    if(MONTH_PATTERN.test(value)){props.onMonth(value);g.set({date:value===vegasToday().slice(0,7)?vegasToday():value+'-01'});}
   }}/></label>}
@@ -147,7 +147,7 @@ export default function ManageTab(props:Screen&{
 
   {area==='schedule'&&cap('review_requests')&&pending.length>0&&<section aria-labelledby="wm-requests-title">
    <SectionHeader id="wm-requests-title" title={<>Hosting requests <span className="ui-count">{pending.length}</span></>}/>
-   <div className="ui-glass ui-glass-tight"><ul className="ui-list">{pending.map(r=><li key={r.id} className={'ui-row '+styles.rowWrap}>
+   <div className={styles.compactList}><ul className="ui-list">{pending.map(r=><li key={r.id} className={'ui-row '+styles.rowWrap}>
     <IconBox><UsersRound size={22}/></IconBox>
     <span className="ui-row-body">
      <strong>{r.requester}</strong>
@@ -162,7 +162,7 @@ export default function ManageTab(props:Screen&{
 
   {area==='schedule'&&cap('manage_schedule')&&rows.length>0&&<section aria-labelledby="wm-gatherings-title">
    <SectionHeader id="wm-gatherings-title" title="Gatherings this month"/>
-   {rows.some(o=>o.date>=today)?<div className="ui-glass ui-glass-tight">{rows.filter(o=>o.date>=today).map(o=>{const tag=statusTag(o);return <details key={o.id} className={styles.rowDisclosure}>
+   {rows.some(o=>o.date>=today)?<div className={styles.compactList}>{rows.filter(o=>o.date>=today).map(o=>{const tag=statusTag(o);return <details key={o.id} className={styles.rowDisclosure}>
     <summary><IconBox><CalendarDays size={22}/></IconBox><span className="ui-row-body"><strong>{dayLabel(o.date)}</strong><small>{o.kind==='gathering'?o.host:o.kind==='app_day'?'Pray Daily app day':'Cancelled'}</small></span><Tag tone={tag.tone}>{o.verified?tag.label:'To confirm'}</Tag></summary>
     <div className={styles.disclosureBody}>
      <div className={styles.actions}>
@@ -180,12 +180,12 @@ export default function ManageTab(props:Screen&{
      </div>}
     </div>
    </details>;})}</div>
-   :<div className="ui-glass"><EmptyState icon={<CalendarDays/>} title="No upcoming dates this month">Past dates stay in the schedule history.</EmptyState></div>}
+   :<div className={styles.state}><EmptyState icon={<CalendarDays/>} title="No upcoming dates this month">Past dates stay in the schedule history.</EmptyState></div>}
   </section>}
 
   {area==='materials'&&cap('publish_materials')&&<section aria-labelledby="wm-publish-title">
    <SectionHeader id="wm-publish-title" title="Ready to publish" note={data.drafts.length?String(data.drafts.length):undefined}/>
-   {data.drafts.length?<div className="ui-glass ui-glass-tight"><ul className="ui-list">{data.drafts.map(d=><li key={d.id} className={styles.draft}>
+   {data.drafts.length?<div className={styles.compactList}><ul className="ui-list">{data.drafts.map(d=><li key={d.id} className={styles.draft}>
     <div className="ui-row">
      <IconBox>{d.kind==='reading'?<ClipboardList size={22}/>:<FileText size={22}/>}</IconBox>
      <span className="ui-row-body"><strong>{d.body.title}</strong><small>{d.sourceState==='checked'?'Source checked':'Source needs checking before publishing'}</small></span>
@@ -199,7 +199,7 @@ export default function ManageTab(props:Screen&{
      </div>
      <button type="button" className="ui-button" disabled={busy||d.sourceState!=='checked'} onClick={()=>void post({type:'material_publish',materialId:d.id})}>Publish</button>
     </details>
-   </li>)}</ul></div>:<div className="ui-glass"><EmptyState icon={<FileText/>} title="No drafts to publish"/></div>}
+   </li>)}</ul></div>:<div className={styles.state}><EmptyState icon={<FileText/>} title="No drafts to publish"/></div>}
   </section>}
 
   {area==='materials'&&(cap('edit_materials')||cap('publish_materials'))&&<PwpImport busy={busy} version={data.version} onReload={props.onReload} onNotice={props.onNotice} canEdit={cap('edit_materials')} canPublish={cap('publish_materials')}/>}
