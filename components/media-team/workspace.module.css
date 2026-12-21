@@ -50,7 +50,7 @@
 .panes,.pane{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:.75rem;min-width:0}
 @media(min-width:640px){
  .workspace{max-width:64rem}
- .panes{grid-template-columns:repeat(2,minmax(0,1fr));gap:1.5rem}
+ .panes{grid-template-columns:repeat(2,minmax(0,1fr));gap:1.5rem var(--lvz-pane-gap,1.5rem)}
 }
 @media(min-width:900px){
  .panes{column-gap:2rem}

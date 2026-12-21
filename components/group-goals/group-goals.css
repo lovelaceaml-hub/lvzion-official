@@ -155,7 +155,7 @@ button.gg-row:hover{background:color-mix(in srgb,var(--lvz-ink) 6%,transparent)}
 .gg-duo>*{min-width:0}
 @media(min-width:640px){
  html:not([data-lvz-beside]) :is(.gg-duo,.gg-prayer-layout[data-prayer-open]){
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:var(--lvz-space-4)
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:var(--lvz-space-4) var(--lvz-pane-gap,var(--lvz-space-4))
  }
  html:not([data-lvz-beside]) .gg-prayer-layout[data-prayer-open]>.gg-posts{display:flex;order:0}
  html:not([data-lvz-beside]) .gg-prayer-panel-topic{display:block}

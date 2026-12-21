@@ -113,7 +113,7 @@
 }
 
 /* ---- Reservation list ---- */
-.sr-booking-panes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--lvz-space-4);align-items:start}
+.sr-booking-panes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--lvz-space-4) var(--lvz-pane-gap,var(--lvz-space-4));align-items:start}
 .sr-booking-choices{min-width:0;margin:0}
 .sr-booking-choice{min-height:var(--lvz-tap);padding:var(--lvz-space-2);border:0;border-radius:var(--lvz-radius-md);overflow-wrap:anywhere}
 .sr-booking-choice[aria-pressed="true"]{background:var(--lvz-sunken)}
@@ -297,3 +297,13 @@
  }
  .app-frame[data-rail] .sr-resource-tabs,.app-frame[data-rail] .sr-date-window{margin-bottom:4px}
 }
+
+@media(horizontal-viewport-segments:2) and (min-width:640px){
+ html:not([data-lvz-beside]) .sr-app[data-view="mine"] .sr-date-days{
+  grid-template-columns:repeat(2,minmax(0,1fr)) calc(var(--lvz-pane-gap) - 2 * var(--lvz-space-2)) repeat(2,minmax(0,1fr))
+ }
+ html:not([data-lvz-beside]) .sr-app[data-view="mine"] .sr-date-days>:nth-child(3){grid-column:4}
+ html:not([data-lvz-beside]) .sr-app[data-view="mine"] .sr-callout{max-inline-size:calc((100% - var(--lvz-pane-gap)) / 2)}
+}
+/* On a compact detail pane keep both booking actions aligned as labels wrap. */
+.sr-booking-detail .sr-action-row .ui-button{flex:1 1 7rem;min-width:0;white-space:normal;overflow-wrap:anywhere;padding:4px}

@@ -121,7 +121,7 @@ html[data-lvz-beside] .lvz-auth--compact .lvz-auth-pair{grid-template-columns:mi
   display:grid;
   grid-template-columns:repeat(2,minmax(0,1fr));
   align-items:start;
-  gap:var(--lvz-space-8);
+  gap:var(--lvz-space-8) var(--lvz-pane-gap,var(--lvz-space-8));
   max-width:calc(768px + 2 * var(--lvz-gutter));
  }
  html:not([data-lvz-beside]) .lvz-auth--split .lvz-auth-side{

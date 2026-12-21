@@ -68,3 +68,33 @@ test('an open service picker fits the page next to Little',async({page})=>{
   return menu.width>180&&menu.x>=0&&menu.x+menu.width<=assistant.x;
  }).toBe(true);
 });
+
+test('shared dialogs use one reported segment even when the generic stylesheet loads last',async({page})=>{
+ const session=await page.context().newCDPSession(page);
+ await session.send('Emulation.setDeviceMetricsOverride',{
+  width:669,height:951,deviceScaleFactor:1,mobile:true,
+  displayFeature:{orientation:'vertical',offset:320,maskLength:29},
+ });
+ await session.send('Emulation.setDevicePostureOverride',{posture:{type:'folded'}});
+ await openWorship(page,'white');
+ // Exercise both styles of page sheet against the actual shell. Lazy routes
+ // can add a per-app width or the generic .ui-sheet rule after frame styles.
+ await page.addStyleTag({content:'.talk-thread{width:50vw;max-width:none;margin:0 0 0 auto}.ui-sheet{width:100%;max-width:560px;margin:auto}'});
+ const inspect=()=>page.evaluate(()=>{
+  const content=document.querySelector('.app-frame-content')!;
+  return ['talk-thread','talk-report-sheet','sr-dialog','lvz-switcher'].map(cls=>{
+   const sheet=document.createElement('dialog');
+   sheet.className='ui-sheet '+cls;
+   sheet.textContent='Example';
+   content.appendChild(sheet);
+   sheet.showModal();
+   const {left,right}=sheet.getBoundingClientRect();
+   sheet.close();sheet.remove();
+   return [Math.round(left),Math.round(right)];
+  });
+ });
+ expect(await inspect()).toEqual(Array(4).fill([349,669]));
+ await page.locator('.wd-sheep-button').click();
+ await expect(page.locator('dialog.wd-assist')).toHaveAttribute('data-beside','true');
+ expect(await inspect()).toEqual(Array(4).fill([0,320]));
+});
