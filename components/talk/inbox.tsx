@@ -58,7 +58,7 @@ export default function TalkInbox({navigation}:{navigation?:{selected:string|nul
  const {view:scheduled}=useScheduled();
  if(!inbox)return <TalkListStatus label="Talk" error={error} signIn={signInFrom('/talk')} retry={()=>{void load();}}/>;
  const spaces=navigation?inbox.spaces.filter(s=>!navigation.denied.has(s.id)):inbox.spaces;
- if(!spaces.length&&!navigation)return <div className="talk-empty-box"><p>Talk opens once a leader places you in a group. Your group's board, your unit's chat and your duty departments will appear here.</p></div>;
+ if(!spaces.length&&!navigation)return <div className="talk-empty-box"><p>Conversations appear after a leader places you in a group.</p></div>;
  const groups=[...new Map(spaces.map(s=>[s.groupId,s.groupName])).entries()].sort((a,b)=>Number(a[0]===null)-Number(b[0]===null));
  const row=(s:InboxSpace)=>{
   const href='/talk/'+s.id;
@@ -78,23 +78,23 @@ export default function TalkInbox({navigation}:{navigation?:{selected:string|nul
  };
  const fresh=threads?.newThreads??0;
  const shortcuts=<ul className="ui-list talk-threads-entry"><li data-unread={fresh>0?'true':undefined}>
-   <Row href="/talk/threads" lead={<IconBox><CornerDownRight size={20}/></IconBox>} title="Threads" detail="Replies you follow"
+   <Row href="/talk/threads" lead={<IconBox><CornerDownRight size={20}/></IconBox>} title="Threads"
     end={fresh>0?<span className="talk-ends"><span className="talk-count" aria-hidden="true">{fresh>99?'99+':fresh}</span></span>:undefined}
     label={'Threads'+(fresh?', '+fresh+' with new replies':'')}/></li>
    <li data-unread={saved?.due?'true':undefined}>
-   <Row href="/talk/saved" lead={<IconBox><Clock3 size={20}/></IconBox>} title="Saved" detail="Saved messages and reminders"
+   <Row href="/talk/saved" lead={<IconBox><Clock3 size={20}/></IconBox>} title="Saved"
     end={saved?.due?<span className="talk-ends"><span className="talk-count" aria-hidden="true">{saved.due>99?'99+':saved.due}</span></span>:undefined}
     label={'Saved'+(saved?.due?', '+saved.due+(saved.due===1?' reminder due':' reminders due'):'')}/></li>
    {!!scheduled?.items.length&&<li data-unread={scheduled.items.some(i=>i.notSent)?'true':undefined}>
    <Row href="/talk/scheduled" lead={<IconBox><CalendarDays size={20}/></IconBox>} title="Scheduled"
-    detail={scheduled.items.length===1?'1 post waiting to go out':scheduled.items.length+' posts waiting to go out'} label={'Scheduled, '+scheduled.items.length+' waiting'}/></li>}
+    detail={scheduled.items.length===1?'1 pending':scheduled.items.length+' pending'} label={'Scheduled, '+scheduled.items.length+' waiting'}/></li>}
    {navigation&&<>
-    <li><Row href="/talk/settings" title="Talk settings" detail="Levels, message previews and quiet hours"/></li>
-    <li><Row href="/talk/activity" title="Activity" detail="Mentions, replies and reactions"/></li>
+    <li><Row href="/talk/settings" title="Talk settings"/></li>
+    <li><Row href="/talk/activity" title="Activity"/></li>
    </>}</ul>;
  return <div className="talk-inbox">
   {!navigation&&shortcuts}
-  {!spaces.length&&<p className="talk-empty-box">Your conversations will appear here when you join a group or department.</p>}
+  {!spaces.length&&<p className="talk-empty-box">Join a group or department to see its conversations.</p>}
   {groups.map(([id,name])=><section key={id??'departments'} aria-label={name??'Duty departments'}>
    {(navigation||groups.length>1)&&<h2 className="ui-section-title">{name??'Duty departments'}</h2>}
    <ul className="ui-list">{spaces.filter(s=>s.groupId===id).map(row)}</ul>

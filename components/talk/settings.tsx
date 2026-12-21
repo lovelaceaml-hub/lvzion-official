@@ -131,7 +131,7 @@ export default function TalkSettings(){
     <h2 className="ui-section-title" id="talk-space-levels">Space levels</h2>
     {view.spaces===null?<p className="talk-empty-box">Space levels are unavailable right now.</p>:view.spaces.length===0?
      <p className="talk-empty-box">Your spaces will appear here when you can access them.</p>:<>
-      <p className="talk-setting-detail">For me includes mentions, replies to you, asks and announcements. Muted keeps unread counts in Talk.</p>
+      <p className="talk-setting-detail">For me: mentions, replies to you, asks and announcements. Muted keeps unread counts.</p>
       {view.spaces.map(space=><div className="talk-setting-card talk-setting-space" key={space.id}>
        <strong>{spaceTitle(space.kind,space.name)}</strong>
        <Picker hideLabel label={'Notification level for '+spaceTitle(space.kind,space.name)} value={space.level}
@@ -156,7 +156,7 @@ export default function TalkSettings(){
      <form className="talk-setting-card" onSubmit={event=>{event.preventDefault();saveQuietHours();}}>
       <label className="talk-setting-toggle"><input type="checkbox" checked={quiet.enabled} disabled={pending}
        onChange={event=>setQuiet({...quiet,enabled:event.target.checked})}/>Quiet hours</label>
-      <p className="talk-setting-detail">Las Vegas time. During quiet hours, alerts stay in Activity and won’t be sent to your phone later.</p>
+      <p className="talk-setting-detail">Las Vegas time. Quiet-hour alerts stay in Activity and won’t be sent to your phone later.</p>
       {quiet.enabled&&<div className="talk-setting-window">
        <label className="ui-field">From<input className="ui-input" type="time" value={quiet.start} required disabled={pending}
         onChange={event=>setQuiet({...quiet,start:event.target.value})}/></label>
@@ -166,7 +166,7 @@ export default function TalkSettings(){
       <button type="submit" className="ui-button ui-button-secondary" disabled={pending||!quietChanged}>Save quiet hours</button>
      </form>}
     <h2 className="ui-section-title">Lock-screen example</h2>
-    <div className="talk-empty-box"><strong>Talk</strong><p>New activity in Talk.</p></div>
+    <p className="talk-setting-detail">New activity in Talk.</p>
    </section>
   </div>
  </>;
