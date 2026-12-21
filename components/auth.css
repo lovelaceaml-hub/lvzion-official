@@ -47,7 +47,7 @@
 .lvz-auth details p{margin:var(--lvz-space-2) 0}
 .lvz-auth details form{margin-top:var(--lvz-space-3)}
 
-@media(max-width:600px){
+@media(max-width:600px),(max-height:520px){
  .lvz-auth{padding-top:var(--lvz-space-4)}
  .lvz-auth-mark{width:48px;height:48px;margin:0 0 var(--lvz-space-3)}
  .lvz-auth-mark svg{width:26px;height:26px}
@@ -55,4 +55,4 @@
  .lvz-auth-card{padding-block:var(--lvz-space-4)}
 }
 @media(max-width:350px){.lvz-auth-pair{grid-template-columns:minmax(0,1fr);gap:0}.lvz-auth-card{padding:var(--lvz-space-5) var(--lvz-space-4)}}
-@media(min-width:900px){.lvz-auth{padding-top:var(--lvz-space-10)}.lvz-auth-card{padding:var(--lvz-space-8)}}
+@media(min-width:900px) and (min-height:521px){.lvz-auth{padding-top:var(--lvz-space-10)}.lvz-auth-card{padding:var(--lvz-space-8)}}
