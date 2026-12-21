@@ -210,6 +210,31 @@ test('on the outer display Little is a sheet that a tap, a drag or the close but
  await drag(320,true);
  await expect(sheet).not.toHaveAttribute('open','');
 });
+test('Little keeps dragging when touch capture moves from the header to the sheet',async({page,browserName})=>{
+ test.skip(browserName!=='chromium','Uses Chromium touch input dispatch.');
+ await page.setViewportSize({width:466,height:678});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await openWorship(page,'white');
+ await page.locator('.wd-sheep-button').click();
+ const sheet=page.locator('dialog.wd-assist');
+ await expect(sheet).toHaveAttribute('open','');
+ await sheet.evaluate(node=>node.addEventListener('lostpointercapture',event=>{
+  if(event.target!==node)node.setAttribute('data-test-touch-transferred','true');
+ }));
+ const header=(await sheet.locator('.wd-assist-pill').boundingBox())!;
+ const x=Math.round(header.x+header.width/2),y=Math.round(header.y+header.height/2);
+ const cdp=await page.context().newCDPSession(page);
+ try{
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+  for(const delta of [4,20,45,90,320])
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y+delta}]});
+  await expect(sheet).toHaveAttribute('data-test-touch-transferred','true');
+  await expect.poll(()=>sheet.evaluate(node=>node.style.translate)).not.toBe('');
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await expect(sheet).not.toHaveAttribute('open','');
+ }finally{await cdp.detach();}
+});
+
 // Anthony, 2026-12-19: "The screen gets all messed up when I try to message assistant". A fake visualViewport
 // stands in for the iOS keyboard.
 test('with the keyboard up Little fills what is visible and the page behind stays put',async({page})=>{
