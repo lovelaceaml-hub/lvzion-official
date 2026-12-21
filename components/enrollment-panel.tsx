@@ -1,6 +1,7 @@
 'use client';
 import {useRef,useState} from 'react';
 import type {Command,Workspace} from '../lib/contracts';
+import OnboardingPicker from './onboarding-picker';
 import PlacementPicker from './placement-picker';
 import {EmptyState,IconBox,Row,SectionHeader,initialsOf} from './ui-kit';
 import {UsersRound} from './home-icons';
@@ -22,7 +23,8 @@ export default function EnrollmentPanel({data:w,execute,demo=false}:{data:Worksp
    {m.firstName&&m.lastName&&<dl className="ui-pairs"><dt>First name</dt><dd>{m.firstName}</dd><dt>Last name</dt><dd>{m.lastName}</dd></dl>}</div>
   <form className="ui-glass" onSubmit={e=>void submit(e,'enrollment.assign',m.id)}>
    <PlacementPicker data={w} manageableOnly/>
-   <label>Membership and identity verified<select name="verified" required defaultValue="no"><option value="no">Not yet verified</option><option value="yes">I independently verified membership and identity</option></select></label>
+   <OnboardingPicker label="Membership and identity verified" name="verified" defaultFirst required
+    options={[{value:'no',label:'Not yet verified'},{value:'yes',label:'I independently verified membership and identity'}]}/>
    <label>Verification and placement reason<input name="reason" required minLength={5} maxLength={500} /></label><button className="member-primary" disabled={busy||!(w.units.some(u=>u.canManage)||w.groups.some(g=>g.canManage))}>Verify and assign member</button>
    <p className="fine-print">Verify membership and check for an existing record before assigning. Email confirmation only verifies the address.</p>
   </form>
