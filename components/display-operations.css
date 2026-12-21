@@ -10,16 +10,15 @@
 .cd-choice:has(input:checked) strong{color:var(--lvz-accent)}
 .cd-motion{margin-top:0}
 
-/* Glass disclosure cards: icon box, title and current state; the chevron turns when open. */
-.cd-disclosure{margin:0;padding:0 var(--lvz-space-4);border:var(--lvz-glass-border);border-radius:var(--lvz-radius-xl);background:var(--lvz-glass);box-shadow:var(--lvz-glass-shadow)}
-@supports(backdrop-filter:blur(12px)){.cd-disclosure{-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}}
-.cd-disclosure>summary{display:flex;align-items:center;gap:var(--lvz-space-3);min-height:72px;padding:var(--lvz-space-3) 0;list-style:none;cursor:pointer}
+/* Settings use plain disclosure rows. */
+.cd-disclosure{margin:0}
+.cd-disclosure>summary{display:flex;align-items:center;gap:var(--lvz-space-2);min-height:var(--lvz-tap);padding:4px 0;list-style:none;cursor:pointer}
 .cd-disclosure>summary::-webkit-details-marker{display:none}
 .cd-disclosure>summary::after{content:'';flex:none;width:8px;height:8px;margin:0 var(--lvz-space-1);border-right:2px solid var(--lvz-ink-quiet);border-bottom:2px solid var(--lvz-ink-quiet);transform:rotate(45deg);transition:transform var(--lvz-duration-fast) var(--lvz-ease)}
 .cd-disclosure[open]>summary::after{transform:rotate(-135deg)}
 .cd-disclosure-title{flex:1;min-width:0;font-size:var(--lvz-text-md);font-weight:var(--lvz-weight-bold);color:var(--lvz-ink)}
 .cd-disclosure>summary small{max-width:40%;overflow-wrap:anywhere;text-align:end;font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet)}
-.cd-disclosure-body{padding:var(--lvz-space-3) 0 var(--lvz-space-5);border-top:1px solid var(--lvz-line)}
+.cd-disclosure-body{padding:var(--lvz-space-1) 0 var(--lvz-space-3)}
 .cd-disclosure-body>.ui-hint:first-child{margin-top:0}
 
 /* Hours: one row per day, the day name first. */
