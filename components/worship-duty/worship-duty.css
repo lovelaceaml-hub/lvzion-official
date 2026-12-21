@@ -232,14 +232,12 @@
 .wd-dept-list button{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:4px 0;border:0;border-radius:8px;background:none;color:var(--lvz-ink);text-align:left}
 .wd-dept-list button:hover,.wd-dept-list button[aria-current]{background:var(--lvz-sunken)}
 .wd-dept-list button>svg{flex:none;color:var(--lvz-ink-quiet)}
-.wd-dept-list button{flex-wrap:wrap}
 .wd-dept-text strong{overflow-wrap:anywhere}
 .wd-dept-text{flex:1;min-width:0;display:flex;flex-direction:column}
 .wd-dept-text strong{font-weight:500}
 .wd-dept-text small{font-size:13px;color:var(--lvz-ink-quiet)}
-.wd-pill{flex:none;padding:2px 9px;border-radius:10px;font-size:12px;font-weight:600}
-.wd-pill[data-tone="danger"]{background:var(--lvz-danger-soft);color:var(--lvz-danger)}
-.wd-pill[data-tone="warning"]{background:var(--lvz-warning-soft);color:var(--lvz-warning)}
+.wd-dept-text [data-tone="danger"]{color:var(--lvz-danger)}
+.wd-dept-text [data-tone="warning"]{color:var(--lvz-warning)}
 
 /* Department header, underline section tabs, stat cards, search and chips. */
 .wd-board{scroll-margin-top:calc(var(--frame-top) + 8px)}

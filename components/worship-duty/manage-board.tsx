@@ -134,11 +134,14 @@ export default function ManageBoard({data,act,picker,onPlan,loadCover}:{data:Wor
     <h2 className="wd-board-label" id="wd-departments-label">Departments</h2>
     <ul className="wd-dept-list">{ranked.map(s=>{const Icon=ICON[s.department]??UsersRound;return <li key={s.department}><button type="button" aria-current={s.department===current.department?'true':undefined} onClick={()=>pick(s.department)}>
      <Icon size={18} aria-hidden="true"/>
-     <span className="wd-dept-text"><strong>{s.department}</strong><small>{s.services} {s.services===1?'service':'services'}</small></span>
-     {s.empty>0&&<span className="wd-pill" data-tone="danger">{s.empty} empty</span>}
-     {s.asked>0&&<span className="wd-pill" data-tone="warning">{s.asked} asked off</span>}
-     {s.double>0&&<span className="wd-pill" data-tone="warning">{s.double} marked off</span>}
-     <ChevronRight size={18}/>
+     <span className="wd-dept-text"><strong>{s.department}</strong>
+      <small>{s.services} {s.services===1?'service':'services'}
+       {s.empty>0&&<> · <span data-tone="danger">{s.empty} empty</span></>}
+       {s.asked>0&&<> · <span data-tone="warning">{s.asked} asked off</span></>}
+       {s.double>0&&<> · <span data-tone="warning">{s.double} marked off</span></>}
+      </small>
+     </span>
+     <ChevronRight size={18} aria-hidden="true"/>
     </button></li>;})}</ul>
   </section>}
 
