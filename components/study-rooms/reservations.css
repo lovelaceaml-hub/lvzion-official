@@ -24,7 +24,7 @@
 .sr-app[data-view="schedule"] .ui-heading{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 .sr-resource-tabs{margin:0 0 var(--lvz-space-4)}
-.sr-resource-tabs>button{flex:1 1 0;min-width:0;white-space:normal;overflow-wrap:anywhere}
+.sr-resource-tabs>button{flex:1 1 auto;min-width:0;white-space:normal;overflow-wrap:anywhere}
 
 .sr-date-window{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:var(--lvz-space-2);align-items:center;margin:0 0 var(--lvz-space-4)}
 .sr-date-arrow{display:grid;place-items:center;width:44px;height:44px;padding:0;border:var(--lvz-glass-border);border-radius:var(--lvz-radius-round);background:var(--lvz-glass);box-shadow:var(--lvz-glass-shadow);color:var(--lvz-accent)}

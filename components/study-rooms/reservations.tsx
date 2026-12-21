@@ -291,7 +291,7 @@ export default function Reservations({schedule:s,changeDay,submit,preview,refres
    {error&&<p role="alert" className="ui-notice sr-error" data-tone="danger">{error}</p>}
    {step===0?<form onSubmit={e=>{e.preventDefault();void review();}}>
     <div className="ui-glass sr-form-card">
-     <RoomPicker label="Resource" value={resource} placeholder="Choose a resource" onChange={value=>{setResource(value);setExtras(extras.filter(id=>s.resources.find(r=>r.id===id)?.kind!==s.resources.find(r=>r.id===value)?.kind));setStart(null);setEnd(null);}} options={s.resources.filter(r=>r.active!==false).map(r=>({value:r.id,label:r.name+" · "+kindLabels[r.kind]}))}/>
+     <RoomPicker label="Resource" value={resource} placeholder="Choose a resource" onChange={value=>{setResource(value);setExtras(extras.filter(id=>s.resources.find(r=>r.id===id)?.kind!==s.resources.find(r=>r.id===value)?.kind));setStart(null);setEnd(null);}} options={s.resources.filter(r=>r.active!==false).map(r=>({value:r.id,label:r.name.toLowerCase().split(/\s+/).includes(kindLabels[r.kind].toLowerCase())?r.name:r.name+' · '+kindLabels[r.kind]}))}/>
      {!priority&&<ResourceExtras resources={s.resources} primary={resource} value={extras} onChange={ids=>{setExtras(ids);setStart(null);setEnd(null);}}/>}
     </div>
     <div className="ui-glass sr-form-card">
