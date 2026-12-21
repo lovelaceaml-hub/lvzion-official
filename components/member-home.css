@@ -22,7 +22,7 @@
 .lvz-manage-entry .ui-row-body strong{color:var(--lvz-accent)}
 
 /* Day view: pill segmented control, then the period content. */
-.lvz-feature-section{touch-action:pan-y;min-width:0}
+.lvz-feature-section{touch-action:pan-y pinch-zoom;min-width:0}
 .lvz-feature-section>.ui-segmented{margin:var(--lvz-space-2) 0 var(--lvz-space-5)}
 .lvz-feature-section .ui-section-head h3{font-size:var(--lvz-text-lg)}
 /* The next item and the week are whole-row targets. */
@@ -68,7 +68,7 @@
 /* Month: round day cells in a glass card; the selected day is the filled chip. */
 .lvz-month-box{padding:var(--lvz-space-4) var(--lvz-space-3)}
 .lvz-month-nav{display:flex;align-items:center;justify-content:space-between;gap:var(--lvz-space-2);margin-bottom:var(--lvz-space-3)}
-.lvz-month-nav strong{font-size:var(--lvz-text-md)}
+.lvz-month-nav h2{margin:0;min-width:0;overflow-wrap:anywhere;text-align:center;font-size:var(--lvz-text-md)}
 .lvz-month-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}
 .lvz-weekday{padding:var(--lvz-space-1) 0;font-size:var(--lvz-text-xs);font-weight:var(--lvz-weight-strong);color:var(--lvz-ink-quiet)}
 .lvz-day{position:relative;display:grid;justify-items:center;align-content:center;gap:2px;min-width:0;min-height:var(--lvz-tap);padding:0;border:0;border-radius:var(--lvz-radius-round);background:none;color:var(--lvz-ink);font-size:var(--lvz-text-sm);font-variant-numeric:tabular-nums}
