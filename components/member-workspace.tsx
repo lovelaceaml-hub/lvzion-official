@@ -18,7 +18,7 @@ import MemberMerge from './member-merge';
 import {parseRosterCheck,type RosterCheck} from '../lib/member-merge';
 import type {InvitationInput} from './onboarding-panel';
 import OrganizationPanel from './organization-panel';
-import PlacementPicker from './placement-picker';
+import PlacementPicker,{MemberFormPicker} from './placement-picker';
 import LeadershipForm from './leadership-form';
 import {placementPath} from '../lib/organization';
 import {canManage} from '../lib/member-experience';
@@ -193,17 +193,23 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite,areaPa
    </section>}
    {perms.organization&&<Glass className="member-card" aria-labelledby="members-leadership-title"><SectionHeader id="members-leadership-title" title="Organizational leadership"/>
     <details className="member-disclosure"><summary>Appoint organizational leadership</summary><LeadershipForm data={w} busy={busy} onSubmit={e=>submit(e,'role.appoint')}/></details>
-    <details className="member-disclosure"><summary>End an appointment</summary><form onSubmit={e=>submit(e,'role.end')}><label>Active appointment<select name="id">{w.appointments.filter(r=>!r.endedAt&&r.memberId!==w.self.id&&!r.departmentId&&r.role!=='technical_admin').map(r=><option key={r.id} value={r.id}>{w.managedMembers.find(p=>p.id===r.memberId)?.name??'Member'} · {roleName(r.role)}</option>)}</select></label><Reason/><button disabled={busy}>End appointment</button></form></details>
+    <details className="member-disclosure"><summary>End an appointment</summary><form onSubmit={e=>submit(e,'role.end')}><MemberFormPicker label="Active appointment" name="id" required disabled={busy} placeholder="No active appointments"
+ options={w.appointments.filter(r=>!r.endedAt&&r.memberId!==w.self.id&&!r.departmentId&&r.role!=='technical_admin').map(r=>({value:r.id,label:(w.managedMembers.find(p=>p.id===r.memberId)?.name??'Member')+' · '+roleName(r.role)}))}/><Reason/><button disabled={busy}>End appointment</button></form></details>
    </Glass>}
   </>}
   {area==='placement'&&<>
    <OnboardingPanel view="placement" data={w} execute={execute} demo={demo} invite={invite??(async()=>{throw new Error('Invitation delivery unavailable.');})}/>
-   {!!w.transfers.length&&<Glass className="member-card" aria-labelledby="members-transfers-title"><SectionHeader id="members-transfers-title" title="Transfers needing attention" note={plural(w.transfers.length,'request','requests')}/>{w.transfers.map(t=><form className="sub-card" key={t.id} onSubmit={e=>submit(e,'transfer.decide',{id:t.id})}><Row lead={<IconBox>{initialsOf(t.name)}</IconBox>} title={t.name} detail={'Destination: '+placementPath(w,t.groupId,t.unitId)} end={<Tag tone="warning">{t.status}</Tag>}/><label>Decision<select name="decision">{t.canDecide&&<><option value="accepted">Accept into receiving group</option><option value="rejected">Reject request</option></>}{t.requestedBy===w.self.id&&<option value="cancelled">Cancel my request</option>}</select></label><Reason/><button disabled={busy||(!t.canDecide&&t.requestedBy!==w.self.id)}>Record decision</button></form>)}</Glass>}
+   {!!w.transfers.length&&<Glass className="member-card" aria-labelledby="members-transfers-title"><SectionHeader id="members-transfers-title" title="Transfers needing attention" note={plural(w.transfers.length,'request','requests')}/>{w.transfers.map(t=><form className="sub-card" key={t.id} onSubmit={e=>submit(e,'transfer.decide',{id:t.id})}><Row lead={<IconBox>{initialsOf(t.name)}</IconBox>} title={t.name} detail={'Destination: '+placementPath(w,t.groupId,t.unitId)} end={<Tag tone="warning">{t.status}</Tag>}/><MemberFormPicker label="Decision" name="decision" disabled={busy} options={[
+ ...(t.canDecide?[{value:'accepted',label:'Accept into receiving group'},{value:'rejected',label:'Reject request'}]:[]),
+ ...(t.requestedBy===w.self.id?[{value:'cancelled',label:'Cancel my request'}]:[]),
+ ]}/><Reason/><button disabled={busy||(!t.canDecide&&t.requestedBy!==w.self.id)}>Record decision</button></form>)}</Glass>}
    <OrganizationPanel data={w} execute={execute}/>
   </>}
   {area==='departments'&&<>
    {managedDepartments.map(d=><DepartmentCard key={d.id} name={d.name} id={d.id} members={d.members}>
-    <details className="member-disclosure"><summary>Change membership</summary><form onSubmit={e=>submit(e,'department.membership',{departmentId:d.id})}><label>Visible member<select name="memberId">{candidates.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label><label>Change<select name="operation"><option value="add">Add membership</option><option value="end">End membership</option></select></label><Reason/><button disabled={busy}>Update department</button></form></details>
+    <details className="member-disclosure"><summary>Change membership</summary><form onSubmit={e=>submit(e,'department.membership',{departmentId:d.id})}><MemberFormPicker label="Visible member" name="memberId" required disabled={busy} placeholder="No visible members"
+ options={candidates.map(p=>({value:p.id,label:p.name}))}/>
+ <MemberFormPicker label="Change" name="operation" disabled={busy} options={[{value:'add',label:'Add membership'},{value:'end',label:'End membership'}]}/><Reason/><button disabled={busy}>Update department</button></form></details>
    </DepartmentCard>)}
    <OnboardingPanel view="departments" data={w} execute={execute} demo={demo} invite={invite??(async()=>{throw new Error('Invitation delivery unavailable.');})}/>
   </>}

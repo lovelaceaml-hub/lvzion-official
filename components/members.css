@@ -34,14 +34,14 @@
 .members-app legend{margin:0 0 var(--lvz-space-3);padding:0;font-size:var(--lvz-text-sm);font-weight:var(--lvz-weight-bold);color:var(--lvz-ink)}
 .members-app :is(form,fieldset) label{display:grid;gap:var(--lvz-space-2);font-size:var(--lvz-text-sm);font-weight:var(--lvz-weight-strong);color:var(--lvz-ink)}
 .members-app :is(form,fieldset) label[for]{margin-bottom:calc(var(--lvz-space-2) - var(--lvz-space-4))}
-.members-app :is(form,fieldset) :is(input,select,textarea){display:block;width:100%;min-width:0;max-width:100%;min-height:52px;padding:12px 18px;border:1px solid var(--lvz-line-input);border-radius:var(--lvz-radius-lg);background:var(--lvz-glass-strong);color:var(--lvz-ink);font:var(--lvz-weight-regular) var(--lvz-text-md)/1.3 var(--lvz-font-sans);box-shadow:inset 0 1px 2px var(--lvz-glint)}
+.members-app :is(form,fieldset) :is(input,select,textarea):not(.member-picker-value){display:block;width:100%;min-width:0;max-width:100%;min-height:52px;padding:12px 18px;border:1px solid var(--lvz-line-input);border-radius:var(--lvz-radius-lg);background:var(--lvz-glass-strong);color:var(--lvz-ink);font:var(--lvz-weight-regular) var(--lvz-text-md)/1.3 var(--lvz-font-sans);box-shadow:inset 0 1px 2px var(--lvz-glint)}
 .members-app :is(form,fieldset) select{text-overflow:ellipsis}
 .members-app :is(form,fieldset) :is(input,select):disabled{opacity:.6}
 .members-app :is(form,fieldset) input::placeholder{color:var(--lvz-ink-quiet);opacity:1}
-.members-app form button{display:inline-flex;align-items:center;justify-content:center;gap:var(--lvz-space-2);width:100%;min-height:52px;padding:0 var(--lvz-space-6);border:1px solid transparent;border-radius:var(--lvz-radius-round);background:var(--lvz-action);color:var(--lvz-on-accent);font-size:var(--lvz-text-md);font-weight:var(--lvz-weight-bold);box-shadow:var(--lvz-action-shadow);cursor:pointer}
-.members-app form button:hover{filter:brightness(1.06)}
-.members-app form button.secondary{background:var(--lvz-glass-strong);color:var(--lvz-accent);border-color:var(--lvz-line);box-shadow:inset 0 1px 2px var(--lvz-glint)}
-.members-app form button:disabled{opacity:.55;cursor:not-allowed;filter:none}
+.members-app form button:not(.ui-picker-button,.ui-picker-add){display:inline-flex;align-items:center;justify-content:center;gap:var(--lvz-space-2);width:100%;min-height:52px;padding:0 var(--lvz-space-6);border:1px solid transparent;border-radius:var(--lvz-radius-round);background:var(--lvz-action);color:var(--lvz-on-accent);font-size:var(--lvz-text-md);font-weight:var(--lvz-weight-bold);box-shadow:var(--lvz-action-shadow);cursor:pointer}
+.members-app form button:not(.ui-picker-button,.ui-picker-add):hover{filter:brightness(1.06)}
+.members-app form button:not(.ui-picker-button,.ui-picker-add).secondary{background:var(--lvz-glass-strong);color:var(--lvz-accent);border-color:var(--lvz-line);box-shadow:inset 0 1px 2px var(--lvz-glint)}
+.members-app form button:not(.ui-picker-button,.ui-picker-add):disabled{opacity:.55;cursor:not-allowed;filter:none}
 .placement-path{padding:var(--lvz-space-3) var(--lvz-space-4);border:1px solid var(--lvz-line);border-radius:var(--lvz-radius-md);background:color-mix(in srgb,var(--lvz-accent-soft) 70%,transparent);color:var(--lvz-ink);font-size:var(--lvz-text-sm);overflow-wrap:anywhere}
 
 .placement-summary:empty{position:absolute}
@@ -207,7 +207,7 @@
 
 /* Keep management controls usable when names and actions wrap. */
 .members-app :is(h1,legend,form button){overflow-wrap:anywhere}
-.members-app form button{white-space:normal;padding-block:var(--lvz-space-2)}
+.members-app form button:not(.ui-picker-button,.ui-picker-add){white-space:normal;padding-block:var(--lvz-space-2)}
 .member-dialog .member-message{margin:0;overflow-wrap:anywhere}
 .member-dialog-head .ui-icon-box{flex-shrink:0}
 .member-directory .name-list .ui-row,.merge .ui-row{min-width:0}
@@ -230,3 +230,9 @@
  .member-dialog-head{align-items:flex-start}
  .member-dialog-head .ui-button{padding-inline:var(--lvz-space-2)}
 }
+
+/* Form Picker options wrap without changing the shared picker elsewhere. */
+.member-form-picker{position:relative;min-width:0}
+.member-form-picker .ui-field{margin:0}
+.member-form-picker .ui-picker-button>span,.member-form-picker .ui-picker-pop [role="option"]>span{white-space:normal;overflow-wrap:anywhere}
+.member-form-picker .fine-print{margin-top:var(--lvz-space-1)}
