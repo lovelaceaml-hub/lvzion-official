@@ -141,8 +141,11 @@ test('assistant: history owns focus and Escape closes the options before the she
  const sheet=assistant(page);
  const opener=sheet.getByRole('button',{name:'Chat history',exact:true});
  await opener.click();
- await expect(sheet.getByRole('button',{name:'Close history'})).toBeFocused();
- await expect(sheet.getByRole('textbox',{name:'Ask Little'})).toHaveCount(0);
+ const close=sheet.getByRole('button',{name:'Close history'});
+ await expect(close).toBeFocused();
+ await expect(sheet.locator('.wd-assist-composer')).toHaveJSProperty('inert',true);
+ await sheet.locator('#wd-assist-message').evaluate(el=>el.focus());
+ await expect(close).toBeFocused();
  await page.keyboard.press('Escape');
  await expect(opener).toBeFocused();
  const options=sheet.getByRole('button',{name:'Attachments and suggestions'});
