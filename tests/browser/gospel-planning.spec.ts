@@ -26,7 +26,7 @@ test('the old address opens Our Group at the Gospel plan, and the leader week st
   await draft.getByLabel('Gospel plan').fill('Fictional plan for the week');
   await draft.getByLabel('Next action').fill('Fictional follow-up');
   await draft.getByRole('button',{name:'Save draft'}).click();
-  await expect(page.getByText('not yet published')).toBeVisible();
+  await expect(page.getByText('Leader draft · Unpublished',{exact:true})).toBeVisible();
 
   await gg.as(member.gina);
   await expect(page.getByText('No plan published this week.')).toBeVisible();
@@ -77,7 +77,7 @@ test('an Our Group manager assigns Gospel roles without opening any plan or requ
  const gg=await openGroupGoals(page,{as:member.hugo,gospel:true,path:'/modules/gospel-planning?tab=manage'});
  try{
   await expect(page).toHaveURL(/section=roles$/);
-  await expect(page.getByText('Managing does not open any plan')).toBeVisible();
+  await expect(page.getByText('Role management gives no access to plans, follow-ups or requests.',{exact:true})).toBeVisible();
   await expect(page.getByText('Isla Example · Publisher')).toBeVisible();
   await page.getByRole('button',{name:'Assign role'}).click();
   const sheet=page.getByRole('dialog',{name:'Assign a Gospel role'});
