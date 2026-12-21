@@ -51,9 +51,12 @@ for(const [size,viewport] of [['phone',{width:390,height:664}],['duo-inner',{wid
   const sheet=page.getByRole('dialog',{name:'New announcement'});
   await expect(sheet.getByRole('textbox',{name:'Title'})).toBeFocused();
   const publicly=sheet.getByRole('checkbox',{name:/Also show publicly/}),tv=sheet.getByRole('checkbox',{name:/Show on the church TV/});
-  const close=await sheet.getByRole('button',{name:'Close new announcement'}).boundingBox();
-  expect(close?.width).toBeGreaterThanOrEqual(44);
-  expect(close?.height).toBeGreaterThanOrEqual(44);
+  const close=sheet.getByRole('button',{name:'Close new announcement'});
+  // The wide sheet scales in from 96%; measure the settled interactive target.
+  await expect.poll(async()=>{
+   const box=await close.boundingBox();
+   return box?Math.min(box.width,box.height):0;
+  }).toBeGreaterThanOrEqual(44);
   for(const label of await sheet.locator('.an-check').all()){
    const box=await label.boundingBox();
    expect(box?.width).toBeGreaterThanOrEqual(44);
