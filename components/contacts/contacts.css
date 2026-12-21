@@ -130,7 +130,9 @@ button.ui-stat:hover{filter:brightness(1.03)}
 .ct-share-error{display:flex;flex-wrap:wrap;align-items:center;gap:var(--lvz-space-2)}
 .ct-form-card .ui-input{min-width:0;max-width:100%}
 .ct-textarea-short{min-height:72px;resize:vertical}
-.ct-form-card .ui-picker{margin-bottom:var(--lvz-space-4)}
+.ct-form-card .ui-field{grid-template-columns:minmax(0,1fr)}
+.ct-form-card .ui-picker{min-width:0;margin-bottom:var(--lvz-space-4)}
+.ct-form-card .ui-picker-button>span,.ct-form-card .ui-picker-pop [role="option"]>span{white-space:normal;overflow-wrap:anywhere}
 .ct-confirm h2{margin:0 0 var(--lvz-space-2);font-size:var(--lvz-text-xl)}
 .ct-confirm p{margin:0 0 var(--lvz-space-5);color:var(--lvz-ink-quiet)}
 .ct-danger-fill{background:var(--lvz-danger);color:#fff}
