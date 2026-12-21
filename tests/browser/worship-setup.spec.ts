@@ -20,7 +20,7 @@ test('Worship Setup uses shared pickers for service period and a verified member
  });
  await page.goto('/worship-duty-preview?view=setup');
  await expect(page.getByRole('heading',{name:'Setup'})).toBeVisible();
- await expect(page.getByRole('heading',{name:'No services yet'})).toBeVisible();
+ await expect(page.getByText('No services yet',{exact:true})).toBeVisible();
  const period=page.getByRole('button',{name:'Period Morning'});
  await period.focus();
  await page.keyboard.press('ArrowDown');
