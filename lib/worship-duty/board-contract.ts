@@ -1,6 +1,7 @@
 // The rebuilt Worship Duty's data as the screens use it (one app plan, thread A1, Slice 1).
 // PostgreSQL decides what each member may see (worship_board); this file only names the shape,
 // checks it on arrival and holds the small pure helpers the screens share.
+import {departmentLabel,roleLabel} from './domain.ts';
 import {WorshipError} from './validate.ts';
 import {validators} from './validate.ts';
 
@@ -70,11 +71,15 @@ export const addDays=(d:string,n:number)=>new Date(noon(d).getTime()+n*86400000)
 export const addMonths=(m:string,n:number)=>{const [y,mo]=m.split('-').map(Number);return new Date(Date.UTC(y,mo-1+n,1)).toISOString().slice(0,7);};
 
 /** Label for a duty from the catalog, falling back to its key (a duty added after this page loaded). */
-export function dutyName(catalog:Catalog,dutyId:string){
+export function slotName(catalog:Catalog,dutyId:string){
  for(const d of catalog.departments)for(const u of d.duties)if(u.id===dutyId)return u.label;
  return dutyId.replace(/_/g,' ');
 }
-export function departmentName(catalog:Catalog,key:string){return catalog.departments.find(d=>d.key===key)?.label??key;}
+export function dutyName(catalog:Catalog,dutyId:string){return roleLabel(dutyId,slotName(catalog,dutyId));}
+export function departmentName(catalog:Catalog,key:string){
+ const label=catalog.departments.find(d=>d.key===key)?.label??key;
+ return label===key?departmentLabel(key):label;
+}
 export const started=(s:{startsAt:string;status:string},now:string)=>s.status==='cancelled'||Date.parse(s.startsAt)<=Math.max(Date.parse(now),Date.now());
 /** Feasts: any worship name that is not one of the weekly or week-long ones. Color on the timeline means a feast. */
 export function isFeast(worship:string){const w=worship.trim().replace(/\s+/g,' ').toLowerCase();return !!w&&!['sabbath day','third day','prayer week','preaching week'].includes(w);}

@@ -42,11 +42,11 @@ test('every sign-in link in an app names a real page on the list',()=>{
   assert.ok(!source.includes('/sign-in?continue='),file+' should use signInTo');
   for(const [,name] of source.matchAll(/signInTo\('([^']*)'\)/g)){
    used.add(name);
-   assert.equal(returnPath(name),name==='guidance-teachers'?'/modules/worship-duty/guidance-teachers':talkPages.get(name)??'/modules/'+name,file);
+   assert.equal(returnPath(name),talkPages.get(name)??'/modules/'+name,file);
    assert.equal(signInTo(name as ReturnApp),'/sign-in?continue='+name);
  }
  }
- for(const name of ['announcements','concert','contacts','continuous-display','group-goals','guidance-teachers','media-team','mothers-love','preaching','study-rooms','work-mission-prayer','worship-duty']){
+ for(const name of ['announcements','concert','contacts','continuous-display','group-goals','media-team','mothers-love','preaching','study-rooms','work-mission-prayer','worship-duty']){
   assert.ok(used.has(name),name+' offers the return');
   assert.ok(existsSync(`app/modules/${name}/page.tsx`),name);
  }
@@ -54,13 +54,7 @@ test('every sign-in link in an app names a real page on the list',()=>{
  // so an older sign-in link still returns there and lands in Our Group.
  assert.ok(!used.has('gospel-planning'));assert.equal(returnPath('gospel-planning'),'/modules/gospel-planning');
  assert.ok(used.has('talk-activity'));
- assert.equal(used.size,13);
-});
-
-test('old and nested Guidance Teachers links return inside Worship Duty',()=>{
- const path='/modules/worship-duty/guidance-teachers';
- assert.equal(returnPath('guidance-teachers'),path);
- assert.equal(signInFrom(path),signInTo('guidance-teachers'));
- assert.equal(signInFrom('/modules/guidance-teachers'),signInTo('guidance-teachers'));
- assert.ok(existsSync('app'+path+'/page.tsx'));
+ assert.ok(!used.has('guidance-teachers'));
+ assert.equal(returnPath('guidance-teachers'),'/modules/worship-duty');
+ assert.equal(used.size,12);
 });

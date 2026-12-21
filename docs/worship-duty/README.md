@@ -4,9 +4,11 @@
 
 Service duty scheduling inside LV Zion Official: who serves which duty at each service, change requests, availability and the Presider's song plan. Services, people, qualifications and songs start empty and are created in this app; nothing is imported from any other application. An empty schedule is a valid state.
 
-## Guidance Teachers
+## Guidance Teacher
 
-Open **Guidance Teachers** beside the page heading or in More. My Duties and Schedule include the member's teaching assignments from the member activity feed. Select a shift to open its day. The [teacher schedule](../guidance-teachers/README.md) keeps its own coordinator access and four sanctuary slots. Both app switches must be open. Existing favorites point to Worship Duty.
+A Guidance Teacher sits with the children during worship. Use **Manage** on the same service as every other duty. The two Main Sanctuary positions and two Small Sanctuary positions appear under **Guidance Teachers**. Members see the sanctuary and position in My Duties, Schedule and My Week and can use the regular change and cover actions.
+
+Keep the stored department key `Children's Teachers` and the four existing duty IDs for permissions, imports, pairing rules and history. The October scheduler is obsolete. See the [retirement note](../guidance-teachers/README.md).
 
 ## Current state
 

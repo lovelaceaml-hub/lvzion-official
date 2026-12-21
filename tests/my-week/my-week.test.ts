@@ -11,7 +11,7 @@ import type {Workspace} from '../../lib/worship-duty/api-contract.ts';
 // Fictional data only.
 const id=(n:number)=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const days=weekDays('2026-12-15');
-const modules=[{id:id(1),name:'Study Rooms',route:'/modules/study-rooms'},{id:id(2),name:'Worship Duty',route:'/modules/worship-duty'},{id:id(3),name:'Guidance Teachers',route:'/modules/guidance-teachers'}];
+const modules=[{id:id(1),name:'Study Rooms',route:'/modules/study-rooms'},{id:id(2),name:'Worship Duty',route:'/modules/worship-duty'},{id:id(3),name:'Contacts',route:'/modules/contacts'}];
 const activity=(n:number,moduleId:string,title:string,date='2026-12-16',extra={})=>({id:id(n),moduleId,title,date,startTime:'18:30',endTime:'20:00',context:'Example context',source:'approved-module' as const,...extra});
 const worship:Workspace={memberId:id(9),timezone:'America/Los_Angeles',now:'2026-12-15T18:00:00Z',manageDepartments:[],daysOff:[],availabilityVersion:0,programs:[],
  services:[
@@ -94,11 +94,15 @@ test('an all-day activity says All day and downloads as a date',()=>{
  assert.ok(file.includes('DTSTART;VALUE=DATE:20261219\r\n')&&file.includes('DTEND;VALUE=DATE:20261220\r\n'));
 });
 
-test('a teaching assignment stays in My Week alongside worship duties and opens its own day',()=>{
- const items=buildWeek({days,modules:modules.slice(0,2),worship,activities:[
-  {...activity(48,id(2),'Third Day · Guidance Teacher'),section:'guidance-teachers'},
-  activity(42,id(2),'Usher Door','2026-12-15')]});
- assert.deepEqual(items.map(i=>i.kind),['duty','duty']);
- assert.equal(items[1].href,'/modules/worship-duty/guidance-teachers?date=2026-12-16');
- assert.equal(items[1].duty,undefined);
+test('sitting with children uses a regular worship service, duty and change request',()=>{
+ const service=worship.services[0];
+ for(const room of ['main','small'] as const)for(const n of [1,2] as const){
+  const dutyId=`teacher_${room}_${n}` as const;
+  const [item]=buildWeek({days,modules,activities:[],worship:{...worship,services:[{...service,
+   assignments:[{...service.assignments[0],dutyId}]}]}});
+  assert.equal(item.title,`Guidance Teacher · ${room==='main'?'Main':'Small'} Sanctuary #${n}`);
+  assert.equal(item.kind,'duty');
+  assert.equal(item.href,'/modules/worship-duty?goto=soon&service='+service.id);
+  assert.deepEqual(item.duty,{serviceId:service.id,dutyId,version:service.version});
+ }
 });

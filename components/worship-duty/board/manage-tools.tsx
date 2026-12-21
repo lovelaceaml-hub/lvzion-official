@@ -1,4 +1,5 @@
 'use client';
+import {departmentLabel} from '../../../lib/worship-duty/domain';
 /**
  * Manage, Slice 2 (one app plan, thread A1): Fill, Checks and People for one department and month.
  * Fill runs here with the duty app's rules (lib/worship-duty/fill.ts) and proposes; nothing changes until
@@ -47,8 +48,8 @@ export default function ManageTools({departments,client,onSaved}:{departments:st
  return <section className="wdb wdb-manage" aria-label="Fill, checks and people" data-pastel="sky">
   <h2 className="ui-section-title">Fill, checks and people</h2>
   <div className="wdb-manage-bar">
-   {departments.length>1&&<Picker label="Department" hideLabel value={department} options={departments.map(d=>({value:d,label:d}))} onChange={setDepartment}/>}
-   {departments.length===1&&<strong className="wdb-manage-dept">{department}</strong>}
+   {departments.length>1&&<Picker label="Department" hideLabel value={department} options={departments.map(d=>({value:d,label:departmentLabel(d)}))} onChange={setDepartment}/>}
+   {departments.length===1&&<strong className="wdb-manage-dept">{departmentLabel(department)}</strong>}
    <div className="wdb-monthbar wdb-monthbar-small">
     <h3>{monthName(month)}</h3>
     <button type="button" className="wdb-round" aria-label="Previous month" onClick={()=>setMonth(addMonths(month,-1))}><ChevronLeft size={20}/></button>
@@ -140,7 +141,7 @@ function PasteView({plan,catalog,act,api}:{plan:PlanData;catalog:Catalog;act:Act
  };
  return <div className="wdb-paste">
   <h3 className="ui-section-title">From a sheet</h3>
-  {!result&&<><p className="wdb-note">Copy the rows from the duty sheet or an xlsx file (with the header line) and paste them here. Only {plan.department} duties this month are used.</p>
+  {!result&&<><p className="wdb-note">Copy the rows from the duty sheet or an xlsx file (with the header line) and paste them here. Only {departmentLabel(plan.department)} duties this month are used.</p>
    <button type="button" className="ui-button ui-button-secondary" onClick={()=>setOpen(true)}>Paste from a sheet</button></>}
   <Sheet open={open} title="Paste from a sheet" onClose={()=>setOpen(false)}>
    <p className="wdb-note">Columns: Date, Service, Worship, Duty, Member. Dates like Sat, Jan 02. Nothing is saved until you check the list and tap Save.</p>

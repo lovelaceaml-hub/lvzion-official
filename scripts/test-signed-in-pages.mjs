@@ -16,7 +16,6 @@ const routes=[
  ['module-landing','/modules/group-goals',ACTORS.groupLeader],
  ['worship-setup','/modules/worship-duty/setup',ACTORS.owner],
  ['study-rooms-members','/modules/study-rooms/members',ACTORS.owner],
- ['guidance-teachers','/modules/worship-duty/guidance-teachers',ACTORS.pastoral],
  ['worship-duty','/modules/worship-duty',ACTORS.owner],
  ['study-rooms','/modules/study-rooms',ACTORS.member],
  ['morning-prayer','/modules/work-mission-prayer',ACTORS.owner],

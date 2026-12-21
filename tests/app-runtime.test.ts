@@ -27,35 +27,15 @@ test('favorites save validates exact fields and identifiers',()=>{assert.deepEqu
 test('a max-eight favorite list accepted, ninth rejected',()=>{const list=Array.from({length:9},(_,i)=>'77777777-7777-4777-8777-'+String(i+1).padStart(12,'0'));assert.equal(parseFavoriteChange({moduleIds:list.slice(0,8),expectedVersion:0}).moduleIds.length,8);assert.throws(()=>parseFavoriteChange({moduleIds:list,expectedVersion:0}));});
 test('notice read accepts only one UUID parameter',()=>{assert.equal(parseNoticeRead({noticeId:notice}),notice);for(const v of [{noticeId:'other'},{noticeId:notice,memberId:a},{},null])assert.throws(()=>parseNoticeRead(v));});
 
-function teacherFeed(){
+test('a stale Guidance Teachers entry never creates a second app or grants management',()=>{
  const p=feed();
  p.modules[0]={...moduleA,name:'Guidance Teachers',route:'/modules/guidance-teachers',canManage:true};
- p.modules.push({...moduleA,id:b,name:'Worship Duty',route:'/modules/worship-duty'});
  p.notifications[0].route=p.modules[0].route;
- return p;
-}
-test('Guidance Teachers belongs to Worship Duty, with scoped management and one favorite',()=>{
- const p=teacherFeed();
- for(const pins of [[a],[a,b],[b,a]]){
-  const result=parseModuleFeed({...p,favorites:pins});
-  assert.deepEqual(result.modules.map(m=>m.name),['Worship Duty']);
-  assert.equal(result.modules[0].canManage,false);
-  assert.equal(result.modules[0].guidance?.canManage,true);
-  assert.deepEqual(result.favorites,[b]);
-  assert.equal(result.activities[0].moduleId,b);
-  assert.equal(result.activities[0].section,'guidance-teachers');
-  assert.equal(result.notifications[0].route,'/modules/worship-duty/guidance-teachers');
-  assert.deepEqual(parseModuleFeed(JSON.parse(JSON.stringify(result))),result);
- }
-});
-test('pausing Worship hides teaching entries without inventing parent access',()=>{
- const p=teacherFeed();p.modules.pop();
  assert.deepEqual(parseModuleFeed(p),{...emptyModuleFeed(),favoriteVersion:1});
-});
-test('only a teacher notice can be moved into the section',()=>{
- const p=teacherFeed();
- p.notifications[0].route='/modules/worship-duty/guidance-teachers';
- assert.throws(()=>parseModuleFeed(p));
- p.notifications[0].route='/modules/worship-duty';
- assert.throws(()=>parseModuleFeed(p));
+ p.modules.push({...moduleA,id:b,name:'Worship Duty',route:'/modules/worship-duty'});
+ p.favorites=[a,b];
+ const result=parseModuleFeed(p);
+ assert.deepEqual(result.modules,[p.modules[1]]);
+ assert.deepEqual(result.favorites,[b]);
+ assert.deepEqual(parseModuleFeed(result),result);
 });

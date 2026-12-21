@@ -27,7 +27,7 @@ Start with [AGENTS.md](../AGENTS.md) (standing rules and Anthony's dated decisio
 | Contacts | [contacts/README.md](contacts/README.md) |
 | Work Mission · Morning Prayer | [morning-prayer/README.md](morning-prayer/README.md) |
 | Church Display | [continuous-display/README.md](continuous-display/README.md) |
-| Worship Duty and [Guidance Teachers](guidance-teachers/README.md) | [worship-duty/README.md](worship-duty/README.md) |
+| Worship Duty | [worship-duty/README.md](worship-duty/README.md) |
 | Groups & Gospel Planning | [gospel-planning/README.md](gospel-planning/README.md) |
 | Event Invitation and Registration (concert) | [concert/README.md](concert/README.md), [Google Sheet receiver](concert/google-sheets/README.md) |
 | Our Group | [group-goals/README.md](group-goals/README.md) |

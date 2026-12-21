@@ -6,11 +6,9 @@
  * Every name and action comes from worship_board; the database checks every change again.
  */
 import {useCallback,useEffect,useMemo,useRef,useState,type CSSProperties,type ReactNode} from 'react';
-import {addDays,addMonths,dayLong,dayShort,departmentName,dutyName,isFeast,monthName,myDuties,pendingRequest,started,tasksFor,vegasClock,vegasDay,waitingSwap,weekdayShort,WorshipError} from '../../../lib/worship-duty/board-contract';
+import {addDays,addMonths,dayLong,dayShort,departmentName,dutyName,slotName,isFeast,monthName,myDuties,pendingRequest,started,tasksFor,vegasClock,vegasDay,waitingSwap,weekdayShort,WorshipError} from '../../../lib/worship-duty/board-contract';
 import type {Board,BoardDuty,BoardService,BoardSwap,SwapOptions} from '../../../lib/worship-duty/board-contract';
-import {guidanceDay} from '../../../lib/worship-duty/guidance';
-import {formatTime} from '../../../lib/guidance-teachers/domain';
-import type {MemberActivity} from '../../../lib/member-experience';
+import {guidanceDepartment,guidanceRole,isGuidanceDuty} from '../../../lib/worship-duty/domain';
 import {REASONS} from '../../../lib/worship-duty/cover-contract';
 import {ChevronLeft,ChevronRight,Check,Clock3,CalendarDays} from '../../home-icons';
 import {EmptyState,Glass,Tag} from '../../ui-kit';
@@ -33,7 +31,7 @@ const write=(key:string,value:string)=>{try{localStorage.setItem(key,value);}cat
 const monthEnd=(m:string)=>new Date(Date.UTC(Number(m.slice(0,4)),Number(m.slice(5,7)),0)).toISOString().slice(0,10);
 type Act=(group:WriteGroup,command:Record<string,unknown>,done?:string)=>Promise<boolean>;
 
-export default function WorshipBoard({view,client,onTasks,guidance=[]}:{view:BoardView;guidance?:MemberActivity[];client?:BoardClient;onTasks?:(count:number)=>void}){
+export default function WorshipBoard({view,client,onTasks}:{view:BoardView;client?:BoardClient;onTasks?:(count:number)=>void}){
  const api=useMemo(()=>client??createBoardClient(),[client]);
  const [today]=useState(()=>vegasDay(Date.now()));
  const [month,setMonth]=useState(today.slice(0,7));
@@ -61,7 +59,6 @@ export default function WorshipBoard({view,client,onTasks,guidance=[]}:{view:Boa
   catch(e){setIssue(e instanceof WorshipError?e:new WorshipError('Nothing was saved. Try again.',503,'unavailable'));return false;}
   finally{setPending(false);}
  };
- const teaching=guidance.filter(a=>a.date.startsWith(month));
  const color=pastel??(board?pastelOf(board.me.name):'sky');
  return <div className="wdb" data-pastel={color} aria-busy={loading||pending}>
   {message&&<p className="ui-notice" data-tone="success" role="status">{message}</p>}
@@ -69,8 +66,8 @@ export default function WorshipBoard({view,client,onTasks,guidance=[]}:{view:Boa
   {!board&&loading&&<Glass className="wdb-empty"><EmptyState icon={<Clock3/>} title="Loading your duties" role="status"/></Glass>}
   {board&&<fieldset className="wdb-controls" disabled={pending}>
    {view!=='tasks'&&<MonthBar month={month} onMonth={setMonth} today={today}/>}
-   {view==='mine'&&<MyDuty teaching={teaching} board={board} month={month} today={today} act={act} api={api}/>}
-   {view==='schedule'&&<Schedule teaching={teaching} board={board} month={month} today={today} act={act}/>}
+   {view==='mine'&&<MyDuty board={board} month={month} today={today} act={act} api={api}/>}
+   {view==='schedule'&&<Schedule board={board} month={month} today={today} act={act}/>}
    {view==='tasks'&&<AskedToCover client={api} catalog={board.catalog} onAnswered={()=>{void load();window.dispatchEvent(new Event(WORSHIP_CHANGED));}}/>}
    {view==='tasks'&&<Tasks board={board} act={act}/>}
    {view==='mine'&&<PastelRow value={color} onChange={p=>{setPastel(p);write(PASTEL_KEY,p);}}/>}
@@ -88,23 +85,14 @@ function MonthBar({month,onMonth,today}:{month:string;onMonth:(m:string)=>void;t
  </div>;
 }
 
-function TeachingDuty({item}:{item:MemberActivity}){
- return <article className="wdb-card">
-  <a className="wdb-card-head" href={guidanceDay(item.date)}>
-   <span className="wdb-time">{formatTime(item.startTime)}</span>
-   <strong>{item.context}{item.location?' · '+item.location:''}</strong><ChevronRight size={18} className="wdb-chev"/>
-  </a>
- </article>;
-}
-
 /* My Duty ------------------------------------------------------------------------------------------ */
-function MyDuty({teaching,board,month,today,act,api}:{teaching:MemberActivity[];board:Board;month:string;today:string;act:Act;api:BoardClient}){
+function MyDuty({board,month,today,act,api}:{board:Board;month:string;today:string;act:Act;api:BoardClient}){
  const mine=myDuties(board);
  const nextKey=mine.find(x=>!started(x.service,board.now))?.service.id;
  const [open,setOpen]=useState<string|null>(null);
  const [sheet,setSheet]=useState<{service:BoardService;duty:BoardDuty}|null>(null);
  const opened=open??(nextKey?nextKey+':'+mine.find(x=>x.service.id===nextKey)!.duty.dutyId:null);
- const dates=[...new Set([...board.services.filter(s=>s.status!=='draft').map(s=>vegasDay(s.startsAt)),...teaching.map(a=>a.date)])].filter(d=>d.startsWith(month)).sort();
+ const dates=[...new Set(board.services.filter(s=>s.status!=='draft').map(s=>vegasDay(s.startsAt)))].filter(d=>d.startsWith(month)).sort();
  const waiting=[...board.requests.filter(r=>r.status==='pending'&&Date.parse(r.startsAt)>Date.parse(board.now)).map(r=>({key:'r'+r.id,label:'Waiting',duty:r.dutyId,when:r.startsAt,run:()=>act('duty',{op:'withdraw',requestId:r.id},'Request withdrawn.')})),
   ...board.swaps.filter(w=>w.fromMe&&(w.status==='pending'||w.status==='accepted')).map(w=>({key:'s'+w.id,label:w.status==='pending'?'Swap asked':'Swap agreed',duty:w.dutyId,when:w.startsAt,run:()=>act('board',{op:'swap_withdraw',swapId:w.id},'Swap withdrawn.')}))];
  return <section aria-label="My duties">
@@ -115,12 +103,11 @@ function MyDuty({teaching,board,month,today,act,api}:{teaching:MemberActivity[];
   :<ol className="wdb-timeline">{dates.map(date=>{
    const services=board.services.filter(s=>vegasDay(s.startsAt)===date&&s.status!=='draft');
    const own=services.flatMap(s=>s.duties.filter(d=>d.isMine).map(d=>({service:s,duty:d})));
-   const lessons=teaching.filter(a=>a.date===date);
    const feast=services.some(s=>isFeast(s.worship));
-   return <li key={date} className="wdb-day" data-mine={own.length+lessons.length>0||undefined} data-past={date<today||undefined} data-today={date===today||undefined}>
+   return <li key={date} className="wdb-day" data-mine={own.length>0||undefined} data-past={date<today||undefined} data-today={date===today||undefined}>
     <span className="wdb-date" data-feast={feast||undefined}><strong>{Number(date.slice(8))}</strong><small>{date===today?'Today':weekdayShort(date)}</small></span>
-    {own.length+lessons.length===0?<p className="wdb-quiet">{services.map(s=>`${s.worship} ${s.period}`).join(' · ')}{feast&&<span className="wdb-feast-mark">Feast</span>}</p>
-    :<div className="wdb-cards">{lessons.map(item=><TeachingDuty key={item.id} item={item}/>)}{own.map(({service:s,duty:d})=>{
+    {own.length===0?<p className="wdb-quiet">{services.map(s=>`${s.worship} ${s.period}`).join(' · ')}{feast&&<span className="wdb-feast-mark">Feast</span>}</p>
+    :<div className="wdb-cards">{own.map(({service:s,duty:d})=>{
      const key=s.id+':'+d.dutyId,isOpen=opened===key,req=pendingRequest(board,s.id,d.dutyId),swap=waitingSwap(board,s.id,d.dutyId),past=started(s,board.now);
      const team=s.duties.filter(x=>x.department===d.department);
      return <article key={key} className="wdb-card" data-open={isOpen||undefined} data-cancelled={s.status==='cancelled'||undefined}>
@@ -131,8 +118,8 @@ function MyDuty({teaching,board,month,today,act,api}:{teaching:MemberActivity[];
       </button>
       {isOpen&&<div className="wdb-card-body">
        <p className="wdb-meta">{s.worship} · {s.period} · {s.place}</p>
-       <p className="wdb-team-title">{departmentName(board.catalog,d.department)} team</p>
-       <ul className="wdb-team">{team.map(x=><li key={x.dutyId} data-mine={x.isMine||undefined}><span>{dutyName(board.catalog,x.dutyId)}</span><strong>{x.isMine?'You':x.name??'Open'}</strong></li>)}</ul>
+       <p className="wdb-team-title">{isGuidanceDuty(d.dutyId)?guidanceRole:departmentName(board.catalog,d.department)+' team'}</p>
+       <ul className="wdb-team">{team.map(x=><li key={x.dutyId} data-mine={x.isMine||undefined}><span>{slotName(board.catalog,x.dutyId)}</span><strong>{x.isMine?'You':x.name??'Open'}</strong></li>)}</ul>
        {d.conflict&&<p className="wdb-note">You marked this day off. You are still on this duty until your leader changes it.</p>}
        {!past&&s.status==='published'&&<div className="wdb-actions">
         {req?<button type="button" className="ui-button ui-button-secondary" onClick={()=>void act('duty',{op:'withdraw',requestId:req.id},'Request withdrawn.')}>Withdraw request</button>
@@ -183,13 +170,13 @@ function CantMakeIt({board,target,onClose,act,api}:{board:Board;target:{service:
 }
 
 /* Schedule ----------------------------------------------------------------------------------------- */
-function Schedule({teaching,board,month,today,act}:{teaching:MemberActivity[];board:Board;month:string;today:string;act:Act}){
+function Schedule({board,month,today,act}:{board:Board;month:string;today:string;act:Act}){
  const [picked,setPicked]=useState('');
  const [mineOnly,setMineOnly]=useState(false);
  useEffect(()=>{setMineOnly(read(FILTER_KEY)==='mine');},[]);
  const visible=board.services;
  const on=(d:string)=>visible.filter(s=>vegasDay(s.startsAt)===d);
- const days=[...new Set([...visible.map(s=>vegasDay(s.startsAt)),...teaching.map(a=>a.date)])].sort();
+ const days=[...new Set(visible.map(s=>vegasDay(s.startsAt)))].sort();
  const active=days.includes(picked)?picked:days.find(d=>d>=today)??days[days.length-1]??'';
  const first=new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5,7))-1,1)).getUTCDay();
  const count=Number(monthEnd(month).slice(8));
@@ -200,9 +187,9 @@ function Schedule({teaching,board,month,today,act}:{teaching:MemberActivity[];bo
    <div className="wdb-grid" role="group" aria-label={`Services in ${monthName(month)}`}>
     {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(w=><abbr key={w} title={w}>{w}</abbr>)}
     {Array.from({length:first},(_,n)=><span key={'b'+n} aria-hidden="true"/>)}
-    {Array.from({length:count},(_,n)=>{const d=`${month}-${String(n+1).padStart(2,'0')}`,list=on(d),lessons=teaching.filter(a=>a.date===d).length,mine=lessons>0||list.some(s=>s.duties.some(x=>x.isMine)),open=list.some(s=>!started(s,board.now)&&s.duties.some(x=>!x.memberId&&x.name===null));
-     return <button type="button" key={d} className="wdb-cell" disabled={!list.length&&!lessons} aria-pressed={d===active} data-today={d===today||undefined} data-mine={mine||undefined} data-open={open||undefined} data-feast={list.some(s=>isFeast(s.worship))||undefined}
-      aria-label={`${dayLong(d)}${list.length?`, ${list.length} ${list.length===1?'service':'services'}`:''}${lessons?', Guidance Teacher':''}${mine?', you serve':''}`} onClick={()=>setPicked(d)}>{n+1}</button>;})}
+    {Array.from({length:count},(_,n)=>{const d=`${month}-${String(n+1).padStart(2,'0')}`,list=on(d),mine=list.some(s=>s.duties.some(x=>x.isMine)),open=list.some(s=>!started(s,board.now)&&s.duties.some(x=>!x.memberId&&x.name===null));
+     return <button type="button" key={d} className="wdb-cell" disabled={!list.length} aria-pressed={d===active} data-today={d===today||undefined} data-mine={mine||undefined} data-open={open||undefined} data-feast={list.some(s=>isFeast(s.worship))||undefined}
+      aria-label={`${dayLong(d)}${list.length?`, ${list.length} ${list.length===1?'service':'services'}`:''}${mine?', you serve':''}`} onClick={()=>setPicked(d)}>{n+1}</button>;})}
    </div>
    <ul className="ui-legend wdb-legend"><li><i data-k="mine"/>You serve</li><li><i data-k="open"/>Open duty</li><li><i data-k="feast"/>Feast</li></ul>
    <div className="ui-segmented wdb-segmented" role="group" aria-label="Whose duties">
@@ -211,7 +198,6 @@ function Schedule({teaching,board,month,today,act}:{teaching:MemberActivity[];bo
    </div>
   </div>
   <div className="wdb-item-pane">
-   {teaching.filter(a=>a.date===active).map(item=><TeachingDuty key={item.id} item={item}/>)}
    {active?<DayPane board={board} date={active} services={on(active)} filter={filter} act={act}/>
    :<Glass className="wdb-empty"><EmptyState icon={<CalendarDays/>} title="No services this month"/></Glass>}
   </div>
@@ -230,8 +216,9 @@ function DayPane({board,date,services,filter,act}:{board:Board;date:string;servi
     {groups.length===0&&<p className="wdb-note">No duties to show.</p>}
     {groups.map(g=><div key={g} className="wdb-dept">
      <p className="wdb-team-title">{departmentName(board.catalog,g)}</p>
+     {g===guidanceDepartment&&<p className="wdb-note">{guidanceRole}</p>}
      <ul className="wdb-team">{shown.filter(d=>d.department===g).map(d=><li key={d.dutyId} data-mine={d.isMine||undefined} data-open={!d.name||undefined}>
-      <span>{dutyName(board.catalog,d.dutyId)}</span>
+      <span>{slotName(board.catalog,d.dutyId)}</span>
       <strong>{d.isMine?'You':d.name??'Open'}</strong>
       {d.canCover&&!started(s,board.now)&&(d.offered
        ?<button type="button" className="wdb-text-button" onClick={()=>void act('cover',{op:'take_back',serviceId:s.id,dutyId:d.dutyId},'Offer taken back.')}>Take back</button>

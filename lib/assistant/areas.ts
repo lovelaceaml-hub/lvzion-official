@@ -7,7 +7,6 @@ import {parseBookingCommand} from '../study-rooms/domain.ts';
 import {parseCommand as parseGospel} from '../gospel-planning/contract.ts';
 import {parseCommand as parsePreaching} from '../preaching/contract.ts';
 import {parseCommand as parseGoals,parseHubCommand} from '../group-goals/contract.ts';
-import {parseCommand as parseGuidance} from '../guidance-teachers/domain.ts';
 import {parseCommand as parsePrayer} from '../morning-prayer/domain.ts';
 import {contactCall} from './contacts.ts';
 import {parseCommand as parseMember} from '../contracts.ts';
@@ -54,7 +53,7 @@ export const AREAS:Area[]=[
   read:()=>({rpc:'member_workspace',args:{}}),
   write:c=>{const x=parseMember(c);const rpc=x.action.startsWith('enrollment.')?'enrollment_command':MEMBER_ADMIN.includes(x.action)?'admin_command':'member_command';return{rpc,args:{p_action:x.action,p_payload:x.payload,p_request_id:x.requestId}};}},
  {id:'worship-duty',label:'Worship Duty',pages:['/modules/worship-duty'],
-  guide:'Services, duties (dutyId), who serves (mine:true for the member\'s own), change requests, days off, song programs. command is one Worship command: {"op":"request","serviceId","dutyId","expectedVersion"} to ask to be replaced on an own duty; {"op":"withdraw","requestId"}; {"op":"availability","day","unavailable","expectedVersion":availabilityVersion}; leaders only: {"op":"assign","serviceId","dutyId","memberId" or null,"expectedVersion"}; presiders and song editors: {"op":"program",...} as described under worship-songs. expectedVersion is the service version (or availabilityVersion). When do I serve next and who serves a duty are answered from here.',
+  guide:'Guidance Teachers sit with the children during worship. Use the regular Worship Duty assignments teacher_main_1, teacher_main_2, teacher_small_1 and teacher_small_2 for those sanctuary positions. Services, duties (dutyId), who serves (mine:true for the member\'s own), change requests, days off, song programs. command is one Worship command: {"op":"request","serviceId","dutyId","expectedVersion"} to ask to be replaced on an own duty; {"op":"withdraw","requestId"}; {"op":"availability","day","unavailable","expectedVersion":availabilityVersion}; leaders only: {"op":"assign","serviceId","dutyId","memberId" or null,"expectedVersion"}; presiders and song editors: {"op":"program",...} as described under worship-songs. expectedVersion is the service version (or availabilityVersion). When do I serve next and who serves a duty are answered from here.',
   read:()=>({rpc:'worship_workspace_v2',args:{}}),
   write:c=>{const x=parseWorship(c);if(x.op==='batch')throw new Error('Use worship-planning for a draft');if(x.op==='program'&&x.status!=='draft')throw new Error('Little saves song lists as drafts only');return{rpc:'worship_command',args:{p_command:x}};}},
  {id:'worship-songs',label:'Worship Duty: song book',pages:[],
@@ -98,10 +97,6 @@ export const AREAS:Area[]=[
   neverRead:['**.ranges','**.free','**.dayCheck','**.changeReason','**.rejectReason','**.reason','**.note','**.counts','favorites'],
   blind:c=>c.args.p_action==='availability.save'||(c.args.p_action==='report.save'&&Number((c.args.p_payload as {expectedReport?:number}).expectedReport)>0),
   write:c=>{const x=parsePreaching(c);return{rpc:'preaching_command',args:{p_action:x.action,p_payload:x.payload,p_request_id:x.requestId}};}},
- {id:'guidance-teachers',idKey:'requestId',label:'Worship Duty · Guidance Teachers',pages:['/modules/worship-duty/guidance-teachers','/modules/guidance-teachers'],
-  guide:'Guidance teacher services and positions for one date. command e.g. {"op":"assign","serviceId","expectedVersion","location","position":1|2,"memberId" or null}.',
-  read:o=>({rpc:'guidance_teachers_workspace',args:{p_date:day(o.date,o.today)}}),
-  write:c=>({rpc:'guidance_teachers_command',args:{p_command:parseGuidance(c)}})},
  {id:'morning-prayer',idKey:'key',label:'Work Mission Prayer',pages:['/modules/work-mission-prayer'],
   guide:'Morning prayer meetings for the next two weeks and the member\'s part in them. command is {key, expectedVersion, action} as the prayer app sends it.',
   read:o=>{const from=day(o.date,o.today);return{rpc:'mpg_live_home',args:{p_from:from,p_to:plus(from,14)}};},

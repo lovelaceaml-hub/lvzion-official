@@ -4,7 +4,7 @@
  * sections, glass form cards, service rows with a date box and glass disclosures.
  */
 import {useEffect,useState,useRef} from 'react';
-import {CATALOG,PERIODS} from '../../lib/worship-duty/domain';
+import {departmentLabel,CATALOG,PERIODS} from '../../lib/worship-duty/domain';
 import {parseSetupState,parseSetupCommand} from '../../lib/worship-duty/setup-contract';
 import type {SetupState,SetupService,SetupSong} from '../../lib/worship-duty/setup-contract';
 import {serviceClock,serviceInstant,serviceLabel,serviceLocalTime} from '../../lib/worship-duty/service-time';
@@ -69,7 +69,7 @@ export default function SetupWorkspace(){
       <div className="ui-row wd-row-action"><div className="ui-row-body"><strong>Song editing</strong><small>Separate from department scheduling and assigned Presider access.</small></div><button type="button" className="ui-button ui-button-secondary" onClick={()=>void save({op:'song_editor',memberId:m.id,enabled:!m.songEditor,expectedVersion:data.version})}>{toggle(m.songEditor,'Appoint song editor','End song-editor appointment')}</button></div>
      </Glass>
      <SectionHeader level={3} title="Departments"/>
-     <Glass tight className="wd-flat">{data.departments.map(d=><details className="wd-details" key={d}><summary><span>{d}</span>{m.departments.includes(d)&&<Tag tone="success">Serving</Tag>}</summary><div className="wd-details-body"><div className="wd-actions">
+     <Glass tight className="wd-flat">{data.departments.map(d=><details className="wd-details" key={d}><summary><span>{departmentLabel(d)}</span>{m.departments.includes(d)&&<Tag tone="success">Serving</Tag>}</summary><div className="wd-details-body"><div className="wd-actions">
       <button type="button" className="ui-button ui-button-secondary" onClick={()=>void save({op:'participation',memberId:m.id,department:d,enabled:!m.departments.includes(d),expectedVersion:data.version})}>{toggle(m.departments.includes(d),'Approve participation','End participation')}</button>
       {m.departments.includes(d)&&<><button type="button" className="ui-button ui-button-secondary" onClick={()=>void save({op:'manager',memberId:m.id,department:d,enabled:!m.managerDepartments.includes(d),expectedVersion:data.version})}>{toggle(m.managerDepartments.includes(d),'Grant department scheduling','End department scheduling')}</button><button type="button" className="ui-button ui-button-secondary" onClick={()=>void save({op:'manual',memberId:m.id,department:d,enabled:!m.manualDepartments.includes(d),expectedVersion:data.version})}>{toggle(m.manualDepartments.includes(d),'Manual assignments only','Allow reviewed suggestions')}</button></>}
      </div>{m.departments.includes(d)&&<div className="wd-checks">{CATALOG.filter(c=>c.department===d).map(c=><label key={c.id}><input type="checkbox" checked={m.duties.includes(c.id)} onChange={e=>void save({op:'qualify',memberId:m.id,dutyId:c.id,enabled:e.target.checked,expectedVersion:data.version})}/>{c.label}</label>)}</div>}</div></details>)}</Glass>

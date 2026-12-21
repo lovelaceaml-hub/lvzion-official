@@ -31,7 +31,7 @@ The earlier release changed colour tokens only. This contract is about layout an
 
 | What | Where | Notes |
 | --- | --- | --- |
-| Tokens: base palette (light and dark), every app palette, type, spacing, radii, motion and the derived material | `styles/lvz-tokens.css` | The only place colours are defined, loaded globally. One exception: Guidance Teachers keeps its palette and `--gt-*` card tokens in `styles/guidance-teachers-tokens.css`, imported by its page. |
+| Tokens: base palette (light and dark), every app palette, type, spacing, radii, motion and the derived material | `styles/lvz-tokens.css` | The only place colours are defined, loaded globally. |
 | Shared building blocks (`ui-` classes) | `styles/lvz-ui.css` | Page heading, glass, hero, quick tiles, stat tiles, search, segmented control and tabs, date chips, section header with text action, rows and icon boxes, tags, timeline, tray, legend, detail pairs, buttons, fields, notices, empty states, sheets. |
 | React kit | `components/ui-kit.tsx` | `PageHeading`, `Hero`, `SectionHeader`, `TextAction`, `Glass`, `QuickGrid`, `StatTile`/`StatGrid`, `SearchField`, `Segmented`, `DateStrip`, `IconBox`, `Row`, `Tag`, `Tray`, `EmptyState`, `initialsOf`. |
 | App frame: header, dock, Apps and More sheets | `components/app-frame.tsx`, `components/app-frame.css` | Rendered once by the root layout. Modules never draw their own header or bottom bar. A dock action may carry `short` (visible label) while `label` stays its accessible name. |

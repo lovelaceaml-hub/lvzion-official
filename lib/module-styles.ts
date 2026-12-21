@@ -1,7 +1,7 @@
 /**
  * Which style each module wears. The shared palette and the compact layout are independent. The shared AppFrame sets
  * data-lvz-module from the first matching route prefix; the palette for each
- * key lives in styles/lvz-tokens.css (Guidance Teachers has a route-scoped token file).
+ * key lives in styles/lvz-tokens.css.
  * See docs/design/LVZ-DESIGN-CONTRACT.md.
  */
 export type ModuleIconName='room'|'people'|'sun'|'display'|'calendar'|'heart'|'music'|'clipboard'|'target'|'bell'|'chat'|'apps'|'location'|'book'|'film';
@@ -17,7 +17,7 @@ export const moduleStyles:ModuleStyle[]=[
  {key:'preaching',routes:['/modules/preaching'],title:'Preaching',icon:'location',atlas:'Redesign 2026, shared palette'},
  {key:'group-goals',routes:['/modules/group-goals'],title:'Our Group',icon:'target',atlas:'Redesign 2026, shared palette'},
  {key:'announcements',routes:['/modules/announcements'],title:'Announcements',icon:'bell',atlas:'Redesign 2026, shared palette'},
- {key:'worship-duty',routes:['/modules/worship-duty','/modules/guidance-teachers'],title:'Worship Duty',icon:'calendar',atlas:'Redesign 2026, shared palette'},
+ {key:'worship-duty',routes:['/modules/worship-duty'],title:'Worship Duty',icon:'calendar',atlas:'Redesign 2026, shared palette'},
  {key:'media-team',routes:['/modules/media-team'],title:'Media Team',icon:'film',atlas:'Redesign 2026, shared palette'},
  {key:'mothers-love',themedLayout:true,routes:['/modules/mothers-love','/mothers-love'],title:'Mother’s Love',icon:'heart',atlas:'Redesign 2026, shared palette'},
  {key:'concert',routes:['/modules/concert','/concert'],title:'Event Invitation and Registration',icon:'heart',atlas:'Healing Concert, coral and sky blue',ownPalette:true},

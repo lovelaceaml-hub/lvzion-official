@@ -24,3 +24,8 @@ test('module switches: the list keeps only well formed rows',()=>{
  assert.equal(out.modules.length,1);assert.equal(out.log.length,1);
  assert.throws(()=>parseSwitches({modules:[]}),/Invalid/);
 });
+
+test('the old Guidance Teachers app has no owner switch',()=>{
+ const legacy={id,name:'Guidance Teachers',key:'guidance-teachers',status:'approved',route:'/modules/guidance-teachers',updatedAt:'2026-12-21'};
+ assert.deepEqual(parseSwitches({modules:[legacy],log:[]}).modules,[]);
+});

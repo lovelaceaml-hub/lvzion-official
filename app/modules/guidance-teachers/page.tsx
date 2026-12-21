@@ -1,7 +1,6 @@
 import {redirect} from 'next/navigation';
-import {GUIDANCE} from '../../../lib/worship-duty/guidance';
 
-// Keep bookmarks and previously sent links working.
+// The existing sanctuary positions use the regular Worship Duty roster.
 export default function Page(){
- redirect(GUIDANCE);
+ redirect('/modules/worship-duty');
 }

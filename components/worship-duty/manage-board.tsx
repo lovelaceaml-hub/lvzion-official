@@ -6,7 +6,7 @@
  * on computers. Every action runs an existing Worship Duty command, which the database checks again.
  */
 import {useEffect,useMemo,useState,type ReactNode} from 'react';
-import {CATALOG,dutyLabel as title,hasDuty} from '../../lib/worship-duty/domain';
+import {departmentLabel,CATALOG,dutyLabel as title,hasDuty} from '../../lib/worship-duty/domain';
 import type {Department,Duty} from '../../lib/worship-duty/domain';
 import {isClosed} from '../../lib/worship-duty/api-contract';
 import type {Command,RequestView,ServiceView,Workspace} from '../../lib/worship-duty/api-contract';
@@ -134,7 +134,7 @@ export default function ManageBoard({data,act,picker,onPlan,loadCover}:{data:Wor
     <h2 className="wd-board-label" id="wd-departments-label">Departments</h2>
     <ul className="wd-dept-list">{ranked.map(s=>{const Icon=ICON[s.department]??UsersRound;return <li key={s.department}><button type="button" aria-current={s.department===current.department?'true':undefined} onClick={()=>pick(s.department)}>
      <Icon size={18} aria-hidden="true"/>
-     <span className="wd-dept-text"><strong>{s.department}</strong>
+     <span className="wd-dept-text"><strong>{departmentLabel(s.department)}</strong>
       <small>{s.services} {s.services===1?'service':'services'}
        {s.empty>0&&<> · <span data-tone="danger">{s.empty} empty</span></>}
        {s.asked>0&&<> · <span data-tone="warning">{s.asked} asked off</span></>}
@@ -147,10 +147,10 @@ export default function ManageBoard({data,act,picker,onPlan,loadCover}:{data:Wor
 
   <section className="wd-board" id="wd-board" aria-labelledby="wd-board-title">
    <header className="wd-board-head">
-    <div><h2 id="wd-board-title">{current.department}</h2><p>{services[0]?month(services[0].startsAt):'Coming up'} · {current.services} {current.services===1?'service':'services'}{current.empty>0&&` · ${current.empty} empty`}</p></div>
+    <div><h2 id="wd-board-title">{departmentLabel(current.department)}</h2><p>{services[0]?month(services[0].startsAt):'Coming up'} · {current.services} {current.services===1?'service':'services'}{current.empty>0&&` · ${current.empty} empty`}</p></div>
     <button type="button" className="ui-button" onClick={onPlan}>Fill empty duties</button>
    </header>
-   <nav className="wd-underline" aria-label={`${current.department} sections`}>
+   <nav className="wd-underline" aria-label={`${departmentLabel(current.department)} sections`}>
     <button type="button" aria-current={view==='duties'?'page':undefined} onClick={()=>setView('duties')}>Duties</button>
     <button type="button" aria-current={view==='requests'?'page':undefined} onClick={()=>setView('requests')}>Requests{current.asked>0&&<span className="ui-count">{current.asked}</span>}</button>
    </nav>
@@ -176,7 +176,7 @@ export default function ManageBoard({data,act,picker,onPlan,loadCover}:{data:Wor
     {firstOffer&&<p className="wd-callout"><Info size={18}/><span>{offersFor(cover,firstOffer)[0].name} offered to cover {title(firstOffer.dutyId)} on {short(firstOffer.service.startsAt)}. Open the duty to answer.</span></p>}
     {rows.length===0?<p className="ui-empty-state">{anyFilter?'No duties match these filters.':'No services are coming up for this department.'}</p>:<div className="wd-board-grid">
      {/* Phone: dated step list with bordered rows that open to their actions. */}
-     <ol className="wd-steps" aria-label={`${current.department} duties by service`}>
+     <ol className="wd-steps" aria-label={`${departmentLabel(current.department)} duties by service`}>
       {shownServices.map(s=><li key={s.id} className="wd-step">
        <span className="wd-step-date" aria-hidden="true"><b>{dayNum(s.startsAt)}</b><small>{weekDay(s.startsAt)}</small></span>
        <div className="wd-step-body">

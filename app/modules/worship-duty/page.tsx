@@ -18,13 +18,9 @@ export default async function Page(){
  if(!worshipOperationalEnabled(process.env))return <Notice>Worship Duty is not activated. Your existing assignments are unchanged.</Notice>;
  const {data,error}=await client.rpc('member_module_home');
  if(error)return <Notice>Unable to verify module access. Please sign in again.</Notice>;
- let guidance;
  try{
-  const feed=parseModuleFeed(data);
-  const worship=feed.modules.find(m=>m.route==='/modules/worship-duty');
-  if(worship?.guidance)guidance=feed.activities.filter(a=>a.section==='guidance-teachers');
-  if(!worship)return <Notice>Access to this module has not been assigned to your member account.</Notice>;
+  if(!parseModuleFeed(data).modules.some(m=>m.route==='/modules/worship-duty'))return <Notice>Access to this module has not been assigned to your member account.</Notice>;
  }catch{return <Notice>Module access could not be verified.</Notice>;}
  const setup=await client.rpc('worship_setup_workspace');
- return <ConnectedWorkspace guidance={guidance} canSetup={!setup.error}/>;
+ return <ConnectedWorkspace canSetup={!setup.error}/>;
 }
