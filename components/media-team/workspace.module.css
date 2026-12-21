@@ -38,6 +38,7 @@
 .actions .form{flex:1 1 9rem}
 .form :global(.ui-field){min-width:0}
 .form :global(.ui-picker-button){height:auto;min-height:44px;white-space:normal;text-align:left}
+.form :global(.ui-picker-pop){inline-size:min(240px,calc(100vw - 32px));min-inline-size:0}
 .form :global(.ui-picker-button)>span,.form :global(.ui-picker-pop) [role="option"]>span{white-space:normal;overflow-wrap:anywhere}
 .roster{list-style:none;padding:0;margin:0;display:grid;gap:.4rem}
 .roster li{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.2rem .8rem;padding:.45rem 0}
