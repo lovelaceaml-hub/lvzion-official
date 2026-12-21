@@ -165,7 +165,14 @@ test('Narrow Announcements sheet keeps long labels readable and retries a failed
   await r.fulfill(attempts.length===1?{status:503,json:{error:'Try removing this announcement again.'}}:{json:{ok:true,id:id(1)}});
  });
  await page.reload();
- await page.evaluate(()=>document.documentElement.style.fontSize='200%');
+ await page.evaluate(()=>{
+  const root=document.documentElement;
+  const style=getComputedStyle(root);
+  for(const size of ['xs','sm','md','lg','xl','2xl','3xl']){
+   const token='--lvz-text-'+size;
+   root.style.setProperty(token,parseFloat(style.getPropertyValue(token))*2+'px');
+  }
+ });
  await page.getByRole('button',{name:'New announcement'}).click();
  const composer=page.getByRole('dialog',{name:'New announcement'});
  await expect(composer.getByRole('textbox',{name:'Title'})).toBeFocused();
