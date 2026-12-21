@@ -185,3 +185,19 @@ test('recovery feedback stays next to the form that sent the request',async({pag
  await recovery.getByRole('button',{name:'Request recovery instructions'}).click();
  await expect(recovery.getByRole('status')).toHaveText('Fictional recovery request received.');
 });
+
+test('signup on the closed Duo clears Safari’s floating toolbar at normal text size',async({page})=>{
+ // Safari reserves a side rail on the 466 by 678 outer screen. The test
+ // deployment has an extra closure notice that the open signup form omits.
+ await page.setViewportSize({width:380,height:678});
+ await page.goto('/sign-up');
+ await expect(page.locator('.lvz-auth-closed')).toBeVisible();
+ await page.addStyleTag({content:'.lvz-auth-closed{display:none}'});
+ const button=page.getByRole('button',{name:'Create account',exact:true});
+ const box=await button.boundingBox();
+ expect(box).not.toBeNull();
+ expect(box!.height).toBeGreaterThanOrEqual(44);
+ expect(box!.y+box!.height).toBeLessThanOrEqual(678-90);
+ await expect(page.getByText('Use at least 6 characters.',{exact:true})).toBeVisible();
+ await expect(page.getByText('Unassigned',{exact:true})).toBeVisible();
+});
