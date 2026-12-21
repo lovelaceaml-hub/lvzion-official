@@ -9,15 +9,11 @@
 .my-week :is(.mw-item,.mw-person,.mw-lead):focus{outline:none}
 .my-week :is(.mw-item,.mw-person,.mw-lead):focus-visible{outline:2px solid var(--lvz-line-input);outline-offset:4px;border-radius:var(--lvz-radius-md)}
 
-/* The first card: what is next (black), or a duty that needs someone today. */
-.mw-lead{display:flex;flex-direction:column;gap:var(--lvz-space-1);padding:var(--lvz-space-5) 22px;border-radius:var(--lvz-radius-lg)}
-.mw-lead-top{display:flex;align-items:center;justify-content:space-between;gap:var(--lvz-space-3);min-height:28px}
-.mw-lead-top small{font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet)}
-.mw-lead h2{font-size:24px;font-weight:700;line-height:1.2;letter-spacing:-.03em;overflow-wrap:anywhere}
-.mw-lead p{color:var(--lvz-ink-quiet);overflow-wrap:anywhere}
-.mw-next{background:var(--lvz-accent);color:var(--lvz-on-accent)}
-.mw-next :is(small,p){color:inherit;opacity:.8}
-.mw-next .mw-lead-top>span{padding:3px 12px;border-radius:var(--lvz-radius-round);background:color-mix(in srgb,var(--lvz-on-accent) 18%,transparent);font-size:var(--lvz-text-sm);font-weight:500}
+/* Compact lead above the week controls. */
+.mw-lead{display:grid;gap:2px;padding-block:var(--lvz-space-2)}
+.mw-lead-top{display:flex;flex-wrap:wrap;align-items:center;gap:var(--lvz-space-2)}
+.mw-lead-top small,.mw-lead p,.my-week .mw-empty{font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet);overflow-wrap:anywhere}
+.mw-lead h2{font-size:var(--lvz-text-md);font-weight:var(--lvz-weight-strong);line-height:1.25;overflow-wrap:anywhere}
 
 /* Keep seven days in one row only when the labels and touch targets fit. */
 .mw-week-nav{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:var(--lvz-space-1);margin-left:auto}
@@ -26,9 +22,11 @@
 @container (min-width:21em){
  .mw-days{grid-template-columns:repeat(7,minmax(0,1fr))}
 }
-.mw-days .ui-day{min-height:72px;padding:var(--lvz-space-2) 0;border-radius:22px}
+.mw-days .ui-day{min-height:var(--lvz-tap);padding:3px 2px;border-radius:var(--lvz-radius-md);box-shadow:none}
+.mw-days .ui-day:not([aria-pressed="true"]){background:transparent;border-color:transparent}
+.mw-days .ui-day[aria-pressed="false"]:hover{background:var(--lvz-sunken)}
 .mw-days .ui-day>span{max-width:100%;overflow-wrap:anywhere}
-.mw-days .ui-day>small{display:flex;align-items:center;justify-content:center;gap:2px;flex-wrap:wrap;max-width:100%;min-height:8px;margin-top:3px}
+.mw-days .ui-day>small{display:flex;align-items:center;justify-content:center;gap:2px;flex-wrap:wrap;max-width:100%;min-height:5px}
 .mw-days .ui-day i{width:5px;height:5px;border-radius:50%;background:currentColor}
 .mw-days .ui-day i[data-tone="cover"]{background:var(--lvz-time-marker)}
 .mw-days .ui-day[aria-current="date"][aria-pressed="false"]{background:var(--lvz-surface);color:var(--lvz-ink-quiet);border-color:var(--lvz-ink)}
@@ -36,8 +34,9 @@
 .mw-days .ui-day[aria-pressed="false"] i:not([data-tone]){background:var(--lvz-ink)}
 
 /* Items, open duties and people. */
-.mw-list{display:flex;flex-direction:column;gap:var(--lvz-space-5);padding:var(--lvz-space-4) var(--lvz-space-4) 18px}
-.mw-item,.mw-person{display:flex;align-items:flex-start;gap:var(--lvz-space-3);min-width:0}
+.mw-list{display:grid;gap:var(--lvz-space-1);padding:0}
+.mw-item,.mw-person{display:flex;align-items:flex-start;gap:var(--lvz-space-2);min-width:0;padding-block:var(--lvz-space-2)}
+.mw-row-icon{flex:none;color:var(--lvz-ink-quiet);margin-top:2px}
 .mw-item-body{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;overflow-wrap:anywhere}
 .mw-item-body small{font-size:var(--lvz-text-xs);color:var(--lvz-ink-quiet)}
 .mw-item-body strong{font-weight:600;line-height:1.35}
@@ -45,8 +44,8 @@
 .mw-item-body strong a:hover{text-decoration:underline;text-underline-offset:3px}
 .mw-item-body p{font-size:var(--lvz-text-sm);line-height:1.4;color:var(--lvz-ink-quiet)}
 .mw-item-body .ui-tag{margin-top:6px;white-space:normal;text-align:left}
-.mw-actions{min-width:0;max-width:100%;display:flex;flex-wrap:wrap;gap:var(--lvz-space-2);margin-top:10px}
-.mw-actions .ui-button,.mw-confirm .ui-button{min-height:var(--lvz-tap);max-width:100%;padding:var(--lvz-space-2) var(--lvz-space-3);font-size:var(--lvz-text-sm);font-weight:600;white-space:normal;overflow-wrap:anywhere}
+.mw-actions{min-width:0;max-width:100%;display:flex;flex-wrap:wrap;gap:var(--lvz-space-2);margin-top:var(--lvz-space-1)}
+.mw-actions .ui-button,.mw-confirm .ui-button,.mw-calendar .ui-button{min-height:var(--lvz-tap);max-width:100%;padding:var(--lvz-space-2) var(--lvz-space-3);font-size:var(--lvz-text-sm);font-weight:600;white-space:normal;overflow-wrap:anywhere}
 .mw-person{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center}
 .mw-person[data-done] :is(strong,p){color:var(--lvz-ink-quiet);text-decoration:line-through}
 .mw-person-actions,.mw-confirm{display:flex;gap:var(--lvz-space-2)}
@@ -58,9 +57,8 @@
 .mw-round{flex:none;display:grid;place-items:center;width:var(--lvz-tap);height:var(--lvz-tap);padding:0;border:1px solid var(--lvz-line);border-radius:50%;background:var(--lvz-surface);color:var(--lvz-ink)}
 .mw-round:hover{background:var(--lvz-sunken)}
 .mw-round:disabled{opacity:.5}
-.mw-calendar{display:flex;flex-direction:column;gap:var(--lvz-space-2)}
-.mw-calendar p{color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm);overflow-wrap:anywhere}
-.mw-calendar .ui-button{margin-top:var(--lvz-space-2)}
+.mw-calendar{display:flex;align-items:center;flex-wrap:wrap;gap:var(--lvz-space-2);padding-block:var(--lvz-space-1)}
+.mw-calendar p{flex:1 1 12em;color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm);overflow-wrap:anywhere}
 .mw-problem{display:flex;flex-wrap:wrap;align-items:center;gap:var(--lvz-space-3);margin-bottom:var(--lvz-space-3)}
 .mw-problem p{flex:1 1 200px}
 

@@ -18,7 +18,7 @@ test('an ordinary week shows each app once and what is next',async({page})=>{
  await expect(page.getByText('3 duties, 2 room bookings, 1 morning prayer. Las Vegas time.')).toBeVisible();
  await expect(page.getByRole('region',{name:'Usher Door'})).toContainText('Today');
  await expect(day(page,'Tuesday, December 15')).toHaveAttribute('aria-pressed','true');
- await expect(page.getByText('Worship Duty, 7:30 PM to 9:30 PM')).toHaveCount(1);
+ await expect(page.getByText('7:30 PM to 9:30 PM · Worship Duty')).toHaveCount(1);
  await day(page,'Saturday, December 19').click();
  await expect(page.getByText('3 items')).toBeVisible();
  await expect(page.getByRole('link',{name:'Change or cancel Room 4'})).toHaveAttribute('href','/modules/study-rooms');
@@ -108,7 +108,7 @@ test('an empty week stays calm and other weeks open with the arrows',async({page
 });
 test('before the migration, asking off still reaches the leader and the new sections stay hidden',async({page})=>{
  const {sent}=await openMyWeek(page,{migrated:false});
- await expect(page.getByRole('heading',{name:'Open duties that need cover'})).toHaveCount(0);await expect(page.getByRole('heading',{name:'People to follow up with'})).toHaveCount(0);await expect(page.getByRole('alert').filter({hasText:'could not load'})).toHaveCount(0);
+ await expect(page.getByRole('heading',{name:'Duties to cover'})).toHaveCount(0);await expect(page.getByRole('heading',{name:'Follow-ups'})).toHaveCount(0);await expect(page.getByRole('alert').filter({hasText:'could not load'})).toHaveCount(0);
  await page.getByRole('button',{name:'I can’t make it to Usher Door'}).click();
  const sheet=page.getByRole('dialog',{name:'Can’t make it?'});await expect(sheet.getByRole('button',{name:'Travel'})).toHaveCount(0);
  await sheet.getByRole('button',{name:'Send to my leader'}).click();
@@ -121,8 +121,8 @@ test('a part that fails is named instead of looking empty',async({page})=>{
 });
 test('the My Week tab of the member workspace shows the same week',async({page})=>{
  await openMyWeek(page,{path:'/members/manage?tab=week'});
- await expect(page.getByRole('region',{name:'Usher Door'})).toContainText('Next up');
- await expect(page.getByRole('heading',{name:'Open duties that need cover'})).toBeVisible();
+ await expect(page.getByRole('region',{name:'Usher Door'})).toContainText('Next · Today');
+ await expect(page.getByRole('heading',{name:'Duties to cover'})).toBeVisible();
 });
 
 test('the leader sees the reason and can choose the person who offered',async({page})=>{
