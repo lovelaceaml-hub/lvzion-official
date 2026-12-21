@@ -1,7 +1,7 @@
 'use client';
 import {useCallback,useEffect,useState} from 'react';
 import {FrameControls} from './app-frame';
-import {EmptyState,PageHeading} from './ui-kit';
+import {PageHeading} from './ui-kit';
 import {Bell,CalendarDays} from './home-icons';
 import {KINDS,deviceLabel,endpointKey,keyBytes,needsHomeScreen,parseState} from '../lib/notifications/contract';
 import type {Kind,NotificationState,Preferences} from '../lib/notifications/contract';
@@ -98,27 +98,27 @@ export default function NotificationSettings(){
 
  // On only when this browser's own subscription is one of the member's listed phones.
  const on=Boolean(thisKey&&state?.devices.some(d=>d.key===thisKey));
- return <main className="ui-page"><div className="ui-main ui-narrow appearance-main notify-main">
+ return <main className="ui-page"><div className="ui-main ui-narrow appearance-main notify-main compact-settings">
   <FrameControls {...controls}/>
-  <PageHeading title="Notifications" lede="Choose which alerts reach your phone. In-app notices are on Home."/>
-  {error&&<div className="ui-glass"><EmptyState icon={<Bell/>} title="Not available" role="alert">{error}{error.startsWith('Sign in')&&<> <a href="/sign-in?next=/settings/notifications">Sign in</a></>}</EmptyState></div>}
+  <PageHeading title="Notifications"/>
+  {error&&<p className="settings-notice" role="alert"><Bell size={18} aria-hidden="true"/><span>{error}{error.startsWith('Sign in')&&<> <a href="/sign-in?next=/settings/notifications">Sign in</a></>}</span></p>}
   {!state&&!error&&<p className="ui-hint" role="status">Loading your settings…</p>}
   {state&&<>
    <h2 className="settings-label">This phone</h2>
-   <div className="settings-card notify-card">
+   <div className="settings-card">
     {!state.push.available?<p className="notify-note">Phone notifications are not turned on for LV Zion yet.</p>
-     :support==='home-screen'?<p className="notify-note">On iPhone, add LV Zion to your Home Screen first: open it in Safari, tap Share, then Add to Home Screen. Then open it from the Home Screen and come back here. <a href="/install">How to install</a></p>
+     :support==='home-screen'?<p className="notify-note">In Safari, choose Share, then Add to Home Screen. Open LV Zion from your Home Screen to turn on alerts. <a href="/install">How to install</a></p>
      :support==='unsupported'?<p className="notify-note">This browser cannot show notifications from LV Zion.</p>
      :support==='blocked'?<p className="notify-note">Notifications are blocked for LV Zion in this phone's settings. Allow them there, then come back.</p>
-     :<div className="notify-row"><span className="settings-text"><strong>Phone notifications</strong><small>{on?'On for this phone':'Off for this phone'}</small></span>
+     :<div className="notify-row"><span className="settings-text"><strong>{on?'On':'Off'}</strong></span>
       {on?<button type="button" className="ui-button ui-button-secondary" disabled={busy} onClick={()=>void turnOff()}>Turn off</button>
        :<button type="button" className="ui-button" disabled={busy||support==='unknown'} onClick={()=>void turnOn()}>Turn on</button>}</div>}
-    {on&&state.push.available&&<div className="notify-row"><span className="settings-text"><strong>Send a test</strong><small>Check that this phone shows LV Zion notifications</small></span>
+    {on&&state.push.available&&<div className="notify-row"><span className="settings-text"><strong>Test notification</strong></span>
      <button type="button" className="ui-button ui-button-secondary" disabled={busy} onClick={()=>void apply({op:'test'},'A test is on its way.')}>Send</button></div>}
    </div>
 
-   <h2 className="settings-label">What reaches your phone</h2>
-   <div className="settings-card notify-card">
+   <h2 className="settings-label">Alerts</h2>
+   <div className="settings-card">
     {KINDS.filter(k=>!('managers'in k)||state.manages).map(k=><label key={k.key} className="notify-row notify-switch">
      <span className="settings-text"><strong>{k.name}</strong><small>{k.detail}</small></span>
      <input type="checkbox" role="switch" checked={state.settings[k.key]} disabled={busy} onChange={e=>toggle(k.key,e.target.checked)}/>
@@ -126,7 +126,7 @@ export default function NotificationSettings(){
    </div>
 
    <h2 className="settings-label">Lock screen</h2>
-   <div className="settings-card notify-card">
+   <div className="settings-card">
     <label className="notify-row notify-switch">
      <span className="settings-text"><strong>Show details</strong><small>Show times and details for your own duties, bookings and hosting. Review alerts stay generic.</small></span>
      <input type="checkbox" role="switch" checked={state.settings.showDetails} disabled={busy} onChange={e=>toggle('showDetails',e.target.checked)}/>
@@ -134,15 +134,15 @@ export default function NotificationSettings(){
    </div>
 
    {state.devices.length>0&&<><h2 className="settings-label">Your phones</h2>
-    <div className="settings-card notify-card">{state.devices.map(d=><div key={d.id} className="notify-row">
+    <div className="settings-card">{state.devices.map(d=><div key={d.id} className="notify-row">
      <span className="settings-text"><strong>{d.label}</strong><small>Added {new Date(d.createdAt).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</small></span>
      <button type="button" className="ui-button ui-button-secondary" disabled={busy} aria-label={'Remove '+d.label} onClick={()=>void apply({op:'unsubscribe',id:d.id},'Phone removed.')}>Remove</button>
     </div>)}</div></>}
 
    <h2 className="settings-label">Calendar</h2>
    <div className="settings-card"><a className="settings-row" href="/settings/calendar"><span className="settings-tile" aria-hidden="true"><CalendarDays size={18}/></span>
-    <span className="settings-text"><strong>Your calendar link</strong><small>Subscribe to your own activities</small></span></a></div>
-   <p className="ui-hint">These alerts don’t send email. <a href="/members">Back to Home</a></p>
+    <span className="settings-text"><strong>Calendar link</strong></span></a></div>
+   <p className="ui-hint">In-app notices are on <a href="/members">Home</a>. Phone alerts don’t send email.</p>
   </>}
   <p className="ui-hint notify-status" role="status" aria-live="polite">{status}</p>
  </div></main>;

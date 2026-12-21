@@ -19,3 +19,16 @@
 .calendar-actions{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px}
 @media (prefers-reduced-motion:reduce){.notify-switch input,.notify-switch input::after{transition:none}}
 .calendar-actions:has(> :nth-child(2)){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr))}
+
+/* Compact settings subpages share the open canvas without changing other settings. */
+.compact-settings .ui-heading{margin-bottom:var(--lvz-space-3)}
+.compact-settings .settings-label{margin-top:var(--lvz-space-4)}
+.compact-settings .notify-row{min-height:48px;padding-block:4px;gap:8px 12px}
+.compact-settings .notify-row:has(> .ui-button, > .notify-actions)>.settings-text{flex-basis:min(100%,9em)}
+.compact-settings .notify-note{padding:6px 2px}
+.compact-settings .calendar-link-text{padding:8px 2px}
+.compact-settings .calendar-actions{padding:6px 2px;justify-items:start}
+.compact-settings .calendar-actions:has(> :nth-child(2)){display:flex}
+.compact-settings .settings-notice{display:flex;align-items:flex-start;gap:8px;margin:8px 0;color:var(--lvz-ink-quiet);line-height:1.4}
+.compact-settings .settings-notice>svg{flex:none;margin-top:2px}
+.compact-settings .settings-notice small{display:block;margin-top:4px;font-size:var(--lvz-text-sm)}

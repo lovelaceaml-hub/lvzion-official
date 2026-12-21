@@ -64,6 +64,7 @@ test('calendar link: make, copy and reset with a confirm',async({page,context})=
  expect(ops).toEqual(['create']);
  const cancel=page.getByRole('button',{name:'Cancel',exact:true});
  await expect(cancel).toBeFocused();
+ await expect(page.getByRole('button',{name:'Yes, reset'})).toHaveAccessibleDescription('The old link stops working. Add the new link to your calendar.');
  await page.keyboard.press('Enter');
  await expect(page.getByRole('button',{name:'Reset',exact:true})).toBeFocused();
  expect(ops).toEqual(['create']);

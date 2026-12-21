@@ -1,7 +1,7 @@
 'use client';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {FrameControls} from './app-frame';
-import {EmptyState,PageHeading} from './ui-kit';
+import {PageHeading} from './ui-kit';
 import {CalendarDays} from './home-icons';
 import './appearance.css';
 import './notification-settings.css';
@@ -51,33 +51,35 @@ export default function CalendarLinkSettings(){
   try{await navigator.clipboard.writeText(data.link.https);setStatus('Link copied. Keep it private.');}
   catch{setStatus('Copy did not work here. Press and hold the link to copy it.');}
  }
- return <main className="ui-page"><div className="ui-main ui-narrow appearance-main notify-main">
+ return <main className="ui-page"><div className="ui-main ui-narrow appearance-main notify-main compact-settings">
   <FrameControls {...controls}/>
-  <PageHeading title="Calendar link" lede="Subscribe to your duties, bookings, hosting and other scheduled activities. Timed events have a one-hour reminder."/>
-  {error&&<div className="ui-glass"><EmptyState icon={<CalendarDays/>} title="Not available" role="alert">{error}</EmptyState></div>}
+  <PageHeading title="Calendar link" lede="Subscribe to your duties, bookings and other activities. Timed events have a one-hour reminder."/>
+  {error&&<p className="settings-notice" role="alert"><CalendarDays size={18} aria-hidden="true"/><span>{error}</span></p>}
   {!data&&!error&&<p className="ui-hint" role="status">Loading…</p>}
-  {data&&!data.link&&<div className="settings-card notify-card">
-   <p className="notify-note">Create a link for your own activities. Anyone with the link can view them.</p>
+  {data&&!data.link&&<div className="settings-card">
+   <p className="notify-note">Anyone with your link can view your calendar entries. Treat it like a password.</p>
    <div className="calendar-actions"><button type="button" ref={createButton} className="ui-button" disabled={busy} onClick={()=>void run('create','Your calendar link is ready.')}>Make my link</button></div>
   </div>}
   {data?.link&&<>
-   <div className="settings-card notify-card">
+   <div className="settings-card">
     <code className="calendar-link-text">{data.link.https}</code>
     <div className="calendar-actions">
      <a ref={addButton} className="ui-button" href={data.link.webcal} aria-disabled={busy} onClick={e=>{if(busy)e.preventDefault();}}>Add to calendar</a>
      <button type="button" className="ui-button ui-button-secondary" disabled={busy} onClick={()=>void copy()}>Copy</button>
     </div>
    </div>
-   <p className="ui-hint">Anyone with the link can view your entries. Treat it like a password. {data.lastReadAt?'Last checked '+new Date(data.lastReadAt).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+'.':'No calendar has used it yet.'}</p>
+   <p className="settings-notice"><CalendarDays size={18} aria-hidden="true"/><span>Anyone with your link can view your entries. Treat it like a password.
+    {data.lastReadAt&&<small>Last checked {new Date(data.lastReadAt).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</small>}
+   </span></p>
    <h2 className="settings-label">Manage link</h2>
-   <div className="settings-card notify-card">
-    <div className="notify-row"><span className="settings-text"><strong>Reset</strong><small>Replaces this link. Add the new link to your calendar.</small></span>
+   <div className="settings-card">
+    <div className="notify-row"><span className="settings-text"><small id="calendar-reset-warning">The old link stops working. Add the new link to your calendar.</small></span>
      {confirmReset?<div className="notify-actions">
-      <button type="button" className="ui-button" disabled={busy} onClick={()=>void run('reset','A new link is ready. Add it to your calendar again.')}>Yes, reset</button>
+      <button type="button" className="ui-button" aria-describedby="calendar-reset-warning" disabled={busy} onClick={()=>void run('reset','A new link is ready. Add it to your calendar again.')}>Yes, reset</button>
       <button type="button" ref={cancelButton} className="ui-button ui-button-secondary" disabled={busy} onClick={()=>{restoreReset.current=true;setConfirmReset(false);}}>Cancel</button>
      </div>
-      :<button type="button" ref={resetButton} className="ui-button ui-button-secondary" disabled={busy} onClick={()=>setConfirmReset(true)}>Reset</button>}</div>
-    <div className="notify-row"><span className="settings-text"><strong>Remove</strong><small>Stops calendar updates.</small></span>
+      :<button type="button" ref={resetButton} aria-describedby="calendar-reset-warning" className="ui-button ui-button-secondary" disabled={busy} onClick={()=>setConfirmReset(true)}>Reset</button>}</div>
+    <div className="notify-row"><span className="settings-text"><small>Stops calendar updates.</small></span>
      <button type="button" className="ui-button ui-button-secondary" disabled={busy} onClick={()=>{setConfirmReset(false);void run('remove','Your calendar link is off.');}}>Remove</button></div>
    </div>
   </>}
