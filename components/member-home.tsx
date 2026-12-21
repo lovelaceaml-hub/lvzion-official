@@ -294,10 +294,9 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
      </>}
      {period==='week'&&<MyWeek week={myWeek} agendaMode={unified?(calendar?'calendar':'agenda'):undefined}/>}
      {period==='calendar'&&<>
-      <SectionHeader title="Calendar" id="lvz-period-title" note={formatDay(anchor,{month:'long',year:'numeric'})}/>
       <div className="ui-glass lvz-month-box" data-no-swipe>
        <div className="lvz-month-nav"><button type="button" className="lvz-round-button" aria-label="Previous month" onClick={()=>setAnchor(nextMonth(anchor,-1))}><ChevronLeft size={20}/></button>
-        <strong>{formatDay(anchor,{month:'long',year:'numeric'})}</strong>
+        <h2 id="lvz-period-title" aria-live="polite">{formatDay(anchor,{month:'long',year:'numeric'})}</h2>
         <button type="button" className="lvz-round-button" aria-label="Next month" onClick={()=>setAnchor(nextMonth(anchor,1))}><ChevronRight size={20}/></button></div>
        <div className="lvz-month-grid">{labels.map(day=><div className="lvz-weekday" key={day} aria-hidden="true">{day.slice(0,1)}</div>)}{monthCells(anchor).map(c=>dateCell(c.date,c.inMonth))}</div>
       </div>

@@ -22,6 +22,12 @@ test('legacy Home and My Week use both Duo panes and stack on narrow screens',as
  expect((await shortcuts.boundingBox())!.x).toBeGreaterThan((await home.boundingBox())!.x);
  const periods=page.getByRole('group',{name:'Activity time view'});
  await periods.getByRole('button',{name:'Calendar',exact:true}).click();
+ await expect(home.getByText('December 2026',{exact:true})).toHaveCount(1);
+ await expect(home.getByRole('heading',{name:'December 2026',level:2})).toBeVisible();
+ await expect(home.locator('.lvz-feature-section')).toHaveCSS('touch-action',/pinch-zoom/);
+ await home.getByRole('button',{name:'Next month'}).click();
+ await expect(home.getByRole('heading',{name:'January 2027',level:2})).toBeVisible();
+ await home.getByRole('button',{name:'Previous month'}).click();
  const selected=page.getByRole('complementary',{name:'Selected day and community'});
  await expect(selected.getByRole('region',{name:/Tuesday, December 15/})).toBeVisible();
  expect((await selected.boundingBox())!.x).toBeGreaterThan((await home.boundingBox())!.x);
