@@ -9,7 +9,8 @@
  */
 import {useEffect,useId,useLayoutEffect,useRef,useState,type CSSProperties} from 'react';
 import {Check,ChevronsUpDown,Plus} from './home-icons';
-import {isCorePickerRoute,pickerHorizontalPlacement} from '../lib/picker-fold';
+import {pickerHorizontalPlacement} from '../lib/picker-fold';
+import {usesCompactLayout} from '../lib/module-styles';
 
 // Use the same segment coordinates as the shell, including on CSS-only implementations.
 const foldEdges={
@@ -44,7 +45,9 @@ export default function Picker({label,value,options,onChange,placeholder='Choose
   if(!open){setPlace(null);return;}
   if(disabled){setOpen(false);return;}
   const viewport=window.visualViewport;
-  const fold=isCorePickerRoute(window.location.pathname)?window.matchMedia('(horizontal-viewport-segments: 2)'):null;
+  const frame=root.current?.closest('.app-frame');
+  const compact=frame?frame.hasAttribute('data-lvz-compact'):usesCompactLayout(window.location.pathname);
+  const fold=compact?window.matchMedia('(horizontal-viewport-segments: 2)'):null;
   const fit=()=>{
    const b=root.current?.querySelector('button')?.getBoundingClientRect();if(!b)return;
    const vw=viewport?.width??window.innerWidth,vh=viewport?.height??window.innerHeight;
