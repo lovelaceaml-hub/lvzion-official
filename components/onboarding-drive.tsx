@@ -7,7 +7,7 @@
  */
 import {useMemo,useRef,useState} from 'react';
 import Picker from './picker';
-import {EmptyState,Glass,IconBox,Row,SearchField,SectionHeader,StatGrid,StatTile,Tag,initialsOf} from './ui-kit';
+import {EmptyState,Glass,Row,SearchField,SectionHeader,Tag} from './ui-kit';
 import {ShieldCheck,UsersRound} from './home-icons';
 import {postJson} from '../lib/post-json';
 import {loadBatches,namesFromPaste,readinessLines,type Drive,type MatchCommand,type MatchRow} from '../lib/onboarding-drive';
@@ -48,7 +48,7 @@ export default function OnboardingDrive({drive,reload}:Props){
  return <div className="drive">
   {message&&<p role="status" className="ui-notice member-message">{message}</p>}
   <section aria-labelledby="drive-ready-title"><SectionHeader id="drive-ready-title" title="Readiness"/>
-   <StatGrid label="Drive readiness">{readinessLines(ready).map(l=><StatTile key={l.label} label={l.label} value={l.value} note={l.note}/>)}</StatGrid>
+   <dl className="member-metrics" aria-label="Drive readiness">{readinessLines(ready).map(l=><div key={l.label}><dt>{l.label}</dt><dd>{l.value}</dd>{l.note&&<dd className="member-metric-note">{l.note}</dd>}</div>)}</dl>
   </section>
 
   <p className="fine-print"><a className="ui-link" href="/members/help-card">Lobby help card</a> · print it for the church lobby. The QR opens Request access.</p>
@@ -63,17 +63,17 @@ export default function OnboardingDrive({drive,reload}:Props){
    </>}
    {rows.length?<ul className="ui-list drive-rows">{rows.map(r=>{const m=r.memberId?members.get(r.memberId):r.suggestedId?members.get(r.suggestedId):undefined;
     return <li key={r.id}>
-     <Row lead={<IconBox>{initialsOf(r.name)}</IconBox>} title={r.name}
+     <Row title={r.name}
       detail={r.state==='confirmed'&&m?`${m.name} · ${m.place}${m.hasLogin?'':' · no login yet'}`:r.state==='open'&&m?`Suggested: ${m.name} · ${m.place}`:r.note??(r.state==='open'?'No suggestion':undefined)}
       end={<>{r.sharedRecord&&<Tag tone="warning">Shares a record</Tag>}{stateTag(r)}</>} onClick={locked?undefined:()=>setOpenId(openId===r.id?null:r.id)}/>
      {openId===r.id&&!locked&&<RowEditor key={r.version} row={r} drive={drive} busy={busy} onSend={async c=>{if(await send(c,'Saved.'))setOpenId(null);}}/>}
     </li>;})}</ul>
-    :<EmptyState icon={<UsersRound/>} title={drive.rows.length?'Nothing here':'No names yet'}>{drive.rows.length?(query?'Try another spelling.':filter==='queue'?'No names are waiting in the queue.':filter==='todo'?'Every name has been checked.':'Nothing has been decided yet.'):drive.owner?'Add the duty app names below to start.':'The owner adds the duty app names. They appear here to check.'}</EmptyState>}
+    :<EmptyState icon={<UsersRound/>} title={drive.rows.length?'Nothing here':'No names yet'}>{drive.rows.length?(query?'Try another spelling.':filter==='queue'?'No names are waiting in the queue.':filter==='todo'?'Every name has been checked.':'Nothing has been decided yet.'):drive.owner?'Add duty app names to start.':'The owner adds the duty app names. They appear here to check.'}</EmptyState>}
   </section>
 
   {drive.owner&&!locked&&<section aria-labelledby="drive-owner-title"><SectionHeader id="drive-owner-title" title="Owner"/>
    <Glass className="member-card">
-    <label className="ui-field">Add names from the duty app<textarea className="ui-input drive-paste" rows={5} value={paste} onChange={e=>setPaste(e.target.value)} placeholder="One name per line, already corrected with the duty app's name fixes"/></label>
+    <label className="ui-field">Add names from the duty app<textarea className="ui-input drive-paste" rows={5} value={paste} onChange={e=>setPaste(e.target.value)} placeholder="One corrected name per line"/></label>
     <button type="button" className="ui-button ui-button-secondary" disabled={busy||!paste.trim()} onClick={()=>void load()}>Add names</button>
     <p className="fine-print">Names stay in this app only. A name that exactly matches one member record is suggested, never confirmed by itself.</p>
     <button type="button" className="ui-button ui-button-block" disabled={busy||!ready.rows||ready.open+ready.exceptions>0} onClick={()=>void send({action:'approve'},'List approved and locked.')}>Approve the list</button>
@@ -88,7 +88,7 @@ function RowEditor({row,drive,busy,onSend}:{row:MatchRow;drive:Drive;busy:boolea
  const q=find.trim().toLowerCase();
  const options=drive.members.filter(m=>!q||m.name.toLowerCase().includes(q)||m.id===memberId).map(m=>({value:m.id,label:`${m.name} · ${m.place}${m.status==='intake'?' · unassigned':''}`}));
  const v=row.version;
- return <div className="drive-editor ui-glass">
+ return <div className="drive-editor">
   {row.state!=='confirmed'&&row.state!=='skipped'&&<>
    <SearchField label="Find a member record" placeholder="Find a member record" value={find} onChange={e=>setFind(e.target.value)}/>
    <Picker label="Member record" value={memberId} options={options} onChange={setMemberId} placeholder="Choose the member"/>

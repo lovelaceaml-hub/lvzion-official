@@ -6,7 +6,7 @@
  * A match is only a hint: names alone never prove who someone is.
  */
 import {useRef,useState} from 'react';
-import {EmptyState,IconBox,Row,SectionHeader,StatGrid,StatTile,Tag,initialsOf} from './ui-kit';
+import {EmptyState,Row,SectionHeader,Tag} from './ui-kit';
 import {UsersRound} from './home-icons';
 import {postJson} from '../lib/post-json';
 import {reasonText,rosterLines,suggestedKeep,type DuplicatePair,type MergeCommand,type MergeEntry,type PairMember,type RosterCheck} from '../lib/member-merge';
@@ -33,13 +33,13 @@ export default function MemberMerge({check,reload}:Props){
  return <div className="drive merge">
   {message&&<p role="status" className="ui-notice member-message">{message}</p>}
   <section aria-labelledby="roster-title"><SectionHeader id="roster-title" title="Roster check"/>
-   <StatGrid label="Roster check">{rosterLines(check.counts).map(l=><StatTile key={l.label} label={l.label} value={l.value} note={l.note}/>)}</StatGrid>
+   <dl className="member-metrics" aria-label="Roster check">{rosterLines(check.counts).map(l=><div key={l.label}><dt>{l.label}</dt><dd>{l.value}</dd>{l.note&&<dd className="member-metric-note">{l.note}</dd>}</div>)}</dl>
   </section>
 
-  <section aria-labelledby="pairs-title"><SectionHeader id="pairs-title" title="Possible duplicates" note={check.pairs.length?`${check.pairs.length} pairs`:undefined}/>
+  <section aria-labelledby="pairs-title"><SectionHeader id="pairs-title" title="Possible duplicates" note={check.pairs.length?`${check.pairs.length} ${check.pairs.length===1?'pair':'pairs'}`:undefined}/>
    {check.pairs.length?<ul className="ui-list drive-rows">{check.pairs.map(p=>{const k=pairKey(p);
     return <li key={k}>
-     <Row lead={<IconBox>{initialsOf(p.a.name)}</IconBox>} title={`${p.a.name} and ${p.b.name}`} detail={reasonText(p.reasons)}
+     <Row title={p.a.name===p.b.name?p.a.name:`${p.a.name} and ${p.b.name}`} detail={reasonText(p.reasons)}
       end={p.a.hasLogin&&p.b.hasLogin?<Tag tone="warning">Two logins</Tag>:undefined} onClick={()=>setOpenKey(openKey===k?null:k)}/>
      {openKey===k&&<PairEditor pair={p} busy={busy} onSend={c=>send(c,'Merged. You can undo it below.')}/>}
     </li>;})}</ul>
@@ -59,7 +59,7 @@ export default function MemberMerge({check,reload}:Props){
 function PairEditor({pair,busy,onSend}:{pair:DuplicatePair;busy:boolean;onSend:(c:MergeCommand)=>Promise<boolean>}){
  const [keep,setKeep]=useState(suggestedKeep(pair));const [reason,setReason]=useState('');
  const kept=keep===pair.a.id?pair.a:pair.b,away=keep===pair.a.id?pair.b:pair.a;
- return <div className="drive-editor ui-glass">
+ return <div className="drive-editor">
   <fieldset className="merge-choice"><legend>Record to keep</legend>
    {[pair.a,pair.b].map(m=><label key={m.id} className="merge-option"><input type="radio" name={`keep-${pair.a.id}`} value={m.id} checked={keep===m.id} disabled={busy} onChange={()=>setKeep(m.id)}/><span><strong>{m.name}</strong><small>{who(m)}</small></span></label>)}
   </fieldset>
@@ -75,7 +75,7 @@ function MergedRow({entry,busy,onUndo}:{entry:MergeEntry;busy:boolean;onUndo:(re
  return <>
   <Row title={`${entry.merged.name} into ${entry.kept.name}`} detail={`${entry.reason}${entry.mergedBy?` · ${entry.mergedBy}`:''}, ${new Date(entry.mergedAt).toLocaleDateString(undefined,{month:'short',day:'numeric'})}`}
    end={<Tag tone="success">Merged</Tag>} onClick={()=>setOpen(!open)}/>
-  {open&&<div className="drive-editor ui-glass drive-actions">
+  {open&&<div className="drive-editor drive-actions">
    <label className="ui-field">Why the merge is undone<input className="ui-input" value={reason} maxLength={300} disabled={busy} onChange={e=>setReason(e.target.value)}/></label>
    <button type="button" className="ui-button ui-button-secondary" disabled={busy||reason.trim().length<5} onClick={()=>void onUndo(reason)}>Undo merge</button>
   </div>}
