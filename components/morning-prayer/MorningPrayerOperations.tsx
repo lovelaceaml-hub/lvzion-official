@@ -120,9 +120,8 @@ function BulkSchedule({visible,data,busy,save,onNotice}:Panel){
     <label className="ui-field">Starts (Las Vegas)<input className="ui-input" type="time" value={start} onChange={e=>change(setStart)(e.target.value)}/></label>
     <label className="ui-field">Ends (Las Vegas)<input className="ui-input" type="time" value={end} onChange={e=>change(setEnd)(e.target.value)}/></label>
    </div>
-   <label className="ui-field">Type<select className="ui-input" value={kind} onChange={e=>change(setKind)(e.target.value as Kind)}>
-    <option value="gathering">Zoom gathering</option><option value="app_day">Pray Daily app day, no Zoom</option><option value="cancelled">No gathering / cancelled</option>
-   </select></label>
+   <Picker label="Type" value={kind} disabled={busy} onChange={value=>change(setKind)(value as Kind)}
+    options={[{value:'gathering',label:'Zoom gathering'},{value:'app_day',label:'Pray Daily app day, no Zoom'},{value:'cancelled',label:'No gathering / cancelled'}]}/>
    <button className="ui-button ui-button-secondary" onClick={previewDates}>Preview selected dates</button>
    {planned.length>0&&<div className={css.preview} aria-live="polite">
     <strong>{planned.length} proposed dates</strong>
@@ -153,9 +152,8 @@ function Reschedule({visible,busy,save,future,versioned,onNotice}:Panel){
  return <details className={css.disclosure} data-testid="wm-reschedule">
   <CardSummary icon={<Clock3 size={22}/>} title="Change a gathering time"/><div className={css.disclosureBody}>
    <p className={css.quiet}>Confirm the new time afterward. The host and meeting link will need to be checked again.</p>
-   <label className="ui-field">Scheduled occurrence<select className="ui-input" value={moveId} onChange={e=>change(setMoveId)(e.target.value)}>
-    <option value="">Select a future occurrence</option>{future.map(o=><option key={o.id} value={o.id}>{dayLabel(o.date)} · {o.host}</option>)}
-   </select></label>
+   <Picker label="Scheduled occurrence" value={moveId} disabled={busy} onChange={change(setMoveId)}
+    options={[{value:'',label:'Select a future occurrence'},...future.map(o=>({value:o.id,label:dayLabel(o.date)+' · '+o.host}))]}/>
    <div className={css.two}>
     <label className="ui-field">New Las Vegas date<input className="ui-input" type="date" min={vegasToday()} value={moveDate} onChange={e=>change(setMoveDate)(e.target.value)}/></label>
     <label className="ui-field">New start<input className="ui-input" type="time" value={moveStart} onChange={e=>change(setMoveStart)(e.target.value)}/></label>
@@ -252,9 +250,8 @@ function RevisionEditor({visible,data,busy,save,versioned}:Panel){
  return <details className={css.disclosure} data-testid="wm-revision-editor">
   <CardSummary icon={<Pencil size={22}/>} title="Edit a reading or PWP"/><div className={css.disclosureBody}>
    <p className={css.quiet}>Save a new draft. The current published version stays in place until the replacement is reviewed.</p>
-   <label className="ui-field">Material to revise<select className="ui-input" value={key} onChange={e=>{const m=catalog.find(x=>x.key===e.target.value);if(m)load(m);else setKey('');}}>
-    <option value="">Choose a draft, reading or PWP</option>{catalog.map(m=><option key={m.key} value={m.key}>{m.body.title}</option>)}
-   </select></label>
+   <Picker label="Material to revise" value={key} disabled={busy} onChange={value=>{const material=catalog.find(x=>x.key===value);if(material)load(material);else setKey('');}}
+    options={[{value:'',label:'Choose a draft, reading or PWP'},...catalog.map(m=>({value:m.key,label:m.body.title}))]}/>
    {current&&<>
     <label className="ui-field">Title<input className="ui-input" value={title} maxLength={100} onChange={e=>change(setTitle)(e.target.value)}/></label>
     <label className="ui-field">Source-supported summary<textarea className="ui-input" value={summary} maxLength={400} rows={3} onChange={e=>change(setSummary)(e.target.value)}/></label>
@@ -277,7 +274,7 @@ function MemberAccess({visible,busy,save,versioned,roster,rosterError}:Panel&{ro
  const selected=roster?.members.find(x=>x.id===chosen);
  const others=(roster?.members||[]).filter(x=>x.id!==roster?.ownerId);
  const query=search.toLocaleLowerCase();
- const listed=others.filter(m=>m.name.toLocaleLowerCase().includes(query)||m.placement.toLocaleLowerCase().includes(query));
+ const listed=others.filter(m=>m.id===chosen||m.name.toLocaleLowerCase().includes(query)||m.placement.toLocaleLowerCase().includes(query));
  const roleLabel=(m:Member)=>m.status==='active'?(m.moduleAccess?'Has module access':'Not assigned'):'Not eligible for new access';
  const access=(action:Record<string,unknown>,success:string)=>void save('/api/morning-prayer/access',versioned(action),success);
  return <section data-testid="wm-member-access" aria-labelledby="wm-people-title">
@@ -288,15 +285,13 @@ function MemberAccess({visible,busy,save,versioned,roster,rosterError}:Panel&{ro
   {!roster&&!rosterError&&<p>Checking whether your account can manage member access…</p>}
   {roster&&<>
    <SearchField className={css.search} label="Find a member" value={search} placeholder="Find a member by name or group" onChange={e=>setSearch(e.target.value)}/>
-   <label className="ui-field">Member<select className="ui-input" value={chosen} onChange={e=>{setChosen(e.target.value);setGrantCaps(roster.members.find(x=>x.id===e.target.value)?.capabilities||[]);}}>
-    <option value="">Choose an eligible member</option>{listed.map(m=><option key={m.id} value={m.id}>{m.name} · {m.status==='active'?m.placement:'Not active'}</option>)}
-   </select></label>
+   <Picker label="Member" value={chosen} disabled={busy} onChange={value=>{setChosen(value);setGrantCaps(roster.members.find(x=>x.id===value)?.capabilities||[]);}}
+    options={[{value:'',label:'Choose an eligible member'},...listed.map(m=>({value:m.id,label:m.name+' · '+(m.status==='active'?m.placement:'Not active')}))]}/>
    {others.length===0&&<p className={css.quiet}>No members to manage yet. Members appear after their enrollment is confirmed.</p>}
    {selected&&<div className={css.person}>
     <div className={css.personHead}><IconBox round>{initialsOf(selected.name)}</IconBox><span className="ui-row-body"><strong>{selected.name}</strong><small>{selected.placement} · {roleLabel(selected)}</small></span></div>
-    <label className="ui-field">Access level<select className="ui-input" value={accessLevel} onChange={e=>setGrantCaps(PRESETS[e.target.value]||[])}>
-     <option value="">Choose an access level</option><option value="Custom" disabled>Custom access</option>{Object.keys(PRESETS).map(p=><option key={p} value={p}>{p}</option>)}
-    </select></label>
+    <Picker label="Access level" value={accessLevel} disabled={busy} onChange={value=>setGrantCaps(PRESETS[value]||[])}
+     options={[{value:'',label:'Choose an access level'},{value:'Custom',label:'Custom access',disabled:true},...Object.keys(PRESETS).map(name=>({value:name,label:name}))]}/>
     <details className={css.review}><summary>Customize access</summary><fieldset className={css.fieldset}><legend>Individual capabilities</legend>{CAPS.map(c=>
      <label key={c} className={css.check+' '+css.permission}><input type="checkbox" checked={grantCaps.includes(c)} onChange={e=>setGrantCaps(v=>e.target.checked?[...v,c]:v.filter(x=>x!==c))}/>
       <span><strong>{CAP_LABELS[c]}</strong><small>{CAP_DESCRIPTIONS[c]}</small></span></label>)}

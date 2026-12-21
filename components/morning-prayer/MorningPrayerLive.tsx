@@ -27,6 +27,14 @@ export default function MorningPrayerLive(){
  const [busy,setBusy]=useState(false);
  // The gathering detail screen sits over the tab that opened it; switching tabs closes it.
  const [detail,setDetail]=useState<string|null>(null);
+ const detailReturn=useRef(false),contentRef=useRef<HTMLDivElement>(null);
+ useEffect(()=>{
+  if(detail||!detailReturn.current)return;
+  detailReturn.current=false;
+  const heading=contentRef.current?.querySelector('h1');
+  heading?.setAttribute('tabindex','-1');
+  heading?.focus();
+ },[detail]);
  const [scheduleView,setScheduleView]=useState<ScheduleView>('week'),[day,setDay]=useState(()=>vegasToday());
  const [manageArea,setManageArea]=useState<ManageArea>('schedule'),[ownerAccess,setOwnerAccess]=useState(false);
  const [hostSelection,setHostSelection]=useState(''),[readingSelection,setReadingSelection]=useState(''),[myWeek,setMyWeek]=useState(0);
@@ -116,9 +124,9 @@ export default function MorningPrayerLive(){
      <a className="ui-button ui-button-secondary" href="/members">Back to your apps</a>
     </div>}><span role="alert">{error}</span></EmptyState>
    </section>}
-   {!error&&!data&&<div className={'ui-glass '+styles.state}><EmptyState icon={<Sun/>} title="Loading" role="status">Loading your gathering schedule…</EmptyState></div>}
-   {data&&<div className={styles.content} data-testid="wm-content" {...swipe}>
-    {detail?<GatheringDetail {...screen} occurrence={detailOccurrence} backLabel={tab==='home'?'Overview':TAB_LABELS[tab]} onBack={()=>setDetail(null)}/>:<>
+   {!error&&!data&&<div className={'ui-glass '+styles.state}><EmptyState icon={<Sun/>} title="Loading schedule…" role="status"/></div>}
+   {data&&<div ref={contentRef} className={styles.content} data-testid="wm-content" {...swipe}>
+    {detail?<GatheringDetail {...screen} occurrence={detailOccurrence} backLabel={tab==='home'?'Overview':TAB_LABELS[tab]} onBack={()=>{detailReturn.current=true;setDetail(null);}}/>:<>
      {tab==='home'&&<HomeTab {...screen} month={month} myWeek={myWeek} onWeek={setMyWeek} onOpen={openGathering} onDay={openDay}
       onFullSchedule={()=>setTab('schedule')} onAddGathering={()=>{setManageArea('schedule');setTab('manage');}} onMaterials={()=>setTab('materials')}/>}
      {tab==='schedule'&&<ScheduleTab {...screen} month={month} day={day} view={scheduleView} onView={setScheduleView} onDay={setDay} onOpen={openGathering}

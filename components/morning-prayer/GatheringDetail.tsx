@@ -1,5 +1,6 @@
 'use client';
-import {BookOpen,CalendarDays,ChevronLeft,Sun} from '../home-icons';
+import {useEffect,useRef} from 'react';
+import {BookOpen,CalendarDays,ChevronLeft} from '../home-icons';
 import {EmptyState,IconBox,PageHeading,Tag} from '../ui-kit';
 import styles from './morning-prayer.module.css';
 import {Lock} from './parts';
@@ -15,7 +16,9 @@ import type {Screen} from './MorningPrayerLive';
 export default function GatheringDetail({data,today,published,busy,cap,post,joinable,joinGathering,occurrence:o,backLabel,onBack}:Screen&{
  occurrence:Occurrence|undefined;backLabel:string;onBack:()=>void;
 }){
- const back=<button type="button" className={styles.back} onClick={onBack}><ChevronLeft size={18}/>{backLabel}</button>;
+ const backRef=useRef<HTMLButtonElement>(null);
+ useEffect(()=>backRef.current?.focus({preventScroll:true}),[]);
+ const back=<button ref={backRef} type="button" className={styles.back} onClick={onBack}><ChevronLeft size={18}/>{backLabel}</button>;
  if(!o)return <div className={styles.screen}>
   {back}
   <div className={'ui-glass '+styles.state}><EmptyState icon={<CalendarDays/>} title="This date is no longer on the schedule">Choose another date from the schedule.</EmptyState></div>
@@ -28,14 +31,13 @@ export default function GatheringDetail({data,today,published,busy,cap,post,join
  const canVolunteer=cap('volunteer_host')&&gathering&&o.verified&&o.host==='Host needed'&&o.date>=today;
  const joinWindow=data.joinWindowMinutes;
  const ended=Date.parse(o.endsAt)<Date.now();
- const meeting=join?'Open now':ended?'Ended':state?.configured===false&&cap('manage_schedule')?'Link not set up yet'
+ const meeting=join?'Open now':ended?'Ended':!o.verified?'Unavailable until the date is confirmed':state?.configured===false&&cap('manage_schedule')?'Link not set up yet'
   :joinWindow!==null&&joinWindow!==undefined?'Opens '+(joinWindow===0?'at the start':joinWindow+' min before'):'Opens before the start';
  const title=gathering?'Morning gathering':o.kind==='app_day'?'Pray Daily app day':'No gathering';
  return <div className={styles.screen}>
   {back}
-  <PageHeading eyebrow={longDay(o.date)} title={title} lede={clockTime(o.startsAt)+' to '+clockTime(o.endsAt)+', Las Vegas time'}/>
+  <PageHeading eyebrow={longDay(o.date)} title={title} lede="Las Vegas time"/>
   <section className={'ui-glass '+styles.session} data-testid="actual-gathering" aria-labelledby="wm-day-title">
-   <span className={styles.sessionIcon} aria-hidden="true"><Sun size={44}/></span>
    <h2 id="wm-day-title" className={styles.cardTitle}>{hostLine(o)}</h2>
    <div className={styles.tags}>
     {gathering&&<Tag tone={o.verified?'success':'warning'}>{o.verified?'Date confirmed':'Date to be confirmed'}</Tag>}
@@ -67,6 +69,5 @@ export default function GatheringDetail({data,today,published,busy,cap,post,join
   {join&&<button type="button" className={'ui-button ui-button-block '+styles.primary} disabled={busy} onClick={()=>void joinGathering(o.id)}>Join the gathering</button>}
   {!join&&canVolunteer&&<button type="button" className={'ui-button ui-button-block '+styles.primary} disabled={busy} onClick={()=>void post({type:'volunteer',occurrenceIds:[o.id]})}>Request to host this date</button>}
   {gathering&&!join&&!canVolunteer&&cap('join_gathering')&&!ended&&<button type="button" className={'ui-button ui-button-block '+styles.primary} disabled>Join the gathering <Lock/></button>}
-  {gathering&&!join&&cap('join_gathering')&&!ended&&<p className={styles.hint}>The meeting link appears here when joining opens.</p>}
  </div>;
 }
