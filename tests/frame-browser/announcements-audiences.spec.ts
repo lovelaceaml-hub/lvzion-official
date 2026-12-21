@@ -38,13 +38,13 @@ for(const [size,viewport] of [['phone',{width:390,height:664}],['duo-inner',{wid
 
   await page.getByRole('button',{name:'New announcement'}).click();
   const sheet=page.getByRole('dialog',{name:'New announcement'});
-  await expect(sheet).toBeVisible();
+  await expect(sheet.getByRole('textbox',{name:'Title'})).toBeFocused();
   const publicly=sheet.getByRole('checkbox',{name:/Also show publicly/}),tv=sheet.getByRole('checkbox',{name:/Show on the church TV/});
   await expect(publicly).not.toBeChecked();await expect(tv).not.toBeChecked();
   if(shots)await page.screenshot({path:`${shots}/announcements-new-${size}.png`,animations:'disabled'});
   await sheet.getByRole('textbox',{name:'Title'}).fill('Fictional shit notice');
   await publicly.check();
-  await expect(sheet.getByText('This has words that hold it for review.',{exact:false})).toBeVisible();
+  await expect(sheet.getByText('A manager must release it before it can appear',{exact:false})).toBeVisible();
   await publicly.uncheck();
   await sheet.getByRole('textbox',{name:'Title'}).fill('Fictional unit notice');
   await sheet.getByRole('button',{name:/Who is it for/}).click();
@@ -56,7 +56,7 @@ for(const [size,viewport] of [['phone',{width:390,height:664}],['duo-inner',{wid
 
   await page.getByRole('button',{name:'Remove'}).first().click();
   const confirm=page.getByRole('dialog',{name:'Remove announcement'});
-  await expect(confirm).toBeVisible();
+  await expect(confirm.getByRole('button',{name:'Keep it'})).toBeFocused();
   await confirm.getByRole('button',{name:'Keep it'}).click();
   await expect(confirm).toBeHidden();
   const before=sent.length;
@@ -111,7 +111,7 @@ test('Got it retries a lost response, confirms once, and clears a notice after a
  const buttons=page.getByRole('button',{name:'Got it',exact:true});
  await buttons.first().focus();
  await page.keyboard.press('Enter');
- await expect(page.getByText('Could not confirm the save. Tap Got it to try again.')).toBeVisible();
+ await expect(page.getByText('Could not confirm. Tap Got it to retry.')).toBeVisible();
  await buttons.first().click();
  await expect(page.getByText('Acknowledged',{exact:true})).toBeVisible();
  await expect(buttons.first()).toHaveAttribute('aria-disabled','true');
@@ -149,4 +149,40 @@ test('Got it counts stay within the current manager workspace and missing migrat
  await expect(page.getByRole('main').getByRole('alert')).toHaveText('Announcements are not available for this account.');
  await expect(page.getByText('Fictional notice 1',{exact:true})).toHaveCount(0);
  await expect(page.getByRole('button',{name:'New announcement'})).toHaveCount(0);
+});
+
+test('Narrow Announcements sheet keeps long labels readable and retries a failed removal',async({page})=>{
+ await page.setViewportSize({width:320,height:640});
+ await open(page,true,[]);
+ const longGroup='Fictional hospitality and building access group for Saturday volunteers';
+ await page.route('**/api/announcements',r=>r.fulfill({json:{
+  ...workspace(true),groups:[{id:GROUP,name:longGroup,units:[]}],
+  items:[item(1,{title:'Fictional'.repeat(13),canAcknowledge:true})],
+ }}));
+ const attempts:unknown[]=[];
+ await page.route('**/api/announcements/command',async r=>{
+  attempts.push(r.request().postDataJSON());
+  await r.fulfill(attempts.length===1?{status:503,json:{error:'Try removing this announcement again.'}}:{json:{ok:true,id:id(1)}});
+ });
+ await page.reload();
+ await page.evaluate(()=>document.documentElement.style.fontSize='200%');
+ await page.getByRole('button',{name:'New announcement'}).click();
+ const composer=page.getByRole('dialog',{name:'New announcement'});
+ await expect(composer.getByRole('textbox',{name:'Title'})).toBeFocused();
+ await composer.getByRole('button',{name:/Who is it for/}).press('ArrowDown');
+ await page.getByRole('listbox').press('ArrowDown');
+ await page.getByRole('listbox').press('Enter');
+ await expect(composer.getByRole('button',{name:/Who is it for/})).toContainText(longGroup);
+ expect(await composer.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+ await page.keyboard.press('Escape');
+ await expect(composer).toBeHidden();
+ await page.getByRole('button',{name:'Remove',exact:true}).click();
+ const confirm=page.getByRole('dialog',{name:'Remove announcement'});
+ expect(await confirm.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+ await confirm.getByRole('button',{name:'Remove',exact:true}).click();
+ await expect(confirm.getByRole('alert')).toHaveText('Try removing this announcement again.');
+ await confirm.getByRole('button',{name:'Remove',exact:true}).click();
+ await expect(confirm).toBeHidden();
+ expect(attempts).toHaveLength(2);
+ expect(attempts[1]).toEqual(attempts[0]);
 });
