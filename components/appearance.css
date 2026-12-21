@@ -29,3 +29,11 @@
 .appearance-option{border-radius:18px}
 .appearance-option[data-selected="true"]{border-color:var(--lvz-ink);box-shadow:inset 0 0 0 1px var(--lvz-ink)}
 .appearance-option>input{accent-color:var(--lvz-ink)}
+
+@media (max-width:760px){
+ .appearance-options{grid-template-columns:minmax(0,1fr)}
+ .appearance-option{grid-template-columns:56px auto minmax(0,1fr);grid-template-areas:"preview radio body";align-items:center}
+ .appearance-preview{height:46px}
+ .appearance-preview>i:after{left:5px;right:5px;top:11px;height:6px;box-shadow:0 12px 0 -1px #e7e7ea}
+ .appearance-preview[data-preview="dark"]>i:after,.appearance-preview[data-preview="system"]>i+i:after{box-shadow:0 12px 0 -1px #2a2a30}
+}
