@@ -91,6 +91,7 @@ export default function DisplayManager(){
  const [startOffset,setStartOffset]=useState<ChurchOffset>(offsetForChurchTime(new Date().toISOString()));
  const [endOffset,setEndOffset]=useState<ChurchOffset>(offsetForChurchTime(new Date(Date.now()+7*86400000).toISOString()));
  const [pairCode,setPairCode]=useState('');
+ const codeGroups=pairCode.split('-');
  const editing=useRef(false);
  const draftSource=useRef<{screenId:string;version:number}|null>(null);
  const read=useRef<AbortController|null>(null);
@@ -328,7 +329,7 @@ export default function DisplayManager(){
     </ul>{devices.length===0&&<p className="ui-hint cd-devices-empty">No TVs paired. The main playlist is available at lvz.app/display.</p>}</Glass>
     <Glass className="cd-pair-card" aria-labelledby="cd-pair-title">
      <h2 id="cd-pair-title" className="ui-eyebrow">{pairCode?'One-time pairing code':'Pair a TV'}</h2>
-     <div className="cd-pair-code" aria-live="polite">{pairCode?<><strong>{pairCode}</strong><p>Enter this at lvz.app/display?pair=1 within five minutes.</p></>
+     <div className="cd-pair-code" aria-live="polite">{pairCode?<><strong>{codeGroups.map((group,index)=><span key={index}>{group}{index<codeGroups.length-1?'-':''}</span>)}</strong><p>Enter this at lvz.app/display?pair=1 within five minutes.</p></>
       :<p>Open <strong>lvz.app/display?pair=1</strong> on the TV to connect it to this display.</p>}</div>
      <button type="button" className="ui-button ui-button-block" disabled={busy} onClick={()=>command('pair')}>Create one-time pairing code</button>
     </Glass>

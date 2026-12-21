@@ -132,6 +132,7 @@
 .cd-pair-card h2{margin:0}
 .cd-pair-code{display:grid;gap:var(--lvz-space-2);min-width:0;max-width:100%;overflow-wrap:anywhere}
 .cd-pair-code>strong{font-size:clamp(var(--lvz-text-xl),7.4vw,var(--lvz-text-2xl));font-weight:var(--lvz-weight-bold);letter-spacing:.06em;line-height:1.1;color:var(--lvz-ink);font-variant-numeric:tabular-nums}
+.cd-pair-code>strong>span{display:inline-block;white-space:nowrap}
 .cd-pair-code p{margin:0;max-width:34ch;color:var(--lvz-ink-quiet)}
 .cd-pair-code p strong{color:var(--lvz-ink)}
 .cd-pair-card .ui-button{max-width:100%;margin-top:var(--lvz-space-2);padding-block:var(--lvz-space-2);text-align:center}

@@ -192,7 +192,31 @@ test('display loading, network recovery and a valid empty result are distinct',a
  await expect(page.getByText('Loading displays…')).toBeVisible();
  finishInitial();
  await expect(page.getByText('Couldn’t load displays',{exact:true})).toBeVisible();
+ await expect(page.getByText('No displays assigned')).toHaveCount(0);
  await page.getByRole('button',{name:'Try again'}).click();
  await expect(page.getByText('No displays assigned')).toBeVisible();
  await expect(page.getByRole('button',{name:'Try again'})).toHaveCount(0);
+});
+
+
+test('pairing code wraps by group inside a 320px card at enlarged text',async({page})=>{
+ await page.setViewportSize({width:320,height:700});
+ await page.route('**/api/display/manage',route=>route.fulfill({json:route.request().method()==='POST'
+  ?{code:'ABCD-EFGH-JKLM'}:{screens:[baseScreen()]}}));
+ await page.goto('/display-operations-review');
+ await page.locator('.ui-tabs').getByRole('button',{name:'Screens',exact:true}).click();
+ await page.addStyleTag({content:':root{--lvz-text-xl:44px;--lvz-text-2xl:56px}'});
+ await page.getByRole('button',{name:'Create one-time pairing code'}).click();
+ const code=page.locator('.cd-pair-code > strong');
+ await expect(code).toHaveText('ABCD-EFGH-JKLM');
+ const groups=await code.evaluate(el=>{
+  const box=el.getBoundingClientRect();
+  return Array.from(el.children,child=>{
+   const group=child.getBoundingClientRect();
+   return {inside:group.left>=box.left&&group.right<=box.right,top:group.top};
+  });
+ });
+ expect(groups).toHaveLength(3);
+ expect(groups.every(group=>group.inside)).toBe(true);
+ expect(new Set(groups.map(group=>group.top)).size).toBeGreaterThan(1);
 });
