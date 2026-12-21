@@ -71,6 +71,8 @@ Your group can see your name and prayer counts. Only you can edit yours. If you 
 
 ### Talk
 
+On the open Duo, choose a conversation on the left and read or reply on the right. [Activity](https://lvz.app/talk/activity) shows updates. [Talk settings](https://lvz.app/talk/settings) controls preferences. Phone delivery is separate.
+
 Your group's board and your unit's chat, in one place. Open it with the speech bubble at the top of any page; a dot means something new. Write, add pictures or files (up to 15 MB), react with any emoji, and press and hold a message to edit or remove your own. Leaders can pin announcements and remove messages in their spaces.
 
 **Reporting a post.** When available, choose **Report post** from message actions and give a reason. The post stays visible while it is reviewed. Authorized reviewers can see your name. The author cannot review the report. Reviewers can dismiss a report or confirm removal of the post. Closed cases keep the outcome, dates and your identity for 90 days.
