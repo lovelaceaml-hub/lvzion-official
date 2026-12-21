@@ -1,8 +1,8 @@
 'use client';
 /**
  * Church Display management, on the December 2026 look (styles/lvz-tokens.css and lvz-ui.css): small grey section
- * labels, plain rows, grey empty states, the shared frame's header and tabs.
- * Content: slide tiles, a framed TV preview and the slide's fields. Playlist: the order on the TV.
+ * labels, plain rows and the shared frame's header and tabs.
+ * Content: slide choices, a TV preview and the slide's fields. Playlist: the order on the TV.
  * Publish: the TV preview above versions, approval and the published playlist. Screens: TVs, pairing and settings.
  * The TV itself (/display) keeps its own look and is not styled here.
  */
@@ -10,7 +10,7 @@ import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {FrameControls} from './app-frame';
 import {ArrowDown,ArrowUp,Check,Clock3,FileText,Monitor,Plus,X} from './home-icons';
 import {DisplayMediaPicker} from './display-media-picker';
-import {EmptyState,Glass,IconBox,PageHeading,SectionHeader,StatGrid,StatTile,Tag,Tray} from './ui-kit';
+import {EmptyState,Glass,PageHeading,SectionHeader,Tag,Tray} from './ui-kit';
 import {useSwipeTabs} from '../lib/use-swipe-tabs';
 import DisplayVisual from './display-visual';
 import type{ChurchOffset,DisplayFit,DisplayKind,DisplaySlide,DisplayStyle}from'../lib/continuous-display/live-contract';
@@ -44,12 +44,12 @@ const notices:Record<string,string>={
  clearOverride:'Temporary emphasis ended.',
  revoke:'Device access revoked.'
 };
-/** Glass card with an icon box, a title and one line of guidance. */
-function Card({id,icon,title,hint,children,className}:{id:string;icon:ReactNode;title:ReactNode;hint?:ReactNode;children:ReactNode;className?:string}){
- return <Glass className={'cd-card'+(className?' '+className:'')} aria-labelledby={id}>
-  <div className="cd-card-head"><IconBox>{icon}</IconBox><div><h2 id={id}>{title}</h2>{hint?<p className="ui-hint">{hint}</p>:null}</div></div>
+/** Labeled section for a group of related fields or actions. */
+function ManagerSection({id,icon,title,hint,children,className}:{id:string;icon:ReactNode;title:ReactNode;hint?:ReactNode;children:ReactNode;className?:string}){
+ return <section className={'cd-card'+(className?' '+className:'')} aria-labelledby={id}>
+  <div className="cd-card-head"><span className="cd-line-icon" aria-hidden="true">{icon}</span><div><h2 id={id}>{title}</h2>{hint?<p className="ui-hint">{hint}</p>:null}</div></div>
   {children}
- </Glass>;
+ </section>;
 }
 const defaultTitles:Partial<Record<DisplayKind,string>>={image:'New picture',video:'New video',rooms:'Study rooms today','mothers-love':"The Words of Mother's Love",notices:'This week at church',serving:'Serving today'};
 const defaultSeconds:Partial<Record<DisplayKind,number>>={video:60,rooms:20,'mothers-love':120,notices:20,serving:15};
@@ -184,7 +184,6 @@ export default function DisplayManager(){
  const loop=slides.reduce((sum,s)=>sum+(Number.isFinite(s.duration)?s.duration:0),0);
  const addSlide=(kind:DisplayKind='announcement')=>{update(a=>[...a,newSlide(kind)]);setSelected(slides.length);};
  const quickAdd:{kind:DisplayKind;label:string}[]=[{kind:'announcement',label:'Text'},{kind:'image',label:'Picture'},{kind:'video',label:'Video'},{kind:'rooms',label:'Study rooms'},{kind:'mothers-love',label:"Mother's Love"},{kind:'notices',label:'Announcements'},{kind:'serving',label:'Serving today'}];
- const addButtons=(className:string)=>quickAdd.map(q=><button key={q.kind} type="button" className={className} disabled={busy||slides.length>=MAX_DISPLAY_SLIDES} onClick={()=>addSlide(q.kind)}><Plus size={18}/>{q.label}</button>);
  const updateRow=(index:number,s:DisplaySlide,row:number,patch:Partial<{time:string;label:string}>)=>
   change(index,{rows:(s.rows??[]).map((v,j)=>j===row?{...v,...patch}:v)});
  const fields=(index:number,s:DisplaySlide)=> <div className="cd-fields">
@@ -221,14 +220,14 @@ export default function DisplayManager(){
   <div className="cd-span"><SlideEligibilityEditor slide={s} overallStartsAt={screen?.startsAt||undefined} overallEndsAt={screen?.endsAt||undefined}
    onChange={patch=>change(index,patch)} onError={text=>setStatus(text)}/></div>
  </div>;
- const windowEditor=<Card id="cd-window-title" icon={<Clock3/>} title="When it shows" hint="Las Vegas time. Choose the matching clock on daylight saving changeover days.">
+ const windowEditor=<ManagerSection id="cd-window-title" icon={<Clock3/>} title="When it shows" hint="Las Vegas time. Choose the matching clock on daylight saving changeover days.">
   <div className="cd-fields">
    <label className="ui-field">Starts<input className="ui-input" type="datetime-local" value={startWall} onChange={e=>editWindow(setStartWall)(e.target.value)}/></label>
    <DisplayClockPicker label="Start clock" value={startOffset} onChange={editWindow(setStartOffset)}/>
    <label className="ui-field">Ends<input className="ui-input" type="datetime-local" value={endWall} onChange={e=>editWindow(setEndWall)(e.target.value)}/></label>
    <DisplayClockPicker label="End clock" value={endOffset} onChange={editWindow(setEndOffset)}/>
   </div>
- </Card>;
+ </ManagerSection>;
  const preview=(slide:DisplaySlide|null,caption:string)=><aside className="cd-side" aria-label="TV preview">
   <figure className="cd-frame"><div className="cd-stage"><DisplayVisual slide={slide} preview mediaSrc={screen?name=>`/api/display/media/${encodeURIComponent(name)}?screen=${screen.id}`:undefined}/></div></figure>
   <p className="cd-frame-note"><strong>{caption}</strong> · Preview only</p>
@@ -254,18 +253,18 @@ export default function DisplayManager(){
    {tab==='content'&&<>
     <section className="cd-area-strip" aria-labelledby="cd-slides-title">
      <SectionHeader id="cd-slides-title" title="Slides" note={`${slides.length} of ${MAX_DISPLAY_SLIDES}`}/>
-     {slides.length===0?<Glass className="cd-state" as="div"><EmptyState icon={<FileText/>} title="No slides yet"
-      action={<div className="cd-add-row-buttons">{addButtons('ui-button ui-button-secondary')}</div>}>Add an announcement, picture, video or study-room board. Until something is published, the TV shows a quiet welcome.</EmptyState></Glass>
-     :<ol className="cd-strip" data-no-swipe>{slides.map((s,i)=><li key={s.id}><button type="button" className="cd-tile" aria-pressed={selected===i} onClick={()=>setSelected(i)}>
-       <span className="cd-tile-top"><span className="cd-tile-n">{two(i+1)}</span><KindIcon kind={s.kind} size={18}/></span><strong>{s.title||'Untitled'}</strong><small>{KIND_LABELS[s.kind]} · {s.duration}s{s.rotate?' · takes turns':''}</small></button></li>)}
-      {quickAdd.map(q=><li key={'add-'+q.kind}><button type="button" className="cd-tile cd-tile-add" disabled={busy||slides.length>=MAX_DISPLAY_SLIDES} onClick={()=>addSlide(q.kind)}><Plus size={22}/><strong>Add {q.label.toLowerCase()}</strong></button></li>)}
-     </ol>}
+     {slides.length===0?<p className="ui-hint cd-lead-hint">No slides yet. The TV shows a welcome screen until you publish.</p>
+     :<ol className="cd-strip" data-no-swipe>{slides.map((s,i)=><li key={s.id}><button type="button" className="cd-slide-choice" aria-pressed={selected===i} onClick={()=>setSelected(i)}>
+       <KindIcon kind={s.kind} size={18}/><span className="ui-row-body"><strong>{s.title||'Untitled'}</strong><small>{KIND_LABELS[s.kind]} · {s.duration}s{s.rotate?' · takes turns':''}</small></span>
+     </button></li>)}</ol>}
+     <div className="cd-add-row-buttons" role="group" aria-label="Add a slide">{quickAdd.map(q=><button key={q.kind} type="button" className="cd-add-choice"
+      disabled={busy||slides.length>=MAX_DISPLAY_SLIDES} onClick={()=>addSlide(q.kind)}><Plus size={18}/>{slides.length?'Add '+q.label.toLowerCase():q.label}</button>)}</div>
     </section>
     {preview(active,active?`Slide ${selected+1}`:'Quiet welcome')}
     <div className="cd-area-main">
-     {active&&<Glass className="cd-card cd-editor" aria-labelledby="cd-editor-title"><div className="cd-card-head"><IconBox><KindIcon kind={active.kind}/></IconBox><div><h2 id="cd-editor-title">Slide {selected+1}</h2><p className="ui-hint">{KIND_LABELS[active.kind]} · {active.duration}s</p></div>
+     {active&&<section className="cd-card cd-editor" aria-labelledby="cd-editor-title"><div className="cd-card-head"><span className="cd-line-icon" aria-hidden="true"><KindIcon kind={active.kind} size={18}/></span><div><h2 id="cd-editor-title">Slide {selected+1}</h2></div>
       <button type="button" className="ui-button ui-button-quiet cd-danger-text" onClick={()=>{update(a=>a.filter((_,i)=>i!==selected));setSelected(Math.max(0,selected-1));}}>Remove slide</button></div>
-      {fields(selected,active)}</Glass>}
+      {fields(selected,active)}</section>}
      {windowEditor}
      <Tray className="cd-tray" eyebrow={`Draft v${screen.draftVersion}`} summary={dirty?'Unsaved changes':'All saved'}>
       <button type="button" className="ui-button" disabled={busy||!dirty} onClick={save}>{busy?'Saving…':'Save draft'}</button>
@@ -273,21 +272,17 @@ export default function DisplayManager(){
     </div>
    </>}
    {tab==='playlist'&&<div className="cd-area-main cd-narrow">
-    <StatGrid label="Playlist summary">
-     <StatTile label="Slides" value={slides.length} note={`of ${MAX_DISPLAY_SLIDES} in this draft`}/>
-     <StatTile label="Paired TVs" value={paired.length} note={paired.length?'on this display':'None paired yet'}/>
-    </StatGrid>
-    <SectionHeader id="cd-order-title" title="Order on the TV" note={slides.length?`${loop}s loop`:undefined}/>
+    <SectionHeader id="cd-order-title" title="Order on the TV" note={slides.length?`${slides.length} of ${MAX_DISPLAY_SLIDES} · ${loop}s loop`:undefined}/>
     {slides.length===0?<Glass className="cd-state" as="div"><EmptyState icon={<FileText/>} title="No slides yet"
-     action={<button type="button" className="ui-button ui-button-secondary" onClick={()=>setTab('content')}>Go to Content</button>}>Add slides on the Content tab.</EmptyState></Glass>
-    :<Glass tight as="div"><ol className="ui-list" aria-labelledby="cd-order-title">{slides.map((s,i)=><li className="ui-row cd-order" key={s.id}>
-     <IconBox><KindIcon kind={s.kind}/></IconBox>
-     <span className="ui-row-body"><strong>{s.title}</strong><small><Tag>{two(i+1)}</Tag>{s.duration} sec · {isTextKind(s.kind)?capital(s.style):KIND_LABELS[s.kind]}</small></span>
+     action={<button type="button" className="ui-button ui-button-secondary" onClick={()=>setTab('content')}>Go to Content</button>}/></Glass>
+    :<ol className="ui-list" aria-labelledby="cd-order-title">{slides.map((s,i)=><li className="ui-row cd-order" key={s.id}>
+     <span className="cd-line-icon" aria-hidden="true"><KindIcon kind={s.kind} size={18}/></span>
+     <span className="ui-row-body"><strong>{s.title}</strong><small>{two(i+1)} · {s.duration}s · {isTextKind(s.kind)?capital(s.style):KIND_LABELS[s.kind]}</small></span>
      <span className="cd-move">
       <button type="button" className="cd-icon-button" aria-label={`Move ${s.title} earlier`} disabled={i===0} onClick={()=>moveSlide(i,i-1)}><ArrowUp size={20}/></button>
       <button type="button" className="cd-icon-button" aria-label={`Move ${s.title} later`} disabled={i===slides.length-1} onClick={()=>moveSlide(i,i+1)}><ArrowDown size={20}/></button>
      </span>
-    </li>)}</ol></Glass>}
+    </li>)}</ol>}
     <Tray className="cd-tray" eyebrow="Playlist" summary={dirty?'Unsaved order':`${slides.length} slide${slides.length===1?'':'s'} · v${screen.draftVersion}`}>
      <button type="button" className="ui-button" disabled={busy||!dirty} onClick={save}>Save playlist draft</button>
     </Tray>
@@ -295,45 +290,44 @@ export default function DisplayManager(){
    {tab==='publish'&&<>
     {preview(slides[0]??null,'First slide')}
     <div className="cd-area-main">
-     <div className="cd-versions"><StatGrid label="Versions">
-      <StatTile label="Draft" value={'v'+screen.draftVersion}/>
-      <StatTile label="Approved" value={screen.approvedVersion===null?'None':'v'+screen.approvedVersion}/>
-      <StatTile label="Published" value={'v'+screen.publishedVersion} tone="accent"/>
-     </StatGrid></div>
+     <dl className="cd-versions" aria-label="Versions">
+      <div><dt>Draft</dt><dd>v{screen.draftVersion}</dd></div>
+      <div><dt>Approved</dt><dd>{screen.approvedVersion===null?'None':'v'+screen.approvedVersion}</dd></div>
+      <div><dt>Published</dt><dd>{screen.publishedVersion?'v'+screen.publishedVersion:'None'}</dd></div>
+     </dl>
      {dirty&&<p className="ui-notice" data-tone="warning">You have unsaved changes. Save, then approve the new revision before publishing.</p>}
      {windowEditor}
-     <Card id="cd-review-title" icon={<Check/>} title="Approve, then publish" hint="TV publication requires approval here, even for content approved in another app.">
+     <ManagerSection id="cd-review-title" icon={<Check/>} title="Approve, then publish" hint="TV publication requires approval here, even for content approved in another app.">
       <div className="cd-actions">
        <button type="button" className="ui-button ui-button-secondary" disabled={busy||dirty||screen.draftVersion<1||screen.approvedVersion===screen.draftVersion} onClick={()=>command('approve',{expectedVersion:screen.draftVersion})}>Approve exact revision</button>
        <button type="button" className="ui-button" disabled={busy||!canPublish} onClick={()=>command('publish',{expectedVersion:screen.draftVersion})}>Publish approved playlist</button>
       </div>
-     </Card>
+     </ManagerSection>
      <PublicationControls key={screen.id} screen={screen} busy={busy} command={command} draftDirty={dirty}/>
     </div>
    </>}
    {tab==='screens'&&<div className="cd-area-main cd-narrow">
-    <StatGrid label="Paired TVs summary">
-     <StatTile label="Paired TVs" value={paired.length} note={paired.length?'on this display':'None paired yet'}/>
-     <StatTile label="Online now" value={onlineCount} note="Checked in within a minute"/>
-    </StatGrid>
-    <SectionHeader id="cd-devices-title" title="This display"/>
-    <Glass tight as="div" className="cd-devices"><ul className="ui-list" aria-labelledby="cd-devices-title">
-     <li className="ui-row"><IconBox><Monitor size={22}/></IconBox><span className="ui-row-body"><strong>{screen.label}</strong><small>{screen.enabled?'Enabled for paired TVs':'Not paired yet'} · Published v{screen.publishedVersion}</small></span>
-      <Tag tone={screen.enabled?'success':undefined}>{screen.enabled?'Playing':'Off'}</Tag></li>
+    <div className="cd-group">
+     <SectionHeader id="cd-devices-title" title="Paired TVs" note={paired.length?`${paired.length} paired · ${onlineCount} online`:undefined}/>
+     <p className="ui-hint cd-lead-hint">{screen.enabled?'Enabled for paired TVs':'Not paired yet'} · {screen.publishedVersion?`Published v${screen.publishedVersion}`:'Nothing published'}</p>
+     {devices.length>0&&<ul className="ui-list" aria-labelledby="cd-devices-title">
      {devices.map((d,i)=>{const live=!d.revoked&&online(d.lastSeen);
-      return <li className="ui-row cd-device" key={d.id}><IconBox round><Monitor size={20}/></IconBox>
+      return <li className="ui-row cd-device" key={d.id}><span className="cd-line-icon" aria-hidden="true"><Monitor size={18}/></span>
        <span className="ui-row-body"><strong>TV {i+1}</strong><small>Last seen: {d.lastSeen?churchDateTime(d.lastSeen):'Not yet checked in'}</small>
         {!d.revoked&&<button type="button" className="cd-text-button cd-danger-text" aria-label={`Revoke TV ${i+1}`} disabled={busy} onClick={()=>{if(window.confirm('Revoke this screen immediately when it next checks in?'))void command('revoke',{deviceId:d.id});}}>Revoke</button>}</span>
        <Tag tone={d.revoked?'danger':live?'success':undefined}>{d.revoked?'Revoked':live?'Online':'Offline'}</Tag></li>;})}
-    </ul>{devices.length===0&&<p className="ui-hint cd-devices-empty">No TVs paired. The main playlist is available at lvz.app/display.</p>}</Glass>
-    <Glass className="cd-pair-card" aria-labelledby="cd-pair-title">
+    </ul>}
+    </div>
+    <section className="cd-pair-card" aria-labelledby="cd-pair-title">
      <h2 id="cd-pair-title" className="ui-eyebrow">{pairCode?'One-time pairing code':'Pair a TV'}</h2>
      <div className="cd-pair-code" aria-live="polite">{pairCode?<><strong>{codeGroups.map((group,index)=><span key={index}>{group}{index<codeGroups.length-1?'-':''}</span>)}</strong><p>Enter this at lvz.app/display?pair=1 within five minutes.</p></>
       :<p>Open <strong>lvz.app/display?pair=1</strong> on the TV to connect it to this display.</p>}</div>
      <button type="button" className="ui-button ui-button-block" disabled={busy} onClick={()=>command('pair')}>Create one-time pairing code</button>
-    </Glass>
-    <Glass className="cd-callout" as="div"><span className="cd-callout-icon" aria-hidden="true"><Check size={22}/></span><div><strong>How the TV plays</strong>
-     <p>Tap Full screen on the TV. Tap once for video sound. The welcome screen appears if the connection drops or the playlist expires.</p></div></Glass>
+    </section>
+    <details className="cd-disclosure">
+     <summary><span className="cd-disclosure-title">Playback help</span></summary>
+     <div className="cd-disclosure-body"><p className="ui-hint">The main playlist plays at lvz.app/display without pairing. Tap Full screen on the TV, and tap once for video sound. The welcome screen appears if the connection drops or the playlist expires.</p></div>
+    </details>
     <SectionHeader title="Display settings"/>
     <DisplayMotionEditor key={'motion-'+screen.id} screen={screen} busy={busy} command={command}/>
     <OperatingHoursEditor key={screen.id} screen={screen} busy={busy} command={command}/>
