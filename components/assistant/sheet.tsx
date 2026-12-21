@@ -8,7 +8,7 @@ import {Fragment,useCallback,useEffect,useRef,useState,type CSSProperties,type F
 import {ArrowUp,Check,ChevronRight,Clock3,CornerDownRight,Mic,Paperclip,Plus,X} from '../home-icons';
 import {SHEEP_COLOR,type AlertItem,type Alerts,type SheepState} from '../../lib/frame/sheep';
 import {needsLabel} from '../../lib/frame/needs';
-import {AssistantError,DAILY_QUESTIONS,TOPIC_LABEL,type AssistantTransport,type ChatList,type ChatSummary,type Proposal} from '../../lib/assistant/client';
+import {AssistantError,DAILY_QUESTIONS,type AssistantTransport,type ChatList,type ChatSummary,type Proposal} from '../../lib/assistant/client';
 import {ATTACHMENT_ACCEPT} from '../../lib/assistant/attachments';
 import {attachmentIssue} from '../../lib/assistant/photo';
 import './assistant.css';
@@ -286,12 +286,13 @@ export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport
  const [path,setPath]=useState('');
  useEffect(()=>{setPath(window.location.pathname);},[open]);
  const suggestions=suggestionsFor(path,canPreside,canManage);
+ const topicLabel={reminder:'Reminder',insight:'Insight',update:'Update'};
  const status=thinking?'Little is on it!':busy==='chat'?'Opening chat…':busy?'Saving…':'';
  const whatsNew=(titleId:string)=>alerts.items.length>0&&<section className="wd-assist-new" aria-labelledby={titleId}>
   <h3 id={titleId}>Updates</h3>
   <ul>{alerts.items.map(item=><li key={item.key}><button type="button" onClick={()=>onGoTo(item)}>
-   <span className="wd-assist-new-text">{item.state==='bell'&&<em className="wd-assist-flag">A little reminder</em>}<strong>{item.title}</strong><small>{item.detail}</small></span>
-   <span className="wd-assist-new-tile"><Sheep state={item.state} size={30}/></span>
+   <span className="wd-assist-new-text"><strong>{item.title}</strong>{item.detail&&<small>{item.detail}</small>}</span>
+   <ChevronRight size={18} aria-hidden="true"/>
   </button></li>)}</ul>
  </section>;
 
@@ -300,7 +301,7 @@ export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport
    <header className="wd-assist-header" inert={topics}>
     <button type="button" className="wd-assist-round wd-assist-history" aria-label="Chat history" aria-controls="wd-assist-chat-history" aria-expanded={topics} onClick={e=>openHistory(e.currentTarget)}><Clock3 size={20}/></button>
     <button type="button" className="wd-assist-name" aria-label="Little Assistant chat history" aria-controls="wd-assist-chat-history" aria-expanded={topics} onClick={e=>openHistory(e.currentTarget)}>
-     <Sheep state="white" size={58} className="wd-assist-header-sheep"/>
+     <Sheep state="white" size={32} className="wd-assist-header-sheep"/>
      <span className="wd-assist-pill"><strong>Little Assistant</strong><span className="wd-assist-status" role="status">{status}</span></span>
     </button>
     <button type="button" className="wd-assist-round wd-assist-close" aria-label="Close Little Assistant" onClick={onClose}><X size={20}/></button>
@@ -308,19 +309,17 @@ export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport
 
    <div className="wd-assist-scroll" ref={scroller} inert={topics}>
     {blocked?<div className="wd-assist-blocked">
-     <Sheep state="white" size={96} className="wd-assist-float"/>
      <h2>{blocked==='disabled'?'Little Assistant is not turned on yet':'Sign in to use Little Assistant'}</h2>
      <p>{blocked==='disabled'?'Your duties and requests still work as usual in Worship Duty.':'Your session ended. Sign in again, then reopen the assistant.'}</p>
     </div>:lines.length===0?<div className="wd-assist-welcome">
      <WordHeading text="What can I help with?"/>
-     <p className="wd-assist-tagline">Always here to lend a little help.</p>
-     {whatsNew('wd-assist-new-title')}
+      {whatsNew('wd-assist-new-title')}
      {!limitReached&&<ul className="wd-assist-suggest" aria-label="Suggested questions">{suggestions.map((s,i)=><li key={s} style={{animationDelay:`${300+i*60}ms`}}><button type="button" disabled={!!busy} onClick={()=>void ask(s)}>{s}<CornerDownRight size={18}/></button></li>)}</ul>}
     </div>:<ol className="wd-assist-thread" aria-label="Conversation">
      {lines.map((line,i)=>{
       const showDay=i===0||day(lines[i-1].at)!==day(line.at);
       return <li key={line.id} className="wd-assist-line" data-role={line.role}>
-       {showDay&&<time className="wd-assist-day" dateTime={line.at}>{day(line.at)} {time(line.at)}</time>}
+       {showDay&&<time className="wd-assist-day" dateTime={line.at}>{day(line.at)}</time>}
        {line.role==='member'?<p className="wd-assist-bubble">{line.text}</p>
        :line.role==='note'?<p className="wd-assist-note" role="alert">{line.text}</p>
        :<div className="wd-assist-answer">
@@ -342,8 +341,7 @@ export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport
    </div>
 
    {!blocked&&(limitReached?<div className="wd-assist-limit" role="status">
-    <Sheep state="white" size={56} className="wd-assist-float"/>
-    <div><strong>That’s all {DAILY_QUESTIONS} questions for today</strong><p>They come back at midnight. Your chats stay in History, and Yes or No on a waiting answer still works.</p></div>
+    <div><strong>That’s all {DAILY_QUESTIONS} questions for today</strong><p>Questions reset at midnight in Las Vegas. History and pending Yes or No actions stay available.</p></div>
    </div>:<form inert={topics} className="wd-assist-composer" onSubmit={submit} data-focused={focused||plus||!!draft||undefined} onFocus={()=>setFocused(true)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))setFocused(false);}}>
     <div className="wd-assist-chips" aria-label="Context"><span className="wd-assist-chip">{context}</span><span className="wd-assist-chip">Las Vegas time</span></div>
     <input ref={fileInput} type="file" hidden aria-label="Choose an image or file" accept={ATTACHMENT_ACCEPT} onChange={e=>selectAttachment(e.currentTarget)}/>
@@ -372,7 +370,7 @@ export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport
     <section id="wd-assist-chat-history" className="wd-assist-topics" aria-label="Chat history">
      <div className="wd-assist-topics-head">
       <button ref={historyClose} type="button" className="wd-assist-round" aria-label="Close history" onClick={()=>setTopics(false)}><X size={20}/></button>
-      <div className="wd-assist-topics-title"><Sheep state="white" size={56} className="wd-assist-wobble-slow"/><strong>Little Assistant</strong></div>
+      <strong className="wd-assist-topics-title">Chat history</strong>
       <button type="button" className="wd-assist-new-chat" disabled={thinking||!!busy} onClick={newChat}>New chat</button>
      </div>
      <div className="wd-assist-topics-body">
@@ -380,7 +378,7 @@ export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport
       {history&&history.topics.length>0&&<section aria-labelledby="wd-assist-topics-title" className="wd-assist-new">
        <h3 id="wd-assist-topics-title">For you</h3>
        <ul>{history.topics.map((t,i)=><li key={i}><button type="button" disabled={!t.ask||limitReached} onClick={()=>void ask(t.ask)}>
-        <span className="wd-assist-new-text"><em className="wd-assist-flag" data-kind={t.kind}>{TOPIC_LABEL[t.kind]}{t.flag?` · ${t.flag}`:''}</em><strong>{t.title}</strong>{t.detail&&<small>{t.detail}</small>}</span>
+        <span className="wd-assist-new-text"><em className="wd-assist-flag" data-kind={t.kind}>{topicLabel[t.kind]}{t.flag?` · ${t.flag}`:''}</em><strong>{t.title}</strong>{t.detail&&<small>{t.detail}</small>}</span>
         <ChevronRight size={18}/>
        </button></li>)}</ul>
       </section>}
@@ -388,9 +386,9 @@ export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport
        <h3 id="wd-assist-recent-title">Last 3 days</h3>
        {historyError?<div className="wd-assist-empty"><p role="alert">{historyError}</p><button type="button" className="wd-assist-new-chat" onClick={()=>{historyClose.current?.focus();setHistoryError('');void refreshHistory();}}>Retry</button></div>:!history?<p className="wd-assist-empty">Loading…</p>:history.recent.length?<ul className="wd-assist-chats">{history.recent.map(c=><li key={c.id}><button type="button" disabled={thinking||!!busy} onClick={()=>void openChat(c)}><span><strong>{c.title}</strong><small>{day(c.updatedAt)}, {time(c.updatedAt)}</small></span><ChevronRight size={18}/></button></li>)}</ul>:<p className="wd-assist-empty">No recent chats.</p>}
       </section>
-      {history&&<details className="wd-assist-archive">
+      {!!history?.archived.length&&<details className="wd-assist-archive">
        <summary><h3>Archive</h3><span>{history.archived.length}</span></summary>
-       {history.archived.length?<ul className="wd-assist-chats">{history.archived.map(c=><li key={c.id}><button type="button" disabled={thinking||!!busy} onClick={()=>void openChat(c)}><span><strong>{c.title}</strong><small>{day(c.updatedAt)}</small></span><ChevronRight size={18}/></button></li>)}</ul>:<p className="wd-assist-empty">No archived chats.</p>}
+       <ul className="wd-assist-chats">{history.archived.map(c=><li key={c.id}><button type="button" disabled={thinking||!!busy} onClick={()=>void openChat(c)}><span><strong>{c.title}</strong><small>{day(c.updatedAt)}</small></span><ChevronRight size={18}/></button></li>)}</ul>
       </details>}
      </div>
     </section>
