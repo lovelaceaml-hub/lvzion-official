@@ -182,6 +182,11 @@ test.describe('Talk v2 on an isolated loopback server',()=>{
    await page.goto(threadLink);
    const thread=page.getByRole('dialog',{name:'Replies'});
    await expect(thread.getByText('Fictional Duo welcome message')).toBeVisible();
+   const replyDock=thread.locator('.talk-thread-dock');
+   await expect.poll(async()=>{
+    const [panel,dock]=await Promise.all([thread.boundingBox(),replyDock.boundingBox()]);
+    return Math.abs(panel!.y+panel!.height-dock!.y-dock!.height);
+   }).toBeLessThan(24);
    await thread.getByRole('button',{name:'Mute thread'}).click();
    await expect(thread.getByRole('button',{name:'Unmute thread'})).toBeVisible();
    await page.reload();

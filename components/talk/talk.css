@@ -125,7 +125,7 @@
 .talk-mention-menu [aria-selected="true"] button,.talk-mention-menu button:hover{background:var(--lvz-surface)}
 .talk-mention-menu small{color:var(--lvz-ink-quiet)}
 .talk-thread{max-height:92dvh}
-.talk-thread .ui-sheet-body{display:grid;gap:var(--lvz-space-3);padding-bottom:0}
+.talk-thread .ui-sheet-body{display:grid;gap:var(--lvz-space-3);padding-bottom:0;overflow:visible}
 .talk-thread-head{position:sticky;top:0;z-index:1;padding-block:4px;background:var(--lvz-surface);display:flex;align-items:center;justify-content:space-between;gap:var(--lvz-space-3)}
 .talk-thread-head h2{margin:0;font-size:var(--lvz-text-lg)}
 .talk-thread-head small{color:var(--lvz-ink-quiet);overflow-wrap:anywhere}
@@ -140,6 +140,8 @@
 @media (min-width:640px){
  .talk-thread{width:50vw;max-width:560px;height:100dvh;max-height:100dvh;margin:0 0 0 auto;border-radius:28px 0 0 28px}
  .talk-thread[open]{animation:none}
+ .talk-thread .ui-sheet-body{display:flex;flex-direction:column;min-height:100%}
+ .talk-thread-dock{margin-top:auto}
 }
 @media (min-width:640px) and (max-width:899px){.talk-thread{width:50vw;max-width:none}}
 
