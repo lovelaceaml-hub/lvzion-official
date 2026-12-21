@@ -58,7 +58,7 @@ export default function Care({data,send,busy,prayersEnabled=false}:Props&{prayer
     opener.current=button;
     setPrayer(active===mode?null:{id:c.id,version:c.version,mode});
    }
-   return <li key={c.id} className="ui-glass gg-post" data-kind={c.kind} style={selected?{order:index*2}:undefined}>
+   return <li key={c.id} className="gg-post gg-care-post" data-kind={c.kind} style={selected?{order:index*2}:undefined}>
    <div className="gg-entry-head">
     <IconBox round>{c.kind==='prayer'?<Heart size={18}/>:initialsOf(c.aboutName??c.createdByName)}</IconBox>
     <div><strong>{c.title}</strong><small>{sharedPrayer?'Prayer topic':kindLabel(c.kind)} · {c.createdById===me.id?'You':c.createdByName} · {whenPosted(c.createdAt)}</small></div>
@@ -89,7 +89,7 @@ export default function Care({data,send,busy,prayersEnabled=false}:Props&{prayer
   </li>;})}</ul>
   {selected&&selectedMode&&<PrayerTopicPanel key={[me.id,me.groupId,me.unitId,me.inGroup,me.groupLeader,selected.id,selected.version,selectedMode].join('/')}
    topic={selected} mode={selectedMode} order={list.indexOf(selected)*2+1} close={closePrayer}/>}
-  </div>:<Empty title={show==='open'?'No open prayers or follow-ups.':'Nothing finished in the last 30 days.'}/>}
+  </div>:<Empty title={show==='open'?'No open prayers or follow-ups.':'None finished in the last 30 days.'}/>}
 
   <Sheet open={form!==null} title={form?.careId?'Edit':form?.kind==='prayer'?'Prayer request':'Follow-up'} onClose={()=>setForm(null)}>
    {form&&<form className="gg-form" onSubmit={e=>{e.preventDefault();if(form.title.trim().length>=2)void save();}}>
