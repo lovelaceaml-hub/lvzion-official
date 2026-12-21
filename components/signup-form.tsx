@@ -128,9 +128,12 @@ export default function SignupForm({enabled,local,siteKey}:{enabled:boolean;loca
 
  return <AuthShell compact title="Create your account." lede="Use a personal email you can open."
   after={<div className="lvz-auth-after">
-   <p><a className="ui-link" href="/sign-in">Already have an account? Sign in</a></p>
-   <p>Already have a member record or invitation? Use your invitation or <a className="ui-link" href="/request-access">ask your leader to verify access</a>.</p>
-   <p><a className="ui-link" href="/reset-password">Password recovery</a>. No personal email? Contact your authorized leader.</p>
+   <ul className="lvz-auth-links">
+    <li><a className="ui-link" href="/sign-in">Already have an account? Sign in</a></li>
+    <li><a className="ui-link" href="/request-access">Request access to your member record</a></li>
+    <li><a className="ui-link" href="/reset-password">Reset your password</a></li>
+   </ul>
+   <p>Use your invitation if you have one. If you don’t have a personal email, contact an authorized leader.</p>
   </div>}>
   {!enabled&&<p role="status" className="ui-notice lvz-auth-closed" data-tone="warning">Account signup will open once email delivery is ready. Please check back soon.</p>}
   <form className="lvz-auth-form" onSubmit={submit}>
@@ -148,7 +151,7 @@ export default function SignupForm({enabled,local,siteKey}:{enabled:boolean;loca
       <button type="button" className="ui-button ui-button-quiet" aria-pressed={show} onClick={()=>setShow(!show)}>{show?'Hide password':'Show password'}</button></div>
      <input className="ui-input" id="new-password" name="password" type={show?'text':'password'} autoComplete="new-password" minLength={6} maxLength={128} required aria-describedby="password-help"/></div>
     <p id="password-help" className="lvz-auth-help">Use at least 6 characters. A password manager can suggest and save one.</p>
-    <p className="lvz-auth-note">Your profile stays <strong>Unassigned</strong> until a leader verifies your membership and places you.</p>
+    <p className="lvz-auth-note">Your profile stays <strong>Unassigned</strong> until an authorized leader verifies your membership and places you.</p>
     <div hidden aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off"/></label></div>
     {enabled&&!local&&<CaptchaChallenge siteKey={siteKey} onToken={setCaptcha} onError={()=>setError('Verification unavailable. Reload and try again.')} resetVersion={resetVersion}/>}
     <button type="submit" className="ui-button ui-button-block" disabled={!enabled||busy||(!local&&!captcha)}>{busy?'Creating account…':<>Create account <ArrowRight size={20}/></>}</button>

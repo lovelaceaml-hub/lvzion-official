@@ -91,7 +91,8 @@
 .lvz-auth--compact .lvz-auth-alt:first-of-type{
  margin-top:var(--lvz-space-2)!important;
 }
-.lvz-auth--compact .lvz-auth-links{justify-content:flex-start}
+.lvz-auth--compact .lvz-auth-links{flex-direction:column;align-items:flex-start}
+.lvz-auth--compact .lvz-auth-after .lvz-auth-links{margin-top:0}
 .lvz-auth--compact .lvz-auth-after{margin-top:var(--lvz-space-4)}
 .lvz-auth--compact details{
  margin-block:var(--lvz-space-3);padding-top:0;
