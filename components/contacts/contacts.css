@@ -100,7 +100,7 @@ button.ui-stat:hover{filter:brightness(1.03)}
 .ct-seg-count{color:var(--lvz-ink-quiet);font-variant-numeric:tabular-nums}
 .ct-choices{margin:0 0 var(--lvz-space-4);padding:0;border:0;min-width:0}
 .ct-choices legend{margin-bottom:var(--lvz-space-2);font-size:var(--lvz-text-sm);font-weight:var(--lvz-weight-semibold)}
-.ct-choice-row{display:flex;flex-wrap:wrap;align-items:stretch;width:100%;border-radius:var(--lvz-radius-xl)}
+.ct-choice-row{display:flex;flex-wrap:wrap;align-items:stretch;width:100%;margin:0;border-radius:var(--lvz-radius-xl)}
 .ct-choice-row>button{flex:1 1 auto;min-height:var(--lvz-tap);max-width:100%;padding:var(--lvz-space-2) var(--lvz-space-3);white-space:normal;overflow-wrap:anywhere}
 .ct-quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--lvz-space-2);margin-top:var(--lvz-space-5)}
 .ct-quick .ui-button{min-width:0;min-height:var(--lvz-tap);flex-wrap:wrap;padding:var(--lvz-space-2);gap:var(--lvz-space-1);white-space:normal;overflow-wrap:anywhere}
@@ -129,6 +129,7 @@ button.ui-stat:hover{filter:brightness(1.03)}
 .ct-share-row>.ui-button{flex-shrink:0}
 .ct-share-error{display:flex;flex-wrap:wrap;align-items:center;gap:var(--lvz-space-2)}
 .ct-form-card .ui-input{min-width:0;max-width:100%}
+.ct-date-time{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:0 var(--lvz-space-3)}
 .ct-textarea-short{min-height:72px;resize:vertical}
 .ct-form-card .ui-field{grid-template-columns:minmax(0,1fr)}
 .ct-form-card .ui-picker{min-width:0;margin-bottom:var(--lvz-space-4)}

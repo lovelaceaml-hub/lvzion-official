@@ -17,6 +17,14 @@ const pad=(n:number)=>String(n).padStart(2,'0');
 /** A datetime-local value for a Date, in the device's own time. */
 export const localInput=(d:Date)=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const todayIso=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles'}).format(new Date());
+function DateTimeFields({value,onChange}:{value:string;onChange:(value:string)=>void}){
+ const [day,time]=value.split('T');
+ return <div className="ct-date-time">
+  <label className="ui-field">Date<input className="ui-input" type="date" value={day} onChange={e=>onChange(`${e.target.value}T${time}`)} required/></label>
+  <label className="ui-field">Time<input className="ui-input" type="time" value={time} onChange={e=>onChange(`${day}T${e.target.value}`)} required/></label>
+ </div>;
+}
+
 function Actions({busy,label,onCancel}:{busy:boolean;label:string;onCancel:()=>void}){
  return <div className="ct-form-actions"><button className="ui-button" type="submit" disabled={busy}>{busy?'Saving…':label}</button><button className="ui-button ui-button-secondary" type="button" disabled={busy} onClick={onCancel}>Cancel</button></div>;
 }
@@ -94,7 +102,7 @@ export function LogForm({record,people,initialKind,busy,onSubmit,onCancel,onPick
   </>}
   {(kind==='study'||kind==='visit')&&<Choices label="Their response (optional)" value={response as '1'|'2'|'3'|'4'|'5'|null} options={responses} onChange={setResponse}/>}
   <label className="ui-field">Note (optional)<textarea className="ui-input ct-textarea-short" value={note} onChange={e=>setNote(e.target.value)} maxLength={500} rows={2} autoComplete="off"/></label>
-  <label className="ui-field">When<input className="ui-input" type="datetime-local" value={at} onChange={e=>setAt(e.target.value)} required/></label>
+  <DateTimeFields value={at} onChange={setAt}/>
   {record&&record.sharedCount>0&&<p className="ui-hint">Everyone this contact is shared with sees what you log.</p>}
   <Actions busy={busy} label="Save" onCancel={onCancel}/>
  </form>;
@@ -130,7 +138,7 @@ export function ScheduleForm({record,memberId,reschedule,busy,onSubmit,onCancel,
     <label className="ui-field">Lessons (optional)<input className="ui-input" inputMode="numeric" value={lessons} onChange={e=>setLessons(e.target.value)} maxLength={40} autoComplete="off"/></label>
    </>}
   </>}
-  <label className="ui-field">Date and time<input className="ui-input" type="datetime-local" value={due} onChange={e=>setDue(e.target.value)} required/></label>
+  <DateTimeFields value={due} onChange={setDue}/>
   <p className="ui-hint">Enter your local time. My Week shows your step in Las Vegas time.</p>
   <Actions busy={busy} label="Save" onCancel={onCancel}/>
  </form>;

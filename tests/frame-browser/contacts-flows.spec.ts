@@ -34,9 +34,14 @@ test('plan a study: it starts at the next lesson and is assigned to me',async({p
  await openPerson(page,'Example Person 1');
  await expect(page.getByText('Next: EA 3')).toBeVisible();
  await page.getByRole('button',{name:'Plan a next step'}).click();
+ const tomorrow=new Date(Date.now()+86400000);
+ const date=[tomorrow.getFullYear(),tomorrow.getMonth()+1,tomorrow.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
+ await page.getByLabel('Date',{exact:true}).fill(date);
+ await page.getByLabel('Time',{exact:true}).fill('18:30');
  await page.getByRole('button',{name:'Save',exact:true}).click();
  const sent=api.commands.at(-1)!;
  expect(sent.operation).toBe('schedule');
+ expect(sent.data.due).toBe(await page.evaluate(day=>new Date(day+'T18:30').toISOString(),date));
  expect(sent.data).toMatchObject({target:ME,kind:'study',mode:'in_person',course:'ea',lessons:'3',text:'Bible study'});
 });
 
