@@ -7,6 +7,11 @@ import {OTHER,rid,sid} from './worship-fixture';
 const day=(page:Page,name:string)=>page.getByRole('group',{name:'Days this week'}).getByRole('button',{name:new RegExp('Select '+name)});
 const side=(page:Page)=>page.getByRole('complementary',{name:'More this week'});
 
+test('the canonical My Week fallback opens Week in the legacy Home',async({page})=>{
+ await openMyWeek(page,{path:'/members?view=week'});
+ await expect(page.getByRole('heading',{name:'My Week',level:1})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Week',exact:true})).toHaveAttribute('aria-pressed','true');
+});
 test('an ordinary week shows each app once and what is next',async({page})=>{
  await openMyWeek(page);
  await expect(page.getByText('December 14 to 20')).toBeVisible();
