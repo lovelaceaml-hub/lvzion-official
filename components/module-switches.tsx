@@ -45,37 +45,41 @@ export default function ModuleSwitches(){
   finally{setBusy(false);}
  }
  const groups=data?STATUS_ORDER.map(s=>({status:s,modules:data.modules.filter(m=>m.status===s)})).filter(g=>g.modules.length):[];
- return <main className="ui-page"><div className="ui-main ui-narrow appearance-main notify-main compact-settings switch-main">
+ return <main className="ui-page"><div className="ui-main ui-narrow appearance-main settings-wide notify-main compact-settings switch-main">
   <FrameControls {...controls}/>
   <PageHeading title="Open, pause or retire apps" lede="Reopening restores member access. Public pages use separate settings. Each change logs your reason."/>
   {error&&<p className="settings-notice" role="alert"><Grid2X2 size={18} aria-hidden="true"/><span>{error}</span></p>}
   {!data&&!error&&<p className="ui-hint" role="status">Loading…</p>}
   {data&&!data.modules.length&&<p className="settings-notice"><Grid2X2 size={18} aria-hidden="true"/>No apps yet.</p>}
-  {groups.map(g=><Fragment key={g.status}>
-   <h2 className="settings-label">{STATUS_WORDS[g.status].label}</h2>
-   <p className="settings-group-detail">{STATUS_WORDS[g.status].detail}</p>
-   <ul className="settings-card switch-list">{g.modules.map(m=><li key={m.id} className="switch-item">
-    <div className="notify-row"><span className="settings-text"><strong>{m.name}</strong></span>
-     {editing!==m.id&&<button type="button" className="ui-button ui-button-secondary" aria-label={'Change '+m.name}
-      ref={node=>{if(node)changeButtons.current.set(m.id,node);else changeButtons.current.delete(m.id);}}
-      disabled={busy} onClick={()=>start(m)}>Change</button>}</div>
-    {editing===m.id&&<div className="switch-edit" ref={editPanel} tabIndex={-1} role="group" aria-label={'Change '+m.name}>
-     <Picker label="Change to" value={target} disabled={busy} options={targetsFor(m.status).map(t=>({value:t,label:ACTION_WORDS[t]}))} onChange={v=>setTarget(v as SwitchTarget)}/>
-     <p className="ui-hint">{STATUS_WORDS[target].detail}</p>
-     <label className="switch-reason"><span>Reason</span><textarea rows={2} maxLength={300} disabled={busy} value={reason} onChange={e=>setReason(e.target.value)}/></label>
-     <div className="switch-actions">
-      <button type="button" className="ui-button" aria-label={ACTION_WORDS[target]+' '+m.name} disabled={busy} onClick={()=>void save(m)}>{ACTION_WORDS[target]}</button>
-      <button type="button" className="ui-button ui-button-secondary" disabled={busy} onClick={()=>{restoreChange.current=m.id;setEditing(null);setStatus('');}}>Cancel</button>
-     </div>
-     <p className="ui-hint notify-status" role="status">{status}</p>
-    </div>}
-   </li>)}</ul>
-  </Fragment>)}
-  {!editing&&<p className="ui-hint notify-status" role="status">{status}</p>}
-  {data&&data.log.length>0&&<>
+  <div className="settings-columns">
+   <div>
+    {groups.map(g=><Fragment key={g.status}>
+     <h2 className="settings-label">{STATUS_WORDS[g.status].label}</h2>
+     <p className="settings-group-detail">{STATUS_WORDS[g.status].detail}</p>
+     <ul className="settings-card switch-list">{g.modules.map(m=><li key={m.id} className="switch-item">
+      <div className="notify-row"><span className="settings-text"><strong>{m.name}</strong></span>
+       {editing!==m.id&&<button type="button" className="ui-button ui-button-secondary" aria-label={'Change '+m.name}
+        ref={node=>{if(node)changeButtons.current.set(m.id,node);else changeButtons.current.delete(m.id);}}
+        disabled={busy} onClick={()=>start(m)}>Change</button>}</div>
+      {editing===m.id&&<div className="switch-edit" ref={editPanel} tabIndex={-1} role="group" aria-label={'Change '+m.name}>
+       <Picker label="Change to" value={target} disabled={busy} options={targetsFor(m.status).map(t=>({value:t,label:ACTION_WORDS[t]}))} onChange={v=>setTarget(v as SwitchTarget)}/>
+       <p className="ui-hint">{STATUS_WORDS[target].detail}</p>
+       <label className="switch-reason"><span>Reason</span><textarea rows={2} maxLength={300} disabled={busy} value={reason} onChange={e=>setReason(e.target.value)}/></label>
+       <div className="switch-actions">
+        <button type="button" className="ui-button" aria-label={ACTION_WORDS[target]+' '+m.name} disabled={busy} onClick={()=>void save(m)}>{ACTION_WORDS[target]}</button>
+        <button type="button" className="ui-button ui-button-secondary" disabled={busy} onClick={()=>{restoreChange.current=m.id;setEditing(null);setStatus('');}}>Cancel</button>
+       </div>
+       <p className="ui-hint notify-status" role="status">{status}</p>
+      </div>}
+     </li>)}</ul>
+    </Fragment>)}
+    {!editing&&<p className="ui-hint notify-status" role="status">{status}</p>}
+   </div>
+  {data&&data.log.length>0&&<div>
    <h2 className="settings-label">Recent changes</h2>
    <ul className="settings-card switch-list" aria-label="Recent changes">{data.log.map(e=><li key={e.id} className="notify-row"><span className="settings-text">
     <strong>{e.module}: {STATUS_WORDS[e.from].label} to {STATUS_WORDS[e.to].label}</strong><small>{e.reason} · {when(e.at)}</small></span></li>)}</ul>
-  </>}
+  </div>}
+  </div>
  </div></main>;
 }
