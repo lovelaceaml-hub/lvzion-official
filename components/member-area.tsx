@@ -20,7 +20,7 @@ export default function MemberArea({location,talkActivity,talkReportNeed}:{locat
   await refresh();
  }
  if(!data)return <AuthShell mark={false} eyebrow="Your community" title="LV Zion">
-  <p role="status" className="ui-notice">{error||'Loading your authorized member space…'}</p>
+  <p role="status" className="ui-notice">{error||'Loading…'}</p>
   {error&&<><button className="ui-button ui-button-secondary" onClick={()=>void refresh().catch(()=>{})}>Try again</button>
    <a className="ui-button ui-button-block lvz-auth-action" href="/sign-in">Sign in</a></>}
  </AuthShell>;

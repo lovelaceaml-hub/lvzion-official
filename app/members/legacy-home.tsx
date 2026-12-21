@@ -9,8 +9,8 @@ import {useMemberFeed,useMemberWorkspace} from '../../lib/use-member-workspace';
 
 export default function Members({talkReportNeed,openWeek}:{talkReportNeed?:ReactNode;openWeek?:boolean}){
  const {data,error}=useMemberWorkspace();
- if(!data)return <AuthShell mark={false} eyebrow="Your community" title="My Week">
-  <p role="status" className="ui-notice">{error||'Loading your authorized member space…'}</p>
+ if(!data)return <AuthShell mark={false} title={openWeek?"My Week":"Home"}>
+  <p role="status" className="ui-notice">{error||'Loading…'}</p>
   {error&&<a className="ui-button ui-button-block lvz-auth-action" href="/sign-in">Sign in</a>}
  </AuthShell>;
  if(data.self.status==='intake'&&!data.permissions.organization)return <UnassignedMember data={data}/>;

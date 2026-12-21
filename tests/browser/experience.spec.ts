@@ -43,7 +43,7 @@ test('notifications are scope-derived and hide request names or contact details'
  await expect(page.locator('.lvz-notice-list')).not.toContainText('Isla Example');
  await expect(page.locator('.lvz-notice-list')).not.toContainText('@example.invalid');
  await page.getByRole('button',{name:/Account request needs verification/}).click();
- await expect(page.getByRole('heading',{name:/What needs/})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Manage',level:1,exact:true})).toBeVisible();
  await expect(page.getByRole('link',{name:/Open management tools/})).toBeVisible();
 });
 test('ordinary member cannot access Manage or other groups through shell',async({page})=>{

@@ -212,9 +212,9 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
   :{title:day===today?'Nothing scheduled today':'Nothing scheduled',text:''};
  const backToToday=selectedDay!==today?<TextAction label="Back to today" onClick={()=>{setSelectedDay(today);setAnchor(today);}}>Today</TextAction>:undefined;
  function hero(){
-  if(!next)return <Hero className="lvz-next" titleId="lvz-next-title" tag="Your schedule" title="Nothing scheduled yet."
-   detail={demo?'No sample activities are planned.':'When an approved app schedules something for you, it appears here.'}
-   art={<Sun/>} action={apps.length?<button type="button" className="ui-hero-action" onClick={openApps}>Browse your apps <ArrowRight size={18}/></button>:undefined}/>;
+  if(!next)return <Hero className="lvz-next" titleId="lvz-next-title" tag="Your schedule" title="Nothing scheduled"
+   detail={demo?'No sample activities are planned.':'Your next activity will appear here.'}
+   art={<Sun/>} action={apps.length?<button type="button" className="ui-hero-action" onClick={openApps}>Browse apps <ArrowRight size={18}/></button>:undefined}/>;
   const running=next.date===today&&(next.allDay||now!==''&&next.startTime<=now);
   const when=next.date===today?'Today':next.date===addCalendarDays(today,1)?'Tomorrow':formatDay(next.date,{weekday:'long',month:'short',day:'numeric'});
   return <Hero className="lvz-next" titleId="lvz-next-title" tag={running?'Happening now':'Your next activity'} title={next.title}
@@ -284,7 +284,7 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
       {unified?hasManage&&reviewEntry:hero()}
       {!demo&&(unified||!myWeek.loading)&&weekEntry}
       {!unified&&quickAccess}
-      {demo&&<p className="lvz-hint">Favorites in this example are temporary and do not sync to an account.</p>}
+      {demo&&<p className="lvz-hint">Demo favorites reset when you reload.</p>}
       <SectionHeader title={unified?'Today':'Today at a glance'} id="lvz-period-title" note={formatDay(today,{month:'short',day:'numeric'})}/>
       {!demo&&!experienceReady&&!experienceFailed?<p role="status">Loading activity…</p>:
        !experienceFailed||activities.length>0?agenda(emptyDay(today)):null}
@@ -314,10 +314,10 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
    </aside>}
    {!unified&&period!=='week'&&<aside className="lvz-home-side" aria-label="Your community">
     <div className="ui-glass lvz-rail">
-     <p className="ui-eyebrow">Your community, at a glance</p>
+     <p className="ui-eyebrow">Your group</p>
      <span className="lvz-rail-art" aria-hidden="true"><UsersRound/></span>
      <h2>{group}</h2>
-     <p className="lvz-rail-lede">{unit==='Unassigned'?'Your placement is set by an authorized leader.':unit}</p>
+     <p className="lvz-rail-lede">{unit==='Unassigned'?'A leader assigns your unit.':unit}</p>
      <ul className="ui-list lvz-rail-list">
       <li><Row href={route('people')} label={'Open your group directory, '+group} lead={<IconBox><UsersRound size={22}/></IconBox>}
        title="Group directory" detail={'Names only · '+plural(w.directory.length,'visible member','visible members')}/></li>
@@ -329,7 +329,7 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
   </div>}
   {section==='manage'&&userManages&&<section className="lvz-management">
    <button type="button" className="lvz-back-link" aria-label="Back to Home" onClick={resetHome}><ChevronLeft size={18}/> Home</button>
-   <PageHeading eyebrow="Your responsibilities" title="What needs your attention." lede="Only responsibilities assigned to your organizational or department scope are shown."/>
+   <PageHeading title="Manage" lede="Reviews and tools for the people you lead."/>
    <StatGrid label="Your scope">
     <StatTile label="Members in your scope" value={w.managedMembers.length}/>
     <StatTile label="Items to review" value={notices.length} tone={notices.length?'accent':undefined}/>
@@ -339,13 +339,12 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
    <div className="ui-glass ui-glass-tight">
     {notices.length?<ul className="ui-list lvz-manage-actions">{notices.map(n=><li key={n.id}>
      <Row href={route('manage')} lead={<IconBox><Bell size={20}/></IconBox>} title={n.title} detail={n.description} end={<span className="lvz-review">Review</span>}/></li>)}</ul>:
-     <EmptyState icon={<Check/>} title="Nothing waiting">There are no pending items in this authorized view.</EmptyState>}
+     <EmptyState icon={<Check/>} title="No pending reviews"/>}
    </div>
    {reviews.some(r=>r.route&&r.count>0)&&<><SectionHeader title="In your apps"/>
     <div className="ui-glass ui-glass-tight"><ul className="ui-list lvz-manage-actions">{reviews.filter(r=>r.route&&r.count>0).map(r=><li key={r.key}>
      <Row href={r.route} lead={<IconBox><Bell size={20}/></IconBox>} title={r.name} detail={r.count===1?'1 item waits for your review':r.count+' items wait for your review'} end={<span className="lvz-review">Review</span>}/></li>)}</ul></div></>}
    <a href={route('manage')} className="ui-button ui-button-block lvz-primary-link"><ShieldCheck size={18}/> Open management tools <ArrowRight size={18}/></a>
-   <p className="lvz-hint">Account verification, department changes, member transfers and appointments are managed in their authorized sections.</p>
   </section>}
   {section==='notifications'&&<section className="lvz-notifications">
     <PageHeading title="Notifications" lede={<a href="/settings/notifications">Notification settings</a>}/>
@@ -367,8 +366,7 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
       <Row onClick={()=>{void openNotice(n);}} lead={<IconBox><ModuleIcon route={n.route} size={20}/></IconBox>}
        title={n.title} detail={n.description} end={n.readAt?undefined:<Tag>New</Tag>}/>
      </li>)}</ul></div>:
-      <div className="ui-glass"><EmptyState icon={<Bell/>} title={noticeFilter==='unread'?'Nothing unread':'No recent updates'}>
-       Updates from your approved apps appear here.</EmptyState></div>}
+      <div className="ui-glass"><EmptyState icon={<Bell/>} title={noticeFilter==='unread'?'No unread updates':'No recent updates'}/></div>}
     </>}
    </section>}
   </main>
@@ -382,7 +380,7 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
      {selectedEvent.location&&<li><Row lead={<IconBox><MapPin size={20}/></IconBox>} title={selectedEvent.location}/></li>}
     </ul></div>
     <p className="lvz-detail-context">{selectedEvent.context}</p>
-    {selectedEvent.source==='fictional'&&<p className="ui-notice lvz-detail-warning" data-tone="warning"><Info size={18}/><span>Sample-only content. No real appointment, check-in, or connected application is represented.</span></p>}
+    {selectedEvent.source==='fictional'&&<p className="ui-notice lvz-detail-warning" data-tone="warning"><Info size={18}/><span>Sample-only content. No real booking or check-in.</span></p>}
     <button type="button" className="ui-button ui-button-block" onClick={closeActivity}>Done</button>
    </>}
   </dialog>
@@ -390,7 +388,7 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
    {selectedApp&&<><div className="lvz-sheet-heading"><div><p className="ui-eyebrow">App concept</p><h2>{selectedApp.name}</h2></div>
     <button type="button" className="lvz-sheet-close" onClick={closeModule} aria-label="Close module"><X size={22}/></button></div>
     {appIcon(selectedApp,'lvz-module-mark')}
-    <p className="lvz-detail-context">{selectedApp.description}</p><p className="lvz-hint">No official app has been selected. This landing page has no account, data, or working app functions.</p>
+    <p className="lvz-detail-context">{selectedApp.description}</p><p className="lvz-hint">No official app has been selected. This is a preview.</p>
     <button type="button" className="ui-button ui-button-block" onClick={closeModule}>Return to Home</button></>}
   </dialog>
  </div>;
