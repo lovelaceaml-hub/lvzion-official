@@ -14,7 +14,14 @@ async function pick(page:Page,scope:ReturnType<Page['getByRole']>,label:RegExp,o
  await page.getByRole('option',{name:option}).click();
 }
 async function showWeekOf(page:Page,day:string){
- if(mondayOf(day)!==mondayOf(vegasDay()))await page.getByRole('button',{name:/^Next week/}).click();
+ const target=mondayOf(day),app=page.locator('[data-pr-week]');
+ await expect(app).toBeVisible();
+ const current=await app.getAttribute('data-pr-week');
+ if(current!==target){
+  const direction=current&&current>target?'Previous week':'Next week';
+  await page.getByRole('button',{name:direction,exact:true}).click();
+  await expect(app).toHaveAttribute('data-pr-week',target);
+ }
 }
 
 test('a member plans with a partner from another group, the leader reviews after, a partner records the one result',async({page})=>{
@@ -66,6 +73,8 @@ test('a member plans with a partner from another group, the leader reviews after
 
  await pr.endSessions();
  await pr.as(member.hugo);
+ await page.locator('.app-frame-nav').getByRole('button',{name:'Preaching'}).click();
+ await showWeekOf(page,vegasDay());
  await page.getByRole('button',{name:/Fictional Library Lobby/}).first().click();
  await sessionSheet(page).getByRole('button',{name:'Record result'}).click();
  const result=page.getByRole('dialog',{name:'Record the result'});
@@ -227,7 +236,7 @@ test('wide screens keep the list on the left and the open session on the right',
  await plan.getByLabel('Partner needed').check();
  await plan.getByRole('button',{name:'Plan it'}).click();
  await expect(status(page)).toContainText('Partners are asked to confirm');
- for(const width of [320,390,700,1280]){
+ for(const width of [320,390,640,700,1280]){
   await page.setViewportSize({width,height:width>900?900:800});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
  }
@@ -236,6 +245,40 @@ test('wide screens keep the list on the left and the open session on the right',
  await expect(sessionSheet(page)).toHaveCount(0);
  await capture(page,'preaching-wide');
  await pr.close();
+});
+
+test('a narrow dark phone keeps the suggestion form and retry usable by keyboard',async({page})=>{
+ await page.setViewportSize({width:320,height:700});
+ await page.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
+ const pr=await openPreaching(page,{as:member.gina});
+ try{
+  await page.locator('.app-frame-nav').getByRole('button',{name:'Places'}).click();
+  const trigger=page.getByRole('button',{name:'Suggest a place'});
+  await trigger.focus();
+  await page.keyboard.press('Enter');
+  const sheet=page.getByRole('dialog',{name:'Suggest a place'});
+  await expect(sheet.getByRole('heading')).toBeFocused();
+  const title='Fictional Community Center and Neighborhood Reading Room';
+  await sheet.getByLabel('Name').fill(title);
+  await page.route('**/api/preaching/command',route=>route.fulfill({status:503,json:{error:'Try again shortly.'}}),{times:1});
+  await sheet.getByRole('button',{name:'Send suggestion'}).click();
+  await expect(sheet.getByRole('alert')).toHaveText('Try again shortly.');
+  await expect(sheet.getByLabel('Name')).toHaveValue(title);
+  await page.evaluate(()=>{
+   const root=document.documentElement;
+   root.style.fontSize='200%';
+   for(const size of ['xs','sm','md','lg','xl','2xl','3xl']){
+    const token='--lvz-text-'+size;
+    const value=parseFloat(getComputedStyle(root).getPropertyValue(token));
+    if(Number.isFinite(value))root.style.setProperty(token,2*value+'px');
+   }
+  });
+  expect(await sheet.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBeTruthy();
+  await capture(page,'preaching-suggestion-320-dark-large');
+  await page.keyboard.press('Escape');
+  await expect(sheet).not.toBeVisible();
+  await expect(trigger).toBeFocused();
+ }finally{await pr.close();}
 });
 
 test('protected endpoints refuse anonymous requests',async({request})=>{

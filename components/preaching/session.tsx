@@ -12,8 +12,8 @@ export function SessionRow({session,now,onOpen,selected}:{session:Session;now:nu
  return <button type="button" className="pr-row" aria-current={selected?'true':undefined} onClick={onOpen}>
   <span className="pr-when"><strong>{dayLabel(sessionDay(session))}</strong><small>{timeRange(session.start,session.end)}</small></span>
   <span className="pr-what"><strong>{session.place?.label??'Place removed'}</strong>
-   <small>{others.length?(session.mine?'With ':'')+others.map(p=>p.name).join(', '):'Partner needed'}</small></span>
-  <StatusTag status={status}/>
+   <small>{others.length?(session.mine?'With ':'')+others.map(p=>p.name).join(', '):'Partner needed'}</small>
+   <span className="pr-row-tags"><StatusTag status={status}/></span></span>
  </button>;
 }
 
@@ -32,7 +32,7 @@ export function SessionDetail({session,now,send,busy,onOpen}:{session:Session;no
   <p className="pr-detail-time">{timeRange(session.start,session.end)}</p>
   <p className="pr-quiet">{status.detail}</p>
   <dl className="pr-facts">
-   <div><dt><MapPin size={18}/><span className="ui-visually-hidden">Place</span></dt><dd>{session.place?<>{session.place.label}{session.place.region&&<small>{[session.place.area,session.place.region].filter(Boolean).join(', ')}</small>}{session.place.address&&<small>{session.place.address}</small>}</>:'Place removed'}</dd></div>
+   <div><dt><MapPin size={18}/><span className="ui-visually-hidden">Place</span></dt><dd>{session.place?<>{session.place.label}{(session.place.area||session.place.region)&&<small>{[session.place.area,session.place.region].filter(Boolean).join(', ')}</small>}{session.place.address&&<small>{session.place.address}</small>}</>:'Place removed'}</dd></div>
    <div><dt><UsersRound size={18}/><span className="ui-visually-hidden">People</span></dt><dd>
     <ul className="pr-people">{session.participants.map(p=><li key={p.id}><span>{p.self?'You':p.name}</span>
      {session.phase==='published'&&<small data-tone={p.response==='declined'?'danger':undefined}>{p.response==='accepted'?'Confirmed':p.response==='declined'?'Declined':p.reconfirm?'Confirming again':'Not answered yet'}</small>}
@@ -44,7 +44,7 @@ export function SessionDetail({session,now,send,busy,onOpen}:{session:Session;no
    <strong>Are you still going today?</strong>
    <div className="pr-actions"><button type="button" className="ui-button" aria-pressed={self.dayCheck?.answer==='coming'} disabled={busy} onClick={()=>void check('coming')}><Check size={18}/>Coming</button>
     <button type="button" className="ui-button ui-button-secondary" aria-pressed={self.dayCheck?.answer==='cannot'} disabled={busy} onClick={()=>void check('cannot')}>Cannot go</button></div>
-   <small>Cannot tells your partners and leaders. The session stays until someone changes or cancels it.</small></div>}
+   <small>Cannot go alerts your partners and leaders. The session stays scheduled.</small></div>}
   {session.changeReason&&<p className="pr-quiet">Last change: {session.changeReason}</p>}
   {session.report&&<div className="pr-report"><strong>{session.report.outcome==='completed'?'We went':'Not held'}</strong>{countTotal(session.report.counts)>0&&<span>{countTotal(session.report.counts)} {countTotal(session.report.counts)===1?'person':'people'} preached to</span>}{session.report.note&&<p>{session.report.note}</p>}
    <small>Recorded by {session.report.authorSelf?'you':session.report.author}{session.report.corrected?' · corrected':''}</small></div>}
