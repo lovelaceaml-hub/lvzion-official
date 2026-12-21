@@ -239,7 +239,7 @@ function ProgramEditor({service,program,api,board,act,onError,onDirty,now}:{serv
   // Laid out like the Preparation songs (Anthony, 2026-12-19): the short label and the song on one line, then an X
   // that takes the song off and starts choosing the next one, so there is no Change button.
   return <div className="wds-slot" data-active={active||undefined}><span className="wds-slot-label">{SLOT_NAMES[section]}</span>
-   {value?<span className="wds-slot-song">{song?<><span className="wds-num">{song.code}</span><span className="wds-title">{song.title}</span>{book&&<AgeDot song={song} today={today}/>}</>:<span className="wds-title">Song unavailable</span>}</span>:<span className="wds-slot-song wds-slot-empty">Not chosen</span>}
+   {value?<span className="wds-slot-song">{song?<><span className="wds-num">{song.code}</span><span className="wds-title" title={song.title}>{song.title}</span>{book&&<AgeDot song={song} today={today}/>}</>:<span className="wds-title">Song unavailable</span>}</span>:<span className="wds-slot-song wds-slot-empty">Not chosen</span>}
    {value?<button type="button" className="wd-round wds-slot-clear" aria-label={`Remove the ${SLOT_NAMES[section]} song`} onClick={()=>{update(section,1,'');setSlot(section);}}><X size={16}/></button>
     :<button type="button" className="ui-button ui-button-quiet" aria-pressed={active} aria-label={`${active?'Choosing':'Pick'} the ${SLOT_NAMES[section]} song`} onClick={()=>setSlot(active?'':section)}>{active?'Choosing':'Pick'}</button>}
   </div>;};

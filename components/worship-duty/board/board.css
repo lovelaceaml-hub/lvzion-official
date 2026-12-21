@@ -194,7 +194,9 @@ button.wds-age::after{content:"";position:absolute;inset:-8px}
 @media (max-width:389px){
  .wdb-day{gap:var(--lvz-space-2);grid-template-columns:44px minmax(0,1fr)}
  .wdb-date{width:44px}
- .wdb-card-head{flex-wrap:wrap;gap:var(--lvz-space-2);padding-inline:var(--lvz-space-2)}
+ .wdb-card-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:var(--lvz-space-2);padding-inline:var(--lvz-space-2)}
+ .wdb-card-head>.ui-tag{grid-column:2;justify-self:start}
+ .wdb-card-head>.wdb-chev{grid-area:1 / 3}
  .wdb-card-body{padding-inline:var(--lvz-space-2)}
  .wds-num{min-width:0}
  .wds-slot-label{flex-basis:3.6em;overflow-wrap:anywhere}

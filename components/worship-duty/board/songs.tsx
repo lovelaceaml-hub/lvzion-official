@@ -57,8 +57,8 @@ export function SongFinder({book,client,today,label,onPick,chosen=[]}:{book:Song
  const shown=direct.slice(0,limit);
  const row=(s:BookSong,line?:string)=><li key={s.key} data-chosen={chosen.includes(s.id)||undefined}>
   <div className="wds-row">
-   {onPick?<button type="button" className="wds-pick" onClick={()=>onPick(s)} aria-label={`${chosen.includes(s.id)?'Chosen: ':'Choose '}${s.code} ${s.title}`}><span className="wds-num">{s.code}</span><span className="wds-title">{s.title}{line&&<small>{line}</small>}</span></button>
-    :<span className="wds-pick"><span className="wds-num">{s.code}</span><span className="wds-title">{s.title}{line&&<small>{line}</small>}</span></span>}
+   {onPick?<button type="button" className="wds-pick" onClick={()=>onPick(s)} aria-label={`${chosen.includes(s.id)?'Chosen: ':'Choose '}${s.code} ${s.title}`}><span className="wds-num">{s.code}</span><span className="wds-title" title={s.title}>{s.title}{line&&<small>{line}</small>}</span></button>
+    :<span className="wds-pick"><span className="wds-num">{s.code}</span><span className="wds-title" title={s.title}>{s.title}{line&&<small>{line}</small>}</span></span>}
    <span className="wds-time">{minutes(s.seconds)}</span>
    <AgeDot song={s} today={today} open={open===s.key} onToggle={()=>setOpen(open===s.key?'':s.key)}/>
   </div>
@@ -67,7 +67,7 @@ export function SongFinder({book,client,today,label,onPick,chosen=[]}:{book:Song
  return <div className="wds-finder">
   <div className="wds-search-row">
    <Picker label="Song category" hideLabel value={category} options={['All','Appendix',...categories(book.songs)].map(c=>({value:c,label:c==='All'?'All songs':c}))} onChange={setCategory}/>
-   <input type="search" className="ui-input wds-search" aria-label={label} placeholder={book.lyrics?'Number, title or lyrics':'Number or title'} value={query} onChange={e=>{setQuery(e.target.value);setLimit(60);}} autoComplete="off"/>
+   <input type="search" className="ui-input wds-search" aria-label={label} placeholder={book.lyrics?'Title, #, lyrics':'Title or number'} value={query} onChange={e=>{setQuery(e.target.value);setLimit(60);}} autoComplete="off"/>
   </div>
   {!direct.length&&!fromLyrics.length?<p className="wds-empty">{book.songs.length?'No songs match.':'The song book is empty.'}</p>:
    <ol className="wds-list" aria-label="Songs">{shown.map(s=>row(s))}{fromLyrics.map(m=>row(m.song,m.line))}</ol>}
@@ -101,7 +101,7 @@ function RareList({book,today}:{book:SongBook;today:string}){
  const list=rarelySung(book.songs,today).slice(0,40);
  if(!list.length)return <p className="wds-empty">{book.songs.length?'Every song was sung in the last 90 days.':'No songs in the book.'}</p>;
  return <><p className="wds-note">Not sung for 90 days or more, oldest first.</p>
-  <ol className="wds-list" aria-label="Rarely sung songs">{list.map(s=><li key={s.key}><div className="wds-row"><span className="wds-pick"><span className="wds-num">{s.code}</span><span className="wds-title">{s.title}</span></span><span className="wds-time">{minutes(s.seconds)}</span><AgeDot song={s} today={today}/></div></li>)}</ol></>;
+  <ol className="wds-list" aria-label="Rarely sung songs">{list.map(s=><li key={s.key}><div className="wds-row"><span className="wds-pick"><span className="wds-num">{s.code}</span><span className="wds-title" title={s.title}>{s.title}</span></span><span className="wds-time">{minutes(s.seconds)}</span><AgeDot song={s} today={today}/></div></li>)}</ol></>;
 }
 
 function ServicesHistory({book,client,today,onChanged}:{book:SongBook;client:BoardClient;today:string;onChanged:()=>void}){
