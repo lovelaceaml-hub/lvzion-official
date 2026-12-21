@@ -102,13 +102,75 @@ test('folding the phone while Little is open switches it to the sheet and back',
  expect(await page.evaluate(()=>document.querySelectorAll('dialog:modal').length)).toBe(0);
  await expect.poll(()=>page.evaluate(()=>getComputedStyle(document.body).position)).toBe('static');
 });
-test('the inner display sideways keeps Little as a sheet (wide layouts would not fit beside it)',async({page})=>{
- await page.setViewportSize({width:951,height:669});
+test('rotating the inner display preserves Little’s draft and uncovers the page on return',async({page})=>{
+ await page.setViewportSize({width:669,height:951});
  await openWorship(page,'white');
  await page.locator('.wd-sheep-button').click();
- await expect(page.locator('dialog.wd-assist')).not.toHaveAttribute('data-beside',/./);
- expect(await page.evaluate(()=>document.querySelectorAll('dialog:modal').length)).toBe(1);
+ const sheet=page.locator('dialog.wd-assist');
+ const composer=sheet.getByRole('textbox',{name:'Ask Little'});
+ await expect(sheet).toHaveAttribute('data-beside','true');
+ await composer.fill('Fictional unsent question');
+ await page.setViewportSize({width:951,height:669});
+ await expect(sheet).toHaveAttribute('open','');
+ await expect(sheet).not.toHaveAttribute('data-beside',/./);
+ await expect.poll(async()=>Math.round((await sheet.boundingBox())!.width)).toBe(951);
+ expect((await sheet.boundingBox())!.y).toBeGreaterThan(0);
+ await expect.poll(()=>page.evaluate(()=>getComputedStyle(document.body).position)).toBe('fixed');
+ await expect(composer).toHaveValue('Fictional unsent question');
+ await expect(composer).toBeFocused();
+ await page.setViewportSize({width:669,height:951});
+ await expect(sheet).toHaveAttribute('data-beside','true');
+ await expect(composer).toHaveValue('Fictional unsent question');
+ await expect(composer).toBeFocused();
+ await expect.poll(()=>page.evaluate(()=>getComputedStyle(document.body).position)).toBe('static');
+ await page.keyboard.press('Escape');
+ await expect(sheet).not.toHaveAttribute('open','');
+ await expect.poll(()=>page.evaluate(()=>document.documentElement.dataset.lvzBeside)).toBeUndefined();
 });
+
+test('Little’s beside panel follows the keyboard without locking the page',async({page})=>{
+ await page.setViewportSize({width:669,height:951});
+ await openWorship(page,'white');
+ await page.evaluate(()=>{
+  const fake=Object.assign(new EventTarget(),{height:innerHeight,offsetTop:0,width:innerWidth,scale:1});
+  Object.defineProperty(window,'visualViewport',{configurable:true,get:()=>fake});
+  (window as unknown as {kb:(h:number,t:number)=>void}).kb=(h,t)=>{fake.height=h;fake.offsetTop=t;fake.dispatchEvent(new Event('resize'));};
+ });
+ await page.locator('.wd-sheep-button').click();
+ const sheet=page.locator('dialog.wd-assist');
+ await expect(sheet).toHaveAttribute('data-beside','true');
+ await sheet.getByRole('textbox',{name:'Ask Little'}).fill('Fictional question');
+ await page.evaluate(()=>(window as unknown as {kb:(h:number,t:number)=>void}).kb(460,35));
+ await expect(sheet).toHaveAttribute('data-keyboard','true');
+ await expect.poll(async()=>Math.round((await sheet.boundingBox())!.height)).toBe(448);
+ expect((await sheet.boundingBox())!.y).toBeCloseTo(41,0);
+ const send=(await sheet.getByRole('button',{name:'Send message'}).boundingBox())!;
+ expect(send.y+send.height).toBeLessThanOrEqual(495);
+ expect(await page.evaluate(()=>document.documentElement.dataset.lvzBeside)).toBe('true');
+ expect(await page.evaluate(()=>getComputedStyle(document.body).position)).toBe('static');
+ await page.evaluate(()=>(window as unknown as {kb:(h:number,t:number)=>void}).kb(951,0));
+ await expect(sheet).not.toHaveAttribute('data-keyboard',/./);
+ await expect.poll(async()=>Math.round((await sheet.boundingBox())!.height)).toBe(951);
+});
+
+test('the sideways keyboard leaves Send inside a short visual viewport',async({page})=>{
+ await page.setViewportSize({width:951,height:669});
+ await openWorship(page,'white');
+ await page.evaluate(()=>{
+  const fake=Object.assign(new EventTarget(),{height:innerHeight,offsetTop:0,width:innerWidth,scale:1});
+  Object.defineProperty(window,'visualViewport',{configurable:true,get:()=>fake});
+  (window as unknown as {kb:(h:number,t:number)=>void}).kb=(h,t)=>{fake.height=h;fake.offsetTop=t;fake.dispatchEvent(new Event('resize'));};
+ });
+ await page.locator('.wd-sheep-button').click();
+ const sheet=page.locator('dialog.wd-assist');
+ await sheet.getByRole('textbox',{name:'Ask Little'}).fill('Fictional question');
+ await page.evaluate(()=>(window as unknown as {kb:(h:number,t:number)=>void}).kb(220,35));
+ await expect(sheet).toHaveAttribute('data-keyboard-compact','true');
+ await expect.poll(async()=>Math.round((await sheet.boundingBox())!.height)).toBe(208);
+ const send=(await sheet.getByRole('button',{name:'Send message'}).boundingBox())!;
+ expect(send.y+send.height).toBeLessThanOrEqual(255);
+});
+
 test('a phone keeps Little as a modal sheet',async({page})=>{
  await openWorship(page,'white');
  await page.locator('.wd-sheep-button').click();
@@ -135,18 +197,44 @@ test('on the outer display Little is a sheet that a tap, a drag or the close but
  await expect(sheet).not.toHaveAttribute('open','');
  // A short drag of the header springs back; a long one closes it.
  await openIt();
- const drag=async(distance:number)=>{
+ const drag=async(distance:number,leaveSheet=false)=>{
   const pill=(await sheet.locator('.wd-assist-pill').boundingBox())!,x=pill.x+pill.width/2,y=pill.y+pill.height/2;
   await page.mouse.move(x,y);await page.mouse.down();
   for(let i=1;i<=10;i++){await page.mouse.move(x,y+distance*i/10);await page.waitForTimeout(30);}
+  if(leaveSheet)await page.mouse.move(486,y+distance);
   await page.mouse.up();
  };
  await drag(40);
  await page.waitForTimeout(350);
  await expect(sheet).toHaveAttribute('open','');
- await drag(320);
+ await drag(320,true);
  await expect(sheet).not.toHaveAttribute('open','');
 });
+test('Little keeps dragging when touch capture moves from the header to the sheet',async({page,browserName})=>{
+ test.skip(browserName!=='chromium','Uses Chromium touch input dispatch.');
+ await page.setViewportSize({width:466,height:678});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await openWorship(page,'white');
+ await page.locator('.wd-sheep-button').click();
+ const sheet=page.locator('dialog.wd-assist');
+ await expect(sheet).toHaveAttribute('open','');
+ await sheet.evaluate(node=>node.addEventListener('lostpointercapture',event=>{
+  if(event.target!==node)node.setAttribute('data-test-touch-transferred','true');
+ }));
+ const header=(await sheet.locator('.wd-assist-pill').boundingBox())!;
+ const x=Math.round(header.x+header.width/2),y=Math.round(header.y+header.height/2);
+ const cdp=await page.context().newCDPSession(page);
+ try{
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+  for(const delta of [4,20,45,90,320])
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y+delta}]});
+  await expect(sheet).toHaveAttribute('data-test-touch-transferred','true');
+  await expect.poll(()=>sheet.evaluate(node=>node.style.translate)).not.toBe('');
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await expect(sheet).not.toHaveAttribute('open','');
+ }finally{await cdp.detach();}
+});
+
 // Anthony, 2026-12-19: "The screen gets all messed up when I try to message assistant". A fake visualViewport
 // stands in for the iOS keyboard.
 test('with the keyboard up Little fills what is visible and the page behind stays put',async({page})=>{

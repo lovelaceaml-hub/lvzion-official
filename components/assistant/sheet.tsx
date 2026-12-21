@@ -94,6 +94,7 @@ const speech=()=>{if(typeof window==='undefined')return null;const w=window as u
 /** True when a pointer is outside the dialog's box, i.e. on its dimmed backdrop. */
 const outside=(node:HTMLElement,e:{clientX:number;clientY:number})=>{const b=node.getBoundingClientRect();return e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom;};
 const BESIDE='(min-width:640px) and (max-width:899px) and (min-height:600px) and (pointer:coarse)';
+const SHEET='(max-width:899px), (max-width:1024px) and (orientation:landscape) and (pointer:coarse) and (max-height:760px)';
 export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport,canPreside,canManage=false,onSaved,onGoTo,request,context='LV Zion'}:AssistantProps){
  const dialog=useRef<HTMLDialogElement>(null),scroller=useRef<HTMLDivElement>(null),input=useRef<HTMLInputElement>(null);
  const [lines,setLines]=useState<Line[]>([]),[chatId,setChatId]=useState<string|undefined>();
@@ -107,6 +108,15 @@ export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport
  const isOpen=useRef(open);isOpen.current=open;
  useEffect(()=>{setCanDictate(!!speech());},[]);
  const limitReached=remaining===0;
+ const swapping=useRef(0);
+ const backdropDown=useRef(false),swallow=useRef(false),drag=useRef<{id:number;y:number;t:number;dy:number}|null>(null);
+ function resetDrag(node:HTMLDialogElement){
+  const id=drag.current?.id;
+  drag.current=null;
+  if(id!==undefined&&node.hasPointerCapture(id))node.releasePointerCapture(id);
+  node.style.translate='';
+ }
+
 
  // iPhone Duo inner screen and tablets: Little opens beside the page (not over it), so the member can see what
  // they are asking about. Phones and computers keep the modal sheet and panel.
@@ -120,75 +130,88 @@ export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport
   if(!open)delete root.dataset.lvzBeside;
  },[open]);
  useEffect(()=>()=>{delete document.documentElement.dataset.lvzBeside;},[]);
- // Phones: the keyboard shrinks what is visible but not the layout, and iOS pans the view to keep the text box in
- // sight. While the keyboard is up the sheet fills exactly the visible area, and the page behind never scrolls
- // while Little is open (Anthony, 2026-12-19: "The screen gets all messed up when I try to message assistant").
+ // Size against the visual viewport. Only modal touch sheets hold the page still.
  useEffect(()=>{
   if(!open)return;
   const node=dialog.current,view=window.visualViewport;if(!node)return;
-  const phone=()=>window.matchMedia('(max-width:899px)').matches&&!node.dataset.beside;
-  // The lock follows the mode: folding or unfolding the phone swaps sheet and beside panel, and the page beside
-  // Little must scroll again.
-  const body=document.body;let lockedAt:number|null=null;
+  const root=document.documentElement,body=document.body,modes=window.matchMedia(BESIDE),sheets=window.matchMedia(SHEET);
+  let locked:{y:number;position:string;top:string;left:string;right:string}|null=null;
   const hold=(on:boolean)=>{
-   if(on&&lockedAt===null){lockedAt=window.scrollY;Object.assign(body.style,{position:'fixed',top:`${-lockedAt}px`,left:'0',right:'0'});}
-   else if(!on&&lockedAt!==null){const y=lockedAt;lockedAt=null;Object.assign(body.style,{position:'',top:'',left:'',right:''});window.scrollTo({top:y,behavior:'instant'});}
+   if(on&&!locked){
+    const {position,top,left,right}=body.style;
+    locked={y:window.scrollY,position,top,left,right};
+    Object.assign(body.style,{position:'fixed',top:`-${locked.y}px`,left:'0',right:'0'});
+   }else if(!on&&locked){
+    const {y,...style}=locked;locked=null;
+    Object.assign(body.style,style);window.scrollTo({top:y,behavior:'instant'});
+   }
+  };
+  const fit=()=>{
+   const beside=node.dataset.beside==='true';
+   hold(sheets.matches&&!beside);
+   const keyboard=view&&(sheets.matches||beside)&&Math.abs(view.scale-1)<.01&&window.innerHeight-view.height>120;
+   if(keyboard){
+    node.dataset.keyboard='true';
+    if(view.height<300)node.dataset.keyboardCompact='true';
+    else delete node.dataset.keyboardCompact;
+    node.style.setProperty('--assist-top',`${Math.round(view.offsetTop+6)}px`);
+    node.style.setProperty('--assist-height',`${Math.round(Math.max(0,view.height-12))}px`);
+   }else{delete node.dataset.keyboard;delete node.dataset.keyboardCompact;}
   };
   let timer=0;
-  const fit=()=>{
-   hold(phone());
-   if(!view)return;
-   const keyboard=phone()&&window.innerHeight-view.height>120;
-   if(keyboard){node.dataset.keyboard='true';node.style.setProperty('--assist-top',`${Math.round(view.offsetTop+6)}px`);node.style.setProperty('--assist-height',`${Math.round(Math.max(180,view.height-12))}px`);}
-   else delete node.dataset.keyboard;
-  };
   const soon=()=>{window.clearTimeout(timer);fit();timer=window.setTimeout(fit,350);};
-  const modes=window.matchMedia(BESIDE);
-  view?.addEventListener('resize',fit);view?.addEventListener('scroll',fit);modes.addEventListener('change',soon);
+  const changeMode=()=>{
+   resetDrag(node);backdropDown.current=false;swallow.current=false;
+   const beside=modes.matches;
+   if(node.open&&beside!==(node.dataset.beside==='true')){
+    const focused=document.activeElement;
+    swapping.current++;node.close();
+    if(beside){node.dataset.beside='true';root.dataset.lvzBeside='true';node.show();}
+    else{delete node.dataset.beside;delete root.dataset.lvzBeside;node.showModal();}
+    if(focused instanceof HTMLElement&&node.contains(focused))focused.focus({preventScroll:true});
+   }
+   soon();
+  };
+  view?.addEventListener('resize',fit);view?.addEventListener('scroll',fit);
+  const resize=()=>{
+   if(drag.current){resetDrag(node);swallow.current=true;}
+   fit();
+  };
+  window.addEventListener('resize',resize);
+  modes.addEventListener('change',changeMode);sheets.addEventListener('change',changeMode);
   node.addEventListener('focusin',soon);node.addEventListener('focusout',soon);
   fit();
   return()=>{
    window.clearTimeout(timer);
-   view?.removeEventListener('resize',fit);view?.removeEventListener('scroll',fit);modes.removeEventListener('change',soon);
+   view?.removeEventListener('resize',fit);view?.removeEventListener('scroll',fit);
+   window.removeEventListener('resize',resize);
+   modes.removeEventListener('change',changeMode);sheets.removeEventListener('change',changeMode);
    node.removeEventListener('focusin',soon);node.removeEventListener('focusout',soon);
-   delete node.dataset.keyboard;
+   resetDrag(node);delete node.dataset.keyboard;delete node.dataset.keyboardCompact;
    hold(false);
   };
  },[open]);
- // Folding or turning the phone while Little is open switches between beside and the modal sheet.
- // node.close() fires a close event; swapping marks it so the sheet does not tell the page it was dismissed.
- const swapping=useRef(false);
- useEffect(()=>{
-  if(!open)return;
-  const query=window.matchMedia(BESIDE);
-  const swap=()=>{
-   const node=dialog.current,root=document.documentElement;if(!node||!node.open)return;
-   const beside=query.matches;if(beside===(node.dataset.beside==='true'))return;
-   swapping.current=true;node.close();
-   if(beside){node.dataset.beside='true';root.dataset.lvzBeside='true';node.show();}
-   else{delete node.dataset.beside;delete root.dataset.lvzBeside;node.showModal();}
-  };
-  query.addEventListener('change',swap);
-  return()=>query.removeEventListener('change',swap);
- },[open]);
- // Phones: a tap on the dimmed page above the sheet, or a drag of its header down past a third (or a quick flick),
- // puts Little away (Anthony, 2026-12-19). A short drag springs back.
- const backdropDown=useRef(false),swallow=useRef(false),drag=useRef<{id:number;y:number;t:number;dy:number}|null>(null);
+ // A tap on the backdrop or a downward header drag dismisses the touch sheet.
  const startDrag=(e:ReactPointerEvent<HTMLDialogElement>)=>{
   swallow.current=false;
   const node=e.currentTarget;
-  if(node.dataset.beside||!e.isPrimary||topics||!window.matchMedia('(max-width:899px)').matches)return;
+  if(node.dataset.beside||!e.isPrimary||topics||!window.matchMedia(SHEET).matches)return;
   if(!(e.target instanceof Element)||!e.target.closest('.wd-assist-header'))return;
   drag.current={id:e.pointerId,y:e.clientY,t:performance.now(),dy:0};
  };
  const moveDrag=(e:ReactPointerEvent<HTMLDialogElement>)=>{
   const d=drag.current;if(!d||e.pointerId!==d.id)return;
   d.dy=Math.max(0,e.clientY-d.y);
-  if(d.dy>8)e.currentTarget.style.translate=`0 ${d.dy}px`;
+  if(d.dy>8){
+   const node=e.currentTarget;
+   if(!node.hasPointerCapture(d.id))node.setPointerCapture(d.id);
+   node.style.translate=`0 ${d.dy}px`;
+  }else e.currentTarget.style.translate='';
  };
  const endDrag=(e:ReactPointerEvent<HTMLDialogElement>)=>{
   const d=drag.current;if(!d||e.pointerId!==d.id)return;
-  drag.current=null;const node=e.currentTarget;
+  const node=e.currentTarget;
+  drag.current=null;
   if(d.dy<=8){node.style.translate='';return;}
   swallow.current=true;
   const fast=d.dy>40&&d.dy/Math.max(1,performance.now()-d.t)>0.6;
@@ -296,7 +319,7 @@ export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport
   </button></li>)}</ul>
  </section>;
 
- return <dialog ref={dialog} className="wd-assist" aria-label="Little Assistant" onClose={()=>{if(swapping.current){swapping.current=false;return;}onClose();}} onCancel={e=>{if(topics||plus){e.preventDefault();if(topics)setTopics(false);else closePlus();}}} onKeyDown={e=>{if(e.key!=='Escape'||!dialog.current?.dataset.beside)return;e.preventDefault();if(topics)setTopics(false);else if(plus)closePlus();else dialog.current.close();}} onPointerDown={e=>{backdropDown.current=e.target===e.currentTarget&&outside(e.currentTarget,e);startDrag(e);}} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} onClickCapture={e=>{if(swallow.current){swallow.current=false;e.preventDefault();e.stopPropagation();}}} onClick={e=>{if(backdropDown.current&&e.target===e.currentTarget&&outside(e.currentTarget,e)){backdropDown.current=false;onClose();}}}>
+ return <dialog ref={dialog} className="wd-assist" aria-label="Little Assistant" onClose={()=>{if(swapping.current){swapping.current--;return;}onClose();}} onCancel={e=>{if(topics||plus){e.preventDefault();if(topics)setTopics(false);else closePlus();}}} onKeyDown={e=>{if(e.key!=='Escape'||!dialog.current?.dataset.beside)return;e.preventDefault();if(topics)setTopics(false);else if(plus)closePlus();else dialog.current.close();}} onPointerDown={e=>{backdropDown.current=e.target===e.currentTarget&&outside(e.currentTarget,e);startDrag(e);}} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} onLostPointerCapture={e=>{if(e.target===e.currentTarget)endDrag(e);}} onClickCapture={e=>{if(swallow.current){swallow.current=false;e.preventDefault();e.stopPropagation();}}} onClick={e=>{if(backdropDown.current&&e.target===e.currentTarget&&outside(e.currentTarget,e)){backdropDown.current=false;onClose();}}}>
   <div className="wd-assist-frame" data-thinking={thinking||undefined} data-welcome={!blocked&&lines.length===0||undefined}>
    <header className="wd-assist-header" inert={topics}>
     <button type="button" className="wd-assist-round wd-assist-history" aria-label="Chat history" aria-controls="wd-assist-chat-history" aria-expanded={topics} onClick={e=>openHistory(e.currentTarget)}><Clock3 size={20}/></button>
