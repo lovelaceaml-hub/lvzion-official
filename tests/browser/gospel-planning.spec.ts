@@ -131,9 +131,16 @@ test('phone, Duo and desktop widths fit without sideways scrolling',async({page}
   const week=page.getByRole('group',{name:'Week',exact:true});
   await week.getByRole('button',{name:'Previous week'}).click();
   await expect(week.getByRole('button',{name:'This week'})).toBeVisible();
-  for(const [width,textSize] of [[320,'100%'],[320,'200%'],[390,'100%'],[669,'100%'],[1280,'100%']] as const){
+  for(const [width,textSize] of [[320,1],[320,2],[390,1],[669,1],[1280,1]] as const){
    await page.setViewportSize({width,height:width>900?900:800});
-   await page.evaluate(size=>{document.documentElement.style.fontSize=size;},textSize);
+   await page.evaluate(scale=>{
+    const root=document.documentElement;
+    for(const size of ['xs','sm','md','lg','xl','2xl','3xl']){
+     const token='--lvz-text-'+size;
+     root.style.removeProperty(token);
+     if(scale!==1)root.style.setProperty(token,`${parseFloat(getComputedStyle(root).getPropertyValue(token))*scale}px`);
+    }
+   },textSize);
    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
    const day=await week.locator('p').boundingBox();
    const previous=await week.getByRole('button',{name:'Previous week'}).boundingBox();

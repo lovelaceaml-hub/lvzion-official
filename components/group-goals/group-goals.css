@@ -107,9 +107,6 @@ button.gg-row:hover{background:color-mix(in srgb,var(--lvz-ink) 6%,transparent)}
 .gg-post-actions{display:flex;flex-wrap:wrap;gap:var(--lvz-space-3)}
 .gg-post-actions .ui-text-action{display:inline-flex;align-items:center;gap:4px}
 
-.gg-scroll{overflow-x:auto;scrollbar-width:none}
-.gg-scroll>button{flex:0 0 auto}
-.gg-count{font-size:var(--lvz-text-xs);opacity:.8}
 .gg-block{width:100%;justify-content:center}
 .gg-metric{width:100%;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
 .gg-metric-count{min-width:52px;font-weight:var(--lvz-weight-bold);font-variant-numeric:tabular-nums;color:var(--lvz-accent-strong)}
