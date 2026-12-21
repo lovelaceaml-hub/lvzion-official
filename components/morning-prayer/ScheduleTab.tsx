@@ -13,8 +13,8 @@ export type ScheduleView='week'|'month';
  * round date chips over a glass list of gatherings, or the month calendar. Weeks
  * are shown within the loaded month, so every chip reflects data that was read.
  */
-export default function ScheduleTab({data,rows,today,busy,cap,post,month,day,view,onView,onDay,onOpen,onMonth,onMine}:Screen&{
- month:string;day:string;view:ScheduleView;onView:(view:ScheduleView)=>void;onDay:(date:string)=>void;onOpen:(o:Occurrence)=>void;onMonth:(month:string)=>void;onMine:()=>void;
+export default function ScheduleTab({data,rows,today,busy,cap,post,month,day,view,onView,onDay,onOpen,onMonth,onMine,detailId}:Screen&{
+ month:string;day:string;view:ScheduleView;detailId:string|null;onView:(view:ScheduleView)=>void;onDay:(date:string)=>void;onOpen:(o:Occurrence)=>void;onMonth:(month:string)=>void;onMine:()=>void;
 }){
  const inMonth=(date:string)=>date.slice(0,7)===month;
  // The selected day always lies in the loaded month.
@@ -53,7 +53,7 @@ export default function ScheduleTab({data,rows,today,busy,cap,post,month,day,vie
    </div>
    {weekRows.length?<div className={styles.compactList}><ul className="ui-list" aria-label="Gatherings this week">{weekRows.map(o=>{
     const tag=statusTag(o);
-    return <li key={o.id} className={o.date===selected?styles.current:undefined}>
+    return <li key={o.id} aria-current={detailId===o.id?'true':undefined} className={o.date===selected?styles.current:undefined}>
      <Row onClick={()=>onOpen(o)} lead={<IconBox><Sun size={22}/></IconBox>}
       title={formatDate(o.date,{weekday:'short'})+' '+Number(o.date.slice(-2))+' · '+(o.kind==='gathering'?(o.host==='Host needed'?'Open host':o.host):o.kind==='app_day'?'Pray Daily app day':'No gathering')}
       detail={o.kind==='gathering'?clockTime(o.startsAt)+' · '+(o.eventLabel?o.eventLabel+' · ':'')+(o.verified?'Date confirmed':'To be confirmed'):o.kind==='app_day'?'No Zoom gathering':'Cancelled'}

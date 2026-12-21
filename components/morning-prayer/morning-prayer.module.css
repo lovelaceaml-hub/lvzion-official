@@ -160,3 +160,21 @@
 
 .choice:has(input:disabled){cursor:default}
 .choice:has(input:disabled:not(:checked)){opacity:.68}
+
+
+/* Use the width available inside the frame, so the hinge stays between equal panes. */
+.scheduleWidth{container:wm-schedule / inline-size}
+.scheduleList{min-width:0;container:wm-dates / inline-size}
+.scheduleDetail{min-width:0}
+.schedulePanes[data-detail="open"]>.scheduleList{display:none}
+@media (min-width:640px){.scheduleMain{max-width:1000px}}
+@container wm-schedule (min-width:600px){
+ .schedulePanes[data-detail="open"]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:var(--lvz-space-4)}
+ .schedulePanes[data-detail="open"]>.scheduleList{display:block}
+}
+:global(html[data-lvz-beside]) .schedulePanes[data-detail="open"]{display:block}
+:global(html[data-lvz-beside]) .schedulePanes[data-detail="open"]>.scheduleList{display:none}
+@container wm-dates (max-width:359px){
+ .week :global(.ui-daystrip){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}
+}
+.scheduleList li[aria-current="true"]>:global(.ui-row){background:var(--lvz-sunken);border-radius:var(--lvz-radius-md)}
