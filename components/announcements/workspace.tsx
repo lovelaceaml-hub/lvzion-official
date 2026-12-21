@@ -226,8 +226,12 @@ export default function AnnouncementsWorkspace(){
    <PageHeading title="Announcements"/>
    {error&&<p className="ui-notice" data-tone="danger" role="alert">{error}</p>}
    {!data&&!error&&<p className="ui-hint" role="status">Loading announcements…</p>}
-   {data&&(data.items.length?<>{list('Pinned',pinned)}{list('Latest',latest)}{list('Starting later',later)}</>
-    :<EmptyState icon={<Bell/>} title="No announcements"/>)}
+   {data&&(data.items.length?<div className="an-notices">
+    {current.length>0&&<div className="an-current" data-paired={pinned.length>0&&latest.length>0||undefined}>
+     {list('Pinned',pinned)}{list('Latest',latest)}
+    </div>}
+    {list('Starting later',later)}
+   </div>:<EmptyState icon={<Bell/>} title="No announcements"/>)}
   </main>
   {data?.canPost&&<div className="ui-primary-dock"><button type="button" className="ui-button" disabled={busy} onClick={()=>{setFormError('');
    setForm({title:'',body:'',link:'',to:options[0]?.value??'',public:false,onTv:false,pinned:false,startsOn:'',endsOn:'',requestId:newRequestId()});}}><Plus size={20}/>New announcement</button></div>}
