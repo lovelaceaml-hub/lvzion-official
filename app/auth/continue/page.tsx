@@ -2,7 +2,7 @@
 
 import {useEffect,useRef,useState} from 'react';
 import {forgetConfirmation,pendingConfirmation} from '../../../lib/confirmation-cache';
-import '../../../components/members.css';
+import AuthShell from '../../../components/auth-shell';
 import {postJson} from '../../../lib/post-json';
 
 const PENDING_KEY='lvz:confirmation:email';
@@ -40,12 +40,11 @@ export default function ContinueAuth(){
   finally{setBusy(false);}
  }
 
- return <main className="auth-box">
-  <h1>Confirm your request</h1>
-  <p>Continue only if you requested signup, account access, or password recovery. This confirmation signs you in to the account associated with the email.</p>
-  <button type="button" disabled={!ready||busy} onClick={confirm}>{busy?'Confirming…':'Confirm and continue'}</button>
-  {!ready&&!message&&<p>Open the complete link from your current signup, invitation, or recovery email.</p>}
-  {message&&<p role="alert" aria-live="assertive">{message}</p>}
-  <p><a href="/sign-in" onClick={()=>forgetConfirmation(PENDING_KEY)}>Return to sign in</a></p>
- </main>;
+ return <AuthShell title="Confirm your request"
+  lede="Continue only if you requested signup, account access, or password recovery. Confirming signs you in to the account linked to that email."
+  after={<ul className="lvz-auth-links"><li><a className="ui-link" href="/sign-in" onClick={()=>forgetConfirmation(PENDING_KEY)}>Return to sign in</a></li></ul>}>
+  <button type="button" className="ui-button ui-button-block" disabled={!ready||busy} onClick={confirm}>{busy?'Confirming…':'Confirm and continue'}</button>
+  {!ready&&!message&&<p className="lvz-auth-after">Open the complete link from your latest signup, invitation, or recovery email.</p>}
+  {message&&<p role="alert" className="ui-notice" data-tone="danger">{message}</p>}
+ </AuthShell>;
 }
