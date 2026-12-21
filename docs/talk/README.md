@@ -79,7 +79,7 @@ Migration `20261220080000_talk_preferences` adds storage for the first part of t
 
 ## Talk revision 2 and delivery
 
-The [December 18 release](../HANDOFF.md#production) enabled reporting and prayer replies independently of Talk v2. The Activity, preferences, delivery and leader-room database changes are applied. The Talk v2 interface, push delivery and leader rooms remain off.
+The [December 18 release](../HANDOFF.md#production) enabled reporting and prayer replies independently of Talk v2. The Activity, preferences, delivery and leader-room database changes are applied. The [December 21 release](../HANDOFF.md#production) enabled the Talk v2 interface. Push delivery and leader rooms remain off.
 
 Anthony approved all five [revision 2 pages](design/README.md) for implementation on December 18. The approved choices are recorded below. Release and database approvals remain separate.
 

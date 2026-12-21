@@ -6,6 +6,17 @@
  "verification_mode": "The original six foundation/runtime/owner entries have stored normalized definition comparisons. Later entries retain their entry-specific verification scope. The October 16 correction was tested, applied and read back; this update is not a complete re-hash of all hosted migrations.",
  "entries": [
   {
+   "name": "worship_retire_guidance_app",
+   "repository_version": "20261224010000",
+   "source": "supabase/migrations/20261224010000_worship_retire_guidance_app.sql",
+   "source_sha256": "c2e34c991c1d4ab80c97d950bad899f1d1ee8d185be4429c4e03ecea6f627bba",
+   "status": "applied",
+   "note": "Retired the separate Guidance Teachers scheduler. Zero legacy services and assignments. Four active Worship Duty positions preserved. Authenticated execution of all six obsolete public and private functions was removed.",
+   "hosted_version": "20261221230156",
+   "applied_on": "2026-12-21",
+   "applied_via": "Supabase MCP apply_migration with production approval. The hosted statement checksum matched the reviewed SQL."
+  },
+  {
    "name": "media_team_availability",
    "repository_version": "20261223190000",
    "source": "supabase/migrations/20261223190000_media_team_availability.sql",
@@ -1575,14 +1586,6 @@
  },
  "unapplied_repository_migrations": [
   {
-   "name": "worship_retire_guidance_app",
-   "repository_version": "20261224010000",
-   "source": "supabase/migrations/20261224010000_worship_retire_guidance_app.sql",
-   "source_sha256": "c2e34c991c1d4ab80c97d950bad899f1d1ee8d185be4429c4e03ecea6f627bba",
-   "status": "pending",
-   "note": "Retire the empty duplicate scheduler and revoke its old RPCs. The four Worship Duty slots already exist. Stop if any scheduled legacy service is present. Awaiting hosted approval."
-  },
-  {
    "name": "notification_sender_schedule",
    "repository_version": "20261218202500",
    "source": "supabase/migrations/20261218202500_notification_sender_schedule.sql",
@@ -1591,8 +1594,8 @@
   }
  ],
  "warning": "Reconcile by hosted version, name and source before applying SQL. Never replay an applied change. If a historical file returns to the tree, move its existing record into entries with the original hosted version. Check both entries and unapplied_repository_migrations for held files. Do not infer current booking state from historical setup records.",
- "metadata_reconciled_at": "2026-12-21T06:47:10Z",
- "metadata_reconciliation": "All 139 hosted names and versions matched on December 21 UTC. Four review corrections were applied once, their SQL checksums matched and function privileges were verified. The Our Group receipt rewrite and notification sender schedule remain on hold.",
+ "metadata_reconciled_at": "2026-12-21T23:14:50Z",
+ "metadata_reconciliation": "All 140 hosted names and versions matched on December 21 UTC. The Guidance Teachers retirement and its six access revocations were verified. The group receipt change and notification sender schedule remain on hold.",
  "latest_correction_record": "docs/study-rooms/README.md#fresh-start-correction-october-16-2026",
  "owner_data_steps": [
   {

@@ -12,19 +12,19 @@ The [approved full-suite run](https://github.com/lovelaceaml-hub/lvzion-official
 
 ## December 21 Worship Duty correction
 
-Pending release. Guidance Teachers sit with children during worship. The four sanctuary positions are already in [Worship Duty](worship-duty/README.md#guidance-teacher). The October app, its API and its separate Little action have been removed from the candidate. Old links redirect to Worship Duty.
+Live. A Guidance Teacher sits with the children during worship. Use the four existing [Worship Duty positions](worship-duty/README.md#guidance-teacher). The former app link redirects to Worship Duty. Apps shows one Worship Duty entry and Manage shows the Guidance Teachers department.
 
-December 21 readback found four active duty positions, zero services and zero assignments in the duplicate app. After approval, recheck those counts and apply only `20261224010000_worship_retire_guidance_app` for this correction. It stops on scheduled services, closes the duplicate registry entry and withdraws access to its obsolete functions. No records move. Verify one Apps entry and the four positions on the regular roster.
+The duplicate scheduler had no services or assignments. Approved retirement `20261224010000_worship_retire_guidance_app` ran once as hosted version `20261221230156`. Its source checksum matched, all six obsolete function grants were revoked and the original four duty positions remained active. No records moved.
 
 ## December 21 compact layout
 
 Anthony approved [the compact revision](https://github.com/lovelaceaml-hub/lvzion-official/pull/382) for all core apps. [The shared pattern](design/redesign-2026-12/LVZ-APP.md#compact-core-apps) covers flat lists, short headings, touch targets and useful empty states. The frame and picker use the same module registry. Keep the Mother’s Love, Concert and RSVP themes, ticket and QR check-in screens, and TV output intact. Display management uses the compact layout.
 
-The December 20 Pacific release remains the production baseline until the next approved publication. The compact layout itself requires no migration. The separate Worship Duty correction above has one pending migration. Keep the existing calendar, TV sources, roles and member data in place.
+[The compact layout and Duo changes are live](#production). Preserve the current booking dates, legacy booking source, TV source and member permissions.
 
 ## December 20 interface review
 
-The [review by area](design/2026-12-20-ui-review.md) records the shared controls, phone layouts, clearer labels and focused checks in #360 through #380. This work follows the deployment of `f0124d4`. It has no database changes and requires separate release approval. Keep the existing Home, Talk, booking and TV settings.
+The [review by area](design/2026-12-20-ui-review.md) covers the shared controls, phone layouts and clearer labels in #360 through #380. The approved December 21 release includes these changes.
 
 ## December 18 review follow-up
 
@@ -51,7 +51,7 @@ See [Production](#production) for the deployed revision and active features. The
 - **Member actions.** #256 also covers Care permissions, upcoming activity labels, notification checks and acknowledgment storage. #261 adds the approved Got it flow. Without the acknowledgment migration the original Announcements workspace remains available. Keep push and calendar subscriptions off until their separate reviews.
 - **Readiness.** The year rehearsal (#238), Duty comparison and name-map handoff (#246 and #255), and Mother’s Love reconciliation (#254) used fictional examples. Real imports and switchovers remain separate decisions. #257 records the approved Home and Manage v1 design. Keep the current member navigation until the Rooms switch is verified and production adoption is approved.
 
-The [Home v1 approval](design/home-manage-preview/README.md) and [Talk revision 2 approval](talk/design/README.md) cover implementation. The Home and Talk switches default off. The [Talk rollout notes](talk/README.md#talk-revision-2-and-delivery) separate the new navigation from push delivery. The approvals do not change the date guards, old sites, TV sources or release requirements.
+The [revised Talk interface](talk/README.md#talk-revision-2-and-delivery) is live. Its inbox, Activity and Settings are independent of notification delivery. Keep [unified Home and Manage](design/home-manage-preview/README.md) off until the Study Rooms transition is verified. The current Home includes its compact and Duo layouts.
 
 ### December 18 additions since the combined test
 
@@ -86,7 +86,7 @@ Every approved app is open to every signed-in member, including Unassigned membe
 | Talk (header button, not an app tile) | [/talk](https://lvz.app/talk) | Released December 18, 2026 (`dpl_BnBCdoYVb8aorpcGFUVUaahVuK6Y`) | [Talk](talk/README.md) | Two signed-in members on separate devices |
 | Lobby check-in stations (not an app tile) | [/qr](https://lvz.app/qr) | 2026-11-30 | [QR stations](qr/README.md) | |
 
-No physical phone check has been recorded for any app.
+Device checks below identify native iPhone Duo simulation, Chrome emulation and physical hardware separately.
 
 ## Announcements with audiences · December 18, 2026 (released December 18; see Production)
 
@@ -169,7 +169,15 @@ Thread B1 of the one app plan. Our Group and the group parts of Groups & Gospel 
 
 ## Production
 
-**Current production, December 21, 2026, 06:45 UTC (December 20 Pacific).** With Anthony’s approval, [`f0124d4`](https://github.com/lovelaceaml-hub/lvzion-official/commit/f0124d4af9221a89abfd2d9bb47f0a3c47f5a842) shipped on [`dpl_8TsDQJe8QGohssKfeG14Dm6i11JC`](https://vercel.com/lvzion/lvzion-official/8TsDQJe8QGohssKfeG14Dm6i11JC). Both production domains point to the verified staged build. The [four review changes](#december-18-review-follow-up) matched their SQL checksums. All 139 hosted versions match. The previous compatible deployment is `dpl_HmnvVUKbtk5bQFma2FxPuEkE65EP`. Rolling back the app leaves the database changes in place.
+**Current production, December 21, 2026, 23:17 UTC.** Anthony approved publication of the complete redesign and retirement of the separate Guidance Teachers app. [`7b3b2cc`](https://github.com/lovelaceaml-hub/lvzion-official/commit/7b3b2cc3684deb1d2ae5e3905f5255c8c6d05f82) runs on [`dpl_DcS5acTfVsyWDvcyPBm1GVhLejk3`](https://vercel.com/lvzion/lvzion-official/DcS5acTfVsyWDvcyPBm1GVhLejk3). Both lvz.app and www.lvz.app resolved to the verified production deployment. The only database change was the Guidance retirement above. All 140 hosted migration names and versions matched the ledger.
+
+- **Sequence.** The compact build `43767b66` first shipped on `dpl_GzFRVcvVEAiS66fWdkiDbDES4JVW`. The same commit with the Talk interface enabled shipped on `dpl_Hsg6n1iejpbjhAJrfCKi5XN9q3jn`, the immediate rollback reference. [#421](https://github.com/lovelaceaml-hub/lvzion-official/pull/421) shortened signup instructions for closed Duo Safari. Each build was staged before promotion. An app rollback leaves the retirement in effect.
+- **Switches.** Talk v2 is on, including Settings, Activity and split conversations. No activation of leader rooms, push, subscriptions, bulk invitations, new Home navigation or campaign collection. The Study Rooms transition and TV source remain separate.
+- **Checks.** [Duo integration](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/50914333472) passed 774 unit and database tests and 415 browser checks across configurations. [Signup](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/50922572522) passed 148 unit and database tests and 78 browser checks. The final build passed six standard live checks and 57 route and API checks including signed-out denials, the old bookmark redirect and the removed endpoint.
+- **Member checks.** Before the signup-only adjustment, signed-in Chrome opened all ten listed apps at both Duo widths. Home, the calendar, Talk, report review, management and Settings opened. The simulated 29 px hinge separated Talk panes. Little and the duty schedule shared the screen. No real bookings, messages, account submissions or duty changes were made.
+- **Native iPhone Duo.** Safari on the Xcode iOS 27.2 Duo simulator opened production signup, including closed, partially open and unfolded orientations. The closed outer screen initially placed the submit button behind Safari’s floating address bar. After #421 the button cleared the bar. Rechecked the open display in landscape and portrait. The simulator reported a system setup warning during boot, independent of the LVZ migration. Safari remained usable. No signed-in native session or physical device was tested.
+
+**Previous production, December 21, 2026, 06:45 UTC (December 20 Pacific).** With Anthony’s approval, [`f0124d4`](https://github.com/lovelaceaml-hub/lvzion-official/commit/f0124d4af9221a89abfd2d9bb47f0a3c47f5a842) shipped on [`dpl_8TsDQJe8QGohssKfeG14Dm6i11JC`](https://vercel.com/lvzion/lvzion-official/8TsDQJe8QGohssKfeG14Dm6i11JC). Both production domains point to the verified staged build. The [four review changes](#december-18-review-follow-up) matched their SQL checksums. All 139 hosted versions match. The previous compatible deployment is `dpl_HmnvVUKbtk5bQFma2FxPuEkE65EP`. Rolling back the app leaves the database changes in place.
 
 The protected build passed the staged route checks with Vercel access and no app session. All six production checks passed. The live Media Team, Talk report count, Little, Worship Duty and Our Group APIs rejected anonymous requests. The service worker includes the expired notification fallback. A signed-in Chrome check opened the Media Team role picker by keyboard and verified the empty Talk report queue. Signed-in submissions, real notification delivery and physical devices were not tested on this release. No feature switches or member records changed as part of this deployment.
 

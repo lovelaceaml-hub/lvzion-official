@@ -69,6 +69,10 @@ How it works:
   sheet) and the Contacts panes (shipped stylesheet on the same markup; the real route needs a session). The table
   pose needs Safari's fold feature on the phone.
 
+## Production verification, December 21
+
+The Xcode iPhone Duo simulator on iOS 27.2 ran the live site in Safari. The outer screenshot was 1398 × 2034 and the portrait inner screenshot was 2007 × 2853. Check the usable Safari viewport as well as the device size. Side and bottom bars can cover a button even if a full-width browser emulation passes. The signup correction in #421 was retested with the real simulator toolbar. The ten signed-in app entries were checked separately in Chrome with device emulation. See [the release record](../../HANDOFF.md#production).
+
 ## Next
 - Check every module on Anthony's phone in both screens, light and dark, including the Home Screen app.
 - Home Screen widgets: they follow the Claude app's widget sizes on each screen; check them on both Home Screens.
