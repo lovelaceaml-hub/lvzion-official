@@ -13,14 +13,74 @@
 .sr-app[data-view="schedule"]{height:100%;min-height:0}
 .sr-app[data-view="schedule"] .sr-main{display:flex;flex-direction:column;height:100%;min-height:0;padding-top:var(--lvz-space-3);padding-bottom:calc(var(--frame-bottom,112px) + var(--lvz-space-3))}
 .sr-app[data-view="schedule"] .sr-layout{display:flex;flex:1;flex-direction:column;min-height:0}
-.sr-app[data-view="schedule"] .sr-layout>.sr-reserve-dock{display:flex;align-items:center;flex-wrap:wrap;gap:var(--lvz-space-2);min-height:60px;margin-top:var(--lvz-space-2);padding:var(--lvz-space-1) 0}
+.sr-app[data-view="schedule"] .sr-primary-column{display:flex;flex:1;flex-direction:column;min-height:0}
+.sr-app[data-view="schedule"] .sr-primary-column>*{flex:none}
+.sr-app[data-view="schedule"] .sr-main .ui-notice{margin:0 0 var(--lvz-space-3)}
+.sr-app[data-view="schedule"] .sr-freshness,.sr-app[data-view="schedule"] .sr-group-access{display:none}
+/* The phone frame already shows the title. Keep the page heading available to screen readers. */
+.sr-app[data-view="schedule"] .ui-heading{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.sr-resource-tabs{margin:0 0 var(--lvz-space-2)}
+.sr-resource-tabs>button{flex:1 1 auto;min-width:0;white-space:normal;overflow-wrap:anywhere}
+
+.sr-date-window{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:var(--lvz-space-2);align-items:center;margin:0 0 var(--lvz-space-2)}
+.sr-date-arrow{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:var(--lvz-ink)}
+.sr-date-arrow:disabled{opacity:.45;cursor:default}
+.sr-next{transform:rotate(180deg)}
+.sr-date-days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--lvz-space-2)}
+.sr-day{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;min-height:56px;padding:4px 2px;border:0;border-radius:12px;background:none;color:var(--lvz-ink-quiet);font-variant-numeric:tabular-nums;line-height:1.2}
+.sr-day>span,.sr-day>small{max-width:100%;font-size:var(--lvz-text-xs);overflow-wrap:anywhere}
+.sr-day>strong{font-size:var(--lvz-text-lg);font-weight:var(--lvz-weight-bold);letter-spacing:-.04em;line-height:1.15;color:var(--lvz-ink)}
+.sr-day[aria-pressed="true"]{background:var(--lvz-action);border-color:transparent;color:var(--lvz-on-accent);box-shadow:none}
+.sr-day[aria-pressed="true"]>strong{color:inherit}
+.sr-day>i{position:absolute;top:3px;right:3px;width:5px;height:5px;border-radius:var(--lvz-radius-round);background:var(--lvz-accent);opacity:.7}
+.sr-day[aria-pressed="true"]>i{background:var(--lvz-on-accent)}
+
+/* Only the timetable scrolls. Sticky resource headers, time labels and the footer remain reachable. */
+.sr-planner{display:flex;flex-direction:column;min-height:0;padding:0}
+.sr-app[data-view="schedule"] .sr-primary-column>.sr-planner{flex:1 1 auto}
+.sr-planner>.ui-empty-state{margin:auto}
+.sr-scroll{--sr-time-width:50px;position:relative;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scroll-padding:48px 0 0;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--lvz-accent) 25%,transparent) transparent}
+.sr-scroll:focus-visible{outline:3px solid var(--lvz-focus);outline-offset:-3px}
+.sr-grid-canvas{position:relative;width:100%}
+.sr-scroll table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:var(--lvz-text-sm)}
+.sr-scroll th,.sr-scroll td{height:54px;padding:3px;border:0;text-align:center;vertical-align:middle}
+.sr-scroll thead th{position:sticky;top:0;z-index:5;height:44px;padding:var(--lvz-space-1) 2px;background:color-mix(in srgb,var(--lvz-surface) 72%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:var(--lvz-ink);font-size:var(--lvz-text-sm);font-weight:var(--lvz-weight-strong);overflow-wrap:anywhere}
+.sr-scroll thead th:first-child{left:0;z-index:6;width:var(--sr-time-width);font-size:var(--lvz-text-xs);font-weight:var(--lvz-weight-regular);color:var(--lvz-ink-quiet)}
+.sr-scroll tbody th{position:sticky;left:0;z-index:2;width:var(--sr-time-width);padding:0 2px;background:color-mix(in srgb,var(--lvz-surface) 72%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:var(--lvz-ink-quiet);font-size:var(--lvz-text-xs);font-weight:var(--lvz-weight-regular);white-space:nowrap}
+.sr-scroll tbody th span{display:block;line-height:1.25}
+.sr-scroll tbody th[data-now="true"] span{visibility:hidden}
+.sr-scroll td>button,.sr-scroll td>span{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;padding:2px;border:1px solid var(--lvz-line);border-radius:8px;font-size:var(--lvz-text-xs);line-height:1.2;overflow-wrap:anywhere}
+.sr-scroll td>button{background:var(--lvz-surface);color:var(--lvz-accent)}
+.sr-scroll td>button:hover:not(:disabled){background:var(--lvz-accent-soft)}
+.sr-scroll td>button:disabled{border-style:dashed;border-color:color-mix(in srgb,var(--lvz-line) 70%,transparent);background:transparent;box-shadow:none;cursor:default}
+.sr-scroll td>button:focus-visible{position:relative;z-index:3;outline-offset:1px}
+.sr-scroll td.sr-slot-selected>button,.sr-scroll td.sr-slot-selected>button:hover{border-color:transparent;background:var(--lvz-action);color:var(--lvz-on-accent);box-shadow:var(--lvz-action-shadow)}
+.sr-scroll td>span{background:color-mix(in srgb,var(--lvz-accent-soft) 72%,var(--lvz-sunken));color:var(--lvz-ink-quiet)}
+.sr-scroll td.sr-reserved[data-mine="true"]>span{background:var(--lvz-accent-soft);color:var(--lvz-accent);border-color:color-mix(in srgb,var(--lvz-accent) 35%,var(--lvz-line))}
+.sr-scroll td.sr-block>span{background:var(--lvz-sunken);color:var(--lvz-ink-quiet)}
+.sr-scroll td b{font-weight:var(--lvz-weight-regular)}
+.sr-scroll td.sr-reserved[data-mine="true"] b{font-weight:var(--lvz-weight-strong)}
+
+/* The Las Vegas clock follows actual row geometry and never blocks a slot. */
+.sr-now-marker{position:absolute;left:0;right:0;z-index:4;height:2px;pointer-events:none}
+.sr-now-marker::after{content:"";position:absolute;left:var(--sr-time-width);right:0;top:0;height:2px;border-radius:var(--lvz-radius-round);background:var(--lvz-time-marker)}
+.sr-now-marker::before{content:"";position:absolute;left:calc(var(--sr-time-width) - 3px);top:50%;width:8px;height:8px;transform:translateY(-50%);border-radius:var(--lvz-radius-round);background:var(--lvz-time-marker)}
+.sr-now-marker>span{position:absolute;left:2px;top:0;width:calc(var(--sr-time-width) - 8px);text-align:center;transform:translateY(-50%);padding:1px 2px;border-radius:var(--lvz-radius-sm);background:var(--lvz-time-marker);color:var(--lvz-surface);font-size:var(--lvz-text-xs);font-weight:var(--lvz-weight-bold);line-height:1.4;white-space:nowrap}
+
+.sr-legend{flex:none;align-items:center;gap:var(--lvz-space-5);margin:0;padding:var(--lvz-space-2) var(--lvz-space-3) var(--lvz-space-1)}
+.sr-legend>li{display:inline-flex;align-items:center;gap:var(--lvz-space-1)}
+.sr-legend svg{color:var(--lvz-accent)}
+.sr-legend-booked{display:inline-block;width:10px;height:10px;border-radius:calc(var(--lvz-radius-sm) / 3);background:color-mix(in srgb,var(--lvz-accent-soft) 72%,var(--lvz-sunken));border:1px solid var(--lvz-line)}
+
+.sr-app[data-view="schedule"] .sr-layout>.sr-reserve-dock{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:var(--lvz-space-2);min-height:60px;margin-top:var(--lvz-space-2);padding:var(--lvz-space-1) 0}
 .sr-selection-summary,.sr-reserve-prompt{display:flex;flex:1 1 7rem;flex-direction:column;gap:2px;min-width:0;margin:0;overflow-wrap:anywhere}
 .sr-selection-summary small,.sr-reserve-prompt strong{font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet)}
 .sr-selection-summary strong{font-size:var(--lvz-text-md);line-height:1.25}
 .sr-reserve-dock>.ui-hint{flex:1 1 7rem;min-width:0;margin:0;font-size:var(--lvz-text-xs);line-height:1.3;overflow-wrap:anywhere}
 .sr-reserve-dock>.ui-button{flex:none;min-width:104px;padding:0 var(--lvz-space-3) 0 var(--lvz-space-4)}
 
-/* Wide screens: the Atlas context rail shows the selected resource, the tray sits beneath it. */
+/* Wide screens put the date and reservation controls beside the grid. */
 .sr-rail{display:none}
 @media(min-width:900px){
  .sr-app[data-view="schedule"] .ui-heading{position:static;width:auto;height:auto;margin:0 0 var(--lvz-space-4);overflow:visible;clip:auto;white-space:normal}
@@ -33,7 +93,7 @@
  .sr-resource-tabs{min-height:52px;margin-bottom:var(--lvz-space-3)}
  .sr-date-window{margin-bottom:var(--lvz-space-3)}
  .sr-day{min-height:52px}
- .sr-day>i{top:var(--lvz-space-3);left:auto;right:var(--lvz-space-5);margin:0}
+ .sr-day>i{top:6px;right:8px}
 }
 @media(min-width:1100px){
  /* The tabs are in the header here, so the timetable can use the space a phone keeps for its bottom bar. */
