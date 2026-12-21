@@ -19,6 +19,7 @@
 .lvz-auth-form fieldset{min-width:0;margin:0;padding:0;border:0}
 .lvz-auth-form fieldset:disabled{opacity:.8}
 .lvz-auth .ui-input{border-color:var(--lvz-line);border-radius:var(--lvz-radius-md)}
+.lvz-auth .ui-input:focus-visible{outline:2px solid var(--lvz-ink);outline-offset:2px}
 .lvz-auth .ui-input::placeholder{color:var(--lvz-ink-quiet);opacity:.8}
 .lvz-auth .ui-field{min-width:0;color:var(--lvz-ink)}
 .lvz-auth-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--lvz-space-3)}

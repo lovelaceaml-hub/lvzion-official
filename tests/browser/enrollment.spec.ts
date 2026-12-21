@@ -128,7 +128,14 @@ for (const width of [320,390,768]) {
    await page.goto(path);
    const surface=page.locator('main.lvz-auth');
    await expect(surface.getByRole('heading',{level:1})).toBeVisible();
-   await page.addStyleTag({content:'html { font-size: 200% }'});
+   await page.evaluate(()=>{
+    const root=document.documentElement;
+    const style=getComputedStyle(root);
+    for(const size of ['xs','sm','md','lg','xl','2xl','3xl']){
+     const token='--lvz-text-'+size;
+     root.style.setProperty(token,`${parseFloat(style.getPropertyValue(token))*2}px`);
+    }
+   });
    expect(await surface.evaluate(el=>el.scrollWidth<=el.clientWidth+1),path).toBe(true);
   }
  });
@@ -148,6 +155,8 @@ test('activation exposes valid username rules and pending feedback',async({page}
  await username.fill('a-z');
  expect(await username.evaluate((field:HTMLInputElement)=>field.validity.valid)).toBe(true);
  const password=page.getByLabel('New password');
+ await username.press('Tab');
+ await expect(password).toBeFocused();
  await password.fill('fictional-password');
  try {
   await password.press('Enter');
