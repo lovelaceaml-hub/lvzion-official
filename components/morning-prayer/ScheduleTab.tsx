@@ -51,7 +51,7 @@ export default function ScheduleTab({data,rows,today,busy,cap,post,month,day,vie
       selected:date===selected,onClick:()=>onDay(date)};
     })}/>
    </div>
-   {weekRows.length?<div className="ui-glass ui-glass-tight"><ul className="ui-list" aria-label="Gatherings this week">{weekRows.map(o=>{
+   {weekRows.length?<div className={styles.compactList}><ul className="ui-list" aria-label="Gatherings this week">{weekRows.map(o=>{
     const tag=statusTag(o);
     return <li key={o.id} className={o.date===selected?styles.current:undefined}>
      <Row onClick={()=>onOpen(o)} lead={<IconBox><Sun size={22}/></IconBox>}
@@ -59,7 +59,7 @@ export default function ScheduleTab({data,rows,today,busy,cap,post,month,day,vie
       detail={o.kind==='gathering'?clockTime(o.startsAt)+' · '+(o.eventLabel?o.eventLabel+' · ':'')+(o.verified?'Date confirmed':'To be confirmed'):o.kind==='app_day'?'No Zoom gathering':'Cancelled'}
       end={<Tag tone={tag.tone}>{tag.label}</Tag>} chevron={false}/>
     </li>;})}</ul></div>
-   :<div className="ui-glass"><EmptyState icon={<CalendarDays/>} title="No gatherings this week"/></div>}
+   :<div className={styles.state}><EmptyState icon={<CalendarDays/>} title="No gatherings this week"/></div>}
   </>}
 
   {view==='month'&&<>
@@ -69,7 +69,7 @@ export default function ScheduleTab({data,rows,today,busy,cap,post,month,day,vie
     <button type="button" className={styles.round} aria-label="Next month" onClick={()=>moveMonth(1)}><ChevronRight size={20}/></button>
    </div>
    <MonthCalendar month={month} rows={rows} today={today} selected={selected} onSelect={onOpen}/>
-   {rows.length===0&&<div className="ui-glass"><EmptyState icon={<CalendarDays/>} title="No gatherings this month"/></div>}
+   {rows.length===0&&<div className={styles.state}><EmptyState icon={<CalendarDays/>} title="No gatherings this month"/></div>}
   </>}
 
   {cap('volunteer_host')&&<VolunteerCard key={month} rows={data.openDates??rows} today={today} busy={busy} onSubmit={ids=>post({type:'volunteer',occurrenceIds:ids})}/>}

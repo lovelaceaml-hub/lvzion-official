@@ -3,7 +3,7 @@ import {useState} from 'react';
 import {CalendarDays,ClipboardList} from '../home-icons';
 import {EmptyState,IconBox,PageHeading,SectionHeader,Tag} from '../ui-kit';
 import styles from './morning-prayer.module.css';
-import {clockParts,dayLabel} from './shared';
+import {clockTime,dayLabel} from './shared';
 import type {Occurrence} from './shared';
 import type {Screen} from './MorningPrayerLive';
 
@@ -27,17 +27,17 @@ export default function MeTab({data,rows,today,busy,post,onOpen}:Screen&{onOpen:
  return <div className={styles.screen}>
   <PageHeading title="Your hosting"/>
   <SectionHeader title="Upcoming dates" note={own.length?String(own.length):undefined}/>
-  {own.length?<div className="ui-glass ui-glass-tight"><ul className="ui-list">{own.map(o=>{const [t,m]=clockParts(o.startsAt);return <li key={o.id} className={'ui-row '+styles.rowWrap}>
-   <IconBox><span className={styles.boxTime}>{t}<small>{m}</small></span></IconBox>
-   <button type="button" className={styles.rowLink} onClick={()=>onOpen(o)}><span className="ui-row-body"><strong>{dayLabel(o.date)}</strong><small>{o.hostConfirmed?'Confirmed':'Please confirm you can host'}</small></span></button>
+  {own.length?<div className={styles.compactList}><ul className="ui-list">{own.map(o=><li key={o.id} className={'ui-row '+styles.rowWrap}>
+   <CalendarDays size={18}/>
+   <button type="button" className={styles.rowLink} onClick={()=>onOpen(o)}><span className="ui-row-body"><strong>{dayLabel(o.date)}</strong><small>{clockTime(o.startsAt)} · {o.hostConfirmed?'Confirmed':'Please confirm you can host'}</small></span></button>
    {o.hostConfirmed
     ?<ChangeRequest id={o.id} busy={busy} post={post}/>
     :<button type="button" className="ui-button" disabled={busy} onClick={()=>void post({type:'confirm_host',occurrenceId:o.id})}>Confirm hosting</button>}
-  </li>;})}</ul></div>
-  :<div className="ui-glass"><EmptyState icon={<CalendarDays/>} title="No upcoming hosting dates">Dates you host appear here after a coordinator assigns them.</EmptyState></div>}
+  </li>)}</ul></div>
+  :<div className={styles.state}><EmptyState icon={<CalendarDays/>} title="No upcoming hosting dates">Dates you host appear here after a coordinator assigns them.</EmptyState></div>}
 
   <SectionHeader title="Your requests" note={mine.length?String(mine.length):undefined}/>
-  {mine.length?<div className="ui-glass ui-glass-tight"><ul className="ui-list">{mine.map(r=><li key={r.id} className={'ui-row '+styles.rowWrap}>
+  {mine.length?<div className={styles.compactList}><ul className="ui-list">{mine.map(r=><li key={r.id} className={'ui-row '+styles.rowWrap}>
    <IconBox><ClipboardList size={22}/></IconBox>
    <span className="ui-row-body">
     <strong>{dayLabel(r.date||rows.find(o=>o.id===r.occurrenceId)?.date||today)}</strong>
@@ -46,6 +46,6 @@ export default function MeTab({data,rows,today,busy,post,onOpen}:Screen&{onOpen:
    <Tag tone={r.status==='approved'?'success':r.status==='declined'?'danger':r.status==='pending'?'warning':undefined}>{r.status.charAt(0).toUpperCase()+r.status.slice(1)}</Tag>
    {r.status==='pending'&&<button type="button" className="ui-button ui-button-secondary" disabled={busy} onClick={()=>void post({type:'withdraw',requestId:r.id})}>Withdraw</button>}
   </li>)}</ul></div>
-  :<div className="ui-glass"><EmptyState icon={<ClipboardList/>} title="No requests"/></div>}
+  :<div className={styles.state}><EmptyState icon={<ClipboardList/>} title="No requests"/></div>}
  </div>;
 }

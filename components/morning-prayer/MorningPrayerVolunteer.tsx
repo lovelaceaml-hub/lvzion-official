@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useMemo,useState} from 'react';
 import {Check} from '../home-icons';
-import {IconBox,Tray} from '../ui-kit';
+import {Tray} from '../ui-kit';
 import {dayLabel} from './shared';
 import type {Occurrence} from './shared';
 import styles from './morning-prayer.module.css';
@@ -20,7 +20,7 @@ export function MonthCalendar({month,rows,today,selected,onSelect}:{month:string
   return all;
  },[month]);
  const status=(o:Occurrence)=>o.kind==='cancelled'?'Off':o.kind==='app_day'?'App':o.host==='You'?'You':o.host==='Host needed'?'Open':o.verified?'Host':'Check';
- return <section className={'ui-glass '+styles.calendar} aria-label="Monthly Morning Prayer gathering calendar" data-no-swipe>
+ return <section className={styles.calendar} aria-label="Monthly Morning Prayer gathering calendar" data-no-swipe>
   <div className={styles.weekHead} aria-hidden="true">{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x=><span key={x}>{x}</span>)}</div>
   <div className={styles.days}>{dates.map((date,i)=>{
    const o=date?lookup.get(date):undefined;
@@ -47,14 +47,14 @@ export function VolunteerCard({rows,today,busy,onSubmit}:{rows:Occurrence[];toda
  function toggle(id:string){setMarked(selected.includes(id)?selected.filter(x=>x!==id):[...selected,id]);}
  return <section aria-labelledby="wm-volunteer-title">
   <div className="ui-section-head"><h2 id="wm-volunteer-title">Volunteer to host</h2></div>
-  <div className={'ui-glass '+styles.card}>
-   <p className={styles.quiet}>Choose up to 12 dates. A coordinator approves each request.</p>
-   {!open.length?<p className={styles.quietLine}>No open dates to host this month or next.</p>:
+  <div className={styles.compactList}>
+   {!open.length?<p className={styles.quiet}>No open dates to host this month or next.</p>:<>
+    <p className={styles.quiet}>Choose up to 12 dates. A coordinator approves each request.</p>
     <div className={styles.choiceList} role="group" aria-label="Open dates">{open.map(o=><label key={o.id} className={styles.choice}>
      <input type="checkbox" checked={selected.includes(o.id)} disabled={busy||(!selected.includes(o.id)&&selected.length>=12)} onChange={()=>toggle(o.id)}/>
-     <IconBox round>{selected.includes(o.id)?<Check size={20}/>:<span aria-hidden="true">{Number(o.date.slice(-2))}</span>}</IconBox>
-     <span className="ui-row-body"><strong>{dayLabel(o.date)}</strong><small>Needs a host</small></span>
-    </label>)}</div>}
+     <span className={styles.choiceMark} aria-hidden="true">{selected.includes(o.id)&&<Check size={16}/>}</span>
+     <span className="ui-row-body"><strong>{dayLabel(o.date)}</strong></span>
+    </label>)}</div></>}
   </div>
   {selected.length>0&&<Tray className={styles.tray} eyebrow="Selected" summary={selected.length+(selected.length===1?' date to host':' dates to host')}>
    <button type="button" className="ui-button" disabled={busy||!selected.length} onClick={()=>{if(window.confirm('Submit '+selected.length+' hosting request(s) for review?'))void onSubmit(selected).then(saved=>{if(saved)setMarked([]);});}}>
