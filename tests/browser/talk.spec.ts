@@ -580,12 +580,31 @@ test('conversation controls fit a crowded phone and keep a failed attachment ide
  const fixture=await openGroupGoals(page,{as:member.isla,path:'/talk'});
  try{
   await page.getByRole('link',{name:/Demo Group A board/}).click();
+  const empty=page.locator('.talk > .talk-empty-box');
+  await expect(empty).toHaveText('No messages yet.');
+  expect(await empty.evaluate(node=>getComputedStyle(node).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
   const composer=page.locator('.talk-dock .talk-composer');
   const draft=composer.getByPlaceholder('Message Demo Group A');
   await draft.fill('Fictional setup update');
   await draft.focus();
   await expect(draft).toBeFocused();
   await expect(composer.getByRole('button',{name:'Send later'})).toBeVisible();
+  await composer.getByRole('button',{name:'Send later'}).click();
+  const schedule=page.getByRole('dialog',{name:'Send later'});
+  const choices=schedule.getByRole('group',{name:'When to send'});
+  await expect(choices.getByRole('radio',{name:'Tomorrow morning, 9 AM'})).toBeChecked();
+  const timeRow=choices.getByText('Tomorrow morning, 9 AM',{exact:true}).locator('xpath=ancestor::label');
+  expect((await timeRow.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await page.evaluate(()=>document.documentElement.style.setProperty('--lvz-text-md','32px'));
+  const [row,caption]=await Promise.all([
+   timeRow.boundingBox(),timeRow.getByText('Tomorrow morning, 9 AM',{exact:true}).boundingBox(),
+  ]);
+  expect(row!.height).toBeGreaterThanOrEqual(caption!.height);
+  await page.evaluate(()=>document.documentElement.style.removeProperty('--lvz-text-md'));
+  await schedule.getByRole('radio',{name:'Pick a time'}).check();
+  await expect(schedule.getByLabel('Date and time')).toBeVisible();
+  await schedule.getByRole('button',{name:'Cancel'}).click();
+  await expect(draft).toHaveValue('Fictional setup update');
   await page.route('**/__test-upload/**',route=>route.fulfill({status:503}));
   const name='Fictional-setup-file-with-a-long-name.png';
   await composer.locator('input[type=file]').setInputFiles({name,mimeType:'image/png',buffer:PNG});
