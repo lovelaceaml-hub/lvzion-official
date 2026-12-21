@@ -85,7 +85,7 @@ test('owner permissions use explicit capability choices',async({page})=>{
  const panel=page.getByTestId('wm-member-access');
  await pick(panel,'Member','Fictional Member · Fictional Group');
  await pick(panel,'Access level','Host');
- await expect(panel.getByLabel('Access level')).toHaveValue('Host');
+ await expect(panel.getByRole('button',{name:'Access level Host',exact:true})).toBeVisible();
  await panel.getByRole('button',{name:'Save access'}).click();
  await expect.poll(()=>f.commands.length).toBe(1);
  expect(f.commands[0].action).toMatchObject({type:'grant',memberId:id(11)});

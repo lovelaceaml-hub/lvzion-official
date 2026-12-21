@@ -122,7 +122,7 @@
 .monthRow :global(.ui-input){width:min(100%,200px);min-width:0}
 .monthRow{flex-wrap:wrap;gap:var(--lvz-space-2)}
 .disclosure{margin-bottom:var(--lvz-space-3);padding:0 var(--lvz-space-4);border:var(--lvz-glass-border);border-radius:var(--lvz-radius-xl);background:var(--lvz-glass);box-shadow:var(--lvz-glass-shadow)}
-@supports(backdrop-filter:blur(12px)){.disclosure{-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}}
+/* Shared Picker popovers are fixed to the viewport. Keep these cards out of their containing block. */
 .disclosure>summary,.rowDisclosure>summary{display:flex;align-items:center;gap:var(--lvz-space-3);min-height:72px;padding:var(--lvz-space-3) 0;list-style:none;cursor:pointer;font-weight:var(--lvz-weight-strong)}
 .summaryTitle{flex:1;min-width:0;overflow-wrap:anywhere}
 .disclosure>summary::-webkit-details-marker,.rowDisclosure>summary::-webkit-details-marker{display:none}
