@@ -258,9 +258,15 @@ html{scroll-padding-top:calc(76px + env(safe-area-inset-top,0px));scroll-padding
  .app-frame[data-lvz-compact][data-signed-out="false"]>.app-frame-header .app-frame-heading{
   justify-self:start;max-width:min(100%,calc(env(viewport-segment-width 0 0,50vw) - 96px))
  }
- .app-frame[data-lvz-compact] dialog:is(.lvz-switcher,.app-frame-menu){
-  margin-inline:env(viewport-segment-left 1 0,50vw) 0;
+ /* Anchor both edges. The global sheet and route-specific dialog rules
+    can load in either order, including when navigating into a reply. */
+ .app-frame[data-lvz-compact] dialog.ui-sheet{
+  inset-inline:var(--lvz-next-start) 0;margin-inline:auto;
   max-width:min(560px,env(viewport-segment-width 1 0,50vw))
+ }
+ html[data-lvz-beside] .app-frame[data-lvz-compact] dialog.ui-sheet{
+  inset-inline:0 calc(100vw - var(--lvz-first-end));margin-inline:auto;
+  max-width:min(560px,var(--lvz-first-end))
  }
  html[data-lvz-beside] .app-frame[data-lvz-compact] .ui-primary-dock{left:12px}
  html[data-lvz-beside] .app-frame[data-lvz-compact][data-rail="left"] .ui-primary-dock{left:calc(var(--rail-w) + var(--rail-inset) + 8px)}
