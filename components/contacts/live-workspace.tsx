@@ -46,7 +46,7 @@ export default function ContactsLiveWorkspace(){
  const [confirm,setConfirm]=useState<Confirm|null>(null),[duplicates,setDuplicates]=useState<{id:string;name:string}[]|null>(null);
  const [called,setCalled]=useState<Called|null>(null);
  const requests=useRef(new Set<AbortController>()),epoch=useRef(0),pending=useRef<Packet|null>(null),submitting=useRef(false),calledRef=useRef<Called|null>(null),recordTurn=useRef(0),viewRef=useRef<View>('today');
- const paneHeading=useRef<HTMLHeadingElement>(null),first=useRef(true);
+ const pane=useRef<HTMLElement>(null),paneHeading=useRef<HTMLHeadingElement>(null),first=useRef(true);
  useEffect(()=>{calledRef.current=called;},[called]);
  useEffect(()=>{viewRef.current=view;},[view]);
 
@@ -110,7 +110,13 @@ export default function ContactsLiveWorkspace(){
   const timer=setTimeout(()=>void loadList(query,filter),250);
   return()=>clearTimeout(timer);
  },[query,filter,loadList]);
- useEffect(()=>{if(record||form){paneHeading.current?.focus({preventScroll:true});if(window.matchMedia('(max-width: 639px)').matches||document.documentElement.dataset.lvzBeside)window.scrollTo({top:0});}},[record?.id,form?.kind]);
+ useEffect(()=>{
+  if(!record&&!form)return;
+  // The right pane stays mounted when selecting another contact or opening its form.
+  if(pane.current)pane.current.scrollTop=0;
+  paneHeading.current?.focus({preventScroll:true});
+  if(window.matchMedia('(max-width: 639px)').matches||document.documentElement.hasAttribute('data-lvz-beside'))window.scrollTo({top:0});
+ },[record?.id,form?.kind]);
 
  async function more(){
   if(!list?.more||busy)return;const last=list.contacts[list.contacts.length-1];const version=epoch.current;
@@ -253,7 +259,7 @@ export default function ContactsLiveWorkspace(){
      </>}
     </section>
 
-    <section className="ct-record-pane" aria-label={form?formTitles[form.kind]:record?record.name:'Contact'}>
+    <section ref={pane} className="ct-record-pane" aria-label={form?formTitles[form.kind]:record?record.name:'Contact'}>
      {!record&&!form&&<div className="ct-pane-empty"><p className="ct-empty">Choose a person</p></div>}
      {record&&!form&&<RecordPane record={record} memberId={memberId} busy={busy} headingRef={paneHeading} justCalled={called?.id===record.id?called.kind:null}
       onBack={closePane} onForm={(kind,extra)=>{setError('');setNotice('');pending.current=null;setForm(kind==='log'?{kind,activity:extra?.kind}:kind==='schedule'?{kind,reschedule:extra?.reschedule}:{kind});}}
