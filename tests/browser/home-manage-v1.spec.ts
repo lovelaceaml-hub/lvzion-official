@@ -138,12 +138,12 @@ test('three Quick access favorites leave the Duo fold clear and Home allows pinc
  },FAVORITES_CHANGED);
  await expect(grid.getByRole('button')).toHaveCount(3);
  const columnCount=()=>grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
- expect(await columnCount()).toBe(6);
+ expect(await columnCount()).toBe(4);
  await noOverflow(page);
  await expect(page.locator('.lvz-feature-section')).toHaveCSS('touch-action','pan-y pinch-zoom');
 
  await page.setViewportSize({width:466,height:678});
- expect(await columnCount()).toBe(4);
+ expect(await columnCount()).toBe(2);
  await noOverflow(page);
  for(const destination of ['My Week','Notifications']){
   await nav(page).getByRole('link',{name:destination}).click();

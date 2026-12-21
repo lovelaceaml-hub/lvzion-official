@@ -20,36 +20,34 @@ export default function AppearancePicker(){
  },[]);
  function choose(id:Appearance){
   const saved=saveAppearance(id),name=appearanceChoices.find(c=>c.id===id)!.name;
-  setStatus(saved?`${name}. Saved for this device.`:`${name} applied for now. This browser could not save your choice.`);
+  setStatus(saved?'':`${name} applied for now. This browser could not save your choice.`);
  }
  return <div className="ui-page">
   <main className="ui-main ui-narrow appearance-main">
-   <h1 className="ui-title">Appearance</h1>
-   <p className="ui-lede">Choose a theme for this device.</p>
-   <fieldset className="appearance-options" disabled={selected===null}><legend className="ui-visually-hidden">Appearance</legend>
+   <h1 className="ui-title">Settings</h1>
+
+   <fieldset className="appearance-options" disabled={selected===null}><legend>Theme</legend>
     {appearanceChoices.map(choice=><label key={choice.id} className="appearance-option" data-selected={selected===choice.id}>
      <input type="radio" name="appearance" value={choice.id} checked={selected===choice.id} onChange={()=>choose(choice.id)}/>
-     <span className="appearance-preview" data-preview={choice.id} aria-hidden="true"><i/><i/></span>
-     <span className="appearance-option-body"><strong>{choice.name}</strong><small>{choice.detail}</small></span>
+      <span>{choice.name}</span>
     </label>)}
    </fieldset>
    <p className="ui-hint appearance-status" role="status" aria-live="polite">{status}</p>
-   {/* Settings in grouped cards (December 2026 Settings board). */}
    <h2 className="settings-label">Preferences</h2>
    <div className="settings-card">
-    <a className="settings-row" href="/settings/notifications"><span className="settings-tile" aria-hidden="true"><Bell size={18}/></span><span className="settings-text"><strong>Notifications</strong><small>Phone alerts and lock-screen details</small></span><ChevronRight size={18}/></a>
-    <a className="settings-row" href="/settings/home"><span className="settings-tile" aria-hidden="true"><Grid2X2 size={18}/></span><span className="settings-text"><strong>Home cards</strong><small>Show or hide Home cards on this device</small></span><ChevronRight size={18}/></a>
-    <a className="settings-row" href="/settings/calendar"><span className="settings-tile" aria-hidden="true"><CalendarDays size={18}/></span><span className="settings-text"><strong>Calendar link</strong><small>Subscribe to your own activities</small></span><ChevronRight size={18}/></a>
+    <a className="settings-row" href="/settings/notifications"><span className="settings-tile" aria-hidden="true"><Bell size={18}/></span><span className="settings-text"><strong>Notifications</strong></span><ChevronRight size={18}/></a>
+    <a className="settings-row" href="/settings/home"><span className="settings-tile" aria-hidden="true"><Grid2X2 size={18}/></span><span className="settings-text"><strong>Home cards</strong></span><ChevronRight size={18}/></a>
+    <a className="settings-row" href="/settings/calendar"><span className="settings-tile" aria-hidden="true"><CalendarDays size={18}/></span><span className="settings-text"><strong>Calendar link</strong></span><ChevronRight size={18}/></a>
    </div>
    {owner&&<><h2 className="settings-label">Owner</h2>
    <div className="settings-card">
-    <a className="settings-row" href="/settings/apps"><span className="settings-tile" aria-hidden="true"><SlidersHorizontal size={18}/></span><span className="settings-text"><strong>Open, pause or retire apps</strong><small>With a logged reason</small></span><ChevronRight size={18}/></a>
+    <a className="settings-row" href="/settings/apps" aria-label="Open, pause or retire apps"><span className="settings-tile" aria-hidden="true"><SlidersHorizontal size={18}/></span><span className="settings-text"><strong>App access</strong></span><ChevronRight size={18}/></a>
    </div></>}
    <h2 className="settings-label">Account and help</h2>
    <div className="settings-card">
-    <a className="settings-row" href="/members/manage?tab=profile"><span className="settings-tile" aria-hidden="true"><UserRound size={18}/></span><span className="settings-text"><strong>My profile</strong><small>Name, contact details and placement</small></span><ChevronRight size={18}/></a>
-    <button type="button" className="settings-row" onClick={()=>openAssistant()}><span className="settings-tile" aria-hidden="true"><SquarePen size={18}/></span><span className="settings-text"><strong>Ask Little</strong><small>Questions, changes and feedback</small></span><ChevronRight size={18}/></button>
-    <a className="settings-row" href="/install"><span className="settings-tile" aria-hidden="true"><Grid2X2 size={18}/></span><span className="settings-text"><strong>Install LV Zion</strong><small>Add it to your home screen</small></span><ChevronRight size={18}/></a>
+    <a className="settings-row" href="/members/manage?tab=profile"><span className="settings-tile" aria-hidden="true"><UserRound size={18}/></span><span className="settings-text"><strong>My profile</strong></span><ChevronRight size={18}/></a>
+    <button type="button" className="settings-row" onClick={()=>openAssistant()}><span className="settings-tile" aria-hidden="true"><SquarePen size={18}/></span><span className="settings-text"><strong>Ask Little</strong></span><ChevronRight size={18}/></button>
+    <a className="settings-row" href="/install"><span className="settings-tile" aria-hidden="true"><Grid2X2 size={18}/></span><span className="settings-text"><strong>Install LV Zion</strong></span><ChevronRight size={18}/></a>
    </div>
   </main>
  </div>;

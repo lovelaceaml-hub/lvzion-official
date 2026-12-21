@@ -1,57 +1,34 @@
-/*
- * Member Apps sheet: heading, search, and a
- * two-column grid of glass app tiles. The tile rules are shared with the Home
- * Applications sheet. Values come only from styles/lvz-tokens.css.
- */
+/* One searchable app list. The pin is a separate, full-height touch target. */
 .lvz-switcher{max-height:92dvh}
-.lvz-switcher .ui-sheet-body{container:apps-sheet / inline-size;font-size:var(--lvz-text-md);padding-top:var(--lvz-space-5)}
-.lvz-switcher-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--lvz-space-3);margin-bottom:var(--lvz-space-2)}
-.lvz-switcher-heading h2{margin:var(--lvz-space-1) 0 0;font:var(--lvz-display-weight) var(--lvz-text-2xl)/1.1 var(--lvz-font-display);letter-spacing:-.04em}
-.lvz-switcher-heading button{flex:none;display:grid;place-items:center;width:var(--lvz-tap);height:var(--lvz-tap);padding:0;border:var(--lvz-glass-border);border-radius:50%;background:var(--lvz-glass-strong);box-shadow:var(--lvz-glass-shadow);color:var(--lvz-ink)}
-.lvz-switcher-heading button:hover{background:var(--lvz-accent-soft)}
-.lvz-switcher .ui-hint{margin:0 0 var(--lvz-space-4)}
-.lvz-switcher .ui-search{margin-bottom:var(--lvz-space-4)}
-.lvz-switcher-empty{padding:var(--lvz-space-4) 0;color:var(--lvz-ink-quiet)}
-
-/* App tiles: icon, name and purpose. The pin stays clear of the full-tile link. */
-.lvz-app-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--lvz-space-3);margin:0;padding:0;list-style:none}
-.lvz-app-grid .lvz-app-tile{display:flex;flex-direction:column;min-width:0;padding:12px 14px 16px;border-radius:18px}
-.lvz-app-tile .lvz-app-symbol{width:40px;height:40px;margin-bottom:10px;border-radius:12px}
-.lvz-app-symbol svg{width:24px;height:24px}
-.lvz-app-open{display:flex;flex:1;flex-direction:column;align-items:flex-start;gap:var(--lvz-space-1);min-width:0;padding:0;border:0;background:none;color:var(--lvz-ink);font:inherit;text-align:left;text-decoration:none;cursor:pointer}
-.lvz-app-open:after{content:"";position:absolute;inset:0;border-radius:inherit}
-.lvz-app-open:focus-visible{outline:none}
-.lvz-app-open:focus-visible:after{outline:3px solid var(--lvz-focus);outline-offset:2px}
-.lvz-app-open strong{font-size:var(--lvz-text-md);font-weight:var(--lvz-weight-bold);letter-spacing:-.02em;line-height:1.2;overflow-wrap:anywhere}
-.lvz-app-open small{display:block;overflow-wrap:anywhere;font-size:var(--lvz-text-sm);line-height:1.35;color:var(--lvz-ink-quiet)}
-.lvz-app-open:hover strong{color:var(--lvz-accent)}
-.lvz-pin-button{position:absolute;z-index:1;top:10px;right:10px;display:grid;place-items:center;width:var(--lvz-tap);height:var(--lvz-tap);padding:0;border:1px solid transparent;border-radius:50%;background:none;color:var(--lvz-ink-faint)}
-.lvz-pin-button:hover{background:var(--lvz-accent-soft)}
-.lvz-pin-button.lvz-pin-on{border-color:var(--lvz-line);background:color-mix(in srgb,var(--lvz-accent-soft) 80%,transparent);color:var(--lvz-accent)}
-
-
-/* Favorites (hm-p04): the same pinning and ordering on every page. */
-.lvz-switcher-views{margin:0 0 var(--lvz-space-3)}
-.lvz-switcher-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--lvz-space-3);margin:var(--lvz-space-2) 0}
-.lvz-switcher-row>span{color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm)}
-.lvz-switcher-edit{display:inline-flex;align-items:center;gap:6px;min-height:var(--lvz-tap);padding:0 var(--lvz-space-2);border:0;border-radius:var(--lvz-radius-round);background:none;color:var(--lvz-accent);font:inherit;font-size:var(--lvz-text-sm);font-weight:var(--lvz-weight-bold);cursor:pointer}
-.lvz-switcher-edit:hover{background:var(--lvz-accent-soft)}
-.lvz-switcher-order{margin:var(--lvz-space-2) 0 var(--lvz-space-4);padding:var(--lvz-space-4)}
-.lvz-switcher-order h3{margin:0;font-size:var(--lvz-text-md)}
-.lvz-switcher-order p{margin:0 0 var(--lvz-space-2);font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet)}
-.lvz-switcher-order-row{display:flex;align-items:center;gap:var(--lvz-space-1)}
-.lvz-switcher-order-row span{flex:1;min-width:0;overflow-wrap:anywhere;font-size:var(--lvz-text-sm);font-weight:var(--lvz-weight-strong)}
-.lvz-switcher-order-row button{display:grid;flex:none;place-items:center;width:var(--lvz-tap);height:var(--lvz-tap);padding:0;border:0;border-radius:50%;background:none;color:var(--lvz-accent)}
-.lvz-switcher-order-row button:hover:not(:disabled){background:var(--lvz-accent-soft)}
-.lvz-switcher-note{margin:var(--lvz-space-4) 0 0;font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet)}
-.lvz-switcher .lvz-switcher-heading+.lvz-switcher-note{margin:0 0 var(--lvz-space-3)}
-.lvz-switcher .lvz-switcher-views{margin:0}
-.lvz-switcher .lvz-switcher-views>button{flex:1 1 0;white-space:normal;overflow-wrap:anywhere;line-height:1.2;padding:6px}
-.lvz-switcher .lvz-switcher-edit{white-space:normal;overflow-wrap:anywhere}
-.lvz-switcher-order-row button:disabled{opacity:.4}
-@container apps-sheet (max-width:19em){
- .lvz-app-grid{grid-template-columns:minmax(0,1fr)}
- .lvz-app-grid .lvz-app-tile{display:grid;grid-template-columns:36px minmax(0,1fr) 44px;align-items:start;gap:10px;padding:12px}
- .lvz-app-tile .lvz-app-symbol{width:36px;height:36px;margin-bottom:0}
- .lvz-app-tile .lvz-pin-button{top:8px;right:8px}
-}
+.lvz-switcher .ui-sheet-body{padding-top:12px}
+.lvz-switcher-heading,.lvz-switcher-row,.lvz-switcher-views,.lvz-switcher-order-row,.lvz-app-row{display:flex;align-items:center}
+.lvz-switcher-heading,.lvz-switcher-row{justify-content:space-between;gap:8px;flex-wrap:wrap}
+.lvz-switcher-heading{margin-bottom:8px}
+.lvz-switcher-heading h2{margin:0;font-size:var(--lvz-text-xl);line-height:1.2;letter-spacing:-.035em}
+.lvz-switcher button{border:0;background:none;color:inherit;padding:0;border-radius:10px;min-height:var(--lvz-tap)}
+.lvz-switcher-heading button,.lvz-switcher-order-row button,.lvz-switcher .lvz-pin-button{display:grid;place-items:center;flex:none;min-width:var(--lvz-tap)}
+.lvz-switcher .ui-search{min-height:42px;margin:0 0 4px;gap:9px;border-radius:13px;padding-inline:12px}
+.lvz-switcher .ui-search input{min-height:44px}
+.lvz-switcher .ui-search svg{width:18px}
+.lvz-switcher-row{margin-bottom:6px}
+.lvz-switcher-views{gap:18px;flex-wrap:wrap}
+.lvz-switcher-views button,.lvz-switcher-edit{font-size:var(--lvz-text-sm);font-weight:550;min-width:44px}
+.lvz-switcher-views button{position:relative;color:var(--lvz-ink-quiet)}
+.lvz-switcher-views [aria-pressed=true]{color:var(--lvz-ink);font-weight:650}
+.lvz-switcher-views [aria-pressed=true]::after{content:"";position:absolute;inset:auto 0 2px;height:2px;border-radius:2px;background:currentColor}
+.lvz-switcher .lvz-switcher-edit{margin-left:auto;color:var(--lvz-ink-quiet)}
+.lvz-switcher .lvz-app-grid{display:block;list-style:none;padding:0;margin:0}
+.lvz-app-row{gap:6px;min-width:0}
+.lvz-switcher .lvz-app-open{display:flex;align-items:center;flex:1;gap:14px;min-width:0;min-height:46px;padding:6px 0 6px 2px;border-radius:10px;background:none;color:var(--lvz-ink);text-decoration:none;text-align:left;font-size:var(--lvz-text-md);font-weight:500;line-height:1.3;overflow-wrap:anywhere}
+.lvz-app-open svg{flex:none;color:var(--lvz-ink-quiet)}
+.lvz-switcher .lvz-pin-button{color:var(--lvz-ink-quiet)}
+.lvz-switcher .lvz-pin-on{color:var(--lvz-ink)}
+.lvz-pin-on svg{fill:currentColor}
+.lvz-switcher .lvz-pin-button svg{width:17px;height:17px}
+.lvz-switcher-order{margin:0 0 12px;padding:8px 0}
+.lvz-switcher-order h3,.lvz-switcher-note,.lvz-switcher-empty,.lvz-switcher-order p{margin:0 0 8px;font-size:var(--lvz-text-sm);font-weight:500;color:var(--lvz-ink-quiet)}
+.lvz-switcher-order-row span{flex:1;min-width:0;overflow-wrap:anywhere}
+.lvz-switcher-order-row button:disabled{opacity:.35}
+.lvz-switcher :focus-visible{outline-offset:-2px}
+@media(hover:hover){.lvz-switcher .lvz-app-open:hover,.lvz-switcher button:enabled:hover{background:var(--lvz-sunken)}}
+@media(forced-colors:active){.lvz-switcher-views button[aria-pressed=true]{text-decoration:underline}.lvz-switcher .lvz-pin-on{outline:2px solid Highlight;outline-offset:-4px}}

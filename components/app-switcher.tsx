@@ -7,7 +7,7 @@
  * keeps its favorites on the page.
  */
 import {useEffect,useRef,useState} from 'react';
-import {ArrowDown,ArrowUp,Grid2X2,Pencil,Pin,Search,X} from './home-icons';
+import {ArrowDown,ArrowUp,Pin,Search,X} from './home-icons';
 import {parseModuleFeed} from '../lib/app-runtime';
 import {cleanFavorites,reorderFavorite,toggleFavorite} from '../lib/member-experience';
 import type {ModuleEntry} from '../lib/member-experience';
@@ -74,16 +74,17 @@ export default function AppSwitcher({open,onClose,sample}:{open:boolean;onClose:
    <header className="lvz-switcher-heading"><h2>Apps</h2><button type="button" aria-label="Close apps" onClick={()=>onClose()}><X size={21}/></button></header>
    {sample&&<p className="lvz-switcher-note">Sample apps, not approved official apps.</p>}
    {error&&<p role="alert" className="ui-notice" data-tone="warning">{error}</p>}
-   {loading&&<p role="status" className="ui-hint">Loading your apps…</p>}
-   {!error&&!loading&&apps.length===0&&<div className="ui-glass"><div className="ui-empty-state"><span className="ui-empty-icon" aria-hidden="true"><Grid2X2/></span><p>No apps are currently available for this account.</p></div></div>}
+   {loading&&<p role="status" className="ui-hint">Loading…</p>}
+   {!error&&!loading&&apps.length===0&&<p className="lvz-switcher-empty">No apps are currently available.</p>}
    {!error&&apps.length>0&&<>
-    <label className="ui-search"><Search size={20}/><span className="ui-visually-hidden">Find an app</span><input type="search" placeholder="Find an app" value={query} onChange={e=>setQuery(e.target.value)} autoComplete="off"/></label>
-    <div className="ui-segmented lvz-switcher-views" role="group" aria-label="Apps view">
+    <label className="ui-search"><Search size={20}/><span className="ui-visually-hidden">Find an app</span><input type="search" placeholder="Search apps" value={query} onChange={e=>setQuery(e.target.value)} autoComplete="off"/></label>
+    <div className="lvz-switcher-row">
+    <div className="lvz-switcher-views" role="group" aria-label="Apps view">
      {([['all','All apps'],['favorites','Favorites']] as const).map(([key,label])=><button key={key} type="button" aria-pressed={view===key} onClick={()=>setView(key)}>{label}</button>)}
     </div>
-    <div className="lvz-switcher-row"><span role="status">{shown.length} {shown.length===1?'app':'apps'}</span>
-     <button type="button" className="lvz-switcher-edit" aria-expanded={editing} onClick={()=>setEditing(v=>!v)}><Pencil size={15}/>{editing?'Done':'Edit favorites'}</button></div>
-    {editing&&<div className="ui-glass lvz-switcher-order"><h3>Favorite order</h3><p>Pin up to eight apps. Use the arrows to reorder.</p>
+     <span className="ui-visually-hidden" role="status">{shown.length} {shown.length===1?'app':'apps'}</span>
+     <button type="button" className="lvz-switcher-edit" aria-label={editing?'Done':'Edit favorites'} aria-expanded={editing} onClick={()=>setEditing(v=>!v)}>{editing?'Done':'Edit'}</button></div>
+    {editing&&<div className="lvz-switcher-order"><h3>Favorite order · {pinnedApps.length}/8</h3>
      {pinnedApps.length?pinnedApps.map((a,i)=><div key={a.id} className="lvz-switcher-order-row"><span>{i+1}. {a.name}</span>
       <button type="button" disabled={i===0||saving} aria-label={'Move '+a.name+' up'} onClick={()=>{void save(reorderFavorite(pinned,a.id,-1,apps));}}><ArrowUp size={17}/></button>
       <button type="button" disabled={i===pinnedApps.length-1||saving} aria-label={'Move '+a.name+' down'} onClick={()=>{void save(reorderFavorite(pinned,a.id,1,apps));}}><ArrowDown size={17}/></button></div>)
@@ -91,17 +92,15 @@ export default function AppSwitcher({open,onClose,sample}:{open:boolean;onClose:
     </div>}
     {shown.length?<ul className="lvz-app-grid" aria-label={view==='favorites'?'Favorite apps':'All apps'}>{shown.map(module=>{
      const on=pinned.includes(module.id);
-     return <li className="ui-glass lvz-app-tile" key={module.id}>
-      <span className="ui-icon-box lvz-app-symbol" aria-hidden="true"><ModuleIcon route={module.route}/></span>
+     return <li className="lvz-app-row" key={module.id}>
       {sample||!module.route
-       ?<button type="button" className="lvz-app-open" aria-label={module.name} onClick={()=>{onClose();sample?.onOpen(module);}}><strong>{module.name}</strong>{module.description&&<small>{module.description}</small>}</button>
-       :<a className="lvz-app-open" aria-label={module.name} href={module.route}><strong>{module.name}</strong>{module.description&&<small>{module.description}</small>}</a>}
+       ?<button type="button" className="lvz-app-open" aria-label={module.name} onClick={()=>{onClose();sample?.onOpen(module);}}><ModuleIcon route={module.route} size={19}/><span>{module.name}</span></button>
+       :<a className="lvz-app-open" aria-label={module.name} href={module.route}><ModuleIcon route={module.route} size={19}/><span>{module.name}</span></a>}
       <button type="button" className={'lvz-pin-button'+(on?' lvz-pin-on':'')} aria-label={(on?'Unpin ':'Pin ')+module.name} aria-pressed={on}
        disabled={saving} onClick={()=>{void save(toggleFavorite(pinned,module.id,apps));}}><Pin size={19}/></button>
      </li>;
-    })}</ul>:<p className="lvz-switcher-empty">{term?'No matching apps.':'Pin apps in All apps to see them here.'}</p>}
+    })}</ul>:<p className="lvz-switcher-empty">{term?'No matching apps.':'Pin an app in All apps.'}</p>}
     {message&&<p role="status" className="lvz-switcher-note">{message}</p>}
-    <p className="lvz-switcher-note">{sample?'Demo favorites reset when you reload.':'Favorites sync across your devices.'}</p>
    </>}
   </div>
  </dialog>;

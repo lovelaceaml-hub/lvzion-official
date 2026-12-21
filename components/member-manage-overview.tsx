@@ -39,10 +39,10 @@ export default function MemberManageOverview({workspace,feed,tools,owner,loading
    <button type="button" className="ui-button ui-button-secondary" onClick={()=>window.location.reload()}>Try again</button>
   </div>}
   {(queues.length>0||!feedFailed)&&<section aria-labelledby="member-review-title">
-   <SectionHeader title="To review" id="member-review-title"/>
+   <div className={queues.length?undefined:'ui-visually-hidden'}><SectionHeader title="To review" id="member-review-title"/></div>
    <Glass tight>
     {queues.length?<ul className="ui-list">{queues.map(q=><li key={q.key}><Row href={q.href}
-     lead={<IconBox><ShieldCheck size={20}/></IconBox>} title={q.label} detail={q.count===1?'1 item waiting':q.count+' items waiting'}/></li>)}</ul>
+     lead={<IconBox><ShieldCheck size={20}/></IconBox>} title={q.label} end={<span className="ui-count">{q.count}</span>}/></li>)}</ul>
      :<EmptyState icon={<Check/>} title={checking?'Loading reviews…':'No pending reviews'} role={checking?'status':undefined}/>}
    </Glass>
   </section>}
@@ -51,8 +51,8 @@ export default function MemberManageOverview({workspace,feed,tools,owner,loading
    <Glass tight>
     {anyTools?<ul className="ui-list">
      {tools.map(tool=><li key={tool.id}><Row href={manageTool(tool.id)} lead={<IconBox>{tool.icon}</IconBox>} title={tool.id==='access'?'Account access':tool.label}/></li>)}
-     {owner&&<li><Row href="/settings/apps" lead={<IconBox><ShieldCheck size={20}/></IconBox>} title="Open, pause or retire apps"/></li>}
-     {modules.map(m=><li key={m.id}><Row href={moduleTool(m.route)} lead={<IconBox><ModuleIcon route={m.route} size={20}/></IconBox>} title={m.name+' tools'}/></li>)}
+     {owner&&<li><Row href="/settings/apps" lead={<IconBox><ShieldCheck size={20}/></IconBox>} label="Open, pause or retire apps" title="App access"/></li>}
+     {modules.map(m=><li key={m.id}><Row href={moduleTool(m.route)} lead={<IconBox><ModuleIcon route={m.route} size={20}/></IconBox>} label={m.name+' tools'} title={m.name}/></li>)}
     </ul>:<EmptyState icon={<ShieldCheck/>} title={checking?'Loading tools…':feedFailed?'Tools unavailable':'No management tools available'}
      role={checking?'status':undefined} action={!checking&&<a className="ui-button ui-button-secondary" href={MEMBER_HOME}>Home</a>}/>}
    </Glass>

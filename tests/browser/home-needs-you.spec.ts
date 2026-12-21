@@ -51,8 +51,9 @@ test('without a pinned notice no announcement line shows',async({page})=>{
 test('an all-day item says All day on Home and in My Week',async({page})=>{
  await openMyWeek(page,{allDay:true});
  await page.locator('.lvz-period-tabs').getByRole('button',{name:'Today',exact:true}).click();
- // The all-day item leads Home as the next activity and sits in today's timeline.
- await expect(page.locator('.lvz-next')).toContainText('Today · All day');
+ // Today’s next activity is the agenda entry itself, never a second tile.
+ await expect(page.locator('.lvz-next')).toContainText('Fictional all-day item');
+ await expect(page.getByText('Fictional all-day item',{exact:true})).toHaveCount(1);
  const row=page.locator('.lvz-activity',{hasText:'Fictional all-day item'});
  await expect(row).toContainText('All');await expect(row).toContainText('day');
  await page.screenshot({path:'test-results/home-all-day.png'});
