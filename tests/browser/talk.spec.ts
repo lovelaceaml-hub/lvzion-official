@@ -586,6 +586,16 @@ test('conversation controls fit a crowded phone and keep a failed attachment ide
   await draft.focus();
   await expect(draft).toBeFocused();
   await expect(composer.getByRole('button',{name:'Send later'})).toBeVisible();
+  await composer.getByRole('button',{name:'Send later'}).click();
+  const schedule=page.getByRole('dialog',{name:'Send later'});
+  const choices=schedule.getByRole('group',{name:'When to send'});
+  await expect(choices.getByRole('radio',{name:'Tomorrow morning, 9 AM'})).toBeChecked();
+  const timeRow=choices.getByText('Tomorrow morning, 9 AM',{exact:true}).locator('xpath=ancestor::label');
+  expect((await timeRow.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await schedule.getByRole('radio',{name:'Pick a time'}).check();
+  await expect(schedule.getByLabel('Date and time')).toBeVisible();
+  await schedule.getByRole('button',{name:'Cancel'}).click();
+  await expect(draft).toHaveValue('Fictional setup update');
   await page.route('**/__test-upload/**',route=>route.fulfill({status:503}));
   const name='Fictional-setup-file-with-a-long-name.png';
   await composer.locator('input[type=file]').setInputFiles({name,mimeType:'image/png',buffer:PNG});

@@ -121,7 +121,7 @@ export function ReplySummary({message:m,onOpen}:{message:Message;onOpen:()=>void
   aria-label={replyLabel(m.replyCount)+(m.replyNew?', '+m.replyNew+' new':'')+(m.repliesClosed?', closed':'')}>
   <strong>{replyLabel(m.replyCount)}</strong>
   {m.replyNew>0&&<span className="talk-count">{m.replyNew>99?'99+':m.replyNew} new</span>}
-  {m.lastReplyAt&&<small>Last reply {lastAt(m.lastReplyAt)}</small>}
+  {m.lastReplyAt&&<small><span className="ui-visually-hidden">Last reply </span>{lastAt(m.lastReplyAt)}</small>}
   {m.repliesClosed&&<small>Closed</small>}
  </button>;
 }
