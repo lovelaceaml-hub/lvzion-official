@@ -25,12 +25,18 @@ export default function MorningPrayerLive(){
  const [month,setMonth]=useState(()=>vegasToday().slice(0,7)),[monthDraft,setMonthDraft]=useState(()=>vegasToday().slice(0,7));
  const [data,setData]=useState<Workspace|null>(null),[error,setError]=useState(''),[message,setMessage]=useState('');
  const [busy,setBusy]=useState(false);
- // The gathering detail screen sits over the tab that opened it; switching tabs closes it.
+ // A gathering opens from the current tab. Schedule can keep its list beside the detail.
  const [detail,setDetail]=useState<string|null>(null);
- const detailReturn=useRef(false),contentRef=useRef<HTMLDivElement>(null);
+ const detailReturn=useRef(false),contentRef=useRef<HTMLDivElement>(null),detailTrigger=useRef<HTMLElement|null>(null);
  useEffect(()=>{
   if(detail||!detailReturn.current)return;
   detailReturn.current=false;
+  const trigger=detailTrigger.current;
+  detailTrigger.current=null;
+  if(trigger?.isConnected){
+   trigger.focus();
+   if(document.activeElement===trigger)return;
+  }
   const heading=contentRef.current?.querySelector('h1');
   heading?.setAttribute('tabindex','-1');
   heading?.focus();
@@ -41,7 +47,7 @@ export default function MorningPrayerLive(){
  const gatheringForm=useGatheringForm(),materialForm=useMaterialForm();
  const cap=(key:Capability)=>!!data?.capabilities?.includes(key);
  useEffect(()=>{setMonthDraft(month);},[month]);
- const setTab=useCallback((next:Tab)=>{setDetail(null);setTabState(next);window.scrollTo?.({top:0});},[]);
+ const setTab=useCallback((next:Tab)=>{detailTrigger.current=null;setDetail(null);setTabState(next);window.scrollTo?.({top:0});},[]);
 
  const loader=useCallback(async()=>{
   const sequence=++readSequence.current;
@@ -96,7 +102,14 @@ export default function MorningPrayerLive(){
   }catch(e){setMessage(e instanceof Error?e.message:'Joining is currently unavailable.');setBusy(false);}
  }
  /** Opens the gathering detail screen; loads the occurrence's month so its reading and state are current. */
- function openGathering(o:Occurrence){setMonth(o.date.slice(0,7));setDay(o.date);setDetail(o.id);window.scrollTo?.({top:0});}
+ function openGathering(o:Occurrence){
+  const trigger=document.activeElement;
+  detailTrigger.current=trigger instanceof HTMLElement&&trigger!==document.body?trigger:null;
+  setMonth(o.date.slice(0,7));setDay(o.date);setDetail(o.id);window.scrollTo?.({top:0});
+ }
+ function chooseScheduleDay(date:string){if(date!==day)setDetail(null);setDay(date);}
+ function chooseScheduleMonth(value:string){setDetail(null);setMonth(value);}
+ function closeGathering(){detailReturn.current=true;setDetail(null);}
  /** Opens the schedule week that holds the date. */
  function openDay(date:string){setMonth(date.slice(0,7));setDay(date);setScheduleView('week');setTab('schedule');}
 
@@ -110,10 +123,11 @@ export default function MorningPrayerLive(){
  const screen={data:data!,rows,today,published,busy,cap,post,joinable,joinGathering};
  const known=data?[...rows,...(data.upcoming||[]),...(data.ownHosting||[])]:[];
  const detailOccurrence=detail?known.find(o=>o.id===detail):undefined;
+ const detailView=detail?<GatheringDetail key={detail} {...screen} occurrence={detailOccurrence} backLabel={tab==='home'?'Overview':TAB_LABELS[tab]} onBack={closeGathering}/>:null;
  return <div className="ui-page">
   <FrameControls left={{label:'Schedule',icon:'calendar',onClick:()=>setTab('schedule'),active:tab==='schedule',disabled:!data}} right={{label:'Me',icon:'user',onClick:()=>setTab('me'),active:tab==='me',disabled:!data}}
    more={[{label:'Overview',icon:'home',onClick:()=>setTab('home')},...(cap('view_materials')?[{label:'Materials',icon:'clipboard' as const,onClick:()=>setTab('materials')}]:[]),...(canManage?[{label:'Manage',icon:'people' as const,onClick:()=>setTab('manage')}]:[])]}/>
-  <main className={'ui-main '+styles.main}>
+  <main className={'ui-main '+styles.main+(tab==='schedule'&&detail?' '+styles.scheduleMain:'')}>
    {data&&<nav className={'ui-tabs '+styles.topTabs} aria-label="Morning Prayer sections">
     {tabs.map(x=><button key={x} type="button" className="ui-tab" aria-current={tab===x?'page':undefined} onClick={()=>setTab(x)}>{TAB_LABELS[x]}</button>)}
    </nav>}
@@ -126,11 +140,17 @@ export default function MorningPrayerLive(){
    </section>}
    {!error&&!data&&<div className={styles.state}><EmptyState icon={<Sun/>} title="Loading schedule…" role="status"/></div>}
    {data&&<div ref={contentRef} className={styles.content} data-testid="wm-content" {...swipe}>
-    {detail?<GatheringDetail {...screen} occurrence={detailOccurrence} backLabel={tab==='home'?'Overview':TAB_LABELS[tab]} onBack={()=>{detailReturn.current=true;setDetail(null);}}/>:<>
+    {tab==='schedule'?<div className={styles.scheduleWidth}>
+     <div className={styles.schedulePanes} data-detail={detail?'open':undefined}>
+      <div className={styles.scheduleList} data-testid="wm-schedule-list">
+       <ScheduleTab {...screen} month={month} day={day} view={scheduleView} onView={setScheduleView} onDay={chooseScheduleDay} onOpen={openGathering}
+        onMonth={chooseScheduleMonth} onMine={()=>setTab('me')} detailId={detail}/>
+      </div>
+      {detailView&&<section className={styles.scheduleDetail} aria-label="Selected gathering">{detailView}</section>}
+     </div>
+    </div>:detailView??<>
      {tab==='home'&&<HomeTab {...screen} month={month} myWeek={myWeek} onWeek={setMyWeek} onOpen={openGathering} onDay={openDay}
       onFullSchedule={()=>setTab('schedule')} onAddGathering={()=>{setManageArea('schedule');setTab('manage');}} onMaterials={()=>setTab('materials')}/>}
-     {tab==='schedule'&&<ScheduleTab {...screen} month={month} day={day} view={scheduleView} onView={setScheduleView} onDay={setDay} onOpen={openGathering}
-      onMonth={value=>setMonth(value)} onMine={()=>setTab('me')}/>}
      {tab==='materials'&&<MaterialsTab {...screen} onOpen={openGathering}/>}
      {tab==='me'&&<MeTab {...screen} onOpen={openGathering}/>}
      {tab==='manage'&&<ManageTab {...screen} canManage={canManage} area={manageArea} onArea={setManageArea}

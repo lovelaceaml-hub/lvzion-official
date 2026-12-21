@@ -480,3 +480,58 @@ test('the compact overview keeps every date reachable on a 320px phone',async({p
  await page.keyboard.press('Enter');
  await expect(page.getByRole('heading',{name:'Host schedule'})).toBeVisible();
 });
+
+test('Duo keeps the schedule beside an open gathering and phones keep one pane',async({page})=>{
+ const date='2027-01-04';
+ await page.setViewportSize({width:669,height:951});
+ await page.clock.setFixedTime(new Date(vegasInstant(date,'06:00')));
+ const f=await setup(page,true,date);
+ const later='2027-01-05';
+ const second={...f.data.occurrences[0],id:id(2),date:later,originalDate:later,
+  startsAt:vegasInstant(later,'07:00'),endsAt:vegasInstant(later,'07:30'),host:'Fictional second host'};
+ f.setData({...f.data,occurrences:[...f.data.occurrences,second]});
+ await page.evaluate(()=>dispatchEvent(new Event('focus')));
+ await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Schedule',exact:true}).click();
+ const list=page.getByTestId('wm-schedule-list');
+ const pane=page.getByRole('region',{name:'Selected gathering'});
+ const first=list.getByRole('button',{name:/Mon 4 · Open host/});
+ const secondRow=list.getByRole('button',{name:/Fictional second host/}).last();
+ await expect(secondRow).toBeVisible();
+ await first.focus();
+ await page.keyboard.press('Enter');
+ const back=pane.getByRole('button',{name:'Schedule',exact:true});
+ await expect(back).toBeFocused();
+ await expect(pane.getByRole('button',{name:'Request to host this date'})).toBeVisible();
+
+ for(const size of [{width:669,height:951},{width:951,height:669}]){
+  await page.setViewportSize(size);
+  await expect(list).toBeVisible();
+  const [left,right]=await Promise.all([list.boundingBox(),pane.boundingBox()]);
+  expect(left).not.toBeNull();
+  expect(right).not.toBeNull();
+  expect(Math.abs(left!.width-right!.width)).toBeLessThanOrEqual(1);
+  expect(left!.x+left!.width).toBeLessThan(right!.x);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(size.width+1);
+ }
+
+ await secondRow.press('Enter');
+ await expect(pane.getByText('Fictional second host',{exact:true})).toBeVisible();
+ await expect(pane.getByRole('button',{name:'Request to host this date'})).toHaveCount(0);
+
+ for(const size of [{width:466,height:678},{width:390,height:844},{width:320,height:720}]){
+  await page.setViewportSize(size);
+  await expect(list).toBeHidden();
+  await expect(pane.getByText('Fictional second host',{exact:true})).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(size.width+1);
+ }
+
+ await page.setViewportSize({width:669,height:951});
+ await page.evaluate(()=>document.documentElement.setAttribute('data-lvz-beside',''));
+ await expect(list).toBeHidden();
+ await expect(pane).toBeVisible();
+ await page.evaluate(()=>document.documentElement.removeAttribute('data-lvz-beside'));
+ await expect(list).toBeVisible();
+ await back.click();
+ await expect(pane).toHaveCount(0);
+ await expect(secondRow).toBeFocused();
+});
