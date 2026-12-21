@@ -37,23 +37,27 @@ export default function Students({data,send,busy}:Props){
  const invalid=!form||form.name.trim().length<2||!/^\d{1,3}$/.test(form.lessons||'0');
 
  return <div className="gg-stack">
-  <StatGrid label="Student counts">
-   <StatTile label="Studying" value={count('studying')+count('preparing')} note="Including preparing" onClick={()=>setFilter('studying')}/>
-   <StatTile label="Baptized" value={count('baptized')} tone="accent" onClick={()=>setFilter('baptized')}/>
-  </StatGrid>
-  <SearchField label="Search students or teachers" placeholder="Search names" maxLength={120} value={search} onChange={e=>setSearch(e.target.value)}/>
-  <div className="gg-student-filters">
-   <Picker label="Student stage" value={filter} onChange={value=>setFilter(value as Filter)}
-    options={segments.map(([value,label])=>({value,label:label+' ('+count(value)+')'}))}/>
-  <label className="gg-check"><input type="checkbox" checked={mineOnly} onChange={e=>setMineOnly(e.target.checked)}/> Only my students</label>
+  <div className="gg-duo">
+   <div className="gg-stack">
+   <StatGrid label="Student counts">
+    <StatTile label="Studying" value={count('studying')+count('preparing')} note="Including preparing" onClick={()=>setFilter('studying')}/>
+    <StatTile label="Baptized" value={count('baptized')} tone="accent" onClick={()=>setFilter('baptized')}/>
+   </StatGrid>
+   <SearchField label="Search students or teachers" placeholder="Search names" maxLength={120} value={search} onChange={e=>setSearch(e.target.value)}/>
+   <div className="gg-student-filters">
+    <Picker label="Student stage" value={filter} onChange={value=>setFilter(value as Filter)}
+     options={segments.map(([value,label])=>({value,label:label+' ('+count(value)+')'}))}/>
+   <label className="gg-check"><input type="checkbox" checked={mineOnly} onChange={e=>setMineOnly(e.target.checked)}/> Only my students</label>
+   </div>
+   </div>
+   <Section title="Bible study students" note="Everyone in the group can see these names and stages.">
+    {list.length?<ul className="ui-list">{list.map(s=><li key={s.id}>
+     <Row onClick={()=>setStudentId(s.id)} lead={<IconBox round>{initialsOf(s.name)}</IconBox>} title={s.name}
+      detail={[s.mine?'Your student':s.teacherName,s.lessons?s.lessons+(s.lessons===1?' lesson':' lessons'):null,s.nextStep&&(s.nextStep+(s.nextOn?' · '+dayLabel(s.nextOn):''))].filter(Boolean).join(' · ')}
+      end={<Tag tone={s.stage==='baptized'?'success':undefined}>{stageLabel(s.stage)}</Tag>}/>
+    </li>)}</ul>:<Empty title={hub.students.length?'No students match. Change the search or stage.':'No students yet.'}/>}
+   </Section>
   </div>
-  <Section title="Bible study students" note="Everyone in the group can see these names and stages.">
-   {list.length?<ul className="ui-list">{list.map(s=><li key={s.id}>
-    <Row onClick={()=>setStudentId(s.id)} lead={<IconBox round>{initialsOf(s.name)}</IconBox>} title={s.name}
-     detail={[s.mine?'Your student':s.teacherName,s.lessons?s.lessons+(s.lessons===1?' lesson':' lessons'):null,s.nextStep&&(s.nextStep+(s.nextOn?' · '+dayLabel(s.nextOn):''))].filter(Boolean).join(' · ')}
-     end={<Tag tone={s.stage==='baptized'?'success':undefined}>{stageLabel(s.stage)}</Tag>}/>
-   </li>)}</ul>:<Empty title={hub.students.length?'No students match. Change the search or stage.':'No students yet.'}/>}
-  </Section>
   {me.canLog&&<div className="ui-primary-dock"><button type="button" className="ui-button" disabled={busy} onClick={start}><Plus size={20}/>Add student</button></div>}
 
   <Sheet open={!!open} title={open?.name??'Student'} onClose={()=>setStudentId(null)}>

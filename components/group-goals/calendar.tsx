@@ -31,27 +31,31 @@ export default function Calendar({data,send,busy}:Props){
 
  return <div className="gg-stack">
   {me.groupId&&<button type="button" className="ui-button" disabled={busy} onClick={start}>Add event <Plus size={20}/></button>}
-  <Section title="Coming up">
-   {upcoming.length?<ul className="gg-feed">{upcoming.map(e=><EventCard key={e.id} e={e} data={data} send={send} edit={edit}/>)}</ul>
-    :<Empty title="No upcoming events."/>}
-  </Section>
-  {recent.length>0&&<Section title="This past week"><ul className="gg-feed">{recent.map(e=><EventCard key={e.id} e={e} data={data} send={send} edit={edit}/>)}</ul></Section>}
+  <div className="gg-duo">
+   <div className="gg-stack">
+   <Section title="Coming up">
+    {upcoming.length?<ul className="gg-feed">{upcoming.map(e=><EventCard key={e.id} e={e} data={data} send={send} edit={edit}/>)}</ul>
+     :<Empty title="No upcoming events."/>}
+   </Section>
+   {recent.length>0&&<Section title="This past week"><ul className="gg-feed">{recent.map(e=><EventCard key={e.id} e={e} data={data} send={send} edit={edit}/>)}</ul></Section>}
 
-  <Section title="Attendance" note={hub.canManageServices?'Add a service, then mark who came.':'Leaders record attendance. Check yourself in on the day.'}
-   action={hub.canManageServices?<CardAction onClick={()=>setNewService({date:data.today,title:'',church:''})}>Add service</CardAction>:undefined}>
-   {hub.services.length?<ul className="ui-list">{hub.services.map(s=><li key={s.id} className="gg-service">
-    <div className="gg-entry-head"><DateBlock day={s.date} small/>
-     <div><strong>{s.title}</strong><small>{s.fromChurchList?'Church service · ':''}{s.present} here · {s.absent} absent{s.excused?' · '+s.excused+' excused':''}</small></div>
-     {s.mine&&<Tag tone={s.mine==='present'?'success':undefined}>{s.mine==='present'?'You were here':s.mine==='absent'?'Marked absent':'Excused'}</Tag>}
-    </div>
-    <div className="gg-actions">
-     {s.date===data.today&&me.inGroup&&s.mine!=='present'&&<CardAction onClick={()=>{if(me.groupId)void send('attendance.mark',{serviceId:s.id,memberId:me.id,status:'present'});}}><Check size={18}/> I&apos;m here</CardAction>}
-     {(me.groupLeader||data.units.some(u=>u.leader))&&<CardAction onClick={()=>setRosterId(s.id)}>Take attendance</CardAction>}
-     {hub.canManageServices&&<CardAction onClick={()=>confirm({title:'Remove '+s.title+'?',message:'Its attendance marks are removed with it.',action:'Remove',run:()=>{void send('service.cancel',{serviceId:s.id});}})}>Remove</CardAction>}
-    </div>
-   </li>)}</ul>:<Empty title={hub.canManageServices?'No services yet. Add one to start taking attendance.':'No services yet. Your group leader adds them here.'}/>}
-  </Section>
+   </div>
+   <Section title="Attendance" note={hub.canManageServices?'Add a service, then mark who came.':'Leaders record attendance. Check yourself in on the day.'}
+    action={hub.canManageServices?<CardAction onClick={()=>setNewService({date:data.today,title:'',church:''})}>Add service</CardAction>:undefined}>
+    {hub.services.length?<ul className="ui-list">{hub.services.map(s=><li key={s.id} className="gg-service">
+     <div className="gg-entry-head"><DateBlock day={s.date} small/>
+      <div><strong>{s.title}</strong><small>{s.fromChurchList?'Church service · ':''}{s.present} here · {s.absent} absent{s.excused?' · '+s.excused+' excused':''}</small></div>
+      {s.mine&&<Tag tone={s.mine==='present'?'success':undefined}>{s.mine==='present'?'You were here':s.mine==='absent'?'Marked absent':'Excused'}</Tag>}
+     </div>
+     <div className="gg-actions">
+      {s.date===data.today&&me.inGroup&&s.mine!=='present'&&<CardAction onClick={()=>{if(me.groupId)void send('attendance.mark',{serviceId:s.id,memberId:me.id,status:'present'});}}><Check size={18}/> I&apos;m here</CardAction>}
+      {(me.groupLeader||data.units.some(u=>u.leader))&&<CardAction onClick={()=>setRosterId(s.id)}>Take attendance</CardAction>}
+      {hub.canManageServices&&<CardAction onClick={()=>confirm({title:'Remove '+s.title+'?',message:'Its attendance marks are removed with it.',action:'Remove',run:()=>{void send('service.cancel',{serviceId:s.id});}})}>Remove</CardAction>}
+     </div>
+    </li>)}</ul>:<Empty title={hub.canManageServices?'No services yet. Add one to start taking attendance.':'No services yet. Your group leader adds them here.'}/>}
+   </Section>
 
+  </div>
   <Sheet open={newService!==null} title="Add service" onClose={()=>setNewService(null)}>
    {newService&&<form className="gg-form" onSubmit={e=>{e.preventDefault();if(!me.groupId)return;
      const body=newService.church?{groupId:me.groupId,churchServiceId:newService.church}:{groupId:me.groupId,date:newService.date,title:newService.title};

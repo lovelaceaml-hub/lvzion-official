@@ -57,6 +57,11 @@ test('a member corrects their own daily prayers and replies after Answered',asyn
   const listBounds=await page.locator('.gg-posts').boundingBox(),panelBounds=await panel.boundingBox();
   expect(panelBounds?.x).toBeGreaterThan((listBounds?.x??0)+(listBounds?.width??0)-1);
   await capture(page,'prayer-topic-duo');
+  await page.evaluate(()=>document.documentElement.setAttribute('data-lvz-beside',''));
+  const topicBounds=await page.locator('.gg-posts > li').first().boundingBox();
+  expect((await panel.boundingBox())!.y).toBeGreaterThanOrEqual(topicBounds!.y+topicBounds!.height);
+  await expect(count).toBeVisible();
+  await page.evaluate(()=>document.documentElement.removeAttribute('data-lvz-beside'));
   await page.setViewportSize({width:390,height:844});
   await count.fill('6');
   const returned=page.waitForResponse(response=>response.url().endsWith('/counts')&&response.request().method()==='GET');

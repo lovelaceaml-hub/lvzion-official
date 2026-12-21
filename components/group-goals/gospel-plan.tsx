@@ -26,8 +26,10 @@ export default function GospelPlan({data,error,week,onWeek,send,busy}:Props){
  const leader=data.me.groupLeader||data.me.unitLeader;
  return <div className="gg-stack">
   <WeekSwitch week={data.week} today={data.today} onWeek={onWeek} busy={busy}/>
-  <GospelReview data={data} leader={leader}/>
-  <PlanSection data={data} send={send} busy={busy}/>
+  <div className="gg-duo">
+   <GospelReview data={data} leader={leader}/>
+   <PlanSection data={data} send={send} busy={busy}/>
+  </div>
   <OverseerRequests data={data} send={send} busy={busy} leader={leader}/>
  </div>;
 }
