@@ -261,7 +261,7 @@ function MediaTeamContent({view,eventId,save}:{view:MediaView;eventId?:string;sa
     <Link prefetch={false} href={project(t.event_id)}>
      <div className={styles.rowText}>
       <strong>{t.title}</strong>
-      <span>{view.events.find(e=>e.id===t.event_id)?.title} · {t.kind==='checklist'&&t.state==='delivered'?'Complete':taskStageLabel[t.state]}</span>
+      <span>{[view.events.find(e=>e.id===t.event_id)?.title,tab==='review'?null:t.kind==='checklist'&&t.state==='delivered'?'Complete':taskStageLabel[t.state]].filter(Boolean).join(' · ')}</span>
       <time dateTime={t.due_at}>{pacificDisplay(t.due_at)}</time>
      </div><ChevronRight size={16}/>
     </Link>

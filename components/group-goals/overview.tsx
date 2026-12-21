@@ -35,10 +35,9 @@ export default function Overview({data,go}:Props){
     title={!p.body?'Picture or file':p.body.length>90?p.body.slice(0,90).trimEnd()+'…':p.body} detail={p.authorName??''}/></li>)}</ul>
   </Section>}
 
-  <Section title="Your next 7 days">
-   {myNext.length?<ul className="ui-list">{myNext.slice(0,6).map(n=><li key={n.key}><Row onClick={()=>open(n.tab)} lead={<IconBox>{n.icon}</IconBox>} title={n.title} detail={n.detail}/></li>)}</ul>
-    :<p className="ui-hint">Nothing due.</p>}
-  </Section>
+  {myNext.length>0&&<Section title="Your next 7 days">
+   <ul className="ui-list">{myNext.slice(0,6).map(n=><li key={n.key}><Row onClick={()=>open(n.tab)} lead={<IconBox>{n.icon}</IconBox>} title={n.title} detail={n.detail}/></li>)}</ul>
+  </Section>}
 
   <Section title="Group totals">
    <ul className="ui-list">{glance.map(([label,value,tab])=><li key={label}>
@@ -47,11 +46,10 @@ export default function Overview({data,go}:Props){
    </li>)}</ul>
   </Section>
 
-  <Section title="Coming up">
-   {nextEvents.length?<ul className="ui-list">{nextEvents.map(e=><li key={e.id}><Row onClick={()=>open('calendar')} lead={<IconBox><CalendarDays size={20}/></IconBox>}
+  {nextEvents.length>0&&<Section title="Coming up">
+   <ul className="ui-list">{nextEvents.map(e=><li key={e.id}><Row onClick={()=>open('calendar')} lead={<IconBox><CalendarDays size={20}/></IconBox>}
     title={e.title} detail={dayLabel(e.date)+(e.startTime?' · '+timeLabel(e.startTime):'')+(e.going?' · '+e.going+' going':'')}/></li>)}</ul>
-    :<p className="ui-hint">No upcoming events.</p>}
-  </Section>
+  </Section>}
 
   {active.length>0&&<Section title="Goals"><ul className="ui-list">{active.slice(0,4).map(g=><li key={g.id}>
    <Row onClick={()=>open('goals')} lead={<IconBox><Target size={20}/></IconBox>} title={g.title??metricInfo(g.metric).label} detail={g.progress+' of '+g.target+(g.progress>=g.target?' · Reached!':'')}/>
