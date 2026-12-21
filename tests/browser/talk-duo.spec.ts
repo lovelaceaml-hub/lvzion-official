@@ -63,6 +63,7 @@ test('Talk v2 is off by default and keeps the existing conversation route',async
   await board.click();
   await expect(page.getByRole('heading',{name:'Demo Group A board'})).toBeVisible();
   await expect(page.getByPlaceholder('Message Demo Group A')).toBeVisible();
+  await page.getByPlaceholder('Message Demo Group A').fill('Fictional leader room example');
   await page.getByPlaceholder('Message Demo Group A').focus();
   await page.evaluate(()=>{
    const viewport=visualViewport!;
@@ -70,6 +71,19 @@ test('Talk v2 is off by default and keeps the existing conversation route',async
    viewport.dispatchEvent(new Event('resize'));
   });
   await expect(page.locator('.talk[data-talk-keyboard] .talk-dock')).toHaveCSS('bottom','250px');
+  const send=page.getByRole('button',{name:'Send',exact:true});
+  const target=(await send.boundingBox())!;
+  const refresh=page.waitForResponse(r=>r.url().includes('/api/talk/space/')&&r.ok());
+  await page.mouse.move(target.x+target.width/2,target.y+target.height/2);
+  await page.mouse.down();
+  try{
+   await expect(send).toBeFocused();
+   await expect(page.locator('.talk[data-talk-keyboard] .talk-dock')).toHaveCSS('bottom','250px');
+   expect((await send.boundingBox())!.y).toBeCloseTo(target.y,0);
+  }finally{await page.mouse.up();}
+  const room=(await refresh).json();
+  await expect(page.getByText('Fictional leader room example',{exact:true})).toBeVisible();
+
   await page.evaluate(()=>{
    const viewport=visualViewport!;
    Reflect.deleteProperty(viewport,'height');
@@ -78,10 +92,7 @@ test('Talk v2 is off by default and keeps the existing conversation route',async
   await expect(page.locator('.talk[data-talk-keyboard]')).toHaveCount(0);
 
   await expect(board).toHaveCount(0);
-  await page.getByPlaceholder('Message Demo Group A').fill('Fictional leader room example');
-  const refresh=page.waitForResponse(r=>r.url().includes('/api/talk/space/')&&r.ok());
-  await page.getByRole('button',{name:'Send',exact:true}).click();
-  await checkLeaderRoom(page,page.url(),await (await refresh).json());
+  await checkLeaderRoom(page,page.url(),await room);
  }finally{await fixture.close();}
 });
 

@@ -77,13 +77,19 @@ export default function TalkConversation({spaceId,header,workspace,back}:{spaceI
   const room=root.current,viewport=window.visualViewport;
   if(!room||!viewport)return;
   const scope=room.closest<HTMLElement>('.talk-workspace')??room;
+  let keyboardComposer:Element|null=null;
   const reset=()=>{
+   keyboardComposer=null;
    delete scope.dataset.talkKeyboard;
    for(const name of ['--talk-keyboard-bottom','--talk-visible-top','--talk-visible-height'])scope.style.removeProperty(name);
   };
   const fit=()=>{
-   const input=document.activeElement;
-   if(!room.contains(input)||!input?.matches('.talk-input')||viewport.scale!==1||window.innerHeight-viewport.height<120){reset();return;}
+   const focused=document.activeElement;
+   const composer=focused?.closest('.talk-composer');
+   if(!room.contains(focused)||!composer||viewport.scale!==1||window.innerHeight-viewport.height<120){reset();return;}
+   // Focusing Send or an attachment button must not move the composer before pointer-up.
+   if(focused?.matches('.talk-input'))keyboardComposer=composer;
+   if(composer!==keyboardComposer){reset();return;}
    scope.dataset.talkKeyboard='';
    scope.style.setProperty('--talk-keyboard-bottom',Math.max(0,window.innerHeight-viewport.height-viewport.offsetTop)+'px');
    scope.style.setProperty('--talk-visible-top',viewport.offsetTop+'px');
