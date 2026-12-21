@@ -52,33 +52,33 @@ function Notice({item,today,manager,busy,acknowledging,ackError,onAcknowledge,on
 }){
  const later=Boolean(item.startsOn&&item.startsOn>today);
  return <li className="an-item" id={'notice-'+item.id} tabIndex={-1}>
-  <div className="an-head"><strong>{item.title}</strong><time dateTime={item.createdAt}>{posted(item.createdAt)}</time></div>
-  <p className="an-audience">{audienceLabel(item)}</p>
-  {item.body&&<p className="an-body">{item.body}</p>}
-  {item.link&&<a className="ui-link an-link" href={item.link} target="_blank" rel="noopener noreferrer">Open link</a>}
+  <strong className="an-title">{item.title}</strong>
   <div className="an-meta">
+   <span>{audienceLabel(item)}</span>
+   <time dateTime={item.createdAt}>{posted(item.createdAt)}</time>
    {later&&<span>Starts {day(item.startsOn!)}</span>}
    {item.endsOn&&<span>Until {day(item.endsOn)}</span>}
-   {manager&&item.public&&<Tag>Public</Tag>}
    {manager&&item.onTv&&<Tag>On the TV</Tag>}
    {item.held&&<Tag tone="warning">Held for review</Tag>}
+  </div>
+  {item.body&&<p className="an-body">{item.body}</p>}
+  {(item.link||item.canAcknowledge||item.canPin||item.canRemove||(manager&&item.acknowledgmentCount!==undefined))&&<div className="an-footer">
+   {item.link&&<a className="ui-link an-link" href={item.link} target="_blank" rel="noopener noreferrer">Open link</a>}
+   {item.canAcknowledge&&<button type="button" className={`ui-button ${item.acknowledged?'ui-button-quiet':'ui-button-secondary'} an-action`}
+    aria-disabled={busy||item.acknowledged||undefined}
+    onClick={()=>{if(!item.acknowledged)onAcknowledge(item);}}>{item.acknowledged?'Acknowledged':acknowledging?'Saving…':'Got it'}</button>}
+   {manager&&item.acknowledgmentCount!==undefined&&<span className="an-ack-status">
+    {item.acknowledgmentCount} {item.acknowledgmentCount===1?'acknowledgment':'acknowledgments'}
+   </span>}
    {(item.canPin||item.canRemove)&&<span className="an-actions">
     {manager&&item.held&&<button type="button" className="ui-button ui-button-quiet an-action" disabled={busy} onClick={()=>onRelease(item)}>Release</button>}
     {item.canPin&&<button type="button" className="ui-button ui-button-quiet an-action" disabled={busy} aria-pressed={item.pinned} onClick={()=>onPin(item)}>{item.pinned?'Unpin':'Pin'}</button>}
     {item.canRemove&&<button type="button" className="ui-button ui-button-quiet an-action" disabled={busy} onClick={()=>onRemove(item)}>Remove</button>}
    </span>}
-  </div>
-  {(item.canAcknowledge||(manager&&item.acknowledgmentCount!==undefined))&&<div className="an-acknowledgment">
-   {item.canAcknowledge&&<>
-    <button type="button" className="ui-button ui-button-secondary an-ack-button"
-     aria-disabled={busy||item.acknowledged||undefined}
-     onClick={()=>{if(!item.acknowledged)onAcknowledge(item);}}>{acknowledging?'Saving…':'Got it'}</button>
-    <span role="status" className="an-ack-status">{item.acknowledged?'Acknowledged':ackError}</span>
-   </>}
-   {manager&&item.acknowledgmentCount!==undefined&&<span className="an-ack-status">
-    {item.acknowledgmentCount} {item.acknowledgmentCount===1?'acknowledgment':'acknowledgments'}
-   </span>}
   </div>}
+  {item.canAcknowledge&&<span role="status" className={ackError&&!item.acknowledged?'an-ack-status':'ui-visually-hidden'}>
+   {item.acknowledged?'Acknowledgment saved.':ackError}
+  </span>}
  </li>;
 }
 
@@ -237,7 +237,7 @@ export default function AnnouncementsWorkspace(){
     <form className="an-form" aria-busy={busy} onSubmit={e=>{e.preventDefault();if(!invalid)void save();}}>
      <fieldset disabled={busy}>
       <label className="ui-field">Title<input data-an-initial-focus className="ui-input" required maxLength={120} value={form.title} onChange={e=>edit({title:e.target.value})}/></label>
-      <label className="ui-field">Message (optional)<textarea className="ui-input" rows={4} maxLength={1000} value={form.body} onChange={e=>edit({body:e.target.value})}/></label>
+      <label className="ui-field">Message (optional)<textarea className="ui-input" rows={3} maxLength={1000} value={form.body} onChange={e=>edit({body:e.target.value})}/></label>
       <label className="ui-field">Link (optional)<input className="ui-input" type="url" inputMode="url" aria-invalid={linkBad||undefined} aria-describedby={linkBad?'an-link-error':undefined} maxLength={500} value={form.link} onChange={e=>edit({link:e.target.value})}/>{linkBad&&<span id="an-link-error" className="ui-hint">Use an https:// link.</span>}</label>
       <Picker label="Who is it for" disabled={busy} value={form.to} options={options} onChange={to=>edit({to,...(to==='everyone:'?{}:{public:false,onTv:false})})}/>
       <div className="an-dates">
@@ -245,11 +245,13 @@ export default function AnnouncementsWorkspace(){
        <label className="ui-field">Last day (optional)<input className="ui-input" type="date" aria-describedby={datesBad?'an-date-error':undefined} min={form.startsOn||today} value={form.endsOn} onChange={e=>edit({endsOn:e.target.value})}/></label>
       </div>
       {datesBad&&<p id="an-date-error" className="ui-hint">Start today or later. End on or after the first day.</p>}
-      <label className="an-check"><input type="checkbox" checked={form.pinned} onChange={e=>edit({pinned:e.target.checked})}/><span><strong>Pin to the top</strong></span></label>
-      {manager&&wide&&<>
-       <label className="an-check"><input type="checkbox" checked={form.public} onChange={e=>edit({public:e.target.checked})}/><span><strong>Also show publicly</strong><small>Anyone with the widget feed link can read it.</small></span></label>
-       <label className="an-check"><input type="checkbox" checked={form.onTv} onChange={e=>edit({onTv:e.target.checked})}/><span><strong>Show on the church TV</strong><small>Visitors can see it in the lobby.</small></span></label>
-      </>}
+      <div className="an-delivery">
+       <label className="an-check"><input type="checkbox" checked={form.pinned} onChange={e=>edit({pinned:e.target.checked})}/><span><strong>Pin to the top</strong></span></label>
+       {manager&&wide&&<>
+        <label className="an-check"><input type="checkbox" checked={form.public} onChange={e=>edit({public:e.target.checked})}/><span><strong>Also show publicly</strong><small>Anyone with the widget feed link can read it.</small></span></label>
+        <label className="an-check"><input type="checkbox" checked={form.onTv} onChange={e=>edit({onTv:e.target.checked})}/><span><strong>Show on the church TV</strong><small>Visitors can see it in the lobby.</small></span></label>
+       </>}
+      </div>
       {manager&&wide&&(form.public||form.onTv)&&needsHold(form.title,form.body,form.link)&&<p className="ui-notice" data-tone="warning" role="status">Members can still read this notice. A manager must release it before it can appear in the public feed or on the TV.</p>}
      </fieldset>
      {formError&&<p className="ui-notice" data-tone="danger" role="alert">{formError}</p>}

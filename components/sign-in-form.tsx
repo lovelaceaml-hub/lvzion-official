@@ -14,7 +14,7 @@ export default function SignIn({captchaRequired=false,siteKey='',next='/members'
   finally{setBusy(false);setCaptcha('');setResetVersion(x=>x+1);}
  }
  return <AuthShell eyebrow={concert?'Healing Concert':'LV Zion'} title={concert?'Sign in to manage the event':'Sign in'} lede={concert?"Sign in with your email and password, or an existing invitation username.":undefined}
-  mark={!concert}>
+  mark={!concert} compact={!concert}>
   <form className="lvz-auth-form" onSubmit={submit}>
    <label className="ui-field">Username or email<input className="ui-input" name="identifier" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={254} placeholder="you@example.com" required/></label>
    <label className="ui-field">Password<input className="ui-input" name="password" type="password" autoComplete="current-password" maxLength={256} placeholder="Password" required/></label>

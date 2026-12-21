@@ -8,3 +8,6 @@
 .switch-actions{display:flex;flex-wrap:wrap;gap:var(--lvz-space-2)}
 
 .switch-actions .ui-button{min-height:var(--lvz-tap);max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:center}
+
+.compact-settings .settings-group-detail{margin:0 2px 2px;color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm)}
+.compact-settings .switch-edit{padding:4px 2px 12px;gap:var(--lvz-space-2)}
