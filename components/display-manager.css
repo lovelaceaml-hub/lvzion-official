@@ -1,13 +1,14 @@
 /*
  * Church Display management on the December 2026 look: built only from styles/lvz-tokens.css and the shared ui-
- * classes (near colorless, color only for meaning). Content, Playlist, Publish and Screens, with the TV as a framed
+ * classes (near colorless, color only for meaning). Content, Playlist, Publish and Screens, with a TV
  * preview. The TV player (/display) keeps its own look and never loads this file.
  */
-.cd-manage .ui-heading{margin-bottom:var(--lvz-space-4)}
-.cd-manage .ui-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:var(--lvz-space-2) 0 var(--lvz-space-5)}
+.cd-manage .ui-heading{margin-bottom:var(--lvz-space-2)}
+.cd-manage .ui-heading h1{font-size:var(--lvz-text-2xl)}
+.cd-manage .ui-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:var(--lvz-space-2) 0 var(--lvz-space-3)}
 .cd-manage .ui-tab{padding:.25rem .125rem;white-space:normal;overflow-wrap:anywhere}
-.cd-manage :is(.cd-icon-button,.cd-tile,.cd-text-button,summary,.ui-tab,.ui-picker-button):focus-visible{outline:2px solid var(--lvz-accent);outline-offset:2px}
-.cd-manage :is(.cd-tile,.ui-tab):focus-visible{outline-offset:-3px}
+.cd-manage :is(.cd-icon-button,.cd-slide-choice,.cd-add-choice,.cd-text-button,summary,.ui-tab,.ui-picker-button):focus-visible{outline:2px solid var(--lvz-accent);outline-offset:2px}
+.cd-manage :is(.cd-slide-choice,.ui-tab):focus-visible{outline-offset:-3px}
 .cd-state{margin-top:var(--lvz-space-4)}
 .cd-narrow{max-width:var(--lvz-reading-max)}
 
@@ -48,29 +49,28 @@
  .cd-layout[data-tab="content"]>.cd-side,.cd-layout[data-tab="publish"]>.cd-side{margin-bottom:calc(env(viewport-segment-top 0 1,50dvh) - env(viewport-segment-bottom 0 0,50dvh))}
 }
 
-/* Framed TV preview: the real slide component inside a glass bezel. */
-.cd-frame{margin:0;padding:var(--lvz-space-2);border:var(--lvz-glass-border);border-radius:var(--lvz-radius-xl);background:var(--lvz-glass);box-shadow:var(--lvz-glass-shadow)}
-.cd-frame .cd-stage{border-radius:var(--lvz-radius-lg)}
-.cd-frame-note{margin:var(--lvz-space-3) var(--lvz-space-2) 0;font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet)}
+/* Management preview only. */
+.cd-frame{margin:0}
+.cd-frame .cd-stage{border-radius:var(--lvz-radius-lg);outline:1px solid var(--lvz-line);outline-offset:-1px}
+.cd-frame-note{margin:var(--lvz-space-1) 0 0;font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet)}
 .cd-frame-note strong{color:var(--lvz-ink);font-weight:var(--lvz-weight-strong)}
 
-/* Slide tiles: rounded square tiles; the selected slide is the filled action tile. */
+/* Flat choices keep the original horizontal swipe and keyboard selection. */
 .cd-area-strip .ui-section-head{margin-top:0}
-.cd-strip{display:flex;gap:var(--lvz-space-2);margin:0 calc(-1 * var(--lvz-gutter));padding:var(--lvz-space-1) var(--lvz-gutter) var(--lvz-space-3);list-style:none;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-inline:var(--lvz-gutter);scrollbar-width:none}
-.cd-strip::-webkit-scrollbar{display:none}
-.cd-strip>li{flex:none;display:flex;scroll-snap-align:start}
-.cd-tile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:148px;min-height:104px;padding:var(--lvz-space-3);border:var(--lvz-glass-border);border-radius:var(--lvz-radius-lg);background:var(--lvz-glass);box-shadow:var(--lvz-glass-shadow);color:var(--lvz-ink);text-align:left}
-.cd-tile-top{display:flex;align-items:center;justify-content:space-between;width:100%;margin-bottom:var(--lvz-space-1);color:var(--lvz-accent)}
-.cd-tile-n{font-size:var(--lvz-text-xs);font-weight:var(--lvz-weight-bold);letter-spacing:.08em}
-.cd-tile strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:var(--lvz-text-sm);font-weight:var(--lvz-weight-strong);line-height:1.3;overflow-wrap:anywhere}
-.cd-tile small{font-size:var(--lvz-text-xs);color:var(--lvz-ink-quiet)}
-.cd-tile[aria-pressed="true"]{background:var(--lvz-action);border-color:transparent;color:var(--lvz-on-accent);box-shadow:var(--lvz-action-shadow)}
-.cd-tile[aria-pressed="true"] .cd-tile-top,.cd-tile[aria-pressed="true"] small{color:inherit}
-.cd-tile-add{align-items:center;justify-content:center;gap:var(--lvz-space-2);width:112px;color:var(--lvz-accent);text-align:center}
-.cd-tile:disabled{opacity:.55;cursor:not-allowed}
-@media (min-width:900px){.cd-strip{flex-wrap:wrap;margin:0;padding:var(--lvz-space-1) 0 0;overflow:visible}}
+.cd-strip{display:flex;gap:var(--lvz-space-1);margin:0;padding:0;list-style:none;overflow-x:auto;scroll-snap-type:x proximity}
+.cd-strip>li{flex:0 0 min(238px,82%);scroll-snap-align:start}
+.cd-slide-choice,.cd-add-choice{display:flex;align-items:center;gap:var(--lvz-space-2);min-height:var(--lvz-tap);padding:4px 8px;border:0;border-radius:var(--lvz-radius-sm);background:transparent;color:var(--lvz-ink);text-align:start}
+.cd-slide-choice{width:100%;height:100%;padding-inline:var(--lvz-space-3)}
+.cd-slide-choice>svg,.cd-add-choice>svg{flex:none;color:var(--lvz-ink-quiet)}
+.cd-slide-choice[aria-pressed="true"]{background:var(--lvz-sunken)}
+.cd-slide-choice .ui-row-body{gap:0}
+.cd-add-choice{flex:none;font-size:var(--lvz-text-sm);white-space:nowrap}
+.cd-manage .cd-add-choice:focus-visible{outline-offset:-3px}
+.cd-add-choice:disabled{opacity:.55;cursor:not-allowed}
+@media (hover:hover){.cd-add-choice:enabled:hover,.cd-slide-choice:hover{background:var(--lvz-sunken)}}
 
-/* Glass cards: icon box, title and one line of guidance, then the fields. */
+.cd-line-icon{display:inline-flex;align-self:center;flex:none;color:var(--lvz-ink-quiet)}
+.cd-line-icon>svg{width:18px;height:18px}
 .cd-card{display:flex;flex-direction:column;gap:var(--lvz-space-2)}
 .cd-card-head{display:flex;align-items:flex-start;gap:var(--lvz-space-3)}
 .cd-card-head>div{flex:1;min-width:0}
@@ -79,7 +79,7 @@
 .cd-card-head>.ui-button{flex:none;align-self:center;max-width:100%;white-space:normal}
 @media (max-width:480px){
  .cd-editor .cd-card-head{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start}
- .cd-editor .cd-card-head>.ui-button{grid-column:2;justify-self:start}
+ .cd-editor .cd-card-head>.ui-button{grid-column:2;justify-self:start;padding-inline:0}
 }
 .cd-card .cd-fields{margin-top:var(--lvz-space-2)}
 .cd-fields{display:grid;grid-template-columns:minmax(0,1fr);column-gap:var(--lvz-space-4)}
@@ -94,7 +94,7 @@
 .cd-danger-text{color:var(--lvz-danger)}
 
 /* Round glass icon buttons (move, remove). */
-.cd-icon-button{flex:none;display:grid;place-items:center;width:var(--lvz-tap);height:var(--lvz-tap);padding:0;border:var(--lvz-glass-border);border-radius:var(--lvz-radius-round);background:var(--lvz-glass-strong);box-shadow:inset 0 1px 2px var(--lvz-glint);color:var(--lvz-accent)}
+.cd-icon-button{flex:none;display:grid;place-items:center;width:var(--lvz-tap);height:var(--lvz-tap);padding:0;border:0;border-radius:var(--lvz-radius-sm);background:transparent;color:var(--lvz-accent)}
 .cd-icon-button:hover:not(:disabled){background:var(--lvz-accent-soft)}
 .cd-icon-button:disabled{opacity:.4;cursor:not-allowed}
 .cd-row-fields .cd-icon-button{height:var(--lvz-tap)}
@@ -105,53 +105,42 @@
 .cd-tray .ui-tray-summary{flex:1 1 7rem}
 .cd-tray .ui-button{flex:1 1 auto;max-width:100%;padding:var(--lvz-space-2) var(--lvz-space-4);white-space:normal;text-align:center}
 
-/* Playlist rows: kind icon, title, order tag and duration, then the move controls. */
-.cd-order{min-height:76px}
-.cd-order .ui-row-body small{display:flex;flex-wrap:wrap;align-items:center;gap:var(--lvz-space-2)}
+/* Lists and version metadata use text and 44px controls. */
+.cd-manage .ui-list>.ui-row{min-height:var(--lvz-tap);padding-block:2px}
+.cd-order .ui-row-body small{font-variant-numeric:tabular-nums}
 .cd-move{flex:none;display:flex;gap:var(--lvz-space-1)}
-@media (max-width:359px){.cd-order>.ui-icon-box{display:none}}
-
-/* Versions: three compact stat tiles; Published is the filled one. */
-.cd-versions .ui-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--lvz-space-2)}
-.cd-versions .ui-stat{padding:var(--lvz-space-3) var(--lvz-space-4)}
-.cd-versions .ui-stat>strong{font-size:var(--lvz-text-2xl)}
-@media (max-width:359px){.cd-versions .ui-stat{padding:var(--lvz-space-3)}.cd-versions .ui-stat>strong{font-size:var(--lvz-text-xl)}}
+.cd-versions{display:flex;gap:var(--lvz-space-2) var(--lvz-space-4);flex-wrap:wrap;margin:0;font-size:var(--lvz-text-sm)}
+.cd-versions>div{display:flex;gap:var(--lvz-space-1);align-items:baseline}
+.cd-versions dt{color:var(--lvz-ink-quiet)}
+.cd-versions dd{margin:0;font-weight:var(--lvz-weight-strong)}
 
 /* Published playlist and history. */
 .cd-group{display:flex;flex-direction:column;gap:var(--lvz-space-2)}
 .cd-group>.ui-section-head{margin:var(--lvz-space-2) 0 0}
 .cd-lead-hint{margin:0 0 var(--lvz-space-1)}
-.cd-version .ui-icon-box{font-variant-numeric:tabular-nums}
 .cd-small-button{flex:none;min-height:var(--lvz-tap);padding:0 var(--lvz-space-4);font-size:var(--lvz-text-sm)}
 
-/* Screens: the display and its TVs as glass rows with status tags. */
-.cd-devices-empty{margin:0;padding:0 0 var(--lvz-space-3)}
+/* Device status and pairing. */
 .cd-device .ui-row-body{align-items:flex-start}
-.cd-text-button{min-height:var(--lvz-tap);margin:calc(-1 * var(--lvz-space-2)) 0 calc(-1 * var(--lvz-space-3));padding:0;border:0;background:none;font-size:var(--lvz-text-sm);font-weight:var(--lvz-weight-bold)}
+.cd-text-button{min-height:var(--lvz-tap);margin:0;padding:0;border:0;background:none;font-size:var(--lvz-text-sm);font-weight:var(--lvz-weight-bold)}
 .cd-text-button:disabled{opacity:.55;cursor:not-allowed}
 
-/* Pairing card: centered eyebrow, the large one-time code and the action pill. */
-.cd-pair-card{display:grid;justify-items:center;gap:var(--lvz-space-3);padding:var(--lvz-space-6) var(--lvz-space-5);text-align:center}
+.cd-pair-card{display:grid;justify-items:start;gap:var(--lvz-space-2)}
 .cd-pair-card h2{margin:0}
 .cd-pair-code{display:grid;gap:var(--lvz-space-2);min-width:0;max-width:100%;overflow-wrap:anywhere}
 .cd-pair-code>strong{font-size:clamp(var(--lvz-text-xl),7.4vw,var(--lvz-text-2xl));font-weight:var(--lvz-weight-bold);letter-spacing:.06em;line-height:1.1;color:var(--lvz-ink);font-variant-numeric:tabular-nums}
 .cd-pair-code>strong>span{display:inline-block;white-space:nowrap}
 .cd-pair-code p{margin:0;max-width:34ch;color:var(--lvz-ink-quiet)}
 .cd-pair-code p strong{color:var(--lvz-ink)}
-.cd-pair-card .ui-button{max-width:100%;margin-top:var(--lvz-space-2);padding-block:var(--lvz-space-2);text-align:center}
-
-/* Callout: a check and one reassuring sentence. */
-.cd-callout{display:flex;align-items:flex-start;gap:var(--lvz-space-4)}
-.cd-callout-icon{flex:none;padding-top:2px;color:var(--lvz-accent)}
-.cd-callout strong{display:block;font-size:var(--lvz-text-md);font-weight:var(--lvz-weight-bold);color:var(--lvz-ink)}
-.cd-callout p{margin:var(--lvz-space-1) 0 0;font-size:var(--lvz-text-sm);line-height:1.55;color:var(--lvz-ink-quiet)}
+.cd-pair-card .ui-button{max-width:100%;padding-block:var(--lvz-space-2);text-align:center}
 
 /* Development-only fixture banner on /display-operations-review. */
 .cd-review-banner{margin:0;padding:var(--lvz-space-3) var(--lvz-gutter);background:var(--lvz-warning-soft);color:var(--lvz-warning);font-size:var(--lvz-text-xs);font-weight:var(--lvz-weight-bold);letter-spacing:.06em;text-align:center}
 /* Picture and video upload, and the one-tap add buttons. */
 .cd-media-picker{display:flex;flex-wrap:wrap;align-items:center;gap:var(--lvz-space-3)}
 .cd-media-picker .ui-hint{margin:0;flex:1 1 220px}
-.cd-add-row-buttons{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--lvz-space-2)}
+.cd-add-row-buttons{display:flex;gap:var(--lvz-space-1);overflow-x:auto;scroll-snap-type:x proximity}
+.cd-add-choice{scroll-snap-align:start}
 
 /* Little open beside the page leaves half the width: one column. */
 html[data-lvz-beside] .cd-fields,html[data-lvz-beside] .cd-actions{grid-template-columns:minmax(0,1fr)}

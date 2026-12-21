@@ -81,6 +81,7 @@ for(const v2 of [false,true])test(`members report posts and replies with Talk v2
    const submit=report.getByRole('button',{name:'Submit report'});
    await expect(reason).toBeFocused();
    await expect(report).toContainText('Authorized reviewers can see your identity');
+   await expect(report.getByText('Required for Something else.')).toHaveCount(0);
    await expect(report).toContainText('The post stays visible during review');
    await page.keyboard.press('ArrowDown');
    await expect(options).toBeFocused();
@@ -100,6 +101,7 @@ for(const v2 of [false,true])test(`members report posts and replies with Talk v2
    await page.keyboard.press('ArrowDown');
    await page.keyboard.press('Enter');
    await expect(reason).toHaveAccessibleName('Reason Something else');
+   await expect(report.getByText('Required for Something else.')).toBeVisible();
    await expect(reason).toBeFocused();
    await submit.click();
    await expect(report.getByRole('alert')).toHaveText('Add details for Something else.');

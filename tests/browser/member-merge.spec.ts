@@ -26,7 +26,7 @@ test('the roster check lists a pair and merges the new signup into the original 
  const sent=await open(page);
  await expect(page.getByRole('heading',{name:'Duplicates',exact:true})).toBeVisible();
  await expect(page.getByText('Same name and email')).toBeVisible();
- await page.getByText('Gina Example and Gina Example').click();
+ await page.getByRole('button',{name:/Gina Example.*Same name and email/}).click();
  await expect(page.getByRole('radio').first()).toBeChecked();
  const merge=page.getByRole('button',{name:'Merge into Gina Example'});
  await expect(merge).toBeDisabled();

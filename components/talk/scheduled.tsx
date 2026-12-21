@@ -107,13 +107,13 @@ export function ScheduleSheet({draft,spaceId,send,notice,onDone,onClose}:{
  }
  const option=(value:Choice,label:string)=><label className="talk-forward-option">
   <input type="radio" name="talk-schedule" value={value} checked={choice===value} onChange={()=>setChoice(value)}/><span><strong>{label}</strong></span></label>;
- return <dialog ref={ref} className="ui-sheet talk-forward-sheet" aria-labelledby="talk-schedule-title" onClose={onClose} onClick={e=>{if(e.target===ref.current)onClose();}}>
+ return <dialog ref={ref} className="ui-sheet talk-forward-sheet talk-schedule-sheet" aria-labelledby="talk-schedule-title" onClose={onClose} onClick={e=>{if(e.target===ref.current)onClose();}}>
   {draft&&<form className="ui-sheet-body" onSubmit={e=>{e.preventDefault();void submit();}}>
    <h2 id="talk-schedule-title" className="talk-forward-title">Send later</h2>
    <blockquote className="talk-forward talk-schedule-preview"><p className="talk-body">{excerpt(draft.text,240)}</p></blockquote>
-   <p className="talk-forward-hint">Only you can see it until then, on the Scheduled page in Talk. Pictures, @names and pins are for sending now.</p>
+   <p className="talk-forward-hint">Only you see the post in Scheduled until it sends. Send pictures, mentions and pins right away.</p>
    <fieldset className="talk-forward-to">
-    <legend className="talk-forward-legend">Send it</legend>
+    <legend className="talk-forward-legend">When to send</legend>
     {option('hour','In 1 hour')}
     {evening&&option('evening','This evening, 7 PM')}
     {option('morning','Tomorrow morning, 9 AM')}

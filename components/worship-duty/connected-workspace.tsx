@@ -15,7 +15,7 @@ import {serviceClock,serviceDay,serviceLabel,vegasDate} from '../../lib/worship-
 import {FrameControls} from '../app-frame';
 import type {FrameAction} from '../app-frame';
 import {ArrowDown,ArrowUp,CalendarDays,Check,ChevronLeft,ChevronRight,ClipboardList,Clock3,ShieldCheck,UsersRound,X} from '../home-icons';
-import {EmptyState,Glass,IconBox,PageHeading,Row,SectionHeader,Tag} from '../ui-kit';
+import {EmptyState,Glass,PageHeading,Row,SectionHeader,Tag} from '../ui-kit';
 import {useSwipeTabs} from '../../lib/use-swipe-tabs';
 import {useUnsavedPlan} from './use-unsaved-plan';
 import MonthlyPlanner from './monthly-planner';
@@ -36,8 +36,6 @@ type Tab='schedule'|'mine'|'tasks'|'presider'|'manage';
 type Act=(command:Command)=>Promise<boolean>;
 const TAB_NAMES:Record<Tab,string>={schedule:'Schedule',mine:'My Duties',tasks:'Tasks',presider:'Presider',manage:'Manage'};
 const TAB_ICONS={schedule:'calendar',mine:'clipboard',tasks:'bell',presider:'music',manage:'people'} as const;
-const EYEBROWS:Record<Tab,string>={schedule:'Prepare to serve',mine:'Your part matters',tasks:'Waiting on you',presider:'Prepare with care',manage:'Authorized management'};
-const LEDES:Record<Exclude<Tab,'manage'>,string>={schedule:'Every service and who serves, in Las Vegas time.',mine:'Your duties by date, in Las Vegas time.',tasks:'Swaps to answer, duties you can cover and your own requests.',presider:'The song plan for each service you preside.'};
 const asError=(error:unknown)=>error instanceof WorshipError?error:new WorshipError('The workspace could not be loaded. Reload to verify your access.',503,'unavailable');
 
 export default function ConnectedWorkspace({canSetup=false,transport,board}:{canSetup?:boolean;transport?:WorshipTransport;board?:BoardClient}){
@@ -120,14 +118,14 @@ export default function ConnectedWorkspace({canSetup=false,transport,board}:{can
   if(key){goToRef.current({key,serviceId:q.get('service')??undefined});window.history.replaceState(null,'',window.location.pathname);}
  },[data]);
  const denied=!data&&issue&&(issue.status===401||issue.status===403);
- const serviceSelect=(list:ServiceView[])=><Picker label="Selected service" value={selected} placeholder="Choose a service" options={list.map(s=>({value:s.id,label:`${label(s)} · ${s.period}`}))} onChange={v=>{if(permitNavigation())setSelected(v);}} addLabel={canSetup?'Add a service in Setup':undefined} onAdd={canSetup?openSetup:undefined}/>;
+ const serviceSelect=(list:ServiceView[])=><Picker label="Service (Las Vegas time)" value={selected} placeholder="Choose a service" options={list.map(s=>({value:s.id,label:`${label(s)} · ${s.period}`}))} onChange={v=>{if(permitNavigation())setSelected(v);}} addLabel={canSetup?'Add a service in Setup':undefined} onAdd={canSetup?openSetup:undefined}/>;
  return <div className="ui-page wd-page" data-worship-workspace="">
   <FrameControls title="Worship Duty" module="worship-duty" dock="icons" home={tabAction('schedule')} left={tabAction('mine')} right={tabAction(fourth)} more={more} moreActive={!!data&&!inDock} onHome={goHome}/>
   <main className="ui-main wd-main" aria-busy={loading||pending}>
    {opened?<>
     <button type="button" className="wd-back" onClick={()=>setDetail('')}><ChevronLeft size={20}/>{TAB_NAMES[safeTab]}</button>
     <PageHeading eyebrow={longDate(vegasDate(opened.startsAt))} title={opened.worship} lede={`${opened.period} service, in Las Vegas time.`}/>
-   </>:denied?<PageHeading eyebrow="Prepare to serve" title="Worship Duty"/>:<PageHeading eyebrow={EYEBROWS[safeTab]} title={TAB_NAMES[safeTab]} lede={safeTab==='manage'&&data?`You schedule: ${data.manageDepartments.join(', ')}.`:safeTab==='manage'?'':LEDES[safeTab]}>
+   </>:denied?<PageHeading title="Worship Duty"/>:<PageHeading title={TAB_NAMES[safeTab]} lede={safeTab==='schedule'||safeTab==='mine'?'Las Vegas time':undefined}>
     {canSetup&&<p className="wd-heading-links"><a className="ui-text-action" href="/modules/worship-duty/setup" onClick={e=>{if(!permitNavigation())e.preventDefault();}}>Setup<ChevronRight size={16}/></a></p>}
    </PageHeading>}
    {data&&tabs.length>1&&!opened&&<nav className="ui-tabs wd-sections" aria-label="Worship workspace sections" style={{'--wd-tab-count':tabs.length,'--wd-tab-index':Math.max(0,tabs.indexOf(safeTab))} as CSSProperties}><span className="wd-sections-pill" aria-hidden="true"/>{tabs.map(key=><button type="button" className="ui-tab" disabled={pending||loading} key={key} aria-current={safeTab===key?'page':undefined} onClick={()=>changeTab(key)}>{TAB_NAMES[key]}</button>)}</nav>}
@@ -141,11 +139,10 @@ export default function ConnectedWorkspace({canSetup=false,transport,board}:{can
     {opened?<ServiceDetail service={opened} data={data} act={act}/>:<>
      {(safeTab==='schedule'||safeTab==='mine'||safeTab==='tasks')&&<WorshipBoard key={safeTab} view={safeTab} client={board}/>}
      {safeTab==='presider'&&<div className="wd-reading">
-      <Glass className="wd-next">
-       <p className="ui-eyebrow">Service to prepare</p>
-       {service?.canPlan&&<><h2>{service.worship} · {service.period}</h2><p>{label(service)} · Las Vegas time</p><PlanTag program={data.programs.find(p=>p.serviceId===service.id)}/></>}
+      <div className="wd-next">
+       {service?.canPlan&&<><h2>{service.worship}</h2><PlanTag program={data.programs.find(p=>p.serviceId===service.id)}/></>}
        {planServices.length?serviceSelect(planServices):<p className="ui-hint">No services to plan.</p>}
-      </Glass>
+      </div>
       {service&&service.canPlan&&<ProgramEditor key={`${service.id}:${service.version}:${data.programs.find(p=>p.serviceId===service.id)?.version??0}`} service={service} program={data.programs.find(p=>p.serviceId===service.id)} api={api} board={songsApi} act={act} onError={error} onDirty={markDirty} now={data.now}/>}
       <SongsSection client={songsApi}/>
      </div>}
@@ -172,14 +169,14 @@ function ServiceDetail({service:s,data,act}:{service:ServiceView;data:Workspace;
  const groups=allDepartments().map(d=>[d,s.assignments.filter(a=>departmentOf(a.dutyId)===d)] as const).filter(([,list])=>list.length);
  const mine=s.assignments.filter(a=>a.isMine);
  return <>
-  <Glass tight className="wd-service-card">
+  <Glass tight className="wd-service-card wd-flat">
    <Strip lead={<Clock3 size={22}/>} end={<Tag tone={STATUS_TONE[s.status]}>{STATUS[s.status]}</Tag>}><span className="wd-nowrap">{serviceClock(s.startsAt)}</span> <small className="wd-until">until {serviceClock(s.endsAt)}</small></Strip>
-   {mine.length>0&&<Row lead={<IconBox><ClipboardList size={22}/></IconBox>} title={mine.map(a=>title(a.dutyId)).join(' and ')} detail="Your duty for this service"/>}
-   {!isClosed(s,data.now)&&<div className="ui-row wd-row-action"><IconBox><CalendarDays size={22}/></IconBox><div className="ui-row-body"><strong>{off?'Marked unavailable':'Available'} on {serviceDay(s.startsAt)}</strong><small>Applies to every service that Las Vegas day. Existing assignments are never removed by an availability change.</small></div><button type="button" className="ui-button ui-button-secondary" onClick={()=>void act({op:'availability',day:date,unavailable:!off,expectedVersion:data.availabilityVersion})}>{off?'Remove day off':'Mark day unavailable'}</button></div>}
+   {mine.length>0&&<Row lead={<ClipboardList size={18} className="wd-inline-icon" aria-hidden="true"/>} title={mine.map(a=>title(a.dutyId)).join(' and ')} detail="Your duty for this service"/>}
+   {!isClosed(s,data.now)&&<div className="ui-row wd-row-action"><CalendarDays size={18} className="wd-inline-icon" aria-hidden="true"/><div className="ui-row-body"><strong>{off?'Marked unavailable':'Available'} on {serviceDay(s.startsAt)}</strong><small>Applies to every service that Las Vegas day. Existing assignments are never removed by an availability change.</small></div><button type="button" className="ui-button ui-button-secondary" onClick={()=>void act({op:'availability',day:date,unavailable:!off,expectedVersion:data.availabilityVersion})}>{off?'Remove day off':'Mark day unavailable'}</button></div>}
   </Glass>
   {groups.length?groups.map(([department,list])=><section key={department} aria-label={department}>
    <SectionHeader title={department}/>
-   <Glass tight><ul className="ui-list">{list.map(a=><li key={a.dutyId}><Row lead={<IconBox><UsersRound size={22}/></IconBox>} title={title(a.dutyId)} detail={a.name}
+   <Glass tight className="wd-flat"><ul className="ui-list">{list.map(a=><li key={a.dutyId}><Row title={title(a.dutyId)} detail={a.name}
     end={a.isMine?<Tag>You</Tag>:!a.filled?<Tag tone="warning">Open</Tag>:undefined}/></li>)}</ul></Glass>
   </section>):<Glass className="wd-state"><EmptyState icon={<UsersRound/>} title="No duties listed">Assignments for this service will appear here.</EmptyState></Glass>}
   <p className="wd-footnote">Other-group names remain hidden unless you manage the relevant duty department.</p>
@@ -259,7 +256,7 @@ function ProgramEditor({service,program,api,board,act,onError,onDirty,now}:{serv
  return <>
   <section aria-labelledby="wd-ready-title">
    <SectionHeader id="wd-ready-title" title="Before the service"/>
-   <Glass tight><ul className="ui-list wd-checklist">{checks.map(([text,done])=><li key={text} data-done={done}><span className="wd-checkbox" aria-hidden="true">{done&&<Check size={16}/>}</span><span>{text}</span><span className="ui-visually-hidden">{done?', done':', not yet'}</span></li>)}</ul></Glass>
+   <Glass tight className="wd-flat"><ul className="ui-list wd-checklist">{checks.map(([text,done])=><li key={text} data-done={done}><span className="wd-checkbox" aria-hidden="true">{done&&<Check size={16}/>}</span><span>{text}</span><span className="ui-visually-hidden">{done?', done':', not yet'}</span></li>)}</ul></Glass>
   </section>
   <section aria-labelledby="wd-plan-title">
    <SectionHeader id="wd-plan-title" title="Song plan" note={<span className="wd-status" data-dirty={dirty||undefined}>{statusLabel}</span>}/>
@@ -267,14 +264,13 @@ function ProgramEditor({service,program,api,board,act,onError,onDirty,now}:{serv
    {!catalog?<Glass className="wd-songs wd-skeleton" role="status" aria-busy="true" aria-label="Loading authorized songs"><span className="wd-skeleton-line" data-w="title"/>{[0,1,2,3].map(n=><span key={n} className="wd-skeleton-row"><span className="wd-skeleton-dot"/><span className="wd-skeleton-line"/></span>)}</Glass>:<>
     {catalog.hasMore&&<p className="ui-notice" data-tone="warning">Only part of the catalog is shown. Missing songs are not automatically removed.</p>}
     <fieldset className="wd-controls" disabled={locked}>
-     <Glass className="wd-songs">
-      <div className="wd-songs-head"><h3>Preparation</h3><span>{Math.floor(seconds/60)}m {seconds%60}s selected.</span></div>
-      {!preparation.length&&<p className="ui-hint">No preparation songs yet.</p>}
+     <Glass className="wd-songs wd-flat">
+      <div className="wd-songs-head"><h3>Preparation</h3>{seconds>0&&<span>{Math.floor(seconds/60)}m {seconds%60}s selected</span>}</div>
       <ol className="ui-list">{preparation.map((item,index)=>{const song=songOf(item.songId);return <li className="wd-preparation" key={item.position}><span className="wds-slot-song" aria-label={`Preparation song ${index+1}`}><span className="wds-num">{song?.code??''}</span><span className="wds-title">{song?.title??'Song unavailable'}</span>{song&&<AgeDot song={song} today={today}/>}</span><div className="wd-reorder"><button type="button" className="wd-round" aria-label={`Move song ${index+1} up`} disabled={index===0} onClick={()=>reorder(index,-1)}><ArrowUp/></button><button type="button" className="wd-round" aria-label={`Move song ${index+1} down`} disabled={index===preparation.length-1} onClick={()=>reorder(index,1)}><ArrowDown/></button><button type="button" className="ui-button ui-button-quiet" aria-label={`Remove song ${index+1}`} onClick={()=>setPreparation(preparation.filter((_,n)=>n!==index))}>Remove</button></div></li>;})}</ol>
       <button type="button" className="ui-button ui-button-secondary ui-button-block" aria-pressed={slot==='preparation'} disabled={preparation.length>=20||!catalog.songs.length} onClick={()=>setSlot(slot==='preparation'?'':'preparation')}>{slot==='preparation'?'Done adding songs':'Add preparation songs'}</button>
      </Glass>
-     <Glass className="wd-songs">{choose('glory')}{hasThanks(service)&&choose('thanks')}{hasChoir(service.worship)&&choose('choir')}</Glass>
-     {slot&&book&&board&&<Glass className="wd-songs"><SongFinder book={book} client={board} today={today} label={`Find a ${SLOT_NAMES[slot]} song`} chosen={items.map(i=>i.songId)} onPick={s=>pick(s.id)}/></Glass>}
+     <Glass className="wd-songs wd-flat">{choose('glory')}{hasThanks(service)&&choose('thanks')}{hasChoir(service.worship)&&choose('choir')}</Glass>
+     {slot&&book&&board&&<Glass className="wd-songs wd-flat"><SongFinder book={book} client={board} today={today} label={`Find a ${SLOT_NAMES[slot]} song`} chosen={items.map(i=>i.songId)} onPick={s=>pick(s.id)}/></Glass>}
      <div className="wd-actions wd-plan-actions"><button type="button" className="ui-button" onClick={()=>void save('draft')}>Save plan</button><button type="button" className="ui-button ui-button-secondary" onClick={()=>void save('confirmed')}>Confirm plan</button></div>
     </fieldset>
     <button type="button" className="ui-button ui-button-quiet wd-copy" onClick={()=>void copy()}>Copy song plan</button>

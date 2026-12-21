@@ -125,8 +125,8 @@ test('assistant: history shows the last 3 days and an archive that can be reopen
  await sheet.getByRole('button',{name:'Chat history',exact:true}).click();
  const history=sheet.getByRole('region',{name:'Chat history'});
  await expect(history.getByRole('heading',{name:'Last 3 days'})).toBeVisible();
- await expect(history.getByRole('button',{name:/A little reminder.*You serve Saturday/})).toBeVisible();
- await expect(history.getByRole('button',{name:/A little update.*Your request is waiting/})).toBeVisible();
+ await expect(history.getByRole('button',{name:/Reminder.*You serve Saturday/})).toBeVisible();
+ await expect(history.getByRole('button',{name:/Update.*Your request is waiting/})).toBeVisible();
  await expect(history.getByRole('button',{name:/Usher on Saturday/})).toBeVisible();
  await expect(history.getByRole('button',{name:/Song ideas/})).toBeHidden();
  await history.getByText('Archive').click();
@@ -239,7 +239,7 @@ test.describe('Manage board',()=>{
   await expect(page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Manage',exact:true})).toHaveCount(0);
   await expect(page.locator('.wd-board')).toHaveCount(0);
  });
- test('computer: stat cards, a quiet table with row actions and the week list',async({page})=>{
+ test('computer: inline totals, a quiet table with row actions and the week list',async({page})=>{
   await page.setViewportSize({width:1440,height:900});
   await openWorship(page,'manager');
   await page.getByRole('navigation',{name:'Worship workspace sections'}).getByRole('button',{name:'Manage'}).click();
@@ -296,6 +296,11 @@ test('the welcome screen shows one sheep, floating in the header',async({page})=
  const sheet=page.getByRole('dialog',{name:'Little Assistant'});
  await expect(sheet.getByRole('heading',{name:'What can I help with?'})).toBeVisible();
  await expect(sheet.locator('.wd-assist-scroll .wd-sheep-figure')).toHaveCount(0);
+ const firstSuggestion=sheet.getByRole('list',{name:'Suggested questions'}).getByRole('button').first();
+ const row=await firstSuggestion.evaluate(el=>({height:el.getBoundingClientRect().height,background:getComputedStyle(el).backgroundColor}));
+ expect(row.height).toBeGreaterThanOrEqual(44);
+ expect(row.height).toBeLessThanOrEqual(48);
+ expect(row.background).toBe('rgba(0, 0, 0, 0)');
  expect(await sheet.locator('.wd-assist-header-sheep').evaluate(el=>getComputedStyle(el).animationName)).toBe('wd-float');
 });
 

@@ -13,8 +13,8 @@ export default function SignIn({captchaRequired=false,siteKey='',next='/members'
   catch{setMessage('Sign-in is temporarily unavailable.');}
   finally{setBusy(false);setCaptcha('');setResetVersion(x=>x+1);}
  }
- return <AuthShell eyebrow={concert?'Healing Concert':'LV Zion'} title={concert?'Sign in to manage the event':'Sign in'} lede={concert?"Sign in with your email and password, or an existing invitation username.":undefined}
-  mark={!concert}>
+ return <AuthShell eyebrow={concert?'Healing Concert':undefined} title={concert?'Sign in to manage the event':'Sign in'} lede={concert?"Sign in with your email and password, or an existing invitation username.":undefined}
+  mark={!concert} compact={!concert}>
   <form className="lvz-auth-form" onSubmit={submit}>
    <label className="ui-field">Username or email<input className="ui-input" name="identifier" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={254} placeholder="you@example.com" required/></label>
    <label className="ui-field">Password<input className="ui-input" name="password" type="password" autoComplete="current-password" maxLength={256} placeholder="Password" required/></label>
@@ -23,7 +23,7 @@ export default function SignIn({captchaRequired=false,siteKey='',next='/members'
    <button className="ui-button ui-button-block" disabled={busy||(captchaRequired&&!captcha)}>{busy?'Signing in…':<>Sign in <ArrowRight size={20}/></>}</button>
   </form>
   {message&&<p role="status" className="ui-notice">{message}</p>}
-  <p className="lvz-auth-alt">{concert&&'New here? '}<a className="ui-link" href="/sign-up">Create an account</a></p>
+  {concert&&<p className="lvz-auth-alt">New here? <a className="ui-link" href="/sign-up">Create an account</a></p>}
   {concert&&<p className="lvz-auth-alt"><a className="ui-link" href="/concert/setup">Set up a concert registration account</a></p>}
   <p className="lvz-auth-alt"><a className="ui-link" href="/request-access">Access an existing member record</a></p>
  </AuthShell>;

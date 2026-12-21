@@ -6,7 +6,7 @@ import {readFileSync} from 'node:fs';
 import {alertsFrom,SHEEP_ORDER} from '../lib/frame/sheep.ts';
 import {SHEEP_ORDER as WORSHIP_ORDER} from '../lib/worship-duty/alerts.ts';
 import {FRAME_MODULES} from '../lib/frame/modules.ts';
-import {moduleStyles} from '../lib/module-styles.ts';
+import {moduleStyles,usesCompactLayout} from '../lib/module-styles.ts';
 
 const FRAME=['components/app-frame.tsx','components/frame-drawer.tsx','components/assistant/host.tsx','components/assistant/sheet.tsx','lib/frame/registry.ts','lib/frame/sheep.ts','lib/frame/events.ts'];
 const MODULE_FOLDERS=/from '[./]*(?:lib|components)\/(?:worship-duty|contacts|morning-prayer|study-rooms|mothers-love|announcements|talk|gospel-planning|group-goals|continuous-display|concert)\//;
@@ -49,4 +49,21 @@ test('the sheep count: only a fresh, whole number from Home, capped at 99',async
  assert.equal(parseNeeds(JSON.stringify({count:1.5,at:now}),now),0);
  assert.equal(parseNeeds(JSON.stringify({count:500,at:now}),now),99);
  assert.equal(needsLabel(1),'1 thing needs you');assert.equal(needsLabel(4),'4 things need you');
+});
+
+test('compact core layouts exclude themed routes and display output, including nested paths',()=>{
+ const themed=new Set(['mothers-love','concert']);
+ for(const module of moduleStyles){
+  for(const route of module.routes){
+   assert.equal(usesCompactLayout(route),!themed.has(module.key),route);
+   assert.equal(usesCompactLayout(route+'/detail',null),!themed.has(module.key),route+'/detail');
+  }
+ }
+ for(const path of ['/members','/members/manage','/settings/home','/sign-in','/install','/appearance','/display-operations-review']){
+  assert.equal(usesCompactLayout(path),true,path);
+ }
+ for(const path of ['/qr','/display','/mothers-love/tv','/modules/mothers-love/manage','/concert/rsvp','/concert/ticket/example','/modules/concert/scan']){
+  assert.equal(usesCompactLayout(path,'members'),false,path);
+ }
+ for(const key of themed)assert.equal(usesCompactLayout('/members',key),false,key);
 });

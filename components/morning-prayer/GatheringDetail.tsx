@@ -21,7 +21,7 @@ export default function GatheringDetail({data,today,published,busy,cap,post,join
  const back=<button ref={backRef} type="button" className={styles.back} onClick={onBack}><ChevronLeft size={18}/>{backLabel}</button>;
  if(!o)return <div className={styles.screen}>
   {back}
-  <div className={'ui-glass '+styles.state}><EmptyState icon={<CalendarDays/>} title="This date is no longer on the schedule">Choose another date from the schedule.</EmptyState></div>
+  <div className={styles.state}><EmptyState icon={<CalendarDays/>} title="This date is no longer on the schedule">Choose another date from the schedule.</EmptyState></div>
  </div>;
  const gathering=o.kind==='gathering';
  const reading=cap('view_materials')&&o.readingKey?published.find(m=>m.kind==='reading'&&m.key===o.readingKey):undefined;
@@ -37,7 +37,7 @@ export default function GatheringDetail({data,today,published,busy,cap,post,join
  return <div className={styles.screen}>
   {back}
   <PageHeading eyebrow={longDay(o.date)} title={title} lede="Las Vegas time"/>
-  <section className={'ui-glass '+styles.session} data-testid="actual-gathering" aria-labelledby="wm-day-title">
+  <section className={styles.session} data-testid="actual-gathering" aria-labelledby="wm-day-title">
    <h2 id="wm-day-title" className={styles.cardTitle}>{hostLine(o)}</h2>
    <div className={styles.tags}>
     {gathering&&<Tag tone={o.verified?'success':'warning'}>{o.verified?'Date confirmed':'Date to be confirmed'}</Tag>}
@@ -47,7 +47,6 @@ export default function GatheringDetail({data,today,published,busy,cap,post,join
    <dl className="ui-pairs">
     <dt>Begins</dt><dd>{clockTime(o.startsAt)}</dd>
     <dt>Ends</dt><dd>{clockTime(o.endsAt)}</dd>
-    {gathering&&<><dt>Host</dt><dd>{o.host}</dd></>}
     {gathering&&o.eventLabel&&<><dt>Event</dt><dd>{o.eventLabel}</dd></>}
     {gathering&&readingWords&&<><dt>Reading</dt><dd>{readingUrl?<a href={readingUrl} target="_blank" rel="noopener noreferrer">{readingWords}</a>:readingWords}</dd></>}
     {gathering&&cap('join_gathering')&&<><dt>Meeting</dt><dd>{meeting}</dd></>}
@@ -55,7 +54,7 @@ export default function GatheringDetail({data,today,published,busy,cap,post,join
    {!o.verified&&<p className="ui-notice" data-tone="warning">This date is waiting for confirmation.</p>}
   </section>
 
-  {cap('view_materials')&&gathering&&<div className="ui-glass ui-glass-tight">
+  {cap('view_materials')&&gathering&&(reading||!readingWords)&&<div className={styles.compactList}>
    {reading?<details className={styles.expand}>
     <summary className="ui-row"><IconBox><BookOpen size={22}/></IconBox><span className="ui-row-body"><strong>Reading for this gathering</strong><small>{reading.body.title}</small></span></summary>
     <div className={styles.material}>

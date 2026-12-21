@@ -41,7 +41,7 @@ export default function ConfirmSignup(){
   finally{setBusy(false);}
  }
 
- return <AuthShell title="Confirm your email." lede="Confirm only if you created this account."
+ return <AuthShell compact title="Confirm your email." lede="Confirm only if you created this account."
   after={<ul className="lvz-auth-links"><li><a className="ui-link" href="/sign-in" onClick={()=>forgetConfirmation(PENDING_KEY)}>Return to sign in</a></li></ul>}>
   <p>Your profile will start with age category, group, and unit <strong>Unassigned</strong> until an authorized leader verifies and places you.</p>
   <button type="button" className="ui-button ui-button-block" disabled={!ready||busy} onClick={confirm}>{busy?'Confirming…':'Confirm and create my profile'}</button>

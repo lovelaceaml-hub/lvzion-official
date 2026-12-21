@@ -118,13 +118,13 @@ export default function MorningPrayerLive(){
     {tabs.map(x=><button key={x} type="button" className="ui-tab" aria-current={tab===x?'page':undefined} onClick={()=>setTab(x)}>{TAB_LABELS[x]}</button>)}
    </nav>}
    {message&&<p className="ui-notice" role="status">{message}</p>}
-   {error&&<section className={'ui-glass '+styles.state}>
+   {error&&<section className={styles.state}>
     <EmptyState icon={<Sun/>} title="Morning Prayer is unavailable" action={<div className={styles.actions}>
      <button type="button" className="ui-button" onClick={()=>void loader()}>Try again</button>
      <a className="ui-button ui-button-secondary" href="/members">Back to your apps</a>
     </div>}><span role="alert">{error}</span></EmptyState>
    </section>}
-   {!error&&!data&&<div className={'ui-glass '+styles.state}><EmptyState icon={<Sun/>} title="Loading schedule…" role="status"/></div>}
+   {!error&&!data&&<div className={styles.state}><EmptyState icon={<Sun/>} title="Loading schedule…" role="status"/></div>}
    {data&&<div ref={contentRef} className={styles.content} data-testid="wm-content" {...swipe}>
     {detail?<GatheringDetail {...screen} occurrence={detailOccurrence} backLabel={tab==='home'?'Overview':TAB_LABELS[tab]} onBack={()=>{detailReturn.current=true;setDetail(null);}}/>:<>
      {tab==='home'&&<HomeTab {...screen} month={month} myWeek={myWeek} onWeek={setMyWeek} onOpen={openGathering} onDay={openDay}

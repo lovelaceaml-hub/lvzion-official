@@ -128,3 +128,15 @@ test('a long member list can reach and submit the last option with the keyboard'
  await expect.poll(()=>commands.length).toBe(1);
  expect(commands[0].payload).toMatchObject({memberId:id(4,239),role:'unit_leader',unitId:unitA2});
 });
+
+test('member rows use the compact list at 320px',async({page})=>{
+ await page.setViewportSize({width:320,height:740});
+ await organizationPage(page);
+ const row=page.locator('.member-directory .member-row').filter({hasText:'Ben Example'});
+ await expect(row).toBeVisible();
+ const box=await row.boundingBox();
+ expect(box?.height).toBeGreaterThanOrEqual(44);
+ expect(box?.height).toBeLessThan(60);
+ await expect(row).toHaveCSS('border-bottom-width','0px');
+ await expect(row.locator('.ui-icon-box')).toHaveCount(0);
+});

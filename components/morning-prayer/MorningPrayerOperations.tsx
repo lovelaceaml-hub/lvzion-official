@@ -279,7 +279,7 @@ function MemberAccess({visible,busy,save,versioned,roster,rosterError}:Panel&{ro
  const access=(action:Record<string,unknown>,success:string)=>void save('/api/morning-prayer/access',versioned(action),success);
  return <section data-testid="wm-member-access" aria-labelledby="wm-people-title">
   <div className="ui-section-head"><h2 id="wm-people-title">People</h2></div>
-  <div className={'ui-glass '+css.card}>
+  <div className={css.compactList}>
   <p className={css.quiet}>Choose who can use Morning Prayer and who can host.</p>
   {rosterError&&<p role="status">{rosterError}</p>}
   {!roster&&!rosterError&&<p>Checking whether your account can manage member access…</p>}

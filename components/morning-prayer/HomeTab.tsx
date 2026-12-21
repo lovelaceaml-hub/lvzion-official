@@ -6,11 +6,6 @@ import {PWP_RECORD_URL,addDays,clockTime,currentPwp,formatDate,hostLine,longDay,
 import type {Occurrence} from './shared';
 import type {Screen} from './MorningPrayerLive';
 
-/**
- * Atlas mission-home in Liquid Opal: heading, the weekly focus as the filled hero
- * (only when a published PWP exists for the month), the next gathering, and the
- * coming week as round date chips. Without a focus, the next gathering is the hero.
- */
 export default function HomeTab({data,rows,today,published,cap,joinable,joinGathering,busy,month,myWeek,onWeek,onOpen,onDay,onFullSchedule,onAddGathering,onMaterials}:Screen&{
  month:string;myWeek:number;onWeek:(week:number)=>void;onOpen:(o:Occurrence)=>void;onDay:(date:string)=>void;onFullSchedule:()=>void;onAddGathering:()=>void;onMaterials:()=>void;
 }){
@@ -30,15 +25,11 @@ export default function HomeTab({data,rows,today,published,cap,joinable,joinGath
  const days=Array.from({length:7},(_,i)=>addDays(today,i));
  const when=(o:Occurrence)=>longDay(o.date)+' · '+clockTime(o.startsAt);
 
- const nextActions=(o:Occurrence,onHero:boolean)=>{
+ const nextActions=(o:Occurrence)=>{
   const join=joinable(o.id);
-  if(onHero)return <div className={styles.heroActions}>
-   {join&&<button type="button" className="ui-hero-action" disabled={busy} onClick={()=>void joinGathering(o.id)}>Join the gathering</button>}
-   <button type="button" className="ui-hero-action" onClick={()=>onOpen(o)}>View gathering <ArrowRight size={18}/></button>
-  </div>;
   return <div className={styles.actions}>
    {join&&<button type="button" className="ui-button" disabled={busy} onClick={()=>void joinGathering(o.id)}>Join the gathering</button>}
-   <button type="button" className={'ui-button'+(join?' ui-button-secondary':'')} onClick={()=>onOpen(o)}>View gathering <ArrowRight size={18}/></button>
+   <button type="button" className={join?'ui-button ui-button-secondary':'ui-button'} onClick={()=>onOpen(o)}>View gathering <ArrowRight size={18}/></button>
   </div>;
  };
  const details=(o:Occurrence)=>{
@@ -57,49 +48,36 @@ export default function HomeTab({data,rows,today,published,cap,joinable,joinGath
  return <div className={styles.screen}>
   <PageHeading title="Morning Prayer"/>
 
-  {monthPwp.length>0&&<section className={'ui-hero '+styles.hero} aria-labelledby="wm-pwp-title">
-   <div className="ui-hero-copy">
-    <h2 className={'ui-tag '+styles.heroTag} id="wm-pwp-title">Weekly focus · {monthLabel(pwpMonth)}</h2>
-    <p className={styles.heroTitle}>{pwp?pwp.body.title:'Week '+week}</p>
-    {pwp?<>
-     {weekly.length>0&&<ul className={styles.heroList} aria-label={'Week '+week+' activities'}>{weekly.map((item,i)=><li key={i}>{item}</li>)}</ul>}
-     {(pwp.body.summary||monthly)&&<div className={styles.heroMonth}>
-      <h3>About this month</h3>
-      {pwp.body.summary&&<p className={styles.heroSummary}>{pwp.body.summary}</p>}
-      {monthly&&<p>{monthly}</p>}
-     </div>}
-    </>:<p>Week {week} activities will appear here when they are ready.</p>}
-    <div className={styles.heroActions}>
-     <a className="ui-hero-action" href={PWP_RECORD_URL} target="_blank" rel="noopener noreferrer">Record your PWP card <ArrowRight size={18}/></a>
-     {pwp&&<button type="button" className="ui-hero-action" onClick={onMaterials}>Activities and source <ArrowRight size={18}/></button>}
-    </div>
-    <div className={styles.heroWeeks} role="group" aria-label="PWP week">{[1,2,3,4,5].map(n=>
-     <button key={n} type="button" aria-pressed={week===n} aria-label={'Week '+n} onClick={()=>onWeek(n)}>Wk {n}</button>)}
-    </div>
+  {monthPwp.length>0&&<section className={styles.compactSection} aria-labelledby="wm-pwp-title">
+   <h2 className="ui-eyebrow" id="wm-pwp-title">Weekly focus · {monthLabel(pwpMonth)}</h2>
+   <p className={styles.cardTitle}>{pwp?pwp.body.title:'Week '+week}</p>
+   {pwp?<>
+    {weekly.length>0&&<ul className={styles.focusList} aria-label={'Week '+week+' activities'}>{weekly.map((item,i)=><li key={i}>{item}</li>)}</ul>}
+    {(pwp.body.summary||monthly)&&<div className={styles.focusMonth}>
+     <h3>About this month</h3>
+     {pwp.body.summary&&<p>{pwp.body.summary}</p>}
+     {monthly&&<p>{monthly}</p>}
+    </div>}
+   </>:<p className={styles.quiet}>No activities published for week {week}.</p>}
+   <div className={styles.focusWeeks} role="group" aria-label="PWP week">{[1,2,3,4,5].map(n=>
+    <button key={n} type="button" aria-pressed={week===n} aria-label={'Week '+n} onClick={()=>onWeek(n)}>Wk {n}</button>)}
+   </div>
+   <div className={styles.actions}>
+    <a className="ui-button ui-button-secondary" href={PWP_RECORD_URL} target="_blank" rel="noopener noreferrer">Record your PWP card <ArrowRight size={18}/></a>
+    {pwp&&<button type="button" className="ui-button ui-button-secondary" onClick={onMaterials}>Activities and source <ArrowRight size={18}/></button>}
    </div>
   </section>}
 
-  {next&&monthPwp.length>0&&<section className={'ui-glass '+styles.nextCard} aria-labelledby="wm-next-title">
+  {next&&<section className={styles.compactSection} aria-labelledby="wm-next-title">
    <h2 className="ui-eyebrow" id="wm-next-title">Your next gathering</h2>
    <p className={styles.cardTitle}>{hostLine(next)}</p>
    <p className={styles.quiet}>{when(next)} Las Vegas</p>
    {details(next)}
    {nextTags(next)}
-   {nextActions(next,false)}
+   {nextActions(next)}
   </section>}
 
-  {next&&monthPwp.length===0&&<section className={'ui-hero '+styles.hero} aria-labelledby="wm-next-title">
-   <div className="ui-hero-copy">
-    <h2 className={'ui-tag '+styles.heroTag} id="wm-next-title">Your next gathering</h2>
-    <p className={styles.heroTitle}>{hostLine(next)}</p>
-    <p>{when(next)} Las Vegas</p>
-    {details(next)}
-    {nextTags(next)}
-    {nextActions(next,true)}
-   </div>
-  </section>}
-
-  {!next&&<section className={'ui-glass '+styles.state} aria-label="Next gathering">
+  {!next&&<section className={styles.state} aria-label="Next gathering">
    <EmptyState icon={<Sun/>} title="No gatherings scheduled yet"
     action={cap('manage_schedule')?<button type="button" className="ui-button" onClick={onAddGathering}>Add a gathering</button>:undefined}/>
   </section>}
@@ -115,7 +93,7 @@ export default function HomeTab({data,rows,today,published,cap,joinable,joinGath
       label:longDay(date)+', '+what,selected:date===today,onClick:()=>o&&o.kind==='gathering'?onOpen(o):onDay(date)};
     })}/>
    </div>
-   <p className="ui-legend">Dots mark a scheduled gathering. Times are Las Vegas time.</p>
+   <p className="ui-legend">Dots mark scheduled gatherings.</p>
   </section>
  </div>;
 }

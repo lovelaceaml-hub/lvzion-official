@@ -61,14 +61,14 @@ export default function ReportSheet({messageId,onClose,onSubmitted,onUnavailable
   onCancel={event=>{event.preventDefault();cancel();}}>
   <form className="ui-sheet-body" onSubmit={event=>void submit(event)}>
    <h2 id={title}>Report this post</h2>
-   <p id={disclosure} className="talk-report-disclosure">Authorized reviewers can see your identity, the reported text, and your reason. The post stays visible during review.</p>
+   <p id={disclosure} className="talk-report-disclosure">Authorized reviewers can see your identity, the post text, and your reason. The post stays visible during review.</p>
    <div ref={reasonField}>
     <Picker label="Reason" placeholder="Choose a reason" value={reason} options={reasons} disabled={busy}
      onChange={value=>{setReason(value);setError('');focusReason();}}/>
    </div>
    <label className="ui-field">Details
-    <span id={hint} className="talk-report-hint">Required for Something else.</span>
-    <textarea ref={detailsField} className="ui-input" aria-required={reason==='Something else'} rows={2} maxLength={detailLimit} aria-describedby={hint} value={details} disabled={busy}
+    {reason==='Something else'&&<span id={hint} className="talk-report-hint">Required for Something else.</span>}
+    <textarea ref={detailsField} className="ui-input" aria-required={reason==='Something else'} rows={2} maxLength={detailLimit} aria-describedby={reason==='Something else'?hint:undefined} value={details} disabled={busy}
      onChange={event=>{setDetails(event.target.value);setError('');}}/>
    </label>
    {error&&<p className="ui-notice" data-tone="warning" role="alert">{error}</p>}
