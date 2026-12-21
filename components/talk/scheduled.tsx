@@ -63,7 +63,7 @@ export default function TalkScheduled(){
   <ul className="ui-list talk-saved talk-list-actions" aria-label="Scheduled posts">
    {view.items.map(i=>{
     const where=spaceTitle(i.spaceKind,i.spaceName);
-    const when=i.notSent==='access'?'Not sent: you can no longer post there':i.notSent==='limit'?'Not sent: the daily limit was reached':'Sends '+reminderLabel(i.sendAt);
+    const when=i.notSent==='access'?'Not sent: you can no longer post there':i.notSent==='limit'?'Not sent: the daily limit was reached':'Goes out '+reminderLabel(i.sendAt);
     return <li key={i.id} data-due={i.notSent?'true':undefined}>
      <Row href={'/talk/'+i.spaceId} lead={<IconBox><Clock3 size={20}/></IconBox>} title={excerpt(i.body)} detail={where+' · '+when} label={excerpt(i.body)+', in '+where+', '+when}/>
      <button type="button" className="ui-text-action talk-saved-done" onClick={()=>{void cancel(i.id);}} aria-label={(i.notSent?'Remove ':'Cancel ')+excerpt(i.body,40)}>{i.notSent?'Remove':'Cancel'}</button>
