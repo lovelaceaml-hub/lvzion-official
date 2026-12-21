@@ -207,7 +207,8 @@ test('an intake account sees Home and its existing pending profile; revoked acce
  await expect(heading(page,'Home')).toBeVisible();
  await expect(page.getByText('Awaiting placement',{exact:true})).toBeVisible();
  await page.goto('/members/manage?tab=profile');
- await expect(page.getByText('Email confirmed',{exact:true})).toBeVisible();
+ await expect(heading(page,'Awaiting placement')).toBeVisible();
+ await expect(page.locator('.unassigned-placement').first().locator('dd')).toHaveText(['Unassigned','Unassigned','Unassigned']);
  await page.route('**/api/members',r=>r.fulfill({status:403,json:{error:'Member access is unavailable.'}}));
  await page.route('**/api/members/avatar',r=>r.fulfill({status:401,json:{}}));
  await page.reload();
