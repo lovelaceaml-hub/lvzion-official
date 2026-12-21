@@ -311,3 +311,14 @@ html[data-lvz-beside] .ui-quick-grid{grid-template-columns:repeat(4,minmax(0,1fr
 .app-frame[data-lvz-compact] .ui-empty-state>.ui-empty-icon{margin:0;color:var(--lvz-ink-quiet)}
 .app-frame[data-lvz-compact] .ui-empty-icon svg{width:18px;height:18px}
 .app-frame[data-lvz-compact] .ui-empty-state strong{color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm);font-weight:500}
+
+/* The dark selected pill needs a visible edge. Underlined navigation already has its own indicator. */
+:root[data-lvz-scheme="dark"] .app-frame[data-lvz-compact] :is(.ui-segmented:not(.lvz-period-tabs),.ui-tabs)>:is([aria-pressed="true"],[aria-current="page"],[aria-selected="true"]),
+:root[data-lvz-scheme="dark"] .app-frame[data-lvz-compact] .appearance-option[data-selected="true"]{
+ box-shadow:inset 0 0 0 1.5px var(--lvz-ink-quiet)
+}
+@media(forced-colors:active){
+ .app-frame[data-lvz-compact] :is(.ui-segmented,.ui-tabs)>:is([aria-pressed="true"],[aria-current="page"],[aria-selected="true"]){
+  outline:2px solid Highlight;outline-offset:-3px
+ }
+}

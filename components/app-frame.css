@@ -210,3 +210,14 @@ html{scroll-padding-top:calc(76px + env(safe-area-inset-top,0px));scroll-padding
 .app-frame[data-lvz-compact] .whats-new-pop .settings-tile{background:none;width:20px;height:22px;color:var(--lvz-ink-quiet)}
 .app-frame[data-lvz-compact] .app-frame-drawer-label{margin-top:8px;font-size:var(--lvz-text-sm)}
 .app-frame[data-lvz-compact] .app-frame-drawer-row{min-height:var(--lvz-row-height);border-radius:8px}
+/* Leave the title enough space between the menu and the three header actions. */
+@media(max-width:480px){
+ .app-frame[data-lvz-compact][data-signed-out="false"]:not([data-rail])>.app-frame-header{
+  column-gap:4px;padding-inline:max(8px,env(safe-area-inset-left,0px)) max(8px,env(safe-area-inset-right,0px))
+ }
+ .app-frame[data-lvz-compact] .app-frame-heading:not(.app-frame-brand){padding-inline:2px}
+ .app-frame[data-lvz-compact] .app-frame-heading:not(.app-frame-brand) strong{
+  font-size:14px;line-height:1.15;text-align:center;text-wrap:balance;white-space:normal;overflow-wrap:anywhere
+ }
+ .app-frame[data-lvz-compact] :is(.app-frame-glass,.app-frame-glass-group){box-shadow:none}
+}

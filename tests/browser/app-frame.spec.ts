@@ -7,6 +7,14 @@ for(const width of [320,390,1280])test(`shared frame stays visible and opens aut
  await openStudyRoute(page,{nowMinute:855});
  const nav=page.getByRole('navigation',{name:'Main navigation'}),header=page.getByRole('banner',{name:'Application header'});
  await expect(header).toContainText('Study Rooms');
+ const heading=header.getByRole('link',{name:/Study Rooms/});
+ expect(await heading.locator('strong').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+ if(width===320){
+  await page.emulateMedia({colorScheme:'dark'});
+  await expect(page.locator('html')).toHaveAttribute('data-lvz-scheme','dark');
+  const selected=page.getByRole('group',{name:'Resource type'}).getByRole('button',{pressed:true});
+  await expect(selected).toHaveCSS('box-shadow',/inset/);
+ }
  // December 2026 redesign: menu (drawer) on the left, search and apps on the right; the profile lives in the drawer.
  await header.getByRole('button',{name:'Open menu'}).click();
  const drawer=page.getByRole('dialog',{name:'Menu'});
