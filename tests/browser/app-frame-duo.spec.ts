@@ -60,7 +60,7 @@ test('an open service picker fits the page next to Little',async({page})=>{
  await expect(panel).toHaveAttribute('data-beside','true');
  await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'More',exact:true}).click();
  await page.getByRole('dialog',{name:'More options'}).getByRole('button',{name:'Presider',exact:true}).click();
- await page.locator('.ui-picker-button').filter({hasText:/Third Day|Sabbath Day/}).first().click();
+ await page.getByRole('button',{name:'Service (Las Vegas time)'}).click();
  const popup=page.getByRole('listbox',{name:'Service (Las Vegas time)'});
  await expect(popup).toBeVisible();
  await expect.poll(async()=>{
