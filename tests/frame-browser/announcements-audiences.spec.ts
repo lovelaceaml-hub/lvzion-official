@@ -219,3 +219,63 @@ test('Narrow Announcements sheet keeps long labels readable and retries a failed
  expect(attempts).toHaveLength(2);
  expect(attempts[1]).toEqual(attempts[0]);
 });
+
+test('Duo pairs current notice groups only with enough reading space',async({page})=>{
+ await page.setViewportSize({width:466,height:678});
+ await open(page,true,[]);
+ const body='Long fictional announcement. '.repeat(16)+'End of the notice.';
+ let member=false;
+ let hasPinned=true;
+ await page.route('**/api/announcements',r=>r.fulfill({json:{
+  ...workspace(!member),canPost:!member,items:[
+   ...(hasPinned?[item(1,{pinned:true,body,canRemove:!member,canPin:!member,canAcknowledge:true})]:[]),
+   item(2,{canRemove:!member,canPin:!member}),
+   ...(!member?[item(3,{startsOn:'2026-12-25'})]:[]),
+  ],
+ }}));
+ await page.reload();
+ const pinned=page.getByRole('region',{name:'Pinned'});
+ const latest=page.getByRole('region',{name:'Latest'});
+ const countColumns=()=>page.locator('.an-current').evaluate(node=>getComputedStyle(node).gridTemplateColumns.split(' ').length);
+ for(const [width,height,columns] of [[320,640,1],[390,844,1],[466,678,1],[669,951,2],[951,669,2]]){
+  await page.setViewportSize({width,height});
+  await expect.poll(countColumns).toBe(columns);
+  await expect(pinned.getByText(/End of the notice/)).toBeVisible();
+  await expect(latest.getByText('Fictional notice 2')).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ }
+ await page.setViewportSize({width:669,height:951});
+ await page.evaluate(()=>document.documentElement.setAttribute('data-lvz-beside',''));
+ await expect.poll(countColumns).toBe(1);
+ await page.evaluate(()=>{
+  const root=document.documentElement;
+  root.removeAttribute('data-lvz-beside');
+  root.dataset.lvzScheme='dark';
+  root.style.setProperty('--lvz-text-md','32px');
+  root.style.setProperty('--lvz-text-sm','28px');
+ });
+ await expect.poll(countColumns).toBe(1);
+ await page.evaluate(()=>{
+  document.documentElement.style.removeProperty('--lvz-text-md');
+  document.documentElement.style.removeProperty('--lvz-text-sm');
+ });
+ await expect.poll(countColumns).toBe(2);
+ await pinned.getByRole('button',{name:'Remove',exact:true}).click();
+ const confirm=page.getByRole('dialog',{name:'Remove announcement'});
+ await expect(confirm.getByRole('button',{name:'Keep it'})).toBeFocused();
+ await page.keyboard.press('Escape');
+ await expect(confirm).toBeHidden();
+
+ member=true;
+ await page.reload();
+ await expect.poll(countColumns).toBe(2);
+ await expect(page.getByRole('button',{name:'New announcement'})).toHaveCount(0);
+ await expect(page.getByRole('region',{name:'Starting later'})).toHaveCount(0);
+ await pinned.getByRole('button',{name:'Got it'}).focus();
+ await expect(pinned.getByRole('button',{name:'Got it'})).toBeFocused();
+
+ hasPinned=false;
+ await page.reload();
+ await expect.poll(countColumns).toBe(1);
+ await expect(pinned).toHaveCount(0);
+});
