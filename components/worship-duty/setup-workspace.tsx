@@ -42,7 +42,7 @@ export default function SetupWorkspace(){
  const swipe=useSwipeTabs(TABS,tab,setTab);
  const tabAction=(key:Tab):FrameAction=>({label:TAB_NAMES[key],icon:TAB_ICONS[key],onClick:()=>setTab(key),active:tab===key,disabled:!data});
  return <div className="ui-page wd-page"><FrameControls title="Worship Duty" left={tabAction('services')} right={tabAction('people')} more={[tabAction('songs'),{label:'My Duties',icon:'clipboard',href:'/modules/worship-duty'},{label:'Reload setup',icon:'clock',onClick:()=>void load(),disabled:busy}]}/><main className="ui-main ui-narrow wd-main">
-  <PageHeading eyebrow="Worship Duty" title="Setup">
+  <PageHeading title="Setup">
    <p className="wd-heading-links"><a className="ui-text-action" href="/modules/worship-duty">Worship Duty<ChevronRight size={16}/></a><button type="button" className="ui-text-action" disabled={busy} onClick={()=>void load()}>Reload setup</button></p>
   </PageHeading>
   {data&&<nav className="ui-tabs wd-sections" aria-label="Setup sections">{TABS.map(key=><button type="button" className="ui-tab" key={key} aria-current={tab===key?'page':undefined} onClick={()=>setTab(key)}>{TAB_NAMES[key]}</button>)}</nav>}
