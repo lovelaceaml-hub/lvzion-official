@@ -31,6 +31,10 @@ for(const [size,viewport] of [['phone',{width:390,height:664}],['duo-inner',{wid
   await expect(page.getByText('Starts Fri, Dec 25')).toBeVisible();
   await expect(page.getByRole('button',{name:'Unpin'})).toHaveCount(1);
   await expect(page.getByText('Held for review')).toHaveCount(1);
+  const pinned=page.getByRole('region',{name:'Pinned'});
+  await expect(pinned.getByText('Everyone and public',{exact:true})).toBeVisible();
+  await expect(pinned.getByText('Public',{exact:true})).toHaveCount(0);
+  await expect(pinned.getByText('On the TV',{exact:true})).toBeVisible();
   for(const target of [
    page.getByRole('link',{name:'Open link'}),
    page.getByRole('button',{name:'Got it',exact:true}).first(),
@@ -135,11 +139,11 @@ test('Got it retries a lost response, confirms once, and clears a notice after a
  await page.keyboard.press('Enter');
  await expect(page.getByText('Could not confirm. Tap Got it to retry.')).toBeVisible();
  await buttons.first().click();
- await expect(page.getByText('Acknowledged',{exact:true})).toBeVisible();
- await expect(buttons.first()).toHaveAttribute('aria-disabled','true');
+ await expect(page.getByRole('button',{name:'Acknowledged',exact:true})).toHaveAttribute('aria-disabled','true');
+ await expect(page.getByRole('status').filter({hasText:'Acknowledgment saved.'})).toHaveCount(1);
  expect(requests).toEqual([{op:'acknowledge',id:id(1)},{op:'acknowledge',id:id(1)}]);
  await expect(page.getByText('14 acknowledgments')).toHaveCount(0);
- await buttons.nth(1).click();
+ await page.locator('#notice-'+id(2)).getByRole('button',{name:'Got it',exact:true}).click();
  await expect(page.getByText('Fictional notice 2',{exact:true})).toHaveCount(0);
  await expect(page.getByRole('main').getByRole('alert')).toHaveText('That announcement is no longer available for acknowledgment.');
  expect(requests.at(-1)).toEqual({op:'acknowledge',id:id(2)});

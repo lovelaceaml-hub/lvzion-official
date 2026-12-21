@@ -1,17 +1,18 @@
-/* Announcements: the December 2026 redesign pieces (section label, rows without dividers, grey empty box). */
+/* Flat, compact notice rows. Long content and touch targets can expand. */
 .an-page p{margin:0}
-.an-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--lvz-space-5)}
-.an-item{display:flex;flex-direction:column;gap:var(--lvz-space-2);min-width:0}
-.an-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:var(--lvz-space-1) var(--lvz-space-3)}
-.an-head strong{font-size:var(--lvz-text-md);color:var(--lvz-ink);overflow-wrap:anywhere}
-.an-head time,.an-meta>span{font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet);white-space:nowrap}
+.an-page .ui-heading{margin-bottom:var(--lvz-space-4)}
+.an-list{list-style:none;margin:0;padding:0;display:grid;gap:var(--lvz-space-4)}
+.an-item{display:grid;gap:var(--lvz-space-1);min-width:0}
+.an-title{font-size:var(--lvz-text-md);color:var(--lvz-ink);overflow-wrap:anywhere}
+.an-meta,.an-footer,.an-actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--lvz-space-1) var(--lvz-space-3)}
+.an-meta,.an-ack-status{font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet);overflow-wrap:anywhere}
 .an-body{color:var(--lvz-ink);white-space:pre-wrap;overflow-wrap:anywhere}
-.an-link{display:inline-flex;align-items:center;align-self:flex-start;min-height:44px}
-.an-meta{display:flex;flex-wrap:wrap;align-items:center;gap:var(--lvz-space-2)}
-.an-section{display:flex;flex-direction:column;margin-bottom:var(--lvz-space-6)}
-.an-audience{font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet);margin-top:calc(-1 * var(--lvz-space-1)) !important}
-.an-actions{display:inline-flex;flex-wrap:wrap;gap:var(--lvz-space-1);max-width:100%;margin-inline-start:auto}
-.an-action{min-height:44px;white-space:normal}
+.an-link,.an-action{display:inline-flex;align-items:center;min-width:44px;min-height:44px}
+.an-action{padding-inline:var(--lvz-space-3);white-space:normal}
+.an-action[aria-disabled=true]{cursor:default}
+.an-actions{gap:0;max-width:100%}
+.an-section+.an-section{margin-top:var(--lvz-space-4)}
+.an-section .ui-section-title{margin-top:0}
 .an-dates,.an-confirm-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11em),1fr));gap:var(--lvz-space-3)}
 .an-dates .ui-field{min-width:0;margin:0}
 .an-dates input{padding-inline:10px}
@@ -21,17 +22,13 @@
 .an-confirm-actions .ui-button[data-tone="danger"]{background:var(--lvz-danger);color:#fff}
 .an-sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--lvz-space-4)}
 .an-sheet-head h2{margin:0;font-size:var(--lvz-text-lg)}
-.an-close{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border:0;border-radius:var(--lvz-radius-round);background:var(--lvz-glass-strong);color:var(--lvz-ink);cursor:pointer}
+.an-close{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border:0;border-radius:var(--lvz-radius-round);background:transparent;color:var(--lvz-ink);cursor:pointer}
+.an-close:hover{background:var(--lvz-sunken)}
 .an-check{display:flex;gap:var(--lvz-space-3);align-items:flex-start;min-height:44px;padding-block:8px;font-size:var(--lvz-text-sm)}
 .an-check input{flex:0 0 22px;width:22px;height:22px;margin:2px 0 0;accent-color:var(--lvz-ink)}
 .an-check span{display:flex;flex-direction:column;gap:2px}
 .an-check small{color:var(--lvz-ink-quiet)}
-.an-acknowledgment{display:flex;flex-wrap:wrap;align-items:center;gap:var(--lvz-space-3);min-width:0}
-.an-ack-button{min-height:44px}
-.an-ack-button[aria-disabled=true]{cursor:default}
-.an-ack-status{font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet);overflow-wrap:anywhere}
-.an-ack-status:empty{position:absolute}
-.an-form,.an-form fieldset{display:grid;gap:var(--lvz-space-4);min-width:0}
+.an-form,.an-form fieldset{display:grid;gap:var(--lvz-space-3);min-width:0}
 .an-form fieldset{margin:0;padding:0;border:0}
 .an-form .ui-field{margin:0;min-width:0}
 .an-form .ui-field input:focus-visible,.an-form .ui-field textarea:focus-visible{outline:2px solid var(--lvz-ink);outline-offset:2px}
