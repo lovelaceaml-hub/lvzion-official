@@ -80,3 +80,70 @@ test('event sign-in keeps its own shell and setup link',async({page})=>{
  await expect(surface).not.toHaveClass(/lvz-auth--compact/);
  await expect(surface.getByRole('link',{name:'Set up a concert registration account'})).toHaveAttribute('href','/concert/setup');
 });
+
+for(const [width,height] of [[320,740],[390,844],[466,678],[669,951],[951,669]]){
+ test('account help follows the available panes at '+width+'px',async({page})=>{
+  await page.setViewportSize({width,height});
+  for(const route of ['/sign-up','/request-access','/reset-password']){
+   await page.goto(route);
+   const shell=page.locator('main.lvz-auth--split');
+   const form=shell.locator('.lvz-auth-main');
+   const help=shell.getByRole('complementary',{name:'Account help'});
+   await expect(form.getByRole('heading',{level:1})).toBeVisible();
+   await expect(help).toBeVisible();
+   const primary=(await form.boundingBox())!;
+   const secondary=(await help.boundingBox())!;
+   if(width>=640){
+    expect(primary.x+primary.width).toBeLessThan(secondary.x);
+    expect(secondary.x+secondary.width).toBeLessThanOrEqual(width);
+   }else{
+    expect(secondary.y).toBeGreaterThanOrEqual(primary.y+primary.height-1);
+   }
+   expect(await shell.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  }
+ });
+}
+
+test('Little beside signup collapses the help and name rows without overflow',async({page})=>{
+ await page.setViewportSize({width:669,height:951});
+ await page.emulateMedia({colorScheme:'dark'});
+ await page.goto('/sign-up');
+ const shell=page.locator('main.lvz-auth--split');
+ await page.evaluate(()=>{
+  const root=document.documentElement, style=getComputedStyle(root);
+  for(const size of ['xs','sm','md','lg','xl','2xl','3xl']){
+   const name='--lvz-text-'+size;
+   root.style.setProperty(name,parseFloat(style.getPropertyValue(name))*2+'px');
+  }
+  root.setAttribute('data-lvz-beside','');
+ });
+ await expect(shell).toHaveCSS('display','block');
+ const first=(await page.getByLabel('First name',{exact:true}).boundingBox())!;
+ const last=(await page.getByLabel('Last name',{exact:true}).boundingBox())!;
+ expect(last.y).toBeGreaterThan(first.y);
+ const bounds=(await shell.boundingBox())!;
+ expect(bounds.x+bounds.width).toBeLessThanOrEqual(335);
+ expect(await shell.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+});
+
+test('Duo sign-in keeps both credential fields and a wrapped error in one form',async({page,baseURL})=>{
+ await page.setViewportSize({width:669,height:951});
+ await mockLocalBotChallenge(page,baseURL);
+ const message='Sign-in is temporarily unavailable. '+('Fictional status detail '.repeat(6)).trim();
+ await page.route('**/api/auth/sign-in',route=>route.fulfill({status:503,json:{error:message}}));
+ await page.goto('/sign-in');
+ const form=page.locator('main.lvz-auth form');
+ const identifier=form.getByLabel('Username or email');
+ const password=form.getByLabel('Password',{exact:true});
+ await identifier.fill('demo_101');
+ await identifier.press('Tab');
+ await expect(password).toBeFocused();
+ await password.fill('fictional-password-not-real');
+ await password.press('Enter');
+ await expect(page.locator('main.lvz-auth').getByRole('status')).toHaveText(message);
+ const first=(await identifier.boundingBox())!;
+ const second=(await password.boundingBox())!;
+ expect(second.x).toBe(first.x);
+ expect(second.y).toBeGreaterThan(first.y);
+ expect(await page.locator('main.lvz-auth').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+});

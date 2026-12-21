@@ -126,7 +126,7 @@ export default function SignupForm({enabled,local,siteKey}:{enabled:boolean;loca
   </section>
  </AuthShell>;
 
- return <AuthShell compact title="Create your account." lede="Use a personal email you can open."
+ return <AuthShell compact split title="Create your account." lede="Use a personal email you can open."
   after={<div className="lvz-auth-after">
    <ul className="lvz-auth-links">
     <li><a className="ui-link" href="/sign-in">Already have an account? Sign in</a></li>
