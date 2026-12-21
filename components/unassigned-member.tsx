@@ -17,7 +17,7 @@ export default function UnassignedMember({data:w,demo=false,frame}:{data:Workspa
  const onProfile=usePathname()!=='/members';
  return <main className="members-app unassigned-profile">{frame??<FrameControls module={null} title={onProfile?'Profile':undefined} left={{label:'My Week',icon:'calendar',href:MY_WEEK}} right={{label:'Profile',icon:'user',href:'/members/manage?tab=profile',active:onProfile}}/>}
  {demo&&<p className="demo-note">Fictional preview. No account, email, or database changes.</p>}
- <PageHeading title="Waiting for placement" lede="An authorized leader will verify your membership and place you in a group."/>
+ <PageHeading title="Awaiting placement" lede="An authorized leader will verify your membership and place you in a group."/>
  <div className="member-view">
  <Glass className="member-identity"><span className="member-avatar" aria-hidden="true">{initialsOf(w.self.name)}</span><h2 className="member-identity-name">{w.self.name}</h2>{w.contacts.email&&<p>{w.contacts.email}</p>}<Tag tone="warning">Unassigned</Tag></Glass>
  <Glass className="member-card" aria-labelledby="unassigned-placement-title"><SectionHeader id="unassigned-placement-title" title="My placement"/><dl className="unassigned-placement ui-pairs"><div><dt>Age category</dt><dd>Unassigned</dd></div><div><dt>Group</dt><dd>Unassigned</dd></div><div><dt>Unit</dt><dd>Unassigned</dd></div></dl><p className="member-quiet">Open approved apps from Apps. Your group directory appears after placement. Leadership tools require an appointment.</p></Glass>
