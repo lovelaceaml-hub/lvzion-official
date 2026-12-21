@@ -65,8 +65,8 @@ test('selecting an open 30-minute cell prepares a reservation without saving it'
  await summary.getByRole('button',{name:'Reserve'}).click();
  const dialog=page.getByRole('dialog',{name:'Reserve a resource'});
  await expect(dialog).toBeVisible();
- await expect(studyPicker(dialog,'Start')).toHaveText('11:00 PM');
- await expect(studyPicker(dialog,'End')).toHaveText('11:30 PM');
+ await expect(studyPicker(dialog,'Start')).toHaveText('11:00 AM');
+ await expect(studyPicker(dialog,'End')).toHaveText('11:30 AM');
  await page.keyboard.press('Escape');
  await expect(dialog).not.toBeVisible();
 });

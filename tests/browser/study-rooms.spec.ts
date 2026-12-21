@@ -20,6 +20,10 @@ test('Room booking has ordered purposes, available time range, review and privat
  await expect(list).toBeFocused();
  await list.press('Escape');
  await expect(purpose).toBeFocused();
+ // A time selected on the grid has an end. Changing rooms clears both times.
+ await expect(studyPicker(form,'End')).toBeEnabled();
+ await chooseStudyOption(form,'Resource','Room 2');
+ await expect(studyPicker(form,'Start')).toHaveText('Select start');
  await expect(studyPicker(form,'End')).toBeDisabled();
  await form.getByLabel('Contact name').fill('Fictional private contact');await chooseStudyOption(form,'Start',780);await chooseStudyOption(form,'End',840);
  await form.getByRole('button',{name:'Review reservation'}).click();await expect(form.getByRole('heading',{name:'Review your reservation'})).toBeFocused();await expect(form.getByText('1:00 PM to 2:00 PM')).toBeVisible();await form.getByRole('button',{name:'Confirm reservation'}).click();
