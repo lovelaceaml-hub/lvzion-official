@@ -62,15 +62,17 @@
 .wdb-card{border-radius:var(--lvz-radius-lg);background:color-mix(in srgb,var(--pc) 70%,var(--lvz-surface));color:var(--lvz-ink);overflow:hidden}
 .wdb-card[data-cancelled]{background:var(--lvz-sunken)}
 .wdb-card-head{display:flex;align-items:center;gap:var(--lvz-space-3);width:100%;min-height:56px;padding:var(--lvz-space-2) var(--lvz-space-4);border:0;background:none;color:inherit;text-align:left;font:inherit}
-.wdb-card-head strong{flex:1;min-width:0;font-size:var(--lvz-text-md)}
-.wdb-time{min-width:64px;color:var(--pc-ink);font-size:var(--lvz-text-sm);font-weight:var(--lvz-weight-strong);font-variant-numeric:tabular-nums}
-.wdb-chev{transition:transform var(--lvz-duration-fast) var(--lvz-ease);color:var(--lvz-ink-quiet)}
+.wdb-card-head strong{flex:1 1 7ch;min-width:0;overflow-wrap:anywhere;font-size:var(--lvz-text-md)}
+.wdb-time{flex:none;color:var(--pc-ink);font-size:var(--lvz-text-sm);font-weight:var(--lvz-weight-strong);font-variant-numeric:tabular-nums}
+.wdb-chev{flex:none;transition:transform var(--lvz-duration-fast) var(--lvz-ease);color:var(--lvz-ink-quiet)}
 .wdb-card[data-open] .wdb-chev{transform:rotate(90deg)}
 .wdb-card-body{padding:0 var(--lvz-space-4) var(--lvz-space-4)}
 .wdb-team-title{margin:var(--lvz-space-3) 0 var(--lvz-space-1);color:var(--lvz-ink-quiet);font-size:13px}
 .wdb-team{list-style:none;margin:0;padding:0;display:grid}
 .wdb-team li{display:flex;align-items:center;gap:var(--lvz-space-3);min-height:40px;font-size:var(--lvz-text-sm)}
 .wdb-team li>span{flex:1;min-width:0;color:var(--lvz-ink-quiet)}
+.wdb-team li>strong{max-width:55%}
+.wdb-team :is(span,strong),.wdb-task-list>li>div:first-child{overflow-wrap:anywhere}
 .wdb-team li[data-mine]{margin:0 calc(-1 * var(--lvz-space-2));padding:0 var(--lvz-space-2);border-radius:var(--lvz-radius-sm);background:color-mix(in srgb,var(--pc) 70%,transparent)}
 .wdb-team li[data-open]>strong{color:var(--lvz-warning)}
 .wdb-actions{display:flex;flex-wrap:wrap;gap:var(--lvz-space-2);margin-top:var(--lvz-space-3)}
@@ -110,7 +112,7 @@ html[data-lvz-beside] .wdb-split{grid-template-columns:minmax(0,1fr) minmax(0,1f
 .wdb-task-list>li{display:flex;flex-wrap:wrap;align-items:center;gap:var(--lvz-space-3);padding:var(--lvz-space-3) var(--lvz-space-4);border-radius:var(--lvz-radius-lg);background:var(--lvz-sunken)}
 .wdb-task-list>li>div:first-child{flex:1 1 200px;min-width:0;display:grid}
 .wdb-task-list small{color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm)}
-.wdb-row-actions{display:flex;gap:var(--lvz-space-2)}
+.wdb-row-actions{display:flex;flex-wrap:wrap;gap:var(--lvz-space-2)}
 
 /* Can't make it sheet */
 .wdb-sheet-head{display:flex;align-items:center;gap:var(--lvz-space-3);margin-bottom:var(--lvz-space-2)}
@@ -126,7 +128,7 @@ html[data-lvz-beside] .wdb-split{grid-template-columns:minmax(0,1fr) minmax(0,1f
 .wdb-pastels>span{margin-right:var(--lvz-space-2)}
 .wdb-pastels>button{width:32px;height:32px;border:2px solid transparent;border-radius:50%;background:var(--wdb-swatch);padding:0}
 .wdb-pastels>button[aria-checked="true"]{border-color:var(--lvz-ink)}
-@media (prefers-reduced-motion:reduce){.wdb-chev{transition:none}}
+@media (prefers-reduced-motion:reduce){.wdb-chev{flex:none;transition:none}}
 
 /* Manage: Fill, Checks, People (Slice 2) */
 .wdb-manage{margin:var(--lvz-space-6) 0}
@@ -146,16 +148,17 @@ html[data-lvz-beside] .wdb-split{grid-template-columns:minmax(0,1fr) minmax(0,1f
 /* Songs (Slice 3): one search line, compact rows, age circles (red within 10 days, yellow within 31, grey, empty ring). */
 .wds{margin:var(--lvz-space-6) 0}
 .wds-tabs{margin:var(--lvz-space-2) 0 var(--lvz-space-3)}
+.wds-tabs .ui-tab{flex:1 1 0;white-space:normal;padding-inline:var(--lvz-space-2)}
 .wds-finder{display:grid;gap:var(--lvz-space-3)}
 .wds-search-row{display:flex;gap:var(--lvz-space-2);align-items:center}
-.wds-search-row>:first-child{flex:0 0 auto;max-width:44%}
+.wds-search-row>:first-child{flex:0 1 auto;min-width:0;max-width:44%;margin:0}
 .wds-search{flex:1;min-width:0}
 .wds-list,.wds-detail,.wds-services,.wds-services ol,.wds-chosen{list-style:none;margin:0;padding:0}
 .wds-list{display:grid;gap:2px;max-height:min(60vh,520px);overflow:auto;overscroll-behavior:contain}
 .wds-list>li[data-chosen] .wds-pick{background:var(--lvz-sunken)}
 .wds-row{display:flex;align-items:center;gap:var(--lvz-space-2);min-height:var(--lvz-tap)}
 .wds-pick{flex:1;min-width:0;display:flex;align-items:baseline;gap:var(--lvz-space-2);padding:var(--lvz-space-2);border:0;border-radius:var(--lvz-radius-md);background:none;color:var(--lvz-ink);text-align:left;font:inherit}
-button.wds-pick{cursor:pointer}
+button.wds-pick{cursor:pointer;min-height:var(--lvz-tap);align-items:center}
 .wds-num{flex:0 0 auto;min-width:3.6em;color:var(--lvz-ink-quiet);font-variant-numeric:tabular-nums;font-size:var(--lvz-text-sm)}
 .wds-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wds-title small{display:block;color:var(--lvz-ink-quiet);white-space:normal;font-size:var(--lvz-text-sm)}
@@ -182,7 +185,20 @@ button.wds-age::after{content:"";position:absolute;inset:-8px}
 .wds-slot-song{flex:1;min-width:0;display:flex;align-items:center;gap:var(--lvz-space-2)}
 .wds-slot-empty{color:var(--lvz-ink-faint)}
 .wds-slot[data-active] .wds-slot-label{color:var(--lvz-ink);font-weight:var(--lvz-weight-bold)}
-@media (prefers-color-scheme:dark){.wds-age[data-age="red"]{background:#f87171;color:#111}.wds-age[data-age="yellow"]{background:#fde047}}
+:root[data-lvz-scheme="dark"] .wds-age[data-age="red"]{background:#f87171;color:#111}
+:root[data-lvz-scheme="dark"] .wds-age[data-age="yellow"]{background:#fde047}
+@media (prefers-color-scheme:dark){
+ :root:not([data-lvz-scheme="light"]) .wds-age[data-age="red"]{background:#f87171;color:#111}
+ :root:not([data-lvz-scheme="light"]) .wds-age[data-age="yellow"]{background:#fde047}
+}
+@media (max-width:389px){
+ .wdb-day{gap:var(--lvz-space-2);grid-template-columns:44px minmax(0,1fr)}
+ .wdb-date{width:44px}
+ .wdb-card-head{flex-wrap:wrap;gap:var(--lvz-space-2);padding-inline:var(--lvz-space-2)}
+ .wdb-card-body{padding-inline:var(--lvz-space-2)}
+ .wds-num{min-width:0}
+ .wds-slot-label{flex-basis:3.6em;overflow-wrap:anywhere}
+}
 
 /* Cover asks (Slice 4): tap members in the order to ask; the number shows the order. */
 .wdb-ask-pick{display:flex;align-items:center;gap:var(--lvz-space-3);width:100%;min-height:var(--lvz-tap);padding:var(--lvz-space-2);border:0;border-radius:var(--lvz-radius-md);background:none;color:var(--lvz-ink);font:inherit;text-align:left}

@@ -190,7 +190,7 @@
 .wd-person-name{font-size:var(--lvz-text-lg)}
 
 @media (min-width:640px){
- .wd-grid-form{grid-template-columns:1fr 1fr}
+ .wd-grid-form{grid-template-columns:repeat(2,minmax(0,1fr))}
  .wd-grid-form>.ui-button,.wd-grid-form>.ui-notice,.wd-grid-form>.wd-check{grid-column:1/-1}
  .wd-grid-form>.ui-button{justify-self:start}
 }
@@ -333,7 +333,6 @@
 .wd-status{display:inline-flex;align-items:center;gap:8px;color:var(--lvz-ink-quiet)}
 .wd-more{display:grid;place-items:center;width:44px;height:44px;margin-left:auto;padding:0;border:0;border-radius:12px;background:none;color:var(--lvz-ink-quiet)}
 .wd-more:hover,.wd-more[aria-expanded="true"]{background:var(--lvz-sunken);color:var(--lvz-ink)}
-.wd-table-wrap[data-faded]{-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
 .wd-onpage p{margin:0 0 8px;font-size:12.5px;color:var(--lvz-ink-quiet)}
 .wd-onpage ul{list-style:none;margin:0;padding:0;border-left:1px solid var(--lvz-line)}
 .wd-onpage a{display:block;padding:6px 12px;margin-left:-1px;border-left:2px solid transparent;color:var(--lvz-ink-quiet);font-size:13.5px;text-decoration:none}
@@ -362,3 +361,11 @@
 
 /* Little open beside the page leaves half the width: one column. */
 html[data-lvz-beside] .wd-grid-form{grid-template-columns:minmax(0,1fr)}
+
+/* Keep long roster labels readable without reducing the target size. */
+.wd-controls .ui-picker-field{min-width:0}
+.wd-controls .ui-picker-pop [role="option"]>span{white-space:normal;overflow-wrap:anywhere}
+.wd-step-line>span:first-of-type,.wd-board-who,.wd-step-title,.wd-details summary>span{overflow-wrap:anywhere}
+.wd-board-who{min-width:0}
+.wd-board-who .wd-dot{flex:none}
+@media(max-width:389px){.wd-board-actions{padding-inline:var(--lvz-space-2)}}

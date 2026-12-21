@@ -3,7 +3,7 @@
 // number, title or lyrics with a category filter, each song with its length and an age circle (red within 10 days,
 // yellow within 31, grey after, an empty ring when never sung) that opens when it was sung. The Songs section in
 // Presider adds the services and their songs, the rarely sung list, and a song editor's record of a past service.
-import {useEffect,useMemo,useRef,useState} from 'react';
+import {useEffect,useMemo,useState} from 'react';
 import type {BoardClient} from './client';
 import {ageOf,ageWords,categories,findSongs,rarelySung,type BookSong,type SetlistHistory,type SongBook,type SongHistory} from '../../../lib/worship-duty/song-contract';
 import {WorshipError} from '../../../lib/worship-duty/validate';
@@ -25,7 +25,7 @@ export function useSongBook(client?:BoardClient,reload=0){
 export function AgeDot({song,today,open,onToggle}:{song:{times:number;last:string|null;title:string};today:string;open?:boolean;onToggle?:()=>void}){
  const words=ageWords(song,today);
  return onToggle
-  ?<button type="button" className="wds-age" data-age={ageOf(song,today)} aria-expanded={!!open} aria-label={`${words}. When it was sung`} onClick={onToggle}>{song.times||''}</button>
+  ?<button type="button" className="wds-age" data-age={ageOf(song,today)} aria-expanded={!!open} aria-label={`${words}. When it was sung: ${song.title}`} onClick={onToggle}>{song.times||''}</button>
   :<span className="wds-age" data-age={ageOf(song,today)} title={words}><span aria-hidden="true">{song.times||''}</span><span className="ui-visually-hidden">{words}</span></span>;
 }
 
@@ -41,13 +41,15 @@ function HistoryDetail({client,songKey}:{client:BoardClient;songKey:string}){
 /** One search line (number, title or lyrics), a category filter and the matching songs. */
 export function SongFinder({book,client,today,label,onPick,chosen=[]}:{book:SongBook;client:BoardClient;today:string;label:string;onPick?:(song:BookSong)=>void;chosen?:string[]}){
  const [query,setQuery]=useState(''),[category,setCategory]=useState('All'),[open,setOpen]=useState(''),[lyrics,setLyrics]=useState<{key:string;line:string}[]>([]),[limit,setLimit]=useState(60);
- const timer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
  const q=query.trim();
  useEffect(()=>{
-  clearTimeout(timer.current);setLyrics([]);
+  let active=true;
+  setLyrics([]);
   if(q.length<3||!book.lyrics||/^#?\d+$/.test(q))return;
-  timer.current=setTimeout(()=>{client.lyricsSearch(q).then(r=>setLyrics(r.matches)).catch(()=>setLyrics([]));},350);
-  return()=>clearTimeout(timer.current);
+  const timer=setTimeout(()=>{
+   client.lyricsSearch(q).then(result=>{if(active)setLyrics(result.matches);}).catch(()=>{if(active)setLyrics([]);});
+  },350);
+  return()=>{active=false;clearTimeout(timer);};
  },[q,book.lyrics,client]);
  const byKey=useMemo(()=>new Map(book.songs.map(s=>[s.key,s])),[book.songs]);
  const direct=findSongs(book.songs,q,category);
@@ -82,7 +84,9 @@ export function SongsSection({client}:{client?:BoardClient}){
  const today=vegasDay(new Date());
  return <section className="wds" aria-labelledby="wds-title">
   <h2 id="wds-title" className="wdb-label">Songs</h2>
-  {error?<p className="wds-empty" role="alert">{error}</p>:!book?<p className="wds-empty" role="status">Loading songs…</p>:<>
+  {error?<div className="wds-empty"><p role="alert">{error}</p>
+   <button type="button" className="ui-button ui-button-secondary" onClick={()=>setReload(n=>n+1)}>Reload songs</button>
+  </div>:!book?<p className="wds-empty" role="status">Loading songs…</p>:<>
    <div className="ui-tabs wds-tabs" role="tablist" aria-label="Songs">
     {([['book','Song book'],['history','Services'],['rare','Rarely sung']] as const).map(([k,t])=><button key={k} type="button" role="tab" className="ui-tab" aria-selected={view===k} onClick={()=>setView(k)}>{t}</button>)}
    </div>
@@ -95,7 +99,7 @@ export function SongsSection({client}:{client?:BoardClient}){
 
 function RareList({book,today}:{book:SongBook;today:string}){
  const list=rarelySung(book.songs,today).slice(0,40);
- if(!list.length)return <p className="wds-empty">Every song was sung in the last 90 days.</p>;
+ if(!list.length)return <p className="wds-empty">{book.songs.length?'Every song was sung in the last 90 days.':'No songs in the book.'}</p>;
  return <><p className="wds-note">Not sung for 90 days or more, oldest first.</p>
   <ol className="wds-list" aria-label="Rarely sung songs">{list.map(s=><li key={s.key}><div className="wds-row"><span className="wds-pick"><span className="wds-num">{s.code}</span><span className="wds-title">{s.title}</span></span><span className="wds-time">{minutes(s.seconds)}</span><AgeDot song={s} today={today}/></div></li>)}</ol></>;
 }
@@ -103,7 +107,7 @@ function RareList({book,today}:{book:SongBook;today:string}){
 function ServicesHistory({book,client,today,onChanged}:{book:SongBook;client:BoardClient;today:string;onChanged:()=>void}){
  const [end,setEnd]=useState(today),[data,setData]=useState<SetlistHistory|null>(null),[error,setError]=useState(''),[recording,setRecording]=useState(false),[count,setCount]=useState(0);
  const from=addDays(end,-89);
- useEffect(()=>{let live=true;setData(null);client.setlists(from,end).then(d=>{if(live)setData(d);}).catch(e=>{if(live)setError(errorText(e));});return()=>{live=false;};},[client,from,end,count]);
+ useEffect(()=>{let live=true;setData(null);setError('');client.setlists(from,end).then(d=>{if(live)setData(d);}).catch(e=>{if(live)setError(errorText(e));});return()=>{live=false;};},[client,from,end,count]);
  const byKey=useMemo(()=>new Map(book.songs.map(s=>[s.key,s])),[book.songs]);
  const remove=async(setlist:string,song:string)=>{try{await client.write('songs',{op:'remove',setlist,song});setCount(n=>n+1);onChanged();}catch(e){setError(errorText(e));}};
  return <>
@@ -111,7 +115,8 @@ function ServicesHistory({book,client,today,onChanged}:{book:SongBook;client:Boa
   {book.canEdit&&!recording&&<button type="button" className="ui-button ui-button-secondary" onClick={()=>setRecording(true)}>Record a past service</button>}
   {book.canEdit&&recording&&<RecordForm book={book} client={client} today={today} onDone={saved=>{setRecording(false);if(saved){setCount(n=>n+1);onChanged();}}}/>}
   {error&&<p className="ui-notice" data-tone="warning" role="alert">{error}</p>}
-  {!data?<p className="wds-empty" role="status">Loading services…</p>:!data.setlists.length?<p className="wds-empty">No songs were recorded in these days.</p>:
+  {!data?error?<button type="button" className="ui-button ui-button-secondary" onClick={()=>setCount(n=>n+1)}>Reload services</button>:<p className="wds-empty" role="status">Loading services…</p>
+   :!data.setlists.length?<p className="wds-empty">No songs recorded in this period.</p>:
    <ul className="wds-services" aria-label="Services and their songs">{data.setlists.map(s=><li key={s.key}>
     <strong>{dayShort(s.date)} · {s.worship} · {s.label}</strong>{s.sources.includes('signal')&&<span className="wds-from">From Signal</span>}
     <ol>{s.songs.map(k=>{const song=byKey.get(k);return <li key={k}><span className="wds-num">{song?.code??k}</span><span className="wds-title">{song?.title??'Song not in the book'}</span>
