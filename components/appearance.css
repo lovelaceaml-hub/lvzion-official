@@ -22,3 +22,14 @@
 @media(forced-colors:active){.appearance-option[data-selected="true"]{outline:2px solid Highlight}}
 .appearance-main{container:appearance / inline-size;font-size:var(--lvz-text-sm)}
 @container appearance (max-width:17em){.appearance-options{grid-template-columns:minmax(0,1fr)}}
+
+/* Two related groups fit on the inner Duo screen. Size the split by the available
+   content width and text size so the same controls reflow in the narrower pane. */
+.appearance-main.settings-wide{max-width:calc(48rem + 2 * var(--lvz-gutter))}
+.settings-columns{display:grid;grid-template-columns:minmax(0,1fr)}
+.settings-columns>div{min-width:0}
+@container appearance (min-width:38em){
+ .settings-columns:has(> :nth-child(2)){grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--lvz-space-6);align-items:start}
+ .settings-columns .appearance-options{margin-top:0}
+}
+html[data-lvz-beside] .settings-columns:has(> :nth-child(2)){grid-template-columns:minmax(0,1fr)}

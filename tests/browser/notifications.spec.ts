@@ -88,3 +88,32 @@ test('Settings lists Notifications and Calendar link',async({page})=>{
  await expect(page.getByRole('link',{name:/^Notifications/})).toHaveAttribute('href','/settings/notifications');
  await expect(page.getByRole('link',{name:/^Calendar link/})).toHaveAttribute('href','/settings/calendar');
 });
+
+test('notification groups use both Duo columns and reflow at narrow or enlarged widths',async({page})=>{
+ await page.setViewportSize({width:669,height:951});
+ await page.emulateMedia({colorScheme:'dark'});
+ await page.route('**/api/notifications',r=>r.fulfill({json:state({
+  manages:true,devices:[{id:'fictional-device',label:'Fictional regional accessibility and coordination phone',createdAt:'2026-12-18T22:00:00Z'}]
+ })}));
+ await page.goto('/settings/notifications');
+ const groups=page.locator('.settings-columns');
+ await expect(page.getByRole('heading',{name:'Lock screen'})).toBeVisible();
+ const columns=()=>groups.evaluate(el=>getComputedStyle(el).gridTemplateColumns.trim().split(/\s+/).length);
+ const fits=()=>groups.evaluate(el=>el.scrollWidth<=el.clientWidth+1);
+ for(const [width,height,expected] of [[669,951,2],[951,669,2],[466,678,1],[390,844,1],[320,740,1]]){
+  await page.setViewportSize({width,height});
+  expect(await columns()).toBe(expected);
+  expect(await fits()).toBe(true);
+ }
+ await page.setViewportSize({width:669,height:951});
+ await page.evaluate(()=>document.documentElement.setAttribute('data-lvz-beside',''));
+ expect(await columns()).toBe(1);
+ await page.evaluate(()=>document.documentElement.removeAttribute('data-lvz-beside'));
+ const largeText=await page.addStyleTag({content:':root{--lvz-text-sm:28px;--lvz-text-md:32px}'});
+ expect(await columns()).toBe(1);
+ expect(await fits()).toBe(true);
+ await largeText.evaluate(el=>{el.parentNode?.removeChild(el);});
+ const detail=page.getByRole('switch',{name:/Show details/});
+ await detail.focus();
+ await expect(detail).toBeFocused();
+});
