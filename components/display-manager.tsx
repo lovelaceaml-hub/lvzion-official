@@ -257,7 +257,7 @@ export default function DisplayManager(){
      :<ol className="cd-strip" data-no-swipe>{slides.map((s,i)=><li key={s.id}><button type="button" className="cd-slide-choice" aria-pressed={selected===i} onClick={()=>setSelected(i)}>
        <KindIcon kind={s.kind} size={18}/><span className="ui-row-body"><strong>{s.title||'Untitled'}</strong><small>{KIND_LABELS[s.kind]} · {s.duration}s{s.rotate?' · takes turns':''}</small></span>
      </button></li>)}</ol>}
-     <div className="cd-add-row-buttons" role="group" aria-label="Add a slide">{quickAdd.map(q=><button key={q.kind} type="button" className="cd-add-choice"
+     <div className="cd-add-row-buttons" data-no-swipe role="group" aria-label="Add a slide">{quickAdd.map(q=><button key={q.kind} type="button" className="cd-add-choice"
       disabled={busy||slides.length>=MAX_DISPLAY_SLIDES} onClick={()=>addSlide(q.kind)}><Plus size={18}/>{slides.length?'Add '+q.label.toLowerCase():q.label}</button>)}</div>
     </section>
     {preview(active,active?`Slide ${selected+1}`:'Quiet welcome')}

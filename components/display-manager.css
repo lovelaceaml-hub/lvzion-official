@@ -51,7 +51,7 @@
 
 /* Management preview only. */
 .cd-frame{margin:0}
-.cd-frame .cd-stage{border-radius:var(--lvz-radius-lg)}
+.cd-frame .cd-stage{border-radius:var(--lvz-radius-lg);outline:1px solid var(--lvz-line);outline-offset:-1px}
 .cd-frame-note{margin:var(--lvz-space-1) 0 0;font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet)}
 .cd-frame-note strong{color:var(--lvz-ink);font-weight:var(--lvz-weight-strong)}
 
@@ -64,7 +64,8 @@
 .cd-slide-choice>svg,.cd-add-choice>svg{flex:none;color:var(--lvz-ink-quiet)}
 .cd-slide-choice[aria-pressed="true"]{background:var(--lvz-sunken)}
 .cd-slide-choice .ui-row-body{gap:0}
-.cd-add-choice{font-size:var(--lvz-text-sm);overflow-wrap:anywhere}
+.cd-add-choice{flex:none;font-size:var(--lvz-text-sm);white-space:nowrap}
+.cd-manage .cd-add-choice:focus-visible{outline-offset:-3px}
 .cd-add-choice:disabled{opacity:.55;cursor:not-allowed}
 @media (hover:hover){.cd-add-choice:enabled:hover,.cd-slide-choice:hover{background:var(--lvz-sunken)}}
 
@@ -138,7 +139,8 @@
 /* Picture and video upload, and the one-tap add buttons. */
 .cd-media-picker{display:flex;flex-wrap:wrap;align-items:center;gap:var(--lvz-space-3)}
 .cd-media-picker .ui-hint{margin:0;flex:1 1 220px}
-.cd-add-row-buttons{display:flex;flex-wrap:wrap;gap:0 var(--lvz-space-1)}
+.cd-add-row-buttons{display:flex;gap:var(--lvz-space-1);overflow-x:auto;scroll-snap-type:x proximity}
+.cd-add-choice{scroll-snap-align:start}
 
 /* Little open beside the page leaves half the width: one column. */
 html[data-lvz-beside] .cd-fields,html[data-lvz-beside] .cd-actions{grid-template-columns:minmax(0,1fr)}
