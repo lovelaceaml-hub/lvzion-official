@@ -229,7 +229,7 @@ function Suggestions({data,busy,onUse}:{data:Workspace;busy:boolean;onUse:(start
    busy:busyItems,seed:lots?Math.floor(Math.random()*2**31):undefined}),lots,from:data});
  };
  return <Section title="Team suggestions">
-  <p className="pr-quiet">Teams need a shared hour. Suggestions favor members with fewer sessions. Cast lots draws the order. Nothing is saved until you plan a session.</p>
+  <p className="pr-quiet">Teams share at least an hour, with each member on one team. Suggestions favor fewer sessions. Cast lots draws the order. Nothing is saved until you plan a session.</p>
   <div className="pr-actions pr-team-actions"><button type="button" className="ui-button ui-button-secondary" disabled={busy} onClick={()=>run(false)}>Suggest teams</button>
    <button type="button" className="ui-button ui-button-secondary" disabled={busy} onClick={()=>run(true)}>Cast lots</button></div>
   <div className="pr-team-results" aria-live="polite">{result&&(result.teams.length?<ul className="pr-plain" aria-label={result.lots?'Teams by lot':'Suggested teams'}>{result.teams.map((t,i)=><li key={i} className="pr-place pr-place-manage">

@@ -87,7 +87,7 @@ button.pr-row:hover,.pr-row[aria-current="true"]{background:color-mix(in srgb,va
 .pr-when{width:clamp(5.25rem,28%,7.5rem);overflow-wrap:anywhere}
 .pr-row-tags{display:flex;flex-wrap:wrap;gap:var(--lvz-space-1);margin-top:var(--lvz-space-1)}
 .pr-row-tags .ui-tag{white-space:normal}
-.pr-schedule-item>.pr-row{flex:1 1 12rem}
+.pr-schedule-item>.pr-row{flex:1 1 15rem}
 .pr-week{display:grid;grid-template-columns:auto minmax(0,1fr) auto}
 .pr-week strong{overflow-wrap:anywhere}
 .pr-today{grid-column:2;justify-self:center}

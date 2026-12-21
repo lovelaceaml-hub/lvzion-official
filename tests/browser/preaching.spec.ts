@@ -255,7 +255,15 @@ test('a narrow dark phone keeps the suggestion form and retry usable by keyboard
   await sheet.getByRole('button',{name:'Send suggestion'}).click();
   await expect(sheet.getByRole('alert')).toHaveText('Try again shortly.');
   await expect(sheet.getByLabel('Name')).toHaveValue(title);
-  await page.evaluate(()=>document.documentElement.style.fontSize='200%');
+  await page.evaluate(()=>{
+   const root=document.documentElement;
+   root.style.fontSize='200%';
+   for(const size of ['xs','sm','md','lg','xl','2xl','3xl']){
+    const token='--lvz-text-'+size;
+    const value=parseFloat(getComputedStyle(root).getPropertyValue(token));
+    if(Number.isFinite(value))root.style.setProperty(token,2*value+'px');
+   }
+  });
   expect(await sheet.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBeTruthy();
   await capture(page,'preaching-suggestion-320-dark-large');
   await page.keyboard.press('Escape');
