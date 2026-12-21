@@ -8,9 +8,11 @@ import {CalendarDays,ChevronRight,Clock3,CornerDownRight,MessageCircle,UsersRoun
 import {useThreads} from './threads';
 import {useSaved} from './saved';
 import {useScheduled} from './scheduled';
-import {EmptyState,IconBox,Row} from '../ui-kit';
+import {IconBox,Row} from '../ui-kit';
 import {signInFrom} from '../../lib/sign-in-return';
+import TalkListStatus from './list-status';
 import './talk.css';
+import './lists.css';
 
 /** Loads the member's spaces (optionally one group's) and refreshes on return. */
 export function useInbox(group:string|null=null,workspace=false){
@@ -54,8 +56,7 @@ export default function TalkInbox({navigation}:{navigation?:{selected:string|nul
  const {view:threads}=useThreads();
  const {view:saved}=useSaved();
  const {view:scheduled}=useScheduled();
- if(!inbox)return <div className="ui-glass talk-empty"><EmptyState icon={<MessageCircle/>} title={error?'Not available right now':'Opening Talk'} role="status"
-  action={error?.status===401?<a className="ui-button" href={signInFrom('/talk')}>Sign in</a>:error?<button type="button" className="ui-button" onClick={()=>{void load();}}>Try again</button>:undefined}>{error?.text??'One moment…'}</EmptyState></div>;
+ if(!inbox)return <TalkListStatus label="Talk" error={error} signIn={signInFrom('/talk')} retry={()=>{void load();}}/>;
  const spaces=navigation?inbox.spaces.filter(s=>!navigation.denied.has(s.id)):inbox.spaces;
  if(!spaces.length&&!navigation)return <div className="talk-empty-box"><p>Talk opens once a leader places you in a group. Your group's board, your unit's chat and your duty departments will appear here.</p></div>;
  const groups=[...new Map(spaces.map(s=>[s.groupId,s.groupName])).entries()].sort((a,b)=>Number(a[0]===null)-Number(b[0]===null));
@@ -77,11 +78,11 @@ export default function TalkInbox({navigation}:{navigation?:{selected:string|nul
  };
  const fresh=threads?.newThreads??0;
  const shortcuts=<ul className="ui-list talk-threads-entry"><li data-unread={fresh>0?'true':undefined}>
-   <Row href="/talk/threads" lead={<IconBox><CornerDownRight size={20}/></IconBox>} title="Threads" detail="Replies to what you wrote, answered or were named in"
+   <Row href="/talk/threads" lead={<IconBox><CornerDownRight size={20}/></IconBox>} title="Threads" detail="Replies you follow"
     end={fresh>0?<span className="talk-ends"><span className="talk-count" aria-hidden="true">{fresh>99?'99+':fresh}</span></span>:undefined}
     label={'Threads'+(fresh?', '+fresh+' with new replies':'')}/></li>
    <li data-unread={saved?.due?'true':undefined}>
-   <Row href="/talk/saved" lead={<IconBox><Clock3 size={20}/></IconBox>} title="Saved" detail="Messages you saved for later, with reminders"
+   <Row href="/talk/saved" lead={<IconBox><Clock3 size={20}/></IconBox>} title="Saved" detail="Saved messages and reminders"
     end={saved?.due?<span className="talk-ends"><span className="talk-count" aria-hidden="true">{saved.due>99?'99+':saved.due}</span></span>:undefined}
     label={'Saved'+(saved?.due?', '+saved.due+(saved.due===1?' reminder due':' reminders due'):'')}/></li>
    {!!scheduled?.items.length&&<li data-unread={scheduled.items.some(i=>i.notSent)?'true':undefined}>

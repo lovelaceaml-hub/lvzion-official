@@ -1,0 +1,13 @@
+/* Keep the conversation label readable when both counters are present. */
+.talk-inbox .talk-ends{flex-wrap:wrap;justify-content:flex-end;max-width:4.25rem}
+.talk-inbox .talk-ends:has(> :nth-child(2)){flex-direction:column;align-items:flex-end}
+.talk-inbox [data-talk-room][aria-current="page"]{border-radius:var(--lvz-radius-md);padding-inline:var(--lvz-space-2)}
+.talk-inbox .talk-threads-entry:first-child{margin-block-start:0}
+
+/* A narrow action column may shrink without forcing the message row offscreen. */
+.talk-list-actions>li{grid-template-columns:minmax(0,1fr) auto}
+.talk-list-actions .talk-saved-done{margin-inline-end:0}
+@media (max-width:360px){
+ .talk-list-actions>li{grid-template-columns:minmax(0,1fr);gap:0}
+ .talk-list-actions .talk-saved-done{justify-self:end}
+}

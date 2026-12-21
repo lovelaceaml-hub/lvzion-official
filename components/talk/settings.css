@@ -7,7 +7,9 @@
 .talk-setting-space{display:grid;gap:var(--lvz-space-2);align-items:center}
 .talk-setting-detail,.talk-setting-status{color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm)}
 .talk-setting-detail{margin:0 0 var(--lvz-space-2)}
-.talk-setting-status{min-height:1.5em;margin:0}
+.talk-setting-status{margin:0}
+.talk-setting-status:empty{margin:0}
+.talk-setting-status:not(:empty){margin-block-end:var(--lvz-space-2)}
 .talk-setting-status[data-error]{color:var(--lvz-danger)}
 .talk-setting-toggle{min-height:var(--lvz-tap);display:flex;align-items:center;gap:var(--lvz-space-2);font-weight:var(--lvz-weight-strong)}
 .talk-setting-toggle input{width:1.25rem;height:1.25rem;margin:0;flex:none;accent-color:var(--lvz-accent)}

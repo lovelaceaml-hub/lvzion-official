@@ -13,7 +13,7 @@ export default function TalkSavedPage(){
   <header className="ui-heading talk-heading">
    <a className="talk-back" href="/talk"><ChevronLeft size={18}/>Talk</a>
    <h1>Saved</h1>
-   <p>Messages you saved for later. Only you can see this list.</p>
+   <p>Only you can see your saved messages.</p>
    {v2&&<div><a className="ui-text-action" href="/talk/settings">Talk settings</a></div>}
   </header>
   <TalkSaved v2={v2}/>

@@ -2,12 +2,14 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {type SavedView,spaceTitle} from '../../lib/talk/contract';
 import {newRequestId} from '../gospel-planning/shared';
-import {Bell,Clock3,MessageCircle} from '../home-icons';
-import {EmptyState,IconBox,Row} from '../ui-kit';
+import {Bell,Clock3} from '../home-icons';
+import {IconBox,Row} from '../ui-kit';
 import {signInFrom} from '../../lib/sign-in-return';
 import {reminderLabel} from './save';
 import {useTalkRefresh} from './use-talk-refresh';
+import TalkListStatus from './list-status';
 import './talk.css';
+import './lists.css';
 import './settings.css';
 
 /** Loads the member's saved messages and refreshes on return to the page. */
@@ -102,8 +104,7 @@ export default function TalkSaved({v2=false}:{v2?:boolean}={}){
    }
   }
  }
- if(!view)return <div className="ui-glass talk-empty"><EmptyState icon={<MessageCircle/>} title={error?'Not available right now':'Opening saved messages'} role="status"
-  action={error?.status===401?<a className="ui-button" href={signInFrom('/talk/saved')}>Sign in</a>:error?<button type="button" className="ui-button" onClick={()=>{void load();}}>Try again</button>:undefined}>{error?.text??'One moment…'}</EmptyState></div>;
+ if(!view)return <TalkListStatus label="saved messages" error={error} signIn={signInFrom('/talk/saved')} retry={()=>{void load();}}/>;
  if(v2)return <>
   <p className="talk-setting-status" role="status" tabIndex={-1} ref={status}>{pending?'Saving…':notice}</p>
   {!view.items.length?<div className="talk-empty-box"><p>Save a message in Talk to find it here.</p></div>:
@@ -133,7 +134,7 @@ export default function TalkSaved({v2=false}:{v2?:boolean}={}){
  if(!view.items.length)return <div className="talk-empty-box"><p>Nothing saved. Press and hold a message and choose Save for later.</p></div>;
  return <>
   {notice&&<p role="status" className="ui-notice" data-tone="warning">{notice}</p>}
-  <ul className="ui-list talk-saved" aria-label="Saved messages">
+  <ul className="ui-list talk-saved talk-list-actions" aria-label="Saved messages">
    {view.items.map(({spaceId,spaceKind,spaceName,remindAt,due,message:m})=>{
     const where=spaceTitle(spaceKind,spaceName);
     const what=(m.mine?'You':m.authorName??'Member')+': '+(excerpt(m.body)||(m.forward?'Forwarded message':'Picture or file'));
