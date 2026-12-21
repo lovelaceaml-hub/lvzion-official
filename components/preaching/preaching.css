@@ -84,9 +84,9 @@ button.pr-row:hover,.pr-row[aria-current="true"]{background:color-mix(in srgb,va
 .pr-place-manage>span:first-child,.pr-detail,.pr-sheet-head h2{overflow-wrap:anywhere}
 .pr-place-manage>.pr-actions{margin-top:0}
 .pr-row{align-items:start}
-.pr-when{width:clamp(5.25rem,28%,7.5rem);overflow-wrap:anywhere}
+.pr-when{width:clamp(5.25rem,28%,7.5rem);max-width:35%;overflow-wrap:anywhere}
 .pr-row-tags{display:flex;flex-wrap:wrap;gap:var(--lvz-space-1);margin-top:var(--lvz-space-1)}
-.pr-row-tags .ui-tag{white-space:normal}
+.pr-row-tags .ui-tag{min-width:0;white-space:normal;overflow-wrap:anywhere}
 .pr-schedule-item>.pr-row{flex:1 1 15rem}
 .pr-week{display:grid;grid-template-columns:auto minmax(0,1fr) auto}
 .pr-week strong{overflow-wrap:anywhere}
@@ -95,6 +95,8 @@ button.pr-row:hover,.pr-row[aria-current="true"]{background:color-mix(in srgb,va
 .pr-sheet-head{align-items:flex-start;gap:var(--lvz-space-3)}
 .pr-two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .pr-form .ui-input{min-width:0;max-width:100%}
+.pr-form .ui-segmented{flex-wrap:wrap}
+.pr-form .ui-segmented button{min-width:0;white-space:normal;overflow-wrap:anywhere}
 .pr-counts,.pr-add{min-inline-size:0}
 .pr-count{flex-wrap:wrap}
 .pr-team-results:not(:empty){margin-top:var(--lvz-space-3)}

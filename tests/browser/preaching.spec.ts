@@ -14,7 +14,14 @@ async function pick(page:Page,scope:ReturnType<Page['getByRole']>,label:RegExp,o
  await page.getByRole('option',{name:option}).click();
 }
 async function showWeekOf(page:Page,day:string){
- if(mondayOf(day)!==mondayOf(vegasDay()))await page.getByRole('button',{name:/^Next week/}).click();
+ const target=mondayOf(day),app=page.locator('[data-pr-week]');
+ await expect(app).toBeVisible();
+ const current=await app.getAttribute('data-pr-week');
+ if(current!==target){
+  const direction=current&&current>target?'Previous week':'Next week';
+  await page.getByRole('button',{name:direction,exact:true}).click();
+  await expect(app).toHaveAttribute('data-pr-week',target);
+ }
 }
 
 test('a member plans with a partner from another group, the leader reviews after, a partner records the one result',async({page})=>{
@@ -66,6 +73,8 @@ test('a member plans with a partner from another group, the leader reviews after
 
  await pr.endSessions();
  await pr.as(member.hugo);
+ await page.locator('.app-frame-nav').getByRole('button',{name:'Preaching'}).click();
+ await showWeekOf(page,vegasDay());
  await page.getByRole('button',{name:/Fictional Library Lobby/}).first().click();
  await sessionSheet(page).getByRole('button',{name:'Record result'}).click();
  const result=page.getByRole('dialog',{name:'Record the result'});
