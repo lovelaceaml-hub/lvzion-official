@@ -43,7 +43,7 @@ export function DetailsForm({record,busy,onSubmit,onCancel,error}:{record:Contac
   if(record&&!Object.keys(data).length){onCancel();return;}
   onSubmit(record?'edit':'create',data);
  }
- return <form className="ui-glass ct-form-card" onSubmit={submit}>
+ return <form className="ct-form-card" onSubmit={submit}>
   <label className="ui-field">Name<input className="ui-input" value={name} onChange={e=>setName(e.target.value)} required minLength={2} maxLength={120} autoComplete="off"/></label>
   <label className="ui-field">Phone (optional)<input className="ui-input" type="tel" value={phone} onChange={e=>setPhone(e.target.value)} maxLength={30} autoComplete="off"/></label>
   {record?.phone&&<p className="ui-hint">The earlier number stays in the history.</p>}
@@ -89,7 +89,7 @@ export function LogForm({record,people,initialKind,busy,onSubmit,onCancel,onPick
   if(note.trim())data.text=note.trim();
   onSubmit('log',data);
  }
- return <form className="ui-glass ct-form-card" onSubmit={submit}>
+ return <form className="ct-form-card" onSubmit={submit}>
   {!record&&<Picker label="Person" value="" placeholder="Choose a person" options={choosable.map(p=>({value:p.id,label:p.name}))} onChange={onPick}/>}
   <Choices label="What happened" value={kind} options={kinds} onChange={k=>{setKind(k);setOutcome(null);}}/>
   {kind==='call'&&<Choices label="The call" value={outcome} options={callOutcomes} onChange={setOutcome}/>}
@@ -128,7 +128,7 @@ export function ScheduleForm({record,memberId,reschedule,busy,onSubmit,onCancel,
   }
   onSubmit('schedule',data);
  }
- return <form className="ui-glass ct-form-card" onSubmit={submit}>
+ return <form className="ct-form-card" onSubmit={submit}>
   {!reschedule&&<>
    <Choices label="Next step" value={kind} options={[['study','Study'],['follow_up','Follow-up']] as const} onChange={k=>{setKind(k);setText(k==='study'?'Bible study':'');}}/>
    <label className="ui-field">What is the next step?<input className="ui-input" value={text} onChange={e=>setText(e.target.value)} required maxLength={160} autoComplete="off"/></label>
@@ -162,8 +162,8 @@ export function ShareForm({record,busy,find,onShare,onRemove,onCancel}:{record:C
  },[term,attempt,find]);
  const result=term.length>=2&&search?.query===term&&search.attempt===attempt?search:null;
  const already=new Set(record.shares.map(s=>s.member));
- return <div className="ui-glass ct-form-card">
-  <p className="ct-panel-text">Members you share with can see this contact’s phone number, notes and history, and add entries. Only you can manage sharing, edit details or close the contact.</p>
+ return <div className="ct-form-card">
+  <p className="ct-panel-text">Shared members see the phone number, notes and history, and can add entries. Only you can manage sharing, edit details or close the contact.</p>
   <h3 className="ct-sub">Shared with</h3>
   {record.shares.length?<ul className="ui-list">{record.shares.map(s=><li key={s.member} className="ui-row ct-share-row"><span className="ui-row-body"><strong>{s.name}</strong></span><button type="button" className="ui-button ui-button-quiet" aria-label={`Remove ${s.name}`} disabled={busy} onClick={()=>onRemove(s)}><X size={18}/>Remove</button></li>)}</ul>:<p className="ct-panel-text">Only you can see this contact.</p>}
   <label className="ui-field ct-share-search">Find a member<input className="ui-input" type="search" value={query} onChange={e=>{const value=e.target.value;setQuery(value);if(value.trim()!==term)setSearch(null);}} maxLength={60} autoComplete="off" placeholder="Enter at least two letters"/></label>
@@ -181,7 +181,7 @@ export function QuietForm({value,busy,onSave}:{value:number;busy:boolean;onSave:
  const [days,setDays]=useState(String(value));
  useEffect(()=>setDays(String(value)),[value]);
  const n=Number(days),valid=Number.isInteger(n)&&n>=1&&n<=60;
- return <form className="ui-glass ct-form-card" onSubmit={e=>{e.preventDefault();if(valid)onSave(n);}}>
+ return <form className="ct-form-card" onSubmit={e=>{e.preventDefault();if(valid)onSave(n);}}>
   <label className="ui-field">Remind me after this many quiet days<input className="ui-input" type="number" inputMode="numeric" min={1} max={60} value={days} onChange={e=>setDays(e.target.value)} required/></label>
   <p className="ui-hint">After 1–60 days without a log, the person appears under Quiet on Today. This setting is private.</p>
   <div className="ct-form-actions"><button className="ui-button" type="submit" disabled={busy||!valid||n===value}>{busy?'Saving…':'Save'}</button></div>
