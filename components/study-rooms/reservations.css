@@ -113,6 +113,13 @@
 }
 
 /* ---- Reservation list ---- */
+.sr-booking-panes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--lvz-space-4);align-items:start}
+.sr-booking-choices{min-width:0;margin:0}
+.sr-booking-choice{min-height:var(--lvz-tap);padding:var(--lvz-space-2);border:0;border-radius:var(--lvz-radius-md);overflow-wrap:anywhere}
+.sr-booking-choice[aria-pressed="true"]{background:var(--lvz-sunken)}
+.sr-booking-choice>.ui-row-body{min-width:0}
+.sr-booking-choice>svg{flex:none}
+.sr-booking-detail{min-width:0;padding-inline-start:var(--lvz-space-2)}
 .sr-my-list{display:grid;gap:var(--lvz-space-4);margin:0}
 .sr-booking{min-width:0;padding-block:var(--lvz-space-2)}
 .sr-item-body{display:flex;flex-direction:column;gap:var(--lvz-space-1);min-width:0}

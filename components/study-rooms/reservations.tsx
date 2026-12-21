@@ -32,6 +32,23 @@ export default function Reservations({schedule:s,changeDay,submit,preview,refres
  const [start,setStart]=useState<number|null>(null),[end,setEnd]=useState<number|null>(null),[step,setStep]=useState(0),[hold,setHold]=useState(false);
  const [busy,setBusy]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState('');
  const [selectedSlot,setSelectedSlot]=useState<{id:string;time:number;day:string}|null>(null);
+ const bookingLayout=useRef<HTMLDivElement>(null);
+ const [twoPanes,setTwoPanes]=useState(false),[bookingId,setBookingId]=useState<string|null>(null);
+ useEffect(()=>{
+  if(view!=='mine'){setTwoPanes(false);return;}
+  const layout=bookingLayout.current;
+  if(!layout)return;
+  const root=document.documentElement,wide=window.matchMedia('(min-width:640px)');
+  function update(){
+   setTwoPanes(Boolean(layout&&wide.matches&&layout.clientWidth>=576&&!root.hasAttribute('data-lvz-beside')));
+  }
+  const size=new ResizeObserver(update),beside=new MutationObserver(update);
+  size.observe(layout);
+  beside.observe(root,{attributes:true,attributeFilter:['data-lvz-beside']});
+  wide.addEventListener('change',update);
+  update();
+  return ()=>{size.disconnect();beside.disconnect();wide.removeEventListener('change',update);};
+ },[view]);
  const [sheet,setSheet]=useState<Booking|null>(null),[tapped,setTapped]=useState<{id:string;time:number}|null>(null);
  const [priority,setPriority]=useState(false),[plan,setPlan]=useState<TakeoverPreview|null>(null);
  const scheduleScroll=useRef<HTMLDivElement>(null),scheduleCanvas=useRef<HTMLDivElement>(null);
@@ -189,13 +206,14 @@ export default function Reservations({schedule:s,changeDay,submit,preview,refres
   <div><strong>{longDay(s.day)}</strong><small>Las Vegas time</small></div>
  </aside>;
 
- function card(b:Booking){
+ function bookingName(b:Booking){return resourceNames(s.resources,bookingResources(b),'Resource');}
+
+ function bookingDetails(b:Booking){
   const upcoming=b.day>s.today||b.start>s.nowMinute,running=b.day===s.today&&b.start<=s.nowMinute&&b.end>s.nowMinute;
   const when=view==='managed'?b.label:running?'In progress':upcoming?'Upcoming':'Earlier';
-  const names=resourceNames(s.resources,bookingResources(b),'Resource');
-  return <li key={b.id}><article className="sr-item sr-booking" data-state={b.state}>
+  return <article key={b.id} className="sr-item sr-booking" data-state={b.state}>
    <div className="sr-item-body">
-    <h3>{names}</h3>
+    <h3>{bookingName(b)}</h3>
     <p className="sr-booking-time">{timeRange(b.start,b.end)} · {when}</p>
     <p className="sr-meta"><span className="ui-tag sr-state" data-state={b.state} data-tone={stateTone(b)}>{stateLabel(b)}</span>{b.version&&<span className="sr-revision">Revision {b.version}</span>}</p>
     {b.purpose&&<p>{purposeLabel(b.purpose)}{b.detail?' · '+b.detail:''}</p>}
@@ -208,13 +226,30 @@ export default function Reservations({schedule:s,changeDay,submit,preview,refres
     {s.canManage&&!b.mine&&!b.hold&&<button type="button" className="ui-button ui-button-quiet" onClick={()=>{setTapped(null);setSheet(b);}}>Note or release</button>}
     {b.state==='confirmed'&&(b.mine||b.hold)&&(!b.hold||s.canManage)&&(s.day>s.today||b.end>s.nowMinute)&&<button type="button" className="ui-button ui-button-quiet sr-cancel" onClick={()=>{requestId.current=crypto.randomUUID();setError('');setReason('');setCancelVersion(b.version??1);setCancelId(b.id);}}>Cancel {b.hold?'hold':'reservation'}</button>}
    </div>
-  </article></li>;
+  </article>;
  }
 
- const list=<>
-  <ul className="ui-list sr-my-list">{listed.map(card)}</ul>
-  {!listed.length&&<EmptyState icon={<CalendarDays/>} title="No reservations for this date." action={view==='mine'?<button type="button" className="ui-button" onClick={()=>setView('schedule')}>Find an open time<ArrowRight size={18}/></button>:undefined}/>}
- </>;
+ const selectedBooking=listed.find(b=>b.id===bookingId)??listed[0];
+ // Keep the selected booking under the same keyed list when the device folds.
+ // BookingChanges owns a live dialog and draft, including on the narrow layout.
+ const paired=view==='mine'&&twoPanes;
+ const list=listed.length?(
+  <div className={paired?'sr-booking-panes':undefined}>
+   {paired&&<ul className="ui-list sr-booking-choices" aria-label="Bookings for this date">
+    {listed.map(b=><li key={b.id}>
+     <button type="button" className="ui-row sr-booking-choice" aria-pressed={b.id===selectedBooking.id} aria-controls="sr-selected-booking" onClick={()=>setBookingId(b.id)}>
+      <span className="ui-row-body"><strong>{bookingName(b)}</strong><small>{timeRange(b.start,b.end)} · {stateLabel(b)}</small></span>
+      <ChevronLeft size={18} className="sr-next" aria-hidden="true"/>
+     </button>
+    </li>)}
+   </ul>}
+   <section className={paired?'sr-booking-detail':undefined} id="sr-selected-booking" aria-label={paired?'Selected booking':undefined}>
+    <ul className="ui-list sr-my-list">{(paired?[selectedBooking]:listed).map(b=>
+     <li key={b.id} onClickCapture={()=>setBookingId(b.id)} onFocusCapture={()=>setBookingId(b.id)}>{bookingDetails(b)}</li>
+    )}</ul>
+   </section>
+  </div>
+ ):<EmptyState icon={<CalendarDays/>} title="No reservations for this date." action={view==='mine'?<button type="button" className="ui-button" onClick={()=>setView('schedule')}>Find an open time<ArrowRight size={18}/></button>:undefined}/>;
 
  const heading=view==='schedule'?<PageHeading title="Study Rooms"/>
   :view==='mine'?<PageHeading title="My reservations" lede={longDay(s.day)+', Las Vegas time'}/>
@@ -250,7 +285,7 @@ export default function Reservations({schedule:s,changeDay,submit,preview,refres
       :view==='schedule'?(resources.length?planner:<EmptyState icon={<KindIcon kind={kind} size={30}/>} title={`No ${kindLabels[kind].toLowerCase()} available.`}>Choose another resource type.</EmptyState>)
       :<>
        {view==='managed'&&<SectionHeader title="Reservations" note={`${listed.length} on this date`} action={<button type="button" onClick={refresh} className="ui-button ui-button-quiet">Refresh</button>}/>}
-       {list}
+       {view==='mine'?<div ref={bookingLayout}>{list}</div>:list}
        {view==='mine'&&<>
         <Callout icon={<ShieldCheck size={22}/>} title="Booking privacy">Members placed in a group see your first name and the purpose. A contact's or new member's name stays with you and room managers. The lobby screen and the rooms feed show only the room and time.</Callout>
        </>}
