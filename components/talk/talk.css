@@ -231,7 +231,7 @@
 @media (min-width:640px){
  .talk-workspace-layout{
   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--lvz-space-5);
-  height:calc(100dvh - var(--frame-top,64px) - var(--frame-dock,72px) - var(--lvz-space-3));
+  height:calc(100dvh - var(--frame-top,64px) - var(--talk-keyboard-bottom,var(--frame-dock,72px)) - var(--lvz-space-3));
  }
  .talk-workspace .talk-workspace-layout>section,.talk-workspace .talk-workspace-layout>nav{
   display:block;min-height:0;overflow:auto;overscroll-behavior-y:contain;padding:4px;
@@ -239,7 +239,7 @@
  }
  .talk-workspace .talk-workspace-detail .talk{display:flex;flex-direction:column;min-height:100%}
  .talk-workspace .talk-back{display:none}
- .talk-workspace .talk-dock{position:sticky;inset:auto 0 0;margin-top:auto;padding:var(--lvz-space-2) 0;z-index:2;background:var(--lvz-ground)}
+ .talk-workspace .talk-workspace-layout .talk-workspace-detail .talk-dock{position:sticky;inset:auto 0 0;margin-top:auto;padding:var(--lvz-space-2) 0;z-index:2;background:var(--lvz-ground)}
  .talk-workspace .talk-dock>*{width:100%;max-width:none}
  .talk-workspace .talk-msg{scroll-margin-top:var(--lvz-space-3)}
  .talk-workspace .talk-notice{position:static}
@@ -254,9 +254,21 @@
 }
 @media (horizontal-viewport-segments:2) and (min-width:640px){
  html:not([data-lvz-beside]) .talk-workspace-layout{
-  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
-  column-gap:max(var(--lvz-space-5),calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0) + var(--lvz-space-3)));
+  --talk-hinge-gap:max(0px,calc(env(viewport-segment-left 1 0,50vw) - env(viewport-segment-right 0 0,50vw)));
+  grid-template-columns:minmax(0,calc(env(viewport-segment-right 0 0,50vw) - var(--talk-layout-left,0px) - var(--lvz-space-3))) minmax(0,1fr);
+  column-gap:calc(var(--talk-hinge-gap) + 2 * var(--lvz-space-3));
  }
+ .talk-thread{width:min(560px,env(viewport-segment-width 1 0,50vw))}
+}
+
+/* Talk keeps the active draft in the visible keyboard viewport without moving shared navigation. */
+.talk[data-talk-keyboard] .talk-dock{bottom:var(--talk-keyboard-bottom)}
+@media (max-width:639px){
+ .talk-workspace[data-talk-keyboard] .talk-dock{bottom:var(--talk-keyboard-bottom)}
+}
+[data-talk-keyboard] .talk-thread[open]{
+ position:fixed;top:var(--talk-visible-top);bottom:auto;
+ max-height:var(--talk-visible-height);margin-block:0;
 }
 
 .talk-report-sheet .ui-sheet-body{display:grid;gap:var(--lvz-space-3)}

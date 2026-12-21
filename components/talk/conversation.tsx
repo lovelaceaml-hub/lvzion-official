@@ -71,6 +71,38 @@ export default function TalkConversation({spaceId,header,workspace,back}:{spaceI
  const stick=useRef(true),readSent=useRef(''),olderRef=useRef<Message[]>([]);
  const scrollPane=useCallback(()=>v2&&window.matchMedia('(min-width:640px)').matches?
   root.current?.closest<HTMLElement>('.talk-workspace-detail')??null:null,[v2]);
+ // The visual viewport can shrink without resizing the page when the software keyboard opens.
+ const hasView=Boolean(view);
+ useEffect(()=>{
+  const room=root.current,viewport=window.visualViewport;
+  if(!room||!viewport)return;
+  const scope=room.closest<HTMLElement>('.talk-workspace')??room;
+  let keyboardComposer:Element|null=null;
+  const reset=()=>{
+   keyboardComposer=null;
+   delete scope.dataset.talkKeyboard;
+   for(const name of ['--talk-keyboard-bottom','--talk-visible-top','--talk-visible-height'])scope.style.removeProperty(name);
+  };
+  const fit=()=>{
+   const focused=document.activeElement;
+   const composer=focused?.closest('.talk-composer');
+   if(!room.contains(focused)||!composer||viewport.scale!==1||window.innerHeight-viewport.height<120){reset();return;}
+   // Focusing Send or an attachment button must not move the composer before pointer-up.
+   if(focused?.matches('.talk-input'))keyboardComposer=composer;
+   if(composer!==keyboardComposer){reset();return;}
+   scope.dataset.talkKeyboard='';
+   scope.style.setProperty('--talk-keyboard-bottom',Math.max(0,window.innerHeight-viewport.height-viewport.offsetTop)+'px');
+   scope.style.setProperty('--talk-visible-top',viewport.offsetTop+'px');
+   scope.style.setProperty('--talk-visible-height',viewport.height+'px');
+  };
+  viewport.addEventListener('resize',fit);viewport.addEventListener('scroll',fit);
+  const focusOut=(event:FocusEvent)=>{if(!room.contains(event.relatedTarget as Node))reset();};
+  room.addEventListener('focusin',fit);room.addEventListener('focusout',focusOut);
+  return()=>{
+   viewport.removeEventListener('resize',fit);viewport.removeEventListener('scroll',fit);
+   room.removeEventListener('focusin',fit);room.removeEventListener('focusout',focusOut);reset();
+  };
+ },[hasView]);
  const scrollHeight=()=>scrollPane()?.scrollHeight??document.documentElement.scrollHeight;
  const bottom=useCallback((behavior:ScrollBehavior='auto')=>{
   const pane=scrollPane();
@@ -183,15 +215,22 @@ export default function TalkConversation({spaceId,header,workspace,back}:{spaceI
  // Stay at the newest message unless the member has scrolled up to read.
  useLayoutEffect(()=>{if(stick.current)bottom();},[messages.length,view,bottom]);
  useEffect(()=>{
-  const onScroll=()=>{
+  const onScroll=(event:Event)=>{
    const pane=scrollPane();
+   if(pane?event.target!==pane:event.target!==document&&event.target!==window)return;
    const gap=pane?pane.scrollHeight-pane.scrollTop-pane.clientHeight:document.documentElement.scrollHeight-window.scrollY-window.innerHeight;
    stick.current=gap<120;setAtEnd(gap<120);setAway(gap>400);
   };
   // A wide conversation scrolls inside the workspace. Capture that scroll as well as the phone page's.
   window.addEventListener('scroll',onScroll,{capture:v2,passive:true});
-  return()=>window.removeEventListener('scroll',onScroll,v2);
- },[scrollPane,v2]);
+  // Opening Little or folding the device changes the viewport without changing the message data.
+  const pane=root.current?.closest<HTMLElement>('.talk-workspace-detail');
+  const resized=()=>{if(stick.current)bottom();};
+  const observer=pane?new ResizeObserver(resized):null;
+  if(pane)observer?.observe(pane);
+  window.addEventListener('resize',resized);
+  return()=>{window.removeEventListener('scroll',onScroll,v2);window.removeEventListener('resize',resized);observer?.disconnect();};
+ },[bottom,hasView,scrollPane,v2]);
  useEffect(()=>{const d=sheet.current;if(!d)return;if(actions&&!d.open)d.showModal();if(!actions&&d.open)d.close();},[actions]);
 
  async function loadOlder(){

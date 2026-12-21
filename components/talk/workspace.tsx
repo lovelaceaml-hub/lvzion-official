@@ -18,6 +18,7 @@ export default function TalkWorkspace({children}:{children:ReactNode}){
  const [signedOut,setSignedOut]=useState(false);
  const [inboxRevision,setInboxRevision]=useState(0);
  const refreshInbox=useCallback(()=>setInboxRevision(revision=>revision+1),[]);
+ const layout=useRef<HTMLDivElement>(null);
  const inbox=useRef<HTMLElement>(null);
  const heading=useRef<HTMLHeadingElement>(null);
  const lastSpace=useRef<string|null>(null);
@@ -46,11 +47,27 @@ export default function TalkWorkspace({children}:{children:ReactNode}){
   }
  },[active,selected,refreshInbox]);
 
+ useLayoutEffect(()=>{
+  const node=layout.current;
+  if(!node)return;
+  const fold=window.matchMedia('(horizontal-viewport-segments: 2)');
+  const align=()=>{
+   if(fold.matches)node.style.setProperty('--talk-layout-left',node.getBoundingClientRect().left+'px');
+   else node.style.removeProperty('--talk-layout-left');
+  };
+  align();
+  const resize=new ResizeObserver(align);
+  resize.observe(node);
+  window.addEventListener('resize',align);
+  fold.addEventListener('change',align);
+  return()=>{resize.disconnect();window.removeEventListener('resize',align);fold.removeEventListener('change',align);};
+ },[active]);
+
  if(!active)return children;
  return <TalkWorkspaceContext.Provider value={context}>
   <main className="ui-main talk-page talk-workspace" data-talk-v2="" data-open={pathname!=='/talk'?'true':undefined}>
    <TalkFrameControls/>
-   <div className="talk-workspace-layout">
+   <div ref={layout} className="talk-workspace-layout">
     <nav ref={inbox} className="talk-workspace-inbox" aria-label="Talk conversations">
      <header className="ui-heading talk-heading"><h1 tabIndex={-1} ref={heading}>Talk</h1></header>
      {signedOut?<p className="talk-empty-box">Sign in to see your conversations.</p>:<TalkInbox navigation={{selected,denied,revision:inboxRevision}}/>}
