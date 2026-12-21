@@ -1591,6 +1591,14 @@
    "source": "supabase/migrations/20261218202500_notification_sender_schedule.sql",
    "status": "not applied",
    "note": "Enables pg_cron and pg_net and schedules app_private.push_wake every 5 minutes plus a wake after each queued message. Does nothing until the Vault secrets lvz_push_dispatch_url and lvz_push_dispatch_secret exist. Apply only when phone notifications are switched on. Not testable in PGlite (no-op there)."
+  },
+  {
+   "name": "member_invitation_eligibility",
+   "repository_version": "20261224020000",
+   "source": "supabase/migrations/20261224020000_member_invitation_eligibility.sql",
+   "status": "not applied",
+   "note": "Checks invitation eligibility before delivery and activation. Apply before authorizing a real invitation rollout.",
+   "source_sha256": "74879025f85665d0f5f854d0493be7f43415a3e701070963ece5c9519bbb319b"
   }
  ],
  "warning": "Reconcile by hosted version, name and source before applying SQL. Never replay an applied change. If a historical file returns to the tree, move its existing record into entries with the original hosted version. Check both entries and unapplied_repository_migrations for held files. Do not infer current booking state from historical setup records.",
