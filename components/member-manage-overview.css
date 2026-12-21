@@ -1,0 +1,10 @@
+.member-manage-overview{container:lvz-manage / inline-size}
+.member-manage-columns{display:grid;gap:var(--lvz-space-4)}
+.member-manage-columns>section{min-width:0}
+@container lvz-manage (min-width:580px){
+ .member-manage-columns:has(>section+section){
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:var(--lvz-space-6);
+  align-items:start;
+ }
+}

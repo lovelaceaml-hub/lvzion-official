@@ -11,7 +11,7 @@
 
 .lvz-demo-banner{display:flex;gap:var(--lvz-space-2);align-items:flex-start;max-width:var(--lvz-content-max);margin:var(--lvz-space-2) var(--lvz-gutter) 0;padding:var(--lvz-space-3) var(--lvz-space-4);border-radius:var(--lvz-radius-lg);background:var(--lvz-warning-soft);color:var(--lvz-warning);font-size:var(--lvz-text-sm)}
 .lvz-demo-banner svg{flex:none;margin-top:2px}
-.lvz-body{width:100%;max-width:var(--lvz-content-max);margin:0 auto;padding:0 var(--lvz-gutter) var(--lvz-space-10)}
+.lvz-body{container:lvz-member-body / inline-size;width:100%;max-width:var(--lvz-content-max);margin:0 auto;padding:0 var(--lvz-gutter) var(--lvz-space-10)}
 .lvz-body .ui-heading{margin-bottom:var(--lvz-space-4)}
 .lvz-body .ui-heading .ui-eyebrow{color:var(--lvz-ink-quiet)}
 .lvz-hint{margin-top:var(--lvz-space-3);font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet)}
@@ -126,7 +126,7 @@
  .lvz-experience{padding-bottom:0}
  .lvz-demo-banner{margin:var(--lvz-space-2) auto 0;max-width:calc(var(--lvz-content-max) - 2 * var(--lvz-gutter))}
  .lvz-home-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:var(--lvz-space-8);align-items:start}
- .lvz-home-side{position:sticky;top:calc(96px + env(safe-area-inset-top,0px));margin-top:var(--lvz-space-3)}
+ .lvz-home-side{margin-top:var(--lvz-space-3)}
  .lvz-rail{padding:0}
 }
 /* Needs you and the My Week line on Home (plan hm-d01 a, hm-f09). */
@@ -226,3 +226,21 @@
  .lvz-experience .lvz-favorite-grid{grid-template-columns:1fr}
  .lvz-favorite-grid .ui-quick.lvz-favorite-item{padding-right:56px}
 }
+
+/* Use the occupied page width so Little or the navigation rail can narrow it. */
+.lvz-home-side{min-width:0}
+.lvz-management{max-width:none}
+.lvz-manage-columns{display:grid;gap:var(--lvz-space-3)}
+.lvz-manage-columns>div{min-width:0}
+@container lvz-member-body (min-width:580px){
+ .lvz-manage-columns{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--lvz-space-6)}
+ .lvz-manage-columns .lvz-primary-link{margin-top:var(--lvz-space-3)}
+}
+@media (min-width:640px) and (max-width:899px), (min-width:640px) and (max-height:760px) and (orientation:landscape){
+ @container lvz-member-body (min-width:580px){
+  .lvz-experience .lvz-home-grid,.lvz-experience[data-member-area] .lvz-home-grid{
+   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--lvz-space-6);align-items:start;
+  }
+ }
+}
+html[data-lvz-beside] .lvz-experience .lvz-home-grid{display:block}

@@ -62,7 +62,13 @@ test('leaders go directly from Home to authorized queues and tools',async({page}
  await expect(page.getByRole('link',{name:'App access',exact:true})).toHaveCount(0);
  await expect(page.getByRole('link',{name:'Worship Duty tools'})).toHaveAttribute('href','/modules/worship-duty?tab=manage');
  await expect(page.getByText('Open management tools')).toHaveCount(0);
+ await page.setViewportSize({width:669,height:951});
+ const reviews=page.getByRole('region',{name:'To review'});
+ const tools=page.getByRole('region',{name:'Tools'});
+ expect((await tools.boundingBox())!.x).toBeGreaterThan((await reviews.boundingBox())!.x);
+ await noOverflow(page);
  await page.setViewportSize({width:320,height:780});
+ expect((await tools.boundingBox())!.x).toBeCloseTo((await reviews.boundingBox())!.x,0);
  await noOverflow(page);
  await page.setViewportSize({width:1280,height:850});
  await page.screenshot({path:'test-results/manage-v1-desktop.png',fullPage:true,animations:'disabled'});
@@ -138,7 +144,9 @@ test('three Quick access favorites leave the Duo fold clear and Home allows pinc
  },FAVORITES_CHANGED);
  await expect(grid.getByRole('button')).toHaveCount(3);
  const columnCount=()=>grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
- expect(await columnCount()).toBe(4);
+ expect(await columnCount()).toBe(2);
+ const home=page.locator('.lvz-home-main'),shortcuts=page.getByRole('complementary',{name:'Quick access and community'});
+ expect((await shortcuts.boundingBox())!.x).toBeGreaterThan((await home.boundingBox())!.x);
  await noOverflow(page);
  await expect(page.locator('.lvz-feature-section')).toHaveCSS('touch-action','pan-y pinch-zoom');
 
@@ -161,6 +169,8 @@ test('Duo inner Little panel, dark layout, keyboard Apps dismissal and compact s
  await sheep.click();
  const little=page.locator('dialog.wd-assist');
  await expect(little).toHaveAttribute('data-beside','true');
+ await expect(page.locator('html')).toHaveAttribute('data-lvz-beside','true');
+ await expect(page.locator('.lvz-home-grid')).toHaveCSS('display','block');
  await noOverflow(page);
  await page.keyboard.press('Escape');
  await expect(little).not.toBeVisible();
