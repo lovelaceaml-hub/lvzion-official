@@ -151,7 +151,7 @@ export default function DisplayManager(){
     :r.status===403?'You can no longer change this display. Ask the display owner for access.':'Display change was rejected.');
    let notice=notices[action]??'Device access revoked.';
    if(action==='pair'&&typeof data.code==='string'){
-    setPairCode(data.code);notice='One-time pairing code created. It expires in five minutes.';
+    setPairCode(data.code);notice='';
    }else if(action==='createScreen'&&typeof data.screenId==='string'){
     preferredScreen.current=data.screenId;setPairCode('');
     notice='A new disabled screen has been created. Configure and approve it before pairing.';
