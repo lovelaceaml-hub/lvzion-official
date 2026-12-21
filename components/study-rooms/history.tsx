@@ -4,9 +4,9 @@ import type {ReactNode} from 'react';
 import {addDay,bookingResources,clock,purposeLabel,resourceNames} from '../../lib/study-rooms/domain';
 import type {Resource} from '../../lib/study-rooms/domain';
 import {parseHistoryQuery} from '../../lib/study-rooms/history';
-import {Clock3,FileText} from '../home-icons';
+import {Clock3} from '../home-icons';
 import {EmptyState,IconBox,PageHeading} from '../ui-kit';
-import {Callout,KindIcon,monthDay,timeRange} from './parts';
+import {KindIcon,monthDay,timeRange} from './parts';
 import type {HistoryPage,HistoryQuery} from '../../lib/study-rooms/history';
 
 const stateLabel={confirmed:'Confirmed',cancelled:'Cancelled',ended:'Ended early'} as const;
@@ -29,14 +29,14 @@ export function ReservationHistory({today,canManage,resources,read,tabs}:{today:
 
  const kindOf=(b:HistoryPage['bookings'][number])=>resources.find(r=>r.id===b.resourceId)?.kind;
  return <section className="sr-history" aria-labelledby="sr-history-title">
-  <PageHeading id="sr-history-title" eyebrow="Reservation records" title="Reservation history" lede="Choose any 31-day period."/>
+  <PageHeading id="sr-history-title" title="Reservation history" lede="Choose any 31-day period."/>
   {tabs}
   <div className="ui-glass sr-form-card sr-history-range">
    <div className="sr-two">
     <label className="ui-field">History from<input className="ui-input" aria-label="History from" type="date" value={from} onChange={e=>{setFrom(e.target.value);setOffset(0);}}/></label>
     <label className="ui-field">History through<input className="ui-input" aria-label="History through" type="date" value={to} onChange={e=>{setTo(e.target.value);setOffset(0);}}/></label>
    </div>
-   {canManage&&<label className="sr-inline-check"><input type="checkbox" checked={managed} onChange={e=>{setManaged(e.target.checked);setOffset(0);}}/>Include reservations I am authorized to manage</label>}
+   {canManage&&<label className="sr-inline-check"><input type="checkbox" checked={managed} onChange={e=>{setManaged(e.target.checked);setOffset(0);}}/>Include bookings I manage</label>}
   </div>
   {busy&&<p role="status" className="ui-hint sr-history-count">Loading reservation history…</p>}
   {error&&<p role="alert" className="ui-notice sr-error" data-tone="danger">{error}</p>}
@@ -60,11 +60,11 @@ export function ReservationHistory({today,canManage,resources,read,tabs}:{today:
     <span className="ui-tag sr-state" data-state={b.state} data-tone={b.state==='confirmed'?undefined:'muted'}>{stateLabel[b.state]??b.state}</span>
    </article></li>)}</ul></div>
    :<div className="ui-glass sr-empty-card"><EmptyState icon={<Clock3/>} title="No reservations in this period.">Choose an earlier start date to look further back.</EmptyState></div>}
-   <div className="sr-action-row sr-pager">
+   {(offset>0||page.nextOffset!==null)&&<div className="sr-action-row sr-pager">
     <button type="button" className="ui-button ui-button-secondary" disabled={offset===0||busy} onClick={()=>setOffset(Math.max(0,offset-50))}>Previous page</button>
     <button type="button" className="ui-button ui-button-secondary" disabled={page.nextOffset===null||busy} onClick={()=>setOffset(page.nextOffset!)}>Next page</button>
-   </div>
+   </div>}
   </>}
-  <Callout icon={<FileText size={22}/>} title="A clear record">Cancelled and ended reservations are kept. Private details are not shared with other members.</Callout>
+  <p className="ui-hint">Cancelled and ended reservations stay in history. Private details stay with the booker and authorized managers.</p>
  </section>;
 }

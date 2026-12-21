@@ -1,3 +1,4 @@
+import {studyPicker} from './study-picker';
 import {openManagement} from './study-navigation';
 import {startReservation} from './study-navigation';
 import {test,expect,type Page} from '@playwright/test';
@@ -37,7 +38,7 @@ for(const width of [390,1280])test(`owner setup view at ${width}px keeps the clo
 });
 test('signed-out shell explains access and offers sign in',async({page})=>{
  await page.goto('/modules/study-rooms');
- await expect(page.getByRole('heading',{name:'Study Room Reservation'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Study Rooms',exact:true})).toBeVisible();
  await expect(page.getByRole('main').getByRole('link',{name:'Sign in'})).toBeVisible();
  await expect(page.getByRole('status')).not.toHaveText('Loading Study Rooms…');
  await checkLayout(page);await capture(page,'signed-out-390');
@@ -64,8 +65,8 @@ test('selecting an open 30-minute cell prepares a reservation without saving it'
  await summary.getByRole('button',{name:'Reserve'}).click();
  const dialog=page.getByRole('dialog',{name:'Reserve a resource'});
  await expect(dialog).toBeVisible();
- await expect(dialog.getByLabel('Start',{exact:true})).toHaveValue('660');
- await expect(dialog.getByLabel('End',{exact:true})).toHaveValue('690');
+ await expect(studyPicker(dialog,'Start')).toHaveText('11:00 AM');
+ await expect(studyPicker(dialog,'End')).toHaveText('11:30 AM');
  await page.keyboard.press('Escape');
  await expect(dialog).not.toBeVisible();
 });

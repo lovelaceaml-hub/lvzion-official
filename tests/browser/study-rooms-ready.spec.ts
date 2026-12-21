@@ -1,3 +1,4 @@
+import {chooseStudyOption} from './study-picker';
 import {test,expect} from '@playwright/test';
 import {openStudyRoute} from './study-route-fixture';
 import {openManagement} from './study-navigation';
@@ -66,8 +67,8 @@ test('a manager’s hold shows its reason to managers',async({page})=>{
  await openManagement(page);
  await page.getByRole('button',{name:'Place a hold'}).click();
  await page.getByLabel('Hold reason').fill('Reserved for Example family');
- await page.getByLabel('Start',{exact:true}).selectOption('840');
- await page.getByLabel('End',{exact:true}).selectOption('900');
+ await chooseStudyOption(page,'Start',840);
+ await chooseStudyOption(page,'End',900);
  await page.getByRole('button',{name:'Review reservation'}).click();
  await page.getByRole('button',{name:'Confirm reservation'}).click();
  await openManagement(page);
