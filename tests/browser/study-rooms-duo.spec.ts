@@ -24,6 +24,21 @@ test('the open Duo keeps booking choices beside one booking and its actions',asy
  await expect(other).toHaveAttribute('aria-pressed','true');
  await expect(detail.getByText('Fictional second contact',{exact:false})).toBeVisible();
  await expect(detail.getByRole('button',{name:'Edit / reschedule'})).toBeEnabled();
+ // Keep a draft on the second booking alive in both resize directions.
+ await page.setViewportSize({width:390,height:844});
+ await expect(choices).toHaveCount(0);
+ await page.locator('.sr-my-list article').filter({hasText:'Fictional second contact'}).getByRole('button',{name:'Edit / reschedule'}).click();
+ const editor=page.getByRole('dialog',{name:'Change reservation'});
+ await editor.getByLabel('Reason for change').fill('Keep this unsaved reason');
+ await page.setViewportSize({width:669,height:951});
+ await expect(page.locator('.sr-booking-panes')).toHaveCount(1);
+ await expect(editor.getByLabel('Reason for change')).toHaveValue('Keep this unsaved reason');
+ await page.setViewportSize({width:466,height:678});
+ await expect(page.locator('.sr-booking-panes')).toHaveCount(0);
+ await expect(editor.getByLabel('Reason for change')).toHaveValue('Keep this unsaved reason');
+ await page.keyboard.press('Escape');
+ await page.setViewportSize({width:669,height:951});
+ await expect(other).toHaveAttribute('aria-pressed','true');
  await detail.getByRole('button',{name:'Cancel reservation',exact:true}).click();
  const confirm=page.getByRole('dialog',{name:'Cancel reservation'});
  await confirm.getByLabel('Reason',{exact:true}).fill('Fictional plans changed');

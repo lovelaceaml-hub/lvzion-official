@@ -230,21 +230,25 @@ export default function Reservations({schedule:s,changeDay,submit,preview,refres
  }
 
  const selectedBooking=listed.find(b=>b.id===bookingId)??listed[0];
- const list=listed.length?(view==='mine'&&twoPanes?
-  <div className="sr-booking-panes">
-   <ul className="ui-list sr-booking-choices" aria-label="Bookings for this date">
+ // Keep the selected booking under the same keyed list when the device folds.
+ // BookingChanges owns a live dialog and draft, including on the narrow layout.
+ const paired=view==='mine'&&twoPanes;
+ const list=listed.length?(
+  <div className={paired?'sr-booking-panes':undefined}>
+   {paired&&<ul className="ui-list sr-booking-choices" aria-label="Bookings for this date">
     {listed.map(b=><li key={b.id}>
      <button type="button" className="ui-row sr-booking-choice" aria-pressed={b.id===selectedBooking.id} aria-controls="sr-selected-booking" onClick={()=>setBookingId(b.id)}>
       <span className="ui-row-body"><strong>{bookingName(b)}</strong><small>{timeRange(b.start,b.end)} · {stateLabel(b)}</small></span>
       <ChevronLeft size={18} className="sr-next" aria-hidden="true"/>
      </button>
     </li>)}
-   </ul>
-   <section className="sr-booking-detail" id="sr-selected-booking" aria-label="Selected booking">
-    {bookingDetails(selectedBooking)}
+   </ul>}
+   <section className={paired?'sr-booking-detail':undefined} id="sr-selected-booking" aria-label={paired?'Selected booking':undefined}>
+    <ul className="ui-list sr-my-list">{(paired?[selectedBooking]:listed).map(b=>
+     <li key={b.id} onClickCapture={()=>setBookingId(b.id)} onFocusCapture={()=>setBookingId(b.id)}>{bookingDetails(b)}</li>
+    )}</ul>
    </section>
-  </div>:
-  <ul className="ui-list sr-my-list">{listed.map(b=><li key={b.id}>{bookingDetails(b)}</li>)}</ul>
+  </div>
  ):<EmptyState icon={<CalendarDays/>} title="No reservations for this date." action={view==='mine'?<button type="button" className="ui-button" onClick={()=>setView('schedule')}>Find an open time<ArrowRight size={18}/></button>:undefined}/>;
 
  const heading=view==='schedule'?<PageHeading title="Study Rooms"/>
