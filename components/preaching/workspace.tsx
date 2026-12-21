@@ -99,12 +99,12 @@ export default function PreachingWorkspace(){
  },[data,wide]);
  if(!data)return <main className="ui-main ui-narrow pr-app">
   <FrameControls {...controls}/>
-  <PageHeading eyebrow="Preaching" title="Preaching, planned together" lede="Your sessions, your group's schedule and the places."/>
-  <EmptyState icon={<CalendarDays/>} title={error?'Not available right now':'Opening Preaching'} role={error?'alert':'status'}
+  <PageHeading title="Preaching"/>
+  <EmptyState icon={<CalendarDays/>} title={error?'Preaching unavailable':'Loading Preaching'} role={error?'alert':'status'}
    action={<div className="pr-actions">
     {error&&error.status!==401&&error.status!==403&&<button type="button" className="ui-button" onClick={()=>{void load(week);}}>Try again</button>}
     {error?.status===401&&<a className="ui-button" href={signInTo('preaching')}>Sign in</a>}
-   </div>}>{error?.message??'Loading your sessions…'}</EmptyState>
+   </div>}>{error?.message}</EmptyState>
  </main>;
 
  const now=received.current.server?received.current.server+(tick-received.current.client):Date.now();
@@ -118,16 +118,16 @@ export default function PreachingWorkspace(){
  const close=()=>setSheet(null);
  const sheetSession=sheet?.kind==='session'?find(sheet.id):null;
  const heading=current==='preaching'?{eyebrow:dayLabel(data.today,'long'),title:'My preaching',lede:data.me.groupName??'Not placed in a group yet'}
-  :current==='schedule'?{eyebrow:data.me.groupName??'Your group',title:'Schedule',lede:'Published sessions in your group, by day.'}
-  :current==='places'?{eyebrow:'Shared by every group',title:'Places',lede:'Where members go preaching.'}
-  :{eyebrow:'Managers',title:'Manage places',lede:'Add, change or remove places for every group.'};
+  :current==='schedule'?{eyebrow:data.me.groupName??'Your group',title:'Schedule'}
+  :current==='places'?{title:'Places',lede:'Shared by every group.'}
+  :{title:'Manage places'};
 
  return <div className="ui-page pr-page">
   <FrameControls {...controls}/>
   <main className="ui-main pr-app" data-pr-week={data.week}>
    <PageHeading {...heading}/>
    {notice&&!sheet&&<p role="status" className="ui-notice" data-tone={notice.tone}>{notice.text}</p>}
-   {error&&<p role="alert" className="ui-notice" data-tone="warning">{error.message} The screen shows the last loaded version.</p>}
+   {error&&<p role="alert" className="ui-notice" data-tone="warning">{error.message} Showing the last loaded data.</p>}
    {current==='preaching'&&<Mine data={data} now={now} picked={picked} onPick={openSession} detail={wide?detail(shown):null} week={week_} openAvailability={()=>setSheet({kind:'availability'})}/>}
    {current==='schedule'&&<Schedule data={data} now={now} picked={picked} onPick={openSession} detail={wide?detail(shown):null} week={week_} onAvailability={id=>setSheet({kind:'availability',memberId:id})}
     busy={busy} send={send} onUse={initial=>setSheet({kind:'plan',initial})}/>}
@@ -191,10 +191,10 @@ function Schedule({data,now,picked,onPick,detail,week,onAvailability,busy,send,o
   <div className="pr-list-pane">
    {data.led.length>1&&<Suggestions data={data} busy={busy} onUse={onUse}/>}
    {data.review&&<Section title="To review" action={toPublish.length>0?<button type="button" className="ui-button ui-button-quiet" disabled={busy} onClick={publishWeek}>{publishLabel}</button>:undefined}>{review.length?<div className="pr-rows">{review.map(s=><SessionRow key={s.id} session={s} now={now} selected={picked===s.id} onOpen={()=>onPick(s.id)}/>)}</div>
-    :<Empty>Nothing waiting. New plans by members you lead show here.</Empty>}</Section>}
+    :<Empty>No plans to review.</Empty>}</Section>}
    {data.review&&(()=>{const reviewIds=new Set(review.map(s=>s.id)),led=(data.review??[]).filter(s=>!reviewIds.has(s.id));
     return <Section title="Members you lead">{led.length?<div className="pr-rows">{led.map(s=><SessionRow key={s.id} session={s} now={now} selected={picked===s.id} onOpen={()=>onPick(s.id)}/>)}</div>
-     :<Empty>No other sessions for members you lead in this week or the next four weeks.</Empty>}</Section>;})()}
+     :<Empty>No other sessions in the next four weeks.</Empty>}</Section>;})()}
    <Section title="Group schedule">{week}
     {data.schedule.length?days.map(day=>{const items=data.schedule.filter(s=>sessionDay(s)===day);return items.length?<div key={day} className="pr-day">
      <h3>{dayLabel(day,'long')}</h3>
@@ -229,20 +229,20 @@ function Suggestions({data,busy,onUse}:{data:Workspace;busy:boolean;onUse:(start
    busy:busyItems,seed:lots?Math.floor(Math.random()*2**31):undefined}),lots,from:data});
  };
  return <Section title="Team suggestions">
-  <p className="pr-quiet">From the availability of members you lead: one shared hour or more, everyone at most once, fewer sessions first. Cast lots draws the order instead. Nothing is saved until you use a team and choose a place.</p>
-  <div className="pr-actions"><button type="button" className="ui-button ui-button-quiet" disabled={busy} onClick={()=>run(false)}>Suggest teams</button>
-   <button type="button" className="ui-button ui-button-quiet" disabled={busy} onClick={()=>run(true)}>Cast lots</button></div>
-  {result&&(result.teams.length?<ul className="pr-plain" aria-label={result.lots?'Teams by lot':'Suggested teams'}>{result.teams.map((t,i)=><li key={i} className="pr-place pr-place-manage">
+  <p className="pr-quiet">Teams share at least an hour, with each member on one team. Suggestions favor fewer sessions. Cast lots draws the order. Nothing is saved until you plan a session.</p>
+  <div className="pr-actions pr-team-actions"><button type="button" className="ui-button ui-button-secondary" disabled={busy} onClick={()=>run(false)}>Suggest teams</button>
+   <button type="button" className="ui-button ui-button-secondary" disabled={busy} onClick={()=>run(true)}>Cast lots</button></div>
+  <div className="pr-team-results" aria-live="polite">{result&&(result.teams.length?<ul className="pr-plain" aria-label={result.lots?'Teams by lot':'Suggested teams'}>{result.teams.map((t,i)=><li key={i} className="pr-place pr-place-manage">
    <span><strong>{t.members.map(name).join(', ')}</strong><small>{dayLabel(t.date,'long')} · {clockLabel(t.from)} to {clockLabel(t.to)}</small></span>
    <button type="button" className="ui-button ui-button-quiet" disabled={busy} aria-label={'Use team '+t.members.map(name).join(', ')} onClick={()=>onUse(t)}>Use</button></li>)}</ul>
    :<Empty>No two members you lead share an hour in the rest of this week.</Empty>)}
-  {result&&result.left.length>0&&<p className="pr-quiet">Not placed: {result.left.map(name).join(', ')}. Nobody shares an hour with them, or their availability is empty.</p>}
+  {result&&result.left.length>0&&<p className="pr-quiet">No match for {result.left.map(name).join(', ')}.</p>}</div>
  </Section>;
 }
 function ScheduleLine({s}:{s:Workspace['schedule'][number]}){
  return <><span className="pr-when"><strong>{timeRange(s.start,s.end)}</strong></span>
-  <span className="pr-what"><strong>{s.names.join(', ')}</strong><small>{s.place?.label??'Place removed'}</small></span>
-  {s.needsPartner&&<Tag tone="warning">Partner needed</Tag>}{s.mine&&<Tag>You</Tag>}</>;
+  <span className="pr-what"><strong>{s.names.join(', ')}</strong><small>{s.place?.label??'Place removed'}</small>
+   {(s.needsPartner||s.mine)&&<span className="pr-row-tags">{s.needsPartner&&<Tag tone="warning">Partner needed</Tag>}{s.mine&&<Tag>You</Tag>}</span>}</span></>;
 }
 
 function regions(places:Workspace['places'],favorite:string[]=[]){
@@ -268,7 +268,7 @@ function Places({data,busy,send}:{data:Workspace;busy:boolean;send:Send}){
    <span><strong>{r.label}</strong><small>{requestStatus[r.status]}{r.reason?': '+r.reason:''}</small></span>
    {r.status==='open'&&<button type="button" className="ui-button ui-button-quiet" disabled={busy} onClick={()=>void send('request.withdraw',{id:r.id,expected:r.version})}>Withdraw</button>}
   </li>)}</ul></Section>}
-  {!data.places.length?<EmptyState icon={<MapPin/>} title="No places yet">A manager adds the places members can choose. You can suggest one.</EmptyState>:<>
+  {!data.places.length?<EmptyState icon={<MapPin/>} title="No places yet">{data.me.placed?'Suggest a place for a manager to review.':'Approved places will appear here.'}</EmptyState>:<>
    {favoritePlaces.length>0&&<Section title="My favorites"><ul className="pr-plain">{favoritePlaces.map(row)}</ul></Section>}
    {regions(data.places,fav.regions).map(([region,list])=>{const on=fav.regions.some(r=>r.toLowerCase()===region.toLowerCase());
     return <Section key={region} title={region} action={region==='Other places'?undefined:<FavoriteButton on={on} label={region} disabled={busy} onToggle={()=>void send('favorite.region',{region,on:!on})}/>}>
@@ -285,7 +285,7 @@ function ManagePlaces({data,busy,send,onEdit,onAdd,onDecline}:{data:Workspace;bu
     <button type="button" className="ui-button ui-button-quiet" disabled={busy} onClick={()=>onDecline(r)}>Decline</button></span>
   </li>)}</ul>:<Empty>No suggestions waiting.</Empty>}</Section>
   {!list.length?<EmptyState icon={<MapPin/>} title="No places yet">Add the first place members can choose.</EmptyState>:
-  <Section title="Places on the list"><ul className="pr-plain">{list.map(p=><li key={p.id} className="pr-place pr-place-manage">
+  <Section title="Active places"><ul className="pr-plain">{list.map(p=><li key={p.id} className="pr-place pr-place-manage">
    <span><strong>{p.label}</strong><small>{[p.region,kindLabel(p.kind),p.teamLimit?'Up to '+p.teamLimit:''].filter(Boolean).join(' · ')}</small></span>
    <span className="pr-actions"><button type="button" className="ui-button ui-button-quiet" disabled={busy} onClick={()=>onEdit(p.id)}>Change</button>
     <button type="button" className="ui-button ui-button-quiet" disabled={busy} onClick={()=>{if(window.confirm('Remove '+p.label+' from the list? Sessions already planned keep it.'))void send('place.retire',{id:p.id,expected:p.version});}}>Remove</button></span>

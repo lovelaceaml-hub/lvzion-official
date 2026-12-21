@@ -9,7 +9,7 @@ export default function PublicFeed(){
   {error&&<p className="ml-error" role="alert">{error}</p>}
   {feed?.settings.collectionOpen&&<p><a className="ml-primary" href="/mothers-love/send">Send a recognition</a></p>}
   {feed&&(items.length?<div className="ml-list">{items.map(i=><RecognitionCard key={i.id} item={i} busy={busy===i.id} onHeart={heart}/>)}</div>
-   :<div className="ml-closed" role="status">{feed.settings.mode==='neutral'?'Recognitions are resting for now.':'No recognitions yet. Be the first to thank someone.'}</div>)}
+   :<div className="ml-closed" role="status">{feed.settings.mode==='neutral'?'Recognitions are resting for now.':'No recognitions yet.'}</div>)}
   {!end&&<p className="ml-more"><button type="button" className="ml-secondary" disabled={busy==='older'} onClick={()=>void more()}>{busy==='older'?'Loading…':'Show older'}</button></p>}
  </>;
 }

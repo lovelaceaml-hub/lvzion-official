@@ -1,4 +1,5 @@
 'use client';
+import {MY_WEEK} from '../lib/home/member-area';
 import {createContext,useContext,useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {usePathname} from 'next/navigation';
 import AppSwitcher from './app-switcher';
@@ -166,7 +167,7 @@ export default function AppFrame({children}:{children:ReactNode}){
   return()=>{window.removeEventListener('resize',place);watch?.disconnect();};
  });
  useEffect(()=>{if(more)menu.current?.showModal();else menu.current?.close();},[more]);
- const left=controls?.left??{label:'My Week',icon:'calendar' as const,href:'/members'};
+ const left=controls?.left??{label:'My Week',icon:'calendar' as const,href:MY_WEEK};
  const right=controls?.right??{label:'Profile',icon:'user' as const,href:'/members/manage?tab=profile'};
  const avatar=controls?.name?initials(controls.name):name;
  const title=controls?.title??details.title;

@@ -17,6 +17,14 @@ const pad=(n:number)=>String(n).padStart(2,'0');
 /** A datetime-local value for a Date, in the device's own time. */
 export const localInput=(d:Date)=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const todayIso=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles'}).format(new Date());
+function DateTimeFields({value,onChange}:{value:string;onChange:(value:string)=>void}){
+ const [day,time]=value.split('T');
+ return <div className="ct-date-time">
+  <label className="ui-field">Date<input className="ui-input" type="date" value={day} onChange={e=>onChange(`${e.target.value}T${time}`)} required/></label>
+  <label className="ui-field">Time<input className="ui-input" type="time" value={time} onChange={e=>onChange(`${day}T${e.target.value}`)} required/></label>
+ </div>;
+}
+
 function Actions({busy,label,onCancel}:{busy:boolean;label:string;onCancel:()=>void}){
  return <div className="ct-form-actions"><button className="ui-button" type="submit" disabled={busy}>{busy?'Saving…':label}</button><button className="ui-button ui-button-secondary" type="button" disabled={busy} onClick={onCancel}>Cancel</button></div>;
 }
@@ -94,7 +102,7 @@ export function LogForm({record,people,initialKind,busy,onSubmit,onCancel,onPick
   </>}
   {(kind==='study'||kind==='visit')&&<Choices label="Their response (optional)" value={response as '1'|'2'|'3'|'4'|'5'|null} options={responses} onChange={setResponse}/>}
   <label className="ui-field">Note (optional)<textarea className="ui-input ct-textarea-short" value={note} onChange={e=>setNote(e.target.value)} maxLength={500} rows={2} autoComplete="off"/></label>
-  <label className="ui-field">When<input className="ui-input" type="datetime-local" value={at} onChange={e=>setAt(e.target.value)} required/></label>
+  <DateTimeFields value={at} onChange={setAt}/>
   {record&&record.sharedCount>0&&<p className="ui-hint">Everyone this contact is shared with sees what you log.</p>}
   <Actions busy={busy} label="Save" onCancel={onCancel}/>
  </form>;
@@ -130,28 +138,41 @@ export function ScheduleForm({record,memberId,reschedule,busy,onSubmit,onCancel,
     <label className="ui-field">Lessons (optional)<input className="ui-input" inputMode="numeric" value={lessons} onChange={e=>setLessons(e.target.value)} maxLength={40} autoComplete="off"/></label>
    </>}
   </>}
-  <label className="ui-field">Date and time<input className="ui-input" type="datetime-local" value={due} onChange={e=>setDue(e.target.value)} required/></label>
-  <p className="ui-hint">Enter it in your own time zone; it is shown in Las Vegas time. It is assigned to you and shows in My Week.</p>
+  <DateTimeFields value={due} onChange={setDue}/>
+  <p className="ui-hint">Enter your local time. My Week shows your step in Las Vegas time.</p>
   <Actions busy={busy} label="Save" onCancel={onCancel}/>
  </form>;
 }
 
 /** Share with chosen members (owner only). The member list carries names only, after two letters. */
 export function ShareForm({record,busy,find,onShare,onRemove,onCancel}:{record:ContactRecord;busy:boolean;find:(query:string)=>Promise<{id:string;name:string}[]>;onShare:(member:{id:string;name:string})=>void;onRemove:(member:{member:string;name:string})=>void;onCancel:()=>void}){
- const [query,setQuery]=useState(''),[found,setFound]=useState<{id:string;name:string}[]|null>(null),[searching,setSearching]=useState(false);
+ const [query,setQuery]=useState(''),[attempt,retry]=useState(0);
+ const [search,setSearch]=useState<{query:string;attempt:number;members:{id:string;name:string}[]|null}|null>(null);
+ const term=query.trim();
  useEffect(()=>{
-  const q=query.trim();if(q.length<2){setFound(null);return;}
-  let live=true;const timer=setTimeout(()=>{setSearching(true);find(q).then(r=>{if(live)setFound(r);}).catch(()=>{if(live)setFound([]);}).finally(()=>{if(live)setSearching(false);});},300);
+  if(term.length<2)return;
+  let live=true;
+  const timer=setTimeout(()=>{
+   void find(term).then(
+    members=>{if(live)setSearch({query:term,attempt,members});},
+    ()=>{if(live)setSearch({query:term,attempt,members:null});},
+   );
+  },300);
   return()=>{live=false;clearTimeout(timer);};
- },[query,find]);
+ },[term,attempt,find]);
+ const result=term.length>=2&&search?.query===term&&search.attempt===attempt?search:null;
  const already=new Set(record.shares.map(s=>s.member));
  return <div className="ui-glass ct-form-card">
-  <p className="ct-panel-text">People you share {record.name} with see the phone number, notes and everything logged, and can log calls and studies. Only you can share, remove someone, change details or close the contact. They cannot pass it on.</p>
+  <p className="ct-panel-text">Members you share with can see this contact’s phone number, notes and history, and add entries. Only you can manage sharing, edit details or close the contact.</p>
   <h3 className="ct-sub">Shared with</h3>
-  {record.shares.length?<ul className="ui-list">{record.shares.map(s=><li key={s.member} className="ui-row"><span className="ui-icon-box" aria-hidden="true">{s.name.slice(0,1)}</span><span className="ui-row-body"><strong>{s.name}</strong></span><button type="button" className="ui-button ui-button-quiet" disabled={busy} onClick={()=>onRemove(s)}><X size={18}/>Remove</button></li>)}</ul>:<p className="ct-panel-text">Nobody yet. Only you can see this contact.</p>}
-  <label className="ui-field ct-share-search">Find a member<input className="ui-input" type="search" value={query} onChange={e=>setQuery(e.target.value)} maxLength={60} autoComplete="off" placeholder="Type two letters of their name"/></label>
-  {searching&&<p className="ct-panel-text" role="status">Searching…</p>}
-  {found&&!searching&&(found.length?<ul className="ui-list">{found.map(p=><li key={p.id} className="ui-row"><span className="ui-icon-box" aria-hidden="true">{p.name.slice(0,1)}</span><span className="ui-row-body"><strong>{p.name}</strong></span>{already.has(p.id)?<span className="ui-tag">Shared</span>:<button type="button" className="ui-button ui-button-secondary" disabled={busy} onClick={()=>onShare(p)}><Plus size={18}/>Share</button>}</li>)}</ul>:<p className="ct-panel-text">No member with a working sign-in matches.</p>)}
+  {record.shares.length?<ul className="ui-list">{record.shares.map(s=><li key={s.member} className="ui-row ct-share-row"><span className="ui-row-body"><strong>{s.name}</strong></span><button type="button" className="ui-button ui-button-quiet" aria-label={`Remove ${s.name}`} disabled={busy} onClick={()=>onRemove(s)}><X size={18}/>Remove</button></li>)}</ul>:<p className="ct-panel-text">Only you can see this contact.</p>}
+  <label className="ui-field ct-share-search">Find a member<input className="ui-input" type="search" value={query} onChange={e=>{const value=e.target.value;setQuery(value);if(value.trim()!==term)setSearch(null);}} maxLength={60} autoComplete="off" placeholder="Enter at least two letters"/></label>
+  <div aria-busy={term.length>=2&&!result}>
+   {result?.members?.length?<ul className="ui-list">{result.members.map(p=><li key={p.id} className="ui-row ct-share-row"><span className="ui-row-body"><strong>{p.name}</strong></span>{already.has(p.id)?<span className="ui-tag">Shared</span>:<button type="button" className="ui-button ui-button-secondary" aria-label={`Share with ${p.name}`} disabled={busy} onClick={()=>onShare(p)}><Plus size={18}/>Share</button>}</li>)}</ul>:null}
+  </div>
+  {term.length>=2&&!result&&<p className="ct-panel-text" role="status">Searching…</p>}
+  {result?.members?.length===0&&<p className="ct-panel-text" role="status">No matching members.</p>}
+  {result&&result.members===null&&<div className="ct-share-error"><p className="ct-panel-text" role="alert">Member search is unavailable.</p><button type="button" className="ui-button ui-button-secondary" onClick={()=>retry(n=>n+1)}>Retry search</button></div>}
   <div className="ct-form-actions"><button type="button" className="ui-button ui-button-secondary" onClick={onCancel}>Done</button></div>
  </div>;
 }
@@ -162,7 +183,7 @@ export function QuietForm({value,busy,onSave}:{value:number;busy:boolean;onSave:
  const n=Number(days),valid=Number.isInteger(n)&&n>=1&&n<=60;
  return <form className="ui-glass ct-form-card" onSubmit={e=>{e.preventDefault();if(valid)onSave(n);}}>
   <label className="ui-field">Remind me after this many quiet days<input className="ui-input" type="number" inputMode="numeric" min={1} max={60} value={days} onChange={e=>setDays(e.target.value)} required/></label>
-  <p className="ui-hint">A person shows in Quiet on Today once this many days pass with nothing logged. 1 to 60; it starts at 7. Only you see this setting.</p>
+  <p className="ui-hint">After 1–60 days without a log, the person appears under Quiet on Today. This setting is private.</p>
   <div className="ct-form-actions"><button className="ui-button" type="submit" disabled={busy||!valid||n===value}>{busy?'Saving…':'Save'}</button></div>
  </form>;
 }
