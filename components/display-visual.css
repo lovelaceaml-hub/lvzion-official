@@ -74,17 +74,28 @@
 /* Full-screen player and the pairing screen. */
 .cd-screen{width:100vw;height:100dvh;background:var(--lvz-ink);display:grid;place-items:center;overflow:hidden}
 .cd-screen .cd-stage{width:min(100vw,177.77778dvh);max-height:100dvh}
-.cd-device-pair{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2cqw;width:100%;height:100%;padding:0 8cqw;background:var(--lvz-ground);color:var(--lvz-ink);font-family:var(--lvz-font-sans)}
+.cd-device-pair{display:flex;overflow:auto;flex-direction:column;align-items:flex-start;justify-content:safe center;gap:2cqw;width:100%;height:100%;padding:4cqw 8cqw;background:var(--lvz-ground);color:var(--lvz-ink);font-family:var(--lvz-font-sans)}
 .cd-device-pair .cd-mark{position:static;font-size:2.2cqw;color:var(--lvz-ink)}
 .cd-device-pair h1{margin:0;font:var(--lvz-weight-regular) 5.4cqw/1.08 var(--lvz-font-serif)}
 .cd-device-pair p{margin:0;max-width:52ch;font-size:2.1cqw;line-height:1.45;color:var(--lvz-ink-quiet)}
-.cd-device-pair form{display:flex;flex-wrap:wrap;gap:1.4cqw;align-items:center;max-width:100%}
-.cd-device-pair input{min-height:max(48px,5cqw);min-width:min(32cqw,100%);padding:0 1.6cqw;border:max(1px,.15cqw) solid var(--lvz-line-input);border-radius:var(--lvz-radius-md);background:var(--lvz-surface);color:var(--lvz-ink);font-size:max(16px,2.4cqw);letter-spacing:.14em;text-align:center}
+.cd-device-pair form{display:flex;flex-wrap:wrap;gap:1.4cqw;align-items:center;width:100%;max-width:100%}
+.cd-device-pair input{min-height:max(48px,5cqw);width:min(34cqw,100%);min-width:0;max-width:100%;padding:0 1.6cqw;border:max(1px,.15cqw) solid var(--lvz-line-input);border-radius:var(--lvz-radius-md);background:var(--lvz-surface);color:var(--lvz-ink);font-size:max(16px,2.4cqw);letter-spacing:.14em;text-align:center}
 .cd-device-pair button{min-height:max(48px,5cqw);padding:0 3cqw;border:0;border-radius:var(--lvz-radius-md);background:var(--lvz-accent);color:var(--lvz-on-accent);font-size:max(16px,2.2cqw);font-weight:var(--lvz-weight-strong)}
 .cd-device-pair button:disabled{opacity:.55;cursor:not-allowed}
 .cd-device-pair .cd-pair-error{color:var(--lvz-danger)}
+.cd-device-pair :is(input,button):focus-visible{outline:2px solid var(--lvz-accent);outline-offset:3px}
 @media (max-aspect-ratio:1/1){.cd-screen .cd-stage:has(.cd-device-pair){aspect-ratio:auto;width:100vw;height:100dvh;max-height:none}}
-@media (max-width:700px){.cd-device-pair{padding:0 var(--lvz-gutter);gap:10px}.cd-device-pair h1{font-size:24px}.cd-device-pair p{font-size:14px}.cd-device-pair .cd-mark{font-size:16px}}
+@media (max-width:700px){
+ .cd-device-pair{padding:var(--lvz-gutter);gap:.625rem}
+ .cd-device-pair h1{font-size:1.5rem}
+ .cd-device-pair p{font-size:.9375rem}
+ .cd-device-pair .cd-mark{font-size:1rem}
+ .cd-device-pair input{width:min(14rem,100%);font-size:clamp(16px,6vw,1.25rem);letter-spacing:.08em}
+}
+@media (max-width:380px){
+ .cd-device-pair form{display:grid;grid-template-columns:minmax(0,1fr);gap:.5rem}
+ .cd-device-pair input,.cd-device-pair button{width:100%}
+}
 @media (prefers-reduced-motion:reduce){.cd-stage *,.cd-stage *::before,.cd-stage *::after{animation:none!important;transition:none!important}}
 
 /* Per-screen motion settings chosen by the display manager. Still and system reduced motion both stop everything. */

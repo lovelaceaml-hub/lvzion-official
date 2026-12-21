@@ -16,7 +16,7 @@ import DisplayVisual from './display-visual';
 import type{ChurchOffset,DisplayFit,DisplayKind,DisplaySlide,DisplayStyle}from'../lib/continuous-display/live-contract';
 import {DISPLAY_DURATION,KIND_LABELS,ROTATE_PER_LOOP,MAX_DISPLAY_SLIDES,churchDateTime,churchLocal,churchTimeToUtc,isTextKind,offsetForChurchTime,parseDisplaySlides}from'../lib/continuous-display/live-contract';
 import type {DisplayScreenR2} from '../lib/continuous-display/operations';
-import {DisplayMotionEditor,KindIcon,OperatingHoursEditor,PublicationControls,NewScreenEditor,SlideEligibilityEditor} from './display-operations-controls';
+import {DisplayClockPicker,DisplayPicker,DisplayMotionEditor,KindIcon,OperatingHoursEditor,PublicationControls,NewScreenEditor,SlideEligibilityEditor} from './display-operations-controls';
 const tabs=['content','playlist','publish','screens'] as const;
 type Tab=typeof tabs[number];
 type Tone='info'|'success'|'warning'|'danger';
@@ -27,26 +27,23 @@ const two=(n:number)=>String(n).padStart(2,'0');
 const defaultWall=(days=0)=>churchLocal(new Date(Date.now()+days*86400000).toISOString());
 /** A TV that checked in within this window counts as online. */
 const ONLINE_MS=45000;
-const headings:Record<Tab,{title:string;lede:string}>={
- content:{title:'Shape the message.',lede:'Edit a slide and check it on the TV preview.'},
- playlist:{title:'Plan the playlist.',lede:'Slides play top to bottom, then start again.'},
- publish:{title:'Review and publish.',lede:'Check every slide, date, name and word as it will read in a shared room.'},
- screens:{title:'Your displays',lede:'Open lvz.app/display on any TV to show the published playlist. Pairing is optional.'}
+const headings:Record<Tab,string>={
+ content:'Edit slides',
+ playlist:'Playlist',
+ publish:'Review and publish',
+ screens:'Your displays'
 };
 const notices:Record<string,string>={
- save:'Draft saved. Approval is still required.',
- approve:'Exact draft approved. Publishing is a separate action.',
- publish:'Approved version published. Paired screens update at a safe transition.',
- motion:'This screen’s ambient motion is updated. Paired TVs will adopt it at their next verified update.',
+ save:'Draft saved. Approve it before publishing.',
+ approve:'Draft approved. It’s ready to publish.',
+ publish:'Playlist published. Paired TVs update between slides.',
+ motion:'Motion saved. Paired TVs update on their next check.',
  hours:'Operating hours saved. The screen will show a neutral state outside these hours.',
  restore:'A previously approved publication was restored as a new version.',
  override:'Temporary emphasis started for an already approved slide.',
  clearOverride:'Temporary emphasis ended.',
  revoke:'Device access revoked.'
 };
-function OffsetSelect({value,onChange}:{value:ChurchOffset;onChange:(offset:ChurchOffset)=>void}){
- return <label className="ui-field">Clock<select className="ui-input" value={value} onChange={e=>onChange(e.target.value as ChurchOffset)}><option value="-07:00">Daylight time (PDT)</option><option value="-08:00">Standard time (PST)</option></select></label>;
-}
 /** Glass card with an icon box, a title and one line of guidance. */
 function Card({id,icon,title,hint,children,className}:{id:string;icon:ReactNode;title:ReactNode;hint?:ReactNode;children:ReactNode;className?:string}){
  return <Glass className={'cd-card'+(className?' '+className:'')} aria-labelledby={id}>
@@ -84,11 +81,13 @@ export default function DisplayManager(){
  const [selected,setSelected]=useState(0),[status,setStatusText]=useState('');
  const [tone,setTone]=useState<Tone>('info');
  const setStatus=(text:string,nextTone:Tone='danger')=>{setStatusText(text);setTone(nextTone);};
+ const [loadFailed,setLoadFailed]=useState(false);
  const [busy,setBusy]=useState(false),[dirty,setDirty]=useState(false);
  const [startWall,setStartWall]=useState(defaultWall()),[endWall,setEndWall]=useState(defaultWall(7));
  const [startOffset,setStartOffset]=useState<ChurchOffset>(offsetForChurchTime(new Date().toISOString()));
  const [endOffset,setEndOffset]=useState<ChurchOffset>(offsetForChurchTime(new Date(Date.now()+7*86400000).toISOString()));
  const [pairCode,setPairCode]=useState('');
+ const codeGroups=pairCode.split('-');
  const editing=useRef(false);
  const draftSource=useRef<{screenId:string;version:number}|null>(null);
  const read=useRef<AbortController|null>(null);
@@ -102,8 +101,10 @@ export default function DisplayManager(){
   read.current=controller;
   try{
    const response=await fetch('/api/display/manage',{cache:'no-store',credentials:'same-origin',signal:controller.signal});
+   if(response.status>=500)throw Error('Display service unavailable.');
    const payload=response.ok?await response.json() as {screens?:DisplayScreenR2[]}:null;
    if(controller.signal.aborted)return false;
+   setLoadFailed(false);
    const screens=payload?.screens??[];
    const next=screens.find(candidate=>candidate.id===preferredScreen.current)??screens[0];
    setAllScreens(screens);setScreen(next??null);
@@ -125,7 +126,10 @@ export default function DisplayManager(){
    }
    setStatus('');return true;
   }catch{
-   if(!controller.signal.aborted)setStatus('The display manager could not connect. Check your network and reload.');
+   if(!controller.signal.aborted){
+    setLoadFailed(true);
+    setStatus('Couldn’t load displays. Check your connection and try again.');
+   }
    return false;
   }
   finally{if(!controller.signal.aborted)setLoaded(true);}
@@ -184,25 +188,28 @@ export default function DisplayManager(){
  const updateRow=(index:number,s:DisplaySlide,row:number,patch:Partial<{time:string;label:string}>)=>
   change(index,{rows:(s.rows??[]).map((v,j)=>j===row?{...v,...patch}:v)});
  const fields=(index:number,s:DisplaySlide)=> <div className="cd-fields">
-  <label className="ui-field">Content type<select className="ui-input" value={s.kind} onChange={e=>replace(index,convertSlide(s,e.target.value as DisplayKind))}>{kinds.map(k=><option key={k} value={k}>{KIND_LABELS[k]}</option>)}</select></label>
-  {isTextKind(s.kind)&&<label className="ui-field">Presentation style<select className="ui-input" value={s.style} onChange={e=>change(index,{style:e.target.value as DisplayStyle})}>{styles.map(v=><option key={v} value={v}>{capital(v)}</option>)}</select></label>}
+  <DisplayPicker label="Content type" value={s.kind} options={kinds.map(kind=>({value:kind,label:KIND_LABELS[kind]}))} onChange={value=>replace(index,convertSlide(s,value as DisplayKind))}/>
+  {isTextKind(s.kind)&&<DisplayPicker label="Presentation style" value={s.style} options={styles.map(style=>({value:style,label:capital(style)}))} onChange={value=>change(index,{style:value as DisplayStyle})}/>}
   {(s.kind==='image'||s.kind==='video')&&screen&&<div className="cd-span"><DisplayMediaPicker key={screen.id+':'+s.kind+':'+s.id} slide={s} screenId={screen.id} busy={busy}
    onUploaded={(media,seconds)=>change(index,{media,...(seconds?{duration:Math.min(DISPLAY_DURATION[s.kind].max,Math.max(DISPLAY_DURATION[s.kind].min,seconds))}:{})})}
    onStatus={(text,nextTone)=>setStatus(text,nextTone)}/></div>}
-  {(s.kind==='image'||s.kind==='video')&&<label className="ui-field">Fit on screen<select className="ui-input" value={s.fit??'contain'} onChange={e=>change(index,{fit:e.target.value as DisplayFit})}><option value="contain">Show the whole {s.kind==='video'?'video':'picture'}</option><option value="cover">Fill the screen (edges may be trimmed)</option></select></label>}
+  {(s.kind==='image'||s.kind==='video')&&<DisplayPicker label="Fit on screen" value={s.fit??'contain'} options={[
+   {value:'contain',label:`Show the whole ${s.kind==='video'?'video':'picture'}`},
+   {value:'cover',label:'Fill the screen (edges may be trimmed)'}
+  ]} onChange={fit=>change(index,{fit:fit as DisplayFit})}/>}
   <label className="ui-field cd-span">{isTextKind(s.kind)?'Headline':s.kind==='rooms'?'Heading on the TV':'Name (for your list; read aloud by screen readers)'}<input className="ui-input" value={s.title} maxLength={74} onChange={e=>change(index,{title:e.target.value})}/></label>
   {isTextKind(s.kind)?<label className="ui-field cd-span">Supporting message<textarea className="ui-input" value={s.body??''} maxLength={160} rows={3} onChange={e=>change(index,{body:e.target.value})}/></label>
   :<label className="ui-field cd-span">{s.kind==='rooms'?'Note under the heading (optional)':'Caption on the TV (optional)'}<textarea className="ui-input" value={s.body??''} maxLength={160} rows={2} onChange={e=>change(index,{body:e.target.value.trim()?e.target.value:undefined})}/></label>}
   <label className="ui-field">Duration (seconds)<input className="ui-input" type="number" min={DISPLAY_DURATION[s.kind].min} max={DISPLAY_DURATION[s.kind].max} value={s.duration} onChange={e=>change(index,{duration:Number(e.target.value)})}/></label>
-  {s.kind==='video'&&<p className="ui-hint cd-span">The TV plays videos with sound and moves on when the video ends, or at this time if that comes first.</p>}
+  {s.kind==='video'&&<p className="ui-hint cd-span">Video ends at this limit or when the file finishes.</p>}
   <label className="cd-check cd-span"><input type="checkbox" checked={s.rotate===true} onChange={e=>change(index,{rotate:e.target.checked?true:undefined})}/>
-   Take turns with the slides next to it that also take turns ({ROTATE_PER_LOOP} play each time around)</label>
+   Rotate with adjacent marked slides ({ROTATE_PER_LOOP} per loop)</label>
   {s.kind==='mothers-love'&&<label className="ui-field">Around services (seconds, optional)<input className="ui-input" type="number" min={DISPLAY_DURATION['mothers-love'].min} max={DISPLAY_DURATION['mothers-love'].max} value={s.serviceDuration??''} placeholder="Same as above"
    onChange={e=>change(index,{serviceDuration:e.target.value===''?undefined:Number(e.target.value)})}/></label>}
-  {s.kind==='mothers-love'&&<p className="ui-hint cd-span">Plays the live Mother's Love TV for this long, with its song. Around services (from an hour before a service on the church calendar until an hour after it) it plays for the second length instead, if you set one. When a new recognition is published, the TV switches to it right away and shows the new recognition. If it does not load, the TV moves on.</p>}
-  {s.kind==='notices'&&<p className="ui-hint cd-span">Shows the announcements marked “Show on the church TV” in the Announcements app, pinned first: write them once there. Announcements for a group, unit or department never reach the TV. With none, the TV skips this slide.</p>}
-  {s.kind==='serving'&&<p className="ui-hint cd-span">Shows today’s services from the church calendar and the departments serving each one, from Worship Duty. No names. Finished services drop off, and with none left the TV skips this slide.</p>}
-  {s.kind==='rooms'&&<p className="ui-hint cd-span">Shows today’s study-room bookings: the room and the time only, never who booked. Finished bookings drop off through the day.</p>}
+  {s.kind==='mothers-love'&&<p className="ui-hint cd-span">The song plays during this slide. The optional service duration applies from one hour before to one hour after a service. New recognitions jump to this slide. If it fails to load, playback continues.</p>}
+  {s.kind==='notices'&&<p className="ui-hint cd-span">Shows notices marked “Show on the church TV”, pinned first. Group, unit and department notices stay private. The TV skips this slide when empty.</p>}
+  {s.kind==='serving'&&<p className="ui-hint cd-span">Shows today’s services and the departments serving, without names. The TV skips this slide when no services remain.</p>}
+  {s.kind==='rooms'&&<p className="ui-hint cd-span">Shows current and upcoming room times. Booker names stay private.</p>}
   {(s.kind==='schedule'||s.kind==='event')&&<label className="ui-field">Date<input className="ui-input" type="date" value={s.date||''} onChange={e=>change(index,{date:e.target.value})}/></label>}
   {s.kind==='event'&&<><label className="ui-field">Event time<input className="ui-input" value={s.time||''} maxLength={72} onChange={e=>change(index,{time:e.target.value})}/></label><label className="ui-field">Location<input className="ui-input" value={s.location||''} maxLength={72} onChange={e=>change(index,{location:e.target.value})}/></label></>}
   {s.kind==='schedule'&&<fieldset className="cd-span cd-fieldset"><legend>Activities, up to three</legend>{(s.rows??[]).map((r,i)=><div className="cd-row-fields" key={i}>
@@ -214,34 +221,35 @@ export default function DisplayManager(){
   <div className="cd-span"><SlideEligibilityEditor slide={s} overallStartsAt={screen?.startsAt||undefined} overallEndsAt={screen?.endsAt||undefined}
    onChange={patch=>change(index,patch)} onError={text=>setStatus(text)}/></div>
  </div>;
- const windowEditor=<Card id="cd-window-title" icon={<Clock3/>} title="When it shows" hint="Las Vegas time. On the two days a year the clocks change, pick the matching offset.">
+ const windowEditor=<Card id="cd-window-title" icon={<Clock3/>} title="When it shows" hint="Las Vegas time. Choose the matching clock on daylight saving changeover days.">
   <div className="cd-fields">
    <label className="ui-field">Starts<input className="ui-input" type="datetime-local" value={startWall} onChange={e=>editWindow(setStartWall)(e.target.value)}/></label>
-   <OffsetSelect value={startOffset} onChange={editWindow(setStartOffset)}/>
+   <DisplayClockPicker label="Start clock" value={startOffset} onChange={editWindow(setStartOffset)}/>
    <label className="ui-field">Ends<input className="ui-input" type="datetime-local" value={endWall} onChange={e=>editWindow(setEndWall)(e.target.value)}/></label>
-   <OffsetSelect value={endOffset} onChange={editWindow(setEndOffset)}/>
+   <DisplayClockPicker label="End clock" value={endOffset} onChange={editWindow(setEndOffset)}/>
   </div>
  </Card>;
  const preview=(slide:DisplaySlide|null,caption:string)=><aside className="cd-side" aria-label="TV preview">
   <figure className="cd-frame"><div className="cd-stage"><DisplayVisual slide={slide} preview mediaSrc={screen?name=>`/api/display/media/${encodeURIComponent(name)}?screen=${screen.id}`:undefined}/></div></figure>
-  <p className="cd-frame-note"><strong>{caption}</strong> · Preview only. Nothing reaches the TV until it is approved and published.</p>
+  <p className="cd-frame-note"><strong>{caption}</strong> · Preview only</p>
  </aside>;
  const moveSlide=(from:number,to:number)=>{update(a=>{const copy=[...a];[copy[from],copy[to]]=[copy[to],copy[from]];return copy;});setSelected(to);};
- const heading=screen?headings[tab]:{title:'Your displays',lede:''};
- return <div className="ui-page cd-manage">
+ return <div className="ui-page cd-manage" data-dirty={dirty||undefined}>
   <FrameControls title="Church Display" left={{label:'Content',icon:'display',onClick:()=>setTab('content'),active:tab==='content'}} right={{label:'Screens',icon:'display',onClick:()=>setTab('screens'),active:tab==='screens'}} more={[{label:'Playlist',icon:'calendar',onClick:()=>setTab('playlist')},{label:'Publish',icon:'display',onClick:()=>setTab('publish')}]}/>
   <main className="ui-main">
-   <PageHeading eyebrow={screen?.label||'Church Display'} title={heading.title} lede={heading.lede||undefined}/>
-   {allScreens.length>1&&<label className="ui-glass ui-glass-tight cd-context"><IconBox><Monitor size={22}/></IconBox>
-    <select className="ui-input" aria-label="Choose display" value={screen?.id??''} onChange={e=>{
-     if(dirty&&!window.confirm('Discard unsaved slide changes before switching screens?'))return;
-     preferredScreen.current=e.target.value;editing.current=false;setDirty(false);setPairCode('');void load();
-    }}>{allScreens.map(candidate=><option key={candidate.id} value={candidate.id}>{candidate.label}</option>)}</select>
-   </label>}
+   <PageHeading eyebrow={allScreens.length===1?screen?.label:undefined} title={screen?headings[tab]:'Church Display'}/>
+   {allScreens.length>1&&<div className="cd-context">
+    <DisplayPicker label="Choose display" hideLabel value={screen?.id??''} options={allScreens.map(candidate=>({value:candidate.id,label:candidate.label}))} onChange={value=>{
+     if(value===screen?.id||(dirty&&!window.confirm('Discard unsaved slide changes before switching screens?')))return;
+     preferredScreen.current=value;editing.current=false;setDirty(false);setPairCode('');void load();
+    }}/>
+   </div>}
    {screen&&<nav className="ui-tabs" aria-label="Church Display sections">{tabs.map(t=><button key={t} type="button" className="ui-tab" aria-current={tab===t?'page':undefined} onClick={()=>setTab(t)}>{capital(t)}</button>)}</nav>}
-   {status&&<p className="ui-notice" data-tone={tone} role="status">{status}</p>}
-   {!loaded?<Glass className="cd-state"><EmptyState icon={<Monitor/>} title="Loading" role="status">Loading your displays…</EmptyState></Glass>
-   :!screen?<Glass className="cd-state"><EmptyState icon={<Monitor/>} title="No display to manage yet">No screen has been assigned to your account. A display owner can give you a manager grant for a screen.</EmptyState></Glass>
+   {status&&screen&&<p className="ui-notice" data-tone={tone} role="status">{status}</p>}
+   {!loaded?<Glass className="cd-state"><EmptyState icon={<Monitor/>} title="Loading displays…" role="status"/></Glass>
+   :!screen&&loadFailed?<Glass className="cd-state"><EmptyState icon={<Monitor/>} title="Couldn’t load displays" role="status"
+    action={<button type="button" className="ui-button ui-button-secondary" onClick={()=>{setLoaded(false);void load();}}>Try again</button>}>Check your connection and try again.</EmptyState></Glass>
+   :!screen?<Glass className="cd-state"><EmptyState icon={<Monitor/>} title={status||'No displays assigned'}>{!status&&'Ask the display owner for access.'}</EmptyState></Glass>
    :<div className="cd-layout" data-tab={tab} {...swipe}>
    {tab==='content'&&<>
     <section className="cd-area-strip" aria-labelledby="cd-slides-title">
@@ -294,7 +302,7 @@ export default function DisplayManager(){
      </StatGrid></div>
      {dirty&&<p className="ui-notice" data-tone="warning">You have unsaved changes. Save, then approve the new revision before publishing.</p>}
      {windowEditor}
-     <Card id="cd-review-title" icon={<Check/>} title="Approve, then publish" hint="Approval for another app does not cover the TV. Publishing is a separate step after approval.">
+     <Card id="cd-review-title" icon={<Check/>} title="Approve, then publish" hint="TV publication requires approval here, even for content approved in another app.">
       <div className="cd-actions">
        <button type="button" className="ui-button ui-button-secondary" disabled={busy||dirty||screen.draftVersion<1||screen.approvedVersion===screen.draftVersion} onClick={()=>command('approve',{expectedVersion:screen.draftVersion})}>Approve exact revision</button>
        <button type="button" className="ui-button" disabled={busy||!canPublish} onClick={()=>command('publish',{expectedVersion:screen.draftVersion})}>Publish approved playlist</button>
@@ -317,15 +325,15 @@ export default function DisplayManager(){
        <span className="ui-row-body"><strong>TV {i+1}</strong><small>Last seen: {d.lastSeen?churchDateTime(d.lastSeen):'Not yet checked in'}</small>
         {!d.revoked&&<button type="button" className="cd-text-button cd-danger-text" aria-label={`Revoke TV ${i+1}`} disabled={busy} onClick={()=>{if(window.confirm('Revoke this screen immediately when it next checks in?'))void command('revoke',{deviceId:d.id});}}>Revoke</button>}</span>
        <Tag tone={d.revoked?'danger':live?'success':undefined}>{d.revoked?'Revoked':live?'Online':'Offline'}</Tag></li>;})}
-    </ul>{devices.length===0&&<p className="ui-hint cd-devices-empty">No TV is paired. That is fine: lvz.app/display shows the main display's published playlist without pairing.</p>}</Glass>
+    </ul>{devices.length===0&&<p className="ui-hint cd-devices-empty">No TVs paired. The main playlist is available at lvz.app/display.</p>}</Glass>
     <Glass className="cd-pair-card" aria-labelledby="cd-pair-title">
      <h2 id="cd-pair-title" className="ui-eyebrow">{pairCode?'One-time pairing code':'Pair a TV'}</h2>
-     <div className="cd-pair-code" aria-live="polite">{pairCode?<><strong>{pairCode}</strong><p>Type this on lvz.app/display?pair=1. It expires in five minutes.</p></>
-      :<p>Optional. Open <strong>lvz.app/display?pair=1</strong> on a TV and type the code to give that TV its own display.</p>}</div>
+     <div className="cd-pair-code" aria-live="polite">{pairCode?<><strong>{codeGroups.map((group,index)=><span key={index}>{group}{index<codeGroups.length-1?'-':''}</span>)}</strong><p>Enter this at lvz.app/display?pair=1 within five minutes.</p></>
+      :<p>Open <strong>lvz.app/display?pair=1</strong> on the TV to connect it to this display.</p>}</div>
      <button type="button" className="ui-button ui-button-block" disabled={busy} onClick={()=>command('pair')}>Create one-time pairing code</button>
     </Glass>
     <Glass className="cd-callout" as="div"><span className="cd-callout-icon" aria-hidden="true"><Check size={22}/></span><div><strong>How the TV plays</strong>
-     <p>Videos play with sound once someone taps the TV screen once (browsers require it). Tap Full screen on the TV. If the network drops or the publication ends, it shows a quiet welcome.</p></div></Glass>
+     <p>Tap Full screen on the TV. Tap once for video sound. The welcome screen appears if the connection drops or the playlist expires.</p></div></Glass>
     <SectionHeader title="Display settings"/>
     <DisplayMotionEditor key={'motion-'+screen.id} screen={screen} busy={busy} command={command}/>
     <OperatingHoursEditor key={screen.id} screen={screen} busy={busy} command={command}/>
