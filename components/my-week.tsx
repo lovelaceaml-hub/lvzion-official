@@ -145,13 +145,14 @@ export default function MyWeek({week:w,agendaMode}:{week:MyWeekState;agendaMode?
      <button type="button" className="mw-round" aria-label="Previous week" disabled={w.busy} onClick={()=>w.moveWeek(-1)}><ChevronLeft size={20}/></button>
      <button type="button" className="mw-round" aria-label="Next week" disabled={w.busy} onClick={()=>w.moveWeek(1)}><ChevronRight size={20}/></button>
     </div>}/>
-    {displayingDay&&<><div className="mw-days" role="group" aria-label="Days this week" data-no-swipe>{w.days.map(d=>{
+    {displayingDay&&<><div className="mw-days" role="group" aria-label="Days this week" data-no-swipe>
+     {[w.days.slice(0,4),w.days.slice(4)].map(days=><div key={days[0]}>{days.map(d=>{
      const count=w.items.filter(i=>i.day===d).length,needs=(w.open??[]).some(o=>o.day===d&&!o.offered);
      return <button type="button" key={d} className="ui-day" aria-pressed={d===w.day} aria-current={d===w.today?'date':undefined} onClick={()=>w.setDay(d)}
       aria-label={'Select '+formatDay(d,{weekday:'long',month:'long',day:'numeric'})+', '+(count?plural(count,'activity','activities'):'nothing for you')+(needs?', a duty needs cover':'')}>
       <span>{formatDay(d,{weekday:'short'})}</span><strong>{Number(d.slice(-2))}</strong>
       <small aria-hidden="true">{Array.from({length:Math.min(count,3)},(_,n)=><i key={n}/>)}{needs&&<i data-tone="cover"/>}</small>
-     </button>;})}</div>
+     </button>;})}</div>)}</div>
     <SectionHeader title={(w.day===w.today?'Today, ':'')+weekday(w.day)+' '+Number(w.day.slice(-2))} id="mw-day" note={today.length?plural(today.length,'item','items'):undefined}/>
     {today.length?<ul className="mw-list" aria-labelledby="mw-day">{today.map(itemRow)}</ul>
      :w.loading?<p className="mw-empty" role="status">Loading week…</p>

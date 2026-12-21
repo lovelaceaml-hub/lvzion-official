@@ -18,10 +18,10 @@
 /* Keep seven days in one row only when the labels and touch targets fit. */
 .mw-week-nav{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:var(--lvz-space-1);margin-left:auto}
 .mw-main>.ui-section-head{flex-wrap:wrap}
-.mw-days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-@container (min-width:21em){
- .mw-days{grid-template-columns:repeat(7,minmax(0,1fr))}
-}
+/* Wrap the last three days together, based on actual text size. No orphaned final day. */
+.mw-days{display:flex;flex-wrap:wrap;gap:6px;--day-width:max(44px,2.75em)}
+.mw-days>div{display:flex;gap:6px;min-width:0;flex:4 1 calc(4 * var(--day-width) + 18px)}
+.mw-days>div:last-child{flex:3 1 calc(3 * var(--day-width) + 12px)}
 .mw-days .ui-day{min-height:var(--lvz-tap);padding:3px 2px;border-radius:var(--lvz-radius-md);box-shadow:none}
 .mw-days .ui-day:not([aria-pressed="true"]){background:transparent;border-color:transparent}
 .mw-days .ui-day[aria-pressed="false"]:hover{background:var(--lvz-sunken)}
