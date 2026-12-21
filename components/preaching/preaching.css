@@ -61,10 +61,10 @@ button.pr-row:hover,.pr-row[aria-current="true"]{background:color-mix(in srgb,va
 /* iPhone Duo two pane rule: from 640px the list stays left and the open session sits beside it; equal halves
  * below 900px so the fold falls between them (docs/design/iphone-duo/README.md). */
 @media (min-width:640px){
- .pr-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--lvz-space-5);align-items:start}
- .pr-detail-pane{display:block;position:sticky;top:var(--lvz-space-4);padding-block:var(--lvz-space-2)}
+ html:not([data-lvz-beside]) :is(.pr-layout:has(>.pr-detail-pane),.pr-place-layout:has(>:nth-child(2))){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--lvz-space-5);align-items:start}
+ .pr-detail-pane{display:block;position:sticky;top:calc(var(--lvz-header-height,56px) + var(--lvz-space-2));max-height:calc(100dvh - var(--lvz-header-height,56px) - 92px);overflow:auto;padding:var(--lvz-space-2) var(--lvz-space-2) var(--lvz-space-4)}
 }
-@media (min-width:900px){.pr-layout{grid-template-columns:minmax(340px,440px) minmax(0,1fr);gap:var(--lvz-space-12)}}
+@media (min-width:900px){html:not([data-lvz-beside]) .pr-layout:has(>.pr-detail-pane){grid-template-columns:minmax(340px,440px) minmax(0,1fr);gap:var(--lvz-space-12)}}
 .pr-app>.ui-notice{margin-bottom:12px}
 .pr-favorite{background:transparent;color:var(--lvz-ink-quiet)}
 .pr-favorite[aria-pressed="true"]{color:var(--lvz-ink)}
@@ -108,3 +108,7 @@ button.pr-row:hover,.pr-row[aria-current="true"]{background:color-mix(in srgb,va
 .pr-team-rules summary{width:fit-content;max-width:100%;padding-block:12px;cursor:pointer}
 .pr-team-rules summary:focus-visible{outline:2px solid var(--lvz-ink);outline-offset:2px}
 .pr-sheet .pr-detail-head .ui-tag,.pr-detail-pane .pr-detail-head .ui-tag{min-height:0;padding-inline:0;background:none}
+
+html[data-lvz-beside] .pr-detail-pane{display:none}
+html[data-lvz-beside] .pr-sheet{width:calc(100% - var(--beside-w,50vw));margin-inline:0 auto}
+.pr-place-layout>div{min-width:0}

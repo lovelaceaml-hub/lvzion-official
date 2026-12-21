@@ -51,10 +51,18 @@ export function WeekBar({week,today,onWeek,disabled}:{week:string;today:string;o
  </div>;
 }
 
-/** True from 640px: the list stays on the left and the open item sits beside it. */
+/** A session shares the page with its list only when Little is not using the other half. */
 export function useWide(){
  const [wide,setWide]=useState(false);
- useEffect(()=>{const q=window.matchMedia('(min-width:640px)');const read=()=>setWide(q.matches);read();q.addEventListener('change',read);return()=>q.removeEventListener('change',read);},[]);
+ useEffect(()=>{
+  const query=window.matchMedia('(min-width:640px)'),root=document.documentElement;
+  const read=()=>setWide(query.matches&&!root.hasAttribute('data-lvz-beside'));
+  const observer=new MutationObserver(read);
+  observer.observe(root,{attributes:true,attributeFilter:['data-lvz-beside']});
+  query.addEventListener('change',read);
+  read();
+  return()=>{query.removeEventListener('change',read);observer.disconnect();};
+ },[]);
  return wide;
 }
 export const newRequestId=()=>crypto.randomUUID();
