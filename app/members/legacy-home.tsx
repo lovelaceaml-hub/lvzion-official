@@ -7,19 +7,19 @@ import AuthShell from '../../components/auth-shell';
 import {postJson} from '../../lib/post-json';
 import {useMemberFeed,useMemberWorkspace} from '../../lib/use-member-workspace';
 
-export default function Members({talkReportNeed}:{talkReportNeed?:ReactNode}){
+export default function Members({talkReportNeed,openWeek}:{talkReportNeed?:ReactNode;openWeek?:boolean}){
  const {data,error}=useMemberWorkspace();
  if(!data)return <AuthShell mark={false} eyebrow="Your community" title="My Week">
   <p role="status" className="ui-notice">{error||'Loading your authorized member space…'}</p>
   {error&&<a className="ui-button ui-button-block lvz-auth-action" href="/sign-in">Sign in</a>}
  </AuthShell>;
  if(data.self.status==='intake'&&!data.permissions.organization)return <UnassignedMember data={data}/>;
- return <HomeWithFeed key={data.self.id} data={data} talkReportNeed={talkReportNeed}/>;
+ return <HomeWithFeed key={data.self.id} data={data} talkReportNeed={talkReportNeed} openWeek={openWeek}/>;
 }
 
-function HomeWithFeed({data,talkReportNeed}:{data:Workspace;talkReportNeed?:ReactNode}){
- const [experience,setExperience,experienceReady]=useMemberFeed(data);
- return <MemberHome workspace={data} manageHref="/members/manage" experience={experience} experienceReady={experienceReady} talkReportNeed={talkReportNeed}
+function HomeWithFeed({data,talkReportNeed,openWeek}:{data:Workspace;talkReportNeed?:ReactNode;openWeek?:boolean}){
+ const [experience,setExperience,experienceReady,experienceFailed]=useMemberFeed(data);
+ return <MemberHome workspace={data} manageHref="/members/manage" experience={experience} experienceReady={experienceReady} experienceFailed={experienceFailed} talkReportNeed={talkReportNeed} openWeek={openWeek}
  onModuleNoticeRead={async noticeId=>{
   const response=await postJson('/api/members/experience/notices',{noticeId});
   if(!response.ok)throw new Error('Notification update failed.');
