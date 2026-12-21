@@ -5,13 +5,13 @@ import {usePathname} from 'next/navigation';
 import AppSwitcher from './app-switcher';
 import FrameDrawer from './frame-drawer';
 import AssistantHost from './assistant/host';
-import {Bell,CalendarDays,ClipboardList,Clock3,Contrast,Grid2X2,Heart,House,Info,LogIn,Menu,Monitor,Music,DoorOpen,UsersRound,UserRound,MoreHorizontal,Search,Sun,Target,MessageCircle,X} from './home-icons';
+import {BookOpen,Film,MapPin,Bell,CalendarDays,ClipboardList,Clock3,Contrast,Grid2X2,Heart,House,Info,LogIn,Menu,Monitor,Music,DoorOpen,UsersRound,UserRound,MoreHorizontal,Search,Sun,Target,MessageCircle,X} from './home-icons';
 import {moduleStyleFor} from '../lib/module-styles';
 import './app-frame.css';
 import {signInFrom} from '../lib/sign-in-return';
 import {clearNeeds} from '../lib/frame/needs';
 import {APPS_OPEN} from '../lib/frame/events';
-const icons={home:House,calendar:CalendarDays,clock:Clock3,apps:Grid2X2,people:UsersRound,user:UserRound,display:Monitor,room:DoorOpen,bell:Bell,info:Info,more:MoreHorizontal,sun:Sun,contrast:Contrast,heart:Heart,music:Music,clipboard:ClipboardList,target:Target,chat:MessageCircle};
+const icons={location:MapPin,book:BookOpen,film:Film,home:House,calendar:CalendarDays,clock:Clock3,apps:Grid2X2,people:UsersRound,user:UserRound,display:Monitor,room:DoorOpen,bell:Bell,info:Info,more:MoreHorizontal,sun:Sun,contrast:Contrast,heart:Heart,music:Music,clipboard:ClipboardList,target:Target,chat:MessageCircle};
 type IconName=keyof typeof icons;
 /** short: an optional shorter visible dock label; the accessible name stays label. */
 export type FrameAction={label:string;short?:string;icon:IconName;onClick?:()=>void;href?:string;active?:boolean;disabled?:boolean};
