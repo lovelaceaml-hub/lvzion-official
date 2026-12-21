@@ -34,3 +34,19 @@
 .lvz-switcher-heading button:focus-visible{outline-width:2px}
 @media(hover:hover){.lvz-switcher .lvz-app-open:hover,.lvz-switcher button:enabled:hover{background:var(--lvz-sunken)}}
 @media(forced-colors:active){.lvz-switcher-views button[aria-pressed=true]{text-decoration:underline}.lvz-switcher .lvz-pin-on{outline:2px solid Highlight;outline-offset:-4px}}
+
+/* The open screen can show two short lists. Keep one column on phones and
+   when the system constrains this sheet to a single display segment. */
+.app-frame[data-lvz-compact] .lvz-switcher{container:apps / inline-size}
+@media(min-width:640px){
+ .app-frame[data-lvz-compact] .lvz-switcher{max-width:min(760px,100% - 24px)}
+}
+@container apps (min-width:600px){
+ .lvz-switcher .lvz-app-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px}
+ .lvz-switcher .ui-sheet-body:has(.lvz-switcher-order){
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px;align-items:start
+ }
+ .lvz-switcher .ui-sheet-body>*{grid-column:1/-1;min-width:0}
+ .lvz-switcher .ui-sheet-body>.lvz-switcher-order{grid-column:1;margin:0}
+ .lvz-switcher .lvz-switcher-order+:is(.lvz-app-grid,.lvz-switcher-empty){grid-column:2;display:block}
+}

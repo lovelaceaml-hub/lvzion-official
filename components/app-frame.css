@@ -221,3 +221,47 @@ html{scroll-padding-top:calc(76px + env(safe-area-inset-top,0px));scroll-padding
  }
  .app-frame[data-lvz-compact] :is(.app-frame-glass,.app-frame-glass-group){box-shadow:none}
 }
+
+/* Constrain What's new to the actual drawer, including short landscape screens. */
+.app-frame[data-lvz-compact] .app-frame-drawer-top{position:relative;z-index:1}
+.app-frame[data-lvz-compact] .app-frame-drawer-top .whats-new{position:static}
+.app-frame[data-lvz-compact] .whats-new-pop{
+ inset-inline:12px;top:100%;width:auto;max-height:calc(100dvh - 88px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+ overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere
+}
+.app-frame[data-lvz-compact] .whats-new-pop li>div{min-width:0}
+
+/* More uses the same compact rhythm as Apps. Size to the sheet, not the device. */
+.app-frame[data-lvz-compact] .app-frame-menu{container:more / inline-size}
+@media(min-width:640px){
+ .app-frame[data-lvz-compact] .app-frame-menu{max-width:min(720px,100% - 24px)}
+}
+@container more (min-width:600px){
+ .app-frame-menu .ui-sheet-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px;align-items:start}
+ .app-frame-menu .app-frame-menu-heading{grid-column:1/-1}
+ .app-frame-menu .ui-sheet-body>div:not(.app-frame-menu-heading)>*{text-align:start}
+ .app-frame[data-lvz-compact] .app-frame-menu .ui-sheet-body>div:nth-child(2)>*{margin-top:0}
+}
+
+/* Keep the member title in the leading pane and the app controls in the
+   trailing pane. Little leaves only a phone-width toolbar for the page. */
+@media(min-width:640px) and (max-width:899px){
+ html:not([data-lvz-beside]) .app-frame[data-lvz-compact][data-signed-out="false"] .app-frame-heading{justify-self:start}
+ html[data-lvz-beside] .app-frame[data-lvz-compact]>.app-frame-header{column-gap:4px}
+ html[data-lvz-beside] .app-frame[data-lvz-compact] .app-frame-heading{padding-inline:2px}
+ html[data-lvz-beside] .app-frame[data-lvz-compact] .app-frame-heading strong{
+  font-size:14px;line-height:1.15;white-space:normal;overflow-wrap:anywhere;text-wrap:balance;text-align:center
+ }
+}
+@media(horizontal-viewport-segments:2){
+ .app-frame[data-lvz-compact]{--drawer-w:min(340px,env(viewport-segment-width 0 0,50vw))}
+ .app-frame[data-lvz-compact][data-signed-out="false"]>.app-frame-header .app-frame-heading{
+  justify-self:start;max-width:min(100%,calc(env(viewport-segment-width 0 0,50vw) - 96px))
+ }
+ .app-frame[data-lvz-compact] dialog.ui-sheet{
+  margin-inline:env(viewport-segment-left 1 0,50vw) 0;
+  max-width:min(560px,env(viewport-segment-width 1 0,50vw))
+ }
+ html[data-lvz-beside] .app-frame[data-lvz-compact] .ui-primary-dock{left:12px}
+ html[data-lvz-beside] .app-frame[data-lvz-compact][data-rail="left"] .ui-primary-dock{left:calc(var(--rail-w) + var(--rail-inset) + 8px)}
+}
