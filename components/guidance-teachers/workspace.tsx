@@ -131,9 +131,10 @@ export default function GuidanceWorkspace(){
   try{
    let response:Response;try{response=await fetch('/api/guidance-teachers',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(command),signal:AbortSignal.timeout(15000)});}catch{throw Error('The save could not be confirmed. Try the same save again; it will not be duplicated.');}
    const result=await readJSON(response) as {ok?:boolean};if(result.ok!==true)throw Error('The save could not be confirmed. Refresh before trying again.');
-   attempt.current=null;setModal(null);
+   attempt.current=null;
    if((command.op==='create'||command.op==='edit')&&command.date!==date){setAnchor(command.date);setDate(command.date);setNotice('Service saved.');}
    else{const refreshed=await load();setNotice(refreshed?'Schedule saved.':'Saved, but the refreshed schedule is unavailable. Tap Refresh.');}
+   setModal(null);
   }finally{busyRef.current=false;setBusy(false);}
  }
  const services=(current?.canView?current.services:[]).filter(s=>mode!=='mine'||s.slots.some(a=>a.memberId===current?.viewerId));
