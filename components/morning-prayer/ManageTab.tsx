@@ -99,7 +99,7 @@ export default function ManageTab(props:Screen&{
 }){
  const {data,rows,today,published,busy,cap,post,canManage,ownerAccess,gathering:g,material:m}=props;
  if(!canManage)return <div className={styles.screen}>
-  <PageHeading eyebrow="Authorized management" title="Manage"/>
+  <PageHeading title="Manage"/>
   <div className="ui-glass"><EmptyState icon={<ShieldCheck/>} title="You do not manage Morning Prayer">The app owner assigns management separately from group and department roles.</EmptyState></div>
  </div>;
  const areas:ManageArea[]=[
@@ -123,7 +123,7 @@ export default function ManageTab(props:Screen&{
  const field='ui-field',input='ui-input';
  const [heading,lede]=AREA_HEADINGS[area];
  return <div className={styles.screen+' '+styles.form}>
-  <PageHeading eyebrow="Authorized management" title={heading} lede={lede}/>
+  <PageHeading title={heading} lede={lede}/>
   {areas.length>1&&<Segmented label="Manage sections" value={area} onChange={props.onArea} options={areas.map(x=>[x,AREA_LABELS[x]] as const)}/>}
 
   {area==='schedule'&&<label className={'ui-glass ui-glass-tight '+styles.monthRow}><span>Month</span><input className={input} type="month" value={props.monthDraft} placeholder="YYYY-MM" pattern="[0-9]{4}-(0[1-9]|1[0-2])" onChange={e=>{
@@ -201,7 +201,7 @@ export default function ManageTab(props:Screen&{
      </div>
      <button type="button" className="ui-button" disabled={busy||d.sourceState!=='checked'} onClick={()=>void post({type:'material_publish',materialId:d.id})}>Publish</button>
     </details>
-   </li>)}</ul></div>:<div className="ui-glass"><EmptyState icon={<FileText/>} title="Nothing waiting">No drafts are waiting to be published.</EmptyState></div>}
+   </li>)}</ul></div>:<div className="ui-glass"><EmptyState icon={<FileText/>} title="No drafts to publish"/></div>}
   </section>}
 
   {area==='materials'&&(cap('edit_materials')||cap('publish_materials'))&&<PwpImport busy={busy} version={data.version} onReload={props.onReload} onNotice={props.onNotice} canEdit={cap('edit_materials')} canPublish={cap('publish_materials')}/>}

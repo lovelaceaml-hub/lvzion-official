@@ -55,7 +55,7 @@ export default function HomeTab({data,rows,today,published,cap,joinable,joinGath
  </div>:null;
 
  return <div className={styles.screen}>
-  <PageHeading eyebrow="Las Vegas Work Mission" title="Begin the day together." lede="A place for preparation, encouragement and prayer."/>
+  <PageHeading title="Morning Prayer"/>
 
   {monthPwp.length>0&&<section className={'ui-hero '+styles.hero} aria-labelledby="wm-pwp-title">
    <div className="ui-hero-copy">

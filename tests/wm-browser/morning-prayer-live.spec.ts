@@ -439,3 +439,20 @@ test('yearly import: review the schedule file, save it in parts, then PWP weeks 
  await expect(page.getByText('Published 2 drafts.')).toBeVisible();
  void f;
 });
+
+
+test('volunteering drops a date that gains a host during refresh',async({page})=>{
+ const f=await setup(page);
+ f.setData({...f.data,openDates:f.data.occurrences});
+ await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+ await page.getByRole('button',{name:'Schedule',exact:true}).click();
+ const dates=page.getByRole('group',{name:'Open dates'});
+ await dates.getByRole('checkbox').check();
+ const submit=page.getByRole('button',{name:'Request to host',exact:true});
+ await expect(submit).toBeEnabled();
+ f.setData({...f.data,openDates:f.data.occurrences.map(o=>({...o,host:'Fictional Host'}))});
+ await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+ await expect(submit).toHaveCount(0);
+ await expect(page.getByText('No open dates to host this month or next.')).toBeVisible();
+ expect(f.commands).toHaveLength(0);
+});

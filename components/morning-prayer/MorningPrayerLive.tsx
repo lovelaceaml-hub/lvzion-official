@@ -116,7 +116,7 @@ export default function MorningPrayerLive(){
      <a className="ui-button ui-button-secondary" href="/members">Back to your apps</a>
     </div>}><span role="alert">{error}</span></EmptyState>
    </section>}
-   {!error&&!data&&<div className={'ui-glass '+styles.state}><EmptyState icon={<Sun/>} title="Loading" role="status">Loading your gathering schedule…</EmptyState></div>}
+   {!error&&!data&&<div className={'ui-glass '+styles.state}><EmptyState icon={<Sun/>} title="Loading schedule…" role="status"/></div>}
    {data&&<div className={styles.content} data-testid="wm-content" {...swipe}>
     {detail?<GatheringDetail {...screen} occurrence={detailOccurrence} backLabel={tab==='home'?'Overview':TAB_LABELS[tab]} onBack={()=>setDetail(null)}/>:<>
      {tab==='home'&&<HomeTab {...screen} month={month} myWeek={myWeek} onWeek={setMyWeek} onOpen={openGathering} onDay={openDay}
