@@ -26,6 +26,7 @@ export default function Composer({id,spaceId,name,people,meId,leader,parentId,se
 }){
  const [draft,setDraft]=useState(''),[pinNext,setPinNext]=useState(false),[files,setFiles]=useState<Pending[]>([]),[sending,setSending]=useState(false);
  const [cursor,setCursor]=useState(0),[active,setActive]=useState(0),[picked,setPicked]=useState<ReadonlySet<string>>(new Set());
+ const attachButton=useRef<HTMLButtonElement>(null);
  const fileInput=useRef<HTMLInputElement>(null),box=useRef<HTMLTextAreaElement>(null),place=useRef<number|null>(null);
  // After a pick, put the cursor after the inserted name in the same paint, before anything else is typed.
  useLayoutEffect(()=>{const at=place.current;if(at===null||!box.current)return;place.current=null;box.current.focus();box.current.setSelectionRange(at,at);},[draft]);
@@ -107,10 +108,10 @@ export default function Composer({id,spaceId,name,people,meId,leader,parentId,se
     <strong title={f.name}>{f.name}</strong>
     <small aria-live="polite">{f.state==='uploading'?'Uploading…':f.state==='failed'?'Upload failed':'Ready'}</small>
    </div>
-   <button type="button" aria-label={'Remove '+f.name} onClick={()=>unattach(f.key)}><X size={18}/></button></li>)}</ul>}
+   <button type="button" aria-label={'Remove '+f.name} onClick={()=>{unattach(f.key);attachButton.current?.focus();}}><X size={18}/></button></li>)}</ul>}
   {leader&&!parentId&&<label className="talk-pin-next"><input type="checkbox" checked={pinNext} onChange={e=>setPinNext(e.target.checked)}/> Pin as an announcement</label>}
   <div className="talk-composer-row">
-   <button type="button" className="talk-round" aria-label="Add pictures or files" onClick={()=>fileInput.current?.click()}><Paperclip size={20}/></button>
+   <button ref={attachButton} type="button" className="talk-round" aria-label="Add pictures or files" onClick={()=>fileInput.current?.click()}><Paperclip size={20}/></button>
    {onPoll&&!parentId&&<button type="button" className="talk-round" aria-label="Make a poll" onClick={onPoll}><ClipboardCheck size={20}/></button>}
    <input ref={fileInput} type="file" multiple accept={ACCEPT} hidden onChange={e=>{void attach(e.target.files);}}/>
    <label className="ui-visually-hidden" htmlFor={id}>{parentId?'Reply':'Message '+name}</label>

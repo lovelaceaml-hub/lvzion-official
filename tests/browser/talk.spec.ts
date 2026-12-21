@@ -599,7 +599,8 @@ test('conversation controls fit a crowded phone and keep a failed attachment ide
    expect(box.width).toBeGreaterThanOrEqual(44);
    expect(box.x+box.width).toBeLessThanOrEqual(321);
   }
-  await remove.click();
+  await remove.press('Enter');
+  await expect(composer.getByRole('button',{name:'Add pictures or files'})).toBeFocused();
   await expect(draft).toHaveValue('Fictional setup update');
   await composer.getByRole('button',{name:'Send',exact:true}).click();
   await page.getByRole('button',{name:/Actions for/}).click();
