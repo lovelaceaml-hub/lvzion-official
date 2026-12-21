@@ -77,7 +77,7 @@ test('phone editor adds a picture and a rooms board in one tap each and saves th
  });
  await page.goto('/display-operations-review');
  await page.getByRole('button',{name:'Picture',exact:true}).click();
- await page.locator('input[type=file]').setInputFiles({name:'flyer.png',mimeType:'image/png',buffer:png});
+ await page.getByRole('region',{name:'Slide 1',exact:true}).locator('input[type=file]').setInputFiles({name:'flyer.png',mimeType:'image/png',buffer:png});
  await expect(page.getByText('The picture is uploaded.')).toBeVisible();
  expect(uploaded).toEqual({type:'image/png',bytes:png.length});
  await expect(page.locator('.cd-frame img.cd-media')).toHaveAttribute('src',`/api/display/media/${media}.png?screen=${screenId}`);
