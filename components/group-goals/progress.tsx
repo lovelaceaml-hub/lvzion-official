@@ -34,7 +34,7 @@ export default function Progress({data,send,busy}:Props){
 
  return <div className="gg-stack">
   {me.canLog?<Hero className="gg-hero" tag="Today" title="Log your activity" titleId="gg-log-title"
-   detail="Preaching, people you shared with, Bible studies and fruits. Every effort counts."
+   detail="Preaching, Bible studies and fruits."
    action={<button type="button" className="ui-button gg-hero-button" onClick={()=>setForm(blank(data.today))}><Plus size={20}/> Log activity</button>}/>
    :<p className="ui-hint">You lead this group. Members log their own activity; their progress shows here.</p>}
 
@@ -54,7 +54,7 @@ export default function Progress({data,send,busy}:Props){
    <TotalsRow totals={u[span]} label={u.name+' totals'}/>
   </Section>)}</div>}
 
-  <Section title="Everyone" note="Listed by name. Encourage one another!">
+  <Section title="Everyone">
    {data.members.length?<ul className="ui-list">{data.members.map(m=><li key={m.id}>
     <Row lead={<IconBox round>{initialsOf(m.name)}</IconBox>} title={m.self?m.name+' (you)':m.name}
      detail={entrySummary(m[span])||'Nothing logged yet'}
@@ -62,7 +62,7 @@ export default function Progress({data,send,busy}:Props){
    </li>)}</ul>:<Empty title="No members placed yet."/>}
   </Section>
 
-  <Section title="Recent activity" note="The last 30 days.">
+  <Section title="Recent activity" note="Last 30 days">
    {data.activity.length?<ul className="gg-feed">{data.activity.map(e=><li key={e.id} className="gg-entry">
     <div className="gg-entry-head"><IconBox round>{initialsOf(e.memberName)}</IconBox>
      <div><strong>{e.mine?'You':e.memberName}</strong><small>{dayLabel(e.date)}{e.fromPreaching?' · From Preaching':''}</small></div>
@@ -74,7 +74,7 @@ export default function Progress({data,send,busy}:Props){
    </li>)}</ul>:<Empty title="No activity yet. Logged preaching and Bible studies appear here for everyone in the group."/>}
   </Section>
 
-  {data.myEntries.length>0&&<Section title="My entries" note="The last 60 days. Tap one to correct or remove it. Entries from Preaching change only when the session's results are corrected there.">
+  {data.myEntries.length>0&&<Section title="My entries" note="Last 60 days. Edit Preaching results in Preaching.">
    <ul className="ui-list">{data.myEntries.map(e=><li key={e.id}>
     {e.fromPreaching?<Row title={dayLabel(e.date)+' · From Preaching'} detail={entrySummary(e)}/>
      :<Row onClick={()=>edit(e)} label={'Edit entry from '+dayLabel(e.date)} title={dayLabel(e.date)} detail={entrySummary(e)}/>}

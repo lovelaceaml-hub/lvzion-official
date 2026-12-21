@@ -89,7 +89,7 @@ export default function Care({data,send,busy,prayersEnabled=false}:Props&{prayer
   </li>;})}</ul>
   {selected&&selectedMode&&<PrayerTopicPanel key={[me.id,me.groupId,me.unitId,me.inGroup,me.groupLeader,selected.id,selected.version,selectedMode].join('/')}
    topic={selected} mode={selectedMode} order={list.indexOf(selected)*2+1} close={closePrayer}/>}
-  </div>:<Empty title={show==='open'?'Nothing open. Share a prayer request, or add a follow-up when someone needs a visit or a call.':'Nothing finished in the last 30 days.'}/>}
+  </div>:<Empty title={show==='open'?'No open prayers or follow-ups.':'Nothing finished in the last 30 days.'}/>}
 
   <Sheet open={form!==null} title={form?.careId?'Edit':form?.kind==='prayer'?'Prayer request':'Follow-up'} onClose={()=>setForm(null)}>
    {form&&<form className="gg-form" onSubmit={e=>{e.preventDefault();if(form.title.trim().length>=2)void save();}}>
