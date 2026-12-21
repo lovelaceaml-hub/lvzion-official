@@ -11,6 +11,7 @@ import {BookingSheet,NoticeList} from './booking-sheet';
 import './reservations.css';
 import {BookingChanges,ResourceManagement} from './changes';
 import {ResourceExtras} from './resource-extras';
+import {RoomPicker,timeChoices} from './room-picker';
 import {ReservationHistory} from './history';
 import {ResourceInventory} from './inventory';
 import {Callout,DateBlock,KindIcon,duration,longDay,shortRange,timeRange} from './parts';
@@ -290,18 +291,18 @@ export default function Reservations({schedule:s,changeDay,submit,preview,refres
    {error&&<p role="alert" className="ui-notice sr-error" data-tone="danger">{error}</p>}
    {step===0?<form onSubmit={e=>{e.preventDefault();void review();}}>
     <div className="ui-glass sr-form-card">
-     <label className="ui-field">Resource<select className="ui-input" aria-label="Resource" value={resource} required onChange={e=>{setResource(e.target.value);setExtras(extras.filter(id=>s.resources.find(r=>r.id===id)?.kind!==s.resources.find(r=>r.id===e.target.value)?.kind));setStart(null);setEnd(null);}}>{s.resources.filter(r=>r.active!==false).map(r=><option key={r.id} value={r.id}>{r.name} · {kindLabels[r.kind]}</option>)}</select></label>
+     <RoomPicker label="Resource" value={resource} placeholder="Choose a resource" onChange={value=>{setResource(value);setExtras(extras.filter(id=>s.resources.find(r=>r.id===id)?.kind!==s.resources.find(r=>r.id===value)?.kind));setStart(null);setEnd(null);}} options={s.resources.filter(r=>r.active!==false).map(r=>({value:r.id,label:r.name+" · "+kindLabels[r.kind]}))}/>
      {!priority&&<ResourceExtras resources={s.resources} primary={resource} value={extras} onChange={ids=>{setExtras(ids);setStart(null);setEnd(null);}}/>}
     </div>
     <div className="ui-glass sr-form-card">
-     {!hold&&<label className="ui-field">Purpose<select className="ui-input" aria-label="Purpose" value={purpose} onChange={e=>{setPurpose(e.target.value as Purpose);setDetail('');}}>{purposes.filter(p=>!priority||p.id!=='other').map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label>}
+     {!hold&&<RoomPicker label="Purpose" value={purpose} onChange={value=>{setPurpose(value as Purpose);setDetail('');}} options={purposes.filter(p=>!priority||p.id!=='other').map(p=>({value:p.id,label:p.label}))}/>}
      <label className="ui-field">{hold?'Hold reason':purposes.find(p=>p.id===purpose)?.detail}<input className="ui-input" value={detail} onChange={e=>setDetail(e.target.value)} required minLength={hold?5:1} maxLength={hold||purpose==='other'?240:120}/></label>
      <p className="ui-hint sr-field-note">{hold?'Private to room managers.':purpose==='other'?'Members placed in a group can see this purpose.':'Private to you and room managers.'}</p>
     </div>
     <div className="ui-glass sr-form-card">
      <div className="sr-two">
-      <label className="ui-field">Start<select className="ui-input" aria-label="Start" value={start??''} required onChange={e=>{setStart(Number(e.target.value));setEnd(null);}}><option value="" disabled>Select start</option>{startChoices.map(n=><option key={n} value={n}>{clock(n)}</option>)}</select></label>
-      <label className="ui-field">End<select className="ui-input" aria-label="End" value={end??''} required disabled={start===null} onChange={e=>setEnd(Number(e.target.value))}><option value="" disabled>Select end</option>{ends.map(n=><option key={n} value={n}>{clock(n)}</option>)}</select></label>
+      <RoomPicker label="Start" value={start===null?'':String(start)} placeholder="Select start" onChange={value=>{setStart(Number(value));setEnd(null);}} options={timeChoices(startChoices)}/>
+      <RoomPicker label="End" value={end===null?'':String(end)} placeholder="Select end" disabled={start===null} onChange={value=>setEnd(Number(value))} options={timeChoices(ends)}/>
      </div>
      {!startChoices.length&&<p role="status" className="ui-hint">No available times. Choose a different resource or date.</p>}
     </div>

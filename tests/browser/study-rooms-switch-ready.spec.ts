@@ -1,3 +1,4 @@
+import {studyPicker} from './study-picker';
 import {test,expect} from '@playwright/test';
 import {openStudyRoute} from './study-route-fixture';
 import {openManagement} from './study-navigation';
@@ -78,7 +79,10 @@ test('priority booking shows exactly what happens to the other booking before th
  await page.getByRole('button',{name:'Ask for this time'}).click();
  const form=page.getByRole('dialog',{name:'Reserve a resource'});
  await expect(form.getByRole('heading',{name:'Ask for a booked time'})).toBeVisible();
- await expect(form.getByLabel('Purpose').locator('option')).toHaveText(['Contact','New Member']);
+ await studyPicker(form,'Purpose').click();
+ const choices=form.getByRole('listbox',{name:'Purpose',exact:true});
+ await expect(choices.getByRole('option')).toHaveText(['Contact','New Member']);
+ await choices.press('Escape');
  await form.getByLabel('Contact name').fill('Fictional contact');
  await form.getByRole('button',{name:'Review reservation'}).click();
  await expect(form.getByText('The booking in Room 1 from 12:00 PM to 1:00 PM moves to Room 3.')).toBeVisible();

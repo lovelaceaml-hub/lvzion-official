@@ -4,6 +4,7 @@ import {addDay,clock,startOptions,endOptions,purposes,bookingResources,validRang
 import type {Booking,Schedule,BookingCommand,Purpose} from '../../lib/study-rooms/domain';
 import type {AdminCommand,AdminData} from '../../lib/study-rooms/admin';
 import {ResourceExtras} from './resource-extras';
+import {ClosurePicker,RoomPicker,timeChoices} from './room-picker';
 import {useReceiptSave} from './use-receipt-save';
 import {longDay} from './parts';
 
@@ -49,17 +50,17 @@ export function BookingChanges({booking:b,schedule:s,submit,loadDay,changeDay}:{
    <h2>{mode==='reschedule'?'Change your reservation':'Release remaining time'}</h2>
    <p className="ui-hint">{mode==='reschedule'?'Your original reservation stays intact unless the change succeeds.':'All selected resources release their remaining full 30-minute slots together. Elapsed time stays in the history.'}</p>
    {error&&<p role="alert" className="ui-notice sr-error" data-tone="danger">{error}</p>}
-   {!review?<form onSubmit={e=>{e.preventDefault();setReview(true);}}>
+   {!review?<form onSubmit={e=>{e.preventDefault();if(mode==='reschedule'&&(start<0||end<0))return;setReview(true);}}>
     {mode==='reschedule'&&<>
      <label className="ui-field">New date<input className="ui-input" aria-label="New date" type="date" value={day} min={firstDay} max={lastDay} required onChange={e=>{void selectDate(e.target.value);}}/></label>
      {s.firstDay&&<p className="ui-hint">Booking here starts {longDay(s.firstDay)}. An earlier day cannot be chosen.</p>}
-     <label className="ui-field">New resource<select className="ui-input" aria-label="New resource" value={resource} onChange={e=>{setResource(e.target.value);setExtras(extras.filter(id=>data.resources.find(r=>r.id===id)?.kind!==data.resources.find(r=>r.id===e.target.value)?.kind));setStart(-1);setEnd(-1);}}>{data.resources.filter(r=>r.active!==false).map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
+     <RoomPicker label="New resource" value={resource} onChange={value=>{setResource(value);setExtras(extras.filter(id=>data.resources.find(r=>r.id===id)?.kind!==data.resources.find(r=>r.id===value)?.kind));setStart(-1);setEnd(-1);}} options={data.resources.filter(r=>r.active!==false).map(r=>({value:r.id,label:r.name}))}/>
      <ResourceExtras resources={data.resources} primary={resource} value={extras} onChange={ids=>{setExtras(ids);setStart(-1);setEnd(-1);}}/>
      <div className="sr-two">
-      <label className="ui-field">New start<select className="ui-input" aria-label="New start" required value={start<0?'':start} onChange={e=>{setStart(Number(e.target.value));setEnd(-1);}}><option value="" disabled>Choose start</option>{startOptions(data,selection,b.id).map(n=><option key={n} value={n}>{clock(n)}</option>)}</select></label>
-      <label className="ui-field">New end<select className="ui-input" aria-label="New end" required value={end<0?'':end} onChange={e=>setEnd(Number(e.target.value))}><option value="" disabled>Choose end</option>{endOptions(data,selection,start,b.id).map(n=><option key={n} value={n}>{clock(n)}</option>)}</select></label>
+      <RoomPicker label="New start" value={start<0?'':String(start)} placeholder="Choose start" onChange={value=>{setStart(Number(value));setEnd(-1);}} options={timeChoices(startOptions(data,selection,b.id))}/>
+      <RoomPicker label="New end" value={end<0?'':String(end)} placeholder="Choose end" onChange={value=>setEnd(Number(value))} options={timeChoices(endOptions(data,selection,start,b.id))}/>
      </div>
-     <label className="ui-field">Purpose<select className="ui-input" aria-label="Change purpose" value={purpose} onChange={e=>{setPurpose(e.target.value as Purpose);setDetail('');}}>{purposes.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label>
+     <RoomPicker fieldLabel="Purpose" label="Change purpose" value={purpose} onChange={value=>{setPurpose(value as Purpose);setDetail('');}} options={purposes.map(p=>({value:p.id,label:p.label}))}/>
      <label className="ui-field">Private detail<input className="ui-input" aria-label="Private detail" value={detail} required maxLength={purpose==='other'?240:120} onChange={e=>setDetail(e.target.value)}/></label>
     </>}
     <label className="ui-field">Reason for change<input className="ui-input" aria-label="Reason for change" value={reason} required minLength={5} maxLength={240} onChange={e=>setReason(e.target.value)}/></label>
@@ -101,11 +102,11 @@ export function ResourceManagement({data,today,save}:{data:AdminData;today:strin
   </details>
   <details className="sr-disclosure"><summary>Add a date-specific closure</summary>
    <form className="sr-config-form" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);void send({action:'closure.add',resourceId:String(f.get('resourceId')),day:String(f.get('day')),start:Number(f.get('start')),end:Number(f.get('end')),reason:String(f.get('reason'))});}}>
-    <label className="ui-field">Closure resource<select className="ui-input" name="resourceId" aria-label="Closure resource"><option value="">All resources</option>{data.resources.filter(r=>r.active).map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
+    <ClosurePicker name="resourceId" label="Closure resource" initial="" options={[{value:"",label:"All resources"},...data.resources.filter(r=>r.active).map(r=>({value:r.id,label:r.name}))]}/>
     <label className="ui-field">Closure date<input className="ui-input" type="date" aria-label="Closure date" name="day" defaultValue={today} min={today} max={addDay(today,365)} required/></label>
     <div className="sr-two">
-     <label className="ui-field">Closure starts<select className="ui-input" name="start" aria-label="Closure starts" defaultValue="600">{startMinutes.map(n=><option key={n} value={n}>{clock(n)}</option>)}</select></label>
-     <label className="ui-field">Closure ends<select className="ui-input" name="end" aria-label="Closure ends" defaultValue="660">{endMinutes.map(n=><option key={n} value={n}>{clock(n)}</option>)}</select></label>
+     <ClosurePicker name="start" label="Closure starts" initial="600" options={timeChoices(startMinutes)}/>
+     <ClosurePicker name="end" label="Closure ends" initial="660" options={timeChoices(endMinutes)}/>
     </div>
     <label className="ui-field">Private closure reason<input className="ui-input" name="reason" aria-label="Private closure reason" minLength={5} maxLength={240} required/></label>
     <button className="ui-button ui-button-secondary" disabled={busy}>Confirm closure</button>

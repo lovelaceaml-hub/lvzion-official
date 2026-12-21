@@ -284,3 +284,8 @@
 .sr-note-line{color:var(--lvz-ink-quiet)}
 @media (prefers-reduced-motion:reduce){.sr-scroll td.sr-reserved>button.sr-booked{transition:none}}
 .sr-notice-link{font:inherit;padding:0;border:0;background:none;color:inherit;text-decoration:underline;cursor:pointer}
+
+/* The shared Picker positions against a 240px minimum. Keep that width in room sheets. */
+.sr-picker{min-width:0}
+.sr-picker .ui-picker-pop{width:min(240px,calc(100vw - 32px));min-width:0}
+.sr-picker .ui-picker-pop [role="option"]>span{white-space:normal;overflow-wrap:anywhere}

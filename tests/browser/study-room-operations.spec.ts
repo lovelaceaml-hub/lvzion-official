@@ -1,3 +1,4 @@
+import {chooseStudyOption} from './study-picker';
 import {openManagement} from './study-navigation';
 import {startReservation} from './study-navigation';
 import {test,expect} from '@playwright/test';
@@ -35,7 +36,7 @@ test('manager can configure inventory during an application-local booking pause'
  await expect(page.getByText(/Booking status: Paused/)).toBeVisible();
  await expect(page.locator('.sr-gate')).toContainText('Bookings are paused.');
  await page.getByText('Add a room, whiteboard or TV').click();
- await page.getByLabel('New resource kind').selectOption('whiteboard');
+ await chooseStudyOption(page,'New resource kind','Whiteboard');
  await page.getByLabel('New resource name').fill('New Large Whiteboard');
  await page.getByLabel('Inventory change reason').fill('Fictional inventory expansion');
  await page.getByRole('button',{name:'Add resource'}).click();
@@ -49,10 +50,10 @@ test('weekly calendars start empty and save only explicitly added intervals',asy
  await page.getByText('Manage weekly service restrictions').click();
  await expect(page.getByText('No weekly restrictions configured.')).toBeVisible();
  await page.getByRole('button',{name:'Add weekly interval'}).click();
- await page.getByLabel('Weekly day 1').selectOption('3');
+ await chooseStudyOption(page,'Weekly day 1',"Wednesday");
  await page.getByLabel('Weekly label 1').fill('Fictional room cleaning');
- await page.getByLabel('Weekly starts 1').selectOption('1080');
- await page.getByLabel('Weekly ends 1').selectOption('1110');
+ await chooseStudyOption(page,'Weekly starts 1',1080);
+ await chooseStudyOption(page,'Weekly ends 1',1110);
  await page.getByLabel('Weekly change reason').fill('Explicit fictional weekly restriction');
  await page.getByRole('button',{name:'Review and save weekly restrictions'}).click();
  await expect.poll(()=>f.commands.length).toBe(1);
