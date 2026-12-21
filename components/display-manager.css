@@ -16,7 +16,8 @@
 .cd-context .ui-picker-field{margin:0}
 .cd-manage .ui-picker-button{width:100%;justify-content:space-between;padding:.375rem .75rem;border:1px solid var(--lvz-line-input);border-radius:var(--lvz-radius-md);background:var(--lvz-surface)}
 .cd-manage .ui-picker-button>span{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
-.cd-manage .ui-picker-pop [role="option"]>span{min-width:0;overflow-wrap:anywhere}
+.cd-manage .ui-picker-pop [role="option"]{padding-block:var(--lvz-space-1)}
+.cd-manage .ui-picker-pop [role="option"]>span{min-width:0;white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
 
 /* Layout: one column on phones; from 900px a sticky preview column sits beside the editor. */
 .cd-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--lvz-space-4);align-items:start}
