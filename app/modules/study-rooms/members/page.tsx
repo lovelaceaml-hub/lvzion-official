@@ -61,8 +61,8 @@ export default function GroupAccess(){
    {data?.groups.length===0&&<EmptyState icon={<UsersRound/>} title="No groups to manage."/>}
    {data?.groups.map(g=><section key={g.id} aria-labelledby={'group-'+g.id}>
     <SectionHeader id={'group-'+g.id} title={g.name} note={`${g.members.filter(m=>accessState(m).on).length} of ${g.members.length} can book`}/>
-    <div className="ui-glass ui-glass-tight">{g.members.length?<ul className="ui-list">{g.members.map(m=><MemberRow key={m.id} member={m} busy={busy===m.id} toggle={m2=>{void toggle(m2);}}/>)}</ul>
-     :<EmptyState icon={<UsersRound/>} title="No members in this group yet."/>}</div>
+    {g.members.length?<ul className="ui-list">{g.members.map(m=><MemberRow key={m.id} member={m} busy={busy===m.id} toggle={m2=>{void toggle(m2);}}/>)}</ul>
+     :<EmptyState icon={<UsersRound/>} title="No members in this group yet."/>}
    </section>)}
    {!!data?.groups.length&&<p className="ui-hint">Leaders and room managers can always book.</p>}
   </main>

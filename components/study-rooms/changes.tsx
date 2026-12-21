@@ -69,7 +69,7 @@ export function BookingChanges({booking:b,schedule:s,submit,loadDay,changeDay}:{
      <button type="button" className="ui-button ui-button-secondary ui-button-block" disabled={busy} onClick={close}>Keep original reservation</button>
     </div>
    </form>:<>
-    <dl className="ui-glass ui-pairs sr-summary sr-change-summary">
+    <dl className="ui-pairs sr-summary sr-change-summary">
      <dt>Original</dt><dd>{b.day} · {range(b.start,b.end)}</dd>
      <dt>{mode==='reschedule'?'New time':'Release from'}</dt><dd>{mode==='reschedule'?day+' · '+range(start,end):clock(nextSlot(s.nowMinute))}</dd>
      {mode==='reschedule'&&<><dt>Resource</dt><dd>{resourceNames(data.resources,selection)}</dd></>}
@@ -87,7 +87,7 @@ export function BookingChanges({booking:b,schedule:s,submit,loadDay,changeDay}:{
 export function ResourceManagement({data,today,save}:{data:AdminData;today:string;save:(c:AdminCommand)=>Promise<void>}){
  const {busy,error,message,send}=useReceiptSave<Omit<AdminCommand,'requestId'>>(save,'Management change saved. Existing bookings were not displaced.');
  const closures=data.closures.filter(c=>c.active);
- return <section className="ui-glass sr-section">
+ return <section className="sr-section">
   <h2>Resources & date closures</h2>
   <p className="ui-hint">Closing a resource or time cannot evict an existing reservation. Cancel or reschedule affected bookings explicitly first.</p>
   {error&&<p role="alert" className="ui-notice sr-error" data-tone="danger">{error}</p>}

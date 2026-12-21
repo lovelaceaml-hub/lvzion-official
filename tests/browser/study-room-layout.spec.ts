@@ -141,3 +141,23 @@ test('schedule labels every half-hour and selected slots open the reservation fo
  await page.getByRole('button',{name:'Reserve',exact:true}).click();
  await expect(page.getByRole('dialog',{name:'Reserve a resource'})).toBeVisible();
 });
+
+test('sideways schedule keeps the last time reachable above Reserve',async({page})=>{
+ await page.setViewportSize({width:678,height:466});
+ await openStudyRoute(page);
+ await expect(page.locator('.app-frame')).toHaveAttribute('data-rail','right');
+ const grid=page.locator('.sr-scroll');
+ await expect(grid).toHaveCSS('overflow-y','auto');
+ await grid.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+ const last=page.getByRole('button',{name:'Room 2, 10:30 PM, available',exact:true});
+ await expect(last).toBeInViewport({ratio:1});
+ await last.click();
+ await expect(last).toHaveAttribute('aria-pressed','true');
+ const header=grid.getByRole('columnheader',{name:'Time',exact:true});
+ const tray=page.locator('.sr-reserve-dock');
+ const [top,slot,action]=await Promise.all([header.boundingBox(),last.boundingBox(),tray.boundingBox()]);
+ expect(slot!.y).toBeGreaterThanOrEqual(top!.y+top!.height-1);
+ expect(slot!.y+slot!.height).toBeLessThanOrEqual(action!.y+1);
+ await tray.getByRole('button',{name:'Reserve',exact:true}).click();
+ await expect(studyPicker(page.getByRole('dialog',{name:'Reserve a resource'}),'Start')).toHaveText('10:30 PM');
+});

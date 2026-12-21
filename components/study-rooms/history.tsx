@@ -5,7 +5,7 @@ import {addDay,bookingResources,clock,purposeLabel,resourceNames} from '../../li
 import type {Resource} from '../../lib/study-rooms/domain';
 import {parseHistoryQuery} from '../../lib/study-rooms/history';
 import {Clock3} from '../home-icons';
-import {EmptyState,IconBox,PageHeading} from '../ui-kit';
+import {EmptyState,PageHeading} from '../ui-kit';
 import {KindIcon,monthDay,timeRange} from './parts';
 import type {HistoryPage,HistoryQuery} from '../../lib/study-rooms/history';
 
@@ -31,7 +31,7 @@ export function ReservationHistory({today,canManage,resources,read,tabs}:{today:
  return <section className="sr-history" aria-labelledby="sr-history-title">
   <PageHeading id="sr-history-title" title="Reservation history" lede="Choose any 31-day period."/>
   {tabs}
-  <div className="ui-glass sr-form-card sr-history-range">
+  <div className="sr-form-card sr-history-range">
    <div className="sr-two">
     <label className="ui-field">History from<input className="ui-input" aria-label="History from" type="date" value={from} onChange={e=>{setFrom(e.target.value);setOffset(0);}}/></label>
     <label className="ui-field">History through<input className="ui-input" aria-label="History through" type="date" value={to} onChange={e=>{setTo(e.target.value);setOffset(0);}}/></label>
@@ -42,8 +42,8 @@ export function ReservationHistory({today,canManage,resources,read,tabs}:{today:
   {error&&<p role="alert" className="ui-notice sr-error" data-tone="danger">{error}</p>}
   {page&&<>
    <p role="status" className="ui-hint sr-history-count">{page.total} reservation{page.total===1?'':'s'} in this date range.</p>
-   {page.bookings.length>0?<div className="ui-glass ui-glass-tight"><ul className="ui-list sr-history-list">{page.bookings.map(b=><li key={b.id}><article className="sr-history-row">
-    <IconBox><KindIcon kind={kindOf(b)}/></IconBox>
+   {page.bookings.length>0?<ul className="ui-list sr-history-list">{page.bookings.map(b=><li key={b.id}><article className="sr-history-row">
+    <KindIcon kind={kindOf(b)} size={18}/>
     <div className="sr-item-body">
      <strong>{b.resourceNames?b.resourceNames.join(' + '):resourceNames(resources,bookingResources(b),'Resource')} · {monthDay(b.day)}</strong>
      <small>{timeRange(b.start,b.end)}{managed?' · '+b.label:''}</small>
@@ -58,8 +58,8 @@ export function ReservationHistory({today,canManage,resources,read,tabs}:{today:
      </dl></details>
     </div>
     <span className="ui-tag sr-state" data-state={b.state} data-tone={b.state==='confirmed'?undefined:'muted'}>{stateLabel[b.state]??b.state}</span>
-   </article></li>)}</ul></div>
-   :<div className="ui-glass sr-empty-card"><EmptyState icon={<Clock3/>} title="No reservations in this period.">Choose an earlier start date to look further back.</EmptyState></div>}
+   </article></li>)}</ul>
+   :<EmptyState icon={<Clock3/>} title="No reservations in this period."/>}
    {(offset>0||page.nextOffset!==null)&&<div className="sr-action-row sr-pager">
     <button type="button" className="ui-button ui-button-secondary" disabled={offset===0||busy} onClick={()=>setOffset(Math.max(0,offset-50))}>Previous page</button>
     <button type="button" className="ui-button ui-button-secondary" disabled={page.nextOffset===null||busy} onClick={()=>setOffset(page.nextOffset!)}>Next page</button>
