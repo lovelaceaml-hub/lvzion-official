@@ -1,0 +1,21 @@
+/* Keep the conversation label readable when both counters are present. */
+.talk-inbox .talk-ends{flex-wrap:wrap;justify-content:flex-end;max-width:4.25rem}
+.talk-inbox .talk-ends:has(> :nth-child(2)){flex-direction:column;align-items:flex-end}
+.talk-inbox [data-talk-room][aria-current="page"]{border-radius:var(--lvz-radius-md);padding-inline:var(--lvz-space-2)}
+.talk-inbox .talk-threads-entry:first-child{margin-block-start:0}
+
+/* A narrow action column may shrink without forcing the message row offscreen. */
+.talk-list-actions>li{grid-template-columns:minmax(0,1fr) auto}
+.talk-list-actions .talk-saved-done{margin-inline-end:0}
+@media (max-width:360px){
+ .talk-list-actions>li{grid-template-columns:minmax(0,1fr);gap:0}
+ .talk-list-actions .talk-saved-done{justify-self:end}
+}
+.talk-inbox .talk-count{height:auto;min-height:24px;line-height:1.35;padding-block:2px}
+:root[data-lvz-scheme="dark"] .talk-inbox .talk-count[data-for-you]{color:var(--lvz-ground)}
+@media (max-width:360px){
+ .talk-inbox [data-talk-room]:has(.talk-ends){display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:var(--lvz-space-2);row-gap:var(--lvz-space-1)}
+ .talk-inbox [data-talk-room]:has(.talk-ends)>.ui-row-body{grid-column:2;grid-row:1}
+ .talk-inbox [data-talk-room]:has(.talk-ends)>svg:last-child{grid-column:3;grid-row:1}
+ .talk-inbox [data-talk-room] .talk-ends{grid-column:2;grid-row:2;max-width:none;flex-direction:row;justify-content:flex-start}
+}

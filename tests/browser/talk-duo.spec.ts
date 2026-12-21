@@ -124,6 +124,44 @@ test.describe('Talk v2 on an isolated loopback server',()=>{
   }finally{await fixture.close();}
  });
 
+ test('long room names and both unread counts fit the Talk inbox',async({page})=>{
+  const fixture=await openGroupGoals(page,{as:member.ben,path:origin+'/talk'});
+  try{
+   const name='Fictional North Valley Weekend Welcome and Visitor Orientation Team';
+   const roomId='10000000-0000-4000-8000-000000000099';
+   const inbox=page.getByRole('navigation',{name:'Talk conversations'});
+   await page.route('**/api/talk',route=>route.fulfill({json:{spaces:[{
+    id:roomId,kind:'unit',name,groupId:roomId,groupName:'Fictional North Valley',unitId:roomId,leader:true,
+    unread:125,forYou:102,lastAt:'2026-12-18T20:00:00Z',
+   }]}}));
+   await page.reload();
+   const room=inbox.getByRole('link',{name:name+' chat, 125 new, 102 for you'});
+   await expect(room).toBeVisible();
+   for(const width of [320,390,720]){
+    await page.setViewportSize({width,height:950});
+    await expect.poll(()=>room.evaluate(element=>element.scrollWidth<=element.clientWidth+1)).toBe(true);
+    const [mention,unread]=await room.locator('.talk-count').all();
+    const [first,second]=await Promise.all([mention.boundingBox(),unread.boundingBox()]);
+    if(width===320)expect(first!.x).toBeLessThan(second!.x);
+    else expect(first!.y).toBeLessThan(second!.y);
+    await room.focus();
+    await expect(room).toBeFocused();
+    if(process.env.LVZ_SCREENSHOT_DIR)await page.screenshot({path:process.env.LVZ_SCREENSHOT_DIR+'/talk-inbox-'+width+'.png'});
+   }
+   await page.setViewportSize({width:320,height:850});
+   await page.evaluate(()=>{
+    document.documentElement.dataset.lvzScheme='dark';
+    for(const size of ['xs','sm','md','lg']){
+     const key='--lvz-text-'+size;
+     const value=getComputedStyle(document.documentElement).getPropertyValue(key);
+     document.documentElement.style.setProperty(key,parseFloat(value)*2+'px');
+    }
+   });
+   await expect.poll(()=>room.evaluate(element=>element.scrollWidth<=element.clientWidth+1)).toBe(true);
+   await expect.poll(()=>room.locator('.talk-count').evaluateAll(counts=>counts.every(count=>count.scrollHeight<=count.clientHeight+1))).toBe(true);
+  }finally{await fixture.close();}
+ });
+
  test('Duo preserves history, writer-only Seen by and thread mute, then clears the revoked space',async({page})=>{
   test.setTimeout(65000);
   const fixture=await openGroupGoals(page,{as:member.ben,path:origin+'/talk'});
