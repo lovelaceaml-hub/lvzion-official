@@ -6,7 +6,8 @@ import {Bell,Clock3} from '../home-icons';
 import {IconBox,Row} from '../ui-kit';
 import {signInFrom} from '../../lib/sign-in-return';
 import {reminderLabel} from './save';
-import {useTalkRefresh} from './use-talk-refresh';
+import {useLeaderRoomRecheck,useTalkRefresh} from './use-talk-refresh';
+import {isGroupLeaderSpace} from './space-kind';
 import TalkListStatus from './list-status';
 import './talk.css';
 import './lists.css';
@@ -70,6 +71,7 @@ export default function TalkSaved({v2=false}:{v2?:boolean}={}){
   }
  },[]);
  const {view,error,load,conceal}=useSaved(checkWrite);
+ useLeaderRoomRecheck(Boolean(view?.items.some(item=>isGroupLeaderSpace(item.spaceKind))),load);
  useEffect(()=>()=>write.current?.controller.abort(),[]);
  useEffect(()=>{
   if(!pending&&view&&focusNotice.current){

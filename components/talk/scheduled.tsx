@@ -8,7 +8,8 @@ import {signInFrom} from '../../lib/sign-in-return';
 import {reminderLabel} from './save';
 import type {Send} from './composer';
 import TalkListStatus from './list-status';
-import {useTalkRefresh} from './use-talk-refresh';
+import {useLeaderRoomRecheck,useTalkRefresh} from './use-talk-refresh';
+import {isGroupLeaderSpace} from './space-kind';
 import './talk.css';
 import './lists.css';
 
@@ -48,6 +49,7 @@ const excerpt=(text:string,max=90)=>text.length>max?text.slice(0,max-1).trimEnd(
 /** The Scheduled page: each waiting post with where and when it goes, and Cancel. */
 export default function TalkScheduled(){
  const {view,error,load}=useScheduled();
+ useLeaderRoomRecheck(Boolean(view?.items.some(item=>isGroupLeaderSpace(item.spaceKind))),load);
  const [notice,setNotice]=useState('');
  async function cancel(id:string){
   const r=await fetch('/api/talk/command',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},
