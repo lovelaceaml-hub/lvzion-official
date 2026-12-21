@@ -24,7 +24,8 @@ export function MemberFormPicker({label,name,value,options,onChange,disabled,req
    aria-hidden="true" tabIndex={-1} onChange={()=>{}} onInvalid={event=>{
     event.preventDefault();
     setInvalid(true);
-    if(event.currentTarget.form?.querySelector(':invalid')===event.currentTarget)trigger()?.focus();
+    const firstInvalid=event.currentTarget.form?.querySelector('input:invalid,select:invalid,textarea:invalid');
+    if(firstInvalid===event.currentTarget)trigger()?.focus();
    }}/>
   {invalid&&!selected&&!disabled&&<p role="alert" className="fine-print">Choose an option for {label.toLowerCase()}.</p>}
  </div>;
