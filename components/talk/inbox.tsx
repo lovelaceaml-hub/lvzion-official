@@ -14,6 +14,8 @@ import TalkListStatus from './list-status';
 import './talk.css';
 import './lists.css';
 
+const LEADER_ROOM_RECHECK_MS=60_000;
+
 /** Loads the member's spaces (optionally one group's) and refreshes on return. */
 export function useInbox(group:string|null=null,workspace=false){
  const [inbox,setInbox]=useState<Inbox|null>(null),[error,setError]=useState<{status:number;text:string}|null>(null);
@@ -25,7 +27,11 @@ export function useInbox(group:string|null=null,workspace=false){
    const d=await r.json().catch(()=>null);
    if(current!==sequence.current)return;
    if(!r.ok||!Array.isArray(d?.spaces)){
-    if(workspace&&[401,403,404].includes(r.status))setInbox(null);
+    if([401,403,404].includes(r.status))setInbox(previous=>{
+     if(workspace)return null;
+     if(!previous?.spaces.some(space=>isGroupLeaderSpace(space.kind)))return previous;
+     return {...previous,spaces:previous.spaces.filter(space=>!isGroupLeaderSpace(space.kind))};
+    });
     setError({status:r.status,text:d?.error??'Talk could not be opened.'});return;
    }
    setInbox(d as Inbox);setError(null);
@@ -38,6 +44,15 @@ export function useInbox(group:string|null=null,workspace=false){
   if(workspace)window.addEventListener('pageshow',refresh);
   return()=>{sequence.current++;window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('pageshow',refresh);};
  },[load,workspace]);
+ // A leader can lose an appointment with the inbox open and no conversation subscribed.
+ const hasLeaderRoom=Boolean(inbox?.spaces.some(space=>isGroupLeaderSpace(space.kind)));
+ useEffect(()=>{
+  if(!hasLeaderRoom)return;
+  const timer=window.setInterval(()=>{
+   if(document.visibilityState==='visible')void load();
+  },LEADER_ROOM_RECHECK_MS);
+  return()=>window.clearInterval(timer);
+ },[hasLeaderRoom,load]);
  return {inbox,error,load};
 }
 
