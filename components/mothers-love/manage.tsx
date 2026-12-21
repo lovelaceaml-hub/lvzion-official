@@ -1,6 +1,6 @@
 'use client';
 /** Manage for reviewers (every group leader, pastoral staff, manager grant, owner; ml-d09). December 2026 look. */
-import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
+import {useCallback,useEffect,useMemo,useRef,useState,type MouseEvent} from 'react';
 import {FrameControls} from '../app-frame';
 import Picker from '../picker';
 import {ClipboardList,Heart} from '../home-icons';
@@ -25,7 +25,7 @@ const command=(input:Record<string,unknown>)=>fetch('/api/mothers-love/command',
  // A review changes the waiting count: the sheep reads it again.
  .then(r=>{window.dispatchEvent(new Event(ML_CHANGED));return r;});
 
-function Row({item,open,onOpen}:{item:AdminItem;open:boolean;onOpen:()=>void}){
+function Row({item,open,onOpen}:{item:AdminItem;open:boolean;onOpen:(event:MouseEvent<HTMLButtonElement>)=>void}){
  return <li><button type="button" className="mlm-row" aria-current={open||undefined} onClick={onOpen}>
   <span className="mlm-row-top"><span className="mlm-num">#{item.number}</span><strong>To {item.recipient}</strong><Tag tone={tone(item.status)}>{STATUS_LABEL[item.status]}</Tag></span>
   <span className="mlm-row-msg">{item.message}</span>
@@ -36,6 +36,8 @@ function Row({item,open,onOpen}:{item:AdminItem;open:boolean;onOpen:()=>void}){
 /** One recognition: everything a reviewer needs, the actions that fit its state, edit and owner-only delete. */
 function DetailPane({id,onChanged,onClose}:{id:string;onChanged:()=>void;onClose:()=>void}){
  const [d,setD]=useState<Detail|null>(null),[canDelete,setCanDelete]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+ const back=useRef<HTMLButtonElement>(null);
+ useEffect(()=>{if(back.current?.getClientRects().length)back.current.focus();},[]);
  const [reason,setReason]=useState<Reason|''>(''),[editing,setEditing]=useState<{submittedName:string;recipient:string;message:string;expressionIds:number[]}|null>(null);
  // Only the answer for the recognition still selected may fill the pane (a slow earlier answer is dropped).
  const current=useRef(id);current.current=id;
@@ -51,13 +53,14 @@ function DetailPane({id,onChanged,onClose}:{id:string;onChanged:()=>void;onClose
   catch(e){setError(e instanceof Error?e.message:'That did not work.');await load();}
   finally{setBusy(false);}
  }
- if(!d)return error?<p className="ui-notice" data-tone="danger" role="alert">{error}</p>:<p className="ui-hint" role="status">Loading…</p>;
+ const backButton=<button ref={back} type="button" className="ui-button ui-button-quiet mlm-back" onClick={onClose}>Back to the list</button>;
+ if(!d)return <article className="mlm-detail">{backButton}{error?<p className="ui-notice" data-tone="danger" role="alert">{error}</p>:<p className="ui-hint" role="status">Loading recognition…</p>}</article>;
  const needsReason=(op:string)=>['hide','invalidate','restore','delete','edit'].includes(op);
  const btn=(op:string,label:string,quiet=true)=><button type="button" className={'ui-button'+(quiet?' ui-button-quiet':'')} disabled={busy||(needsReason(op)&&!reason)} onClick={()=>{
   if(op==='delete'&&!window.confirm('Delete this recognition for good? Its counts come off the totals. This cannot be undone.'))return;void act(op);}}>{label}</button>;
  const edited=editing&&{nameLeft:MAX_NAME-countGraphemes(editing.submittedName.trim()),toLeft:MAX_NAME-countGraphemes(editing.recipient.trim()),msgLeft:MAX_MESSAGE-countGraphemes(editing.message.trim())};
  return <article className="mlm-detail" aria-label={`Recognition number ${d.number}`}>
-  <button type="button" className="ui-button ui-button-quiet mlm-back" onClick={onClose}>Back to the list</button>
+  {backButton}
   <header><span className="mlm-num">#{d.number}</span><Tag tone={tone(d.status)}>{STATUS_LABEL[d.status]}</Tag>{d.featured&&<Tag>Featured</Tag>}{d.reason&&<span className="ui-hint">Reason: {REASON_LABELS[d.reason as Reason]??d.reason}</span>}</header>
   {error&&<p className="ui-notice" data-tone="danger" role="alert">{error}</p>}
   {!editing?<>
@@ -73,7 +76,7 @@ function DetailPane({id,onChanged,onClose}:{id:string;onChanged:()=>void;onClose
    </dl>
    <h3 className="ui-section-title">Actions</h3>
    <Picker label="Reason" value={reason} placeholder="Choose a reason" options={REASONS.map(r=>({value:r,label:REASON_LABELS[r]}))} onChange={v=>setReason(v as Reason)}/>
-   <p className="ui-hint">Hide, Invalidate, Restore, Edit and Delete need a reason. Hide keeps the counts; Invalidate takes them back once.</p>
+   <p className="ui-hint">Choose a reason to hide, invalidate, restore, edit or delete. Hide keeps the totals. Invalidate removes this recognition from them.</p>
    <div className="mlm-actions">
     {d.status==='held'&&btn('publish','Publish',false)}
     {(d.status==='held'||d.status==='published')&&btn('hide','Hide')}
@@ -81,8 +84,8 @@ function DetailPane({id,onChanged,onClose}:{id:string;onChanged:()=>void;onClose
     {(d.status==='hidden'||d.status==='invalid')&&btn('restore','Restore')}
     {d.status==='published'&&(d.featured?btn('unfeature','Stop featuring'):btn('feature','Feature'))}
     <button type="button" className="ui-button ui-button-quiet" disabled={busy} onClick={()=>setEditing({submittedName:d.submittedName,recipient:d.recipient,message:d.message,expressionIds:d.expressionIds})}>Edit</button>
-    {canDelete&&btn('delete','Delete for good')}
    </div>
+   {canDelete&&<div className="mlm-actions mlm-destructive">{btn('delete','Delete for good')}</div>}
   </>:<form className="ml-form" onSubmit={e=>{e.preventDefault();void act('edit',{fields:{submittedName:editing.submittedName,recipient:editing.recipient,message:editing.message,expressionIds:editing.expressionIds}});}}>
    <label className="ml-field"><span>From</span><input value={editing.submittedName} onChange={e=>setEditing({...editing,submittedName:e.target.value})}/>{edited!.nameLeft<0&&<small>{-edited!.nameLeft} too many</small>}</label>
    <label className="ml-field"><span>To</span><input value={editing.recipient} onChange={e=>setEditing({...editing,recipient:e.target.value})}/>{edited!.toLeft<0&&<small>{-edited!.toLeft} too many</small>}</label>
@@ -124,12 +127,12 @@ function InsightsView(){
   {error&&<p className="ui-notice" data-tone="danger" role="alert">{error}</p>}
   <Segmented label="Period" value={span} onChange={setSpan} options={[['week','This week'],['month','This month'],['all','All time']] as const}/>
   <StatGrid label="Totals"><StatTile label="Recognitions" value={a.recognitions}/><StatTile label="Expressions" value={a.expressionTotal}/><StatTile label="Hearts (published)" value={i.hearts}/></StatGrid>
-  <p className="ui-hint">Weeks start on Sunday, Las Vegas time. Waiting ones count once published; invalidated ones do not count.</p>
+  <p className="ui-hint">Weeks start on Sunday in Las Vegas. A recognition counts once published. Invalidating it removes it from the totals.</p>
   <h2 className="ui-section-title">By expression</h2><Bars counts={a.expressionCounts}/>
   <h2 className="ui-section-title">Last 12 weeks</h2>
   <ul className="mlm-weeks">{i.weeks.map(w=><li key={w.from}><span>Week of {w.from}</span><strong>{w.recognitions}</strong></li>)}</ul>
   <h2 className="ui-section-title">Download totals</h2>
-  <p className="ui-hint">A spreadsheet of totals per day and expression. No names and no messages.</p>
+  <p className="ui-hint">Daily totals by expression, without names or messages.</p>
   <div className="mlm-range"><label className="ui-field">First day<input className="ui-input" type="date" value={from} max={to} onChange={e=>setFrom(e.target.value)}/></label>
    <label className="ui-field">Last day<input className="ui-input" type="date" value={to} min={from} onChange={e=>setTo(e.target.value)}/></label></div>
   <button type="button" className="ui-button ui-button-quiet" disabled={!from||!to||from>to} onClick={()=>void download()}>Download totals</button>
@@ -150,10 +153,11 @@ function SettingsView({settings,canManage,onSaved}:{settings:Settings;canManage:
   {canManage?<button type="button" className="ui-button ui-button-quiet" disabled={busy} onClick={()=>void save({collectionOpen:!settings.collectionOpen})}>{settings.collectionOpen?'Close sending':'Open sending'}</button>
    :<p className="ui-hint">A manager or the owner opens and closes sending.</p>}
   <h2 className="ui-section-title">Showing</h2>
-  <Segmented label="Mode" value={settings.mode} onChange={v=>void save({mode:v})} options={[['normal','Normal'],['quiet','Quiet'],['neutral','Neutral']] as const}/>
+  <fieldset className="mlm-mode" disabled={busy}><Segmented label="Mode" value={settings.mode} onChange={v=>void save({mode:v})} options={[['normal','Normal'],['quiet','Quiet'],['neutral','Neutral']] as const}/></fieldset>
+  {busy&&<p role="status" className="ui-hint">Saving settings…</p>}
   <p className="ui-hint">Quiet keeps the pages but clears names and messages from the TV. Neutral also empties the public feed and stops hearts.</p>
   <h2 className="ui-section-title">QR poster</h2>
-  <p className="ui-hint">A printable poster with a QR code to lvz.app/mothers-love/send, so new prints do not rely on the old address.</p>
+  <p className="ui-hint">Print a QR code for the Send page.</p>
   <a className="ui-button ui-button-quiet" href="/mothers-love/poster" target="_blank" rel="noopener">Open the poster</a>
   <TvSettingsView version={settings.version} onSaved={onSaved}/>
  </section>;
@@ -185,7 +189,7 @@ function TvSettingsView({version,onSaved}:{version:number;onSaved:()=>void}){
  return <section aria-label="TV">
   <h2 className="ui-section-title">TV</h2>
   {error&&<p className="ui-notice" data-tone="danger" role="alert">{error}</p>}
-  {saved&&<p className="ui-notice" data-tone="success" role="status">Saved. The TV picks it up within a few seconds.</p>}
+  {saved&&<p className="ui-notice" data-tone="success" role="status">TV settings saved.</p>}
   {!canManage&&<p className="ui-hint">A manager or the owner changes the TV.</p>}
   <Picker label="Motion" value={tv.motion} disabled={!canManage||busy} onChange={v=>void save({motion:v as TvMotion})}
    options={[{value:'calm',label:'Calm'},{value:'standard',label:'Standard'},{value:'lively',label:'Lively'},{value:'still',label:'Still'}]}/>
@@ -210,6 +214,15 @@ export default function MothersLoveManage(){
  const [tab,setTab]=useState<Tab>('review'),[overview,setOverview]=useState<Overview|null>(null),[error,setError]=useState('');
  const [list,setList]=useState<ListPage|null>(null),[page,setPage]=useState(1),[search,setSearch]=useState(''),[status,setStatus]=useState(''),[expression,setExpression]=useState(''),[sort,setSort]=useState<'oldest'|'newest'>('oldest');
  const [open,setOpen]=useState<string|null>(null);
+ const openedFrom=useRef<HTMLButtonElement>(null);
+ const listPane=useRef<HTMLElement>(null);
+ function closeDetail(){
+  setOpen(null);
+  requestAnimationFrame(()=>{
+   if(openedFrom.current?.isConnected)openedFrom.current.focus();
+   else listPane.current?.focus();
+  });
+ }
  const loadOverview=useCallback(async()=>{try{setOverview(await get<Overview>({view:'overview'}));setError('');}catch(e){setError(e instanceof Error?e.message:'Manage could not be loaded.');}},[]);
  const loadList=useCallback(async()=>{try{setList(await get<ListPage>({view:'list',page,search:search.trim(),status,expression,sort}));}catch(e){setError(e instanceof Error?e.message:'The list could not be loaded.');}},[page,search,status,expression,sort]);
  useEffect(()=>{void loadOverview();},[loadOverview]);
@@ -221,27 +234,27 @@ export default function MothersLoveManage(){
  return <div className="ui-page ml-member mlm-page">
   <FrameControls title="Mother's Love" module="mothers-love" {...controls}/>
   <main className="ui-main">
-   <PageHeading eyebrow="Mother's Love" title="Manage" lede="Review recognitions, see totals and change settings. Every decision is made by a person."/>
+   <PageHeading eyebrow="Mother's Love" title="Manage"/>
    {error&&<p className="ui-notice" data-tone="danger" role="alert">{error}</p>}
-   <Segmented label="Manage views" value={tab} onChange={v=>{setTab(v);setOpen(null);}} options={[['review',`Review${overview?.heldCount?` (${overview.heldCount})`:''}`],['all','All'],['insights','Insights'],['settings','Settings']] as const}/>
+   <Segmented className="mlm-tabs" label="Manage views" value={tab} onChange={v=>{setTab(v);setOpen(null);}} options={[['review',`Review${overview?.heldCount?` (${overview.heldCount})`:''}`],['all','All'],['insights','Insights'],['settings','Settings']] as const}/>
    {tab==='insights'&&<InsightsView/>}
    {tab==='settings'&&overview&&<SettingsView settings={overview.settings} canManage={overview.canManage} onSaved={()=>void loadOverview()}/>}
    {(tab==='review'||tab==='all')&&<div className="mlm-layout" data-pane={open?'open':'closed'}>
-    <section className="mlm-list-pane" aria-label={tab==='review'?'Waiting for review':'All recognitions'}>
+    <section ref={listPane} tabIndex={-1} className="mlm-list-pane" aria-label={tab==='review'?'Waiting for review':'All recognitions'}>
      {tab==='all'&&<div className="mlm-filters">
       <SearchField label="Search names and messages" placeholder="Search names and messages" value={search} maxLength={100} onChange={e=>{setSearch(e.target.value);setPage(1);}}/>
       <Picker label="Status" value={status} onChange={v=>{setStatus(v);setPage(1);}} options={[{value:'',label:'Any status'},...Object.entries(STATUS_LABEL).map(([value,label])=>({value,label}))]}/>
       <Picker label="Expression" value={expression} onChange={v=>{setExpression(v);setPage(1);}} options={[{value:'',label:'Any expression'},...EXPRESSIONS.map(e=>({value:String(e.id),label:e.name}))]}/>
       <Picker label="Order" value={sort} onChange={v=>setSort(v as 'oldest'|'newest')} options={[{value:'oldest',label:'Oldest first'},{value:'newest',label:'Newest first'}]}/>
      </div>}
-     {tab==='review'&&overview&&!overview.held.length&&<EmptyState icon={<ClipboardList/>} title="Nothing waiting">Recognitions with bad language wait here for a reviewer.</EmptyState>}
-     {tab==='all'&&list&&!list.items.length&&<EmptyState icon={<Heart/>} title="No recognitions">Nothing matches these filters.</EmptyState>}
-     {rows.length>0&&<ul className="mlm-rows">{rows.map(r=><Row key={r.id} item={r} open={open===r.id} onOpen={()=>setOpen(r.id)}/>)}</ul>}
+     {tab==='review'&&overview&&!overview.held.length&&<EmptyState icon={<ClipboardList/>} title="Nothing waiting"/>}
+     {tab==='all'&&list&&!list.items.length&&<EmptyState icon={<Heart/>} title="No recognitions match"/>}
+     {rows.length>0&&<ul className="mlm-rows">{rows.map(r=><Row key={r.id} item={r} open={open===r.id} onOpen={event=>{openedFrom.current=event.currentTarget;setOpen(r.id);}}/>)}</ul>}
      {tab==='all'&&list&&list.total>list.pageSize&&<nav className="mlm-pages" aria-label="Pages"><button type="button" className="ui-button ui-button-quiet" disabled={page<=1} onClick={()=>setPage(p=>p-1)}>Previous</button>
       <span>Page {page} of {pages} · {list.total} in all</span><button type="button" className="ui-button ui-button-quiet" disabled={page>=pages} onClick={()=>setPage(p=>p+1)}>Next</button></nav>}
     </section>
     <section className="mlm-detail-pane" aria-label="Open recognition">
-     {open?<DetailPane id={open} onChanged={changed} onClose={()=>setOpen(null)}/>:<div className="mlm-pane-empty"><EmptyState icon={<Heart/>} title="Choose a recognition">Its details, actions and history open here.</EmptyState></div>}
+     {open?<DetailPane key={open} id={open} onChanged={changed} onClose={closeDetail}/>:<div className="mlm-pane-empty"><EmptyState icon={<Heart/>} title="Choose a recognition">Its details, actions and history open here.</EmptyState></div>}
     </section>
    </div>}
   </main>
