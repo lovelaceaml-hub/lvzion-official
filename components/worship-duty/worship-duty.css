@@ -137,12 +137,12 @@
 .wd-planner-controls .ui-button{flex:0 0 auto;padding:0 var(--lvz-space-4);white-space:nowrap}
 .wd-nowrap{white-space:nowrap}
 .wd-until{display:inline-block;font-size:var(--lvz-text-sm);font-weight:var(--lvz-weight-regular);color:var(--lvz-ink-quiet);white-space:nowrap}
-.wd-chips{margin:var(--lvz-space-4) calc(-1 * var(--lvz-gutter)) 0;padding:var(--lvz-space-1) var(--lvz-gutter) var(--lvz-space-3);overflow-x:auto;scrollbar-width:none}
-.wd-chips::-webkit-scrollbar{display:none}
-.wd-chips .ui-daystrip{width:max-content;min-width:100%}
-.wd-chips .ui-day{flex:0 0 auto;width:54px;min-height:64px;border-radius:var(--lvz-radius-md)}
-.wd-chips .ui-day>strong{font-size:var(--lvz-text-lg)}
-.wd-chips .ui-day>small{white-space:nowrap}
+.wd-planner .wd-chips{margin:var(--lvz-space-4) calc(-1 * var(--lvz-gutter)) 0;padding:var(--lvz-space-1) var(--lvz-gutter) var(--lvz-space-3);overflow-x:auto;scrollbar-width:none}
+.wd-planner .wd-chips::-webkit-scrollbar{display:none}
+.wd-planner .wd-chips .ui-daystrip{width:max-content;min-width:100%}
+.wd-planner .wd-chips .ui-day{flex:0 0 auto;width:54px;min-height:64px;border-radius:var(--lvz-radius-md)}
+.wd-planner .wd-chips .ui-day>strong{font-size:var(--lvz-text-lg)}
+.wd-planner .wd-chips .ui-day>small{white-space:nowrap}
 .wd-form-card{margin-top:var(--lvz-space-4)}
 .wd-form-card>.wd-strip:first-child{margin-top:0}
 .wd-form-card>.wd-strip{margin-bottom:var(--lvz-space-4)}
