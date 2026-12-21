@@ -15,7 +15,7 @@ export default function Recovery(){
   }catch{setFeedback({form,message:'Recovery is temporarily unavailable.'});}
   finally{setPending(null);}
  }
- return <AuthShell title="Reset your password" lede="Confirm the link from your recovery email before setting a new password."
+ return <AuthShell compact title="Reset your password" lede="Confirm the link from your recovery email before setting a new password."
   after={<div className="lvz-auth-after"><p>Can’t use your verified email? Contact an authorized leader to verify your identity. Passwords are never disclosed.</p><p><a className="ui-link" href="/sign-in">Return to sign in</a></p></div>}>
   <form className="lvz-auth-form" onSubmit={e=>void submit(e,'password')}>
    <label className="ui-field">New password<input className="ui-input" name="password" type="password" autoComplete="new-password" minLength={6} maxLength={128} required/></label>

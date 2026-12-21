@@ -56,3 +56,55 @@
 }
 @media(max-width:350px){.lvz-auth-pair{grid-template-columns:minmax(0,1fr);gap:0}.lvz-auth-card{padding:var(--lvz-space-5) var(--lvz-space-4)}}
 @media(min-width:900px) and (min-height:521px){.lvz-auth{padding-top:var(--lvz-space-10)}.lvz-auth-card{padding:var(--lvz-space-8)}}
+
+/* Compact account entry opts in. Event sign-in uses the original shell. */
+.lvz-auth--compact{
+ max-width:calc(384px + 2 * var(--lvz-gutter));
+ padding-block:var(--lvz-space-5) var(--lvz-space-8);
+}
+.lvz-auth--compact .lvz-auth-brand{
+ display:flex;align-items:center;gap:var(--lvz-space-2);
+ margin-bottom:var(--lvz-space-3);font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet);
+}
+.lvz-auth--compact .lvz-auth-brand svg{flex:none;color:var(--lvz-ink)}
+.lvz-auth--compact .ui-heading{margin-bottom:var(--lvz-space-4)}
+.lvz-auth--compact .ui-heading h1{font-size:var(--lvz-text-2xl);text-wrap:wrap}
+.lvz-auth--compact .ui-heading p{font-size:var(--lvz-text-sm);overflow-wrap:anywhere}
+.lvz-auth--compact .lvz-auth-card{padding:0}
+.lvz-auth--compact .ui-field{margin-bottom:var(--lvz-space-3)}
+.lvz-auth--compact .ui-input{
+ min-height:var(--lvz-tap);
+ padding:var(--lvz-space-2) var(--lvz-space-3);
+ border-radius:var(--lvz-radius-sm);
+}
+.lvz-auth--compact .lvz-auth-help{margin:0 0 var(--lvz-space-3)}
+.lvz-auth--compact .lvz-auth-labelrow{flex-wrap:wrap;margin-block:0}
+.lvz-auth--compact .lvz-auth-labelrow .ui-button{
+ margin-right:0;padding-inline:var(--lvz-space-2);white-space:normal;text-align:left;
+}
+.lvz-auth--compact .lvz-auth-forgot{
+ margin:0;font-size:var(--lvz-text-sm);
+}
+.lvz-auth--compact .lvz-auth-alt{
+ margin:0!important;text-align:left;
+}
+.lvz-auth--compact .lvz-auth-alt:first-of-type{
+ margin-top:var(--lvz-space-2)!important;
+}
+.lvz-auth--compact .lvz-auth-links{justify-content:flex-start}
+.lvz-auth--compact .lvz-auth-after{margin-top:var(--lvz-space-4)}
+.lvz-auth--compact details{
+ margin-block:var(--lvz-space-3);padding-top:0;
+}
+.lvz-auth--compact summary{
+ gap:var(--lvz-space-2);font-size:var(--lvz-text-sm);
+}
+.lvz-auth--compact summary::after{
+ content:"";flex:none;width:7px;height:7px;margin-left:auto;
+ border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg);
+}
+.lvz-auth--compact details[open]>summary::after{transform:rotate(225deg)}
+.lvz-auth--compact :is(a,summary):focus-visible{
+ outline:2px solid var(--lvz-ink);outline-offset:2px;
+}
+@media(max-height:520px){.lvz-auth--compact{padding-top:var(--lvz-space-3)}}

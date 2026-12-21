@@ -41,3 +41,33 @@ test('apps that check on the server send a signed-out visitor to sign in and bac
   expect(response.headers().location,app).toBe('/sign-in?continue='+app);
  }
 });
+
+test('core sign-in fits enlarged text and keeps keyboard access to help',async({page})=>{
+ await page.setViewportSize({width:320,height:740});
+ await page.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
+ await page.goto('/sign-in');
+ const surface=page.locator('main.lvz-auth--compact');
+ await expect(surface.getByRole('heading',{name:'Sign in',exact:true})).toBeVisible();
+ await expect(surface.locator('.lvz-auth-card')).not.toHaveClass(/ui-glass/);
+ await page.evaluate(()=>{
+  const root=document.documentElement;
+  const style=getComputedStyle(root);
+  for(const size of ['xs','sm','md','lg','xl','2xl','3xl']){
+   const token='--lvz-text-'+size;
+   root.style.setProperty(token,`${parseFloat(style.getPropertyValue(token))*2}px`);
+  }
+ });
+ expect(await surface.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ const password=page.getByLabel('Password',{exact:true});
+ await password.focus();
+ await password.press('Tab');
+ await expect(page.getByRole('link',{name:'Forgot your password?'})).toBeFocused();
+});
+
+test('event sign-in keeps its own shell and setup link',async({page})=>{
+ await page.goto('/concert/sign-in');
+ const surface=page.locator('[data-lvz-module="concert"] main.lvz-auth');
+ await expect(surface.getByRole('heading',{name:'Sign in to manage the event'})).toBeVisible();
+ await expect(surface).not.toHaveClass(/lvz-auth--compact/);
+ await expect(surface.getByRole('link',{name:'Set up a concert registration account'})).toHaveAttribute('href','/concert/setup');
+});
