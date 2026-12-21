@@ -272,3 +272,21 @@
 .sr-picker{min-width:0}
 .sr-picker .ui-picker-pop{width:min(240px,calc(100vw - 32px));min-width:0}
 .sr-picker .ui-picker-pop [role="option"]>span{white-space:normal;overflow-wrap:anywhere}
+
+/* Landscape navigation uses the side of the screen. Leave space beside the
+   action for Little instead of reserving an empty row under the planner. */
+@media(max-height:600px){
+ .app-frame[data-rail] .sr-app[data-view="schedule"] .sr-main{
+  padding-block:6px max(8px,env(safe-area-inset-bottom));overflow-y:auto
+ }
+ .app-frame[data-rail] .sr-app[data-view="schedule"] .sr-layout,
+ .app-frame[data-rail] .sr-app[data-view="schedule"] .sr-primary-column{flex:1 0 auto}
+ .app-frame[data-rail] .sr-app[data-view="schedule"] .sr-primary-column>.sr-planner{flex:1 0 144px}
+ .app-frame[data-rail] .sr-app[data-view="schedule"] .sr-layout>.sr-reserve-dock{
+  margin-top:4px;padding-right:76px
+ }
+ .app-frame[data-rail="left"] .sr-app[data-view="schedule"] .sr-layout>.sr-reserve-dock{
+  padding-right:0;padding-left:76px
+ }
+ .app-frame[data-rail] .sr-resource-tabs,.app-frame[data-rail] .sr-date-window{margin-bottom:4px}
+}
