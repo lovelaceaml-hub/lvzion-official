@@ -594,7 +594,11 @@ test('conversation controls fit a crowded phone and keep a failed attachment ide
   await expect(attachments.getByText('Upload failed')).toBeVisible();
   const remove=attachments.getByRole('button',{name:'Remove '+name});
   await expect(remove).toBeVisible();
-  expect((await remove.boundingBox())!.width).toBeGreaterThanOrEqual(44);
+  for(const control of await composer.getByRole('button').all()){
+   const box=(await control.boundingBox())!;
+   expect(box.width).toBeGreaterThanOrEqual(44);
+   expect(box.x+box.width).toBeLessThanOrEqual(321);
+  }
   await remove.click();
   await expect(draft).toHaveValue('Fictional setup update');
   await composer.getByRole('button',{name:'Send',exact:true}).click();

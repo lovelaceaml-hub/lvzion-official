@@ -64,8 +64,7 @@ export default function Composer({id,spaceId,name,people,meId,leader,parentId,se
    try{
     const put=await fetch(started.uploadUrl,{method:'PUT',headers:{'Content-Type':file.type,'x-upsert':'false'},body:file});
     update(put.ok?{state:'ready',id:started.id}:{state:'failed'});
-    if(!put.ok)onNotice(file.name+' could not be uploaded.');
-   }catch{update({state:'failed'});onNotice(file.name+' could not be uploaded.');}
+   }catch{update({state:'failed'});}
   }
   if(fileInput.current)fileInput.current.value='';
  }
