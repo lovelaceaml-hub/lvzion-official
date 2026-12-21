@@ -8,7 +8,7 @@ import {Avatar,MessageContent,type Editing} from './message';
 /**
  * One message and its replies (one level, plan d06 a), in a sheet over the space; on a wide or opened iPhone Duo
  * screen it sits on the right half. Opening it marks the replies read. Leaders can close replies; anyone following
- * can say "Stop telling me about this". Reloads whenever the space reloads (version), so live changes show here too.
+ * can say "Mute thread". Reloads whenever the space reloads (version), so live changes show here too.
  */
 export default function ThreadSheet({messageId,spaceId,meId,people,leader,version,send,notice,onNotice,onChanged,onAccessCheck,reportTarget,onReportUnavailable,onClose,onActions,react,openPicker,editing,setEditing,saveEdit,who}:{
  messageId:string|null;spaceId:string;meId:string;people:Person[];leader:boolean;version:number;
@@ -89,20 +89,23 @@ export default function ThreadSheet({messageId,spaceId,meId,people,leader,versio
     <div><h2>Replies</h2>{thread&&<small>{thread.spaceName}</small>}</div>
     <button type="button" className="talk-round" aria-label="Close replies view" onClick={onClose}><X size={18}/></button>
    </header>
-   {!thread?<p className="talk-empty-box" role="status">{error||'One moment…'}</p>:<>
+   {!thread?<div className="talk-empty-box">
+    <p role="status">{error||'Loading replies…'}</p>
+    {error&&<button type="button" className="ui-text-action talk-thread-retry" onClick={()=>{setError('');void load();}}>Try again</button>}
+   </div>:<>
     <div className="talk-thread-tools">
      {(thread.following||thread.message.muted)&&<button type="button" className="ui-text-action" onClick={()=>void toggle('thread.mute',!thread.message.muted)}>
-      {thread.message.muted?'Tell me about replies again':'Stop telling me about this'}</button>}
+      {thread.message.muted?'Unmute thread':'Mute thread'}</button>}
      {thread.message.canClose&&<button type="button" className="ui-text-action" onClick={()=>void toggle('thread.close',!thread.message.repliesClosed)}>
       {thread.message.repliesClosed?'Open replies':'Close replies'}</button>}
     </div>
     <ol className="talk-list talk-thread-list" aria-label="Message and replies">
      {row(thread.message,true)}
-     {thread.earlier>0&&<li className="talk-closed">{thread.earlier} earlier {thread.earlier===1?'reply is':'replies are'} not shown.</li>}
+     {thread.earlier>0&&<li className="talk-closed">{thread.earlier} earlier {thread.earlier===1?'reply':'replies'} hidden.</li>}
      <li className="talk-day"><span>{thread.replies.length?replyLabel(thread.replies.length):'No replies yet'}</span></li>
      {thread.replies.map(r=>row(r))}
     </ol>
-    <div ref={end}/>
+    <div ref={end} className="talk-thread-end"/>
     {/* The page's notice sits behind this modal sheet, so problems while replying show here too. */}
     {notice&&<p role="status" tabIndex={onReportUnavailable?-1:undefined} className="ui-notice talk-thread-notice" data-tone="warning">{notice}</p>}
     {thread.message.canReply?<Composer id={'talk-reply-'+thread.message.id} spaceId={spaceId} name={thread.spaceName} people={people} meId={meId} leader={leader}

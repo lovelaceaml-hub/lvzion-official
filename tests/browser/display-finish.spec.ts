@@ -131,9 +131,9 @@ test('phone editor adds the announcements and serving slides and a service lengt
  });
  await page.goto('/display-operations-review');
  await page.getByRole('button',{name:'Announcements',exact:true}).click();
- await expect(page.getByText('Announcements marked “Show on the church TV” appear here on the TV')).toBeVisible();
+ await expect(page.getByText('Shows notices marked “Show on the church TV”, pinned first. Group, unit and department notices stay private. The TV skips this slide when empty.')).toBeVisible();
  await page.getByRole('button',{name:'Add serving today'}).click();
- await expect(page.getByText('Today’s services and the departments serving appear here on the TV, without names.')).toBeVisible();
+ await expect(page.getByText('Shows today’s services and the departments serving, without names. The TV skips this slide when no services remain.')).toBeVisible();
  await page.getByRole('button',{name:"Add mother's love"}).click();
  await page.getByLabel('Around services (seconds, optional)').fill('300');
  await page.getByRole('button',{name:'Save draft'}).click();

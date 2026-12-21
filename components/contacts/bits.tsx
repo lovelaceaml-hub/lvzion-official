@@ -1,7 +1,7 @@
 'use client';
 /** Small shared pieces of the Contacts screens (December 2026 look: grey section labels, rows without dividers,
  * grey empty boxes, the app's sheet for confirmations instead of the browser's box). */
-import {useEffect,useRef} from 'react';
+import {useEffect,useId,useRef} from 'react';
 import type {ReactNode,Ref} from 'react';
 import type {ContactSummary} from '../../lib/contacts/server-contract';
 
@@ -46,14 +46,21 @@ export type Confirm={title:string;message:string;action:string;danger?:boolean;r
 /** The app's sheet for a yes or no question (never the browser's confirm box). */
 export function ConfirmSheet({confirm,onClose}:{confirm:Confirm|null;onClose:()=>void}){
  const sheet=useRef<HTMLDialogElement>(null);
- useEffect(()=>{const d=sheet.current;if(!d)return;if(confirm&&!d.open)d.showModal();if(!confirm&&d.open)d.close();},[confirm]);
- return <dialog ref={sheet} className="ui-sheet ct-confirm" aria-label={confirm?.title??'Confirm'} onClose={onClose}>
+ const cancel=useRef<HTMLButtonElement>(null);
+ const titleId=useId(),messageId=useId();
+ useEffect(()=>{
+  const d=sheet.current;
+  if(!d)return;
+  if(confirm&&!d.open){d.showModal();cancel.current?.focus();}
+  if(!confirm&&d.open)d.close();
+ },[confirm]);
+ return <dialog ref={sheet} className="ui-sheet ct-confirm" aria-labelledby={titleId} aria-describedby={messageId} onClose={onClose}>
   {confirm&&<div className="ui-sheet-body">
-   <h2>{confirm.title}</h2>
-   <p>{confirm.message}</p>
+   <h2 id={titleId}>{confirm.title}</h2>
+   <p id={messageId}>{confirm.message}</p>
    <div className="ct-form-actions">
     <button type="button" className={'ui-button'+(confirm.danger?' ct-danger-fill':'')} onClick={()=>{const run=confirm.run;onClose();run();}}>{confirm.action}</button>
-    <button type="button" className="ui-button ui-button-secondary" onClick={onClose}>Cancel</button>
+    <button ref={cancel} type="button" className="ui-button ui-button-secondary" onClick={onClose}>Cancel</button>
    </div>
   </div>}
  </dialog>;
