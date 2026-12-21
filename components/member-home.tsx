@@ -209,7 +209,7 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
   </div>;
  }
  const emptyDay=(day:string)=>demo?{title:'No sample activities for this day',text:'Choose another day to explore the calendar.'}
-  :{title:day===today?'Nothing scheduled today':'Nothing scheduled',text:'Activities from your approved apps appear here when they are scheduled for you.'};
+  :{title:day===today?'Nothing scheduled today':'Nothing scheduled',text:''};
  const backToToday=selectedDay!==today?<TextAction label="Back to today" onClick={()=>{setSelectedDay(today);setAnchor(today);}}>Today</TextAction>:undefined;
  function hero(){
   if(!next)return <Hero className="lvz-next" titleId="lvz-next-title" tag="Your schedule" title="Nothing scheduled yet."
@@ -227,13 +227,13 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
  const visibleNeeds=unified?needs.filter(n=>n.target!=='manage'):needs;
  const reviewEntry=<div className="ui-glass ui-glass-tight lvz-manage-entry" aria-label="To review">
      <Row href={unified?MANAGE:undefined} onClick={unified?undefined:openReviews} lead={<IconBox><ShieldCheck size={22}/></IconBox>} title="To review"
-      detail={unified&&experienceFailed?'Check your review queue':reviewTotal?(unified?plural(reviewTotal,'item waiting','items waiting'):reviews.map(r=>r.name+' '+r.count).join(' · ')):'Nothing waiting for your review'}
+      detail={experienceFailed?'Review queue may be incomplete':reviewTotal?(unified?plural(reviewTotal,'item waiting','items waiting'):reviews.map(r=>r.name+' '+r.count).join(' · ')):'No pending reviews'}
       end={reviewTotal?<span className="ui-count">{reviewTotal}</span>:undefined}/>
     </div>;
  const weekEntry=<div className="ui-glass ui-glass-tight lvz-week-entry">
        <Row href={unified?MY_WEEK:undefined} onClick={unified?undefined:()=>choosePeriod('week')} lead={<IconBox><CalendarDays size={22}/></IconBox>} title="My Week"
         detail={unified
-         ?weekNext?'Next: '+weekNext.title:myWeek.loading?'Loading your week…':'See your schedule'
+         ?weekNext?'Next: '+weekNext.title:myWeek.loading?'Loading your week…':undefined
          :myWeek.summary.replace(' Las Vegas time.','')+(weekNext?' · Next: '+weekNext.title:'')}/>
       </div>;
  const attention=<>
@@ -253,7 +253,9 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
       {quickApps.length?<ul className="ui-quick-grid lvz-favorite-grid" aria-label="Quick access apps">{quickApps.map(a=><li key={a.id}>
        <button type="button" className="ui-quick lvz-favorite-item" onClick={()=>openModule(a)}><ModuleIcon route={a.route} size={26}/><span>{a.name}</span></button>
       </li>)}</ul>:
-       <div className="ui-glass"><EmptyState icon={<Grid2X2/>} title="No apps assigned yet">Your approved apps appear here once they are assigned to your account.</EmptyState></div>}
+       <div className="ui-glass"><EmptyState icon={<Grid2X2/>}
+        title={experienceFailed?'Apps unavailable':!demo&&!experienceReady?'Loading apps…':'No apps available'}
+        role={!demo&&!experienceReady&&!experienceFailed?'status':undefined}/></div>}
 </>;
 
  return <div className="lvz-experience" data-member-area={unified||undefined}>
@@ -272,8 +274,8 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
     <section className="lvz-feature-section" aria-labelledby={period==='today'||period==='calendar'?'lvz-period-title':undefined} {...(unified?{}:swipe)}>
      {!unified&&<Segmented className="lvz-period-tabs" label="Activity time view" value={period} onChange={choosePeriod}
       options={[['today','Today'],['week','Week'],['calendar','Calendar']]}/>}
-     {unified&&experienceFailed&&<div className="ui-notice" data-tone="warning" role="alert">
-      Some activity could not load.
+     {experienceFailed&&<div className="ui-notice lvz-feed-problem" data-tone="warning" role="alert">
+      <span>App updates could not load.</span>
       <button type="button" className="ui-button ui-button-secondary" onClick={()=>window.location.reload()}>Try again</button>
      </div>}
      {period==='today'&&<>
@@ -284,7 +286,8 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
       {!unified&&quickAccess}
       {demo&&<p className="lvz-hint">Favorites in this example are temporary and do not sync to an account.</p>}
       <SectionHeader title={unified?'Today':'Today at a glance'} id="lvz-period-title" note={formatDay(today,{month:'short',day:'numeric'})}/>
-      {unified&&!experienceReady&&!experienceFailed?<p role="status">Loading activity…</p>:agenda(emptyDay(today))}
+      {!demo&&!experienceReady&&!experienceFailed?<p role="status">Loading activity…</p>:
+       !experienceFailed||activities.length>0?agenda(emptyDay(today)):null}
       {!demo&&<HomeCards routes={homeCardRoutes} items={myWeek.items} itemsReady={myWeek.settled&&myWeek.isThisWeek} today={today} now={now??''} undo={unified}/>}
      </>}
      {period==='week'&&<MyWeek week={myWeek} agendaMode={unified?(calendar?'calendar':'agenda'):undefined}/>}
@@ -345,7 +348,7 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
    <p className="lvz-hint">Account verification, department changes, member transfers and appointments are managed in their authorized sections.</p>
   </section>}
   {section==='notifications'&&<section className="lvz-notifications">
-    <PageHeading eyebrow="Stay in the loop" title="Notifications" lede={<>Updates from your apps. Choose what reaches your phone in <a href="/settings/notifications">notification settings</a>.</>}/>
+    <PageHeading title="Notifications" lede={<a href="/settings/notifications">Notification settings</a>}/>
     <Segmented label="Show" value={noticeFilter} onChange={setNoticeFilter}
      options={[['all','All updates'],['unread','Unread'],['action','Action needed']]}/>
     {noticeFilter!=='unread'&&<>
@@ -356,7 +359,7 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
        title={n.title} detail={n.description} end={<Tag tone="warning">Review</Tag>}/>
      </li>)}</ul></div>:
       <div className="ui-glass"><div className="ui-empty-state lvz-all-clear"><span className="ui-empty-icon" aria-hidden="true"><Check/></span>
-       <h3>All clear here</h3><p>No pending approvals or transfer decisions in this view.</p></div></div>}
+       <h3>No actions needed</h3></div></div>}
     </>}
     {noticeFilter!=='action'&&<>
      <SectionHeader title={noticeFilter==='unread'?'Unread':'Recent'}/>

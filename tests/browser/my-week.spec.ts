@@ -62,8 +62,18 @@ test('follow-ups are marked done only after a second tap',async({page})=>{
  const {sent}=await openMyWeek(page);
  await expect(side(page).getByText('3 left')).toBeVisible();await expect(side(page).getByText('Overdue')).toBeVisible();await expect(side(page).getByText('By Thursday')).toBeVisible();
  await expect(side(page).getByRole('link',{name:'Call Jordan'})).toHaveAttribute('href','tel:7025550143');
- await side(page).getByRole('button',{name:'Mark Jordan Pike as followed up'}).click();expect(sent).toHaveLength(0);
- await side(page).getByRole('button',{name:'Yes, done'}).click();
+ const mark=side(page).getByRole('button',{name:'Mark Jordan Pike as followed up'});
+ await mark.click();
+ const confirm=side(page).getByRole('button',{name:'Yes, done'});
+ await expect(confirm).toBeFocused();
+ await confirm.press('Escape');
+ await expect(mark).toBeFocused();
+ await mark.press('Enter');
+ await side(page).getByRole('button',{name:'Not yet'}).click();
+ await expect(mark).toBeFocused();
+ expect(sent).toHaveLength(0);
+ await mark.press('Enter');
+ await confirm.click();
  await expect(side(page).getByText('2 left')).toBeVisible();await expect(side(page).getByText('Followed up',{exact:true})).toBeVisible();
  expect(sent[0].body).toMatchObject({operation:'complete',version:3});
 });
@@ -86,7 +96,7 @@ test('the calendar button saves this week as a file',async({page})=>{
 });
 test('an empty week stays calm and other weeks open with the arrows',async({page})=>{
  await openMyWeek(page,{variant:'empty'});
- await expect(page.getByText('Nothing is scheduled for you. Las Vegas time.')).toBeVisible();await expect(page.getByText('A quiet week')).toBeVisible();
+ await expect(page.getByText('Nothing is scheduled for you. Las Vegas time.')).toBeVisible();await expect(page.getByText('Nothing scheduled this week')).toBeVisible();
  await expect(page.getByRole('button',{name:'Add to my calendar'})).toHaveCount(0);
  await page.getByRole('button',{name:'Next week'}).click();await expect(page.getByText('December 21 to 27').first()).toBeVisible();
  await page.getByRole('button',{name:'Back to this week'}).click();await expect(page.getByText('December 14 to 20')).toBeVisible();
@@ -101,7 +111,7 @@ test('before the migration, asking off still reaches the leader and the new sect
 });
 test('a part that fails is named instead of looking empty',async({page})=>{
  await openMyWeek(page,{fail:['prayer']});
- await expect(page.getByText('Morning Prayer could not load, so something may be missing here.')).toBeVisible();
+ await expect(page.getByText('Morning Prayer could not load.')).toBeVisible();
  await expect(page.getByRole('button',{name:'Try again'})).toBeVisible();
 });
 test('the My Week tab of the member workspace shows the same week',async({page})=>{

@@ -18,8 +18,8 @@ export default function Members({talkReportNeed}:{talkReportNeed?:ReactNode}){
 }
 
 function HomeWithFeed({data,talkReportNeed}:{data:Workspace;talkReportNeed?:ReactNode}){
- const [experience,setExperience,experienceReady]=useMemberFeed(data);
- return <MemberHome workspace={data} manageHref="/members/manage" experience={experience} experienceReady={experienceReady} talkReportNeed={talkReportNeed}
+ const [experience,setExperience,experienceReady,experienceFailed]=useMemberFeed(data);
+ return <MemberHome workspace={data} manageHref="/members/manage" experience={experience} experienceReady={experienceReady} experienceFailed={experienceFailed} talkReportNeed={talkReportNeed}
  onModuleNoticeRead={async noticeId=>{
   const response=await postJson('/api/members/experience/notices',{noticeId});
   if(!response.ok)throw new Error('Notification update failed.');

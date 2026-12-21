@@ -14,11 +14,15 @@ async function noOverflow(page:Page){
 test('Home, pinned announcement, one My Week agenda, calendar view and old Week links',async({page})=>{
  await page.setViewportSize({width:320,height:690});
  await page.route('**/api/calendar-link',r=>r.fulfill({json:{}}));
- await openMyWeek(page,{path:'/members',waitForWeek:false,pinned:'Fictional winter service schedule',allDay:true});
+ const announcement='Fictional winter service schedule for the volunteer orientation and welcome team';
+ await openMyWeek(page,{path:'/members',waitForWeek:false,pinned:announcement,allDay:true});
  await expect(heading(page,'Home')).toBeVisible();
  const pinned=page.getByRole('button',{name:/Fictional winter service schedule/});
  const needs=page.getByRole('region',{name:'Needs you'});
  await expect(pinned).toBeVisible();await expect(needs).toBeVisible();
+ const title=pinned.getByText(announcement,{exact:true});
+ await expect(title).toHaveCSS('white-space','normal');
+ expect(await title.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
  expect((await pinned.boundingBox())!.y).toBeLessThan((await needs.boundingBox())!.y);
  await expect(page.locator('.lvz-period-tabs,.member-tabs,.lvz-rail')).toHaveCount(0);
  await expect(page.getByRole('heading',{name:'Today',exact:true})).toBeVisible();
@@ -52,13 +56,15 @@ test('leaders go directly from Home to authorized queues and tools',async({page}
  await page.reload();
  await page.getByRole('link',{name:/To review/}).click();
  await expect(heading(page,'Manage')).toBeVisible();
- await expect(page.getByRole('heading',{name:'Tools you can use'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Tools'})).toBeVisible();
  await expect(page.getByRole('link',{name:'Account access'})).toBeVisible();
  await expect(page.getByRole('link',{name:'Duplicates'})).toHaveCount(0);
  await expect(page.getByRole('link',{name:'Open, pause or retire apps'})).toHaveCount(0);
  await expect(page.getByRole('link',{name:'Worship Duty tools'})).toHaveAttribute('href','/modules/worship-duty?tab=manage');
  await expect(page.getByText('Open management tools')).toHaveCount(0);
+ await page.setViewportSize({width:320,height:780});
  await noOverflow(page);
+ await page.setViewportSize({width:1280,height:850});
  await page.screenshot({path:'test-results/manage-v1-desktop.png',fullPage:true,animations:'disabled'});
  await page.getByRole('link',{name:/Placement requests/}).click();
  await expect(page).toHaveURL('/members/manage?tab=manage&view=placement');
@@ -88,7 +94,7 @@ test('app managers have their app only, members retain directory, profile and no
  await expect(apps).not.toBeVisible();
  await nav(page).getByRole('link',{name:'Notifications'}).click();
  await expect(heading(page,'Notifications')).toBeVisible();
- await page.getByRole('link',{name:'notification settings'}).click();
+ await page.getByRole('link',{name:'Notification settings'}).click();
  await expect(page).toHaveURL('/settings/notifications');
 });
 

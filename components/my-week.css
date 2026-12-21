@@ -20,10 +20,12 @@
 .mw-next .mw-lead-top>span{padding:3px 12px;border-radius:var(--lvz-radius-round);background:color-mix(in srgb,var(--lvz-on-accent) 18%,transparent);font-size:var(--lvz-text-sm);font-weight:500}
 
 /* Seven equal days with dots: up to three of mine, and one in red when a duty needs cover. */
-.mw-week-nav{display:flex;align-items:center;gap:var(--lvz-space-1);margin-left:auto}
+.mw-week-nav{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:var(--lvz-space-1);margin-left:auto}
+.mw-main>.ui-section-head{flex-wrap:wrap}
 .mw-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .mw-days .ui-day{min-height:72px;padding:var(--lvz-space-2) 0;border-radius:22px}
-.mw-days .ui-day>small{display:flex;align-items:center;justify-content:center;gap:3px;min-height:8px;margin-top:3px}
+.mw-days .ui-day>span{max-width:100%;overflow-wrap:anywhere}
+.mw-days .ui-day>small{display:flex;align-items:center;justify-content:center;gap:2px;flex-wrap:wrap;max-width:100%;min-height:8px;margin-top:3px}
 .mw-days .ui-day i{width:5px;height:5px;border-radius:50%;background:currentColor}
 .mw-days .ui-day i[data-tone="cover"]{background:var(--lvz-time-marker)}
 .mw-days .ui-day[aria-current="date"][aria-pressed="false"]{background:var(--lvz-surface);color:var(--lvz-ink-quiet);border-color:var(--lvz-ink)}
@@ -34,24 +36,24 @@
 .mw-list{display:flex;flex-direction:column;gap:var(--lvz-space-5);padding:var(--lvz-space-4) var(--lvz-space-4) 18px}
 .mw-item,.mw-person{display:flex;align-items:flex-start;gap:var(--lvz-space-3);min-width:0}
 .mw-item-body{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;overflow-wrap:anywhere}
-.mw-item-body small{font-size:13px;color:var(--lvz-ink-quiet)}
+.mw-item-body small{font-size:var(--lvz-text-xs);color:var(--lvz-ink-quiet)}
 .mw-item-body strong{font-weight:600;line-height:1.35}
 .mw-item-body strong a{color:inherit;text-decoration:none}
 .mw-item-body strong a:hover{text-decoration:underline;text-underline-offset:3px}
-.mw-item-body p{font-size:15px;line-height:1.4;color:var(--lvz-ink-quiet)}
+.mw-item-body p{font-size:var(--lvz-text-sm);line-height:1.4;color:var(--lvz-ink-quiet)}
 .mw-item-body .ui-tag{margin-top:6px;white-space:normal;text-align:left}
-.mw-actions{display:flex;flex-wrap:wrap;gap:var(--lvz-space-2);margin-top:10px}
-.mw-actions .ui-button,.mw-confirm .ui-button{min-height:var(--lvz-tap);padding:0 18px;font-size:15px;font-weight:600}
+.mw-actions{min-width:0;max-width:100%;display:flex;flex-wrap:wrap;gap:var(--lvz-space-2);margin-top:10px}
+.mw-actions .ui-button,.mw-confirm .ui-button{min-height:var(--lvz-tap);max-width:100%;padding:var(--lvz-space-2) var(--lvz-space-3);font-size:var(--lvz-text-sm);font-weight:600;white-space:normal;overflow-wrap:anywhere}
 .mw-person{flex-wrap:wrap;align-items:center}
 .mw-person .mw-item-body{flex-basis:130px}
 .mw-person[data-done] :is(strong,p){color:var(--lvz-ink-quiet);text-decoration:line-through}
 .mw-person-actions,.mw-confirm{display:flex;gap:var(--lvz-space-2)}
-.mw-confirm{flex-basis:100%;padding-left:52px}
+.mw-confirm{flex:1 1 100%;flex-wrap:wrap;min-width:0;padding-inline-start:clamp(0px,8%,52px)}
 .mw-round{flex:none;display:grid;place-items:center;width:var(--lvz-tap);height:var(--lvz-tap);padding:0;border:1px solid var(--lvz-line);border-radius:50%;background:var(--lvz-surface);color:var(--lvz-ink)}
 .mw-round:hover{background:var(--lvz-sunken)}
 .mw-round:disabled{opacity:.5}
 .mw-calendar{display:flex;flex-direction:column;gap:var(--lvz-space-2)}
-.mw-calendar p{color:var(--lvz-ink-quiet);font-size:15px}
+.mw-calendar p{color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm);overflow-wrap:anywhere}
 .mw-calendar .ui-button{margin-top:var(--lvz-space-2)}
 .mw-problem{display:flex;flex-wrap:wrap;align-items:center;gap:var(--lvz-space-3);margin-bottom:var(--lvz-space-3)}
 .mw-problem p{flex:1 1 200px}
