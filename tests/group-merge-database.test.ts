@@ -53,10 +53,12 @@ for(const day of ['2022-12-31','2023-01-01']) test(
   const exec=await db.query<{a:boolean;s:boolean}>("select has_function_privilege('authenticated','app_private.gg_fill_from_preaching(uuid,date,jsonb)','execute') a,has_function_privilege('service_role','app_private.gg_fill_from_preaching(uuid,date,jsonb)','execute') s");
   eq([exec.rows[0].a,exec.rows[0].s],[false,false],'only trusted database code fills day counts');
 
-  // Freeze only Our Group's local date in this disposable fixture. The session has already ended
+  // Freeze both readers' local date in this disposable fixture. The session has already ended
   // for Gospel Review's real clock, and starts in the week each workspace reads.
   await db.exec(`create or replace function app_private.gg_today() returns date
-   language sql stable set search_path='' as $$select date '${day}'$$`);
+   language sql stable set search_path='' as $$select date '${day}'$$;
+   create or replace function gp_private.vegas_today() returns date
+    language sql stable set search_path='' as $$select app_private.gg_today()$$`);
   const week=(await db.query<{w:string}>("select date_trunc('week',$1::date::timestamp)::date::text w",[day])).rows[0].w;
   const s1=randomUUID(),place=randomUUID();
   await db.exec(`
