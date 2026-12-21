@@ -173,7 +173,7 @@ test('Duo inner Little panel, dark layout, keyboard Apps dismissal and compact s
  await page.setViewportSize({width:678,height:466});
  await expect(page.locator('.app-frame')).toHaveAttribute('data-rail','right');
  await page.setViewportSize({width:390,height:844});
- await page.evaluate(()=>{
+ const enlargeText=()=>page.evaluate(()=>{
   const root=document.documentElement;
   const styles=getComputedStyle(root);
   for(const size of ['xs','sm','md','lg','xl','2xl','3xl']){
@@ -181,9 +181,21 @@ test('Duo inner Little panel, dark layout, keyboard Apps dismissal and compact s
    root.style.setProperty(token,parseFloat(styles.getPropertyValue(token))*2+'px');
   }
  });
+ await enlargeText();
  const columns=await page.getByRole('list',{name:'Quick access apps'}).evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' '));
  expect(columns.length).toBeLessThanOrEqual(2);
  await page.screenshot({path:'test-results/home-v1-dark-200.png',fullPage:true,animations:'disabled'});
+ await noOverflow(page);
+ await page.locator('.lvz-week-entry').getByRole('link',{name:/My Week/}).click();
+ await expect(heading(page,'My Week')).toBeVisible();
+ await enlargeText();
+ await page.getByRole('button',{name:'Calendar',exact:true}).click();
+ const days=page.getByRole('group',{name:'Days this week'});
+ await expect(days.getByRole('button')).toHaveCount(7);
+ const [first,secondRow]=await Promise.all([
+  days.getByRole('button').first().boundingBox(),days.getByRole('button').nth(4).boundingBox(),
+ ]);
+ expect(secondRow!.y).toBeGreaterThan(first!.y);
  await noOverflow(page);
 });
 

@@ -1,5 +1,5 @@
 /* My Week (components/my-week.tsx): layout only, from the ui- kit and the shared tokens. */
-.my-week{container-type:inline-size;min-width:0}
+.my-week{container-type:inline-size;min-width:0;font-size:var(--lvz-text-md)}
 :where(.my-week :is(h2,p,ul)){margin:0}
 :where(.my-week ul){padding:0;list-style:none}
 .my-week .ui-section-head{margin:var(--lvz-space-5) 0 var(--lvz-space-2)}
@@ -19,10 +19,13 @@
 .mw-next :is(small,p){color:inherit;opacity:.8}
 .mw-next .mw-lead-top>span{padding:3px 12px;border-radius:var(--lvz-radius-round);background:color-mix(in srgb,var(--lvz-on-accent) 18%,transparent);font-size:var(--lvz-text-sm);font-weight:500}
 
-/* Seven equal days with dots: up to three of mine, and one in red when a duty needs cover. */
+/* Keep seven days in one row only when the labels and touch targets fit. */
 .mw-week-nav{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:var(--lvz-space-1);margin-left:auto}
 .mw-main>.ui-section-head{flex-wrap:wrap}
-.mw-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.mw-days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+@container (min-width:21em){
+ .mw-days{grid-template-columns:repeat(7,minmax(0,1fr))}
+}
 .mw-days .ui-day{min-height:72px;padding:var(--lvz-space-2) 0;border-radius:22px}
 .mw-days .ui-day>span{max-width:100%;overflow-wrap:anywhere}
 .mw-days .ui-day>small{display:flex;align-items:center;justify-content:center;gap:2px;flex-wrap:wrap;max-width:100%;min-height:8px;margin-top:3px}
@@ -44,11 +47,14 @@
 .mw-item-body .ui-tag{margin-top:6px;white-space:normal;text-align:left}
 .mw-actions{min-width:0;max-width:100%;display:flex;flex-wrap:wrap;gap:var(--lvz-space-2);margin-top:10px}
 .mw-actions .ui-button,.mw-confirm .ui-button{min-height:var(--lvz-tap);max-width:100%;padding:var(--lvz-space-2) var(--lvz-space-3);font-size:var(--lvz-text-sm);font-weight:600;white-space:normal;overflow-wrap:anywhere}
-.mw-person{flex-wrap:wrap;align-items:center}
-.mw-person .mw-item-body{flex-basis:130px}
+.mw-person{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center}
 .mw-person[data-done] :is(strong,p){color:var(--lvz-ink-quiet);text-decoration:line-through}
 .mw-person-actions,.mw-confirm{display:flex;gap:var(--lvz-space-2)}
-.mw-confirm{flex:1 1 100%;flex-wrap:wrap;min-width:0;padding-inline-start:clamp(0px,8%,52px)}
+.mw-confirm{grid-column:2 / -1;flex-wrap:wrap;min-width:0}
+@container (max-width:24em){
+ .mw-person{grid-template-columns:auto minmax(0,1fr)}
+ .mw-person-actions{grid-column:2;flex-wrap:wrap}
+}
 .mw-round{flex:none;display:grid;place-items:center;width:var(--lvz-tap);height:var(--lvz-tap);padding:0;border:1px solid var(--lvz-line);border-radius:50%;background:var(--lvz-surface);color:var(--lvz-ink)}
 .mw-round:hover{background:var(--lvz-sunken)}
 .mw-round:disabled{opacity:.5}
