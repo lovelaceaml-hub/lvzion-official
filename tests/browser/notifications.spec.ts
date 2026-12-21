@@ -112,7 +112,7 @@ test('notification groups use both Duo columns and reflow at narrow or enlarged 
  const largeText=await page.addStyleTag({content:':root{--lvz-text-sm:28px;--lvz-text-md:32px}'});
  expect(await columns()).toBe(1);
  expect(await fits()).toBe(true);
- await largeText.evaluate(el=>el.remove());
+ await largeText.evaluate(el=>{el.parentNode?.removeChild(el);});
  const detail=page.getByRole('switch',{name:/Show details/});
  await detail.focus();
  await expect(detail).toBeFocused();
