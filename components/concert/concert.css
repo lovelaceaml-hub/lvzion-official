@@ -689,8 +689,8 @@
   font:650 .76rem/1 system-ui; background:#fff7eb; color:#543247;
 }
 .cc-page .cc-pass-dots button[aria-pressed=true] { background:#582840; color:#ffe6ac; }
-.cc-page .cc-pass-deck .cc-reg-tools { display:flex; flex-wrap:nowrap; gap:.25rem; justify-content:stretch; }
-.cc-page .cc-pass-deck .cc-reg-tools > button { min-width:0; flex:1 1 0; padding-inline:.25rem; font-size:.8rem; }
+.cc-page .cc-pass-deck .cc-reg-tools { display:flex; flex-wrap:wrap; gap:.25rem; justify-content:stretch; }
+.cc-page .cc-pass-deck .cc-reg-tools > button { min-width:max-content; flex:1 1 auto; padding-inline:.25rem; font-size:.8rem; }
 .cc-page .cc-pass-deck .cc-reg-tools > button:first-child { background:#55273e; color:#ffe8ad; }
 .cc-pass-options[open] {
   position:fixed; inset:0; margin:auto; width:min(calc(100% - 1.5rem),23rem);

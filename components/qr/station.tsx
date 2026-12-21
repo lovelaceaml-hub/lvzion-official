@@ -98,6 +98,7 @@ function Desk({onLock}: {onLock: () => void}) {
   const [query, setQuery] = useState('');
   const guests = status?.guests ?? null;
   const [walkIn, setWalkIn] = useState<WalkIn | null>(null);
+  const walkButton = useRef<HTMLButtonElement>(null);
   const [walkError, setWalkError] = useState('');
   const [walkBusy, setWalkBusy] = useState(false);
   const [error, setError] = useState('');
@@ -183,6 +184,10 @@ function Desk({onLock}: {onLock: () => void}) {
     .filter(g => !needle || plain(g.name).includes(needle))
     .sort((a, b) => collator.compare(a.name, b.name) || a.id.localeCompare(b.id)), [guests, needle]);
   const closeWalkIn = () => { setWalkIn(null); setWalkError(''); sheet.current = false; };
+  const cancelWalkIn = () => {
+    closeWalkIn();
+    requestAnimationFrame(() => walkButton.current?.focus());
+  };
   const openWalkIn = () => { sheet.current = true; setWalkError(''); setWalkIn({names: [/\d/.test(query) ? '' : query.trim()], email: '', inviterName: '', confirm: false}); };
   const editWalk = (patch: Partial<WalkIn>) => setWalkIn(w => w && {...w, ...patch, confirm: patch.names || patch.email ? false : w.confirm});
   async function addWalkIn(event: FormEvent<HTMLFormElement>) {
@@ -209,7 +214,7 @@ function Desk({onLock}: {onLock: () => void}) {
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      if (result) dismiss(); else if (walkIn && !walkBusy) closeWalkIn();
+      if (result) dismiss(); else if (walkIn && !walkBusy) cancelWalkIn();
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
@@ -221,7 +226,7 @@ function Desk({onLock}: {onLock: () => void}) {
 
   const shown = result ? banner(result) : null;
   return <main className="qr-desk">
-    <header className="qr-bar">
+    <header className="qr-bar" inert={walkIn ? true : undefined}>
       <img src="/concert/festival-logo.webp" width="44" height="28" alt=""/>
       <div className="qr-bar-title"><strong>{status?.event?.title ?? 'Lobby check-in'}</strong></div>
       <div className="qr-count" aria-live="polite"><strong>{status?.arrived ?? '–'}</strong><span>of {status?.expected ?? '–'} arrived</span></div>
@@ -232,7 +237,7 @@ function Desk({onLock}: {onLock: () => void}) {
         <video ref={video} playsInline muted aria-label="Camera view"/>
         <span className="qr-target" aria-hidden="true"/>
         {camera !== 'on' && <p className="qr-camera-note" role="status">{camera === 'starting' ? 'Starting the camera…' : camera === 'denied' ? 'Allow the camera for lvz.app in this browser’s settings, then reload.' : 'No camera found. Use the guest list.'}</p>}
-        {!shown && <p className="qr-hint">Hold your ticket QR code up to the screen</p>}
+        {!shown && camera === 'on' && <p className="qr-hint">Hold your ticket QR code up to the screen</p>}
       </section>
       <section className="qr-side" aria-label="Find a guest">
         <label className="qr-search"><span>Guest list{guests ? ` · ${guests.length}` : ''}</span>
@@ -251,7 +256,7 @@ function Desk({onLock}: {onLock: () => void}) {
           {guests === null && <li className="qr-none">Loading the guest list…</li>}
           {guests !== null && !shownGuests.length && <li className="qr-none">{needle ? `No registration found for “${query.trim()}”. Add them as a walk-in below.` : 'No one has registered yet.'}</li>}
         </ul>
-        <button type="button" className="qr-walk-open" onClick={openWalkIn}>+ Add a walk-in guest</button>
+        <button type="button" className="qr-walk-open" ref={walkButton} onClick={openWalkIn}>Add a walk-in guest</button>
         {error && <p className="qr-error" role="alert">{error}</p>}
       </section>
     </div>}
@@ -265,7 +270,7 @@ function Desk({onLock}: {onLock: () => void}) {
     </button>}
     {walkIn && <div className="qr-sheet-backdrop">
       <form className="qr-sheet" role="dialog" aria-modal="true" onSubmit={e => void addWalkIn(e)} aria-labelledby="qr-walk-title">
-        <header><h2 id="qr-walk-title">Walk-in guest</h2><p>The same details guests give when they register. Their QR ticket is emailed to them.</p></header>
+        <header><h2 id="qr-walk-title">Walk-in guest</h2><p>We’ll email their QR tickets.</p></header>
         <div className="qr-sheet-body">
           <label className="qr-field"><span>Full name</span>
             <input required minLength={2} maxLength={120} autoComplete="off" value={walkIn.names[0]} autoFocus
@@ -286,7 +291,7 @@ function Desk({onLock}: {onLock: () => void}) {
           {walkError && <p className="qr-error" role="alert">{walkError}</p>}
         </div>
         <footer>
-          <button type="button" className="qr-ghost" onClick={closeWalkIn} disabled={walkBusy}>Cancel</button>
+          <button type="button" className="qr-ghost" onClick={cancelWalkIn} disabled={walkBusy}>Cancel</button>
           <button type="submit" disabled={walkBusy}>{walkBusy ? 'Adding…' : walkIn.names.length > 1 ? `Add ${walkIn.names.length} and check in` : 'Add and check in'}</button>
         </footer>
       </form>
