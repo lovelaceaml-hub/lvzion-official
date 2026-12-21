@@ -57,7 +57,7 @@ export default function FeedbackForm({token, name, saved, initialRating}: {token
     <h2 className="cc-fb-title">How was your evening, {name}?</h2>
 
     <div className="cc-fb-section cc-fb-inline">
-      <span className="cc-fb-label" id="cc-fb-overall"><span className="cc-fb-step">1</span>Overall</span>
+      <span className="cc-fb-label" id="cc-fb-overall">Overall</span>
       <div className="cc-fb-stars" role="radiogroup" aria-labelledby="cc-fb-overall">
         {[1, 2, 3, 4, 5].map(value => <label key={value} data-on={value <= rating || undefined}>
           <input type="radio" name="rating" disabled={saving} value={value} checked={rating === value} onChange={() => setRating(value)}/>
@@ -68,7 +68,7 @@ export default function FeedbackForm({token, name, saved, initialRating}: {token
     </div>
 
     <fieldset className="cc-fb-section" disabled={saving}>
-      <legend><span className="cc-fb-step">2</span><span className="cc-fb-legend-text">What touched you most?</span></legend>
+      <legend><span className="cc-fb-legend-text">What touched you most?</span></legend>
       <div className="cc-fb-rows">
         {FEEDBACK_HIGHLIGHTS.map((option, index) => <Option key={option} name="highlight" selected={highlight === option}
           onSelect={() => setHighlight(option)} icon={HIGHLIGHT_ART[option]} accent={['#bbcbe6', '#f7b7c6', '#ffd98a', '#c9dcb8'][index]}>{option}</Option>)}
@@ -76,14 +76,14 @@ export default function FeedbackForm({token, name, saved, initialRating}: {token
     </fieldset>
 
     <fieldset className="cc-fb-section" disabled={saving}>
-      <legend><span className="cc-fb-step">3</span><span className="cc-fb-legend-text">Anything to share?</span></legend>
-      <textarea aria-label="Your comments" maxLength={1000} rows={2} value={comment} placeholder="A moment, a song or a message that stayed with you"
+      <legend><span className="cc-fb-legend-text">Anything to share?</span></legend>
+      <textarea aria-label="Your comments" maxLength={1000} rows={2} value={comment} placeholder="Optional"
         onChange={e => setComment(e.target.value)}/>
       {comment.length > 800 && <span className="cc-fb-count">{comment.length}/1000</span>}
     </fieldset>
 
     <fieldset className="cc-fb-section" disabled={saving}>
-      <legend><span className="cc-fb-step">4</span><span className="cc-fb-legend-text">Hear about future events?</span></legend>
+      <legend><span className="cc-fb-legend-text">Hear about future events?</span></legend>
       <div className="cc-fb-grid">
         <Option name="future" selected={future === true} onSelect={() => setFuture(true)} icon={<Bell/>} accent="#ffd98a">Yes, please</Option>
         <Option name="future" selected={future === false} onSelect={() => setFuture(false)} icon={<X/>} accent="#d8dde6">No, thanks</Option>

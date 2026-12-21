@@ -16,7 +16,7 @@ Use **Apps → Media Team** to see **This Week**, **My Work** and **In Review**,
 
 ## Release and checks
 
-The [#354 follow-up](https://github.com/lovelaceaml-hub/lvzion-official/pull/354) requires the separate `20261223190000_media_team_availability.sql` migration for direct database enforcement. Apply it only with approval. A paused or retired module must reject both reads and commands, even for a rostered member with an earlier request receipt. The existing projects and access records stay intact.
+The [#354 follow-up](https://github.com/lovelaceaml-hub/lvzion-official/pull/354) shipped on December 21 UTC with `20261223190000_media_team_availability.sql` for direct database enforcement. Its hosted version is `20261221064331`. A paused or retired module must reject both reads and commands, even for a rostered member with an earlier request receipt. The existing projects and access records stay intact.
 
 This restoration brings back the application code for the existing Media Team workspace. The [migration ledger](../HOSTED-MIGRATION-LEDGER.json) records the historical schema at hosted version `20261218044410` and the verified SHA-256 of the exact SQL restored in the repository. Do not replay the migration, reseed the module, add grants, or widen access as part of this change.
 

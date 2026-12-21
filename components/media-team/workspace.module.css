@@ -1,7 +1,7 @@
-.workspace{max-width:50rem;display:grid;gap:1rem;padding-bottom:6rem}
+.workspace{max-width:50rem;display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;padding-bottom:6rem;overflow-wrap:anywhere}
 .workspace h1,.workspace h2,.workspace h3,.workspace p{margin:0}
 .workspace h2{font-size:1.18rem;margin-bottom:.55rem}
-.card{display:grid;gap:.65rem;background:var(--lvz-surface);border:1px solid var(--lvz-line);border-radius:var(--lvz-radius-md);padding:1rem;min-width:0}
+.card{display:grid;gap:.65rem;background:var(--lvz-surface);border:1px solid var(--lvz-line);border-radius:var(--lvz-radius-md);padding:clamp(.8rem,3.5vw,1rem);min-width:0}
 .workspace details>summary{cursor:pointer;min-height:44px;padding:.65rem 0;font-weight:650}
 .form{margin-top:.4rem}
 .form fieldset{border:0;padding:0;margin:0;display:grid;gap:.65rem;min-width:0}
@@ -22,3 +22,23 @@
 .taskHead span[data-stage="approved"],.taskHead span[data-stage="delivered"]{color:var(--lvz-success)}
 .prose{white-space:pre-wrap;overflow-wrap:anywhere}
 .note,.version{padding:.65rem 0;border-top:1px solid var(--lvz-line);display:grid;gap:.35rem}
+
+.workspace :is(button,a,summary,input,textarea):focus-visible{outline:2px solid var(--lvz-ink);outline-offset:3px}
+.workspace :is(input,textarea,.form button){scroll-margin-block:1rem 5rem}
+.card h2,.workspace h3{line-height:1.25}
+.hint,.empty{color:var(--lvz-ink-quiet)}
+.empty{padding:.45rem 0}
+.tabs button{flex:1 1 auto}
+.taskHead h3{min-width:0}
+.facts{display:flex;flex-wrap:wrap;gap:.45rem 1rem;margin:0}
+.facts div{min-width:0}
+.facts dt,.roster li>span:last-child{font-size:.82rem;color:var(--lvz-ink-quiet)}
+.facts dd{margin:.15rem 0 0}
+.actions{display:flex;flex-wrap:wrap;gap:.45rem .65rem}
+.actions .form{flex:1 1 9rem}
+.form :global(.ui-field){min-width:0}
+.form :global(.ui-picker-button){height:auto;min-height:44px;white-space:normal;text-align:left}
+.form :global(.ui-picker-pop){inline-size:min(240px,calc(100vw - 32px));min-inline-size:0}
+.form :global(.ui-picker-button)>span,.form :global(.ui-picker-pop) [role="option"]>span{white-space:normal;overflow-wrap:anywhere}
+.roster{list-style:none;padding:0;margin:0;display:grid;gap:.4rem}
+.roster li{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.2rem .8rem;padding:.45rem 0}

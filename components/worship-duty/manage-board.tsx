@@ -131,7 +131,7 @@ export default function ManageBoard({data,act,picker,onPlan,loadCover}:{data:Wor
  const serviceOptions=[...new Map(current.rows.map(r=>[r.service.id,r.service])).values()].map(s=>({value:s.id,label:`${short(s.startsAt)} · ${s.period}`}));
  const memberOptions=[...new Set(current.rows.map(r=>r.name).filter(Boolean))].sort().map(n=>({value:n,label:n}));
  const sentence=(s:typeof current)=>{const parts=[s.empty?`${s.empty} empty ${s.empty===1?'duty':'duties'}`:'',s.asked?`${s.asked} change ${s.asked===1?'request':'requests'}`:'',s.double?`${s.double} marked off`:''].filter(Boolean);return parts.length?parts.length===1?parts[0]+'.':parts.slice(0,-1).join(', ')+' and '+parts.at(-1)+'.':'Everything is filled.';};
- const pick=(d:Department)=>{setChosen(d);setView('duties');setOpen('');setAll(false);setServiceFilter('');setMemberFilter('');document.getElementById('wd-board')?.scrollIntoView?.({behavior:'smooth',block:'start'});};
+ const pick=(d:Department)=>{setChosen(d);setView('duties');setOpen('');setAll(false);setServiceFilter('');setMemberFilter('');document.getElementById('wd-board')?.scrollIntoView?.({block:'start'});};
  const anyFilter=emptyOnly||askedOnly||!!serviceFilter||!!memberFilter||!!term;
 
  return <div className="wd-manage">
@@ -212,7 +212,7 @@ export default function ManageBoard({data,act,picker,onPlan,loadCover}:{data:Wor
       </li>)}
      </ol>
      {/* Computer: a quiet table and an "On this page" week list. */}
-     <div className="wd-table-wrap" data-faded={!all&&rows.length>tableRows.length||undefined}>
+     <div className="wd-table-wrap">
       <table className="wd-table">
        <thead><tr><th scope="col">Service</th><th scope="col">Duty</th><th scope="col">Member</th><th scope="col">Status</th><th scope="col"><span className="ui-visually-hidden">Actions</span></th></tr></thead>
        <tbody>{tableRows.map(r=>{const isOpen=open===r.key;return [<tr key={r.key} id={anchorFor(r)} data-open={isOpen||undefined}>

@@ -81,7 +81,7 @@ for(const v2 of [false,true])test(`members report posts and replies with Talk v2
    const submit=report.getByRole('button',{name:'Submit report'});
    await expect(reason).toBeFocused();
    await expect(report).toContainText('Authorized reviewers can see your identity');
-   await expect(report).toContainText('The post stays visible while they review it');
+   await expect(report).toContainText('The post stays visible during review');
    await page.keyboard.press('ArrowDown');
    await expect(options).toBeFocused();
    await page.keyboard.press('Escape');
@@ -108,7 +108,7 @@ for(const v2 of [false,true])test(`members report posts and replies with Talk v2
    await details.fill('Fictional extra detail');
    if(v2&&captureDir)await page.screenshot({path:join(captureDir,'talk-report-submission.png')});
    await submit.click();
-   await expect(report.getByRole('alert')).toHaveText('The report could not be sent. Try again.');
+   await expect(report.getByRole('alert')).toHaveText('Could not submit the report. Try again.');
    await expect(details).toHaveValue('Fictional extra detail');
    if(v2&&captureDir)await page.screenshot({path:join(captureDir,'talk-report-retry.png')});
    await submit.click();

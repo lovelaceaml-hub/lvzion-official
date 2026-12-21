@@ -226,7 +226,8 @@ test.describe('Manage board',()=>{
   await expect.poll(()=>mock.commands.at(-1)).toMatchObject({op:'assign',dutyId:'usher_back',memberId:null});
   await steps(page).getByRole('button',{name:/^Usher Front, .*: Empty$/}).first().click();
   await steps(page).getByRole('button',{name:'Assign'}).click();
-  await steps(page).getByLabel('Member for Usher Front').selectOption({label:'Fictional Member C'});
+  await steps(page).getByRole('button',{name:/Member for Usher Front/}).click();
+  await page.getByRole('option',{name:'Fictional Member C',exact:true}).click();
   await steps(page).getByRole('button',{name:'Save Usher Front'}).click();
   await expect.poll(()=>mock.commands.at(-1)).toMatchObject({op:'assign',dutyId:'usher_front',memberId:'11111111-1111-4111-8111-000000000003'});
   await steps(page).getByRole('button',{name:'Ask Little'}).first().click();

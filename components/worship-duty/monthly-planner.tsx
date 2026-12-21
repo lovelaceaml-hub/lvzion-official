@@ -11,6 +11,7 @@ import type {Workspace,BatchChange,CandidateList,ServiceView,Command} from '../.
 import {firstSuggestion,isClosed,WorshipError} from '../../lib/worship-duty/api-contract';
 import type {WorshipTransport} from '../../lib/worship-duty/client-transport';
 import {serviceClock,serviceLabel,serviceLocalTime} from '../../lib/worship-duty/service-time';
+import Picker from '../picker';
 import {CalendarDays,UsersRound} from '../home-icons';
 import {DateStrip,EmptyState,Glass,IconBox,SectionHeader,Segmented,Tag,Tray} from '../ui-kit';
 import {Callout,MonthGrid,STATUS,STATUS_TONE,Strip,longDate} from './parts';
@@ -56,18 +57,24 @@ export default function MonthlyPlanner({data,api,act,onError,onDirty}:Props){
   {s&&!isClosed(s,data.now)&&departments.length>1&&activeDepartment&&<Segmented label="Department" className="wd-departments" value={activeDepartment} onChange={d=>{const first=duties.find(x=>x.department===d);if(first)setDuty(first.id);}} options={departments.map(d=>[d,d] as const)}/>}
   {(s||!calendar&&services.length>0)&&<Glass className="wd-form-card">
    {s&&<Strip lead={<Tag tone={STATUS_TONE[s.status]}>{STATUS[s.status]}</Tag>}>{s.worship} {s.period} <small className="wd-until">{serviceClock(s.startsAt)}</small></Strip>}
-   {!calendar&&<label className="ui-field">Service<select className="ui-input" aria-label="Planner service" value={selected} onChange={e=>choose(e.target.value)}><option value="">Choose a service</option>{services.map(s=><option key={s.id} value={s.id}>{label(s)} · {STATUS[s.status]}</option>)}</select></label>}
+   {!calendar&&<Picker label="Planner service" value={selected} onChange={choose}
+    options={[{value:'',label:'Choose a service'},...services.map(s=>({value:s.id,label:`${label(s)} · ${STATUS[s.status]}`}))]}/>}
    {s&&isClosed(s,data.now)&&<p className="ui-notice" data-tone="warning">This service is closed to ordinary edits.</p>}
    {s&&!isClosed(s,data.now)&&<>
-    <label className="ui-field">Duty<select className="ui-input" aria-label="Planner duty" value={activeDuty??''} onChange={e=>setDuty(e.target.value as Duty)}>{departments.map(d=><optgroup key={d} label={d}>{duties.filter(x=>x.department===d).map(x=><option key={x.id} value={x.id}>{x.label}</option>)}</optgroup>)}</select></label>
+    <Picker label="Planner duty" value={activeDuty??''} onChange={value=>setDuty(value as Duty)}
+     options={duties.map(d=>({value:d.id,label:departments.length>1?`${d.department} · ${d.label}`:d.label}))}/>
     <p className="ui-hint">Saved assignment: {s.assignments.find(a=>a.dutyId===activeDuty)?.name??'Not filled'}</p>
-    <label className="ui-field">Proposed member<select className="ui-input" aria-label="Proposed member" disabled={!options} value={choice} onChange={e=>setChoice(e.target.value)}><option value="">Leave open</option>{choice&&!options?.candidates.some(c=>c.id===choice)&&<option value={choice}>Current assignment</option>}{options?.candidates.map(c=><option key={c.id} value={c.id}>{c.name}{!c.eligible?' (current conflict or unavailable)':c.manualOnly?' (manual only)':''}</option>)}</select></label>
+    <Picker label="Proposed member" disabled={!options} value={choice} onChange={setChoice} options={[
+     {value:'',label:'Leave open'},
+     ...(choice&&!options?.candidates.some(c=>c.id===choice)?[{value:choice,label:'Current assignment'}]:[]),
+     ...(options?.candidates.map(c=>({value:c.id,label:c.name+(!c.eligible?' · conflict or unavailable':c.manualOnly?' · manual only':'')}))??[]),
+    ]}/>
     {options?.hasMore&&<p className="ui-notice" data-tone="warning">Candidate list is incomplete. Omitted members are not confirmed ineligible.</p>}
     <div className="wd-actions"><button type="button" className="ui-button ui-button-secondary" disabled={!options||(changes.length>=40&&!stagedChoice)} onClick={stage}>Stage assignment</button>{activeDuty!=='opening_prayer'&&<button type="button" className="ui-button ui-button-quiet" disabled={!suggestion} onClick={()=>setChoice(suggestion?.id??'')}>Suggest eligible member</button>}</div>
    </>}
   </Glass>}
-  {open>0&&<Callout icon={<UsersRound size={24}/>} title={`${open} open ${open===1?'assignment':'assignments'}`}>Duties you schedule for this service that are not filled yet, counting staged changes.</Callout>}
-  <p className="wd-footnote">Stage up to 40 assignment changes, then review the whole batch before saving. All changes succeed together or stay unsaved. A current conflict can be resolved by another staged change, such as a swap; the database checks the final batch, and availability and qualifications are always enforced.</p>
+  {open>0&&<Callout icon={<UsersRound size={24}/>} title={`${open} open ${open===1?'assignment':'assignments'}`}>Includes staged changes.</Callout>}
+  <p className="wd-footnote">Stage up to 40 changes, then review and save them together. A swap can resolve a conflict in the same batch. Every assignment must meet the availability and qualification rules.</p>
   <p className="wd-footnote">Shows the first 80 services from the past week through the next 90 days. A month outside that window may be incomplete.</p>
   {review&&!!changes.length&&<div className="wd-batch">
    <Glass className="wd-review" role="region" aria-label="Assignment batch review"><h3 className="wd-subhead">Review before saving</h3>

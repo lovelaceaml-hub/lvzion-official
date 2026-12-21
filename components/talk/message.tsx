@@ -30,7 +30,7 @@ export function Files({message}:{message:Message}){
     <img src={'/api/talk/file/'+f.id} alt={f.name} loading="lazy" decoding="async" onError={()=>setBroken(b=>[...b,f.id])}/></a>)}
   </div>}
   {others.map(f=><a key={f.id} className="talk-file" href={'/api/talk/file/'+f.id+'?download'} target="_blank" rel="noopener">
-   <FileText size={20}/><span><strong>{f.name}</strong><small>{fileSize(f.size)}</small></span></a>)}
+   <FileText size={20}/><span><strong>{f.name}</strong><small>{broken.includes(f.id)?'Preview unavailable · ':''}{fileSize(f.size)}</small></span></a>)}
  </>;
 }
 

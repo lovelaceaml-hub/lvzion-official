@@ -61,6 +61,10 @@ export default function MyWeek({week:w,agendaMode}:{week:MyWeekState;agendaMode?
   requestAnimationFrame(()=>root.current?.querySelector<HTMLElement>('[data-row="'+key+'"]')?.focus({preventScroll:true}));
   return saved;
  }
+ function cancelFollowUp(id:string){
+  setConfirming('');
+  requestAnimationFrame(()=>root.current?.querySelector<HTMLElement>('[data-row="'+id+'"] [data-follow-up]')?.focus({preventScroll:true}));
+ }
  function ask(item:WeekItem){setReason(null);setAsking(item);}
  function send(){const item=asking;if(!item)return;sheet.current?.close();void run(item.key,w.askOff(item,reason,reason?reasonLabel(reason):''));}
  function addToCalendar(){
@@ -107,14 +111,14 @@ export default function MyWeek({week:w,agendaMode}:{week:MyWeekState;agendaMode?
    <IconBox round>{initialsOf(f.name)}</IconBox>
    <div className="mw-item-body"><strong><a href="/modules/contacts" onClick={()=>handOff({id:f.contactId})}>{f.name}</a></strong><p>{f.action}</p>
     {done?<Tag tone="success">Followed up</Tag>:<Tag tone={tag==='Overdue'?'danger':tag==='Today'?'warning':undefined}>{tag??'By '+dueDay(f.due)}</Tag>}</div>
-   {!done&&(confirming===f.id?<div className="mw-confirm" role="group" aria-label={'Mark '+f.name+' as followed up?'}>
+   {!done&&(confirming===f.id?<div className="mw-confirm" role="group" aria-label={'Mark '+f.name+' as followed up?'} onKeyDown={event=>{if(event.key==='Escape'){event.stopPropagation();cancelFollowUp(f.id);}}}>
      <button type="button" className="ui-button" autoFocus disabled={w.busy} onClick={()=>{void run(f.id,w.followedUp(f)).then(()=>setConfirming(''));}}>Yes, done</button>
-     <button type="button" className="ui-button ui-button-secondary" onClick={()=>setConfirming('')}>Not yet</button>
+     <button type="button" className="ui-button ui-button-secondary" onClick={()=>cancelFollowUp(f.id)}>Not yet</button>
     </div>:<div className="mw-person-actions">
      {f.phone&&<a className="mw-round" href={'tel:'+f.phone.replace(/[^\d+]/g,'')} aria-label={'Call '+first}><Phone size={19}/></a>}
      {f.kind==='study'
       ?<a className="mw-round" href="/modules/contacts" aria-label={'Log the study with '+f.name} onClick={()=>handOff({id:f.contactId,log:'study'})}><BookOpen size={19}/></a>
-      :<button type="button" className="mw-round" disabled={w.busy} aria-label={'Mark '+f.name+' as followed up'} onClick={()=>setConfirming(f.id)}><Check size={19}/></button>}
+      :<button type="button" className="mw-round" data-follow-up disabled={w.busy} aria-label={'Mark '+f.name+' as followed up'} onClick={()=>setConfirming(f.id)}><Check size={19}/></button>}
     </div>)}
   </li>;
  }
@@ -123,7 +127,7 @@ export default function MyWeek({week:w,agendaMode}:{week:MyWeekState;agendaMode?
   {unified&&<Segmented className="mw-view-mode" label="My Week view" value={mode} onChange={changeMode} options={[['agenda','Agenda'],['calendar','Calendar']]}/>}
   <div className="mw-grid">
    <div className="mw-main">
-    {w.failures.length>0&&<div className="ui-notice mw-problem" data-tone="warning" role="alert"><p>{w.failures.join(' and ')} could not load, so something may be missing here.</p><button type="button" className="ui-button ui-button-secondary" disabled={w.busy} onClick={()=>void w.reload()}>Try again</button></div>}
+    {w.failures.length>0&&<div className="ui-notice mw-problem" data-tone="warning" role="alert"><p>{w.failures.join(' and ')} could not load.</p><button type="button" className="ui-button ui-button-secondary" disabled={w.busy} onClick={()=>void w.reload()}>Try again</button></div>}
     {!unified&&urgent&&<section className="ui-glass mw-lead" aria-labelledby="mw-urgent" data-row={urgent.key} tabIndex={-1}>
      <div className="mw-lead-top"><small>{urgent.start>='17:00'?'Needs cover tonight':'Needs cover today'}</small><Tag tone="danger">{clock(urgent.start)}</Tag></div>
      <h2 id="mw-urgent">{urgent.title}</h2><p>{urgent.meta}. {why(urgent)}</p>
@@ -148,8 +152,9 @@ export default function MyWeek({week:w,agendaMode}:{week:MyWeekState;agendaMode?
     <SectionHeader title={(w.day===w.today?'Today, ':'')+weekday(w.day)+' '+Number(w.day.slice(-2))} id="mw-day" note={today.length?plural(today.length,'item','items'):undefined}/>
     {today.length?<ul className="ui-glass mw-list" aria-labelledby="mw-day">{today.map(itemRow)}</ul>
      :w.loading?<EmptyState icon={<CalendarDays/>} title="Loading your week…" role="status"/>
-     :w.items.length||w.failures.length?<EmptyState icon={<CalendarDays/>} title={'Nothing for you on '+weekday(w.day)}>{w.items.length?'Pick another day to see what is coming.':''}</EmptyState>
-     :<EmptyState icon={<CalendarDays/>} title="A quiet week">When you get a duty, a room or a prayer turn, it shows up here.</EmptyState>}</>}
+     :w.failures.length?null
+     :w.items.length?<EmptyState icon={<CalendarDays/>} title={'Nothing scheduled on '+weekday(w.day)}>Choose another day.</EmptyState>
+     :<EmptyState icon={<CalendarDays/>} title="Nothing scheduled this week"/>}</>}
     {!displayingDay&&(w.loading?<EmptyState icon={<CalendarDays/>} title="Loading your week…" role="status"/>
      :w.items.length?w.days.map(day=>{
       const items=w.items.filter(i=>i.day===day);
@@ -157,7 +162,7 @@ export default function MyWeek({week:w,agendaMode}:{week:MyWeekState;agendaMode?
        <SectionHeader title={formatDay(day,{weekday:'long',month:'short',day:'numeric'})} id={'agenda-'+day}/>
        <ul className="ui-glass mw-list" aria-labelledby={'agenda-'+day}>{items.map(itemRow)}</ul>
       </section>;
-     }):!w.failures.length&&<EmptyState icon={<CalendarDays/>} title="No activities in this week."/>)}
+     }):!w.failures.length&&<EmptyState icon={<CalendarDays/>} title="Nothing scheduled this week"/>)}
 
    </div>
    <aside className="mw-side" aria-label="More this week">
@@ -167,16 +172,16 @@ export default function MyWeek({week:w,agendaMode}:{week:MyWeekState;agendaMode?
       <div className="mw-item-body"><small>{weekday(o.day)}, {clock(o.start)}</small><strong><a href={o.href}>{o.title}</a></strong><p>{o.meta}. {why(o)}</p>
        {o.offered&&<Tag tone="success">You offered. Waiting for the leader</Tag>}
        <div className="mw-actions">{coverButton(o)}</div></div>
-     </li>)}</ul>:<EmptyState icon={<Check/>} title={urgent&&!unified?'No other open duties for you':'No open duties for you'}>Duties you are trained for show here when they need someone.</EmptyState>}
+     </li>)}</ul>:<EmptyState icon={<Check/>} title={urgent&&!unified?'No other open duties for you':'No open duties for you'}/>}
      {listed.length>SHOWN&&<TextAction onClick={()=>setAll(v=>!v)}>{all?'Show fewer':'Show all '+listed.length}</TextAction>}
     </section>}
     {w.people&&!w.isPast&&<section aria-labelledby="mw-people"><SectionHeader title="People to follow up with" id="mw-people" note={w.people.length?left+' left':undefined}/>
      {w.people.length?<ul className="ui-glass mw-list">{w.people.map(personRow)}</ul>:<EmptyState icon={<UsersRound/>} title="No one to follow up with this week">Follow-ups you schedule in Contacts show here. Only you can see them.</EmptyState>}
     </section>}
     {!w.demo&&(subscribe||w.items.length>0)&&<section aria-labelledby="mw-calendar"><SectionHeader title="Calendar" id="mw-calendar"/>
-     {subscribe&&<div className="ui-glass mw-calendar"><strong>Subscribe to your calendar</strong><p>Your private calendar link keeps your phone’s calendar up to date with every duty, booking and prayer turn, with a reminder one hour before.</p>
+     {subscribe&&<div className="ui-glass mw-calendar"><p>Your private calendar updates automatically and gives you a reminder one hour before.</p>
       <a className="ui-button ui-button-block" href="/settings/calendar"><CalendarDays size={18}/> Subscribe</a></div>}
-     {w.items.length>0&&<div className="ui-glass mw-calendar"><strong>{subscribe?'Or save this week as a file':'Add to my calendar'}</strong><p>Saves this week’s duties, rooms and prayer turns as a calendar file. It does not update by itself, so add it again if something changes.</p>
+     {w.items.length>0&&<div className="ui-glass mw-calendar"><p>The calendar file contains this week only. Download it again if your schedule changes.</p>
       <button type="button" className={'ui-button ui-button-block'+(subscribe?' ui-button-secondary':'')} onClick={addToCalendar}><Plus size={18}/> {subscribe?'Download this week':'Add to my calendar'}</button></div>}
     </section>}
     {w.demo&&<p className="ui-hint"><Info size={16}/> Fictional preview. Duties, cover and follow-ups appear for signed-in members.</p>}

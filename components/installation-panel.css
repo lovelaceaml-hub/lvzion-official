@@ -1,15 +1,13 @@
-/* Install guide in the Day Sheet direction. Values come only from styles/lvz-tokens.css. */
-.lvz-install{max-width:calc(var(--lvz-reading-max) + 2 * var(--lvz-gutter));min-height:100dvh;margin:0 auto;padding:0 var(--lvz-gutter) var(--lvz-space-12);color:var(--lvz-ink)}
-.lvz-install-kicker{font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet)}
-.lvz-install h1{margin:var(--lvz-space-3) 0 var(--lvz-space-3);font:var(--lvz-display-weight) var(--lvz-text-2xl)/var(--lvz-leading-tight) var(--lvz-font-display);letter-spacing:var(--lvz-display-tracking)}
-.lvz-install>p{margin:0;color:var(--lvz-ink-quiet)}
-.lvz-install section{padding:var(--lvz-space-6) 0;border-bottom:1px solid var(--lvz-line)}
-.lvz-install h2{margin:0 0 var(--lvz-space-2);font-size:var(--lvz-text-lg)}
-.lvz-install h3{margin:var(--lvz-space-4) 0 2px;font-size:var(--lvz-text-md)}
-.lvz-install section p{margin:2px 0 var(--lvz-space-3);font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet)}
-.lvz-install button{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;padding:0 var(--lvz-space-5);border:0;border-radius:var(--lvz-radius-md);background:var(--lvz-accent);color:var(--lvz-on-accent);font-size:var(--lvz-text-md);font-weight:var(--lvz-weight-strong);cursor:pointer}
-.lvz-install button:disabled{opacity:.55;cursor:default}
-.lvz-install small{display:block;margin-top:var(--lvz-space-3);font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet)}
-.lvz-install aside{margin:var(--lvz-space-6) 0 var(--lvz-space-2);padding:var(--lvz-space-3) var(--lvz-space-4);border-radius:var(--lvz-radius-md);background:var(--lvz-accent-soft);font-size:var(--lvz-text-sm)}
-.lvz-install-message{margin:var(--lvz-space-4) 0 0;padding:var(--lvz-space-3) var(--lvz-space-4);border-radius:var(--lvz-radius-md);background:var(--lvz-sunken);font-size:var(--lvz-text-sm)}
-.lvz-install-back{display:inline-flex;align-items:center;min-height:var(--lvz-tap);color:var(--lvz-accent);font-weight:var(--lvz-weight-strong);text-decoration:none}
+.lvz-install{max-width:calc(34rem + 2 * var(--lvz-gutter));margin:auto;padding:var(--lvz-space-5) var(--lvz-gutter) calc(var(--lvz-space-6) + env(safe-area-inset-bottom,0px));overflow-wrap:anywhere}
+.lvz-install h1{margin:0 0 var(--lvz-space-5);font:var(--lvz-display-weight) var(--lvz-text-2xl)/1.12 var(--lvz-font-display);letter-spacing:var(--lvz-display-tracking)}
+.lvz-install h2{margin:0 0 var(--lvz-space-1);font-size:var(--lvz-text-md);font-weight:var(--lvz-weight-bold)}
+.lvz-install p{margin:0;color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm)}
+.lvz-install p+h2{margin-top:var(--lvz-space-4)}
+.lvz-install strong{color:var(--lvz-ink);font-weight:var(--lvz-weight-strong)}
+.lvz-install aside{display:flex;align-items:flex-start;gap:var(--lvz-space-2);margin:var(--lvz-space-4) var(--lvz-space-1);color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm)}
+.lvz-install svg{flex:none}
+.lvz-install aside svg{margin-top:2px}
+.lvz-install button{width:100%;white-space:normal;line-height:1.3;padding:10px var(--lvz-space-4)}
+.lvz-install p+button{margin-top:var(--lvz-space-4)}
+.lvz-install .lvz-install-message:not(:empty){margin-top:var(--lvz-space-3);color:var(--lvz-ink)}
+.lvz-install-back{display:inline-flex;align-items:center;gap:8px;min-height:var(--lvz-tap);margin-top:var(--lvz-space-3);font-weight:var(--lvz-weight-strong);text-decoration:none;color:var(--lvz-ink)}
