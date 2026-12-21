@@ -160,7 +160,7 @@ test('Guidance Teacher is a regular duty on the service roster',async({page},inf
  await page.setViewportSize({width:320,height:760});
  await openWorship(page,'guidance');
  await showMonthOf(page,4);
- const card=page.locator('.wdb-card').filter({hasText:'Guidance Teacher · Main Sanctuary #1'});
+ const card=page.locator('.wdb-card').filter({hasText:/Guidance Teacher\s*Main Sanctuary #1/});
  await expect(card.getByText('Sit with the children during worship.')).toBeVisible();
  await expect(card.getByRole('button',{name:"Can't make it"})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
