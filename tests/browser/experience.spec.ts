@@ -51,7 +51,7 @@ test('ordinary member cannot access Manage or other groups through shell',async(
  await page.getByLabel('Fictional home identity').selectOption(uid(107));
  await expect(page.getByRole('button',{name:/Manage/})).toHaveCount(0);
  await page.getByRole('button',{name:'Notifications'}).click();
- await expect(page.getByRole('heading',{name:'All clear here'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'No actions needed'})).toBeVisible();
  await expect(page.locator('.lvz-notifications')).not.toContainText('Isla Example');
 });
 test('live member shell fails closed without approved authenticated deployment',async({page})=>{
