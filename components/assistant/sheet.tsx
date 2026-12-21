@@ -357,14 +357,15 @@ export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport
      <label htmlFor="wd-assist-message" className="ui-visually-hidden">Ask Little</label>
      <input ref={input} id="wd-assist-message" value={draft} maxLength={500} autoComplete="off" placeholder="Ask Little" onChange={e=>setDraft(e.target.value)} disabled={thinking}/>
      {canDictate&&<button type="button" className="wd-assist-icon wd-assist-dictation" aria-label={listening?'Stop dictation':'Dictate'} aria-pressed={listening} onClick={dictate} data-listening={listening||undefined}><Mic size={20}/></button>}
-     <button type="submit" className="wd-assist-send" aria-label="Send message" disabled={(!draft.trim()&&!attachment)||thinking||!!busy} data-ready={!!draft.trim()||!!attachment||undefined}><ArrowUp size={20}/></button>
+     <button type="submit" className="wd-assist-send" aria-label="Send message" aria-describedby={attachment?'wd-assist-attachment-disclosure':undefined} disabled={(!draft.trim()&&!attachment)||thinking||!!busy} data-ready={!!draft.trim()||!!attachment||undefined}><ArrowUp size={20}/></button>
     </div>
     {plus&&<div id="wd-assist-composer-options" className="ui-picker-pop wd-assist-plus">
      <button type="button" className="ui-picker-add" disabled={thinking||!!busy} onClick={()=>{setPlus(false);fileInput.current?.click();}}><Paperclip size={18}/>Attach image or file</button>
      <ul className="wd-assist-suggestions" aria-label="Suggested questions">{suggestions.map(x=><li key={x}><button type="button" className="ui-picker-add" disabled={thinking||!!busy} onClick={()=>{setPlus(false);void ask(x);}}>{x}</button></li>)}</ul>
     </div>}
 
-    <p className="wd-assist-foot">{attachment?"The file goes to OpenAI. Your question and reply stay in History and may be used in later answers.":"Changes need your Yes."}{remaining!==null&&<> <span className="wd-assist-remaining">{remaining} {remaining===1?'question':'questions'} left today</span></>}</p>
+    {attachment&&<p id="wd-assist-attachment-disclosure" className="wd-assist-attachment-disclosure" tabIndex={0}>The file goes to OpenAI. Little keeps your question and reply in History and may use them later.</p>}
+    {(!attachment||remaining!==null)&&<p className="wd-assist-foot">{!attachment&&'Changes need your Yes.'}{remaining!==null&&<> <span className="wd-assist-remaining">{remaining} {remaining===1?'question':'questions'} left today</span></>}</p>}
    </form>)}
 
    {topics&&<div className="wd-assist-topics-scrim" onClick={e=>{if(e.target===e.currentTarget)setTopics(false);}}>

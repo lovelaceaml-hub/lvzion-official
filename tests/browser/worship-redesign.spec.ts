@@ -163,7 +163,10 @@ test('assistant: an invalid replacement keeps the selected attachment and its di
  await file.setInputFiles({name:'unsupported.bin',mimeType:'application/octet-stream',buffer:Buffer.from('Example')});
  await expect(sheet.getByRole('alert')).toContainText('Choose a photo or a PDF');
  await expect(sheet.getByText('Fictional schedule.txt')).toBeVisible();
- await expect(sheet.getByText(/The file goes to OpenAI/)).toBeVisible();
+ const disclosure=sheet.getByText(/The file goes to OpenAI/);
+ await expect(disclosure).toBeVisible();
+ expect(await disclosure.evaluate(el=>parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(14);
+ await expect(sheet.getByRole('button',{name:'Send message'})).toHaveAccessibleDescription(/The file goes to OpenAI/);
  await expect(sheet.getByRole('button',{name:'Send message'})).toBeEnabled();
  await sheet.getByRole('button',{name:'Remove attachment'}).click();
  await expect(sheet.getByRole('alert')).toHaveCount(0);

@@ -137,6 +137,7 @@
 .wd-assist-send[data-ready]{background:var(--lvz-ink)}
 .wd-assist-send:disabled{cursor:default}
 .wd-assist-foot{margin:8px 0 0;text-align:center;font-size:11.5px;color:var(--lvz-ink-faint)}
+.wd-assist-attachment-disclosure{margin:8px 4px 0;font-size:max(.875rem,var(--lvz-text-sm));line-height:1.35;color:var(--lvz-ink);overflow-wrap:anywhere}
 .wd-assist-remaining{white-space:nowrap}
 .wd-assist-limit{display:flex;align-items:center;gap:14px;margin:10px 14px calc(14px + env(safe-area-inset-bottom,0px));padding:14px 16px;border:1px solid var(--lvz-line);border-radius:22px;background:var(--lvz-sunken);animation:wd-rise .45s var(--wd-ease-rise) both}
 .wd-assist-limit .wd-assist-float{width:56px}
@@ -231,3 +232,11 @@ html[data-lvz-beside] .app-frame[data-rail="right"] .ui-primary-dock{right:calc(
 .wd-assist-plus{right:14px;min-width:0;width:max-content;max-width:calc(100% - 28px)}
 .wd-assist-plus button{white-space:normal;overflow-wrap:anywhere}
 .wd-assist-attachment-name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;overflow-wrap:anywhere}
+
+/* Attachments use a compact composer in the keyboard viewport. Leave room for their privacy notice. */
+.wd-assist[data-keyboard]:not([data-beside]) .wd-assist-scroll:has(+ .wd-assist-composer .wd-assist-attachment){margin-top:76px;padding-block:0}
+.wd-assist[data-keyboard]:not([data-beside]) .wd-assist-composer:has(.wd-assist-attachment) .wd-assist-chips{display:none}
+.wd-assist[data-keyboard]:not([data-beside]) .wd-assist-composer:has(.wd-assist-attachment) .wd-assist-input{flex-wrap:nowrap;align-items:center;padding:6px}
+.wd-assist[data-keyboard]:not([data-beside]) .wd-assist-composer:has(.wd-assist-attachment) .wd-assist-input input{order:0;flex-basis:0;padding:0}
+.wd-assist[data-keyboard]:not([data-beside]) .wd-assist-attachment-name{-webkit-line-clamp:1}
+.wd-assist[data-keyboard]:not([data-beside]) .wd-assist-attachment-disclosure{max-height:min(5em,100px);overflow:auto;overscroll-behavior:contain}
