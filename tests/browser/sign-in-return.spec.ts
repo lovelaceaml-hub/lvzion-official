@@ -48,6 +48,9 @@ test('core sign-in fits enlarged text and keeps keyboard access to help',async({
  await page.goto('/sign-in');
  const surface=page.locator('main.lvz-auth--compact');
  await expect(surface.getByRole('heading',{name:'Sign in',exact:true})).toBeVisible();
+ await expect(page.getByText('LV Zion',{exact:true})).toHaveCount(1);
+ await expect(page.locator('a[href="/sign-up"]')).toHaveCount(1);
+ await expect(page.getByRole('banner').getByRole('link',{name:'Create account'})).toBeVisible();
  await expect(surface.locator('.lvz-auth-card')).not.toHaveClass(/ui-glass/);
  await page.evaluate(()=>{
   const root=document.documentElement;

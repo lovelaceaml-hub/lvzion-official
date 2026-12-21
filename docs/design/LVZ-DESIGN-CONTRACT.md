@@ -1,12 +1,14 @@
 # LV Zion design contract
 
+**December 21, 2026.** The [compact core app rules](redesign-2026-12/LVZ-APP.md#compact-core-apps) supersede earlier card and tile guidance for core screens. Themed apps keep their own presentation.
+
 **Current: the December 2026 redesign** (Anthony, December 10 and 11, 2026). It replaces the Liquid Opal material and the per-app palettes described further down, and the rule to keep a center Apps launcher. Rules: the "December 2026 redesign" section of [AGENTS.md](../../AGENTS.md). Details, the sheep mapping and screenshots: [redesign-2026-12/LVZ-APP.md](redesign-2026-12/LVZ-APP.md). The Concert pages keep their own look. The history below is kept for reference; where it conflicts with the redesign, the redesign wins.
 
 ---
 
 # LV Zion design contract: one design language, a palette per app
 
-Status: current contract, October 24, 2026 (evening); palette table rechecked against `styles/lvz-tokens.css` in December 2026. Supersedes the morning version of this document ("one base, a style per app"), the Day Sheet direction Anthony chose on October 14 (over Module Board and First Light), the 24-theme device picker (October 19) and the per-release glass notes. The earlier documents remain as history in Git.
+Historical contract, October 24, 2026 (evening); palette table rechecked against `styles/lvz-tokens.css` in December 2026. Supersedes the morning version of this document ("one base, a style per app"), the Day Sheet direction Anthony chose on October 14 (over Module Board and First Light), the 24-theme device picker (October 19) and the per-release glass notes. The earlier documents remain as history in Git.
 
 Anthony's decision (October 24, 2026): every app shares **one design language, Liquid Opal**, taken from the Theme Atlas Study Rooms availability screen (`screens/study-availability/mobile/liquid-opal.png` in the Theme Atlas, which is kept outside this repository). "All the apps should have the design of this app. Of course colors and things can be different depending on the app but it should all still look related." Each app keeps the screen structure of its own Atlas screens, rendered in the Liquid Opal material; only the accent and tint palette changes per app. The device appearance choice is **Light, Dark or System**, and Dark uses the same material.
 

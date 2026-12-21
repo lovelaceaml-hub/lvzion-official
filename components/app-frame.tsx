@@ -6,7 +6,7 @@ import AppSwitcher from './app-switcher';
 import FrameDrawer from './frame-drawer';
 import AssistantHost from './assistant/host';
 import {BookOpen,Film,MapPin,Bell,CalendarDays,ClipboardList,Clock3,Contrast,Grid2X2,Heart,House,Info,LogIn,Menu,Monitor,Music,DoorOpen,UsersRound,UserRound,MoreHorizontal,Search,Sun,Target,MessageCircle,X} from './home-icons';
-import {moduleStyleFor} from '../lib/module-styles';
+import {moduleStyleFor,usesCompactLayout} from '../lib/module-styles';
 import './app-frame.css';
 import {signInFrom} from '../lib/sign-in-return';
 import {clearNeeds} from '../lib/frame/needs';
@@ -41,7 +41,7 @@ function routeDetails(path:string):{title:string;icon:IconName}{
  const style=moduleStyleFor(path);
  if(style)return{title:style.title,icon:style.icon};
  if(path.startsWith('/modules/'))return{title:path.split('/')[2].split('-').filter(Boolean).map(s=>s[0].toUpperCase()+s.slice(1)).join(' ')||'Apps',icon:'apps'};
- if(path==='/install')return{title:'Install LV Zion',icon:'apps'};
+ if(path==='/install')return{title:'LV Zion',icon:'apps'};
  return{title:'LV Zion',icon:'home'};
 }
 /**
@@ -181,7 +181,7 @@ export default function AppFrame({children}:{children:ReactNode}){
  }
  const openApps=()=>controls?.onApps?controls.onApps():setApps(true);
  return <Register.Provider value={setRegistration}>
-  {immersive?children:<div className="app-frame" data-route={path} data-lvz-module={moduleKey??undefined} data-signed-out={signedOut} data-header-content={Boolean(controls?.headerContent)} data-viewport={Boolean(controls?.viewport)} data-dock="icons" data-rail={rail&&!signedOut&&moduleKey!=='concert'?rail:undefined} data-drawer={drawer?'open':undefined}>
+  {immersive?children:<div className="app-frame" data-route={path} data-lvz-compact={usesCompactLayout(path,moduleKey)||undefined} data-lvz-module={moduleKey??undefined} data-signed-out={signedOut} data-header-content={Boolean(controls?.headerContent)} data-viewport={Boolean(controls?.viewport)} data-dock="icons" data-rail={rail&&!signedOut&&moduleKey!=='concert'?rail:undefined} data-drawer={drawer?'open':undefined}>
    <header className="app-frame-header" aria-label="Application header">
     {signedOut?<>
      <a className="app-frame-heading app-frame-brand" href="/" aria-label={`${title}. Go to Home`}><strong>{title}</strong></a>
