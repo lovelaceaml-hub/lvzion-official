@@ -252,15 +252,15 @@ test.describe('Manage board',()=>{
  });
 });
 
-test('What’s new bell shows an unread ping until opened, and Try it opens Little',async({page})=>{
+test('What’s new bell shows an unread ping until opened, and Ask Little opens the sheet',async({page})=>{
  await openWorship(page,'white');
  await page.getByRole('button',{name:'Open menu'}).click();
  const drawer=page.getByRole('dialog',{name:'Menu'});
  await drawer.getByRole('button',{name:'What’s new, unread'}).click();
- const pop=drawer.getByRole('region',{name:'A little update'});
- await expect(pop.getByText('Ask Little anything')).toBeVisible();
+ const pop=drawer.getByRole('region',{name:'What’s new',exact:true});
+ await expect(pop.getByText('Little Assistant',{exact:true})).toBeVisible();
  await expect(drawer.getByRole('button',{name:'What’s new',exact:true})).toBeVisible();
- await pop.getByRole('button',{name:'Try it →'}).click();
+ await pop.getByRole('button',{name:'Ask Little',exact:true}).click();
  await expect(page.getByRole('dialog',{name:'Little Assistant'})).toBeVisible();
 });
 test('Appearance groups the other settings in one card',async({page})=>{
