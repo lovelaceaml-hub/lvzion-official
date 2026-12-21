@@ -238,7 +238,7 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
       </div>;
  const attention=<>
       {pinned&&<div className="ui-glass ui-glass-tight lvz-pinned-entry">
-       <Row onClick={()=>window.location.assign(ANNOUNCEMENTS_ROUTE)} lead={<IconBox><Pin size={20}/></IconBox>} title={pinned.title} detail="Pinned announcement"/>
+       <Row onClick={()=>window.location.assign(ANNOUNCEMENTS_ROUTE)} lead={<IconBox><Pin size={20}/></IconBox>} title={<span title={pinned.title}>{pinned.title}</span>} detail="Pinned announcement"/>
       </div>}
       {(visibleNeeds.length>0||talkReportNeed)&&<section className="lvz-needs" aria-labelledby="lvz-needs-title">
        <SectionHeader title="Needs you" id="lvz-needs-title" note={visibleNeeds.length?String(visibleNeeds.length):undefined}/>

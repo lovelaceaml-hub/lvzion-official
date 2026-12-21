@@ -136,7 +136,9 @@
 .lvz-needs:has(.lvz-report-need:not(:empty))>.ui-section-head>span{display:none}
 .lvz-week-entry{margin-top:var(--lvz-space-3)}
 .lvz-pinned-entry{margin-bottom:var(--lvz-space-3)}
-.lvz-pinned-entry .ui-row-body strong{display:block;white-space:normal;overflow-wrap:anywhere}
+/* The classic pinned line opens the full notice. The unified Home shows its full title. */
+.lvz-pinned-entry .ui-row-body strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-member-area] .lvz-pinned-entry .ui-row-body strong{white-space:normal;overflow-wrap:anywhere}
 .lvz-feed-problem{display:flex;flex-wrap:wrap;align-items:center;gap:var(--lvz-space-3);margin-bottom:var(--lvz-space-3)}
 .lvz-feed-problem span{flex:1 1 12em}
 .lvz-notifications .ui-page-lede a,.lvz-notifications p a{color:inherit;text-decoration:underline}
