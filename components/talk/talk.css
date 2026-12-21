@@ -268,3 +268,4 @@
 .talk-report-buttons button{min-height:var(--lvz-tap)}
 
 .talk-schedule-sheet .talk-schedule-preview{margin:0;padding:2px 0 2px 10px;border-radius:0;background:none}
+.talk-schedule-sheet .talk-forward-to{max-height:none;overflow:visible}
