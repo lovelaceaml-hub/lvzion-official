@@ -24,12 +24,13 @@ export default function GospelRoles({data,error,send,busy}:{data:Workspace|null;
  if(!m)return <Empty title="Only Our Group managers assign Gospel roles."/>;
  const member=m.members.find(x=>x.id===memberId);
  return <div className="gg-stack">
-  <Section title="Gospel roles" note="Leadership comes from member appointments. These roles add Gospel plan authority on top. Managing does not open any plan, follow-up or request."
-   action={<CardAction onClick={()=>{setMemberId('');setCapability('publish');setGroupId('');setAdding(true);}}>Assign role</CardAction>}>
-   {m.grants.length?<ul className="gg-rows">{m.grants.map(g=><li key={g.id}><div className="gg-row">
+  <Section title="Gospel roles" note="Role management gives no access to plans, follow-ups or requests."
+   action={<CardAction disabled={busy} onClick={()=>{setMemberId('');setCapability('publish');setGroupId('');setAdding(true);}}>Assign role</CardAction>}>
+   {m.grants.length?<ul className="gg-rows">{m.grants.map(g=><li key={g.id}><div className="gg-row gg-role-row">
+    <div>
     <strong>{g.member} · {roleLabel[g.capability]}</strong>
-    <span className="gg-row-meta">{g.group??'Their own group'}{g.effective?'':' · not active now, check placement or appointment'}</span>
-    <button type="button" className="ui-button ui-button-quiet gg-row-end" disabled={busy}
+    <span className="gg-row-meta">{g.group??'Their own group'}{g.effective?'':' · Inactive. Check placement or appointment.'}</span></div>
+    <button type="button" className="ui-button ui-button-quiet gg-role-end" disabled={busy}
      onClick={()=>confirm({title:'End this role?',message:'End '+roleLabel[g.capability]+' for '+g.member+'.',action:'End role',run:()=>{void send('capability.end',{id:g.id});}})}>End</button>
    </div></li>)}</ul>:<Empty title="No Gospel roles yet."/>}
   </Section>

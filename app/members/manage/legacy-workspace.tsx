@@ -15,8 +15,8 @@ export default function Members() {
   }
 
   if (!data) return <main className="auth-box">
-    <h1>Member workspace</h1>
-    <p role="status">{error || 'Loading your authorized workspace…'}</p>
+    <h1>Manage</h1>
+    <p role="status">{error || 'Loading…'}</p>
     {error && <p><a href="/sign-in">Sign in</a></p>}
   </main>;
   if (data.self.status === 'intake' && !data.permissions.organization) return <UnassignedMember data={data}/>;

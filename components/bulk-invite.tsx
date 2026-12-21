@@ -35,16 +35,16 @@ export default function BulkInvite({people,invited,place,invite,demo}:{people:Pe
   setMessage(`${demo?'Simulated':'Sent'} ${sent}${failed?`, ${failed} failed (tap Send again to retry them)`:''}.${ready.length>batch.length?` ${ready.length-batch.length} more are ready for the next send.`:''}`);
  }
  return <div className="bulk-invite">
-  <p className="member-quiet">Type each person's verified personal email, then send. Up to {BULK_LIMIT} per send.</p>
+  <p className="member-quiet">Use verified personal emails. Up to {BULK_LIMIT} per send.</p>
   <SearchField label="Find a member" placeholder="Find a member" value={find} onChange={e=>setFind(e.target.value)}/>
-  <ul className="ui-list bulk-invite-rows">{shown.map(p=><li key={p.id}>
+  <ul className="ui-list bulk-invite-rows" aria-busy={busy}>{shown.map(p=><li key={p.id}>
    <Row lead={<IconBox>{initialsOf(p.name)}</IconBox>} title={p.name} detail={place(p)} end={status[p.id]==='sent'?<Tag tone="success">{demo?'Simulated':'Sent'}</Tag>:status[p.id]==='failed'?<Tag tone="danger">Failed</Tag>:status[p.id]==='sending'?<Tag>Sending</Tag>:invited.has(p.id)?<Tag>Invited</Tag>:null}/>
    {status[p.id]!=='sent'&&<input className="ui-input" type="email" aria-label={`Personal email for ${p.name}`} maxLength={254} placeholder={demo?'test@example.invalid':'Personal email'} value={emails[p.id]??''} disabled={busy} onChange={e=>setEmails({...emails,[p.id]:e.target.value})}/>}
   </li>)}</ul>
   {!shown.length&&<p className="member-quiet">No matching members.</p>}
   <label className="ui-field">Reason for these invitations<input className="ui-input" value={reason} disabled={busy} minLength={5} maxLength={500} onChange={e=>setReason(e.target.value)} placeholder="For example: verified in person at church"/></label>
+  <p className="fine-print">Sending a new invitation replaces any open link for that member.</p>
   <button type="button" className="ui-button ui-button-block" disabled={busy||!batch.length} onClick={()=>void send()}>{busy?'Sending…':`${demo?'Simulate':'Send'} ${batch.length} invitation${batch.length===1?'':'s'}`}</button>
   {message&&<p role="status" className="ui-notice member-message">{message}</p>}
-  <p className="fine-print">A member who already has an open invitation gets a new one and the old link stops working.</p>
  </div>;
 }

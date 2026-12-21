@@ -115,5 +115,6 @@ test('a signed-in member on an unknown address keeps the member bar',async({page
  await page.route('**/api/members/avatar',r=>r.fulfill({json:{initials:'FE'}}));
  await page.goto('/no-such-page-here');
  await expect(page.getByRole('navigation',{name:'Main navigation'})).toBeVisible();
+ await expect(page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'My Week'})).toHaveAttribute('href','/members?view=week');
  await expect(page.getByRole('banner').getByRole('link',{name:'Sign in'})).toHaveCount(0);
 });

@@ -31,9 +31,9 @@ export default function Calendar({data,send,busy}:Props){
 
  return <div className="gg-stack">
   {me.groupId&&<button type="button" className="ui-button" disabled={busy} onClick={start}>Add event <Plus size={20}/></button>}
-  <Section title="Coming up" note="Preaching outings, meetings, studies and fellowship.">
+  <Section title="Coming up">
    {upcoming.length?<ul className="gg-feed">{upcoming.map(e=><EventCard key={e.id} e={e} data={data} send={send} edit={edit}/>)}</ul>
-    :<Empty title="Nothing scheduled. Add the next outing or meeting so everyone can plan."/>}
+    :<Empty title="No upcoming events."/>}
   </Section>
   {recent.length>0&&<Section title="This past week"><ul className="gg-feed">{recent.map(e=><EventCard key={e.id} e={e} data={data} send={send} edit={edit}/>)}</ul></Section>}
 

@@ -15,47 +15,73 @@ export default function Picker({label,value,options,onChange,placeholder='Choose
  const [open,setOpen]=useState(false),[active,setActive]=useState(0),[place,setPlace]=useState<CSSProperties|null>(null);
  const root=useRef<HTMLDivElement>(null),list=useRef<HTMLUListElement>(null),id=useId();
  const current=options.find(o=>o.value===value);
+ const first=options.findIndex(o=>!o.disabled);
+ const last=options.findLastIndex(o=>!o.disabled);
+ const highlighted=options[active]&&!options[active].disabled?active:first;
+ const restore=()=>{setOpen(false);root.current?.querySelector('button')?.focus({preventScroll:true});};
+ function show(fromEnd=false){
+  const selected=options.findIndex(o=>o.value===value&&!o.disabled);
+  setActive(selected>=0?selected:fromEnd?last:first);
+  setOpen(true);
+ }
  useEffect(()=>{
   if(!open)return;
-  setActive(Math.max(0,options.findIndex(o=>o.value===value)));
   const away=(e:PointerEvent)=>{if(!root.current?.contains(e.target as Node))setOpen(false);};
   document.addEventListener('pointerdown',away);
-  requestAnimationFrame(()=>list.current?.focus());
-  return()=>document.removeEventListener('pointerdown',away);
+  const frame=requestAnimationFrame(()=>list.current?.focus({preventScroll:true}));
+  return()=>{cancelAnimationFrame(frame);document.removeEventListener('pointerdown',away);};
  },[open]);
  useLayoutEffect(()=>{
   if(!open){setPlace(null);return;}
+  if(disabled){setOpen(false);return;}
+  const viewport=window.visualViewport;
   const fit=()=>{
    const b=root.current?.querySelector('button')?.getBoundingClientRect();if(!b)return;
-   const vw=window.innerWidth,vh=window.innerHeight,gap=6,edge=12,want=Math.min(420,vh*.6);
-   const below=vh-b.bottom-gap-edge,above=b.top-gap-edge,up=below<Math.min(want,220)&&above>below;
-   const width=Math.min(360,vw-32),left=Math.max(16,Math.min(b.left,vw-16-Math.max(240,Math.min(width,b.width))));
-   setPlace(up?{position:'fixed',left,bottom:vh-b.top+gap,top:'auto',maxHeight:Math.min(want,above),transformOrigin:'bottom left'}
-    :{position:'fixed',left,top:b.bottom+gap,maxHeight:Math.min(want,Math.max(below,160))});
+   const vw=viewport?.width??window.innerWidth,vh=viewport?.height??window.innerHeight;
+   const x=viewport?.offsetLeft??0,y=viewport?.offsetTop??0,gap=6,edge=12;
+   const below=y+vh-b.bottom-gap-edge,above=b.top-y-gap-edge;
+   const up=below<Math.min(220,vh*.6)&&above>below;
+   const width=Math.min(360,Math.max(1,vw-2*edge));
+   const left=Math.max(x+edge,Math.min(b.left,x+vw-edge-width));
+   const maxHeight=Math.max(1,Math.min(420,vh*.6,up?above:below));
+   setPlace({position:'fixed',left,width,minWidth:0,maxWidth:width,maxHeight,
+    ...(up?{bottom:window.innerHeight-b.top+gap,top:'auto',transformOrigin:'bottom left'}:{top:b.bottom+gap})});
   };
   fit();
   window.addEventListener('resize',fit);window.addEventListener('scroll',fit,true);
-  return()=>{window.removeEventListener('resize',fit);window.removeEventListener('scroll',fit,true);};
- },[open]);
- useEffect(()=>{if(open)list.current?.querySelector<HTMLElement>(`[data-index="${active}"]`)?.scrollIntoView?.({block:'nearest'});},[active,open]);
- const pick=(o:PickerOption|undefined)=>{if(!o||o.disabled)return;onChange(o.value);setOpen(false);};
- const move=(step:number)=>{if(!options.length)return;let n=active;for(let i=0;i<options.length;i++){n=(n+step+options.length)%options.length;if(!options[n].disabled)break;}setActive(n);};
+  viewport?.addEventListener('resize',fit);viewport?.addEventListener('scroll',fit);
+  return()=>{
+   window.removeEventListener('resize',fit);window.removeEventListener('scroll',fit,true);
+   viewport?.removeEventListener('resize',fit);viewport?.removeEventListener('scroll',fit);
+  };
+ },[open,disabled]);
+ useEffect(()=>{
+  if(open)list.current?.querySelector<HTMLElement>(`[data-index="${highlighted}"]`)?.scrollIntoView?.({block:'nearest'});
+ },[highlighted,open]);
+ const pick=(o:PickerOption|undefined)=>{if(!o||o.disabled||disabled)return;restore();onChange(o.value);};
+ const move=(step:number)=>{
+  if(first<0)return;
+  let n=highlighted;
+  do{n=(n+step+options.length)%options.length;}while(options[n].disabled);
+  setActive(n);
+ };
  return <div className="ui-field ui-picker-field">
   <span id={id+'-label'} className={hideLabel?'ui-visually-hidden':undefined}>{label}</span>
-  <div className="ui-picker" ref={root}>
-   <button type="button" className="ui-picker-button" aria-haspopup="listbox" aria-expanded={open} aria-labelledby={`${id}-label ${id}-value`} disabled={disabled} onClick={()=>setOpen(v=>!v)}
-    onKeyDown={e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();setOpen(true);}}}>
+  <div className="ui-picker" ref={root} onBlur={e=>{if(e.relatedTarget&&!e.currentTarget.contains(e.relatedTarget))setOpen(false);}}>
+   <button type="button" className="ui-picker-button" aria-haspopup="listbox" aria-expanded={open} aria-controls={open?id:undefined} aria-labelledby={`${id}-label ${id}-value`} disabled={disabled} onClick={()=>open?setOpen(false):show()}
+    onKeyDown={e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();show(e.key==='ArrowUp');}}}>
     <span id={id+'-value'}>{current?.label??placeholder}</span><ChevronsUpDown size={18}/>
    </button>
-   {open&&<ul ref={list} className="ui-picker-pop" style={place??{visibility:'hidden'}} role="listbox" aria-labelledby={id+'-label'} tabIndex={-1} aria-activedescendant={`${id}-o${active}`}
+   {open&&<ul id={id} ref={list} className="ui-picker-pop" style={place??{visibility:'hidden'}} role="listbox" aria-labelledby={id+'-label'} tabIndex={-1} aria-activedescendant={highlighted<0?undefined:`${id}-o${highlighted}`}
     onKeyDown={e=>{
-     if(e.key==='ArrowDown'){e.preventDefault();move(1);}
+     if(e.key==='Escape'){e.preventDefault();e.stopPropagation();restore();return;}
+     if(e.target!==e.currentTarget)return;
+     if(e.key==='Home'||e.key==='End'){e.preventDefault();setActive(e.key==='Home'?first:last);}
+     else if(e.key==='ArrowDown'){e.preventDefault();move(1);}
      else if(e.key==='ArrowUp'){e.preventDefault();move(-1);}
-     else if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(options[active]);}
-     else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();setOpen(false);root.current?.querySelector('button')?.focus();}
-     else if(e.key==='Tab')setOpen(false);
+     else if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(options[highlighted]);}
     }}>
-    {options.map((o,i)=><li key={o.value} id={`${id}-o${i}`} data-index={i} role="option" aria-selected={o.value===value} aria-disabled={o.disabled||undefined} data-active={i===active||undefined} onClick={()=>pick(o)} onPointerMove={()=>!o.disabled&&setActive(i)}>
+    {options.map((o,i)=><li key={o.value} id={`${id}-o${i}`} data-index={i} role="option" aria-selected={o.value===value} aria-disabled={o.disabled||undefined} data-active={i===highlighted||undefined} onClick={()=>pick(o)} onPointerMove={()=>!o.disabled&&setActive(i)}>
      <span>{o.label}</span>{o.value===value&&<Check/>}
     </li>)}
     {options.length===0&&<li role="option" aria-disabled="true" aria-selected="false"><span>Nothing to choose yet</span></li>}

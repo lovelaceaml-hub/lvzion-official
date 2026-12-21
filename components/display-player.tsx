@@ -250,12 +250,12 @@ export default function DisplayPlayer(){
    {mode==='unpaired'&&pairMode?<section className="cd-device-pair">
     <p className="cd-mark">LV<span>Zion</span></p>
     <h1>Pair this display</h1>
-    <p>On a phone or computer, open Church Display in LV Zion, choose Screens, then create a one-time pairing code and type it here.</p>
-    <form onSubmit={pair}><label htmlFor="cd-code" className="ui-visually-hidden">Pairing code</label>
-     <input id="cd-code" value={code} onChange={e=>setCode(e.target.value.toUpperCase())} maxLength={18} placeholder="XXXX-XXXX-XXXX" autoComplete="off" spellCheck={false} aria-label="Pairing code"/>
+    <p>In Church Display on your phone or computer, open Screens and create a one-time code.</p>
+    <form onSubmit={pair} aria-busy={pairing}><label htmlFor="cd-code" className="ui-visually-hidden">Pairing code</label>
+     <input id="cd-code" value={code} onChange={e=>setCode(e.target.value.toUpperCase())} maxLength={18} placeholder="XXXX-XXXX-XXXX" autoComplete="off" spellCheck={false} aria-label="Pairing code" aria-invalid={!!error} aria-describedby={error?'cd-pair-error':undefined}/>
      <button disabled={pairing||code.replace(/[–\s-]/g,'').length!==12}>{pairing?'Pairing…':'Connect'}</button>
     </form>
-    {error&&<p role="alert" className="cd-pair-error">{error}</p>}
+    {error&&<p id="cd-pair-error" role="alert" className="cd-pair-error">{error}</p>}
    </section>:<DisplayVisual key={(slide?.id??'welcome')+(slide?.kind==='video'||slide?.kind==='mothers-love'?':'+playCount:'')} slide={slide} rooms={rooms} notices={notices} services={services} nowClock={nowClock} welcomeId={welcomeId} sound onSoundBlocked={()=>setSoundBlocked(true)}
      mediaSrc={name=>'/api/display/media/'+encodeURIComponent(name)}
      onMediaEnd={()=>{if(slide)mediaEnded.current=slide.id;}}/>}

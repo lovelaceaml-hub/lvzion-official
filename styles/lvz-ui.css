@@ -221,7 +221,8 @@ body{letter-spacing:-.005em}
 .ui-button-danger{background:var(--lvz-danger);color:#ffffff}
 .ui-link{color:var(--lvz-ink);text-decoration:underline;text-decoration-color:var(--lvz-line-input);text-underline-offset:3px}
 .ui-input{border-color:var(--lvz-line);border-radius:14px;background:var(--lvz-surface);box-shadow:none}
-.ui-input:focus{border-color:var(--lvz-line-input);outline:none}
+.ui-input:focus{border-color:var(--lvz-line-input)}
+.ui-input:focus-visible{outline:2px solid var(--lvz-focus);outline-offset:2px}
 .ui-search{min-height:48px;border:0;background:var(--lvz-sunken);box-shadow:none}
 .ui-search:focus-within{outline:2px solid var(--lvz-line-input);outline-offset:0}
 .ui-notice{border:0;background:var(--lvz-sunken);border-radius:16px}
@@ -243,14 +244,15 @@ body{letter-spacing:-.005em}
 /* Page entrance: the heading and first cards rise 8px and unblur. */
 .app-frame-content .ui-heading,.app-frame-content .ui-main>.ui-glass{animation:lvz-rise .5s var(--lvz-ease-rise) both}
 /* Popover picker (components/picker.tsx): white rounded popover, check on the current item, divider, "+ Add". */
-.ui-picker{position:relative;display:inline-flex;max-width:100%}
+.ui-picker-field{min-width:0;grid-template-columns:minmax(0,1fr)}
+.ui-picker{position:relative;display:inline-flex;min-width:0;max-width:100%}
 .ui-picker-button{display:inline-flex;align-items:center;gap:var(--lvz-space-2);max-width:100%;min-height:var(--lvz-tap);padding:0 var(--lvz-space-1);border:0;background:none;color:var(--lvz-ink);font-weight:500;text-align:left}
 .ui-picker-button>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ui-picker-button>svg{flex:none;color:var(--lvz-ink-quiet)}
 .ui-picker-pop{position:absolute;z-index:60;top:calc(100% + 6px);left:0;min-width:240px;max-width:min(360px,calc(100vw - 32px));max-height:min(60dvh,420px);overflow:auto;margin:0;padding:6px;list-style:none;border:1px solid var(--lvz-line);border-radius:18px;background:var(--lvz-surface);box-shadow:var(--lvz-shadow-pop);transform-origin:top left;animation:lvz-scale-in .18s var(--lvz-ease) both}
 .ui-picker-pop [role="option"],.ui-picker-add{display:flex;align-items:center;gap:var(--lvz-space-3);width:100%;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:none;color:var(--lvz-ink);text-align:left;cursor:pointer}
-.ui-picker-pop [role="option"]>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ui-picker-pop [role="option"][data-active="true"],.ui-picker-pop [role="option"]:hover,.ui-picker-add:hover{background:var(--lvz-sunken)}
+.ui-picker-pop [role="option"]>span{flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.35;padding-block:9px}
+.ui-picker-pop [role="option"][data-active="true"],.ui-picker-pop [role="option"]:not([aria-disabled="true"]):hover,.ui-picker-add:hover{background:var(--lvz-sunken)}
 .ui-picker-pop [role="option"]>svg{flex:none;width:18px;height:18px}
 .ui-picker-pop [role="option"][aria-disabled="true"]{opacity:.45;cursor:default}
 .ui-picker-pop hr{margin:6px 4px;border:0;border-top:1px solid var(--lvz-line)}

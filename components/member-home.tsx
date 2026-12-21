@@ -269,7 +269,7 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
    <div className="lvz-home-main">
     {period==='week'?<PageHeading eyebrow={weekRange(myWeek.days)} title="My Week" lede={myWeek.summary}/>
      :<PageHeading eyebrow={formatDay(today,{weekday:'long',month:'long',day:'numeric'})} title={unified?'Home':<>{greeting(now||'09:00')}, {firstName}.</>}
-     lede={group==='Unassigned'&&unit==='Unassigned'?(unified?'Unassigned · Awaiting placement':'Your day, your apps and your group in one place.'):group+' · '+unit}/>}
+     lede={group==='Unassigned'&&unit==='Unassigned'?'Unassigned':group+' · '+unit}/>}
     {!unified&&(userManages||reviews.length>0)&&period!=='week'&&reviewEntry}
     <section className="lvz-feature-section" aria-labelledby={period==='today'||period==='calendar'?'lvz-period-title':undefined} {...(unified?{}:swipe)}>
      {!unified&&<Segmented className="lvz-period-tabs" label="Activity time view" value={period} onChange={choosePeriod}

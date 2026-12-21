@@ -145,9 +145,9 @@ export default function TalkSettings(){
      {view.ordinaryText===null||view.showDetails===null?<p className="talk-setting-detail">Talk message previews are unavailable right now.</p>:
       <label className="talk-setting-toggle"><input type="checkbox" checked={view.ordinaryText} disabled={pending||(!view.showDetails&&!view.ordinaryText)}
        onChange={event=>changeOrdinaryText(event.target.checked)}/>Show ordinary Talk message text</label>}
-     <p className="talk-setting-detail">Generic by default. Ordinary message text also requires Show details in Notifications. Prayer, care, student and review alerts stay generic.</p>
+     <p className="talk-setting-detail">Ordinary message text also requires Show details in Notifications. Prayer, care, student and review alerts stay generic.</p>
      {view.showDetails===false&&<>
-      <p className="talk-setting-detail">Talk alerts stay generic until you enable Show details and opt in here. Show details applies to all phone notifications.</p>
+      <p className="talk-setting-detail">Show details affects all phone notifications.</p>
       <button type="button" className="ui-button ui-button-secondary" disabled={pending} onClick={enableSharedDetails}>Enable Show details</button>
      </>}
      <a className="ui-text-action" href="/settings/notifications">Notifications settings</a>
@@ -156,7 +156,7 @@ export default function TalkSettings(){
      <form className="talk-setting-card" onSubmit={event=>{event.preventDefault();saveQuietHours();}}>
       <label className="talk-setting-toggle"><input type="checkbox" checked={quiet.enabled} disabled={pending}
        onChange={event=>setQuiet({...quiet,enabled:event.target.checked})}/>Quiet hours</label>
-      <p className="talk-setting-detail">Times are in Las Vegas. Quieted alerts stay in Activity and are skipped for phone delivery, including after quiet hours end.</p>
+      <p className="talk-setting-detail">Las Vegas time. During quiet hours, alerts stay in Activity and won’t be sent to your phone later.</p>
       {quiet.enabled&&<div className="talk-setting-window">
        <label className="ui-field">From<input className="ui-input" type="time" value={quiet.start} required disabled={pending}
         onChange={event=>setQuiet({...quiet,start:event.target.value})}/></label>

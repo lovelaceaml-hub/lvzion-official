@@ -39,19 +39,20 @@ export default function Students({data,send,busy}:Props){
  return <div className="gg-stack">
   <StatGrid label="Student counts">
    <StatTile label="Studying" value={count('studying')+count('preparing')} note="Including preparing" onClick={()=>setFilter('studying')}/>
-   <StatTile label="Baptized" value={count('baptized')} note="Fruits" tone="accent" onClick={()=>setFilter('baptized')}/>
+   <StatTile label="Baptized" value={count('baptized')} tone="accent" onClick={()=>setFilter('baptized')}/>
   </StatGrid>
   <SearchField label="Search students or teachers" placeholder="Search names" maxLength={120} value={search} onChange={e=>setSearch(e.target.value)}/>
-  <div className="ui-segmented gg-scroll" role="group" aria-label="Show students by stage">
-   {segments.map(([k,v])=><button key={k} type="button" aria-pressed={filter===k} onClick={()=>setFilter(k)}>{v} <span className="gg-count">{count(k)}</span></button>)}
-  </div>
+  <div className="gg-student-filters">
+   <Picker label="Student stage" value={filter} onChange={value=>setFilter(value as Filter)}
+    options={segments.map(([value,label])=>({value,label:label+' ('+count(value)+')'}))}/>
   <label className="gg-check"><input type="checkbox" checked={mineOnly} onChange={e=>setMineOnly(e.target.checked)}/> Only my students</label>
+  </div>
   <Section title="Bible study students" note="Everyone in the group can see these names and stages.">
    {list.length?<ul className="ui-list">{list.map(s=><li key={s.id}>
     <Row onClick={()=>setStudentId(s.id)} lead={<IconBox round>{initialsOf(s.name)}</IconBox>} title={s.name}
      detail={[s.mine?'Your student':s.teacherName,s.lessons?s.lessons+(s.lessons===1?' lesson':' lessons'):null,s.nextStep&&(s.nextStep+(s.nextOn?' · '+dayLabel(s.nextOn):''))].filter(Boolean).join(' · ')}
      end={<Tag tone={s.stage==='baptized'?'success':undefined}>{stageLabel(s.stage)}</Tag>}/>
-   </li>)}</ul>:<Empty title={hub.students.length?'No students match. Change the search or stage.':'No students yet. Add the people you study the Bible with so the group can support them.'}/>}
+   </li>)}</ul>:<Empty title={hub.students.length?'No students match. Change the search or stage.':'No students yet.'}/>}
   </Section>
   {me.canLog&&<div className="ui-primary-dock"><button type="button" className="ui-button" disabled={busy} onClick={start}><Plus size={20}/>Add student</button></div>}
 

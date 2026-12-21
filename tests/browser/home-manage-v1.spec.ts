@@ -68,7 +68,7 @@ test('leaders go directly from Home to authorized queues and tools',async({page}
  await page.screenshot({path:'test-results/manage-v1-desktop.png',fullPage:true,animations:'disabled'});
  await page.getByRole('link',{name:/Placement requests/}).click();
  await expect(page).toHaveURL('/members/manage?tab=manage&view=placement');
- await expect(heading(page,'Find the right place.')).toBeVisible();
+ await expect(heading(page,'Placement')).toBeVisible();
  await expect(page.getByRole('heading',{name:'Transfers needing attention'})).toBeVisible();
  await page.getByRole('link',{name:'Back to Manage'}).click();
  await expect(heading(page,'Manage')).toBeVisible();
@@ -207,7 +207,8 @@ test('an intake account sees Home and its existing pending profile; revoked acce
  await expect(heading(page,'Home')).toBeVisible();
  await expect(page.getByText('Awaiting placement',{exact:true})).toBeVisible();
  await page.goto('/members/manage?tab=profile');
- await expect(page.getByText('Email confirmed',{exact:true})).toBeVisible();
+ await expect(heading(page,'Awaiting placement')).toBeVisible();
+ await expect(page.locator('.unassigned-placement').first().locator('dd')).toHaveText(['Unassigned','Unassigned','Unassigned']);
  await page.route('**/api/members',r=>r.fulfill({status:403,json:{error:'Member access is unavailable.'}}));
  await page.route('**/api/members/avatar',r=>r.fulfill({status:401,json:{}}));
  await page.reload();

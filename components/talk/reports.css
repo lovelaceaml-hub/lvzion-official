@@ -12,6 +12,7 @@
 .talk-report-actions{display:flex;flex-wrap:wrap;gap:var(--lvz-space-2);margin-top:var(--lvz-space-3)}
 .talk-report-danger{color:var(--lvz-danger);border-color:currentColor}
 .talk-report-status{min-height:1.5em;color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm)}
+.talk-report-status:empty{min-height:0;margin:0}
 .talk-report-status[data-error]{color:var(--lvz-danger)}
 @media (max-width:639px){
  .talk-reports-layout[data-case-open] .talk-report-queue,

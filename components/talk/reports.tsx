@@ -193,7 +193,7 @@ export default function TalkReports(){
    <section className="talk-report-panel" aria-labelledby="talk-report-title">
     {selection!==null&&<Link className="talk-back" href={route} prefetch={false} scroll={false}><ChevronLeft size={18}/>All reports</Link>}
     <h2 className="ui-section-title" id="talk-report-title" tabIndex={-1} ref={detailHeading}>{detail?.closedAt?'Closed case':detail?'Open case':'Case'}</h2>
-    {selection===null?<p className="talk-empty-box">Choose a report.</p>:!current?<p className="talk-empty-box" role="status">Checking this case…</p>:
+    {selection===null?(queue?.cases.length?<p className="talk-empty-box">Choose a report.</p>:null):!current?<p className="talk-empty-box" role="status">Checking this case…</p>:
      !detail?<div className="talk-empty-box" role="status">
       {current.queueStatus===401||current.detailStatus===401?<a href={signInFrom(route)}>Sign in to see Talk reports</a>:
        !selected||denied(current.queueStatus)||denied(current.detailStatus)?<p>This report is unavailable for your account.</p>:
@@ -217,7 +217,7 @@ export default function TalkReports(){
    onClick={event=>{if(event.target===event.currentTarget)closeConfirm();}}>
    <div className="ui-sheet-body">
     <h2 id="talk-report-confirm-title">Remove this post?</h2>
-    <p>This removes the reported post and closes this case. Other messages stay in the conversation.</p>
+    <p>This removes only the reported post and closes the case.</p>
     <div className="talk-report-actions">
      <button type="button" className="ui-button ui-button-secondary" onClick={closeConfirm}>Cancel</button>
      <button type="button" className="ui-button" onClick={()=>{void resolve('removed');}}>Confirm removal</button>

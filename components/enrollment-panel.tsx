@@ -2,7 +2,7 @@
 import {useRef,useState} from 'react';
 import type {Command,Workspace} from '../lib/contracts';
 import OnboardingPicker from './onboarding-picker';
-import {groupPath,placementChoice,unitPath} from '../lib/organization';
+import PlacementPicker from './placement-picker';
 import {EmptyState,IconBox,Row,SectionHeader,initialsOf} from './ui-kit';
 import {UsersRound} from './home-icons';
 /** Atlas organization-placement: a member summary card, then the placement fields and one primary action. */
@@ -22,7 +22,7 @@ export default function EnrollmentPanel({data:w,execute,demo=false}:{data:Worksp
   <div className="ui-glass ui-glass-tight"><Row lead={<IconBox>{initialsOf(m.name)}</IconBox>} title={m.name} detail={m.email??undefined}/>
    {m.firstName&&m.lastName&&<dl className="ui-pairs"><dt>First name</dt><dd>{m.firstName}</dd><dt>Last name</dt><dd>{m.lastName}</dd></dl>}</div>
   <form className="ui-glass" onSubmit={e=>void submit(e,'enrollment.assign',m.id)}>
-   <EnrollmentPlacement data={w}/>
+   <PlacementPicker data={w} manageableOnly/>
    <OnboardingPicker label="Membership and identity verified" name="verified" defaultFirst required
     options={[{value:'no',label:'Not yet verified'},{value:'yes',label:'I independently verified membership and identity'}]}/>
    <label>Verification and placement reason<input name="reason" required minLength={5} maxLength={500} /></label><button className="member-primary" disabled={busy||!(w.units.some(u=>u.canManage)||w.groups.some(g=>g.canManage))}>Verify and assign member</button>
@@ -32,26 +32,4 @@ export default function EnrollmentPanel({data:w,execute,demo=false}:{data:Worksp
  </article>)}
  {!waiting.length&&<div className="ui-glass ui-glass-tight"><EmptyState icon={<UsersRound/>} title="No members are waiting for initial placement.">New signups appear here after they confirm their email.</EmptyState></div>}
  </section>;
-}
-
-
-/** The enrollment form uses the same placement choices as member management. */
-function EnrollmentPlacement({data}:{data:Workspace}){
- const [choice,setChoice]=useState({categoryId:'',groupId:'',unitId:''});
- const {category,groups,group,units,unit,groupOnly}=placementChoice(data,choice,true);
- const options=(items:{id:string;name:string}[])=>items.map(item=>({value:item.id,label:item.name}));
- return <fieldset className="placement-picker">
-  <legend>Choose placement</legend>
-  <OnboardingPicker label="Age category" value={category?.id??''} options={options(data.categories)} required
-   placeholder="Choose age category" onChange={categoryId=>setChoice({categoryId,groupId:'',unitId:''})}/>
-  <OnboardingPicker label="Group" name="groupId" value={group?.id??''} options={options(groups)} required disabled={!category}
-   placeholder="Choose group" onChange={groupId=>setChoice({...choice,groupId,unitId:''})}/>
-  {category&&!groups.length&&<p className="fine-print">This age category has no groups yet.</p>}
-  <OnboardingPicker label={groupOnly?'Unit (optional)':'Unit'} name={unit?'unitId':undefined} value={unit?.id??''}
-   options={groupOnly?[{value:'',label:'No unit (group only)'},...options(units)]:options(units)}
-   required={!!group&&!groupOnly} disabled={!group} placeholder="Choose unit"
-   onChange={unitId=>setChoice({...choice,unitId})}/>
-  {group&&!units.length&&!groupOnly&&<p className="fine-print">No available units in this group. Choose another group or ask an authorized administrator to add a unit.</p>}
-  <p className="placement-path" aria-live="polite">{unit?unitPath(data,unit.id):group&&groupOnly?groupPath(data,group.id)+' / No unit':'No group selected.'}</p>
- </fieldset>;
 }
