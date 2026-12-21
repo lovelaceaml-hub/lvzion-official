@@ -19,7 +19,7 @@
 .quietLine{margin:var(--lvz-space-3) 0 0;color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm)}
 .hint{margin:var(--lvz-space-3) 0 0;text-align:center;color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm)}
 .actions{display:flex;flex-wrap:wrap;gap:var(--lvz-space-2);margin-top:var(--lvz-space-4)}
-.actions>*{flex:1 1 auto;white-space:nowrap}
+.actions>*{flex:1 1 auto;min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:center}
 .tags{display:flex;flex-wrap:wrap;gap:var(--lvz-space-2)}
 .cardTitle{margin:0;font:var(--lvz-display-weight) var(--lvz-text-xl)/1.15 var(--lvz-font-display);letter-spacing:-.03em;color:var(--lvz-ink);overflow-wrap:anywhere}
 .card>p:first-child{margin-top:0}
@@ -89,7 +89,6 @@
 
 /* Gathering detail (Atlas mission-session). */
 .session{display:grid;gap:var(--lvz-space-3);padding:var(--lvz-space-6) var(--lvz-space-5)}
-.sessionIcon{justify-self:center;display:grid;place-items:center;width:96px;height:96px;margin-bottom:var(--lvz-space-2);border:1px solid var(--lvz-line);border-radius:var(--lvz-radius-lg);background:color-mix(in srgb,var(--lvz-accent-soft) 75%,transparent);color:var(--lvz-accent);box-shadow:inset 0 1px 2px var(--lvz-glint)}
 .session :global(.ui-pairs){margin-top:var(--lvz-space-2)}
 .session :global(.ui-notice){margin:0}
 .primary{margin-top:var(--lvz-space-2)}
@@ -99,7 +98,6 @@
 .expand>summary::-webkit-details-marker{display:none}
 .expand>summary::after{content:'';flex:none;width:8px;height:8px;margin:0 var(--lvz-space-1);border-right:2px solid var(--lvz-ink-quiet);border-bottom:2px solid var(--lvz-ink-quiet);transform:rotate(45deg);transition:transform var(--lvz-duration-fast) var(--lvz-ease)}
 .expand[open]>summary::after{transform:rotate(-135deg)}
-.plain>summary::after{display:none}
 .expand[open]>summary{border-bottom:0}
 .expand>summary small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}
 :global(.ui-list)>li:last-child>.expand>summary,:global(.ui-glass)>.expand>summary{border-bottom:0}
@@ -121,11 +119,12 @@
 /* Manage: month row, glass disclosure cards with forms, and row disclosures inside a glass list. */
 .form textarea:global(.ui-input){min-height:96px;resize:vertical}
 .monthRow{display:flex;align-items:center;justify-content:space-between;gap:var(--lvz-space-4);min-height:64px;margin-bottom:var(--lvz-space-3);font-size:var(--lvz-text-sm);font-weight:var(--lvz-weight-strong)}
-.monthRow :global(.ui-input){max-width:200px}
+.monthRow :global(.ui-input){width:min(100%,200px);min-width:0}
+.monthRow{flex-wrap:wrap;gap:var(--lvz-space-2)}
 .disclosure{margin-bottom:var(--lvz-space-3);padding:0 var(--lvz-space-4);border:var(--lvz-glass-border);border-radius:var(--lvz-radius-xl);background:var(--lvz-glass);box-shadow:var(--lvz-glass-shadow)}
-@supports(backdrop-filter:blur(12px)){.disclosure{-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}}
+/* Shared Picker popovers are fixed to the viewport. Keep these cards out of their containing block. */
 .disclosure>summary,.rowDisclosure>summary{display:flex;align-items:center;gap:var(--lvz-space-3);min-height:72px;padding:var(--lvz-space-3) 0;list-style:none;cursor:pointer;font-weight:var(--lvz-weight-strong)}
-.summaryTitle{flex:1;min-width:0}
+.summaryTitle{flex:1;min-width:0;overflow-wrap:anywhere}
 .disclosure>summary::-webkit-details-marker,.rowDisclosure>summary::-webkit-details-marker{display:none}
 .disclosure>summary::after,.rowDisclosure>summary::after{content:'';flex:none;width:8px;height:8px;margin:0 var(--lvz-space-1);border-right:2px solid var(--lvz-ink-quiet);border-bottom:2px solid var(--lvz-ink-quiet);transform:rotate(45deg);transition:transform var(--lvz-duration-fast) var(--lvz-ease)}
 .disclosure[open]>summary::after,.rowDisclosure[open]>summary::after{transform:rotate(-135deg)}
@@ -165,6 +164,7 @@
 
 @media (max-width:359px){
  .two{grid-template-columns:1fr}
+ .expand>.material{padding-left:0}
  .days button{min-height:46px}
 }
 .subhead{margin:var(--lvz-space-5) 0 var(--lvz-space-2);font-size:var(--lvz-text-sm);font-weight:600;color:var(--lvz-ink-quiet)}
@@ -178,3 +178,6 @@
 /* Import review: a scrolling list of the dates that need a look, and the file's problems. */
 .importList{max-height:22rem;overflow:auto}
 .importProblems{margin:0;padding-left:1.2em;display:grid;gap:var(--lvz-space-1);color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm)}
+
+.choice:has(input:disabled){cursor:default}
+.choice:has(input:disabled:not(:checked)){opacity:.68}

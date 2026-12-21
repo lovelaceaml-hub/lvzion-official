@@ -81,7 +81,7 @@ function PrayerCountsPanel({topic}:{topic:CareItem}){
     setDraft(null);
    });
   }}>
-   <label className="ui-field">Date <small>Las Vegas</small>
+   <label className="ui-field"><span className="gg-prayer-date-label">Date <small>{date===data.today?'Today · Las Vegas':'Las Vegas'}</small></span>
     <input className="ui-input" type="date" required min={min} max={data.today} value={date} disabled={busy}
      onChange={event=>{if(event.target.value){setChosenDay(event.target.value);setDraft(null);}}}/>
    </label>
@@ -101,7 +101,7 @@ function PrayerCountsPanel({topic}:{topic:CareItem}){
     </p>
    </div>
    {conflict?<div className="ui-notice" data-tone="warning" role="alert">
-    <p>The saved count for this date changed to {saved?.count??0}. Review it before making another change.</p>
+    <p>The saved count changed to {saved?.count??0}. Review it before saving.</p>
     <PrayerAction onClick={reviewLatest} disabled={busy}>Review latest count</PrayerAction>
    </div>:<Status notice={notice}/>}
    <button className="ui-button" type="submit" disabled={busy||!draft||conflict||!valid||count===(saved?.count??0)}>{busy?'Saving…':'Save count'}</button>

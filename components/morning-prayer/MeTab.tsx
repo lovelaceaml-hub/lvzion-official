@@ -12,7 +12,7 @@ function ChangeRequest({id,busy,post}:{id:string;busy:boolean;post:Screen['post'
  const [open,setOpen]=useState(false),[note,setNote]=useState('');
  if(!open)return <button type="button" className="ui-button ui-button-secondary" disabled={busy} onClick={()=>setOpen(true)}>Request a change</button>;
  return <div className={styles.changeForm}>
-  <label className="ui-field">Reason (optional, only coordinators see it)<textarea className="ui-input" rows={2} maxLength={200} value={note} onChange={e=>setNote(e.target.value)}/></label>
+  <label className="ui-field">Reason (optional, only coordinators see it)<textarea className="ui-input" rows={2} maxLength={200} disabled={busy} value={note} onChange={e=>setNote(e.target.value)}/></label>
   <div className={styles.actions}>
    <button type="button" className="ui-button" disabled={busy} onClick={()=>void post({type:'request_change',occurrenceId:id,note:note.replace(/\s+/g,' ').trim()}).then(ok=>{if(ok){setOpen(false);setNote('');}})}>Send request</button>
    <button type="button" className="ui-button ui-button-secondary" disabled={busy} onClick={()=>{setOpen(false);setNote('');}}>Keep the date</button>
@@ -25,8 +25,8 @@ export default function MeTab({data,rows,today,busy,post,onOpen}:Screen&{onOpen:
  const own=(data.ownHosting||rows.filter(o=>o.isMine)).filter(o=>o.kind==='gathering'&&Date.parse(o.endsAt)>Date.now());
  const mine=(data.requests||[]).filter(r=>r.isMine);
  return <div className={styles.screen}>
-  <PageHeading eyebrow="Your part" title="Your hosting" lede="Confirm the dates you host and follow your requests."/>
-  <SectionHeader title="Your hosting dates" note={own.length?String(own.length):undefined}/>
+  <PageHeading title="Your hosting"/>
+  <SectionHeader title="Upcoming dates" note={own.length?String(own.length):undefined}/>
   {own.length?<div className="ui-glass ui-glass-tight"><ul className="ui-list">{own.map(o=>{const [t,m]=clockParts(o.startsAt);return <li key={o.id} className={'ui-row '+styles.rowWrap}>
    <IconBox><span className={styles.boxTime}>{t}<small>{m}</small></span></IconBox>
    <button type="button" className={styles.rowLink} onClick={()=>onOpen(o)}><span className="ui-row-body"><strong>{dayLabel(o.date)}</strong><small>{o.hostConfirmed?'Confirmed':'Please confirm you can host'}</small></span></button>
@@ -46,6 +46,6 @@ export default function MeTab({data,rows,today,busy,post,onOpen}:Screen&{onOpen:
    <Tag tone={r.status==='approved'?'success':r.status==='declined'?'danger':r.status==='pending'?'warning':undefined}>{r.status.charAt(0).toUpperCase()+r.status.slice(1)}</Tag>
    {r.status==='pending'&&<button type="button" className="ui-button ui-button-secondary" disabled={busy} onClick={()=>void post({type:'withdraw',requestId:r.id})}>Withdraw</button>}
   </li>)}</ul></div>
-  :<div className="ui-glass"><EmptyState icon={<ClipboardList/>} title="No requests">Other members’ requests stay private.</EmptyState></div>}
+  :<div className="ui-glass"><EmptyState icon={<ClipboardList/>} title="No requests"/></div>}
  </div>;
 }
