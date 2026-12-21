@@ -32,7 +32,7 @@ test('fictional phone editor supports screen switching and versioned operating h
   await route.fulfill({status:200,contentType:'application/json',
    body:JSON.stringify(data.action==='createScreen'?{screenId:'30000000-0000-4000-8000-000000000002'}:{configVersion:1})});
  });
- await page.goto('/display-operations-review');await expect(page.getByRole('heading',{level:1,name:'Shape the message.'})).toBeVisible();
+ await page.goto('/display-operations-review');await expect(page.getByRole('heading',{level:1,name:'Edit slides'})).toBeVisible();
  await page.locator('.ui-tabs').getByRole('button',{name:'Screens',exact:true}).click();
  await page.locator('summary',{hasText:'Operating hours'}).click();
  await page.getByLabel('Limit playback to selected hours').check();
@@ -41,7 +41,15 @@ test('fictional phone editor supports screen switching and versioned operating h
  await page.locator('summary',{hasText:'Add another display'}).click();
  await page.getByLabel('Display name').fill('Fellowship Hall TV');
  await page.getByRole('button',{name:'Add display'}).click();
- await expect(page.getByLabel('Choose display')).toHaveValue('30000000-0000-4000-8000-000000000002');
+ const chooser=page.getByRole('button',{name:'Choose display Fellowship Hall TV'});
+ await expect(chooser).toBeVisible();
+ await chooser.focus();
+ await chooser.press('ArrowDown');
+ const displays=page.getByRole('listbox',{name:'Choose display'});
+ await expect(displays).toBeFocused();
+ await expect(displays.getByRole('option',{name:'Fellowship Hall TV'})).toHaveAttribute('aria-selected','true');
+ await displays.press('Escape');
+ await expect(chooser).toBeFocused();
  await expect(page.getByText('Not paired yet')).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
@@ -116,7 +124,9 @@ test('paired player respects Las Vegas operating hours and immediate approved em
 test('manager fits a 320px phone on every tab and a sideways swipe changes tabs',async({page})=>{
  await page.setViewportSize({width:320,height:700});
  await page.route('**/api/display/manage',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({screens:[baseScreen()]})}));
- await page.goto('/display-operations-review');await expect(page.getByRole('heading',{level:1,name:'Shape the message.'})).toBeVisible();
+ await page.goto('/display-operations-review');await expect(page.getByRole('heading',{level:1,name:'Edit slides'})).toBeVisible();
+ const sectionTabs=page.getByRole('navigation',{name:'Church Display sections'});
+ expect(await sectionTabs.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
  for(const tab of ['Content','Playlist','Publish','Screens']){
   await page.locator('.ui-tabs').getByRole('button',{name:tab,exact:true}).click();
   await expect(page.locator('.ui-tabs').getByRole('button',{name:tab,exact:true})).toHaveAttribute('aria-current','page');
@@ -164,4 +174,25 @@ test('display management preserves the draft revision on refresh and clears edit
  await focusAndRefresh();
  await expect(headline).toHaveCount(0);
  await expect(page.getByText('Display management is not available for this account.')).toBeVisible();
+});
+
+
+test('display loading, network recovery and a valid empty result are distinct',async({page})=>{
+ let finishInitial!:()=>void;
+ const initial=new Promise<void>(resolve=>{finishInitial=resolve;});
+ let reads=0;
+ await page.route('**/api/display/manage',async route=>{
+  if(++reads===1){
+   await initial;
+   return route.fulfill({status:503,json:{error:'Fictional outage'}});
+  }
+  return route.fulfill({json:{screens:[]}});
+ });
+ await page.goto('/display-operations-review');
+ await expect(page.getByText('Loading displays…')).toBeVisible();
+ finishInitial();
+ await expect(page.getByText('Couldn’t load displays',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Try again'}).click();
+ await expect(page.getByText('No displays assigned')).toBeVisible();
+ await expect(page.getByRole('button',{name:'Try again'})).toHaveCount(0);
 });

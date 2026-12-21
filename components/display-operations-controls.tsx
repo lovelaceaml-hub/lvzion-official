@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useState,type ReactNode} from 'react';
 import {Bell,CalendarDays,Clock3,DoorOpen,FileText,Film,Heart,ImageIcon,MapPin,Plus,Settings,Sun,UsersRound} from './home-icons';
+import Picker from './picker';
 import {EmptyState,Glass,IconBox,SectionHeader,Tag} from './ui-kit';
 import type {ChurchOffset,DisplayKind,DisplaySlide} from '../lib/continuous-display/live-contract';
 import {CHURCH_TIME_ZONE,KIND_LABELS,churchDateTime,churchLocal,churchTimeToUtc,offsetForChurchTime,slideEligible} from '../lib/continuous-display/live-contract';
@@ -121,16 +122,14 @@ export function PublicationControls({screen,busy,command,draftDirty}:{
    :<Glass as="div" className="cd-state"><EmptyState icon={<FileText/>} title="Nothing is published yet">Approve and publish a draft to put it on paired TVs.</EmptyState></Glass>}
   </section>
   <Glass className="cd-card" aria-labelledby="cd-feature-title">
-   <div className="cd-card-head"><IconBox><Sun/></IconBox><div><h2 id="cd-feature-title">Feature a slide for a while</h2>
-   <p className="ui-hint">Keep one published slide on screen for a short time. This cannot add new wording or run past the publication end.</p></div></div>
+   <div className="cd-card-head"><IconBox><Sun/></IconBox><div><h2 id="cd-feature-title">Feature a slide</h2>
+   <p className="ui-hint">Feature a published slide until the timer or publication ends.</p></div></div>
    {overrideActive&&<p className="ui-notice">Featuring <strong>{screen.publishedItems?.find(s=>s.id===screen.overrideSlideId)?.title||'a published slide'}</strong> until {new Date(screen.overrideUntil!).toLocaleTimeString('en-US',{timeZone:CHURCH_TIME_ZONE})}.</p>}
    <div className="cd-fields">
-    <label className="ui-field">Approved slide<select className="ui-input" value={selected} disabled={!available.length} onChange={e=>setSelected(e.target.value)}>
-     {available.map(s=><option key={s.id} value={s.id}>{s.title}</option>)}
-    </select></label>
-    <label className="ui-field">Duration<select className="ui-input" value={minutes} onChange={e=>setMinutes(Number(e.target.value))}>
-     {[1,5,10,15,30].map(m=><option key={m} value={m}>{m} minute{m===1?'':'s'}</option>)}
-    </select></label>
+    <Picker label="Approved slide" value={selected} options={available.map(slide=>({value:slide.id,label:slide.title}))}
+     disabled={!available.length} placeholder="No published slides" onChange={setSelected}/>
+    <Picker label="Duration" value={String(minutes)} options={[1,5,10,15,30].map(value=>({value:String(value),label:`${value} minute${value===1?'':'s'}`}))}
+     disabled={!available.length} onChange={value=>setMinutes(Number(value))}/>
    </div>
    <div className="cd-actions">
     <button type="button" className="ui-button ui-button-secondary" disabled={!canOverride} onClick={()=>{
@@ -142,7 +141,7 @@ export function PublicationControls({screen,busy,command,draftDirty}:{
   </Glass>
   <section className="cd-group" aria-labelledby="cd-restore-title">
    <SectionHeader id="cd-restore-title" title="Earlier versions"/>
-   <p className="ui-hint cd-lead-hint">Restoring brings back earlier approved wording with its original dates. A version whose dates have passed cannot come back.</p>
+   <p className="ui-hint cd-lead-hint">Restore an unexpired version with its original dates.</p>
    {screen.history.length?<Glass tight as="div"><ul className="ui-list">{screen.history.map(h=><li key={h.id} className="ui-row cd-version">
     <IconBox>v{h.generation}</IconBox><span className="ui-row-body"><strong>Published {churchDateTime(h.publishedAt)}</strong><small>Ends {churchDateTime(h.until)}</small></span>
     <button type="button" className="ui-button ui-button-secondary cd-small-button" disabled={busy||h.generation===screen.publishedVersion||Date.parse(h.until)<=Date.now()}
@@ -156,7 +155,7 @@ export function PublicationControls({screen,busy,command,draftDirty}:{
 export function NewScreenEditor({busy,command}:{busy:boolean;command:Command}){
  const [name,setName]=useState('');
  return <Disclosure id="cd-new-screen-title" icon={<Plus/>} title="Add another display">
-  <p className="ui-hint">Each display is separate. A new one starts off, empty and unpaired. Only the display owner can add one.</p>
+  <p className="ui-hint">Only the display owner can add a screen. It starts off, empty and unpaired.</p>
   <label className="ui-field">Display name<input className="ui-input" value={name} maxLength={80} placeholder="Example: Fellowship Hall TV"
     onChange={e=>setName(e.target.value)}/></label>
   <button type="button" className="ui-button ui-button-secondary ui-button-block" disabled={busy||name.trim().length<3}
