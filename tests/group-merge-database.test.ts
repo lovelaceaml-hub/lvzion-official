@@ -15,7 +15,9 @@ type Entry={id:string;memberId:string;version:number;fromPreaching:boolean;preac
 type Workspace={me:{groupId:string|null};group:{week:{preachingTimes:number;peoplePreached:number}}|null;myEntries:Entry[];activity:Entry[]};
 type Leaders={me:{manager:boolean};weekSummary:Record<string,number>|null;manage:unknown};
 
-test('Group merge database: Preaching fills day counts, leaders read Preaching counts, Gospel parts follow Our Group',async()=>{
+// Run on both sides of the Las Vegas Sunday boundary, which also crosses the calendar year.
+for(const day of ['2022-12-31','2023-01-01']) test(
+ `Group merge database: Preaching counts and Gospel review on ${day} in Las Vegas`,async()=>{
  const db=new PGlite();let checks=0;
  const ok=(v:unknown,msg?:string)=>{assert(v,msg);checks++;};
  const eq=(a:unknown,b:unknown,msg?:string)=>{assert.deepEqual(a,b,msg);checks++;};
@@ -51,9 +53,11 @@ test('Group merge database: Preaching fills day counts, leaders read Preaching c
   const exec=await db.query<{a:boolean;s:boolean}>("select has_function_privilege('authenticated','app_private.gg_fill_from_preaching(uuid,date,jsonb)','execute') a,has_function_privilege('service_role','app_private.gg_fill_from_preaching(uuid,date,jsonb)','execute') s");
   eq([exec.rows[0].a,exec.rows[0].s],[false,false],'only trusted database code fills day counts');
 
-  // A fictional Preaching session yesterday with Gina and Ben (group A) and Cara (group B), all confirmed but Cara.
-  const day=(await db.query<{d:string}>("select to_char(app_private.gg_today()-1,'YYYY-MM-DD') d")).rows[0].d;
-  const week=(await db.query<{w:string}>("select to_char(date_trunc('week',(app_private.gg_today()-1)::timestamp)::date,'YYYY-MM-DD') w")).rows[0].w;
+  // Freeze only Our Group's local date in this disposable fixture. The session has already ended
+  // for Gospel Review's real clock, and starts in the week each workspace reads.
+  await db.exec(`create or replace function app_private.gg_today() returns date
+   language sql stable set search_path='' as $$select date '${day}'$$`);
+  const week=(await db.query<{w:string}>("select date_trunc('week',$1::date::timestamp)::date::text w",[day])).rows[0].w;
   const s1=randomUUID(),place=randomUUID();
   await db.exec(`
    insert into app_private.preach_places(id,label,created_by) values('${place}','Fictional Park','${mid(P.isla)}');
@@ -85,7 +89,7 @@ test('Group merge database: Preaching fills day counts, leaders read Preaching c
   const mine=w.myEntries.find(e=>e.fromPreaching)!;
   ok(mine&&mine.preachingTimes===1&&mine.peoplePreached===3,'Our Group shows the entry as from Preaching');
   ok(w.activity.some(e=>e.id===mine.id&&e.fromPreaching),'the group feed marks it too');
-  eq([w.group?.week.preachingTimes,w.group?.week.peoplePreached].map(Number),[2,3],'group totals include Preaching counts (week of yesterday)');
+  eq([w.group?.week.preachingTimes,w.group?.week.peoplePreached].map(Number),[2,3],'current Las Vegas week includes Preaching counts');
   const log={op:'log.save',logId:mine.id,expectedVersion:mine.version,date:day,preachingTimes:1,preachingMinutes:60,peoplePreached:9,studies:0,fruits:0,note:null};
   await rejects(()=>cmd(P.gina,log),'GG_LOCKED');
   await rejects(()=>cmd(P.gina,{op:'log.delete',logId:mine.id,expectedVersion:mine.version}),'GG_LOCKED');
