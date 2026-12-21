@@ -46,3 +46,13 @@
 .form :global(.ui-picker-pop){inline-size:min(240px,calc(100vw - 32px));min-inline-size:0}
 .form :global(.ui-picker-button)>span,.form :global(.ui-picker-pop) [role="option"]>span{white-space:normal;overflow-wrap:anywhere}
 .roster li{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.2rem .8rem;padding:.45rem 0}
+
+.panes,.pane{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:.75rem;min-width:0}
+@media(min-width:640px){
+ .workspace{max-width:64rem}
+ .panes{grid-template-columns:repeat(2,minmax(0,1fr));gap:1.5rem}
+}
+@media(min-width:900px){
+ .panes{column-gap:2rem}
+}
+:global(html[data-lvz-beside]) .panes{grid-template-columns:minmax(0,1fr);gap:.75rem}

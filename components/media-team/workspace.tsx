@@ -254,7 +254,7 @@ function MediaTeamContent({view,eventId,save}:{view:MediaView;eventId?:string;sa
  return <main className={`ui-main ${styles.workspace}`}>
   {event&&<Link prefetch={false} href={home} className={styles.back}><ChevronRight size={16}/>Media Team</Link>}
   <h1 className="ui-title">{event?.title??'Media Team'}</h1>
-  {!event?<>
+  {!event?<div className={styles.panes}>
   <section className={styles.section} aria-label="Work board">
    <div className={styles.tabs} role="group" aria-label="Task view">{([['week','This Week'],['work','My Work'],['review','In Review']] as const).map(([id,label])=><button type="button" key={id} aria-pressed={tab===id} onClick={()=>setTab(id)}>{label}</button>)}</div>
    {tasks.length===0?<p className={styles.empty}>{tab==='review'?'No cuts awaiting review.':tab==='work'?'No open assignments for you.':'No assignments due this week.'}</p>:<ul className={styles.rows}>{tasks.map(t=><li key={t.id}>
@@ -267,7 +267,8 @@ function MediaTeamContent({view,eventId,save}:{view:MediaView;eventId?:string;sa
     </Link>
    </li>)}</ul>}
   </section>
-  <section className={styles.section}><h2>Events</h2>{view.events.length===0?<p className={styles.empty}>No assigned events yet.</p>:<ul className={styles.rows}>{view.events.map(e=>{
+  <div className={styles.pane}>
+  <section className={styles.section} aria-labelledby="media-events"><h2 id="media-events">Events</h2>{view.events.length===0?<p className={styles.empty}>No assigned events yet.</p>:<ul className={styles.rows}>{view.events.map(e=>{
    const checklist=view.tasks.filter(t=>t.event_id===e.id),delivered=checklist.filter(t=>t.state==='delivered').length;
    return <li key={e.id}><Link prefetch={false} href={project(e.id)}>
     <div className={styles.rowText}><strong>{e.title}</strong>
@@ -287,8 +288,12 @@ function MediaTeamContent({view,eventId,save}:{view:MediaView;eventId?:string;sa
    <ul className={styles.roster} aria-label="Active team members">{view.roster.filter(p=>p.enabled).map(p=><li key={p.id}>
     <span>{p.name}</span><span>{p.role==='manager'?'Coordinator':'Participant'}</span>
    </li>)}</ul>
-  </details>}</>:<>
-  <section className={styles.section}><h2>Event brief</h2>
+  </details>}
+  </div>
+  </div>:<>
+  <div className={styles.panes}>
+  <div className={styles.pane}>
+  <section className={styles.section} aria-labelledby="media-brief"><h2 id="media-brief">Event brief</h2>
    <p>Call time <time dateTime={event.call_at}>{pacificDisplay(event.call_at)}</time></p>
    {event.location&&<p>{event.location}</p>}{event.brief&&<p className={styles.prose}>{event.brief}</p>}
    {event.drive_url&&<a className="ui-link" href={event.drive_url} target="_blank" rel="noreferrer">Open project files in Drive</a>}
@@ -301,20 +306,23 @@ function MediaTeamContent({view,eventId,save}:{view:MediaView;eventId?:string;sa
     <PersonSelect name="person" label="Project member" people={people.filter(p=>p.id!==view.actor)}/>
     <p>Reassign any work before removal.</p></Form>}
   </details>}
-  <section className={styles.section}><h2>Assignments</h2>
+  </div>
+  <section className={styles.section} aria-labelledby="media-assignments"><h2 id="media-assignments">Assignments</h2>
    {tasks.length===0&&<p className={styles.empty}>No assignments yet.</p>}
    {tasks.length>0&&<ul className={styles.taskList}>{tasks.map(task=><li key={task.id}>
     <TaskRow task={task} view={view} event={event.id} people={people} save={save}/>
    </li>)}</ul>}
    {manager&&<details><summary>New assignment</summary><TaskForm save={save} event={event.id} people={people}/></details>}
   </section>
-  <section className={styles.section}><h2>Pinned decisions</h2>
+  </div>
+  <div className={styles.panes}>
+  <section className={styles.section} aria-labelledby="media-decisions"><h2 id="media-decisions">Pinned decisions</h2>
    {view.notes.filter(n=>n.kind==='decision').length===0&&<p className={styles.empty}>No decisions pinned yet.</p>}
    {view.notes.filter(n=>n.kind==='decision').map(n=><p key={n.id} className={styles.prose}><strong>{n.author_name}</strong>: {n.body}</p>)}
    {manager&&<Form draftKey={'decision:'+event.id} label="Pin decision" send={d=>save('decision',{event:event.id,body:val(d,'body')})}>
     <label>Decision<textarea name="body" rows={2} maxLength={2000} required/></label></Form>}
   </section>
-  <section className={styles.section}><h2>Project discussion</h2>
+  <section className={styles.section} aria-labelledby="media-discussion"><h2 id="media-discussion">Project discussion</h2>
    <p className={styles.hint}>Only project participants can read or post.</p>
    {view.notes.filter(n=>n.kind==='discussion').map(n=><article key={n.id} className={styles.note}>
     <strong>{n.author_name}</strong><time dateTime={n.created_at}>{pacificDisplay(n.created_at)}</time><p className={styles.prose}>{n.body}</p>
@@ -323,6 +331,7 @@ function MediaTeamContent({view,eventId,save}:{view:MediaView;eventId?:string;sa
     <label>Update<textarea name="body" rows={3} maxLength={2000} required/></label>
    </Form>
   </section>
+  </div>
   </>}
  </main>;
 }
