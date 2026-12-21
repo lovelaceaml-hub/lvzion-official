@@ -180,7 +180,7 @@ test('member search hides obsolete results and retries a failed lookup',async({p
  await expect(share).toBeVisible();
  await search.fill('Exa');
  await expect(share).toHaveCount(0);
- await expect(page.getByRole('alert')).toHaveText('Member search is unavailable.');
+ await expect(page.getByRole('region',{name:'Share',exact:true}).getByRole('alert')).toHaveText('Member search is unavailable.');
  await page.getByRole('button',{name:'Retry search'}).click();
  await expect(share).toBeVisible();
 });
@@ -199,8 +199,10 @@ for(const width of [320,390,669]){
   await page.evaluate(()=>document.documentElement.setAttribute('data-lvz-scheme','dark'));
   await form.getByRole('button',{name:/Course/}).focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('listbox')).toBeVisible();
+  const options=page.getByRole('listbox');
+  await expect(options).toBeFocused();
   await page.keyboard.press('Escape');
+  await expect(options).toBeHidden();
   await expect(form.getByRole('button',{name:'Save',exact:true})).toBeVisible();
   expect(await form.locator('.ct-form-card').evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
  });

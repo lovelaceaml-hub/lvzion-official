@@ -210,7 +210,7 @@ export default function ContactsLiveWorkspace(){
 
      {view==='people'&&<>
       <Heading eyebrow="Contacts" title="People"/>
-      <label className="ui-search ct-search"><Search size={20}/><span className="ui-visually-hidden">Search people</span><input type="search" maxLength={120} autoComplete="off" value={query} placeholder="Name or phone number" onChange={e=>setQuery(e.target.value)}/></label>
+      <label className="ui-search ct-search"><Search size={20}/><span className="ui-visually-hidden">Search people</span><input type="search" maxLength={120} autoComplete="off" value={query} placeholder="Search names or phone numbers" onChange={e=>setQuery(e.target.value)}/></label>
       <div className="ui-segmented ct-segments" role="group" aria-label="Show people">
        {segments.map(([value,label])=><button key={value} type="button" aria-pressed={filter===value} onClick={()=>setFilter(value)}>{label} <span className="ct-seg-count">{list.counts[value]}</span></button>)}
       </div>
