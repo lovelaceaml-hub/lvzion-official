@@ -580,6 +580,9 @@ test('conversation controls fit a crowded phone and keep a failed attachment ide
  const fixture=await openGroupGoals(page,{as:member.isla,path:'/talk'});
  try{
   await page.getByRole('link',{name:/Demo Group A board/}).click();
+  const empty=page.locator('.talk > .talk-empty-box');
+  await expect(empty).toHaveText('No messages yet.');
+  expect(await empty.evaluate(node=>getComputedStyle(node).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
   const composer=page.locator('.talk-dock .talk-composer');
   const draft=composer.getByPlaceholder('Message Demo Group A');
   await draft.fill('Fictional setup update');

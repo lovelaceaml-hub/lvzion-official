@@ -136,7 +136,6 @@
 .talk-thread-retry{margin-top:var(--lvz-space-2)}
 .talk-thread-tools{display:flex;flex-wrap:wrap;gap:var(--lvz-space-3)}
 .talk-thread-list .talk-msg[data-top] .talk-body{font-size:var(--lvz-text-md)}
-.talk-thread .talk-empty-box,.talk>.talk-empty-box{padding:6px 0;border-radius:0;background:none}
 .talk-thread-dock{position:sticky;bottom:0;padding:var(--lvz-space-2) 0 calc(var(--lvz-space-4) + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,var(--lvz-surface) 30%)}
 .talk-thread-notice{margin:0}
 .talk-closed{margin:0 0 var(--lvz-space-5);color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm);text-align:center}
