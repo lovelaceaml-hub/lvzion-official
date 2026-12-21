@@ -63,6 +63,20 @@ test('Talk v2 is off by default and keeps the existing conversation route',async
   await board.click();
   await expect(page.getByRole('heading',{name:'Demo Group A board'})).toBeVisible();
   await expect(page.getByPlaceholder('Message Demo Group A')).toBeVisible();
+  await page.getByPlaceholder('Message Demo Group A').focus();
+  await page.evaluate(()=>{
+   const viewport=visualViewport!;
+   Object.defineProperty(viewport,'height',{configurable:true,value:innerHeight-250});
+   viewport.dispatchEvent(new Event('resize'));
+  });
+  await expect(page.locator('.talk[data-talk-keyboard] .talk-dock')).toHaveCSS('bottom','250px');
+  await page.evaluate(()=>{
+   const viewport=visualViewport!;
+   Reflect.deleteProperty(viewport,'height');
+   viewport.dispatchEvent(new Event('resize'));
+  });
+  await expect(page.locator('.talk[data-talk-keyboard]')).toHaveCount(0);
+
   await expect(board).toHaveCount(0);
   await page.getByPlaceholder('Message Demo Group A').fill('Fictional leader room example');
   const refresh=page.waitForResponse(r=>r.url().includes('/api/talk/space/')&&r.ok());
@@ -159,6 +173,60 @@ test.describe('Talk v2 on an isolated loopback server',()=>{
    });
    await expect.poll(()=>room.evaluate(element=>element.scrollWidth<=element.clientWidth+1)).toBe(true);
    await expect.poll(()=>room.locator('.talk-count').evaluateAll(counts=>counts.every(count=>count.scrollHeight<=count.clientHeight+1))).toBe(true);
+  }finally{await fixture.close();}
+ });
+
+ test('Talk panes and draft stay usable through folding, the side rail and the keyboard',async({page})=>{
+  const fixture=await openGroupGoals(page,{as:member.ben,path:origin+'/talk'});
+  try{
+   const inbox=page.getByRole('navigation',{name:'Talk conversations'});
+   const detail=page.getByRole('region',{name:'Conversation',exact:true});
+   await inbox.getByRole('link',{name:/Demo Group A board/}).click();
+   const input=detail.getByPlaceholder('Message Demo Group A');
+   const dock=detail.locator('.talk-dock');
+   await input.fill('Fictional draft across poses');
+   for(const [width,height] of [[320,680],[390,844],[466,678],[669,951],[951,669]]){
+    await page.setViewportSize({width,height});
+    await expect(inbox).toHaveCount(1);
+    if(width>=640)await expect(inbox).toBeVisible();else await expect(inbox).toBeHidden();
+    await expect(input).toHaveValue('Fictional draft across poses');
+    await expect.poll(async()=>{
+     const [box,pane]=await Promise.all([dock.boundingBox(),detail.boundingBox()]);
+     return width<640?box!.x>=0&&box!.x+box!.width<=width:box!.x>=pane!.x-1&&box!.x+box!.width<=pane!.x+pane!.width+1;
+    }).toBe(true);
+   }
+   await page.setViewportSize({width:669,height:951});
+   await page.locator('.wd-sheep-button').click();
+   const little=page.getByRole('dialog',{name:'Little Assistant'});
+   await expect(little).toHaveAttribute('data-beside','true');
+   await expect(inbox).toBeHidden();
+   await input.focus();
+   await expect(input).toBeFocused();
+   const [composer,assistant]=await Promise.all([dock.boundingBox(),little.boundingBox()]);
+   expect(composer!.x+composer!.width).toBeLessThanOrEqual(assistant!.x+1);
+
+   // Emulate the software keyboard shrinking the visual viewport without resizing the layout viewport.
+   await page.evaluate(()=>{
+    const viewport=visualViewport!;
+    Object.defineProperty(viewport,'height',{configurable:true,value:innerHeight-300});
+    viewport.dispatchEvent(new Event('resize'));
+   });
+   await expect(page.locator('.talk-workspace')).toHaveAttribute('data-talk-keyboard','');
+   await expect.poll(async()=>{const box=(await dock.boundingBox())!;return box.y+box.height;}).toBeLessThanOrEqual(652);
+   await page.evaluate(()=>{
+    const viewport=visualViewport!;
+    Reflect.deleteProperty(viewport,'height');
+    viewport.dispatchEvent(new Event('resize'));
+   });
+   await expect(page.locator('.talk-workspace[data-talk-keyboard]')).toHaveCount(0);
+   await little.getByRole('button',{name:'Close Little Assistant'}).click();
+   await expect(inbox).toBeVisible();
+   await expect(input).toHaveValue('Fictional draft across poses');
+   await page.evaluate(()=>{
+    document.documentElement.dataset.lvzScheme='dark';
+    document.documentElement.style.setProperty('--lvz-text-md','32px');
+   });
+   await expect.poll(()=>detail.evaluate(node=>node.scrollWidth<=node.clientWidth+1)).toBe(true);
   }finally{await fixture.close();}
  });
 
