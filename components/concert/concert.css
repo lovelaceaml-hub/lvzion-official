@@ -924,3 +924,18 @@
 /* Saved-on-this-device note under the registrant's own fields. */
 .cc-saved-note { font-size: var(--lvz-text-xs, 0.8125rem); }
 .cc-saved-forget { background: none; border: 0; padding: 0.25rem 0; min-height: 2.75rem; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+
+/* Give enlarged text the full ticket width when the compact columns no longer fit. */
+.cc-pass-gesture { container-type: inline-size; }
+@container (width < 12rem) {
+  .cc-pass-deck .cc-pass-gesture .cc-ticket:has(.cc-qr) { display: block; }
+  .cc-pass-deck .cc-ticket .cc-ticket-body:has(.cc-qr) {
+    display: grid; grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "name" "qr" "hint"; justify-items: center; text-align: center;
+  }
+  .cc-pass-deck .cc-ticket-body .cc-ticket-person { grid-area: name; width: 100%; }
+  .cc-pass-deck .cc-ticket-body :is(.cc-ticket-instruction, .cc-note) { display: block; grid-area: hint; }
+  .cc-pass-deck .cc-ticket .cc-qr { grid-area: qr; width: min(100%, 9rem); }
+  .cc-pass-deck .cc-pass-identity strong { display: block; }
+  .cc-pass-deck .cc-ticket .cc-ticket-facts p:first-child :is(strong, span) { display: block; }
+}
