@@ -40,7 +40,7 @@ test('Studio returns only owner aggregates after the database verifies current a
   const read = async () => (await db.query<{summary: StudioSummary}>(
    'select public.studio_owner_summary() as summary'
   )).rows[0].summary;
-  const readJobs = async () => (await db.query(
+  const readJobs = async () => (await db.query<Record<string, unknown>>(
    'select * from public.studio_owner_job_health()'
   )).rows;
   const denied = async () => {
