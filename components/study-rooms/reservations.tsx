@@ -19,13 +19,13 @@ import type {HistoryPage,HistoryQuery} from '../../lib/study-rooms/history';
 import type {AdminCommand,AdminData} from '../../lib/study-rooms/admin';
 
 type View='schedule'|'mine'|'managed'|'history'|'more';
-type Props={schedule:Schedule;changeDay:(day:string)=>void;submit:(command:BookingCommand)=>Promise<void>;/** Asks the server what a priority booking would do; changes nothing. */preview?:(command:BookingCommand)=>Promise<TakeoverPreview>;refresh:()=>void;loadDay:(day:string)=>Promise<Schedule>;admin?:AdminData;saveAdmin:(c:AdminCommand)=>Promise<void>;loadHistory:(query:HistoryQuery)=>Promise<HistoryPage>;operations?:ReactNode;status?:ReactNode};
+type Props={schedule:Schedule;changeDay:(day:string)=>void;submit:(command:BookingCommand)=>Promise<void>;/** Asks the server what a priority booking would do; changes nothing. */preview?:(command:BookingCommand)=>Promise<TakeoverPreview>;refresh:()=>void;loadDay:(day:string)=>Promise<Schedule>;admin?:AdminData;saveAdmin:(c:AdminCommand)=>Promise<void>;loadHistory:(query:HistoryQuery)=>Promise<HistoryPage>;operations?:ReactNode;ownerSettings?:ReactNode;canOpenOwnerSettings?:boolean;status?:ReactNode};
 
 const stateLabel=(b:Booking)=>b.state==='cancelled'?'Cancelled':b.state==='ended'?'Ended early':b.hold?'Hold':'Confirmed';
 const stateTone=(b:Booking)=>b.state==='confirmed'?(b.hold?'warning':undefined):'muted';
 const kinds=[['room','Rooms'],['whiteboard','Whiteboards'],['tv','TVs']] as const;
 
-export default function Reservations({schedule:s,changeDay,submit,preview,refresh,loadDay,admin,saveAdmin,loadHistory,operations,status}:Props){
+export default function Reservations({schedule:s,changeDay,submit,preview,refresh,loadDay,admin,saveAdmin,loadHistory,operations,ownerSettings,canOpenOwnerSettings,status}:Props){
  const [kind,setKind]=useState<Kind>('room'),[view,setView]=useState<View>('schedule');
  const [extras,setExtras]=useState<string[]>([]);
  const [resource,setResource]=useState(''),[purpose,setPurpose]=useState<Purpose>('contact'),[detail,setDetail]=useState('');
@@ -33,6 +33,12 @@ export default function Reservations({schedule:s,changeDay,submit,preview,refres
  const [busy,setBusy]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState('');
  const [selectedSlot,setSelectedSlot]=useState<{id:string;time:number;day:string}|null>(null);
  const bookingLayout=useRef<HTMLDivElement>(null);
+ const managerTools=useRef<HTMLElement>(null),focusOwnerSettings=useRef(false);
+ useEffect(()=>{
+  if(view!=='managed'||!focusOwnerSettings.current)return;
+  focusOwnerSettings.current=false;
+  managerTools.current?.querySelector<HTMLElement>('#sr-owner-title')?.focus();
+ },[view]);
  const [twoPanes,setTwoPanes]=useState(false),[bookingId,setBookingId]=useState<string|null>(null);
  useEffect(()=>{
   if(view!=='mine'){setTwoPanes(false);return;}
@@ -62,8 +68,6 @@ export default function Reservations({schedule:s,changeDay,submit,preview,refres
  useEffect(()=>{setSelectedSlot(null);},[s.day,kind]);
 
  const shut=notReady(s),paused=s.bookingsOpen===false,closed=paused||shut,early=notOpenYet(s);
- // The current calendar enforces its own last booking day.
- const showBookingCalendar=!paused&&(shut||early);
  const tabs:View[]=s.canManage?['schedule','mine','more','managed','history']:['schedule','mine','more','history'];
  const swipe=useSwipeTabs(tabs,view,setView);
  const resources=s.resources.filter(r=>r.kind===kind&&r.active!==false),times=Array.from({length:(s.close-s.open)/s.step},(_,i)=>s.open+i*s.step);
@@ -196,13 +200,9 @@ export default function Reservations({schedule:s,changeDay,submit,preview,refres
 
  const tray=<aside className="sr-reserve-dock" aria-label="Reservation action">
   {showSelection&&<div className="sr-selection-summary" role="status"><strong>{selectedResource?.name??'Resource'}</strong><small>{shortRange(selectedSlot!.time,selectedSlot!.time+s.step)}</small></div>}
-  {showBookingCalendar
-   ?<a className="ui-button sr-booking-calendar" href="https://lvrooms.web.app/" referrerPolicy="no-referrer">Open booking calendar<ArrowRight size={18} aria-hidden="true"/></a>
-   :<>
-    {!selectedSlot&&<p className="sr-reserve-prompt"><strong>Choose an open time</strong></p>}
-    {selectedSlot&&!selectedAvailable&&<p role="status" className="ui-hint">That time is no longer available. Choose another open time.</p>}
-    <button type="button" className="ui-button" disabled={busy||Boolean(selectedSlot&&!selectedAvailable)} onClick={()=>open(selectedSlot?.id,selectedSlot?.time)}>Reserve<ArrowRight size={18}/></button>
-   </>}
+  {!selectedSlot&&<p className="sr-reserve-prompt"><strong>Choose an open time</strong></p>}
+  {selectedSlot&&!selectedAvailable&&<p role="status" className="ui-hint">That time is no longer available. Choose another open time.</p>}
+  <button type="button" className="ui-button" disabled={busy||Boolean(selectedSlot&&!selectedAvailable)} onClick={()=>open(selectedSlot?.id,selectedSlot?.time)}>Reserve<ArrowRight size={18}/></button>
  </aside>;
 
  const rail=<aside className="sr-rail" aria-label="Schedule date">
@@ -267,10 +267,11 @@ export default function Reservations({schedule:s,changeDay,submit,preview,refres
     <section className="sr-primary-column" aria-label="Reservations">
      {heading}
      {paused&&<p role="status" className="ui-notice sr-gate" data-tone="warning"><strong>Bookings are paused.</strong></p>}
-     {shut&&!paused&&<p role="status" className="ui-notice sr-gate" data-tone="warning"><strong>Booking here opens soon.</strong></p>}
+     {shut&&!paused&&<p role="status" className="ui-notice sr-gate" data-tone="warning"><strong>New reservations use the current Study Rooms calendar.</strong> LVZ booking opens after the booking dates are confirmed.</p>}
      {view==='schedule'&&!!s.notices?.length&&<p role="status" className="ui-notice sr-gate" data-tone="warning"><strong>{s.notices.length===1?'A booking of yours changed.':`${s.notices.length} of your bookings changed.`}</strong> <button type="button" className="ui-link sr-notice-link" onClick={()=>setView('mine')}>See what happened</button></p>}
      {view==='mine'&&<NoticeList schedule={s} submit={submit} onReserve={day=>{setView('schedule');changeDay(day);}}/>}
-     {s.firstDay&&!closed&&(view!=='schedule'||early)&&<p role="status" className="ui-notice sr-gate" data-tone="warning"><strong>Booking here starts {longDay(s.firstDay)}.</strong></p>}
+     {s.firstDay&&!closed&&(view!=='schedule'||early)&&<p role="status" className="ui-notice sr-gate" data-tone="warning"><strong>Booking here starts {longDay(s.firstDay)}.</strong>{early&&' Check the current Study Rooms calendar for this date.'}</p>}
+     {view==='schedule'&&canOpenOwnerSettings&&closed&&<button type="button" className="ui-button ui-button-secondary sr-settings-action" onClick={()=>{focusOwnerSettings.current=true;setView('managed');}}>Study Rooms settings<ArrowRight size={18} aria-hidden="true"/></button>}
      {message&&<p role="status" className="ui-notice sr-success" data-tone="success">{message}</p>}
      {view==='schedule'&&status}
      {view==='managed'&&viewTabs}
@@ -296,10 +297,11 @@ export default function Reservations({schedule:s,changeDay,submit,preview,refres
       </>}
      </div>
     </section>
-    {view==='schedule'&&(showBookingCalendar||(!closed&&!early&&resources.length>0))&&tray}
+    {view==='schedule'&&!closed&&!early&&resources.length>0&&tray}
 
     {view==='schedule'&&resources.length>0&&rail}
-    {s.canManage&&view==='managed'&&<aside className="sr-side" aria-label="Manager tools">
+    {s.canManage&&<aside ref={managerTools} className="sr-side" aria-label="Manager tools" hidden={view!=='managed'}>
+     {view==='managed'&&<>
      <section className="sr-section">
       <h2>Manage resources</h2>
       <p className="ui-hint">Holds and cancellations stay in history.</p>
@@ -309,6 +311,8 @@ export default function Reservations({schedule:s,changeDay,submit,preview,refres
      {admin&&<ResourceInventory resources={admin.resources} onView={viewAvailability}/>}
      {admin&&<ResourceManagement data={admin} today={s.today} save={saveAdmin}/>}
      {operations}
+     </>}
+     {ownerSettings}
     </aside>}
    </div>
    {view!=='schedule'&&status}

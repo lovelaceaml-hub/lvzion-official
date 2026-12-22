@@ -17,7 +17,7 @@ function Switch({label,detail,on,busy,change}:{label:string;detail:string;on:boo
 }
 
 /** Shown to the owner only: the server refuses everyone else, and then nothing is drawn. */
-export function OwnerSettings({today,changes,onSaved}:{today:string;/** Grows with each booking change on this page, so the count of early bookings stays right. */changes:number;onSaved:()=>void}){
+export function OwnerSettings({today,changes,onSaved,onAvailable}:{today:string;/** Grows with each booking change on this page, so the count of early bookings stays right. */changes:number;onSaved:()=>void;onAvailable:(available:boolean)=>void}){
  const [data,setData]=useState<StudySettings|null>(null),[person,setPerson]=useState(''),[removing,setRemoving]=useState('');
  const [day,setDay]=useState<string|null>(null),[clearing,setClearing]=useState(false),[lastDay,setLastDay]=useState<string|null>(null),saves=useRef(0);
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
@@ -30,6 +30,8 @@ export function OwnerSettings({today,changes,onSaved}:{today:string;/** Grows wi
   }).catch(()=>{/* Keep what is shown; the next change or visit reads again. */});
   return ()=>{active=false;};
  },[changes]);
+ const available=Boolean(data);
+ useEffect(()=>{onAvailable(available);return ()=>onAvailable(false);},[available,onAvailable]);
  if(!data)return null;
 
  async function save(command:StudySettingsCommand,done:string){
@@ -51,7 +53,7 @@ export function OwnerSettings({today,changes,onSaved}:{today:string;/** Grows wi
  const gated=data.ready!==undefined,oldLast=data.oldLastDay??null,chosenLast=lastDay??oldLast??'',stored=data.firstDaySet??firstDay;
 
  return <section className="sr-section sr-owner" aria-labelledby="sr-owner-title">
-  <header className="ui-heading sr-sub-heading"><h2 id="sr-owner-title">Study Rooms settings</h2></header>
+  <header className="ui-heading sr-sub-heading"><h2 id="sr-owner-title" tabIndex={-1}>Study Rooms settings</h2></header>
   {error&&<p role="alert" className="ui-notice sr-error" data-tone="danger">{error}</p>}
   {message&&<p role="status" className="ui-notice sr-success" data-tone="success">{message}</p>}
   <ul className="ui-list">

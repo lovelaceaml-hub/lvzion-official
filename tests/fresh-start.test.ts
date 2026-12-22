@@ -18,8 +18,6 @@ test('runtime source has no dependency on separate applications',async()=>{
   let text=await readFile(path,'utf8');
   // Church Display has one approved server-side room feed.
   if(path==='lib/continuous-display/rooms.ts')text=text.replace("'https://lvrooms.web.app/api/lobby-schedule'","''");
-  // Members may follow the current booking calendar during the approved handoff.
-  if(path==='components/study-rooms/reservations.tsx')text=text.replace('href="https://lvrooms.web.app/"','');
   if(prohibited.test(text))violations.push(path);
  }
  assert.deepEqual(violations,[],'Remove separate-application references from runtime source');

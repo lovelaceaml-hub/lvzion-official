@@ -29,6 +29,7 @@ const vegasTime=()=>new Date().toLocaleTimeString('en-US',{hour:'numeric',minute
 export default function StudyRooms(){
  const [day,setDay]=useState(''),[data,setData]=useState<Schedule|null>(null),[admin,setAdmin]=useState<AdminData>(),[operations,setOperations]=useState<StudyOperationsData>();
  const [error,setError]=useState(''),[warning,setWarning]=useState(''),[lastRefresh,setLastRefresh]=useState('');
+ const [ownerSettingsAvailable,setOwnerSettingsAvailable]=useState(false);
  const [leadsGroup,setLeadsGroup]=useState(false),[signedOut,setSignedOut]=useState(false),[changes,setChanges]=useState(0);
  const bookingHorizon=useRef(4);
  const sequence=useRef(0),controller=useRef<AbortController|null>(null);
@@ -131,6 +132,8 @@ export default function StudyRooms(){
  </>;
  return <Reservations status={status} schedule={data} changeDay={setDay} refresh={()=>{void load(day);}} loadDay={loadDay} loadHistory={loadHistory}
    admin={admin} saveAdmin={c=>post('/api/study-rooms/admin',c)} submit={c=>post('/api/study-rooms/command',c)} preview={preview}
-   operations={data.canManage&&operations?<><OwnerSettings today={data.today} changes={changes} onSaved={()=>{broadcastStudyChange();void load(day);}}/><StudyOperationsManager data={operations} today={data.today} save={c=>post('/api/study-rooms/operations',c)}/></>:null}/>;
+   ownerSettings={data.canManage&&<OwnerSettings today={data.today} changes={changes} onAvailable={setOwnerSettingsAvailable} onSaved={()=>{broadcastStudyChange();void load(day);}}/>}
+   canOpenOwnerSettings={data.canManage&&ownerSettingsAvailable}
+   operations={data.canManage&&operations?<StudyOperationsManager data={operations} today={data.today} save={c=>post('/api/study-rooms/operations',c)}/>:null}/>;
 }
 

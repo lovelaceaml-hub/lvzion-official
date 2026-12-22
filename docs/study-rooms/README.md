@@ -2,7 +2,7 @@
 
 [Open Study Rooms](https://lvz.app/modules/study-rooms) · [Who can book](https://lvz.app/modules/study-rooms/members)
 
-Members reserve study rooms, whiteboards and TVs inside LV Zion Official. The module uses this app's own sign-in, inventory, calendar, reservations and permissions. The separate lvrooms.web.app scheduler reads nothing from it.
+Members reserve study rooms, whiteboards and TVs inside LV Zion Official. The module uses this app's own sign-in, inventory, calendar, reservations and permissions. It has no connection to any other scheduler (the separate lvrooms.web.app reads nothing from it).
 
 **December 21.** The [legacy server](https://github.com/lovelaceaml-hub/study-room-scheduler/actions/runs/50929416638), [Firebase Hosting](https://github.com/lovelaceaml-hub/study-room-scheduler/actions/runs/50931067470) and [third scheduler](https://github.com/lovelaceaml-hub/preaching/pull/22) have cutoff guards. LVZ’s first and last booking dates are both unset. The current booking site still accepts requests and supplies the lobby TV.
 
@@ -49,7 +49,7 @@ Target switch: January 1, 2027 (Anthony's plan choice sr-d08). Go or no-go check
 
 **Two guards** (migration `20261218120000_study_rooms_switch_ready.sql`, applied and released December 18, 2026): booking here stays shut, for managers and the owner too, until the owner has set both the **first day to book here** and the **old booking page's last day**, and the last day is earlier than the first day. Cancel, End early and Release keep working. Both are set under Manage bookings, Study Rooms settings.
 
-**Temporary member handoff (December 22, 2026).** Anthony requested direct access from LVZ to the current booking calendar while the separate calendar remains the writer. For this transition, **Open booking calendar** is an outbound link to [lvrooms.web.app](https://lvrooms.web.app/). It appears while the switch is unconfigured or for dates before the native start. LVZ sends no booking data or session information. The calendar opens its own browser session and checks which dates it still accepts. Pausing native booking hides the link. On dates that can be booked in LVZ, members use **Reserve**. The approved exception covers this link during the handoff.
+During the handoff, the LVZ schedule tells members when new reservations still use the current Study Rooms calendar and when booking starts here. **Bookings** still opens existing LVZ reservations. When the native switch is unconfigured or booking is paused, the owner can open **Study Rooms settings** directly from the schedule.
 
 **Before the December 29 review.** January 1 normally opens for reservations at 00:00 Pacific on December 29. Check the deployed special-opening rules for January 1 and later dates first. Finish the readiness decision before the earliest opening, by the end of December 28 at the latest. If the checks or approvals are missing, keep the old calendar authoritative and defer the switch.
 
