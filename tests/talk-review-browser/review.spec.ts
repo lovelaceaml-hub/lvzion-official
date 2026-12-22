@@ -105,6 +105,16 @@ test('moderation queue is generic and an outside owner can confirm removal of th
  await expect(home).toHaveCount(0);
 });
 
+test('a malformed case link returns keyboard focus to the queue',async({page,context,baseURL})=>{
+ test.skip(!enabled);
+ await context.addCookies([{name:'review-role',value:'owner',url:baseURL!}]);
+ await page.goto('/talk/reports?case=invalid');
+ await expect(page.getByRole('heading',{name:'Case',exact:true})).toBeFocused();
+ await expect(page.getByText('This report is unavailable for your account.')).toBeVisible();
+ await page.getByRole('link',{name:'All reports'}).press('Enter');
+ await expect(page.getByRole('heading',{name:'Queue',exact:true})).toBeFocused();
+});
+
 test('author roles, stale eligibility, and closed history remain case-scoped',async({page,context,baseURL})=>{
  test.skip(!enabled);
  const setRole=(value:string)=>context.addCookies([{name:'review-role',value,url:baseURL!}]);

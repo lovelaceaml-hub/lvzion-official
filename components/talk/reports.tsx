@@ -116,18 +116,18 @@ export default function TalkReports(){
  },[selection]);
 
  useEffect(()=>{
-  if(previousSelection.current!==selected){
-   if(selected)detailHeading.current?.focus();
+  if(previousSelection.current!==selection){
+   if(selection!==null)detailHeading.current?.focus();
    else restoreRow.current=previousSelection.current;
-   previousSelection.current=selected;
+   previousSelection.current=selection;
   }
-  if(!selected&&queue&&restoreRow.current){
+  if(selection===null&&current&&restoreRow.current!==null){
    const row=[...queuePanel.current?.querySelectorAll<HTMLAnchorElement>('[data-report-id]')??[]]
-    .find(link=>link.dataset.reportId===restoreRow.current);
+    .find(link=>link.dataset.reportId===restoreRow.current?.toLowerCase());
    (row??queueHeading.current)?.focus();
    restoreRow.current=null;
   }
- },[selected,queue]);
+ },[selection,current]);
 
  useEffect(()=>{
   const sheet=dialog.current;
