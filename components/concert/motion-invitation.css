@@ -223,3 +223,11 @@
   .ml-stage { row-gap:.16rem; }
   .ml-actions { margin-block-start:0; }
 }
+
+/* Little takes half the inner display. Fit the invitation to the remaining pane. */
+html[data-lvz-beside] .ml-stage { --gutter: .75rem; }
+html[data-lvz-beside] .ml-header { grid-template-columns: minmax(44px, 1fr) auto minmax(44px, 1fr); }
+html[data-lvz-beside] .ml-header > a { min-width: 44px; min-height: 44px; }
+html[data-lvz-beside] .ml-header > a span { display: none; }
+html[data-lvz-beside] .ml-countdown time { font-size: clamp(1.25rem, 4vw, 1.75rem); }
+html[data-lvz-beside] .cc-page .ml-title h1 { font-size: clamp(1.35rem, 4.2vw, 1.75rem); }

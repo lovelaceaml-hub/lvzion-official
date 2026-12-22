@@ -1,6 +1,13 @@
-# Groups & Gospel Planning
+# Groups & Gospel Planning (joined Our Group)
 
-[Open the app](https://lvz.app/modules/gospel-planning)
+**Moved, December 18, 2026 (group merge, one app plan build thread B1).** The leaders' parts (Gospel Review, Gospel Plan,
+Request for Overseer and the Publisher and Overseer roles) are now the **Gospel plan** and **Gospel roles** sections of
+[Our Group](../group-goals/README.md#group-merge-one-app-plan-build-thread-b1-december-18-2026). Member Updates became
+leaders-only follow-ups in Our Group's Care; preaching sessions, availability, places and the Scheduler role are the
+[Preaching](../preaching/README.md) module. `/modules/gospel-planning` now redirects to `/modules/group-goals?section=plan`
+(`?tab=manage` to the roles section), and the Gospel Planning tile is retired once migration `20261219020000_group_merge`
+is applied. Nothing is deleted: the `gp_private` tables stay, and the unused session, availability, place and update tables are
+refused with `GP_MOVED`. Everything below describes the module as it was and stays for history.
 
 ## Current state
 
@@ -66,7 +73,7 @@ Since October 24, 2026 every app shares one design language, Liquid Opal (the At
 ## Checks
 
 ```bash
-node --experimental-strip-types --test tests/gospel-planning.test.ts tests/gospel-planning-database.test.ts
+node --experimental-strip-types --test tests/gospel-planning/gospel-planning.test.ts tests/gospel-planning/gospel-planning-database.test.ts
 node scripts/gospel-planning/test-races.mjs
 npm run build && npx playwright test tests/browser/gospel-planning.spec.ts
 ```

@@ -1,7 +1,8 @@
 'use client';
-import {useEffect,useState,type ReactNode} from 'react';
-import {CalendarDays,Clock3,DoorOpen,FileText,Film,Heart,ImageIcon,MapPin,Plus,Settings,Sun} from './home-icons';
-import {EmptyState,Glass,IconBox,SectionHeader,Tag} from './ui-kit';
+import {useEffect,useRef,useState,type ComponentProps,type ReactNode} from 'react';
+import {Bell,CalendarDays,Clock3,DoorOpen,FileText,Film,Heart,ImageIcon,MapPin,Plus,Settings,Sun,UsersRound} from './home-icons';
+import Picker from './picker';
+import {SectionHeader,Tag} from './ui-kit';
 import type {ChurchOffset,DisplayKind,DisplaySlide} from '../lib/continuous-display/live-contract';
 import {CHURCH_TIME_ZONE,KIND_LABELS,churchDateTime,churchLocal,churchTimeToUtc,offsetForChurchTime,slideEligible} from '../lib/continuous-display/live-contract';
 import type {DisplayMotionMode,DisplayScreenR2,OperatingDay,OperatingHours} from '../lib/continuous-display/operations';
@@ -15,12 +16,14 @@ export function KindIcon({kind,size=22}:{kind:DisplayKind;size?:number}){
  if(kind==='image')return <ImageIcon size={size}/>;
  if(kind==='video')return <Film size={size}/>;
  if(kind==='rooms')return <DoorOpen size={size}/>;
+ if(kind==='notices')return <Bell size={size}/>;
+ if(kind==='serving')return <UsersRound size={size}/>;
  return <FileText size={size}/>;
 }
-/** Glass disclosure card: icon box, title and a short note; the chevron comes from CSS. */
+/** Compact disclosure with the current setting beside its label. */
 function Disclosure({id,icon,title,note,children}:{id:string;icon:ReactNode;title:string;note?:ReactNode;children:ReactNode}){
  return <details className="cd-disclosure">
-  <summary><IconBox>{icon}</IconBox><span className="cd-disclosure-title" id={id}>{title}</span>{note?<small>{note}</small>:null}</summary>
+  <summary><span className="cd-line-icon" aria-hidden="true">{icon}</span><span className="cd-disclosure-title" id={id}>{title}</span>{note?<small>{note}</small>:null}</summary>
   <div className="cd-disclosure-body">{children}</div>
  </details>;
 }
@@ -30,6 +33,23 @@ const isoFromWall=(wall:string,current:string)=> {
  try{return churchTimeToUtc(wall,preferred);}
  catch{return churchTimeToUtc(wall,preferred==='-07:00'?'-08:00':'-07:00');}
 };
+export function DisplayPicker({onChange,...props}:ComponentProps<typeof Picker>){
+ const field=useRef<HTMLDivElement>(null);
+ return <div className="cd-picker-field" ref={field}><Picker {...props} onChange={value=>{
+  // Keep keyboard focus on the trigger when a choice removes the focused listbox.
+  if(document.activeElement?.getAttribute('role')==='listbox'&&field.current?.contains(document.activeElement)){
+   field.current.querySelector<HTMLButtonElement>('button[aria-haspopup="listbox"]')?.focus({preventScroll:true});
+  }
+  onChange(value);
+ }}/></div>;
+}
+const clockOptions=[
+ {value:'-07:00',label:'Daylight time (PDT)'},
+ {value:'-08:00',label:'Standard time (PST)'}
+];
+export function DisplayClockPicker({label,value,onChange}:{label:string;value:ChurchOffset;onChange:(offset:ChurchOffset)=>void}){
+ return <DisplayPicker label={label} value={value} options={clockOptions} onChange={offset=>onChange(offset as ChurchOffset)}/>;
+}
 export function SlideEligibilityEditor({slide,overallStartsAt,overallEndsAt,onChange,onError}:{
  slide:DisplaySlide;overallStartsAt?:string;overallEndsAt?:string;onChange:(patch:Partial<DisplaySlide>)=>void;onError:(message:string)=>void;
 }){
@@ -58,14 +78,11 @@ export function SlideEligibilityEditor({slide,overallStartsAt,overallEndsAt,onCh
     <label className="ui-field">{field==='startsAt'?'Show from':'Stop showing'}
      <input className="ui-input" type="datetime-local" value={churchLocal(slide[field]!)} onChange={e=>update(field,e.target.value)}/>
     </label>
-    <label className="ui-field">Clock
-     <select className="ui-input" value={offsetForChurchTime(slide[field]!)} onChange={e=>update(field,churchLocal(slide[field]!),e.target.value as ChurchOffset)}>
-      <option value="-07:00">Daylight time (PDT)</option><option value="-08:00">Standard time (PST)</option>
-     </select>
-    </label>
+    <DisplayClockPicker label={field==='startsAt'?'Show from clock':'Stop showing clock'} value={offsetForChurchTime(slide[field]!)}
+     onChange={offset=>update(field,churchLocal(slide[field]!),offset)}/>
    </div>)}
   </div>}
-  <p className="ui-hint">The TV checks these dates itself, even offline. They must fit inside the dates for the whole playlist.</p>
+  <p className="ui-hint">These dates must fit within the playlist window. The TV still checks them offline.</p>
  </fieldset>;
 }
 export function OperatingHoursEditor({screen,busy,command}:{screen:DisplayScreenR2;busy:boolean;command:Command}){
@@ -111,24 +128,22 @@ export function PublicationControls({screen,busy,command,draftDirty}:{
  const overrideActive=!!screen.overrideSlideId&&!!screen.overrideUntil&&Date.parse(screen.overrideUntil)>Date.now();
  return <>
   <section className="cd-group" aria-labelledby="cd-override-title">
-   <SectionHeader id="cd-override-title" title="On the TV now" note={screen.publishedItems?.length?`Published v${screen.publishedVersion}`:undefined}/>
-   <p className="ui-hint cd-lead-hint">The published playlist, not your unsaved draft. Each TV moves through it on its own, so this page cannot show the exact slide on screen.</p>
-   {screen.publishedItems?.length?<Glass tight as="div"><ol className="ui-list">{screen.publishedItems.map((s,i)=><li key={s.id} className="ui-row">
-    <IconBox><KindIcon kind={s.kind}/></IconBox><span className="ui-row-body"><strong>{s.title}</strong><small>{s.duration}s · {KIND_LABELS[s.kind]}</small></span>
-    {overrideActive&&screen.overrideSlideId===s.id?<Tag tone="success">Featured</Tag>:<Tag>{String(i+1).padStart(2,'0')}</Tag>}</li>)}</ol></Glass>
-   :<Glass as="div" className="cd-state"><EmptyState icon={<FileText/>} title="Nothing is published yet">Approve and publish a draft to put it on paired TVs.</EmptyState></Glass>}
+   <SectionHeader id="cd-override-title" title="Published playlist"/>
+
+   {screen.publishedItems?.length?<ol className="ui-list">{screen.publishedItems.map((s,i)=><li key={s.id} className="ui-row">
+    <span className="cd-line-icon" aria-hidden="true"><KindIcon kind={s.kind} size={18}/></span><span className="ui-row-body"><strong>{s.title}</strong><small>{s.duration}s · {KIND_LABELS[s.kind]}</small></span>
+    {overrideActive&&screen.overrideSlideId===s.id?<Tag tone="success">Featured</Tag>:<Tag>{String(i+1).padStart(2,'0')}</Tag>}</li>)}</ol>
+   :<p className="ui-hint cd-lead-hint">Nothing is published yet.</p>}
   </section>
-  <Glass className="cd-card" aria-labelledby="cd-feature-title">
-   <div className="cd-card-head"><IconBox><Sun/></IconBox><div><h2 id="cd-feature-title">Feature a slide for a while</h2>
-   <p className="ui-hint">Keep one published slide on screen for a short time. This cannot add new wording or run past the publication end.</p></div></div>
+  {(Boolean(screen.publishedItems?.length)||overrideActive)&&<section className="cd-card" aria-labelledby="cd-feature-title">
+   <div className="cd-card-head"><span className="cd-line-icon" aria-hidden="true"><Sun/></span><div><h2 id="cd-feature-title">Feature a slide</h2>
+   <p className="ui-hint">Feature a published slide until the timer or publication ends.</p></div></div>
    {overrideActive&&<p className="ui-notice">Featuring <strong>{screen.publishedItems?.find(s=>s.id===screen.overrideSlideId)?.title||'a published slide'}</strong> until {new Date(screen.overrideUntil!).toLocaleTimeString('en-US',{timeZone:CHURCH_TIME_ZONE})}.</p>}
    <div className="cd-fields">
-    <label className="ui-field">Approved slide<select className="ui-input" value={selected} disabled={!available.length} onChange={e=>setSelected(e.target.value)}>
-     {available.map(s=><option key={s.id} value={s.id}>{s.title}</option>)}
-    </select></label>
-    <label className="ui-field">Duration<select className="ui-input" value={minutes} onChange={e=>setMinutes(Number(e.target.value))}>
-     {[1,5,10,15,30].map(m=><option key={m} value={m}>{m} minute{m===1?'':'s'}</option>)}
-    </select></label>
+    <DisplayPicker label="Approved slide" value={selected} options={available.map(slide=>({value:slide.id,label:slide.title}))}
+     disabled={!available.length} placeholder="No published slides" onChange={setSelected}/>
+    <DisplayPicker label="Duration" value={String(minutes)} options={[1,5,10,15,30].map(value=>({value:String(value),label:`${value} minute${value===1?'':'s'}`}))}
+     disabled={!available.length} onChange={value=>setMinutes(Number(value))}/>
    </div>
    <div className="cd-actions">
     <button type="button" className="ui-button ui-button-secondary" disabled={!canOverride} onClick={()=>{
@@ -137,24 +152,24 @@ export function PublicationControls({screen,busy,command,draftDirty}:{
     }}>Feature approved slide</button>
     <button type="button" className="ui-button ui-button-quiet" disabled={busy||!overrideActive} onClick={()=>void command('clearOverride')}>End emphasis</button>
    </div>
-  </Glass>
-  <section className="cd-group" aria-labelledby="cd-restore-title">
+  </section>}
+  {screen.history.length>0&&<section className="cd-group" aria-labelledby="cd-restore-title">
    <SectionHeader id="cd-restore-title" title="Earlier versions"/>
-   <p className="ui-hint cd-lead-hint">Restoring brings back earlier approved wording with its original dates. A version whose dates have passed cannot come back.</p>
-   {screen.history.length?<Glass tight as="div"><ul className="ui-list">{screen.history.map(h=><li key={h.id} className="ui-row cd-version">
-    <IconBox>v{h.generation}</IconBox><span className="ui-row-body"><strong>Published {churchDateTime(h.publishedAt)}</strong><small>Ends {churchDateTime(h.until)}</small></span>
+   <p className="ui-hint cd-lead-hint">Restore an unexpired version with its original dates.</p>
+   <ul className="ui-list">{screen.history.map(h=><li key={h.id} className="ui-row cd-version">
+    <span className="ui-row-body"><strong>v{h.generation} · {churchDateTime(h.publishedAt)}</strong><small>Ends {churchDateTime(h.until)}</small></span>
     <button type="button" className="ui-button ui-button-secondary cd-small-button" disabled={busy||h.generation===screen.publishedVersion||Date.parse(h.until)<=Date.now()}
      onClick={()=>{if(window.confirm('Restore this previously approved publication as a NEW version?'))
        void command('restore',{publicationId:h.id,expectedGeneration:screen.publishedVersion});}}>Restore v{h.generation}</button>
-   </li>)}</ul></Glass>:<p className="ui-hint">Nothing has been published yet.</p>}
+   </li>)}</ul>
    {draftDirty&&<p className="ui-hint">Unsaved edits are not part of a featured or restored version.</p>}
-  </section>
+  </section>}
  </>;
 }
 export function NewScreenEditor({busy,command}:{busy:boolean;command:Command}){
  const [name,setName]=useState('');
  return <Disclosure id="cd-new-screen-title" icon={<Plus/>} title="Add another display">
-  <p className="ui-hint">Each display is separate. A new one starts off, empty and unpaired. Only the display owner can add one.</p>
+  <p className="ui-hint">Only the display owner can add a screen. It starts off, empty and unpaired.</p>
   <label className="ui-field">Display name<input className="ui-input" value={name} maxLength={80} placeholder="Example: Fellowship Hall TV"
     onChange={e=>setName(e.target.value)}/></label>
   <button type="button" className="ui-button ui-button-secondary ui-button-block" disabled={busy||name.trim().length<3}
@@ -173,7 +188,7 @@ export function DisplayMotionEditor({screen,busy,command}:{screen:DisplayScreenR
  const [selected,setSelected]=useState<DisplayMotionMode>(current);
  useEffect(()=>setSelected(parseDisplayMotionMode(screen.motionMode)),[screen.id,screen.motionMode,screen.configVersion]);
  return <Disclosure id="cd-motion-title" icon={<Settings/>} title="Motion on this TV" note={motionModes.find(m=>m.id===current)?.label}>
-  <p className="ui-hint">How much the background moves on {screen.label}. This never changes or publishes content, and a TV set to reduce motion always stays still.</p>
+  <p className="ui-hint">Changes background motion only. Reduce Motion on the TV still takes priority.</p>
   <fieldset className="cd-fieldset cd-motion">
    <legend className="ui-visually-hidden">Motion for {screen.label}</legend>
    {motionModes.map(m=><label key={m.id} className="ui-row cd-choice">

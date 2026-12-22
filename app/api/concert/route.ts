@@ -42,7 +42,7 @@ export async function POST(request:Request){
    const r=object(await call(client,'concert_member_rsvp',{p_ticket:t.id,p_digest:t.digest,p_email:command.email,p_party:command.partySize}));
    const ticketId=identifier(r.ticketId);
    if(r.created===true)scheduleConcertSheetSync();
-   const emailed=r.created===true?await sendTicket(ticketId):false;
+   const emailed=r.created===true?await sendTicket(ticketId,{automatic:true}):false;
    return json({ok:true,created:r.created===true,emailed});
   }
   if(command.op==='resend'){

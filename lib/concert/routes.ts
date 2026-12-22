@@ -1,4 +1,5 @@
 import 'server-only';
+import {concertIsOver} from './after-event';
 import {authAdminClient,requireMember} from '../server/supabase';
 import {ConcertError,databaseError,object,parsePublicEvent,partyValue,type PublicEvent} from './domain';
 import {digest,sendPassReceipt,ticketList,ticketTokenFor} from './server';
@@ -35,8 +36,8 @@ export function parseTicketView(value:unknown):TicketView{
 /** Server-trusted read of a ticket by its token (service role). */
 export async function ticketByToken(token:string){return parseTicketView(await call(authAdminClient(),'concert_ticket_view',{p_digest:digest(token)}));}
 /** Emails a ticket the caller is already authorized for. */
-export async function sendTicket(ticketId:string){
+export async function sendTicket(ticketId:string,{automatic=false}={}){
  const token=ticketTokenFor(ticketId),t=await ticketByToken(token);
- if(!t.valid||t.status!=='active')return false;
+ if(!t.valid||t.status!=='active'||(automatic&&concertIsOver(t.event.date)))return false;
  return sendPassReceipt(t.email,t.event,t.passes);
 }

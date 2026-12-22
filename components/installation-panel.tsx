@@ -1,23 +1,23 @@
 'use client';
 import {useEffect,useState} from 'react';
 import './installation-panel.css';
-import AppHeader from './app-header';
+import {ArrowRight,Check,ShieldCheck} from './home-icons';
 type InstallEvent=Event&{prompt:()=>Promise<void>;userChoice:Promise<{outcome:'accepted'|'dismissed'}>};
 export default function InstallationPanel(){
- const[event,setEvent]=useState<InstallEvent|null>(null),[installed,setInstalled]=useState(false),[offlineReady,setOfflineReady]=useState(false),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
+ const[event,setEvent]=useState<InstallEvent|null>(null),[installed,setInstalled]=useState(false),[offlineReady,setOfflineReady]=useState(false),[message,setMessage]=useState(''),[busy,setBusy]=useState<'install'|'offline'|null>(null);
  useEffect(()=>{
   setInstalled(window.matchMedia('(display-mode: standalone)').matches);
   const available=(e:Event)=>{e.preventDefault();setEvent(e as InstallEvent);};
-  const done=()=>{setInstalled(true);setEvent(null);};
+  const done=()=>{setInstalled(true);setEvent(null);setMessage('');};
   window.addEventListener('beforeinstallprompt',available);window.addEventListener('appinstalled',done);
   return()=>{window.removeEventListener('beforeinstallprompt',available);window.removeEventListener('appinstalled',done);};
  },[]);
  async function install(){
-  if(!event||busy)return;setBusy(true);setMessage('');
-  try{await event.prompt();const result=await event.userChoice;setMessage(result.outcome==='accepted'?'Installation requested. Follow your browser’s confirmation.':'Installation dismissed. You can still use LV Zion in the browser.');setEvent(null);}catch{setMessage('The browser could not start installation. Use its Add to Home Screen option.');}finally{setBusy(false);}
+  if(!event||busy)return;setBusy('install');setMessage('');
+  try{await event.prompt();const result=await event.userChoice;setMessage(result.outcome==='accepted'?'Confirm the installation in your browser.':'Installation canceled. You can keep using this browser.');setEvent(null);}catch{setMessage('Use Add to Home Screen in your browser menu.');}finally{setBusy(null);}
  }
  async function offline(){
-  if(busy)return;setBusy(true);setMessage('');
+  if(busy)return;setBusy('offline');setMessage('');
   let timer:ReturnType<typeof setTimeout>|undefined;
   try{
    if(!('serviceWorker'in navigator)||!window.isSecureContext)throw new Error('Unsupported');
@@ -25,13 +25,28 @@ export default function InstallationPanel(){
    if(!registration.active){
     await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Timed out')),12000);})]);
    }
-   setOfflineReady(true);setMessage('Public offline fallback enabled. Member records and API responses are not cached.');
-  }catch{setMessage('Offline fallback could not be enabled in this browser. No member data was cached.');}finally{if(timer)clearTimeout(timer);setBusy(false);}
+   setOfflineReady(true);setMessage('');
+  }catch{setMessage('Couldn’t save the offline page. Check your connection and try again.');}finally{if(timer)clearTimeout(timer);setBusy(null);}
  }
- return <main className="lvz-install"><AppHeader homeHref="/members"><span className="lvz-install-kicker">Phone setup</span></AppHeader><h1>LV Zion,<br/>on your phone.</h1><p>Add a shortcut to your home screen. Installing the app does not create an account or grant access to member information.</p>
-  <section><h2>{installed?'Opened as an installed app':'Add to your home screen'}</h2>{event?<button disabled={busy} onClick={()=>void install()}>Install LV Zion</button>:<><h3>iPhone or iPad</h3><p>Open this site in Safari, use the Share menu, then choose Add to Home Screen.</p><h3>Android</h3><p>Open this site in your browser and look for Install app or Add to Home screen in its menu. Availability depends on the browser.</p></>}</section>
-  <section><h2>A private offline experience</h2><p>Enable a small offline notice and generic app icons. Personal profiles, group rosters, messages, login tokens, and management data are never saved in the offline cache.</p><button disabled={busy||offlineReady} onClick={()=>void offline()}>{offlineReady?'Offline fallback enabled':busy?'Checking browser…':'Enable offline fallback'}</button><small>Nothing is submitted or synchronized in the background.</small></section>
-  {message&&<p className="lvz-install-message" role="status">{message}</p>}
-  <aside>Sign in to access your member space. Your account permissions apply on every device.</aside><a className="lvz-install-back" href="/members">Return to your member space →</a>
+ return <main className="lvz-install">
+  <h1>{installed?'LV Zion is installed':'Install LV Zion'}</h1>
+  {!installed&&<section aria-label="Installation">
+   {event?<button type="button" className="ui-button" disabled={!!busy} onClick={()=>void install()}>{busy==='install'?'Opening installer…':'Install LV Zion'}</button>:<>
+    <h2>iPhone or iPad</h2>
+    <p>In Safari, choose <strong>Share</strong> → <strong>Add to Home Screen</strong>.</p>
+    <h2>Android</h2>
+    <p>In your browser menu, choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p>
+   </>}
+  </section>}
+  <aside><ShieldCheck size={18}/><span>Installation doesn’t create an account. Your account permissions apply on every device.</span></aside>
+  <section aria-labelledby="offline-guide">
+   <h2 id="offline-guide">Offline page</h2>
+   <p>Saves a connection notice and icons only. No member data or unsent changes.</p>
+   <button type="button" className="ui-button" aria-live="polite" disabled={!!busy||offlineReady} onClick={()=>void offline()}>
+    {offlineReady?<><Check size={18}/>Offline page saved</>:busy==='offline'?'Saving…':'Save offline page'}
+   </button>
+  </section>
+  <p className="lvz-install-message" role="status">{message}</p>
+  <a className="lvz-install-back" href="/members">Go to Home <ArrowRight size={17}/></a>
  </main>;
 }

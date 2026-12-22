@@ -117,7 +117,7 @@ function InviteView({event,inviteUrl,invitedCount}:{event:ConcertEvent;inviteUrl
  </>;
 }
 
-type Report={sheetUrl?:string;invitationCount:number;invitations:{id:string;name:string;details:{title:string;organization:string;category:string}|null;registered:boolean;sender:string;relationship:string;firstVisit:boolean}[];intake:{id:string;name:string;title:string;location:string;leader:string;memberId:string|null}[]};
+type Report={sheetUrl?:string;invitationCount:number;invitations:{id:string;name:string;details:{title:string;organization:string;category:string}|null;registered:boolean;sender:string;relationship:string;firstVisit:boolean;notes?:string|null}[];intake:{id:string;name:string;title:string;location:string;leader:string;memberId:string|null}[]};
 
 function GuestsView({data}:{data:Data}){
  const [report,setReport]=useState<Report|null>(null);
@@ -164,6 +164,7 @@ function GuestsView({data}:{data:Data}){
     <span>Invited by {item.sender} · {item.relationship}</span>
     {item.details?<span>{item.details.title} · {item.details.organization} · {item.details.category}</span>:null}
     <small>{item.registered?'Registered':'Invited'}{item.firstVisit?' · First visit':''}</small>
+    {item.notes && <span className="cc-invitation-report-notes"><strong>Important notes</strong><br/>{item.notes}</span>}
    </li>)}</ul>
   </details>:null}
   {report?.intake.length ? <details className="cc-panel cc-registration"><summary>Member registrations</summary>

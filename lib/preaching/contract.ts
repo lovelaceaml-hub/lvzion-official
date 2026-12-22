@@ -4,6 +4,8 @@
  * convenience, never an authorization boundary. All days and times are Las Vegas time.
  */
 export const ZONE='America/Los_Angeles';
+/** Window event after a Preaching save, so the sheep reads Preaching again. */
+export const PREACHING_CHANGED='lvz:preaching-changed';
 
 export type Response='pending'|'accepted'|'declined';
 export const PLACE_KINDS=['grocery','discount','big-box','home-improvement','mall','shopping-center','library','international-market','campus','strip','community','other'] as const;
@@ -11,13 +13,14 @@ export type PlaceKind=typeof PLACE_KINDS[number];
 export type PlaceRequest={id:string;version:number;label:string;region:string;area:string;address:string;note:string;
  status:'open'|'added'|'declined'|'withdrawn';reason:string|null;createdAt:string;decidedAt:string|null;placeId:string|null;from?:string};
 export type Place={id:string;version:number;label:string;region:string;area:string;address:string;kind:PlaceKind;teamLimit:number|null;active:boolean};
-export type Participant={id:string;name:string;self:boolean;response:Response;responseVersion:number;reconfirm:boolean;free:boolean|null};
+export type DayCheck={answer:'coming'|'cannot';version:number;at:string};
+export type Participant={id:string;name:string;self:boolean;response:Response;responseVersion:number;reconfirm:boolean;free:boolean|null;dayCheck?:DayCheck|null};
 export type Report={version:number;outcome:'completed'|'not-held';note:string;counts:Record<string,number>|null;recordedAt:string;author:string;authorSelf:boolean;corrected:boolean};
 export type Phase='proposal'|'published'|'rejected'|'cancelled';
 export type Session={id:string;version:number;start:string;end:string;phase:Phase;origin:'member'|'leader'|'suggestion'|'lots';
  needsPartner:boolean;mine:boolean;createdBySelf:boolean;creator:string;leads:boolean;reviewed:boolean;rejectReason:string|null;
  place:Place|null;changeReason:string|null;participants:Participant[];report:Report|null};
-export type ScheduleItem={id:string;start:string;end:string;needsPartner:boolean;mine:boolean;place:{id:string;label:string;region:string}|null;names:string[]};
+export type ScheduleItem={id:string;version?:number;start:string;end:string;needsPartner:boolean;mine:boolean;place:{id:string;label:string;region:string}|null;names:string[]};
 export type Range={kind:'date';date:string;from:string;to:string}|{kind:'weekly';weekday:number;from:string;to:string};
 export type Workspace={week:string;today:string;now:string;
  me:{id:string;name:string;placed:boolean;groupId:string|null;groupName:string|null;leader:boolean;manager:boolean};
@@ -25,6 +28,18 @@ export type Workspace={week:string;today:string;now:string;
  availability:{version:number;ranges:Range[];savedAt:string|null;enteredBy:string|null};
  mine:Session[];schedule:ScheduleItem[];placeLoad?:{id:string;start:string;end:string;place:{id:string}}[];review:Session[]|null;manage:{places:Place[];requests?:PlaceRequest[]}|null;
  favorites?:{places:string[];regions:string[]};requests?:PlaceRequest[]};
+
+/** People preached to: the 20 categories of the old Preaching Companion, saved with the shared result. */
+export const COUNT_GROUPS=[
+ {label:'Men',items:[['men_20s','20s'],['men_30s','30s'],['men_40s','40s'],['men_50s','50s'],['men_60s','60s'],['men_70s','70s']]},
+ {label:'Women',items:[['women_20s','20s'],['women_30s','30s'],['women_40s','40s'],['women_50s','50s'],['women_60s','60s'],['women_70s','70s']]},
+ {label:'Young adults',items:[['office_worker_m','Office worker, man'],['office_worker_f','Office worker, woman'],['university_student_m','University student, man'],['university_student_f','University student, woman']]},
+ {label:'Students',items:[['high_school_m','High school, boy'],['high_school_f','High school, girl'],['middle_school_m','Middle school, boy'],['middle_school_f','Middle school, girl']]},
+] as const;
+export const COUNT_KEYS:readonly string[]=COUNT_GROUPS.flatMap(g=>g.items.map(i=>i[0]));
+/** The most people one result can carry (Our Group keeps up to 999 a day per member). */
+export const MAX_PEOPLE=999;
+export const countTotal=(c:Record<string,number>|null|undefined)=>Object.values(c??{}).reduce((n,x)=>n+x,0);
 
 export class ContractError extends Error{}
 const fail=(message='Check the details and try again.'):never=>{throw new ContractError(message);};
@@ -80,7 +95,7 @@ function placeFields(p:Json){
 
 export const ACTIONS=['availability.save','session.create','session.revise','session.publish','session.respond','session.cancel',
  'session.review','session.reject','report.save','place.add','place.edit','place.retire',
- 'favorite.place','favorite.region','request.add','request.withdraw','request.decide'] as const;
+ 'favorite.place','favorite.region','request.add','request.withdraw','request.decide','week.publish','day.check','session.join'] as const;
 export type Action=typeof ACTIONS[number];
 export type Command={action:Action;requestId:string;payload:Json};
 export function isCommandReceipt(value:unknown):boolean{
@@ -114,14 +129,22 @@ export function parseCommand(input:unknown):Command{
    payload={...id(),...when(p),placeId:uuid(p.placeId),participants:people(p.participants)};
    if(p.reason!==undefined)payload.reason=text(p.reason,600,false,'reason');
    break;
-  case 'session.publish':case 'session.cancel':case 'session.review':keys(p,['id','expected']);payload=id();break;
+  case 'session.publish':case 'session.cancel':case 'session.review':case 'session.join':keys(p,['id','expected']);payload=id();break;
+  case 'day.check':keys(p,['id','expected','expectedCheck','answer']);payload={...id(),expectedCheck:natural(p.expectedCheck),answer:choice(p.answer,['coming','cannot'] as const)};break;
   case 'session.reject':keys(p,['id','expected','reason']);payload={...id(),reason:text(p.reason,600,true,'reason')};break;
   case 'session.respond':keys(p,['id','expected','expectedResponse','response']);
    payload={...id(),expectedResponse:natural(p.expectedResponse),response:choice(p.response,['accepted','declined'] as const)};break;
   case 'report.save':{
-   keys(p,['id','expected','expectedReport','outcome','note'],['reason']);
+   keys(p,['id','expected','expectedReport','outcome','note'],['reason','counts']);
    const expectedReport=natural(p.expectedReport);
    payload={...id(),expectedReport,outcome:choice(p.outcome,['completed','not-held'] as const),note:text(p.note,1200,false,'note')};
+   if(p.counts!==undefined){
+    const c=object(p.counts),out:Record<string,number>={};
+    for(const [k,v] of Object.entries(c)){if(!COUNT_KEYS.includes(k))fail();const n=natural(v);if(n>99)fail('A count is 0 to 99.');if(n>0)out[k]=n;}
+    if(Object.keys(out).length&&payload.outcome!=='completed')fail();
+    if(countTotal(out)>MAX_PEOPLE)fail('At most '+MAX_PEOPLE+' people in all.');
+    payload.counts=out;
+   }
    if(expectedReport>0)payload.reason=text(p.reason,600,true,'reason for the correction');else if(p.reason!==undefined)payload.reason=text(p.reason,600,false,'reason');
    break;}
   case 'place.add':keys(p,['label','region','area','address','kind','teamLimit']);payload=placeFields(p);break;
@@ -135,6 +158,12 @@ export function parseCommand(input:unknown):Command{
    payload={label,region:text(p.region,60,false,'region'),area:text(p.area,80,false,'area'),address:text(p.address,200,false,'address'),note:text(p.note,600,false,'note')};
    break;}
   case 'request.withdraw':keys(p,['id','expected']);payload=id();break;
+  case 'week.publish':{
+   keys(p,['sessions']);
+   if(!Array.isArray(p.sessions)||p.sessions.length<1||p.sessions.length>40)fail('Publish 1 to 40 sessions at a time.');
+   const sessions=(p.sessions as unknown[]).map(x=>{const o=object(x);keys(o,['id','expected']);return {id:uuid(o.id),expected:natural(o.expected)};});
+   if(new Set(sessions.map(x=>x.id)).size!==sessions.length)fail();
+   payload={sessions};break;}
   case 'request.decide':
    if(p.decision==='add'){keys(p,['id','expected','decision','label','region','area','address','kind','teamLimit']);payload={...id(),decision:'add',...placeFields(p)};}
    else{keys(p,['id','expected','decision','reason']);if(p.decision!=='decline')fail();payload={...id(),decision:'decline',reason:text(p.reason,600,true,'reason')};}

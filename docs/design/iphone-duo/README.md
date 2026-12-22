@@ -55,8 +55,11 @@ How it works:
   (conversations and the open one).
 - **Little beside the page**: on a touch screen 640 to 899 wide and at least 600 tall (inner screen upright, small
   tablets) Little opens as a non-modal panel on the right, half the screen up to 400 px, and the page moves over and stays usable
-  (`components/assistant/sheet.tsx` `BESIDE`, `assistant.css`). Escape or the close button closes it. Phones keep the
-  full sheet, computers the modal side panel. Folding or turning the phone while Little is open switches between the
+  (`components/assistant/sheet.tsx` `BESIDE`, `assistant.css`). Escape or the close button closes it. Phones get a
+  sheet that leaves the dimmed page showing above it (Anthony, 2026-12-19: "Make it so it doesn't take over the
+  entire screen"): the close button sits top left, clear of the Dynamic Island side, and a tap on the page above or a
+  drag of the header down closes it. While the keyboard is up the sheet fills exactly the visible area and the page
+  behind is held still. Computers keep the modal side panel. Folding or turning the phone while Little is open switches between the
   panel and the sheet, and the tab pill follows the narrower bar. While Little is beside it, Contacts shows one pane
   at a time (there is not room for two), and Display, Worship Duty forms and the app tiles drop to one column or
   four tiles. The inner screen sideways keeps Little as a sheet: page layouts from 900 px up would not fit beside it.
@@ -66,6 +69,34 @@ How it works:
   sheet) and the Contacts panes (shipped stylesheet on the same markup; the real route needs a session). The table
   pose needs Safari's fold feature on the phone.
 
+## Production verification, December 21
+
+The Xcode iPhone Duo simulator on iOS 27.2 ran the live site in Safari. The outer screenshot was 1398 × 2034 and the portrait inner screenshot was 2007 × 2853. Check the usable Safari viewport as well as the device size. Side and bottom bars can cover a button even if a full-width browser emulation passes. The signup correction in #421 was retested with the real simulator toolbar. The ten signed-in app entries were checked separately in Chrome with device emulation. See [the release record](../../HANDOFF.md#production).
+
 ## Next
 - Check every module on Anthony's phone in both screens, light and dark, including the Home Screen app.
 - Home Screen widgets: they follow the Claude app's widget sizes on each screen; check them on both Home Screens.
+
+## Compact layout, December 21
+
+Use both sides when the open screen has room for two related tasks. Preserve the same selected item, draft and permissions across a fold. The narrow layout keeps one usable workflow. A modal, a single question and a video can use one surface.
+
+| Area | Leading side | Other side |
+|---|---|---|
+| Home and My Week | Agenda or calendar | Shortcuts, selected day or follow-ups |
+| Apps while editing | Favorite order | Search results and pins |
+| Members and Settings | Member list, appearance or main controls | Related tasks, preferences or help |
+| Worship Duty | Service calendar | Roster with the existing Guidance Teacher positions |
+| Study Rooms | Bookings for the day | Selected booking and its actions |
+| Morning Prayer | Gathering schedule | Open gathering |
+| Contacts and Preaching | People, sessions or places | Selected record, session or suggestions |
+| Our Group | Topics, student filters or events | Counts and replies, student list or attendance |
+| Talk | Spaces or review queue | Conversation or selected case |
+| Announcements | Pinned | Latest, when both sections have content |
+| Media Team and Display | Brief or playlist controls | Assignments or preview |
+| Event check-in | Camera | Guest list |
+
+- The available width matters more than device identification. Account for the rail, larger type and Little. Keep buttons and the open picker inside the usable page. With Little open beside the app, collapse nested pane pairs.
+- In a two-segment browser, use the frame's `--lvz-pane-gap` as the column gap for centered equal panes. Use the regular spacing as fallback. The reported gap includes clearance on both edges. The two sides of Talk can use their measured layout offset.
+- Keep the campaign and RSVP themes. The public TV, a lobby station and a public form have different tasks from the signed-in app.
+- Regression views include 320 and 390 px phones, 466 × 678 and 678 × 466 outer screens, 669 × 951 and 951 × 669 inner screens and desktop. The Worship Duty browser check also simulates a 29 px fold. Use fictional records. Browser emulation does not verify physical Safari insets, touch or keyboard behavior.

@@ -3,13 +3,73 @@
 Requested by Anthony on December 2, 2026. Status: **live on https://lvz.app since December 2, 2026** (Apps, Our Group). Never yet verified: a real signed-in group using it, and a physical phone.
 Released from main `9b14db3` (PR #111): migrations `20261202180000_group_goals` and `20261202190000_group_hub` applied and read back on December 2, 2026; production deployment `dpl_FvUYmhYhHrEi9vB5om4czCjAHtUy`.
 
+## Group merge (one app plan, build thread B1, December 18, 2026)
+
+Our Group and the group parts of Groups & Gospel Planning are now one module and one tile, **Our Group**
+(Anthony's choice ov-d06 in the One app plan; og-* and gp-* decisions unanswered, so the recommended options stand).
+Nothing was deleted, and the old address `/modules/gospel-planning` redirects into Our Group.
+
+- **Gospel plan** section (leaders' parts that came from Gospel Planning): the week switch, **Gospel review** counts of the
+  group's Preaching sessions that week (sessions, proposed, awaiting a partner, confirmed, results in, result needed; counts only,
+  no names, read from the Preaching module's records), the published **Gospel plan** with the leader draft and Publish, and
+  **Request for overseer** (shared only between the requesting leader and the assigned overseer). Members see only the published
+  review and plan.
+- **Gospel roles** section, for Our Group managers only: Publisher and Overseer grants. Scheduler and meeting places moved to
+  Preaching. Managing opens no plan, follow-up or request.
+- **Member Updates became follow-ups in Care** (og-d02 b, stricter privacy): a leaders-only follow-up is seen by the leaders over
+  that member (and the person who raised it), and may be assigned only to such a leader. Changing a group item to leaders-only
+  drops an assignee who is not a leader over it. Old Gospel Planning updates were never used in production (0 rows on 2026-12-18),
+  so nothing moves.
+- **Preaching fills the day's numbers** (pr-d09 a, Preaching's s02): when a Preaching session's results are saved, Preaching calls
+  `app_private.gg_fill_from_preaching(session, day, counts)`. Each member in the counts gets one Progress entry for that day,
+  marked **From Preaching**, filed under their current group and unit. A later call replaces the whole set (members left out or
+  all zero lose their entry). Only Preaching changes these entries; members cannot edit or remove them, and can still log their
+  own separate entry for the same day. Only the database itself may call the function (no browser or service key).
+- **Gospel Planning tile retired** (`app_modules.status='retired'`, audited); `gp_private.module_id()` now points at Our Group,
+  so Gospel roles follow Our Group's manager grants. Gospel commands other than plan, request and role actions are refused
+  with "This moved" (`GP_MOVED`).
+- December 2026 look: no in-page tab row; sections are chosen from the Section picker and the dock; small grey labels, soft grey
+  empty boxes, popover pickers and the app's confirmation sheet; the page refreshes when the member comes back to it (no 30 second
+  timer); both halves (goals and the hub) load side by side, and if the hub or the Gospel plan fails, the rest still shows.
+- Little: the Gospel plan area now opens on Our Group, and its guide names follow-ups in Care.
+
+Database: `supabase/migrations/20261219020000_group_merge.sql` (depends on `20261218220000_preaching_module`; independent of
+`20261218010000_our_group_receipt_digest`). Applied and released December 18. To roll back, redeploy the previous build and follow the reverse steps in the migration.
+
+Checks (fictional data only): `tests/group-merge-database.test.ts` (30), `tests/group/group-goals-database.test.ts`,
+`tests/group/group-hub-database.test.ts`, `tests/gospel-planning/gospel-planning-database.test.ts` (leader parts, 58), `tests/gospel-planning/gospel-planning.test.ts`,
+`npm run build`, and the browser specs `group-goals`, `group-hub`, `gospel-planning` (now Our Group's Gospel plan) and `preaching`.
+
+Slice 3 (migration `20261219044000_group_contacts_former`, applied December 18, 2026 (released with dpl_2N9Ji1jvQqZ2dUoHyyB4BuhCfgNn), after `20261219020000`): a student links only to
+the teacher's own open Contacts record through a real foreign key (cleared if a record were ever removed; Contacts archives
+instead), and the lookups are plain SQL on `contacts_private.records` (og-p04). A shared record is never offered. Gospel
+history keeps a member who has left (status inactive) under the neutral label "Former member": overseer requests and their
+history, the published plan's responsible person and the roles list (gp-d03 a). Members who have left are not offered as the
+responsible person. Checks: `tests/group/group-contacts-link-database.test.ts` (runs the real Contacts migrations) and the Gospel
+database test (60).
+
+Slice 4 (migration `20261219054000_group_services_calendar`, applied December 18, 2026 (released with dpl_2N9Ji1jvQqZ2dUoHyyB4BuhCfgNn), after `20261219044000`): a group leader can
+open attendance for a service on the shared church services list (`app_private.church_services`, kept by Worship Duty);
+its date and name come from the list and follow it if it moves, a cancelled church service cancels the session, and the
+leader still opens each session by hand (og-d04 a, og-p07). Group gatherings
+are still typed in. The pick list shows scheduled services two weeks either side of today that the group has not opened yet.
+An event a member answers Going to appears in their private calendar link (og-s01) with its title, place and time only
+(no details, nobody else), and only while the member can still see the event: answering otherwise, cancelling the event
+or moving to another group or unit removes it (a placement or leadership change re-checks the member's events). One with
+no end shows as one hour; one with no start time is an all-day item (slice 5, migration `20261219073000_group_all_day_events`, after
+`20261219061500_all_day_activities`): Home and My Week say All day and the calendar link writes it as a date. Checks: `tests/group/group-services-calendar-database.test.ts`, the contract test and the
+`group-hub` browser spec.
+
+Little: the assistant's redact hook (frame thread) never reads care titles and details, student notes, log notes or
+overseer request text from Our Group.
+
 ## What it does
 
 One app at `/modules/group-goals` (Apps, Our Group) for a group and its units to set goals, log progress,
 encourage each other and talk. It starts empty: no goals, entries or messages are seeded.
 
 **Overview** (opens first, laid out like Contacts)
-- Log activity, this week's studies and students studying, pinned announcements.
+- Log activity, this week's studies and students studying, posts pinned on the board.
 - **Your next steps** for the coming week: your students' next steps, care items assigned to you, events you haven't answered.
 - **Our group at a glance**: counts that open the matching section, and the next events and goals.
 
@@ -21,11 +81,11 @@ encourage each other and talk. It starts empty: no goals, entries or messages ar
   link exists and gets "Open in Contacts". A leader editing the student keeps the link.
 - The teacher and leaders over that unit edit or remove a student (history is kept).
 
-**Care**
+**Care and follow-ups**
 - **Prayer requests** for the whole group with a Praying button; mark Answered.
-- **Care needs** (visit, call, help), optionally about a member, shown to everyone or **leaders only** (plus the person who raised it and anyone assigned).
-  Leaders assign who follows up; that person marks it done. The member a leaders-only need is about does not see it.
-- Leaders see **Missed the last two services** for the people they lead, with a one-tap "Add care need".
+- **Follow-ups** (visit, call, help), optionally about a member, shown to everyone or **leaders only** (plus the person who raised it and the leader assigned).
+  Leaders assign who follows up (a leaders-only follow-up only to a leader over that member); that person marks it done. The member a leaders-only follow-up is about does not see it.
+- Leaders see **Missed the last two services** for the people they lead, with a one-tap "Add follow-up".
 
 **Calendar**
 - Events for the whole group or one unit: preaching, meeting, fellowship, Bible study or other, with date, optional times, place and details.
@@ -78,8 +138,9 @@ ended appointment takes effect on the next refresh. Entries keep the group and u
   version checks on entries and goals; a history table that records who did what, never message or note text.
 - Server: `app/api/group-goals` (read) and `app/api/group-goals/command` (write): signed-in members only, same-origin JSON,
   strict field checks in `lib/group-goals/contract.ts`, plain error messages, no caching.
-- Screens: `app/modules/group-goals/page.tsx` and `components/group-goals/*`, reusing the Gospel Planning sheet and card pieces.
-  Meadow-green palette in `styles/lvz-tokens.css` (key `group-goals` in `lib/module-styles.ts`).
+- Screens: `app/modules/group-goals/page.tsx` and `components/group-goals/*` (own pieces in `components/group-goals/kit.tsx`, styles in
+  `group-goals.css`, December 2026 look). The Gospel plan and roles sections are `gospel-plan.tsx` and `gospel-roles.tsx`, reading
+  `app/api/gospel-planning` (the leader parts in `gp_private`).
 
 ## Typed text in the retry log (December 18, 2026)
 
@@ -90,29 +151,25 @@ receipts), rewrites the two command functions to compare and store it, and drops
 recommended option assumed: purge now, fingerprint from then on). Retries of earlier requests still match. Results never held text.
 Nothing else changes.
 
-Status: written and tested on fictional data only (`tests/group-receipt-digest-database.test.ts`). **Not applied to the hosted
-database.** It is a production data correction and waits for Anthony's yes. After applying: run
-`vacuum (full) app_private.gg_receipts;` on its own so the removed text is not left in dead rows, read back that the `command`
-column is gone and every row has a fingerprint, then record the date, row count and result here and in the migration ledger.
-Copies inside Supabase's own backups age out on Supabase's schedule.
+Applied on December 21 UTC under a lock that required an empty table. The table had zero receipts before and after the rewrite. The separate full vacuum completed. Readback confirmed the command text column is absent, the digest functions are installed and row security remains active. See the [migration ledger](../HOSTED-MIGRATION-LEDGER.json).
 
 ## Checks (December 2, 2026, fictional data only)
 
 | Check | Result |
 | --- | --- |
 | `npm run typecheck` and `npm run build` | Passed |
-| `tests/group-goals.test.ts` (contract, limits, messages, display helpers) | 7 passed |
-| `tests/group-goals-database.test.ts` (PGlite, all migrations, fictional seed) | 100 assertions passed |
-| `tests/group-hub-database.test.ts` (students, Contacts link with a stand-in table, care privacy, attendance, calendar) | 74 assertions passed |
+| `tests/group/group-goals.test.ts` (contract, limits, messages, display helpers) | 7 passed |
+| `tests/group/group-goals-database.test.ts` (PGlite, all migrations, fictional seed) | 100 assertions passed |
+| `tests/group/group-hub-database.test.ts` (students, Contacts link with a stand-in table, care privacy, attendance, calendar) | 74 assertions passed |
 | `tests/browser/group-goals.spec.ts` and `group-hub.spec.ts` (phone size, real page, real SQL in memory) | 2 passed |
-| Related: `tests/appearance.test.ts`, `tests/fresh-start.test.ts`, `tests/open-access-group-placement-database.test.ts`, `tests/gospel-planning-database.test.ts` | Passed |
+| Related: `tests/appearance.test.ts`, `tests/fresh-start.test.ts`, `tests/open-access-group-placement-database.test.ts`, `tests/gospel-planning/gospel-planning-database.test.ts` | Passed |
 
 Not run: the full repository suite (needs Anthony's explicit approval). No hosted database, real sign-in or physical phone was used.
 
 Run again:
 
 ```bash
-node --experimental-strip-types --test tests/group-goals.test.ts tests/group-goals-database.test.ts tests/group-hub-database.test.ts tests/group-receipt-digest-database.test.ts
+node --experimental-strip-types --test tests/group/group-goals.test.ts tests/group/group-goals-database.test.ts tests/group/group-hub-database.test.ts tests/group-receipt-digest-database.test.ts
 npm run build && npx playwright test tests/browser/group-goals.spec.ts tests/browser/group-hub.spec.ts --trace off
 ```
 

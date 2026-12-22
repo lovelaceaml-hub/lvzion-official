@@ -1,15 +1,15 @@
 import {validDate} from '../las-vegas-time.ts';
-import {DEPARTMENTS,DUTY_IDS,PERIODS} from './domain.ts';
+import {PERIODS,learnDuties} from './domain.ts';
 import type {Duty,Department,Period} from './domain.ts';
 import {WorshipError,validators} from './validate.ts';
 export {WorshipError};
 
-export type AssignmentView={dutyId:Duty;filled:boolean;isMine:boolean;memberId:string|null;name:string;availabilityConflict:boolean|null};
+export type AssignmentView={dutyId:Duty;filled:boolean;isMine:boolean;memberId:string|null;name:string;availabilityConflict:boolean|null;matchPending?:boolean};
 export type ServiceView={id:string;worship:string;period:Period;startsAt:string;endsAt:string;status:'draft'|'published'|'cancelled';version:number;canPlan:boolean;assignments:AssignmentView[]};
 export type RequestView={id:string;serviceId:string;dutyId:Duty;isMine:boolean;status:'pending'|'withdrawn'|'approved'|'declined'|'closed';stale:boolean};
 export type ProgramItem={section:'preparation'|'glory'|'thanks'|'choir';position:number;songId:string};
 export type ProgramView={serviceId:string;status:'draft'|'confirmed'|'sung';version:number;items:ProgramItem[]};
-export type Workspace={memberId:string;timezone:'America/Los_Angeles';now:string;manageDepartments:Department[];services:ServiceView[];requests:RequestView[];daysOff:string[];availabilityVersion:number;programs:ProgramView[]};
+export type Workspace={memberId:string;timezone:'America/Los_Angeles';now:string;manageDepartments:Department[];services:ServiceView[];requests:RequestView[];daysOff:string[];availabilityVersion:number;programs:ProgramView[];duties?:{id:string;label:string;department:string}[]};
 export type Candidate={id:string;name:string;eligible:boolean;reason:'available'|'unavailable'|'conflict';manualOnly:boolean;paired:boolean};
 export type CandidateList={kind:'candidates';serviceId:string;dutyId:Duty;version:number;candidates:Candidate[];hasMore:boolean};
 export type SongView={id:string;code:string;title:string;seconds:number};
@@ -24,9 +24,10 @@ export type Command=
  |{op:'resolve';requestId:string;decision:'replace'|'open'|'decline'|'close';memberId?:string|null;expectedVersion:number}
  |{op:'availability';day:string;unavailable:boolean;expectedVersion:number}
  |{op:'program';serviceId:string;expectedVersion:number;expectedProgramVersion:number;status:'draft'|'confirmed';items:ProgramItem[]};
-const {fail,object,text,bool,list,integer,oneOf,uuid,instant,keys}=validators('Invalid Worship Duty data.');
+const {fail,object,text,bool,list,integer,oneOf,uuid,instant,keys,dutyKey,departmentKey}=validators('Invalid Worship Duty data.');
 const nullableId=(v:unknown):string|null=>v===null?null:uuid(v);
-const duty=(v:unknown):Duty=>oneOf(v,DUTY_IDS);
+// Owner-added duties and departments are valid too; the database checks every key it is sent.
+const duty=(v:unknown):Duty=>dutyKey(v) as Duty;
 const date=(v:unknown):string=>{
  const value=text(v,10);
  if(!validDate(value))fail();
@@ -61,12 +62,24 @@ export function parseWorkspace(raw:unknown):Workspace{
  const o=object(raw);if(o.timezone!=='America/Los_Angeles')fail();
  const services=unique(list(o.services,80).map(raw=>{
   const s=object(raw),startsAt=instant(s.startsAt),endsAt=instant(s.endsAt);if(Date.parse(endsAt)<=Date.parse(startsAt))fail();
-  const assignments=unique(list(s.assignments,27).map(raw=>{const a=object(raw);return{dutyId:duty(a.dutyId),filled:bool(a.filled),isMine:bool(a.isMine),memberId:nullableId(a.memberId),name:text(a.name,120),availabilityConflict:a.availabilityConflict===null?null:bool(a.availabilityConflict)};}),a=>a.dutyId);
+  const assignments=unique(list(s.assignments,Infinity).map(raw=>{
+   const a=object(raw),matchPending=bool(a.matchPending??false),filled=bool(a.filled),memberId=nullableId(a.memberId);
+   if(matchPending&&(!filled||memberId!==null))fail();
+   const name=text(a.name,120);
+   return{dutyId:duty(a.dutyId),matchPending,filled,memberId,name:matchPending?name||'Assigned member':name,
+    isMine:!matchPending&&bool(a.isMine),availabilityConflict:matchPending||a.availabilityConflict===null?null:bool(a.availabilityConflict)};
+  }),a=>a.dutyId);
   return{id:uuid(s.id),worship:text(s.worship,80),period:oneOf(s.period,PERIODS),startsAt,endsAt,status:oneOf(s.status,['draft','published','cancelled'] as const),version:integer(s.version),canPlan:bool(s.canPlan),assignments};
  }),s=>s.id);
  const requests=unique(list(o.requests,100).map(raw=>{const r=object(raw);return{id:uuid(r.id),serviceId:uuid(r.serviceId),dutyId:duty(r.dutyId),isMine:bool(r.isMine),status:oneOf(r.status,['pending','withdrawn','approved','declined','closed'] as const),stale:bool(r.stale)};}),r=>r.id);
  const programs=unique(list(o.programs,80).map(raw=>{const p=object(raw);return{serviceId:uuid(p.serviceId),version:integer(p.version),status:oneOf(p.status,['draft','confirmed','sung'] as const),items:parseItems(p.items)};}),p=>p.serviceId);
- return{memberId:uuid(o.memberId),timezone:'America/Los_Angeles',now:instant(o.now),manageDepartments:unique(list(o.manageDepartments,12).map(d=>oneOf(d,DEPARTMENTS)),d=>d),services,requests,programs,daysOff:unique(list(o.daysOff,367).map(date),x=>x),availabilityVersion:integer(o.availabilityVersion)};
+ return{memberId:uuid(o.memberId),timezone:'America/Los_Angeles',now:instant(o.now),manageDepartments:unique(list(o.manageDepartments,40).map(d=>departmentKey(d) as Department),d=>d),services,requests,programs,daysOff:unique(list(o.daysOff,367).map(date),x=>x),availabilityVersion:integer(o.availabilityVersion),
+  ...(o.duties===undefined?{}:{duties:learned(o.duties)})};
+}
+// The duty catalog (owner-added duties included): learned here so names and departments show wherever the workspace is read.
+function learned(raw:unknown){
+ const duties=unique(list(raw,200).map(x=>{const d=object(x);return{id:dutyKey(d.id),label:text(d.label,60),department:departmentKey(d.department)};}),d=>d.id);
+ learnDuties(duties);return duties;
 }
 export function sqlError(code:string|undefined):WorshipError{
  if(code==='42501')return new WorshipError('Your access is no longer available. Sign in again or contact your department leader.',403,'access');

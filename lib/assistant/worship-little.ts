@@ -19,7 +19,7 @@ const line=(s:BookSong)=>({id:s.id,code:s.code,title:s.title,category:s.category
 
 /** The song book in a size Little can read: recent songs, matches for the question, and rested songs. */
 export function songsForLittle(raw:unknown,query:string|undefined,today:string){
- const b=book(raw);if(!b)return raw;
+ const b=book(raw);if(!b)return null;
  const active=b.songs.filter(s=>s.active);
  const recent=active.filter(s=>s.last&&daysBetween(s.last,today)<=RESTED_DAYS).sort((x,y)=>(y.last??'').localeCompare(x.last??''));
  const q=(query??'').trim();
@@ -30,6 +30,15 @@ export function songsForLittle(raw:unknown,query:string|undefined,today:string){
   note:`last is the date a song was last sung (America/Los_Angeles). A song sung within ${REPEAT_DAYS} days is a repeat: avoid it and say so. Use the id of a song in a song plan.`,
   sungRecently:recent.slice(0,60).map(line),...(q?{query:q,matches:matches.map(line)}:{}),
   restedSuggestions:rested.slice(0,25).map(line)};
+}
+
+export function songDetails(items:readonly ProgramItem[],raw:unknown):Drafted[]|null{
+ if(!items.length)return [{kind:'song',area:'worship-duty',label:'Clear the song list'}];
+ const byId=new Map(book(raw)?.songs.map(song=>[song.id,song]));
+ return items.every(item=>byId.has(item.songId))?items.map(item=>{
+  const song=byId.get(item.songId)!;
+  return {kind:'song',area:'worship-duty',label:`${item.section} ${item.position}: ${song.code} ${song.title}`};
+ }):null;
 }
 
 /** Songs in a plan that were sung in the last 10 days, each with up to three rested songs of the same category. */
@@ -53,14 +62,14 @@ export const repeatWords=(r:Repeat)=>`${r.code} ${r.title} was sung ${r.days===0
 
 /** One department's plan in a size Little can read: this month's services and the people who take its duties. */
 export function planForLittle(raw:unknown){
- let p:PlanData;try{p=parsePlan(raw);}catch{return raw;}
+ let p:PlanData;try{p=parsePlan(raw);}catch{return null;}
  const names=new Map(p.roster.map(m=>[m.memberId,m.name]));
  return{department:p.department,from:p.from,to:p.to,
   note:'To draft, propose one batch: {"op":"batch","changes":[{"serviceId","dutyId","memberId","expectedVersion":the service version}]}, at most 40 changes. Only members whose duties include that duty, who are active and not unavailable for that service. memberId null clears a duty.',
   duties:p.duties.filter(d=>d.active).map(d=>({id:d.id,label:d.label})),
   people:p.roster.filter(m=>m.active).map(m=>({memberId:m.memberId,name:m.name,duties:m.duties,manualOnly:m.manualOnly,weeklyAway:m.weeklyAway,unavailableServices:m.unavailable})),
   services:p.services.filter(s=>s.inRange).map(s=>({id:s.id,date:s.date,startsAt:s.startsAt,worship:s.worship,period:s.period,status:s.status,version:s.version,
-   duties:s.applies,serving:Object.fromEntries(s.applies.map(d=>[d,s.assignments[d]?names.get(s.assignments[d])??'someone from another department':null]))}))};
+   duties:s.applies.filter(d=>!s.heldDutyIds?.includes(d)),serving:s.applies.map(dutyId=>({dutyId,name:s.heldDutyIds?.includes(dutyId)?'Assigned member':s.assignments[dutyId]?names.get(s.assignments[dutyId])??'someone from another department':null}))}))};
 }
 
 const when=(iso:string)=>new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).format(new Date(iso));
@@ -74,6 +83,7 @@ export function planCheck(changes:readonly PlanChange[],raw:unknown,now=new Date
   if(!s)return{error:'One change is for a service outside the month you read. Read that month first.'};
   if(Date.parse(s.startsAt)<=now.getTime())return{error:'One change is for a service that has started.'};
   if(!duties.has(c.dutyId)||!s.applies.includes(c.dutyId))return{error:'One change is for a duty this department does not have at that service.'};
+  if(s.heldDutyIds?.includes(c.dutyId))return{error:'One duty is already assigned and its match is pending.'};
   if(c.expectedVersion!==s.version)return{error:'Use each service\'s version from what you read.'};
   if(c.memberId!==null){
    const m=people.get(c.memberId);

@@ -3,12 +3,12 @@
 // and its restore check. Anthony chose this on 2026-12-17 (one app plan, decision ov-d05).
 // The GitHub workflow .github/workflows/backup-nightly.yml runs it; docs/BACKUP.md explains it.
 //
-//   node scripts/backup/lvz-backup.mjs dump <dir>
+//   node scripts/backup/lvz-backup.mjs dump <dir> <run-id>
 //     Reads the hosted project. Needs LVZ_BACKUP_DB_URL (session pooler URL), LVZ_BACKUP_API_URL
 //     and LVZ_BACKUP_SERVICE_KEY. Writes <dir>/db (roles, schema, data, migration history,
-//     manifest.json) and <dir>/storage/<bucket>/<object path>.
+//     manifest.json) and <dir>/blobs/<sha256>.
 //
-//   node scripts/backup/lvz-backup.mjs verify <dir>
+//   node scripts/backup/lvz-backup.mjs verify <dir> <run-id>
 //     Restores <dir>/db into a throwaway LOCAL Supabase stack (needs Docker and the Supabase CLI),
 //     compares every table's row count with the manifest, and checks every stored file's SHA-256.
 //     It refuses any target that is not on this machine.
@@ -16,16 +16,19 @@
 // The repository is public, so this script never prints row counts, names, emails or file names:
 // only table names, totals and pass or fail.
 import {spawnSync} from 'node:child_process';
-import {createHash} from 'node:crypto';
 import {createReadStream, createWriteStream, existsSync} from 'node:fs';
-import {mkdir, readFile, writeFile, mkdtemp, rm, stat} from 'node:fs/promises';
-import {dirname, join, resolve} from 'node:path';
+import {mkdir, readFile, writeFile, mkdtemp, rename, rm} from 'node:fs/promises';
+import {join, resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import {pathToFileURL} from 'node:url';
 import {createInterface} from 'node:readline';
 import {pipeline} from 'node:stream/promises';
 import {Readable} from 'node:stream';
 import {createGzip, createGunzip} from 'node:zlib';
+import {
+  blobList, catalogFromDump, CATALOG_FIELDS, DB_PAYLOAD, fileFingerprint, materializeStorage,
+  requireUnchangedCatalog, sha256, storagePath, storageRowsFromCopy, validRunId, verifyVersionedFiles,
+} from './storage-snapshot.mjs';
 
 const CLI = process.env.LVZ_SUPABASE_CLI || 'npx --yes supabase@3.7.0';
 // pg_dump 17 comes from the same Supabase Postgres image the CLI itself uses for dumps.
@@ -117,21 +120,16 @@ async function gzipFile(path) {
   await rm(path);
 }
 
-async function sha256(path) {
-  const h = createHash('sha256');
-  await pipeline(createReadStream(path), h);
-  return h.digest('hex');
-}
-
 const objectUrl = (api, bucket, name) =>
   `${api.replace(/\/$/, '')}/storage/v1/object/${encodeURIComponent(bucket)}/${name.split('/').map(encodeURIComponent).join('/')}`;
 
-async function dump(dir) {
+async function dump(dir, runId) {
   const db = need('LVZ_BACKUP_DB_URL');
   const api = need('LVZ_BACKUP_API_URL');
   const key = need('LVZ_BACKUP_SERVICE_KEY');
   const out = join(dir, 'db');
-  await mkdir(out, {recursive: true});
+  await mkdir(dir, {mode: 0o700}); // fresh output only: never recycle a previous run's local files
+  await mkdir(out);
 
   // Which tables the backup must hold comes from the live database; how many rows each must have
   // comes from the data dump itself (one pg_dump snapshot), so a row added or removed by ordinary use
@@ -141,33 +139,53 @@ async function dump(dir) {
     await dumpAsBackupLogin(db, flags, join(out, file));
   }
   const dumped = await copyRowCounts(join(out, 'data.sql'));
+  const objects = await catalogFromDump(join(out, 'data.sql'));
   const counts = Object.fromEntries(Object.keys(live).map(table => [table, dumped[table] ?? 0]));
   for (const file of ['roles.sql', 'schema.sql', 'data.sql']) await gzipFile(join(out, file));
   // Migration history (the CLI leaves it out of the data dump); needed to restore into a new project.
   const history = run('psql', [db, '-X', '-v', 'ON_ERROR_STOP=1', '-c', '\\copy (select * from supabase_migrations.schema_migrations order by version) to stdout with csv header']);
   await writeFile(join(out, 'migrations.csv'), history);
 
-  const objects = psql(db, `select bucket_id, name, coalesce(metadata->>'size','') from storage.objects order by 1,2`)
-    .split('\n').filter(Boolean).map(l => { const [bucket, name, size] = l.split('\t'); return {bucket, name, size: size === '' ? null : Number(size)}; });
-  await mkdir(join(dir, 'storage'), {recursive: true}); // present even when there are no stored files
+  const blobs = join(dir, 'blobs');
+  await mkdir(blobs);
+  const temp = join(dir, 'download.tmp');
   const files = [];
+  const cleanEtag = etag => String(etag).replace(/^W\//, '').replace(/^"|"$/g, '');
   for (const o of objects) {
-    const target = join(dir, 'storage', o.bucket, o.name);
-    if (!resolve(target).startsWith(resolve(dir, 'storage') + '/')) die('a stored file name points outside the backup folder');
-    await mkdir(dirname(target), {recursive: true});
-    const res = await fetch(objectUrl(api, o.bucket, o.name), {headers: {authorization: `Bearer ${key}`, apikey: key}});
-    if (!res.ok) die(`a stored file could not be downloaded (HTTP ${res.status})`);
-    await pipeline(Readable.fromWeb(res.body), createWriteStream(target));
-    files.push({bucket: o.bucket, name: o.name, bytes: (await stat(target)).size, sha256: await sha256(target)});
+    storagePath('/lvz-restore-validation', o.bucket, o.name);
+    const res = await fetch(objectUrl(api, o.bucket, o.name), {
+      headers: {authorization: `Bearer ${key}`, apikey: key},
+      redirect: 'error',
+      signal: AbortSignal.timeout(600_000),
+    }).catch(() => { throw new Error('a storage download did not complete'); });
+    if (!res.ok) throw new Error(`a stored file could not be downloaded (HTTP ${res.status})`);
+    await pipeline(Readable.fromWeb(res.body), createWriteStream(temp));
+    const {bytes, sha256: digest} = await fileFingerprint(temp);
+    if (o.bytes !== null && o.bytes !== bytes) throw new Error('a stored file changed size during backup');
+    if (o.etag !== null && cleanEtag(o.etag) !== cleanEtag(res.headers.get('etag'))) {
+      throw new Error('a stored file fingerprint changed or was unavailable during backup');
+    }
+    const target = join(blobs, digest);
+    if (existsSync(target)) await rm(temp);
+    else await rename(temp, target);
+    files.push({bucket: o.bucket, name: o.name, bytes, sha256: digest});
   }
+  const current = psql(db, `copy (select ${CATALOG_FIELDS.join(', ')} from storage.objects) to stdout`);
+  requireUnchangedCatalog(objects, storageRowsFromCopy(current));
 
   const manifest = {
+    format: 2,
+    run_id: runId,
     made_at: new Date().toISOString(),
     project: new URL(api).hostname.split('.')[0],
     postgres: psql(db, 'show server_version').trim(),
     tables: counts,
     storage: files,
+    database: Object.fromEntries(await Promise.all(DB_PAYLOAD.map(async name => [
+      name, await fileFingerprint(join(out, name)),
+    ]))),
   };
+  blobList(manifest);
   await writeFile(join(out, 'manifest.json'), JSON.stringify(manifest, null, 1));
   const rows = Object.values(counts).reduce((a, b) => a + b, 0);
   console.log(`PASS: dumped ${Object.keys(counts).length} tables and ${files.length} stored files.`);
@@ -176,22 +194,33 @@ async function dump(dir) {
 
 async function gunzipTo(src, dest) { await pipeline(createReadStream(src), createGunzip(), createWriteStream(dest)); }
 
-async function verify(dir) {
-  const manifest = JSON.parse(await readFile(join(dir, 'db', 'manifest.json'), 'utf8'));
+async function readManifest(dir) {
+  return JSON.parse(await readFile(join(dir, 'db', 'manifest.json'), 'utf8'));
+}
+
+async function verify(dir, runId) {
+  const manifest = await readManifest(dir);
   const problems = [];
 
-  // 1. Every stored file is present and unchanged.
-  for (const f of manifest.storage) {
-    const path = join(dir, 'storage', f.bucket, f.name);
-    if (!existsSync(path)) { problems.push('a stored file is missing'); continue; }
-    if ((await sha256(path)) !== f.sha256) problems.push('a stored file does not match its fingerprint');
+  // 1. Check the exact copy downloaded from Drive before attempting a DB restore.
+  if (manifest.format === 2) {
+    await verifyVersionedFiles(dir, manifest, runId);
+  } else {
+    if (runId || manifest.format != null) throw new Error('unsupported legacy backup manifest');
+    for (const f of manifest.storage) {
+      const path = storagePath(join(dir, 'storage'), f.bucket, f.name);
+      if (!existsSync(path)) { problems.push('a stored file is missing'); continue; }
+      if ((await sha256(path)) !== f.sha256) problems.push('a stored file does not match its fingerprint');
+    }
   }
+  if (problems.length) throw new Error('legacy storage verification failed');
 
   // 2. The database restores into a throwaway local stack and every table has its rows.
   const work = await mkdtemp(join(tmpdir(), 'lvz-restore-'));
   const sql = {};
   for (const name of ['roles', 'schema', 'data']) { sql[name] = join(work, `${name}.sql`); await gunzipTo(join(dir, 'db', `${name}.sql.gz`), sql[name]); }
   const major = String(manifest.postgres).split('.')[0];
+  if (!/^\d+$/.test(major)) throw new Error('invalid manifest PostgreSQL version');
   run(CLI, ['init', '--yes', '--workdir', work], {quiet: true});
   const configPath = join(work, 'supabase', 'config.jsonc');
   if (existsSync(configPath)) {
@@ -225,8 +254,19 @@ async function verify(dir) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const [command, dir] = process.argv.slice(2);
-  if (!dir || !['dump', 'verify'].includes(command)) die('usage: lvz-backup.mjs dump|verify <dir>');
-  try { await (command === 'dump' ? dump(resolve(dir)) : verify(resolve(dir))); }
-  catch (error) { die(error.message); }
+  const [command, directory, runId] = process.argv.slice(2);
+  if (!directory || !['dump', 'verify', 'blob-list', 'extract-storage'].includes(command)) {
+    die('usage: lvz-backup.mjs dump|verify|blob-list|extract-storage <dir> <run-id>');
+  }
+  const dir = resolve(directory);
+  try {
+    if (command === 'dump') await dump(dir, validRunId(runId));
+    if (command === 'verify') await verify(dir, runId);
+    if (command === 'blob-list') {
+      const manifest = await readManifest(dir);
+      if (manifest.run_id !== validRunId(runId)) throw new Error('backup manifest belongs to another run');
+      for (const digest of blobList(manifest).keys()) console.log(digest);
+    }
+    if (command === 'extract-storage') await materializeStorage(dir, await readManifest(dir), runId);
+  } catch (error) { die(error.message); }
 }

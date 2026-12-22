@@ -3,13 +3,12 @@ import {vegasInstant,vegasToday} from '../../lib/morning-prayer/time';
 const caps=['view_schedule','join_gathering','volunteer_host','review_requests','manage_schedule','view_materials','edit_materials','publish_materials'];
 const id=(n:number)=>'44444444-4444-4444-8444-'+String(n).padStart(12,'0');
 const nextDate=()=>new Date(Date.now()+86400000).toISOString().slice(0,10);
-function fixture(manager=true){
- const date=nextDate();
+function fixture(manager=true,date=nextDate()){
  const occ={id:id(1),date,originalDate:date,startsAt:vegasInstant(date,'07:00'),endsAt:vegasInstant(date,'07:30'),timezone:'America/Los_Angeles',kind:'gathering',host:'Host needed',isMine:false,hostConfirmed:false,verified:true,revision:1};
  return {version:1,occurrences:[occ],upcoming:[occ],ownHosting:[{...occ,host:'You',isMine:true}],requests:[],materials:[],drafts:[],eligibleHosts:[],capabilities:manager?caps:['view_schedule','view_materials'],timezone:'America/Los_Angeles',setupComplete:true,joinWindowMinutes:10,meetingStates:[{occurrenceId:id(1),ready:false,configured:false}],materialCatalog:[{key:'reading-draft',kind:'reading',revision:1,body:{title:'Fictional draft title',summary:'Fictional source wording',items:['Fictional point'],sourceLabel:'Fictional chapter 1'}}]};
 }
-async function setup(page:Page,manager=true){
- let data=fixture(manager);const commands:any[]=[];
+async function setup(page:Page,manager=true,date=nextDate()){
+ let data=fixture(manager,date);const commands:any[]=[];
  await page.route('**/api/morning-prayer?**',r=>r.fulfill({json:data}));
  await page.route('**/api/morning-prayer/access',async r=>{
   if(r.request().method()==='GET')return r.fulfill(manager?{json:{ownerId:id(10),version:data.version,members:[{id:id(11),name:'Fictional Member',status:'active',placement:'Fictional Group',enabled:true,capabilities:[],moduleAccess:false,hostEligible:false}]}}:{status:403,json:{error:'Denied'}});
@@ -72,7 +71,7 @@ test('unpublished draft can be corrected and edits reset source attestation',asy
  await page.getByRole('button',{name:'Materials',exact:true}).click();
  const panel=page.getByTestId('wm-revision-editor');
  await panel.locator('summary').click();
- await panel.getByLabel('Material to revise').selectOption('reading-draft');
+ await pick(panel,'Material to revise','Fictional draft title');
  await panel.getByLabel('I checked this revision against the approved source.').check();
  await panel.getByLabel('Title',{exact:true}).fill('Fictional corrected title');
  await expect(panel.getByLabel('I checked this revision against the approved source.')).not.toBeChecked();
@@ -84,9 +83,9 @@ test('owner permissions use explicit capability choices',async({page})=>{
  const f=await setup(page);await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'More',exact:true}).click();await page.getByRole('dialog',{name:'More options'}).getByRole('button',{name:'Manage',exact:true}).click();
  await page.getByRole('button',{name:'People',exact:true}).click();
  const panel=page.getByTestId('wm-member-access');
- await panel.getByRole('combobox',{name:/^Member/}).selectOption(id(11));
- await panel.getByLabel('Access level').selectOption('Host');
- await expect(panel.getByLabel('Access level')).toHaveValue('Host');
+ await pick(panel,'Member','Fictional Member · Fictional Group');
+ await pick(panel,'Access level','Host');
+ await expect(panel.getByRole('button',{name:'Access level Host',exact:true})).toBeVisible();
  await panel.getByRole('button',{name:'Save access'}).click();
  await expect.poll(()=>f.commands.length).toBe(1);
  expect(f.commands[0].action).toMatchObject({type:'grant',memberId:id(11)});
@@ -132,7 +131,13 @@ test('PWP draft uses month and week choices without exposing database keys',asyn
  await page.getByText('New reading or PWP',{exact:true}).click();
  await expect(page.getByLabel('Unique material key')).toHaveCount(0);
  await page.getByLabel('PWP month').fill('2026-12');
- await page.getByRole('combobox',{name:'Week',exact:true}).selectOption('3');
+ const weeks=page.getByRole('button',{name:/^Week Week/});
+ await weeks.press('ArrowDown');
+ const weekOptions=page.getByRole('listbox',{name:'Week',exact:true});
+ await expect(weekOptions).toBeFocused();
+ await page.keyboard.press('Escape');
+ await expect(weeks).toBeFocused();
+ await pick(page,'Week','Week 3');
  await page.getByLabel('Title',{exact:true}).fill('Fictional December PWP');
  await page.getByLabel('Summary',{exact:true}).fill('Fictional source wording');
  await page.getByLabel('Activities or points (one per line, up to five)').fill('Fictional activity');
@@ -146,7 +151,7 @@ test('reading drafts receive separate private identifiers for each successful cr
  const f=await setup(page);await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'More',exact:true}).click();await page.getByRole('dialog',{name:'More options'}).getByRole('button',{name:'Manage',exact:true}).click();
  await page.getByRole('button',{name:'Materials',exact:true}).click();
  await page.getByText('New reading or PWP',{exact:true}).click();
- await page.getByRole('combobox',{name:'Type',exact:true}).selectOption('reading');
+ await pick(page,'Type','Daily reading');
  for(let n=1;n<=2;n++){
   await page.getByLabel('Title',{exact:true}).fill('Fictional reading '+n);
   await page.getByLabel('Summary',{exact:true}).fill('Fictional source wording');
@@ -264,17 +269,39 @@ test('persistent Home links home and a deliberate swipe changes tabs without wra
  await swipe(-80,0,700);await expect(current()).toHaveText('Schedule');
 });
 
-test('a member with only the default member view sees Materials and Join inside the window',async({page})=>{
- const f=await setup(page,false);
- const ready={...f.data,capabilities:['join_gathering','view_materials','view_schedule'],
-  meetingStates:[{occurrenceId:id(1),ready:true,configured:false}],
+test('January 4 ordinary member can see Materials and use Join before 7 AM Pacific',async({page})=>{
+ const date='2027-01-04';
+ const zoom='https://zoom.us/j/12345678901?pwd=Fictional.1';
+ await page.clock.setFixedTime(new Date(vegasInstant(date,'06:29')));
+ const f=await setup(page,false,date);
+ const occ=f.data.occurrences[0];
+ const member={...f.data,occurrences:[occ],upcoming:[occ],ownHosting:[],joinWindowMinutes:30,
+  capabilities:['join_gathering','view_materials','view_schedule'],
   materials:[{key:'reading-member',kind:'reading',revision:1,body:{title:'Fictional reading',summary:'Fictional wording',items:['Fictional point'],sourceLabel:'Fictional chapter 2'}}]};
- f.setData(ready);
+ f.setData({...member,meetingStates:[{occurrenceId:occ.id,ready:false,configured:false}]});
  await page.reload();
- await expect(page.getByRole('button',{name:'Join the gathering'}).first()).toBeVisible();
- await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'More',exact:true}).click();
+ const join=page.getByRole('button',{name:'Join the gathering'});
+ await expect(page.getByRole('heading',{name:'Your next gathering'})).toBeVisible();
+ await expect(join).toHaveCount(0);
+
+ await page.clock.setFixedTime(new Date(vegasInstant(date,'06:45')));
+ f.setData({...member,meetingStates:[{occurrenceId:occ.id,ready:true,configured:false}]});
+ await page.reload();
+ await expect(join.first()).toBeVisible();
+ const more=page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'More',exact:true});
+ await more.click();
  await page.getByRole('dialog',{name:'More options'}).getByRole('button',{name:'Materials',exact:true}).click();
  await expect(page.getByText('Fictional reading')).toBeVisible();
+ await more.click();
+ await page.getByRole('dialog',{name:'More options'}).getByRole('button',{name:'Overview',exact:true}).click();
+ await page.route('**/api/morning-prayer/join',async route=>{
+  expect(route.request().postDataJSON()).toEqual({occurrenceId:occ.id});
+  await route.fulfill({json:{joinUrl:zoom}});
+ });
+ await page.route('https://zoom.us/**',route=>route.fulfill({contentType:'text/html',body:'<p>Fictional meeting destination</p>'}));
+ await join.first().click();
+ await expect(page).toHaveURL(zoom);
+ await expect(page.getByText('Fictional meeting destination')).toBeVisible();
 });
 test('a manager saves one recurring Zoom link with a dotted passcode and can stop one date',async({page})=>{
  const f=await setup(page);
@@ -417,4 +444,260 @@ test('yearly import: review the schedule file, save it in parts, then PWP weeks 
  await expect.poll(()=>saves.at(-1)?.action).toEqual({type:'publish_checked'});
  await expect(page.getByText('Published 2 drafts.')).toBeVisible();
  void f;
+});
+
+
+test('volunteering drops a date that gains a host during refresh',async({page})=>{
+ const f=await setup(page);
+ f.setData({...f.data,openDates:f.data.occurrences});
+ await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+ await page.getByRole('button',{name:'Schedule',exact:true}).click();
+ const dates=page.getByRole('group',{name:'Open dates'});
+ await dates.getByRole('checkbox').check();
+ const submit=page.getByRole('button',{name:'Request to host',exact:true});
+ await expect(submit).toBeEnabled();
+ f.setData({...f.data,openDates:f.data.occurrences.map(o=>({...o,host:'Fictional Host'}))});
+ await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+ await expect(submit).toHaveCount(0);
+ await expect(page.getByText('No open dates to host this month or next.')).toBeVisible();
+ expect(f.commands).toHaveLength(0);
+});
+
+
+test('the compact overview keeps every date reachable on a 320px phone',async({page})=>{
+ await page.setViewportSize({width:320,height:720});
+ await setup(page);
+ const strip=page.getByRole('group',{name:'The next seven days'});
+ const dates=strip.getByRole('button');
+ await expect(dates).toHaveCount(7);
+ const boxes=await dates.evaluateAll(buttons=>buttons.map(button=>{
+  const {width,height,top}=button.getBoundingClientRect();
+  return {width,height,top};
+ }));
+ expect(boxes.every(({width,height})=>width>=44&&height>=44)).toBe(true);
+ expect(boxes[4].top).toBeGreaterThan(boxes[0].top);
+ await dates.last().focus();
+ await page.keyboard.press('Enter');
+ await expect(page.getByRole('heading',{name:'Host schedule'})).toBeVisible();
+});
+
+test('Duo keeps the schedule beside an open gathering and phones keep one pane',async({page})=>{
+ const date='2027-01-04';
+ await page.setViewportSize({width:669,height:951});
+ await page.clock.setFixedTime(new Date(vegasInstant(date,'06:00')));
+ const f=await setup(page,true,date);
+ const later='2027-01-05';
+ const second={...f.data.occurrences[0],id:id(2),date:later,originalDate:later,
+  startsAt:vegasInstant(later,'07:00'),endsAt:vegasInstant(later,'07:30'),host:'Fictional second host'};
+ f.setData({...f.data,occurrences:[...f.data.occurrences,second]});
+ await page.evaluate(()=>dispatchEvent(new Event('focus')));
+ await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Schedule',exact:true}).click();
+ const list=page.getByTestId('wm-schedule-list');
+ const pane=page.getByRole('region',{name:'Selected gathering'});
+ const first=list.getByRole('button',{name:/Mon 4 · Open host/});
+ const secondRow=list.getByRole('list',{name:'Gatherings this week'}).getByRole('button',{name:/Fictional second host/});
+ const secondHost=pane.getByRole('heading',{name:'Hosted by Fictional second host',exact:true});
+ await expect(secondRow).toBeVisible();
+ await first.focus();
+ await page.keyboard.press('Enter');
+ const back=pane.getByRole('button',{name:'Schedule',exact:true});
+ await expect(back).toBeFocused();
+ await expect(pane.getByRole('button',{name:'Request to host this date'})).toBeVisible();
+
+ for(const size of [{width:669,height:951},{width:951,height:669}]){
+  await page.setViewportSize(size);
+  await expect(list).toBeVisible();
+  const [left,right]=await Promise.all([list.boundingBox(),pane.boundingBox()]);
+  expect(left).not.toBeNull();
+  expect(right).not.toBeNull();
+  expect(Math.abs(left!.width-right!.width)).toBeLessThanOrEqual(1);
+  expect(left!.x+left!.width).toBeLessThan(right!.x);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(size.width+1);
+ }
+
+ await secondRow.press('Enter');
+ await expect(secondHost).toBeVisible();
+ await expect(pane.getByRole('button',{name:'Request to host this date'})).toHaveCount(0);
+
+ for(const size of [{width:466,height:678},{width:390,height:844},{width:320,height:720}]){
+  await page.setViewportSize(size);
+  await expect(list).toBeHidden();
+  await expect(secondHost).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(size.width+1);
+ }
+
+ await page.setViewportSize({width:669,height:951});
+ await page.evaluate(()=>document.documentElement.setAttribute('data-lvz-beside',''));
+ await expect(list).toBeHidden();
+ await expect(pane).toBeVisible();
+ await page.evaluate(()=>document.documentElement.removeAttribute('data-lvz-beside'));
+ await expect(list).toBeVisible();
+ await back.click();
+ await expect(pane).toHaveCount(0);
+ await expect(secondRow).toBeFocused();
+});
+
+test('Work Mission chooses a team before loading, remembers it, and scopes every request',async({page})=>{
+ const reads:string[]=[];
+ const brothers=fixture(true),sisters=fixture(false);
+ brothers.upcoming[0]={...brothers.upcoming[0],host:'Fictional Brothers Host'};
+ sisters.upcoming[0]={...sisters.upcoming[0],host:'Fictional Sisters Host'};
+ await page.route('**/api/morning-prayer**',async route=>{
+  const url=new URL(route.request().url()),team=url.searchParams.get('team');
+  expect(['brothers','sisters']).toContain(team);
+  reads.push(url.pathname+'?team='+team);
+  if(url.pathname.endsWith('/access'))return route.fulfill({status:403,json:{error:'Access denied'}});
+  if(url.pathname.endsWith('/import/preview')){
+   const rows=route.request().postDataJSON().rows as {date:string}[];
+   return route.fulfill({json:{version:1,missing:[],rows:rows.map(({date})=>({date,status:'new',kind:'gathering',
+    hostName:null,match:null,losesHost:false,eventLabel:null,movedTo:null,reviewKey:'fixture-date'}))}});
+  }
+  if(url.pathname.endsWith('/import'))return route.fulfill({json:{version:2,added:1}});
+  if(url.pathname.endsWith('/command')||url.pathname.endsWith('/meeting'))return route.fulfill({json:{version:2}});
+  return route.fulfill({json:{...(team==='brothers'?brothers:sisters),team}});
+ });
+ await page.goto('/modules/work-mission-teams-fixture');
+ await expect(page.getByText('Choose a team to see its schedule.')).toBeVisible();
+ expect(reads).toEqual([]);
+ const team=page.getByRole('group',{name:'Team'});
+ const chooseBrothers=team.getByRole('button',{name:'Brothers',exact:true});
+ await expect(team.getByRole('button')).toHaveCount(2);
+ await chooseBrothers.focus();
+ await chooseBrothers.press('Enter');
+ await expect(chooseBrothers).toHaveAttribute('aria-pressed','true');
+ await expect(page).toHaveURL(/team=brothers$/);
+ await expect(page.getByText('Fictional Brothers Host').first()).toBeVisible();
+ if(process.env.LVZ_SCREENSHOT_DIR)await page.screenshot({path:process.env.LVZ_SCREENSHOT_DIR+'/work-mission-brothers.png',animations:'disabled'});
+ await page.setViewportSize({width:951,height:850});
+ await page.getByRole('navigation',{name:'Morning Prayer sections'}).getByRole('button',{name:'Me',exact:true}).click();
+ await page.getByRole('button',{name:'Confirm hosting'}).click();
+ await expect.poll(()=>reads.includes('/api/morning-prayer/command?team=brothers')).toBe(true);
+ await page.getByRole('navigation',{name:'Morning Prayer sections'}).getByRole('button',{name:'Manage',exact:true}).click();
+ await expect.poll(()=>reads.includes('/api/morning-prayer/access?team=brothers')).toBe(true);
+ const meeting=page.getByTestId('wm-meeting-access');
+ await meeting.locator('summary').click();
+ await meeting.getByRole('button',{name:'Save joining window'}).click();
+ await expect.poll(()=>reads.includes('/api/morning-prayer/meeting?team=brothers')).toBe(true);
+ const schedule=page.getByTestId('wm-schedule-import');
+ await schedule.locator('summary').click();
+ await schedule.getByLabel('Schedule file (CSV)').setInputFiles({name:'fictional.csv',mimeType:'text/csv',
+  buffer:Buffer.from('Date,Host,Event,Daily Reading,Chapter Link,Chapter Title\n2027-01-04,VOLUNTEER,,,,')});
+ await schedule.getByRole('button',{name:'Review 1 dates'}).click();
+ await schedule.getByLabel('I checked these dates and hosts against the official schedule.').check();
+ await schedule.getByRole('button',{name:'Save the schedule'}).click();
+ await expect.poll(()=>reads.includes('/api/morning-prayer/import?team=brothers')).toBe(true);
+ expect(reads).toContain('/api/morning-prayer/import/preview?team=brothers');
+ await page.getByRole('group',{name:'Team'}).getByRole('button',{name:'Sisters',exact:true}).click();
+ await expect(page.getByText('Fictional Sisters Host').first()).toBeVisible();
+ await expect(page.getByText('Fictional Brothers Host')).toHaveCount(0);
+ await expect(page.getByRole('button',{name:'Confirm hosting'})).toHaveCount(0);
+ for(const [width,height] of [[320,780],[390,844],[669,951]]){
+  await page.setViewportSize({width,height});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  const gathering=page.getByRole('region',{name:'Your next gathering'});
+  const week=page.getByRole('region',{name:'This week'});
+  const [left,right]=await Promise.all([gathering.boundingBox(),week.boundingBox()]);
+  if(width>=669)expect(right!.x).toBeGreaterThan(left!.x);
+  else expect(right!.x).toBeCloseTo(left!.x,0);
+  if(process.env.LVZ_SCREENSHOT_DIR)await page.screenshot({path:process.env.LVZ_SCREENSHOT_DIR+'/work-mission-'+width+'.png',animations:'disabled'});
+ }
+ await page.goto('/modules/work-mission-teams-fixture');
+ await expect(page.getByText('Fictional Sisters Host').first()).toBeVisible();
+ await page.goto('/modules/work-mission-teams-fixture?team=brothers');
+ await expect(page.getByText('Fictional Brothers Host').first()).toBeVisible();
+ for(const query of ['team=invalid','team=brothers&team=sisters']){
+  await page.goto('/modules/work-mission-teams-fixture?'+query);
+  await expect(page.getByText('Choose a team to see its schedule.')).toBeVisible();
+ }
+});
+
+test('changing teams clears an open gathering and suppresses an old Zoom response',async({page})=>{
+ const date=vegasToday();
+ const data=fixture(true,date);
+ data.meetingStates[0]={occurrenceId:id(1),ready:true,configured:true};
+ let releaseJoin!:()=>void;
+ const holdJoin=new Promise<void>(resolve=>{releaseJoin=resolve;});
+ const external:string[]=[];
+ await page.route('https://**',r=>{external.push(r.request().url());return r.abort();});
+ await page.route('**/api/morning-prayer?**',r=>r.fulfill({json:{...data,team:new URL(r.request().url()).searchParams.get('team')}}));
+ await page.route('**/api/morning-prayer/join?team=brothers',async r=>{
+  await holdJoin;
+  await r.fulfill({json:{joinUrl:'https://example.zoom.us/j/123456789'}}).catch(()=>{});
+ });
+ await page.goto('/modules/work-mission-teams-fixture?team=brothers');
+ await page.getByRole('button',{name:'View gathering'}).first().click();
+ const joinRequested=page.waitForRequest(r=>r.url().includes('/api/morning-prayer/join?team=brothers'));
+ await page.getByRole('button',{name:'Join the gathering'}).click();
+ const oldJoin=await joinRequested;
+ const aborted=page.waitForEvent('requestfailed',{predicate:r=>r===oldJoin});
+ await page.getByRole('group',{name:'Team'}).getByRole('button',{name:'Sisters',exact:true}).click();
+ await aborted;
+ await expect(page.getByRole('heading',{name:'Your next gathering'})).toBeVisible();
+ await expect(page.getByTestId('actual-gathering')).toHaveCount(0);
+ releaseJoin();
+ await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>resolve())));
+ expect(external.filter(url=>url.includes('zoom.us'))).toEqual([]);
+ await expect(page).toHaveURL(/team=sisters$/);
+});
+
+
+test('an expired team view offers to sign back in to the same team',async({page})=>{
+ let expired=false;
+ await page.route('**/api/morning-prayer?**',route=>{
+  expect(new URL(route.request().url()).searchParams.get('team')).toBe('sisters');
+  return expired?route.fulfill({status:401,json:{error:'Sign in to continue.'}}):route.fulfill({json:{...fixture(true),team:'sisters'}});
+ });
+ await page.goto('/modules/work-mission-teams-fixture?team=sisters');
+ await expect(page.getByRole('heading',{name:'Your next gathering'})).toBeVisible();
+ expired=true;
+ await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+ await expect(page.locator('main').getByRole('link',{name:'Sign in',exact:true})).toHaveAttribute('href','/sign-in?continue=work-mission-sisters');
+ await expect(page.getByRole('heading',{name:'Your next gathering'})).toHaveCount(0);
+});
+
+test('the owner can appoint and remove a team leader who has no sign-in yet',async({page})=>{
+ const records={brothers:{...fixture(true),team:'brothers'},sisters:{...fixture(true),team:'sisters'}};
+ const appointments={brothers:false,sisters:false};
+ const writes:{team:string;type:string;memberId:string}[]=[];
+ await page.route('**/api/morning-prayer**',route=>{
+  const url=new URL(route.request().url());
+  const value=url.searchParams.get('team');
+  if(value!=='brothers'&&value!=='sisters')return route.fulfill({status:400});
+  const workspace=records[value];
+  if(!url.pathname.endsWith('/access'))return route.fulfill({json:workspace});
+  if(route.request().method()==='GET')return route.fulfill({json:{ownerId:id(10),version:workspace.version,members:[],
+   teamLeaders:[{id:id(11),name:'Fictional Future Leader',appointed:appointments[value],canAppoint:true,accountLinked:false,signInReady:false}],
+  }});
+  const {action}=route.request().postDataJSON();
+  writes.push({team:value,...action});
+  appointments[value]=action.type==='team_leader_appoint';
+  workspace.version++;
+  return route.fulfill({json:{version:workspace.version}});
+ });
+ await page.setViewportSize({width:951,height:850});
+ await page.goto('/modules/work-mission-teams-fixture?team=brothers');
+ const openPeople=async()=>{
+  await page.getByRole('navigation',{name:'Morning Prayer sections'}).getByRole('button',{name:'Manage',exact:true}).click();
+  await page.getByRole('button',{name:'People',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Team leaders'})).toBeVisible();
+ };
+ await openPeople();
+ await pick(page,'Appoint team leader','Fictional Future Leader · Waiting for linked sign-in');
+ await page.getByRole('button',{name:'Appoint leader',exact:true}).click();
+ const remove=page.getByRole('button',{name:'Remove team appointment for Fictional Future Leader'});
+ await expect(remove).toBeVisible();
+ expect(writes).toEqual([{team:'brothers',type:'team_leader_appoint',memberId:id(11)}]);
+
+ await page.getByRole('group',{name:'Team'}).getByRole('button',{name:'Sisters',exact:true}).click();
+ await openPeople();
+ await expect(remove).toHaveCount(0);
+ await page.getByRole('group',{name:'Team'}).getByRole('button',{name:'Brothers',exact:true}).click();
+ await openPeople();
+ await expect(remove).toBeVisible();
+ page.once('dialog',dialog=>dialog.accept());
+ await remove.click();
+ await expect(remove).toHaveCount(0);
+ expect(writes.at(-1)).toEqual({team:'brothers',type:'team_leader_remove',memberId:id(11)});
+ await page.setViewportSize({width:320,height:780});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });

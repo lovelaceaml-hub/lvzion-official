@@ -16,12 +16,11 @@ const routes=[
  ['module-landing','/modules/group-goals',ACTORS.groupLeader],
  ['worship-setup','/modules/worship-duty/setup',ACTORS.owner],
  ['study-rooms-members','/modules/study-rooms/members',ACTORS.owner],
- ['guidance-teachers','/modules/guidance-teachers',ACTORS.pastoral],
  ['worship-duty','/modules/worship-duty',ACTORS.owner],
  ['study-rooms','/modules/study-rooms',ACTORS.member],
  ['morning-prayer','/modules/work-mission-prayer',ACTORS.owner],
  ['church-display','/modules/continuous-display',ACTORS.owner],
- ['gospel-planning','/modules/gospel-planning',ACTORS.unitLeader],
+ ['our-group-gospel-plan','/modules/group-goals?section=plan',ACTORS.unitLeader],
  ['appearance','/appearance',ACTORS.member],
 ];
 /** Main pages also captured at computer size. */

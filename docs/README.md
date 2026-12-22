@@ -29,9 +29,11 @@ Start with [AGENTS.md](../AGENTS.md) (standing rules and Anthony's dated decisio
 | Church Display | [continuous-display/README.md](continuous-display/README.md) |
 | Worship Duty | [worship-duty/README.md](worship-duty/README.md) |
 | Groups & Gospel Planning | [gospel-planning/README.md](gospel-planning/README.md) |
-| Guidance Teachers | [guidance-teachers/README.md](guidance-teachers/README.md) |
 | Event Invitation and Registration (concert) | [concert/README.md](concert/README.md), [Google Sheet receiver](concert/google-sheets/README.md) |
 | Our Group | [group-goals/README.md](group-goals/README.md) |
+| Media Team | [Workspace and access](media-team/README.md) |
+| Job receipts | [Verification and rollback](notifications/job-receipts.md) |
+| Talk reports | [Case permissions](talk/moderation-api.md) |
 | Announcements | [announcements/README.md](announcements/README.md) |
 | Talk (group boards and unit chats) | [talk/README.md](talk/README.md) |
 | Notifications, calendar link, Needs you (shared) | [notifications/README.md](notifications/README.md), privacy note [notifications/PRIVACY.md](notifications/PRIVACY.md) |
@@ -43,7 +45,7 @@ These are read by tests or scripts, or record a one-time owner step. They are ne
 
 - `continuous-display/live-schema-review.sql`: loaded by the Church Display database tests.
 - `continuous-display/live-activation.sql`: the owner-only script that registered Church Display and created the Lobby Display screen.
-- `morning-prayer/schema-review.sql`: the R2 review schema loaded by `tests/morning-prayer-database.test.ts`.
-- `concert/google-sheets/Code.gs`: the Apps Script attendance sheet receiver, also loaded by `tests/concert-sheet-receiver.test.ts`.
+- `morning-prayer/schema-review.sql`: the R2 review schema loaded by `tests/morning-prayer/morning-prayer-database.test.ts`.
+- `concert/google-sheets/Code.gs`: the Apps Script attendance sheet receiver, also loaded by `tests/concert/concert-sheet-receiver.test.ts`.
 
 Older release receipts, step plans, screenshots and evidence files were removed in December 2026. Git history keeps them.

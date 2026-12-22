@@ -7,6 +7,14 @@ for(const width of [320,390,1280])test(`shared frame stays visible and opens aut
  await openStudyRoute(page,{nowMinute:855});
  const nav=page.getByRole('navigation',{name:'Main navigation'}),header=page.getByRole('banner',{name:'Application header'});
  await expect(header).toContainText('Study Rooms');
+ const heading=header.getByRole('link',{name:/Study Rooms/});
+ expect(await heading.locator('strong').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+ if(width===320){
+  await page.emulateMedia({colorScheme:'dark'});
+  await expect(page.locator('html')).toHaveAttribute('data-lvz-scheme','dark');
+  const selected=page.getByRole('group',{name:'Resource type'}).getByRole('button',{pressed:true});
+  await expect(selected).toHaveCSS('box-shadow',/inset/);
+ }
  // December 2026 redesign: menu (drawer) on the left, search and apps on the right; the profile lives in the drawer.
  await header.getByRole('button',{name:'Open menu'}).click();
  const drawer=page.getByRole('dialog',{name:'Menu'});
@@ -103,4 +111,34 @@ test('a late avatar response cannot restore the member header after a newer sign
  });
  await expect(banner.getByRole('link',{name:'Sign in'})).toBeVisible();
  await expect(banner.getByRole('link',{name:'My profile'})).toHaveCount(0);
+});
+test('a signed-out visitor on an unknown address never sees the member bar (hm-p01)',async({page})=>{
+ await page.goto('/no-such-page-here');
+ const banner=page.getByRole('banner');
+ await expect(banner.getByRole('link',{name:'Sign in'})).toBeVisible();
+ await expect(page.getByRole('navigation',{name:'Main navigation'})).toHaveCount(0);
+ await expect(page.getByRole('button',{name:'Open menu'})).toHaveCount(0);
+});
+test('a signed-in member on an unknown address keeps the member bar',async({page})=>{
+ await page.route('**/api/members/avatar',r=>r.fulfill({json:{initials:'FE'}}));
+ await page.goto('/no-such-page-here');
+ await expect(page.getByRole('navigation',{name:'Main navigation'})).toBeVisible();
+ await expect(page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'My Week'})).toHaveAttribute('href','/members?view=week');
+ await expect(page.getByRole('banner').getByRole('link',{name:'Sign in'})).toHaveCount(0);
+});
+
+test('core controls stay compact without changing themed pages',async({page})=>{
+ await page.setViewportSize({width:320,height:760});
+ for(const path of ['/mothers-love/expressions','/concert/rsvp']){
+  await page.goto(path);
+  const themed=page.locator('.app-frame');
+  await expect(themed).toHaveAttribute('data-route',path);
+  expect(await themed.getAttribute('data-lvz-compact')).toBeNull();
+  expect(await themed.evaluate(el=>getComputedStyle(el).getPropertyValue('--lvz-row-height'))).toBe('');
+ }
+ await page.goto('/install');
+ const frame=page.locator('.app-frame');
+ await expect(frame).toHaveAttribute('data-lvz-compact','true');
+ expect(await frame.evaluate(el=>getComputedStyle(el).getPropertyValue('--lvz-row-height').trim())).toBe('46px');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });

@@ -1,3 +1,4 @@
+import {chooseStudyOption} from './study-picker';
 import {test,expect} from '@playwright/test';
 import {openStudyRoute} from './study-route-fixture';
 import {openManagement} from './study-navigation';
@@ -62,8 +63,8 @@ test('an early booking can move to the first day or be cancelled, and cannot mov
  await expect(date).toHaveValue(first);
  await expect(date).toHaveAttribute('min',first);
  await expect(page.getByRole('dialog').getByText('An earlier day cannot be chosen.')).toBeVisible();
- await page.getByLabel('New start').selectOption('600');
- await page.getByLabel('New end').selectOption('660');
+ await chooseStudyOption(page,'New start',600);
+ await chooseStudyOption(page,'New end',660);
  await page.getByLabel('Reason for change').fill('Fictional change of plans');
  await page.getByRole('button',{name:'Review change'}).click();
  await page.getByRole('button',{name:'Confirm change'}).click();

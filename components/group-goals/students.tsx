@@ -1,7 +1,8 @@
 'use client';
 import {useState} from 'react';
-import {CardAction,Empty,Section,Sheet} from '../gospel-planning/shared';
-import {BookOpen,Plus,Search} from '../home-icons';
+import Picker from '../picker';
+import {CardAction,Empty,Section,Sheet,useConfirm} from './kit';
+import {Plus} from '../home-icons';
 import {IconBox,Row,SearchField,StatGrid,StatTile,Tag,initialsOf} from '../ui-kit';
 import {STAGES,dayLabel,stageLabel,type Stage,type Student} from '../../lib/group-goals/contract';
 import type {Props} from './shared';
@@ -15,6 +16,7 @@ export default function Students({data,send,busy}:Props){
  const [filter,setFilter]=useState<Filter>('open'),[mineOnly,setMineOnly]=useState(false),[search,setSearch]=useState('');
  const [studentId,setStudentId]=useState<string|null>(null),[form,setForm]=useState<Form|null>(null);
  const open=hub.students.find(s=>s.id===studentId);
+ const confirm=useConfirm();
  const count=(f:Filter)=>hub.students.filter(s=>f==='all'||(f==='open'?OPEN.includes(s.stage):s.stage===f)).length;
  const list=hub.students.filter(s=>(filter==='all'||(filter==='open'?OPEN.includes(s.stage):s.stage===filter))&&(!mineOnly||s.mine)
   &&(!search.trim()||s.name.toLowerCase().includes(search.trim().toLowerCase())||s.teacherName.toLowerCase().includes(search.trim().toLowerCase())));
@@ -34,24 +36,28 @@ export default function Students({data,send,busy}:Props){
  }
  const invalid=!form||form.name.trim().length<2||!/^\d{1,3}$/.test(form.lessons||'0');
 
- return <div className="gp-tab-body">
-  <StatGrid label="Student counts">
-   <StatTile label="Studying" value={count('studying')+count('preparing')} note="Including preparing" onClick={()=>setFilter('studying')}/>
-   <StatTile label="Baptized" value={count('baptized')} note="Fruits" tone="accent" onClick={()=>setFilter('baptized')}/>
-  </StatGrid>
-  <SearchField label="Search students or teachers" placeholder="Search names" maxLength={120} value={search} onChange={e=>setSearch(e.target.value)}/>
-  <div className="ui-segmented gg-scroll" role="group" aria-label="Show students by stage">
-   {segments.map(([k,v])=><button key={k} type="button" aria-pressed={filter===k} onClick={()=>setFilter(k)}>{v} <span className="gg-count">{count(k)}</span></button>)}
+ return <div className="gg-stack">
+  <div className="gg-duo">
+   <div className="gg-stack">
+   <StatGrid label="Student counts">
+    <StatTile label="Studying" value={count('studying')+count('preparing')} note="Including preparing" onClick={()=>setFilter('studying')}/>
+    <StatTile label="Baptized" value={count('baptized')} tone="accent" onClick={()=>setFilter('baptized')}/>
+   </StatGrid>
+   <SearchField label="Search students or teachers" placeholder="Search names" maxLength={120} value={search} onChange={e=>setSearch(e.target.value)}/>
+   <div className="gg-student-filters">
+    <Picker label="Student stage" value={filter} onChange={value=>setFilter(value as Filter)}
+     options={segments.map(([value,label])=>({value,label:label+' ('+count(value)+')'}))}/>
+   <label className="gg-check"><input type="checkbox" checked={mineOnly} onChange={e=>setMineOnly(e.target.checked)}/> Only my students</label>
+   </div>
+   </div>
+   <Section title="Bible study students" note="Everyone in the group can see these names and stages.">
+    {list.length?<ul className="ui-list">{list.map(s=><li key={s.id}>
+     <Row onClick={()=>setStudentId(s.id)} lead={<IconBox round>{initialsOf(s.name)}</IconBox>} title={s.name}
+      detail={[s.mine?'Your student':s.teacherName,s.lessons?s.lessons+(s.lessons===1?' lesson':' lessons'):null,s.nextStep&&(s.nextStep+(s.nextOn?' · '+dayLabel(s.nextOn):''))].filter(Boolean).join(' · ')}
+      end={<Tag tone={s.stage==='baptized'?'success':undefined}>{stageLabel(s.stage)}</Tag>}/>
+    </li>)}</ul>:<Empty title={hub.students.length?'No students match. Change the search or stage.':'No students yet.'}/>}
+   </Section>
   </div>
-  <label className="gp-check"><input type="checkbox" checked={mineOnly} onChange={e=>setMineOnly(e.target.checked)}/> Only my students</label>
-  <Section title="Bible study students" note="Everyone in the group can see these names and stages.">
-   {list.length?<ul className="ui-list">{list.map(s=><li key={s.id}>
-    <Row onClick={()=>setStudentId(s.id)} lead={<IconBox round>{initialsOf(s.name)}</IconBox>} title={s.name}
-     detail={[s.mine?'Your student':s.teacherName,s.lessons?s.lessons+(s.lessons===1?' lesson':' lessons'):null,s.nextStep&&(s.nextStep+(s.nextOn?' · '+dayLabel(s.nextOn):''))].filter(Boolean).join(' · ')}
-     end={<Tag tone={s.stage==='baptized'?'success':undefined}>{stageLabel(s.stage)}</Tag>}/>
-   </li>)}</ul>:<Empty icon={hub.students.length?<Search/>:<BookOpen/>} title={hub.students.length?'No students match':'No students yet'}>
-    {hub.students.length?'Change the search or stage.':'Add the people you study the Bible with so the group can support them.'}</Empty>}
-  </Section>
   {me.canLog&&<div className="ui-primary-dock"><button type="button" className="ui-button" disabled={busy} onClick={start}><Plus size={20}/>Add student</button></div>}
 
   <Sheet open={!!open} title={open?.name??'Student'} onClose={()=>setStudentId(null)}>
@@ -65,20 +71,18 @@ export default function Students({data,send,busy}:Props){
      {open.note&&<><dt>Note</dt><dd className="gg-pre">{open.note}</dd></>}
     </dl>
     {open.contactLinked&&<a className="ui-button ui-button-secondary" href="/modules/contacts">Open in Contacts</a>}
-    {open.canEdit&&<div className="gp-actions"><CardAction onClick={()=>edit(open)}>Edit</CardAction>
-     <CardAction onClick={()=>{if(window.confirm('Remove '+open.name+' from the list? Their history is kept.'))void send('student.archive',{studentId:open.id,expectedVersion:open.version}).then(ok=>{if(ok)setStudentId(null);});}}>Remove from list</CardAction></div>}
+    {open.canEdit&&<div className="gg-actions"><CardAction onClick={()=>edit(open)}>Edit</CardAction>
+     <CardAction onClick={()=>confirm({title:'Remove '+open.name+' from the list?',message:'Their history is kept.',action:'Remove from list',run:()=>{void send('student.archive',{studentId:open.id,expectedVersion:open.version}).then(ok=>{if(ok)setStudentId(null);});}})}>Remove from list</CardAction></div>}
    </div>}
   </Sheet>
 
   <Sheet open={form!==null} title={form?.studentId?'Edit student':'Add student'} onClose={()=>setForm(null)}>
-   {form&&<form className="gp-form" onSubmit={e=>{e.preventDefault();if(!invalid)void save();}}>
-    {(!form.studentId||editing?.mine)&&hub.myContacts.length>0&&<label className="ui-field">{editing?.contactLinked?'Linked contact (leave as is to keep it)':'From my Contacts (optional)'}
-     <select className="ui-input" value={form.contactId} onChange={e=>{const c=hub.myContacts.find(x=>x.id===e.target.value);setForm({...form,contactId:e.target.value,name:c&&!form.name?c.name:form.name});}}>
-      <option value="">{editing?.contactLinked?'Keep the current link':'Not linked'}</option>
-      {hub.myContacts.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
+   {form&&<form className="gg-form" onSubmit={e=>{e.preventDefault();if(!invalid)void save();}}>
+    {(!form.studentId||editing?.mine)&&hub.myContacts.length>0&&<Picker label={editing?.contactLinked?'Linked contact (leave as is to keep it)':'From my Contacts (optional)'} value={form.contactId}
+     onChange={v=>{const c=hub.myContacts.find(x=>x.id===v);setForm({...form,contactId:v,name:c&&!form.name?c.name:form.name});}}
+     options={[{value:'',label:editing?.contactLinked?'Keep the current link':'Not linked'},...hub.myContacts.map(c=>({value:c.id,label:c.name}))]}/>}
     <label className="ui-field">Name<input className="ui-input" required maxLength={120} value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/></label>
-    <label className="ui-field">Stage<select className="ui-input" value={form.stage} onChange={e=>setForm({...form,stage:e.target.value as Stage})}>
-     {STAGES.map(s=><option key={s.key} value={s.key}>{s.label}</option>)}</select></label>
+    <Picker label="Stage" value={form.stage} onChange={v=>setForm({...form,stage:v as Stage})} options={STAGES.map(s=>({value:s.key,label:s.label}))}/>
     <label className="ui-field">Lessons so far<input className="ui-input" inputMode="numeric" value={form.lessons} onChange={e=>setForm({...form,lessons:e.target.value})}/></label>
     <label className="ui-field">Next step (optional)<input className="ui-input" maxLength={200} value={form.nextStep} placeholder="Next lesson, Passover, visit…" onChange={e=>setForm({...form,nextStep:e.target.value})}/></label>
     <label className="ui-field">Next step date (optional)<input className="ui-input" type="date" value={form.nextOn} onChange={e=>setForm({...form,nextOn:e.target.value})}/></label>

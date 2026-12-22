@@ -1,5 +1,7 @@
 # Mother's Love (The Words of Mother's Love)
 
+**December 21.** The [LVZ feed](https://lvz.app/mothers-love) is open. Send and review on the original site until the [handover](SWITCH-PLAN.md). The first import passed rehearsal and field comparison with 496 recognitions, 1,211 expression selections, 3,492 hearts, 496 contributions, four review actions and 62 daily totals. The LVZ collection switch remains closed. The Church Display source is unchanged.
+
 The campaign app rebuilt inside lvz.app (one app plan, build thread A2). Anyone can thank someone with a recognition that names some of the nine expressions; it appears at once unless it has bad language, which holds it for a reviewer. Members find it in Apps, visitors use the public address, and the church TV shows it as a Church Display slide. Nothing here reads from or links to the old site (mothers-love.vercel.app); the old records come over once, by a copy tool, as a named request.
 
 Plan tab: `mothers-love` in the one app plan. Review of the old app: the project's `integration/mothers-love-review.md`.
@@ -26,14 +28,15 @@ Plan tab: `mothers-love` in the one app plan. Review of the old app: the project
 
 | Slice | What | State |
 |---|---|---|
-| 1 | Public-page kit and the module's records and counting rules | Merged (PR #177), not applied to the hosted database |
+| 1 | Public-page kit and the module's records and counting rules | Merged (PR #177), applied December 18, 2026 (released with dpl_2N9Ji1jvQqZ2dUoHyyB4BuhCfgNn) |
 | 2 | Public pages and the member page | Merged (PR #183) |
 | 3 | Manage and the QR poster | Merged (PR #185) |
-| 4 | TV slide in Church Display | Merged (PR #191; migration `20261218223500_mothers_love_tv`, not applied) |
-| 5 | Copy tool and one by one comparison | Merged (PR #191), rehearsed on fictional records only |
-| 6 | Home card and share as a picture | Merged (PR #193): each recognition card has a share button that makes a picture (1080 by 1350, warm look, recipient, message, expressions, no sender) and opens the phone's share sheet or downloads it; the Home card shows the newest published recognition to members only while Mother's Love is live and in Normal mode. Daily waiting count (s03) and monthly totals (s09) wait on the notifications work (A3). |
+| 4 | TV slide in Church Display | Merged (PR #191; migration `20261218223500_mothers_love_tv`, applied December 18, 2026 (released with dpl_2N9Ji1jvQqZ2dUoHyyB4BuhCfgNn)) |
+| 5 | Copy tool and one by one comparison | Merged (PR #191), first real copy verified December 21 |
+| 6 | Home card and share as a picture | Merged (PR #193): each recognition card has a share button that makes a picture (1080 by 1350, warm look, recipient, message, expressions, no sender) and opens the phone's share sheet or downloads it; the Home card shows the newest published recognition to members only while Mother's Love is live and in Normal mode. |
+| 7 | Reviewer notices (s03, s09) | Daily waiting count and monthly totals through the shared notifications, and the waiting count on the sheep (migration `20261219050000_mothers_love_notices`, applied December 18, 2026). See below. |
 
-Switching on is a named request to the project coordinator, in this order: apply both migrations, approve the module (`app_modules.status='approved'`), then a manager opens collection in Manage. Until then the module is a draft: nobody can use it, the public pages say it is not open, and nothing can be sent.
+Switching on is a named request to the project coordinator, in this order: apply the three migrations (`mothers_love`, `mothers_love_tv`, `mothers_love_notices`, after the shared `notification_channels`), approve the module (`app_modules.status='approved'`), then a manager opens collection in Manage. Until then the module is a draft: nobody can use it, the public pages say it is not open, and nothing can be sent.
 
 ## Public-page kit (shared)
 
@@ -94,7 +97,7 @@ The old 11-screen TV is rebuilt as lvz.app's own files in `public/mothers-love/t
 - TV settings in Manage, Settings, TV: which screens show, their order and seconds (12 to 180, at least one on), motion (Calm, Standard, Lively, Still), pause new arrivals, hold the current screen. Reviewers read them; a manager grant or the owner changes them (`ml_tv_command`, version checked, safe to repeat).
 - Framing: `/mothers-love/tv` and its renderer send `frame-ancestors 'self'`; every other page keeps `'none'`.
 
-Switch (named request to the coordinator): apply both migrations and approve the module (slice 1 steps), upload the campaign song to the private `display-media` bucket as `mothers-love/campaign-song.mp3` (copied from the old site's own file), then set `NEXT_PUBLIC_LVZ_MOTHERS_LOVE_TV=native` in Vercel production and release. Rollback: remove the variable and release; the slide shows the old site again. The longer slide on service days (s05) is a Church Display setting and waits for the Display rebuild.
+Switch (named request to the coordinator): apply the three Mother's Love migrations and approve the module (slice 1 steps), upload the campaign song to the private `display-media` bucket as `mothers-love/campaign-song.mp3` (copied from the old site's own file), then set `NEXT_PUBLIC_LVZ_MOTHERS_LOVE_TV=native` in Vercel production and release. Rollback: remove the variable and release; the slide shows the old site again. The longer slide on service days (s05) is a Church Display setting and waits for the Display rebuild.
 
 ## One-time copy (slice 5)
 
@@ -107,24 +110,36 @@ Steps, each run only after Anthony's yes for that run, asked for by the coordina
 1. `export --out <file>` reads the old database in a read-only session (`OLD_DATABASE_URL`, a role that can read the `mothers_love` tables, `sslmode=verify-full`). The file holds real names and messages: it is written owner-only, must be outside the repository, and is deleted after step 4.
 2. `counts --in <file>` shows counts only. Expected on 2026-12-18: 496 recognitions, 3,478 hearts, 1,211 expressions (more if people sent since).
 3. `import --in <file> --dry-run`, then `import --in <file>` (`LVZ_DATABASE_URL`, one transaction; refuses if anything was copied before). Apply both Mother's Love migrations first.
-4. `compare --in <file>` checks every recognition one by one (fields, expressions, counting record, heart count) and every day's totals, and prints counts and only the ids that differ. Exit code 0 means everything matches.
+4. `compare --in <file>` checks recognition fields, expressions, contributions, heart fingerprints and times, review history, archive records and stored day totals. It prints counts only. Exit code 0 means everything matches.
 
 Needs `psql` 15 or newer. Rollback before the module opens: delete the rows with origin `copied`, the `legacy` hearts, the history rows with a legacy reference, the archive, and subtract the old daily totals (or restore the nightly backup).
 
+Switch-day catch-up: `sync --in <newer file> [--dry-run]` brings lvz.app's copied records in line with a newer export (new, changed and deleted ones, hearts, history, archive) and never touches records sent on lvz.app. It stops if removing a copied recognition would remove an lvz.app heart. `compare` must match afterwards, including all copied fields and the stored day totals with lvz.app’s own contributions. Rollback after the switch: `export-back`, `import-back` and `compare-back --baseline <baseline-file>` restore and verify what lvz.app took. Use the frozen old-site export from before the first copy-back attempt as the baseline. Both comparisons report counts only. Side-by-side checks, switch day and rollback, step by step: [SWITCH-PLAN.md](SWITCH-PLAN.md).
+
 Runs: none yet.
+
+## Reviewer notices (s03, s09)
+
+Migration `20261219050000_mothers_love_notices` (needs `notification_channels` first). Counts only: no names or messages, and no AI.
+
+- **Each morning** from 7 AM Las Vegas, while recognitions wait in review, every reviewer (group leaders, pastoral staff, a manager grant, the owner) gets one review notice for the day. It shows in Home (Needs you, or the To review card for managers) and, if they turned on Review queues, on their phones with the generic line "An item waits for your review in Mother's Love." It comes as soon as one is held (after 7 AM), is marked read as soon as nothing waits, shows again if more arrive that day (without a second phone message), and a new day's replaces the old one.
+- **Each month**, in its first week from 7 AM, reviewers get last month's totals as an announcement, for example "January: 5 recognitions, 10 expressions. Most: Gratitude 4, Greeting 3, Apology 2." Nothing is sent for a month with no recognitions.
+- **The sheep** shows reviewers "N recognitions wait for review" until none do, and opens Manage; a review in Manage updates it at once (`lib/mothers-love/frame.ts`, `/api/mothers-love/waiting`).
+- `app_private.ml_queue_notices()` does both and can run any number of times; pg_cron runs it hourly as `lvz-mothers-love-notices` where it exists. Undo: `select cron.unschedule('lvz-mothers-love-notices');`.
 
 ## Checks
 
-- `node --experimental-strip-types --test tests/mothers-love-database.test.ts` (every migration on PGlite with fictional members)
-- `node --experimental-strip-types --test tests/mothers-love.test.ts` (catalog wording, hold list parity, contract)
+- `node --experimental-strip-types --test tests/mothers-love/mothers-love-database.test.ts` (every migration on PGlite with fictional members)
+- `node --experimental-strip-types --test tests/mothers-love/mothers-love.test.ts` (catalog wording, hold list parity, contract)
 
 - `npx playwright test tests/browser/mothers-love.spec.ts` (public pages on a phone with fictional answers: feed, Show older, hearts, send with preview and receipt, held notice, draft kept, closed and not-open states, guides)
 
 - `npx playwright test tests/browser/mothers-love-manage.spec.ts` (Manage on the real migrations in PGlite with fictional records: review and publish, reasons, stale version, owner delete, list search, insights, settings rights, the two panes, a non-reviewer, the poster)
 
-- `node --experimental-strip-types --test tests/mothers-love-tv-database.test.ts` (TV snapshot contents and privacy, focus and goal, Quiet, TV settings rights, shapes and versions)
+- `node --experimental-strip-types --test tests/mothers-love/mothers-love-tv-database.test.ts` (TV snapshot contents and privacy, focus and goal, Quiet, TV settings rights, shapes and versions)
 - `npx playwright test tests/browser/mothers-love-tv.spec.ts` (the renderer shows published ones only, QR, song, Quiet, framing headers)
 
-- `node --experimental-strip-types --test tests/mothers-love-copy.test.ts` (copy rehearsal: fictional old tables, export, dry run, import next to a new day, one by one comparison, never twice, a changed record is caught by id)
+- `node --experimental-strip-types --test tests/mothers-love/mothers-love-notices-database.test.ts` (waiting notice once a morning to reviewers only, generic lock-screen line, cleared when none wait, monthly totals once, the sheep count)
+- `node --experimental-strip-types --test tests/mothers-love/mothers-love-copy.test.ts` (copy rehearsal: fictional old tables, export, dry run, import next to a new day, one by one comparison, never twice, a changed record is caught by id; switch-day catch-up leaving lvz.app records alone; copy-back run twice)
 
 All run from `scripts/focused-checks.mjs` when a Mother's Love file changes.

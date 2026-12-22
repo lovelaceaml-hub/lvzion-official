@@ -13,6 +13,51 @@ test('optional pairing form stays available at ?pair=1 without member login',asy
  await expect(page.locator('a[href*="members"]')).toHaveCount(0);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
+test('a fresh TV can pair while the main screen has a public playlist',async({page})=>{
+ const devicePath='**/api/display/device*';
+ let paired=false;
+ const snapshot=(device:boolean)=>{
+  const now=Date.now();
+  return {paired:true,screen:device?'Fictional second screen':'Fictional main screen',version:1,
+   serverTime:new Date(now).toISOString(),leaseUntil:new Date(now+30000).toISOString(),operatingHours:[],
+   overrideSlideId:null,overrideUntil:null,motionMode:'standard',
+   slides:[{id:'welcome',kind:'announcement',style:'editorial',title:device?'Paired playlist':'Public playlist',
+    body:'Illustrative content only.',duration:30}]};
+ };
+ await page.clock.install();
+ await page.route(devicePath,async route=>{
+  const request=route.request();
+  if(request.method()==='POST'){
+   paired=request.postDataJSON().code==='ABCD-EFGH-JKLM';
+   return route.fulfill({status:paired?200:400,json:{paired}});
+  }
+  const pairing=new URL(request.url()).searchParams.get('pair')==='1';
+  return route.fulfill({json:pairing&&!paired?{paired:false}:snapshot(paired)});
+ });
+
+ await page.goto('/display');
+ await expect(page.getByRole('region',{name:'Public playlist'})).toBeVisible();
+ await page.goto('/display?pair=1');
+ const code=page.getByRole('textbox',{name:'Pairing code'});
+ await expect(code).toBeVisible();
+ await expect(page.getByRole('region',{name:'Public playlist'})).toHaveCount(0);
+ await code.fill('AAAA-AAAA-AAAA');
+ await page.getByRole('button',{name:'Connect'}).click();
+ await expect(page.getByRole('alert').filter({hasText:'Invalid or expired code'})).toBeVisible();
+
+ await code.fill('ABCD-EFGH-JKLM');
+ await page.getByRole('button',{name:'Connect'}).click();
+ await expect(page.getByRole('region',{name:'Paired playlist'})).toBeVisible();
+ await expect(code).toHaveCount(0);
+ await page.reload();
+ await expect(page.getByRole('region',{name:'Paired playlist'})).toBeVisible();
+
+ paired=false;
+ await page.clock.runFor(12500);
+ await expect(code).toBeVisible();
+ await page.goto('/display');
+ await expect(page.getByRole('region',{name:'Public playlist'})).toBeVisible();
+});
 test('anonymous management and device APIs expose no drafts or token',async({request})=>{
  const state=await request.get('/api/display/manage');
  expect([401,403]).toContain(state.status());
@@ -106,11 +151,13 @@ test('full screen on an upright phone turns the display to landscape',async({pag
  await page.getByRole('button',{name:'Exit full screen'}).click();
  await expect(page.locator('.cd-screen')).not.toHaveClass(/cd-rotated/);
 });
-test('a new Mother\'s Love recognition switches the TV to the Mother\'s Love turn and welcomes it',async({page})=>{
+test('Mother\'s Love greets a new publication without replaying an older one after moderation',async({page})=>{
  await page.setViewportSize({width:1920,height:1080});
  const instant=Date.parse('2026-11-14T12:00:00-08:00');
  await page.clock.install({time:new Date(instant)});
- let latest='00000000-0000-4000-8000-000000000001';
+ const firstSeen='00000000-0000-4000-8000-000000000001';
+ let latest=firstSeen;
+ let publishedAt=instant-60000;
  const mlRequests:string[]=[];
  await page.route('https://mothers-love.vercel.app/**',route=>{mlRequests.push(route.request().url());return route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><title>Fictional Mother\'s Love TV</title>'});});
  await page.route('**/api/display/device',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({
@@ -118,14 +165,28 @@ test('a new Mother\'s Love recognition switches the TV to the Mother\'s Love tur
   operatingHours:[],overrideSlideId:null,overrideUntil:null,motionMode:'standard',
   slides:[{id:'welcome-1',kind:'announcement',style:'editorial',title:'Fictional welcome',body:'Illustrative content only.',duration:60},
    {id:'ml-1',kind:'mothers-love',style:'editorial',title:"The Words of Mother's Love",duration:120}],
-  mothersLove:{latestId:latest,latestAt:new Date(instant-60000).toISOString()}})}));
+  mothersLove:{latestId:latest,latestAt:new Date(publishedAt).toISOString()}})}));
  await page.goto('/display');
  // First load only remembers the newest recognition; it does not jump.
  await expect(page.locator('.cd-style-editorial')).toBeVisible();
  await page.clock.runFor(13000);
  await expect(page.locator('.cd-ml-frame')).toHaveCount(0);
- // A recognition is published: the next check switches straight to Mother's Love and welcomes it.
+ // Moderation hides the newest recognition. An older one becoming visible must not interrupt the playlist.
+ latest='00000000-0000-4000-8000-000000000003';
+ publishedAt=instant-120000;
+ const afterHide=page.waitForResponse('**/api/display/device');
+ await page.clock.runFor(13000);
+ await afterHide;
+ await page.clock.runFor(500);
+ await expect(page.locator('.cd-ml-frame')).toHaveCount(0);
+ // A copy of the original marker is not a new arrival either.
+ latest=firstSeen;
+ publishedAt=instant-60000;
+ await page.clock.runFor(13000);
+ await expect(page.locator('.cd-ml-frame')).toHaveCount(0);
+ // A newly published recognition switches straight to Mother's Love and welcomes it.
  latest='00000000-0000-4000-8000-000000000002';
+ publishedAt=instant+39000;
  await page.clock.runFor(13000);
  await expect(page.locator('.cd-ml-frame')).toHaveAttribute('src','https://mothers-love.vercel.app/display?welcome='+latest);
  await expect(page.locator('.cd-ml-frame')).toHaveAttribute('allow',/autoplay/);

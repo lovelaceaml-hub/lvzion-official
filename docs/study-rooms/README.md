@@ -4,6 +4,8 @@
 
 Members reserve study rooms, whiteboards and TVs inside LV Zion Official. The module uses this app's own sign-in, inventory, calendar, reservations and permissions. It has no connection to any other scheduler (the separate lvrooms.web.app reads nothing from it).
 
+**December 21.** The old booking site has the matching [server](https://github.com/lovelaceaml-hub/study-room-scheduler/actions/runs/50929416638) and [Hosting](https://github.com/lovelaceaml-hub/study-room-scheduler/actions/runs/50931067470) safeguards. Booking dates are unchanged. The old site still accepts requests and supplies the lobby TV.
+
 ## Who can do what
 
 | Who | Can |
@@ -13,7 +15,7 @@ Members reserve study rooms, whiteboards and TVs inside LV Zion Official. The mo
 | Reservation manager (explicit `manager` grant) and the owner | Holds, inventory, date closures, weekly service restrictions, special dates, other members' reservation details and history |
 | Owner only | **Study Rooms settings** on the Manage bookings screen: pause or open booking, the 20-minute grace, the first day to book here, and who manages Study Rooms |
 
-What others see of a booking (Anthony's plan choices sr-d06 and f_sr-f13, 2026-12-17): a member who is placed in a group sees the short name ("John" or "John S" when two members share a first name that day) and taps a booking to see its purpose; the detail shows only for Other. Unassigned members see Reserved. Contact and New Member details are never shown to other members. Room managers also see the private manager note. The lobby screen and the rooms feed never show a name. Department, technical and pastoral titles give no management rights yet (Anthony chose all group leaders, unit leaders and pastoral staff as room managers, sr-d10; not built).
+What others see of a booking (Anthony's plan choices sr-d06 and f_sr-f13, 2026-12-17): a member who is placed in a group sees the short name ("John" or "John S" when two members share a first name that day) and taps a booking to see its purpose; the detail shows only for Other. Unassigned members see Reserved. Contact and New Member details are never shown to other members. Room managers also see the private manager note. The lobby screen and the rooms feed never show a name. When migration `20261224070000` is applied, active group leaders, unit leaders and pastoral staff with working accounts also manage Study Rooms (Anthony’s choice sr-d10). When a leader’s appointment ends or the group or unit is deactivated, the role-based access ends. The owner and explicit managers retain access. Only the owner can change booking activation, cutoff dates, grace, priority or named grants.
 
 Before the October 24 open-access decision, access followed Anthony's 2026-10-16 rules: unit leaders, group leaders and pastoral staff booked automatically while appointed, and group leaders turned booking on or off for members of their group. That code path still exists (`study_leader_access`, `study_group_access`, migration `20261016200000_study_rooms_leader_access.sql`), but every member with an account now shows as on automatically.
 
@@ -47,10 +49,14 @@ Target switch: January 1, 2027 (Anthony's plan choice sr-d08). Go or no-go check
 
 **Two guards** (migration `20261218120000_study_rooms_switch_ready.sql`, applied and released December 18, 2026): booking here stays shut, for managers and the owner too, until the owner has set both the **first day to book here** and the **old booking page's last day**, and the last day is earlier than the first day. Until then the page says "Booking here opens soon. For now, keep using the current booking page." Cancel, End early and Release keep working. Both are set under Manage bookings, Study Rooms settings.
 
+**Before the December 29 review.** January 1 normally opens for reservations at 00:00 Pacific on December 29. Check the deployed special-opening rules for January 1 and later dates first. Finish the readiness decision before the earliest opening, by the end of December 28 at the latest. If the checks or approvals are missing, keep the old calendar authoritative and defer the switch.
+
+The [old site's Admin cutoff change](https://github.com/lovelaceaml-hub/study-room-scheduler/pull/45) is merged. Verify the deployed backend enforces the last day for Admin adds, holds, restores and replacement units as well as members. The moved banner alone is insufficient. Reconcile all future bookings and holds before opening a day here. Do not import bookings. If a rollback is needed, pause new writes here, reconcile intervening changes, then reopen the old calendar only with approval.
+
 Switch checklist:
 
 1. Done December 18, 2026: migration `20261218120000` applied and the app released (deployment `dpl_C8njnk9CqdLaJjc87EQoDTic3K5C`). Booking here is shut until step 3.
-2. The owner enters the weekly service times and names the room managers (sr-d10: all group leaders, unit leaders and pastoral staff; until the automatic rule is built, by grant).
+2. The owner enters the weekly service times and verifies manager coverage. Before the sr-d10 migration is applied, the owner names managers by grant. After it is applied, verify which eligible group leaders, unit leaders and pastoral staff can sign in.
 3. (yes) Set the old page's last day to December 31, 2026 in lvrooms and here, then the first day to book here to January 1, 2027. Clear any earlier bookings the card counts.
 4. The old LV Zion app (lvzion.vercel.app) has its own Study Rooms and lobby TV page `/rooms/tv`. Counted December 18, 2026 (count only): 18 bookings ever, the latest on August 1, 2026, and none today or later, so nothing needs re-entering. (yes) Close its Rooms on the same switch day. Before the switch, check which lobby TV the church actually shows.
 5. (yes) On the switch day set `LVZ_ROOMS_TV_SOURCE=lvz` in Vercel and redeploy, so the Church Display rooms slide shows these bookings. Removing it and redeploying goes back to the old feed.
@@ -62,7 +68,7 @@ Switch checklist:
 
 **Lobby screen** (sr-d05): with the rooms source set to lvz.app, the Church Display rooms slide shows a card per room ("In use until 3:00 PM", "Closed until 1:00 PM", "Free until 5:00 PM" or "Free for the rest of today"; service times and closures never show as free), a strip of the day, and "Reserve a room in lvz.app". Never a name.
 
-Not built yet: booking reminders (f_sr-f62), room managers by role (sr-d10), the Free now card on Home, calendar link, Little booking rooms, insights, holds for people without an account.
+Not built yet: booking reminders (f_sr-f62), the Free now card on Home, calendar link, Little booking rooms, insights, holds for people without an account.
 
 ## Current production data
 
@@ -84,7 +90,7 @@ The owner required a self-contained fresh start. Migration `20261016180000_study
 Focused checks for a Study Rooms change:
 
 ```sh
-node --experimental-strip-types --test tests/study-*.test.ts
+node --experimental-strip-types --test 'tests/study-rooms/*.test.ts' tests/study-rooms-ready-database.test.ts
 npm run build
 npx playwright test tests/browser/study-*.spec.ts
 node scripts/study-rooms/test-races.mjs   # two members booking or taking over at the same moment; needs local PostgreSQL 16

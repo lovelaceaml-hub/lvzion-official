@@ -23,7 +23,7 @@ export function needsYou({notices,open,items,today,tomorrow,now='00:00',reviewTo
  const rows:NeedRow[]=[];
  // Hosting this member still has to confirm.
  for(const i of items)if(i.prayer&&!i.prayer.confirmed&&!i.prayer.requestId&&i.day>=today&&!hasStarted(i,today,now))
-  rows.push({key:'host-'+i.key,title:'Confirm you are hosting',detail:dayName(i.day,today,tomorrow)+' · '+clock(i.start)+' · Morning Prayer',action:'Confirm',target:'week'});
+  rows.push({key:'host-'+i.key,title:'Confirm you are hosting',detail:dayName(i.day,today,tomorrow)+' · '+clock(i.start)+' · Morning Prayer'+(i.prayer.team?' · '+i.meta:''),action:'Confirm',target:'week'});
  // Duties this member is trained for that still need someone, from today on, not yet offered.
  for(const o of open??[])if(!o.offered&&o.day>=today&&!(o.day===today&&o.start<=now))
   rows.push({key:'cover-'+o.key,title:'Can you cover '+o.title+'?',detail:dayName(o.day,today,tomorrow)+' · '+clock(o.start)+' · '+o.meta,action:'Answer',target:'week'});

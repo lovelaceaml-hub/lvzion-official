@@ -1,8 +1,8 @@
 'use client';
 import {useState} from 'react';
-import {CardAction,Empty,Section,Sheet} from '../gospel-planning/shared';
-import {Pencil,Plus,Target} from '../home-icons';
-import {Hero,Row,Segmented,initialsOf,IconBox} from '../ui-kit';
+import {CardAction,Empty,Section,Sheet,useConfirm} from './kit';
+import {Pencil,Plus} from '../home-icons';
+import {Row,Segmented,initialsOf,IconBox} from '../ui-kit';
 import {dayLabel,entrySummary,metricInfo,periodLabel,type Entry} from '../../lib/group-goals/contract';
 import {ProgressBar,Reactions,TotalsRow,type Props} from './shared';
 
@@ -14,6 +14,7 @@ export default function Progress({data,send,busy}:Props){
  const [span,setSpan]=useState<'week'|'month'>('week');
  const [form,setForm]=useState<Form|null>(null);
  const me=data.me;
+ const confirm=useConfirm();
  const mine=data.goals.filter(g=>g.scope==='personal'&&g.memberId===me.id&&g.status==='active');
  const shared=data.goals.filter(g=>g.scope!=='personal'&&g.status==='active');
  const range=span==='week'?dayLabel(data.weekStart,false)+' to '+dayLabel(data.weekEnd,false):new Intl.DateTimeFormat('en-US',{timeZone:'UTC',month:'long',year:'numeric'}).format(new Date(data.monthStart+'T12:00:00Z'));
@@ -31,11 +32,10 @@ export default function Progress({data,send,busy}:Props){
   ||(form.hours.trim()!==''&&!(/^\d{1,2}(\.\d)?$/.test(form.hours.trim())&&num(form.hours)<=24))
   ||num(form.preachingTimes)+num(form.hours)+num(form.peoplePreached)+num(form.studies)+num(form.fruits)===0;
 
- return <div className="gp-tab-body">
-  {me.canLog?<Hero className="gg-hero" tag="Today" title="Log your activity" titleId="gg-log-title"
-   detail="Preaching, people you shared with, Bible studies and fruits. Every effort counts."
-   action={<button type="button" className="ui-button gg-hero-button" onClick={()=>setForm(blank(data.today))}><Plus size={20}/> Log activity</button>}/>
-   :<p className="ui-hint">You lead this group. Members log their own activity; their progress shows here.</p>}
+ return <div className="gg-stack">
+  {me.canLog?<div className="gg-actions">
+   <button type="button" className="ui-button" onClick={()=>setForm(blank(data.today))}><Plus size={18}/>Log activity</button>
+  </div>:<p className="ui-hint">Members log their own activity.</p>}
 
   {(shared.length>0||mine.length>0)&&<Section title="Goals in progress">
    <ul className="gg-goal-list">{[...shared,...mine].map(g=><li key={g.id}>
@@ -53,34 +53,35 @@ export default function Progress({data,send,busy}:Props){
    <TotalsRow totals={u[span]} label={u.name+' totals'}/>
   </Section>)}</div>}
 
-  <Section title="Everyone" note="Listed by name. Encourage one another!">
+  <Section title="Everyone">
    {data.members.length?<ul className="ui-list">{data.members.map(m=><li key={m.id}>
     <Row lead={<IconBox round>{initialsOf(m.name)}</IconBox>} title={m.self?m.name+' (you)':m.name}
      detail={entrySummary(m[span])||'Nothing logged yet'}
      end={<span className="gg-member-unit">{data.units.find(u=>u.id===m.unitId)?.name??''}</span>}/>
-   </li>)}</ul>:<Empty icon={<Target/>} title="No members placed yet"/>}
+   </li>)}</ul>:<Empty title="No members placed yet."/>}
   </Section>
 
-  <Section title="Recent activity" note="The last 30 days.">
+  <Section title="Recent activity" note="Last 30 days">
    {data.activity.length?<ul className="gg-feed">{data.activity.map(e=><li key={e.id} className="gg-entry">
     <div className="gg-entry-head"><IconBox round>{initialsOf(e.memberName)}</IconBox>
-     <div><strong>{e.mine?'You':e.memberName}</strong><small>{dayLabel(e.date)}</small></div>
-     {e.mine&&<button type="button" className="gp-round-button" aria-label={'Edit entry from '+dayLabel(e.date)} onClick={()=>edit(e)}><Pencil size={18}/></button>}
+     <div><strong>{e.mine?'You':e.memberName}</strong><small>{dayLabel(e.date)}{e.fromPreaching?' · From Preaching':''}</small></div>
+     {e.mine&&!e.fromPreaching&&<button type="button" className="gg-round" aria-label={'Edit entry from '+dayLabel(e.date)} onClick={()=>edit(e)}><Pencil size={18}/></button>}
     </div>
     <p className="gg-entry-summary">{entrySummary(e)}</p>
     {e.note&&<p className="gg-entry-note">{e.note}</p>}
     <Reactions type="log" id={e.id} reactions={e.reactions} send={send} label={(e.mine?'your':e.memberName+"'s")+' entry'}/>
-   </li>)}</ul>:<Empty icon={<Target/>} title="No activity yet">Logged preaching and Bible studies appear here for everyone in the group.</Empty>}
+   </li>)}</ul>:<Empty title="No recent activity."/>}
   </Section>
 
-  {data.myEntries.length>0&&<Section title="My entries" note="The last 60 days. Tap one to correct or remove it.">
+  {data.myEntries.length>0&&<Section title="My entries" note="Last 60 days. Edit Preaching results in Preaching.">
    <ul className="ui-list">{data.myEntries.map(e=><li key={e.id}>
-    <Row onClick={()=>edit(e)} label={'Edit entry from '+dayLabel(e.date)} title={dayLabel(e.date)} detail={entrySummary(e)}/>
+    {e.fromPreaching?<Row title={dayLabel(e.date)+' · From Preaching'} detail={entrySummary(e)}/>
+     :<Row onClick={()=>edit(e)} label={'Edit entry from '+dayLabel(e.date)} title={dayLabel(e.date)} detail={entrySummary(e)}/>}
    </li>)}</ul>
   </Section>}
 
   <Sheet open={form!==null} title={form?.logId?'Edit activity':'Log activity'} onClose={()=>setForm(null)}>
-   {form&&<form className="gp-form" onSubmit={e=>{e.preventDefault();if(!invalid)void save();}}>
+   {form&&<form className="gg-form" onSubmit={e=>{e.preventDefault();if(!invalid)void save();}}>
     <label className="ui-field">Date<input className="ui-input" type="date" required value={form.date} max={data.today} onChange={e=>setForm({...form,date:e.target.value})}/></label>
     <div className="gg-number-grid">
      <label className="ui-field">Times preaching<input className="ui-input" inputMode="numeric" value={form.preachingTimes} onChange={e=>setForm({...form,preachingTimes:e.target.value})}/></label>
@@ -92,7 +93,8 @@ export default function Progress({data,send,busy}:Props){
     <label className="ui-field">Note for the group (optional)<textarea className="ui-input" maxLength={280} value={form.note} onChange={e=>setForm({...form,note:e.target.value})}/></label>
     <p className="ui-hint">Your group can see what you log. Keep names of the people you met out of the note.</p>
     <button type="submit" className="ui-button" disabled={busy||invalid}>{form.logId?'Save changes':'Save'}</button>
-    {form.logId&&<div className="gp-actions"><CardAction onClick={()=>{if(form.logId&&form.expectedVersion&&window.confirm('Remove this entry?'))void send('log.delete',{logId:form.logId,expectedVersion:form.expectedVersion}).then(ok=>{if(ok)setForm(null);});}}>Remove entry</CardAction></div>}
+    {form.logId&&<div className="gg-actions"><CardAction onClick={()=>{const logId=form.logId,expectedVersion=form.expectedVersion;if(!logId||!expectedVersion)return;
+     confirm({title:'Remove this entry?',message:'It no longer counts toward goals.',action:'Remove entry',run:()=>{void send('log.delete',{logId,expectedVersion}).then(ok=>{if(ok)setForm(null);});}});}}>Remove entry</CardAction></div>}
    </form>}
   </Sheet>
  </div>;

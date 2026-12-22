@@ -35,11 +35,21 @@ jobs:
       - run: npm run test:db
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser -- --workers=2
+      - name: Check Home and Manage v1 on loopback
+        run: npm run test:browser -- --workers=2 tests/browser/home-manage-v1.spec.ts
+        env:
+          LVZ_HOME_V1_BROWSER: 'true'
+      - name: Check the Home Activity row with both switches on
+        run: npm run test:browser -- --workers=2 tests/browser/home-talk-activity.spec.ts
+        env:
+          LVZ_HOME_V1_BROWSER: 'true'
+          LVZ_TALK_V2_ENABLED: 'true'
+      - name: Check Activity, Settings and Saved with fictional users
+        run: node scripts/test-talk-activity-browser.mjs
       - run: node scripts/test-app-frame-browser.mjs
       - run: npm run test:morning-prayer:browser
       - name: Test simultaneous database writes and permission changes
         run: |
           export LVZ_POSTGRES_BIN="$(pg_config --bindir)"
           node scripts/test-morning-prayer-races.mjs
-          node scripts/gospel-planning/test-races.mjs
           node scripts/study-rooms/test-races.mjs

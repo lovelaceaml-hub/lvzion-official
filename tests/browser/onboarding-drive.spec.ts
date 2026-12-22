@@ -1,9 +1,10 @@
 // Manage › Match list with fictional data. The member workspace and the match list answers are made up here
-// (the database rules are tested in tests/accounts-onboarding-drive-database.test.ts); this checks the screen.
+// (the database rules are tested in tests/accounts/accounts-onboarding-drive-database.test.ts); this checks the screen.
 import {expect,test,type Page} from '@playwright/test';
 import {demoWorkspace,id,initialDemo} from '../../lib/demo';
+import type {MatchRow} from '../../lib/onboarding-drive';
 
-const row=(n:number,name:string,state:string,extra:Record<string,unknown>={})=>({id:id(7,n),name,state,version:1,note:null,decidedAt:null,decidedBy:null,suggestedId:null,memberId:null,sharedRecord:false,...extra});
+const row=(n:number,name:string,state:MatchRow['state'],extra:Partial<MatchRow>={}):MatchRow=>({id:id(7,n),name,state,version:1,note:null,decidedAt:null,decidedBy:null,suggestedId:null,memberId:null,sharedRecord:false,...extra});
 function drive(owner:boolean,approved=false){
  return {source:'worship-duty',owner,
   approval:approved?{approvedAt:'2026-12-18T18:00:00Z',approvedBy:'Eira Example',rows:3,current:true}:null,
@@ -43,6 +44,56 @@ test('the owner adds pasted names and cannot approve while names are open',async
  await expect.poll(()=>sent.length).toBe(1);
  expect(sent[0]).toMatchObject({action:'load',names:['Cara Example','Devin Example']});
 });
+
+test('a stale match review starts again with the refreshed row',async({page})=>{
+ const initial=drive(false);
+ const refreshed=drive(false);
+ refreshed.rows[1]={...refreshed.rows[1],version:2};
+ refreshed.members.push({...refreshed.members[0],id:id(4,109),place:'Demo Group B'});
+ let stale=true;
+ await page.route('**/api/members',route=>route.fulfill({json:demoWorkspace(initialDemo(),id(4,105))}));
+ await page.route('**/api/members/drive',route=>{
+  if(route.request().method()==='GET')return route.fulfill({json:stale?initial:refreshed});
+  stale=false;
+  return route.fulfill({status:409,json:{error:'This name changed. Check it again.'}});
+ });
+ await page.goto('/members/manage?tab=manage&view=drive');
+ await page.getByRole('button',{name:/To check/}).click();
+ await page.getByText('Ava Example',{exact:true}).first().click();
+ await page.getByRole('button',{name:'Confirm',exact:true}).click();
+ await expect(page.getByRole('status').filter({hasText:'This name changed'})).toBeVisible();
+ await expect(page.getByText('Several records match. Check placement and identity.')).toBeVisible();
+ await expect(page.getByRole('button',{name:'Confirm',exact:true})).toHaveCount(0);
+ await expect(page.getByRole('button',{name:'Match to this record',exact:true})).toBeDisabled();
+});
+
+for(const [source,caption] of [['Sister Ava E.','Check surname initial'],['S. Ava','Possible match']]){
+ test(source+' produces a lead that must be chosen explicitly',async({page})=>{
+ const snapshot=drive(false);
+ snapshot.rows[1]={...snapshot.rows[1],name:source,suggestedId:null};
+ Object.assign(snapshot.members[0],{placementCategory:'Sisters'});
+ const sent:Record<string,unknown>[]=[];
+ await page.route('**/api/members',route=>route.fulfill({json:demoWorkspace(initialDemo(),id(4,105))}));
+ await page.route('**/api/members/drive',route=>{
+  if(route.request().method()==='GET')return route.fulfill({json:snapshot});
+  sent.push(route.request().postDataJSON());
+  return route.fulfill({json:{ok:true}});
+ });
+ await page.goto('/members/manage?tab=manage&view=drive');
+ await page.getByRole('button',{name:/To check/}).click();
+ await expect(page.getByText(caption+': Ava Example · Demo Group A · Demo Unit A1')).toBeVisible();
+ await page.getByText(source,{exact:true}).click();
+ const confirm=page.getByRole('button',{name:'Match to this record',exact:true});
+ await expect(confirm).toBeDisabled();
+ expect(sent).toHaveLength(0);
+ await page.getByLabel('Find a member record').fill('Demo Unit A1');
+ await page.getByRole('button',{name:/^Member record /}).click();
+ await page.getByRole('option',{name:/^Ava Example/}).click();
+ await confirm.click();
+ await expect.poll(()=>sent.length).toBe(1);
+ expect(sent[0]).toMatchObject({action:'confirm',memberId:id(4,101),expectedVersion:1});
+ });
+}
 
 test('an approved list is locked',async({page})=>{
  await open(page,{approved:true});
