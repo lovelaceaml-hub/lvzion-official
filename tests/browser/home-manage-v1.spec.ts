@@ -82,10 +82,57 @@ test('leaders go directly from Home to authorized queues and tools',async({page}
  await expect(heading(page,'Access review')).toBeVisible();
 });
 
+test('Manage shows one Studio link only after owner access is verified',async({page})=>{
+ let accessStatus=403;
+ await page.route('**/api/module-switches',r=>r.fulfill({
+  status:accessStatus,json:accessStatus===200?{modules:[],log:[]}:{error:'Access unavailable'},
+ }));
+ await page.setViewportSize({width:320,height:740});
+ await openMyWeek(page,{actor:103,path:'/members/manage?tab=manage',waitForWeek:false});
+ const tools=page.getByRole('region',{name:'Tools'});
+ const studio=page.getByRole('link',{name:'LVZ Studio',exact:true});
+ await expect(page.getByText('No pending reviews',{exact:true})).toBeVisible();
+ await expect(studio).toHaveCount(0);
+
+ accessStatus=503;
+ await page.reload();
+ await expect(page.getByText('No pending reviews',{exact:true})).toBeVisible();
+ await expect(studio).toHaveCount(0);
+
+ accessStatus=200;
+ await page.reload();
+ await expect(studio).toHaveCount(1);
+ await expect(tools.getByRole('link',{name:'LVZ Studio'})).toHaveAttribute('href','/studio');
+ await noOverflow(page);
+ expect((await studio.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+
+ await page.setViewportSize({width:669,height:951});
+ await page.locator('.wd-sheep-button').click();
+ const little=page.getByRole('dialog',{name:'Little Assistant'});
+ await expect(little).toHaveAttribute('data-beside','true');
+ const appAccess=tools.getByRole('link',{name:'App access',exact:true});
+ await appAccess.focus();
+ await page.keyboard.press('Tab');
+ await expect(studio).toBeFocused();
+ const [linkBox,littleBox]=await Promise.all([studio.boundingBox(),little.boundingBox()]);
+ expect(linkBox!.x+linkBox!.width).toBeLessThanOrEqual(littleBox!.x+1);
+ await noOverflow(page);
+
+ await little.getByRole('button',{name:'Close Little Assistant'}).click();
+ await expect(little).not.toBeVisible();
+ await page.setViewportSize({width:320,height:740});
+ await appAccess.focus();
+ await page.keyboard.press('Tab');
+ await expect(studio).toBeFocused();
+ await page.keyboard.press('Enter');
+ await expect(page).toHaveURL('/studio');
+});
+
 test('app managers have their app only, members retain directory, profile and notification paths',async({page})=>{
  await openMyWeek(page,{manageDuty:true,path:'/members/manage?tab=manage',waitForWeek:false});
  await expect(page.getByRole('link',{name:'Worship Duty tools'})).toBeVisible();
  await expect(page.getByRole('link',{name:'Placement',exact:true})).toHaveCount(0);
+ await expect(page.getByRole('link',{name:'LVZ Studio',exact:true})).toHaveCount(0);
  await page.goto('/members/manage?tab=manage&view=duplicates');
  await expect(page.getByText('This tool is unavailable',{exact:true})).toBeVisible();
  await nav(page).getByRole('button',{name:'More'}).click();
