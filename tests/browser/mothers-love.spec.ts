@@ -28,6 +28,16 @@ async function api(page:Page,state:State){
 }
 const fresh=(over:Partial<State>={}):State=>({live:true,open:true,mode:'normal',items:Array.from({length:130},(_,i)=>item(i+1)),sent:[],hearts:[],...over});
 
+test('public campaign has one banner and a named campaign navigation',async({page})=>{
+ await api(page,fresh({items:[]}));
+ await page.goto('/mothers-love/send');
+ await expect(page.getByRole('banner')).toHaveCount(1);
+ await expect(page.getByRole('banner')).toHaveAccessibleName('Application header');
+ const campaign=page.getByRole('region',{name:"THE WORDS OF MOTHER'S LOVE"});
+ await expect(campaign.getByRole('navigation',{name:"Mother's Love"}).getByRole('link',{name:'Recognitions'})).toBeVisible();
+ await expect(page.getByRole('main').getByLabel('Who are you thanking?')).toBeVisible();
+});
+
 test('feed shows the newest 100 in full, Show older reaches the rest, hearts once per browser',async({page})=>{
  const state=fresh();await api(page,state);
  await page.goto('/mothers-love');
