@@ -7,7 +7,7 @@ import Picker from '../picker';
 import {courses,courseByKey} from '../../lib/contacts/courses';
 import type {CourseKey} from '../../lib/contacts/courses';
 import {courseProgress,parseLessonInput} from '../../lib/contacts/ministry';
-import type {ActivityKind,ContactCard,ContactRecord,NextKind,Outcome,PreferredMethod,StudyMode} from '../../lib/contacts/server-contract';
+import type {ActivityKind,ContactCard,ContactRecord,FollowUp,NextKind,Outcome,PreferredMethod,StudyMode} from '../../lib/contacts/server-contract';
 import {Choices} from './bits';
 import {Plus,X} from '../home-icons';
 
@@ -66,12 +66,11 @@ const courseOptions=courses.map(c=>({value:c.key,label:`${c.name} (${c.lessons.l
 const nextLesson=(record:ContactRecord|null,key:CourseKey)=>{const p=courseProgress(key,record?.progress[key]??[]);return p.next?String(p.next):'';};
 
 /** Log a call, text, study, visit or church visit in four taps or fewer: kind, outcome, Save. */
-export function LogForm({record,people,initialKind,busy,onSubmit,onCancel,onPick,error}:{record:ContactRecord|null;people:ContactCard[];initialKind?:ActivityKind;busy:boolean;onSubmit:Submit;onCancel:()=>void;onPick:(id:string)=>void;error:(m:string)=>void}){
- const [kind,setKind]=useState<ActivityKind>(initialKind??'call'),[outcome,setOutcome]=useState<Outcome|null>(null),[mode,setMode]=useState<StudyMode>('in_person');
- const startCourse=(courses.find(c=>(record?.progress[c.key]?.length??0)>0)?.key??'ea') as CourseKey;
- const [course,setCourse]=useState<CourseKey>(startCourse),[lessons,setLessons]=useState(nextLesson(record,startCourse));
+export function LogForm({record,people,initialKind,study,busy,onSubmit,onCancel,onPick,error}:{record:ContactRecord|null;people:ContactCard[];initialKind?:ActivityKind;study?:FollowUp;busy:boolean;onSubmit:Submit;onCancel:()=>void;onPick:(id:string)=>void;error:(m:string)=>void}){
+ const [kind,setKind]=useState<ActivityKind>(initialKind??'call'),[outcome,setOutcome]=useState<Outcome|null>(null),[mode,setMode]=useState<StudyMode>(study?.mode??'in_person');
+ const startCourse=study?.course??(courses.find(c=>(record?.progress[c.key]?.length??0)>0)?.key??'ea') as CourseKey;
+ const [course,setCourse]=useState<CourseKey>(startCourse),[lessons,setLessons]=useState(study?.course?study.lessons?.join(', ')??'':nextLesson(record,startCourse));
  const [response,setResponse]=useState<string|null>(null),[note,setNote]=useState(''),[at,setAt]=useState(localInput(new Date()));
- useEffect(()=>{setLessons(nextLesson(record,course));},[record,course]);
  const choosable=people.filter(p=>!p.archived&&!p.doNotContact);
  function submit(e:FormEvent){
   e.preventDefault();
@@ -85,7 +84,7 @@ export function LogForm({record,people,initialKind,busy,onSubmit,onCancel,onPick
    data.mode=mode;
    if(lessons.trim()){const list=parseLessonInput(course,lessons);if(!list){error(`Enter lesson numbers from 1 to ${courseByKey(course)?.lessons.length}, for example 4 or 4, 5.`);return;}data.course=course;data.lessons=list.join(',');}
   }
-  if(response)data.response=response;
+  if(response&&(kind==='study'||kind==='visit'))data.response=response;
   if(note.trim())data.text=note.trim();
   onSubmit('log',data);
  }
@@ -96,7 +95,7 @@ export function LogForm({record,people,initialKind,busy,onSubmit,onCancel,onPick
   {kind==='text'&&<Choices label="The text" value={outcome} options={textOutcomes} onChange={setOutcome}/>}
   {kind==='study'&&<>
    <Choices label="Where" value={mode} options={modes} onChange={setMode}/>
-   <Picker label="Course" value={course} options={courseOptions} onChange={v=>setCourse(v as CourseKey)}/>
+   <Picker label="Course" value={course} options={courseOptions} onChange={v=>{const next=v as CourseKey;setCourse(next);setLessons(nextLesson(record,next));}}/>
    <label className="ui-field">Lessons (optional)<input className="ui-input" inputMode="numeric" value={lessons} onChange={e=>setLessons(e.target.value)} maxLength={40} autoComplete="off" placeholder="4, or 4, 5"/></label>
    {lessons.trim()&&parseLessonInput(course,lessons)?.length===1&&<p className="ui-hint">{courseByKey(course)?.lessons[Number(lessons.trim())-1]}</p>}
   </>}
