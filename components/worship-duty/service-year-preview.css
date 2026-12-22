@@ -1,0 +1,23 @@
+.wd-service-year {
+ margin-block: var(--lvz-space-4);
+}
+.wd-service-year > summary {
+ align-content: center;
+ min-height: 44px;
+ cursor: pointer;
+ font-weight: 650;
+}
+.wd-service-year-panes {
+ display: grid;
+ gap: var(--lvz-space-4);
+}
+.wd-service-year-panes > section {
+ min-width: 0;
+ overflow-wrap: anywhere;
+}
+@media (min-width: 640px) {
+ html:not([data-lvz-beside]) .wd-service-year-panes {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: max(var(--lvz-space-4), calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0) + var(--lvz-space-4)));
+ }
+}

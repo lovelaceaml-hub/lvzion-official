@@ -119,15 +119,18 @@ test('phone editor adds the announcements and serving slides and a service lengt
  await page.setViewportSize({width:390,height:844});
  const now=Date.now(),iso=(shift:number)=>new Date(now+shift).toISOString();
  const screenId='30000000-0000-4000-8000-000000000001',writes:Record<string,unknown>[]=[];
- const screen={id:screenId,label:'Lobby Display',enabled:true,draftVersion:1,items:[],startsAt:iso(-3600000),endsAt:iso(604800000),
+ const screen={id:screenId,label:'Lobby Display',enabled:true,draftVersion:1,items:[] as unknown[],startsAt:iso(-3600000),endsAt:iso(604800000),
   approvedVersion:null,publishedVersion:0,publishedAt:null,publishedUntil:null,devices:[],history:[],configVersion:0,operatingHours:[],
   publishedItems:[],overrideSlideId:null,overrideUntil:null};
  let refuse=false;
  await page.route('**/api/display/manage',async route=>{
   if(route.request().method()==='GET'){await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({screens:[screen]})});return;}
-  writes.push(route.request().postDataJSON());
+  const command=route.request().postDataJSON();
+  writes.push(command);
   if(refuse){await route.fulfill({status:403,contentType:'text/html',body:'<html>Forbidden</html>'});return;}
-  await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({draftVersion:2})});
+  screen.items=command.slides;
+  screen.draftVersion++;
+  await route.fulfill({json:{draftVersion:screen.draftVersion}});
  });
  await page.goto('/display-operations-review');
  await page.getByRole('button',{name:'Announcements',exact:true}).click();
@@ -142,8 +145,10 @@ test('phone editor adds the announcements and serving slides and a service lengt
  expect(save.slides.map(s=>s.kind)).toEqual(['notices','serving','mothers-love']);
  expect(save.slides[2].serviceDuration).toBe(300);
  // A refusal without a JSON body says what happened instead of a parsing error.
+ await expect(page.getByRole('button',{name:'Save draft'})).toBeDisabled();
+ await expect(page.getByLabel('Around services (seconds, optional)')).toHaveValue('300');
  refuse=true;
- await page.getByRole('button',{name:'Announcements',exact:true}).click();
+ await page.getByRole('button',{name:'Add announcements',exact:true}).click();
  await page.getByRole('button',{name:'Save draft'}).click();
  await expect(page.getByText('You can no longer change this display. Ask the display owner for access.')).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);

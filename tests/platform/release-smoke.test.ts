@@ -54,3 +54,132 @@ test('invalid staged input is refused before any network request', async () => {
     await assert.rejects(checkRelease(['--staged',bad], () => assert.fail('Unexpected request')),/exact/);
   }
 });
+
+const combined = ['--staged',stage,'--combined'];
+const teamReads = [
+  '/api/morning-prayer?team=brothers&from=2027-01-01&to=2027-01-01',
+  '/api/morning-prayer?team=sisters&from=2027-01-01&to=2027-01-01',
+  '/api/morning-prayer/access?team=brothers',
+  '/api/morning-prayer/access?team=sisters',
+];
+
+function combinedResponse(url:string) {
+  const {hostname,pathname,searchParams} = new URL(url);
+  if (hostname === 'www.lvz.app') return expected(url);
+  const headers = new Headers({
+    'content-type':pathname.startsWith('/api/')?'application/json':'text/html; charset=utf-8',
+    'cache-control':'private, no-store, max-age=0',
+    vary:'RSC, Cookie',
+  });
+  const isTV = pathname === '/mothers-love/tv' || pathname === '/mothers-love/tv/renderer.html';
+  headers.set('content-security-policy',isTV ? "frame-ancestors 'self'; base-uri 'self'" : "frame-ancestors 'none'");
+  const team = searchParams.get('team');
+  const redirects:Record<string,string> = {
+    '/':'/sign-in',
+    '/modules/guidance-teachers':'/modules/worship-duty',
+    '/modules/worship-duty':'/sign-in?continue=worship-duty',
+    '/modules/media-team':'/sign-in?continue=media-team',
+    '/modules/work-mission-prayer':'/sign-in?continue=work-mission-' + team,
+  };
+  if (redirects[pathname]) {
+    headers.set('location',redirects[pathname]);
+    return new Response(null,{status:307,headers});
+  }
+  if (pathname.endsWith('/feed')) {
+    headers.set('cache-control','public, max-age=60');
+    return new Response(null,{headers});
+  }
+  if (pathname === '/studio') {
+    return new Response('<p>Sign in, then reopen LVZ Studio from Codex.</p>',{headers});
+  }
+  if (pathname.startsWith('/api/') && pathname !== '/api/mothers-love' && pathname !== '/api/mothers-love/tv') {
+    return new Response(pathname === '/api/studio/owner' ? '{"owner":false}' : '{"error":"Sign in."}',{status:401,headers});
+  }
+  return new Response(null,{headers});
+}
+
+test('combined checks only read the target and cover both teams, Studio, the retired app and the native campaign', async () => {
+  const urls:string[] = [];
+  const report = await checkRelease(combined,(url:string,options:RequestInit) => {
+    const target = new URL(url);
+    assert.equal(target.origin,stage);
+    assert.equal(options.method,'GET');
+    assert.equal(options.credentials,'omit');
+    assert.equal(options.redirect,'manual');
+    assert.equal(options.headers,undefined);
+    assert.equal(options.body,undefined);
+    urls.push(target.pathname + target.search);
+    return combinedResponse(url);
+  });
+
+  assert.deepEqual(report.results.filter(({result}) => result !== 'pass'),[]);
+  assert.equal(report.passed,true);
+  assert.equal(urls.length,new Set(urls).size);
+  for (const path of [
+    '/studio','/api/studio/owner','/api/studio/summary','/modules/guidance-teachers',
+    '/modules/work-mission-prayer?team=brothers','/modules/work-mission-prayer?team=sisters',
+    ...teamReads,'/api/members','/api/assistant/chats','/api/study-rooms?day=2027-01-01',
+    '/mothers-love','/mothers-love/send','/mothers-love/expressions','/mothers-love/sharing',
+    '/mothers-love/poster','/mothers-love/tv','/mothers-love/tv/renderer.html','/api/mothers-love',
+    '/api/mothers-love/tv','/api/mothers-love/member','/api/mothers-love/manage',
+  ]) assert.ok(urls.includes(path),path);
+});
+
+test('combined rejects status, redirect, Studio disclosure, cache and framing regressions without reporting values', async () => {
+  const failures = new Map([
+    ['/modules/guidance-teachers','redirect'],
+    ['/modules/work-mission-prayer?team=brothers','redirect'],
+    [teamReads[3],'status'],
+    ['/studio','studio-denial'],
+    ['/api/studio/owner','studio-denial'],
+    ['/api/studio/summary','vary'],
+    ['/api/members','cache-control'],
+    ['/api/announcements/feed','cache-control'],
+    ['/api/mothers-love/tv','cache-control'],
+    ['/mothers-love/tv','frame-ancestors'],
+  ]);
+  const report = await checkRelease(combined,(url:string) => {
+    const {pathname,search} = new URL(url);
+    const response = combinedResponse(url);
+    const headers = new Headers(response.headers);
+    switch (failures.get(pathname + search)) {
+      case 'redirect':
+        headers.set('location',pathname.endsWith('guidance-teachers')
+          ? '/modules/worship-duty?unexpected=private-value' : '/sign-in?continue=work-mission-sisters');
+        break;
+      case 'status':
+        return new Response('{"private-value":true}',{headers});
+      case 'studio-denial':
+        return pathname === '/studio'
+          ? new Response('<p>Sign in, then reopen LVZ Studio from Codex.</p><div id="studio-app-status">private-value</div>',{headers})
+          : new Response('{"owner":false,"private-value":true}',{status:401,headers});
+      case 'vary':
+        headers.set('vary','RSC');
+        break;
+      case 'cache-control':
+        headers.set('cache-control',pathname.endsWith('/feed') ? 'public, max-age=60, s-maxage=600' : 'public, max-age=60');
+        break;
+      case 'frame-ancestors':
+        headers.set('content-security-policy',"frame-ancestors 'none'");
+        break;
+    }
+    return new Response(response.body,{status:response.status,headers});
+  });
+
+  assert.equal(report.passed,false);
+  const rejected = report.results.filter(({result}) => result !== 'pass');
+  assert.equal(rejected.length,failures.size);
+  for (const entry of rejected) {
+    assert.ok("failedCheck" in entry,entry.path);
+    assert.equal(entry.failedCheck,failures.get(entry.path),entry.path);
+  }
+  assert.doesNotMatch(JSON.stringify(report),/private-value/);
+});
+
+test('combined production includes the www redirect and still refuses invalid staged origins', async () => {
+  const report = await checkRelease(['--production','--combined'],combinedResponse);
+  assert.equal(report.passed,true);
+  assert.ok(report.results.some(({origin,status}) => origin === 'https://www.lvz.app' && status === 308));
+  await assert.rejects(checkRelease(['--staged',stage + '?token=flag','--combined'],
+    () => assert.fail('Unexpected network request')),/exact/);
+});

@@ -40,7 +40,13 @@ test('Studio returns only owner aggregates after the database verifies current a
   const read = async () => (await db.query<{summary: StudioSummary}>(
    'select public.studio_owner_summary() as summary'
   )).rows[0].summary;
-  const denied = () => assert.rejects(read, {code: '42501'});
+  const readJobs = async () => (await db.query<Record<string, unknown>>(
+   'select * from public.studio_owner_job_health()'
+  )).rows;
+  const denied = async () => {
+   await assert.rejects(read, {code: '42501'});
+   await assert.rejects(readJobs, {code: '42501'});
+  };
 
   await t.test('anonymous, server role and ordinary signed-in members cannot read', async () => {
    await as('anon');
@@ -87,6 +93,37 @@ test('Studio returns only owner aggregates after the database verifies current a
     seriesLinkConfigured: true, readyLeaders: 0,
    }]);
    assert.doesNotMatch(JSON.stringify(populated), /Private (?:Match|Sender|Recipient|Message|Series)|example\.invalid|[a-f0-9]{8}-[a-f0-9]{4}-/i);
+  });
+
+  await t.test('job health exposes receipt state and counts without changing table access', async () => {
+   const missing = {started_at: null, finished_at: null, outcome: null,
+    completed: null, failed: null, waiting: null, last_success_at: null, stale: false};
+   assert.deepEqual(await readJobs(), [
+    {job: 'talk-maintenance', ...missing}, {job: 'concert-outreach', ...missing},
+   ]);
+   await assert.rejects(db.query('select * from app_private.platform_cron_receipts'), {code: '42501'});
+
+   await db.exec(`
+    reset role;
+    set role service_role;
+    select public.lvz_cron_receipt_record('talk-maintenance', now()-interval '2 days', 'succeeded', 4, null, 0);
+    select public.lvz_cron_receipt_record('talk-maintenance', now()-interval '27 hours', 'partial', 0, null, 2);
+    select public.lvz_cron_receipt_record('concert-outreach', now()-interval '25 hours', 'failed', null, 1, null);
+    reset role;
+    set role authenticated;
+   `);
+   const [talk, concert] = await readJobs();
+   assert.deepEqual(talk, {
+    job: 'talk-maintenance', started_at: talk.started_at, finished_at: talk.finished_at,
+    outcome: 'partial', completed: 0, failed: null, waiting: 2,
+    last_success_at: talk.last_success_at, stale: true,
+   });
+   assert.ok(talk.started_at instanceof Date && talk.finished_at instanceof Date && talk.last_success_at instanceof Date);
+   assert.ok(talk.last_success_at < talk.started_at && talk.finished_at > talk.started_at);
+   assert.deepEqual(concert, {
+    job: 'concert-outreach', started_at: concert.started_at, finished_at: concert.finished_at,
+    outcome: 'failed', completed: null, failed: 1, waiting: null, last_success_at: null, stale: false,
+   });
   });
 
   await t.test('upcoming vacancies exclude held and confirmed assignments', async () => {

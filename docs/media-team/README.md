@@ -2,9 +2,9 @@
 
 Use **Apps → Media Team** to see **This Week**, **My Work** and **In Review**, then open the event. Times display in Pacific time including PST/PDT. The assignment list doubles as the event checklist.
 
-## Pilot
-1. The owner grants Media Team access from the roster picker. Only a confirmed, usable LV Zion account can enter; roles are Owner, Coordinator and Participant. This does not send an email or create an account.
-2. A coordinator creates an event, records the Pacific call time, location, brief and optional Drive folder, and adds only members assigned to that event. Existing team access alone does not grant access to another event.
+## Set up the team
+1. On the empty hub, open **Team roster** and choose a member with confirmed LV Zion sign-in. Add participants and a coordinator who can review cuts. Team access is saved in LVZ without sending an email. The app owner already has coordinator access.
+2. Choose **Create first event** and enter the Pacific call time, location and brief. Paste the real project folder link if available and share it with the team in Drive. After saving, use **Project access** to add the people who need this event, then choose **Add first assignment**.
 3. Assign a task with a primary owner, an optional backup and a due date. Choose Checklist / coverage for simple preparation or coverage; the owner or backup can complete it without a file. Choose Media deliverable for work that requires a Drive cut and separate approval. Either assigned person can post a cut. Only an event coordinator who did not submit the cut can request changes or approve that exact version. Approved work can then be marked delivered. A requested change requires written feedback and a new submission; old cuts retain their decisions.
 4. Write project updates in discussion. Pin production decisions separately from discussion. Brief/decisions are operational records, not temporary chat.
 
@@ -15,6 +15,8 @@ Use **Apps → Media Team** to see **This Week**, **My Work** and **In Review**,
 - No live roster, project, file, invite, or credentials belong in this public repository.
 
 ## Release and checks
+
+Apply pending migration `20261225003400_media_team_setup` before verifying roster setup. It adds eligibility and project roles to the existing gated read. Verify roster, event, Drive access and review with real authorized participants during the owner-led rollout.
 
 The [#354 follow-up](https://github.com/lovelaceaml-hub/lvzion-official/pull/354) shipped on December 21 UTC with `20261223190000_media_team_availability.sql` for direct database enforcement. Its hosted version is `20261221064331`. A paused or retired module must reject both reads and commands, even for a rostered member with an earlier request receipt. The existing projects and access records stay intact.
 

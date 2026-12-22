@@ -5,7 +5,7 @@
 // Presider adds the services and their songs, the rarely sung list, and a song editor's record of a past service.
 import {useEffect,useMemo,useState} from 'react';
 import type {BoardClient} from './client';
-import {ageOf,ageWords,categories,findSongs,rarelySung,type BookSong,type SetlistHistory,type SongBook,type SongHistory} from '../../../lib/worship-duty/song-contract';
+import {ageOf,ageWords,categories,findSongs,inSongCategory,rarelySung,type BookSong,type SetlistHistory,type SongBook,type SongHistory} from '../../../lib/worship-duty/song-contract';
 import {WorshipError} from '../../../lib/worship-duty/validate';
 import {vegasDay,addDays,dayShort} from '../../../lib/worship-duty/board-contract';
 import Picker from '../../picker';
@@ -18,7 +18,7 @@ const errorText=(e:unknown)=>e instanceof WorshipError?e.message:'Songs are unav
 /** The song book for this member, loaded once. Null while loading; an error sentence when it cannot load. */
 export function useSongBook(client?:BoardClient,reload=0){
  const [book,setBook]=useState<SongBook|null>(null),[error,setError]=useState('');
- useEffect(()=>{if(!client)return;let live=true;client.songBook().then(b=>{if(live){setBook(b);setError('');}}).catch(e=>{if(live)setError(errorText(e));});return()=>{live=false;};},[client,reload]);
+ useEffect(()=>{if(!client)return;let live=true;client.songBook().then(b=>{if(live){setBook(b);setError('');}}).catch(e=>{if(live){if(e instanceof WorshipError&&(e.status===401||e.status===403))setBook(null);setError(errorText(e));}});return()=>{live=false;};},[client,reload]);
  return{book,error};
 }
 
@@ -39,60 +39,66 @@ function HistoryDetail({client,songKey}:{client:BoardClient;songKey:string}){
 }
 
 /** One search line (number, title or lyrics), a category filter and the matching songs. */
-export function SongFinder({book,client,today,label,onPick,chosen=[]}:{book:SongBook;client:BoardClient;today:string;label:string;onPick?:(song:BookSong)=>void;chosen?:string[]}){
- const [query,setQuery]=useState(''),[category,setCategory]=useState('All'),[open,setOpen]=useState(''),[lyrics,setLyrics]=useState<{key:string;line:string}[]>([]),[limit,setLimit]=useState(60);
+export function SongFinder({book,client,today,label,onPick,chosen=[],statsKeys}:{book:SongBook;client:BoardClient;today:string;label:string;onPick?:(song:BookSong)=>void;chosen?:string[];statsKeys?:ReadonlySet<string>}){
+ const [query,setQuery]=useState(''),[category,setCategory]=useState('All'),[open,setOpen]=useState(''),[limit,setLimit]=useState(60);
+ const [lookup,setLookup]=useState<{query:string;matches:{key:string;line:string}[];error?:boolean}>();
  const q=query.trim();
+ const searchLyrics=q.length>=3&&q.length<=80&&book.lyrics>0&&!/^#?\s*\d+$/.test(q);
  useEffect(()=>{
+  if(!searchLyrics)return;
   let active=true;
-  setLyrics([]);
-  if(q.length<3||!book.lyrics||/^#?\d+$/.test(q))return;
   const timer=setTimeout(()=>{
-   client.lyricsSearch(q).then(result=>{if(active)setLyrics(result.matches);}).catch(()=>{if(active)setLyrics([]);});
+   client.lyricsSearch(q).then(result=>{if(active)setLookup({query:q,matches:result.matches});})
+    .catch(()=>{if(active)setLookup({query:q,matches:[],error:true});});
   },350);
   return()=>{active=false;clearTimeout(timer);};
- },[q,book.lyrics,client]);
+ },[q,searchLyrics,client]);
  const byKey=useMemo(()=>new Map(book.songs.map(s=>[s.key,s])),[book.songs]);
- const direct=findSongs(book.songs,q,category);
- const fromLyrics=lyrics.map(m=>({song:byKey.get(m.key),line:m.line})).filter((m):m is {song:BookSong;line:string}=>!!m.song&&!direct.includes(m.song)&&(category==='All'||m.song.category===category));
- const shown=direct.slice(0,limit);
+ const direct=useMemo(()=>findSongs(book.songs,q,category),[book.songs,q,category]);
+ const directKeys=new Set(direct.map(s=>s.key));
+ const lyrics=searchLyrics&&lookup?.query===q?lookup:undefined;
+ const fromLyrics=(lyrics?.matches??[]).flatMap(({key,line})=>{
+  const song=byKey.get(key);
+  return song&&inSongCategory(song,category)&&!directKeys.has(key)?[{song,line}]:[];
+ });
+ const results=[...direct.map(song=>({song,line:undefined})),...fromLyrics];
  const row=(s:BookSong,line?:string)=><li key={s.key} data-chosen={chosen.includes(s.id)||undefined}>
   <div className="wds-row">
    {onPick?<button type="button" className="wds-pick" onClick={()=>onPick(s)} aria-label={`${chosen.includes(s.id)?'Chosen: ':'Choose '}${s.code} ${s.title}`}><span className="wds-num">{s.code}</span><span className="wds-title" title={s.title}>{s.title}{line&&<small>{line}</small>}</span></button>
     :<span className="wds-pick"><span className="wds-num">{s.code}</span><span className="wds-title" title={s.title}>{s.title}{line&&<small>{line}</small>}</span></span>}
    <span className="wds-time">{minutes(s.seconds)}</span>
-   <AgeDot song={s} today={today} open={open===s.key} onToggle={()=>setOpen(open===s.key?'':s.key)}/>
+   {(!statsKeys||statsKeys.has(s.id))&&<AgeDot song={s} today={today} open={open===s.key} onToggle={()=>setOpen(open===s.key?'':s.key)}/>}
   </div>
-  {open===s.key&&<HistoryDetail client={client} songKey={s.key}/>}
+  {open===s.key&&<HistoryDetail key={book.now} client={client} songKey={s.key}/>}
  </li>;
  return <div className="wds-finder">
   <div className="wds-search-row">
-   <Picker label="Song category" hideLabel value={category} options={['All','Appendix',...categories(book.songs)].map(c=>({value:c,label:c==='All'?'All songs':c}))} onChange={setCategory}/>
-   <input type="search" className="ui-input wds-search" aria-label={label} placeholder={book.lyrics?'Title, #, lyrics':'Title or number'} value={query} onChange={e=>{setQuery(e.target.value);setLimit(60);}} autoComplete="off"/>
+   <Picker label="Song category" hideLabel value={category} options={['All',...categories(book.songs)].map(c=>({value:c,label:c==='All'?'All songs':c}))} onChange={value=>{setCategory(value);setLimit(60);}}/>
+   <input type="search" className="ui-input wds-search" aria-label={label} placeholder={book.lyrics?'Title, #, lyrics':'Title or number'} value={query} onChange={e=>{const next=e.target.value;setQuery(next);if(next.trim()!==q){setLookup(undefined);setLimit(60);}}} autoComplete="off"/>
   </div>
-  {!direct.length&&!fromLyrics.length?<p className="wds-empty">{book.songs.length?'No songs match.':'The song book is empty.'}</p>:
-   <ol className="wds-list" aria-label="Songs">{shown.map(s=>row(s))}{fromLyrics.map(m=>row(m.song,m.line))}</ol>}
-  {direct.length>limit&&<button type="button" className="ui-button ui-button-quiet" onClick={()=>setLimit(limit+120)}>Show more songs ({direct.length-limit})</button>}
+  {results.length>0&&<ol className="wds-list" aria-label="Songs">{results.slice(0,limit).map(m=>row(m.song,m.line))}</ol>}
+  {searchLyrics&&!lyrics?<p className="wds-empty" role="status">Searching lyrics…</p>
+   :lyrics?.error?<p className="wds-empty" role="status">Lyrics search is unavailable.</p>
+   :!results.length&&<p className="wds-empty" role="status">{book.songs.length?'No songs match.':'The song book is empty.'}</p>}
+  {results.length>limit&&<button type="button" className="ui-button ui-button-quiet" onClick={()=>setLimit(limit+120)}>Show more songs ({results.length-limit})</button>}
  </div>;
 }
 
 /** Presider's Songs section: the book, services and their songs, rarely sung, and a song editor's record. */
-export function SongsSection({client}:{client?:BoardClient}){
- const [reload,setReload]=useState(0);
- const {book,error}=useSongBook(client,reload);
+export function SongsSection({client,book,error,onChanged}:{client:BoardClient;book:SongBook|null;error:string;onChanged:()=>void}){
  const [view,setView]=useState<'book'|'history'|'rare'>('book');
- if(!client)return null;
  const today=vegasDay(new Date());
  return <section className="wds" aria-labelledby="wds-title">
   <h2 id="wds-title" className="wdb-label">Songs</h2>
   {error?<div className="wds-empty"><p role="alert">{error}</p>
-   <button type="button" className="ui-button ui-button-secondary" onClick={()=>setReload(n=>n+1)}>Reload songs</button>
+   <button type="button" className="ui-button ui-button-secondary" onClick={onChanged}>Reload songs</button>
   </div>:!book?<p className="wds-empty" role="status">Loading songs…</p>:<>
    <div className="ui-tabs wds-tabs" role="tablist" aria-label="Songs">
     {([['book','Song book'],['history','Services'],['rare','Rarely sung']] as const).map(([k,t])=><button key={k} type="button" role="tab" className="ui-tab" aria-selected={view===k} onClick={()=>setView(k)}>{t}</button>)}
    </div>
    {view==='book'&&<SongFinder book={book} client={client} today={today} label="Find a song"/>}
    {view==='rare'&&<RareList book={book} today={today}/>}
-   {view==='history'&&<ServicesHistory book={book} client={client} today={today} onChanged={()=>setReload(n=>n+1)}/>}
+   {view==='history'&&<ServicesHistory book={book} client={client} today={today} onChanged={onChanged}/>}
   </>}
  </section>;
 }

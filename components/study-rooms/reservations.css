@@ -166,6 +166,8 @@
 .sr-status-row[data-open="true"] .sr-status-dot{background:var(--lvz-success)}
 .sr-section .ui-empty-state{padding:var(--lvz-space-4) var(--lvz-space-2)}
 .sr-operations{display:flex;flex-direction:column;gap:var(--lvz-space-3)}
+.sr-side[hidden]{display:none}
+.sr-settings-action{align-self:flex-start;margin-bottom:var(--lvz-space-2)}
 .sr-side .sr-sub-heading{margin:0 0 var(--lvz-space-2)}
 .sr-sub-heading h2{margin:0;font:var(--lvz-weight-bold) var(--lvz-text-lg)/1.3 var(--lvz-font-display);letter-spacing:-.04em;color:var(--lvz-ink);text-wrap:balance}
 .sr-ops-head>.ui-notice{margin:var(--lvz-space-3) 0 0}

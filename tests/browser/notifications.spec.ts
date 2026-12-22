@@ -15,7 +15,7 @@ test('notification settings say plainly when phone notifications are not on yet,
  });
  await page.goto('/settings/notifications');
  await expect(page.getByRole('heading',{name:'Notifications',level:1})).toBeVisible();
- await expect(page.getByText('Phone notifications are not turned on for LV Zion yet.')).toBeVisible();
+ await expect(page.getByText('Phone delivery is off for LV Zion.')).toBeVisible();
  await expect(page.getByRole('switch',{name:/Review queues/})).toHaveCount(0);
  await page.getByRole('switch',{name:/Announcements/}).click();
  await expect(page.getByRole('status').filter({hasText:'Saved.'})).toBeVisible();
@@ -64,6 +64,14 @@ test('calendar link: make, copy and reset with a confirm',async({page,context})=
  expect(ops).toEqual(['create']);
  const cancel=page.getByRole('button',{name:'Cancel',exact:true});
  await expect(cancel).toBeFocused();
+ const columns=page.locator('.settings-columns');
+ await page.setViewportSize({width:669,height:951});
+ await expect.poll(()=>columns.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(2);
+ await page.evaluate(()=>document.documentElement.setAttribute('data-lvz-beside',''));
+ await expect.poll(()=>columns.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(1);
+ await expect(cancel).toBeFocused();
+ await page.evaluate(()=>document.documentElement.removeAttribute('data-lvz-beside'));
+ await page.setViewportSize({width:320,height:740});
  await expect(page.getByRole('button',{name:'Yes, reset'})).toHaveAccessibleDescription('The old link stops working. Add the new link to your calendar.');
  await page.keyboard.press('Enter');
  await expect(page.getByRole('button',{name:'Reset',exact:true})).toBeFocused();
@@ -80,7 +88,7 @@ test('calendar link: make, copy and reset with a confirm',async({page,context})=
 test('calendar link switched off says so',async({page})=>{
  await page.route('**/api/calendar-link',r=>r.fulfill({status:503,json:{code:'disabled',error:'The calendar link is not turned on yet.'}}));
  await page.goto('/settings/calendar');
- await expect(page.locator('main').getByRole('alert')).toContainText('The calendar link is not turned on yet.');
+ await expect(page.locator('main').getByRole('status').filter({hasText:'Calendar subscriptions are off for LV Zion.'})).toBeVisible();
 });
 
 test('Settings lists Notifications and Calendar link',async({page})=>{
@@ -116,4 +124,34 @@ test('notification groups use both Duo columns and reflow at narrow or enlarged 
  const detail=page.getByRole('switch',{name:/Show details/});
  await detail.focus();
  await expect(detail).toBeFocused();
+});
+
+test('a registered device can be turned off during a delivery pause, and a failed save keeps it registered',async({page})=>{
+ const endpoint='https://fcm.googleapis.com/fcm/send/fictional-settings-test';
+ const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(endpoint));
+ const key=Buffer.from(digest).toString('hex').slice(0,16);
+ await page.addInitScript(endpoint=>{
+  Object.defineProperty(navigator,'standalone',{value:true});
+  Object.defineProperty(navigator.serviceWorker,'getRegistration',{value:async()=>({
+   pushManager:{getSubscription:async()=>({endpoint})},
+  })});
+ },endpoint);
+ let attempts=0;
+ const devices=[{id:'44444444-4444-4444-8444-000000000001',label:'Test device',createdAt:'2026-12-18T22:00:00Z',key}];
+ await page.route('**/api/notifications',async r=>{
+  if(r.request().method()==='GET')return r.fulfill({json:state({devices})});
+  expect(r.request().postDataJSON()).toEqual({op:'unsubscribe',endpoint});
+  attempts++;
+  if(attempts===1)return r.fulfill({status:503,json:{error:'Try again shortly.'}});
+  return r.fulfill({json:state()});
+ });
+ await page.goto('/settings/notifications');
+ await expect(page.getByText('Phone delivery is off for LV Zion.')).toBeVisible();
+ const off=page.getByRole('button',{name:'Turn off'});
+ await off.click();
+ await expect(page.locator('main').getByRole('alert')).toHaveText('Try again shortly.');
+ await expect(off).toBeEnabled();
+ await off.click();
+ await expect(page.getByRole('status').filter({hasText:'Phone notifications are off for this phone.'})).toBeVisible();
+ await expect(off).toHaveCount(0);
 });

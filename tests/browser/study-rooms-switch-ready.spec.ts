@@ -1,7 +1,6 @@
 import {studyPicker} from './study-picker';
 import {test,expect} from '@playwright/test';
 import {openStudyRoute} from './study-route-fixture';
-import {openManagement} from './study-navigation';
 import {addDay,vegasDay,type Booking,type BookingCommand} from '../../lib/study-rooms/domain';
 import type {StudySettings} from '../../lib/study-rooms/settings';
 
@@ -9,12 +8,45 @@ import type {StudySettings} from '../../lib/study-rooms/settings';
 const room=(n:number)=>`92000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
 const other=(over:Partial<Booking>):Booking=>({id:'93000000-0000-4000-8000-000000000010',resourceId:room(3),day:vegasDay(),start:780,end:840,state:'confirmed',mine:false,label:'Reserved',hold:false,version:1,...over});
 
-test('before both switch dates are set, booking here says it opens soon and nothing can be reserved',async({page})=>{
+test('the schedule names the current calendar and keeps existing bookings accessible',async({page})=>{
+ await page.setViewportSize({width:320,height:740});
  await openStudyRoute(page,{ready:false});
- await expect(page.getByText('Booking here opens soon.')).toBeVisible();
- await expect(page.getByRole('button',{name:'Booking not open yet'})).toBeDisabled();
+ const guidance=page.getByText('New reservations use the current Study Rooms calendar.');
+ await expect(guidance).toBeInViewport();
+ await expect(page.getByRole('button',{name:'Reserve',exact:true})).toHaveCount(0);
+ await expect(page.getByRole('button',{name:'Study Rooms settings'})).toHaveCount(0);
  await expect(page.locator('.sr-scroll button[data-available="true"]')).toHaveCount(0);
+
+ await page.setViewportSize({width:669,height:951});
+ await page.evaluate(()=>{
+  document.documentElement.setAttribute('data-lvz-beside','');
+  document.documentElement.style.fontSize='200%';
+ });
+ await page.emulateMedia({colorScheme:'dark'});
+ await expect(guidance).toBeInViewport();
+ const box=await guidance.boundingBox();
+ expect(box&&box.x>=0&&box.x+box.width<=335).toBeTruthy();
+
+ await page.getByRole('button',{name:'Bookings',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Cancel reservation',exact:true})).toBeEnabled();
 });
+
+test('a room manager cannot open the owner settings from the schedule',async({page})=>{
+ await page.route('**/api/study-rooms/settings',route=>route.fulfill({status:403,json:{error:'Only the owner can change these settings.'}}));
+ await openStudyRoute(page,{ready:false,manager:true});
+ await expect(page.getByText('New reservations use the current Study Rooms calendar.')).toBeVisible();
+ await expect(page.getByRole('button',{name:'Study Rooms settings'})).toHaveCount(0);
+});
+
+for(const ready of [false,true]){
+ test(`a booking pause suppresses booking actions when readiness is ${ready}`,async({page})=>{
+  await openStudyRoute(page,{ready,bookingsOpen:false,firstDay:addDay(vegasDay(),1)});
+  await expect(page.getByText('Bookings are paused.')).toBeVisible();
+  await expect(page.getByText('New reservations use the current Study Rooms calendar.')).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Reserve',exact:true})).toHaveCount(0);
+  await expect(page.locator('.sr-scroll button[data-available="true"]')).toHaveCount(0);
+ });
+}
 
 test('a placed member taps a booking to see the short name and purpose, and reads a notice with Reserve another time',async({page})=>{
  const today=vegasDay(),tomorrow=addDay(today,1);
@@ -105,7 +137,8 @@ test('the owner confirms the old page’s last day, sees booking here become rea
   await r.fulfill({json:settings});
  });
  await openStudyRoute(page,{manager:true,ready:false});
- await openManagement(page);
+ await page.getByRole('button',{name:'Study Rooms settings'}).click();
+ await expect(page.getByRole('heading',{name:'Study Rooms settings'})).toBeFocused();
  await expect(page.getByText('Booking here is shut.')).toBeVisible();
  await page.getByLabel('Old booking page\'s last day').fill(addDay(today,2));
  await page.getByRole('button',{name:'Confirm last day'}).click();

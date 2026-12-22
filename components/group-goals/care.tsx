@@ -71,9 +71,9 @@ export default function Care({data,send,busy,prayersEnabled=false}:Props&{prayer
    <div className="gg-post-foot">
     {sharedPrayer?<div className="gg-prayer-actions">
      <button className="ui-button ui-button-secondary gg-small-action" type="button" aria-expanded={active==='counts'}
-      aria-controls={active?'prayer-panel-'+c.id:undefined} onClick={event=>toggle('counts',event.currentTarget)}>Prayer counts</button>
+      aria-controls={active==='counts'?'prayer-panel-'+c.id:undefined} onClick={event=>toggle('counts',event.currentTarget)}>Prayer counts</button>
      {canReply&&<button className="ui-text-action" type="button" aria-expanded={active==='replies'}
-      aria-controls={active?'prayer-panel-'+c.id:undefined} onClick={event=>toggle('replies',event.currentTarget)}>Reply</button>}
+      aria-controls={active==='replies'?'prayer-panel-'+c.id:undefined} onClick={event=>toggle('replies',event.currentTarget)}>Reply</button>}
     </div>:c.kind==='prayer'?<div className="gg-reactions"><button type="button" aria-pressed={c.praying.mine.includes('amen')}
      onClick={()=>{void send('care.pray',{careId:c.id,on:!c.praying.mine.includes('amen')},true);}} aria-label={'Praying, '+c.praying.amen}>
      <span aria-hidden="true">Praying</span><span>{c.praying.amen||''}</span></button></div>:<span/>}

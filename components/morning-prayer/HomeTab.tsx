@@ -6,8 +6,8 @@ import {PWP_RECORD_URL,addDays,clockTime,currentPwp,formatDate,hostLine,longDay,
 import type {Occurrence} from './shared';
 import type {Screen} from './MorningPrayerLive';
 
-export default function HomeTab({data,rows,today,published,cap,joinable,joinGathering,busy,paired=false,month,myWeek,onWeek,onOpen,onDay,onFullSchedule,onAddGathering,onMaterials}:Screen&{
- paired?:boolean;month:string;myWeek:number;onWeek:(week:number)=>void;onOpen:(o:Occurrence)=>void;onDay:(date:string)=>void;onFullSchedule:()=>void;onAddGathering:()=>void;onMaterials:()=>void;
+export default function HomeTab({data,rows,today,published,cap,joinable,joinGathering,busy,paired=false,month,myWeek,onWeek,onOpen,onDay,onFullSchedule,onAddGathering,onMeeting,onMaterials}:Screen&{
+ paired?:boolean;month:string;myWeek:number;onWeek:(week:number)=>void;onOpen:(o:Occurrence)=>void;onDay:(date:string)=>void;onFullSchedule:()=>void;onAddGathering:()=>void;onMeeting:()=>void;onMaterials:()=>void;
 }){
  const isNextGathering=(o:Occurrence)=>o.date>=today&&o.kind==='gathering';
  const future=rows.filter(isNextGathering),upcoming=(data.upcoming||[]).filter(isNextGathering);
@@ -65,6 +65,14 @@ export default function HomeTab({data,rows,today,published,cap,joinable,joinGath
    </div>
   </section>;
 
+ const manager=paired&&cap('manage_schedule');
+ const nextMeeting=next&&data.meetingStates?.find(state=>state.occurrenceId===next.id);
+ const meetingStatus=nextMeeting?.source==='stopped'?'Joining is stopped for this date':
+  nextMeeting?.source==='date'&&!nextMeeting.configured?'Date-specific Zoom link needs review':
+  nextMeeting?.source!=='date'&&!data.seriesMeeting?.set?'Recurring Zoom link needed':
+  data.joinWindowMinutes==null?'Joining window needed':!next?'Meeting link':'';
+ const meetingSetup=manager&&meetingStatus?<TextAction onClick={onMeeting}>{meetingStatus}</TextAction>:null;
+
  const gathering=next?<section className={styles.compactSection} aria-labelledby="wm-next-title">
    <h2 className="ui-eyebrow" id="wm-next-title">Your next gathering</h2>
    <p className={styles.cardTitle}>{hostLine(next)}</p>
@@ -72,9 +80,11 @@ export default function HomeTab({data,rows,today,published,cap,joinable,joinGath
    {details(next)}
    {nextTags(next)}
    {nextActions(next)}
+   {meetingSetup}
   </section>:<section className={styles.state} aria-label="Next gathering">
    <EmptyState icon={<Sun/>} title="No gatherings scheduled yet"
     action={cap('manage_schedule')?<button type="button" className="ui-button" onClick={onAddGathering}>Add a gathering</button>:undefined}/>
+   {meetingSetup}
   </section>;
 
  const weekStrip=<section aria-labelledby="wm-week-title">

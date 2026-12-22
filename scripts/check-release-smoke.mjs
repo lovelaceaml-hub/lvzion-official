@@ -1,14 +1,53 @@
 // Node 24. Read-only route checks; Vercel deployment identity is verified separately.
+// Add --combined at the end of either command to verify the current native release state.
+// The combined profile assumes Work Mission teams and Little are enabled.
 import {pathToFileURL} from 'node:url';
 import {performance} from 'node:perf_hooks';
 
 const production = 'https://lvz.app';
-const routes = [
-  {path:'/install',mime:'text/html'},
-  {path:'/sign-in',mime:'text/html'},
-  {path:'/api/study-rooms/feed',mime:'application/json'},
-  {path:'/api/announcements/feed',mime:'application/json'},
-  {path:'/modules/media-team',redirectPath:'/sign-in',status:307},
+const html = 'text/html';
+const json = 'application/json';
+const pageRoutes = [
+  {path:'/install',mime:html},
+  {path:'/sign-in',mime:html},
+  {path:'/api/study-rooms/feed',mime:json},
+  {path:'/api/announcements/feed',mime:json},
+];
+const mediaTeamRoute = {path:'/modules/media-team',redirectPath:'/sign-in',status:307};
+
+const privateJson = (path, options = {}) => ({
+  path, mime:json, status:401, cache:'private', ...options,
+});
+const signIn = (path, app) => ({
+  path, status:307, redirectPath:'/sign-in', redirectSearch:app ? '?continue=' + app : '',
+  cache:'private',
+});
+const smokeDay = '2027-01-01'; // Required request input; signed-out reads never load this date.
+const combinedRoutes = [
+  signIn('/'),
+  signIn('/modules/media-team','media-team'),
+  signIn('/modules/worship-duty','worship-duty'),
+  {path:'/modules/guidance-teachers', status:307, redirectPath:'/modules/worship-duty', redirectSearch:''},
+  {path:'/modules/study-rooms', mime:html},
+  {path:'/talk', mime:html, cache:'private'},
+  {path:'/studio', mime:html, cache:'private', studioBody:'page'},
+  privateJson('/api/studio/owner', {varyCookie:true, studioBody:'owner'}),
+  privateJson('/api/studio/summary', {varyCookie:true, studioBody:'summary'}),
+  ...['brothers','sisters'].flatMap(team => [
+    signIn('/modules/work-mission-prayer?team=' + team, 'work-mission-' + team),
+    privateJson('/api/morning-prayer?team=' + team + '&from=' + smokeDay + '&to=' + smokeDay),
+    privateJson('/api/morning-prayer/access?team=' + team),
+  ]),
+  ...['','/send','/expressions','/sharing','/poster'].map(suffix => ({
+    path:'/mothers-love' + suffix, mime:html, frameAncestors:"'none'",
+  })),
+  {path:'/mothers-love/tv', mime:html, cache:'private', frameAncestors:"'self'"},
+  {path:'/mothers-love/tv/renderer.html', mime:html, frameAncestors:"'self'"},
+  ...['/api/mothers-love','/api/mothers-love/tv'].map(path => privateJson(path, {status:200})),
+  ...[
+    '/api/mothers-love/member','/api/mothers-love/manage','/api/members','/api/talk',
+    '/api/study-rooms?day=' + smokeDay,'/api/worship-duty','/api/assistant/chats','/api/announcements',
+  ].map(path => privateJson(path)),
 ];
 
 function targets(args) {
@@ -17,17 +56,67 @@ function targets(args) {
       /^https:\/\/lvzion-official-[a-z0-9]+(?:-[a-z0-9]+)*\.vercel\.app\/?$/.test(args[1])) {
     return {mode:'staged',origin:new URL(args[1]).origin};
   }
-  throw new Error('Use --production or --staged <exact https://lvzion-official-...vercel.app origin>.');
+  throw new Error('Use --production or --staged <exact https://lvzion-official-...vercel.app origin>, optionally followed by --combined.');
 }
 
-function redirectMatches(location, base, path) {
+function redirectMatches(location, base, path, search) {
   try {
     if (!location) return false;
     const target = new URL(location, base);
-    return target.origin === base && target.pathname === path && !target.hash && !target.username && !target.password;
+    return target.origin === base && target.pathname === path && !target.hash &&
+      !target.username && !target.password && (search === undefined || target.search === search);
   } catch {
     return false;
   }
+}
+
+function cacheMatches(headers, cache) {
+  const directives = (headers.get('cache-control') ?? '').toLowerCase().split(',').map(value => value.trim());
+  if (cache === 'private') {
+    return directives.includes('private') && directives.includes('no-store') &&
+      !directives.includes('public') && !directives.some(value => value.startsWith('s-maxage='));
+  }
+  // Vercel consumes s-maxage at the edge and sends max-age to clients.
+  return directives.includes('public') && directives.includes('max-age=60') &&
+    !directives.some(value => /^(?:private|no-store|no-cache)(?:=|$)/.test(value) ||
+      (/^(?:s-maxage|max-age)=/.test(value) && !['s-maxage=60','max-age=60'].includes(value)));
+}
+
+async function studioBodyMatches(response, kind) {
+  if (kind === 'page') {
+    const page = await response.text();
+    return page.includes('Sign in, then reopen LVZ Studio from Codex.') &&
+      !page.includes('studio-operations') && !page.includes('studio-app-status');
+  }
+
+  try {
+    const body = await response.json();
+    if (typeof body !== 'object' || !body || Object.keys(body).length !== 1) return false;
+    return kind === 'owner' ? body.owner === false : typeof body.error === 'string' && !!body.error;
+  } catch {
+    return false;
+  }
+}
+
+async function failedCheck(response, check) {
+  if (response.status !== (check.status ?? 200)) return 'status';
+  const {headers} = response;
+  if (check.redirectPath && (
+    !redirectMatches(headers.get('location'), check.redirectOrigin ?? check.origin, check.redirectPath, check.redirectSearch) ||
+    (check.redirectOrigin && headers.get('location') !== check.redirectOrigin + check.redirectPath)
+  )) return 'redirect';
+
+  const type = headers.get('content-type')?.split(';',1)[0]?.trim().toLowerCase();
+  if (check.mime && type !== check.mime) return 'content-type';
+  if (check.cache && !cacheMatches(headers, check.cache)) return 'cache-control';
+  if (check.varyCookie && !headers.get('vary')?.toLowerCase().split(',').some(value => value.trim() === 'cookie'))
+    return 'vary';
+  if (check.frameAncestors && !headers.get('content-security-policy')?.split(';').some(
+    value => value.trim() === 'frame-ancestors ' + check.frameAncestors,
+  )) return 'frame-ancestors';
+  if (check.studioBody && !await studioBodyMatches(response, check.studioBody)) return 'studio-denial';
+
+  return null;
 }
 
 /**
@@ -35,31 +124,43 @@ function redirectMatches(location, base, path) {
  * @param {(url: string, options: RequestInit) => Response | Promise<Response>} fetcher
  */
 export async function checkRelease(args, fetcher = fetch) {
-  const {mode,origin} = targets(args);
-  const checks = routes.map(route => ({origin, ...route}));
+  const combined = args.at(-1) === '--combined';
+  const {mode,origin} = targets(combined ? args.slice(0,-1) : args);
+  const selected = combined ? [
+    ...pageRoutes.map(route => ({
+      ...route,
+      cache: route.mime === json ? 'public-feed' : route.path === '/sign-in' ? 'private' : undefined,
+    })),
+    ...combinedRoutes,
+  ] : [...pageRoutes, mediaTeamRoute];
+  const checks = selected.map(route => ({origin, ...route}));
   if (mode === 'production') checks.push({
     origin:'https://www.lvz.app',path:'/',redirectPath:'/',redirectOrigin:production,status:308,
   });
-  const results = await Promise.all(checks.map(async check => {
+  const runCheck = async check => {
     const started = performance.now();
     const base = {origin:check.origin,path:check.path};
     try {
       const response = await fetcher(check.origin + check.path,{
         method:'GET',redirect:'manual',credentials:'omit',signal:AbortSignal.timeout(8000),
       });
+      const failed = await failedCheck(response, check);
+      if (!response.bodyUsed) await response.body?.cancel();
       const ms = Math.round(performance.now() - started);
-      const type = response.headers.get('content-type')?.split(';',1)[0]?.trim().toLowerCase();
-      const pass = check.redirectPath
-        ? response.status === check.status && redirectMatches(
-          response.headers.get('location'), check.redirectOrigin ?? check.origin, check.redirectPath,
-        ) && (!check.redirectOrigin || response.headers.get('location') === check.redirectOrigin + check.redirectPath)
-        : response.status === 200 && type === check.mime;
-      await response.body?.cancel();
-      return {...base,status:response.status,ms,result:pass?'pass':'unexpected-response'};
+      return {
+        ...base,status:response.status,ms,result:failed?'unexpected-response':'pass',
+        ...(combined && failed ? {failedCheck:failed} : {}),
+      };
     } catch {
       return {...base,status:0,ms:Math.round(performance.now() - started),result:'unreachable-or-timeout'};
     }
-  }));
+  };
+  const results = [];
+  // Keep deployment traffic bounded even when the combined profile gains routes.
+  const batchSize = 6;
+  for (let index = 0; index < checks.length; index += batchSize) {
+    results.push(...await Promise.all(checks.slice(index,index + batchSize).map(runCheck)));
+  }
   return {mode,origin,passed:results.every(({result}) => result === 'pass'),results};
 }
 

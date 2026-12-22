@@ -32,3 +32,10 @@
 .compact-settings .settings-notice{display:flex;align-items:flex-start;gap:8px;margin:8px 0;color:var(--lvz-ink-quiet);line-height:1.4}
 .compact-settings .settings-notice>svg{flex:none;margin-top:2px}
 .compact-settings .settings-notice small{display:block;margin-top:4px;font-size:var(--lvz-text-sm)}
+.compact-settings .notify-switch:has(input:disabled){cursor:default}
+.compact-settings .notify-switch input:focus-visible{outline-color:var(--lvz-focus)}
+.compact-settings .settings-notice[role="alert"]{color:var(--lvz-ink)}
+@media (forced-colors:active){
+ .notify-switch input{appearance:auto;width:24px;height:24px}
+ .notify-switch input::after{content:none}
+}

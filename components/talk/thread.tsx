@@ -16,7 +16,8 @@ export default function ThreadSheet({messageId,spaceId,meId,people,leader,versio
  react:(m:Message,emoji:string)=>void;openPicker:(m:Message)=>void;
  editing:Editing;setEditing:(e:Editing)=>void;saveEdit:()=>void;who:(m:Message)=>string;
 }){
- const [thread,setThread]=useState<ThreadView|null>(null),[error,setError]=useState('');
+ const [loadedThread,setThread]=useState<ThreadView|null>(null),[error,setError]=useState('');
+ const thread=loadedThread?.message.id===messageId?loadedThread:null;
  const [visible,setVisible]=useState(true),[atEnd,setAtEnd]=useState(true);
  useEffect(()=>{
   const check=()=>setVisible(document.visibilityState==='visible');
@@ -24,26 +25,31 @@ export default function ThreadSheet({messageId,spaceId,meId,people,leader,versio
   return()=>document.removeEventListener('visibilitychange',check);
  },[]);
  const follow=useRef(true);
- const sheet=useRef<HTMLDialogElement>(null),end=useRef<HTMLDivElement>(null),sequence=useRef(0),readSent=useRef('');
+ const sheet=useRef<HTMLDialogElement>(null),end=useRef<HTMLDivElement>(null),pending=useRef<AbortController|null>(null),readSent=useRef('');
 
  const load=useCallback(async()=>{
   if(!messageId)return;
-  const id=++sequence.current;
+  pending.current?.abort();
+  const controller=new AbortController();
+  pending.current=controller;
   try{
-   const response=await fetch('/api/talk/thread/'+messageId,{cache:'no-store'});
+   const response=await fetch('/api/talk/thread/'+messageId,{cache:'no-store',signal:controller.signal});
    const result=await response.json().catch(()=>null) as ThreadView|null;
-   if(id!==sequence.current)return;
+   if(controller.signal.aborted)return;
    if(!response.ok||!result?.message||result.message.id!==messageId||(onAccessCheck&&result.spaceId!==spaceId)){
     setThread(null);setError((result as {error?:string}|null)?.error??'This conversation could not be opened.');
     if(response.status===401||response.status===403||response.status===404)onAccessCheck?.();
     return;
    }
    setThread(result);setError('');
-  }catch{if(id===sequence.current)setError('Could not reach the server. Check your connection and try again.');}
+  }catch{if(!controller.signal.aborted)setError('Could not reach the server. Check your connection and try again.');}
  },[messageId,onAccessCheck,spaceId]);
  // Opening another thread or closing the sheet drops any load still on its way.
- useEffect(()=>{sequence.current++;follow.current=true;setAtEnd(true);setThread(null);setError('');readSent.current='';if(messageId)void load();},[messageId,load]);
- useEffect(()=>{if(messageId&&version)void load();},[version,messageId,load]);
+ useEffect(()=>{follow.current=true;setAtEnd(true);setThread(null);setError('');readSent.current='';},[messageId]);
+ useEffect(()=>{
+  if(messageId)void load();
+  return()=>pending.current?.abort();
+ },[version,messageId,load]);
  useEffect(()=>{const d=sheet.current;if(!d)return;if(messageId&&!d.open)d.showModal();if(!messageId&&d.open)d.close();},[messageId]);
 
  // Read up to the newest reply (or the message itself, which clears a mention on it).
@@ -70,7 +76,7 @@ export default function ThreadSheet({messageId,spaceId,meId,people,leader,versio
  const toggle=async(op:'thread.close'|'thread.mute',on:boolean)=>{
   if(!m)return;
   const done=op==='thread.close'?await send('thread.close',{messageId:m.id,closed:on},true):await send('thread.mute',{messageId:m.id,muted:on},true);
-  if(done){await load();onChanged();}
+  if(done)onChanged();
  };
  const row=(r:Message,top=false)=><li key={r.id} id={'r-'+r.id} className="talk-msg" data-first="true" data-mine={r.mine?'true':undefined} data-top={top?'true':undefined}
   onContextMenu={e=>{if(r.removed)return;e.preventDefault();onActions(r);}}>
@@ -78,7 +84,7 @@ export default function ThreadSheet({messageId,spaceId,meId,people,leader,versio
   <div className="talk-main">
    <div className="talk-meta"><strong>{who(r)}</strong><time dateTime={r.createdAt}>{timeOf(r.createdAt)}</time></div>
    <MessageContent message={r} meId={meId} who={who(r)} editing={editing} setEditing={setEditing} saveEdit={saveEdit} react={react} openPicker={openPicker}
-    vote={(x,choices)=>send('poll.vote',{messageId:x.id,choices}).then(done=>{if(done){void load();onChanged();}})}/>
+    vote={(x,choices)=>send('poll.vote',{messageId:x.id,choices}).then(done=>{if(done)onChanged();})}/>
   </div>
   {!r.removed&&<button type="button" className="talk-more" aria-label={'Actions for '+who(r)+"'s message"} onClick={()=>onActions(r)}>···</button>}
  </li>;
@@ -109,7 +115,7 @@ export default function ThreadSheet({messageId,spaceId,meId,people,leader,versio
     {/* The page's notice sits behind this modal sheet, so problems while replying show here too. */}
     {notice&&<p role="status" tabIndex={onReportUnavailable?-1:undefined} className="ui-notice talk-thread-notice" data-tone="warning">{notice}</p>}
     {thread.message.canReply?<Composer id={'talk-reply-'+thread.message.id} spaceId={spaceId} name={thread.spaceName} people={people} meId={meId} leader={leader}
-     parentId={thread.message.id} send={send} onNotice={onNotice} onSent={()=>{follow.current=true;setAtEnd(true);void load();onChanged();}} docked={false}/>
+     parentId={thread.message.id} send={send} onNotice={onNotice} onSent={()=>{follow.current=true;setAtEnd(true);onChanged();}} docked={false}/>
      :<p className="talk-closed">{thread.message.removed?'This message was removed, so it cannot get new replies.':'Replies are closed.'}</p>}
    </>}
   </div>}

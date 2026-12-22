@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile,readdir} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import {PGlite} from '@electric-sql/pglite';
+import {readAnnouncementActivity} from '../../lib/announcements/activity.ts';
 
 // Announcements audiences on the real migrations with the fictional seed only (one app plan, an-p01 to an-p05).
 // Never connects to Supabase or any hosted service.
@@ -154,7 +155,7 @@ test('Announcements audiences: the database decides who reads, who posts and wha
    type AcknowledgmentItem=Item&{canAcknowledge:boolean;acknowledged:boolean;acknowledgmentCount?:number};
    const acknowledgmentItems=(as:number)=>{
     actor=as;
-    return call<{items:AcknowledgmentItem[]}>('select public.announcements_acknowledgment_workspace() v');
+    return call<{today:string;items:AcknowledgmentItem[]}>('select public.announcements_acknowledgment_workspace() v');
    };
    const acknowledge=(as:number,id:string)=>{
     actor=as;
@@ -163,8 +164,12 @@ test('Announcements audiences: the database decides who reads, who posts and wha
    const target=await cmd(101,post('Attendance instructions',to('unit',UNIT_A1)));
    const groupTarget=await cmd(101,post('Group instructions',to('group',GROUP_B)));
    const memberItem=async(as:number)=>(await acknowledgmentItems(as)).items.find(i=>i.id===target.id);
+   const inActivity=async(as:number)=>(await readAnnouncementActivity(async()=>({
+    data:await acknowledgmentItems(as),error:null,
+   }))).some(item=>item.announcementId===target.id);
    const first=await memberItem(107);
    eq([first?.canAcknowledge,first?.acknowledged,first?.acknowledgmentCount],[true,false,undefined]);
+   ok(await inActivity(107),'Talk Activity links to the pending notice');
    const manager=await memberItem(101);
    eq([manager?.canAcknowledge,manager?.acknowledged,manager?.acknowledgmentCount],[true,false,0]);
    eq((await acknowledgmentItems(101)).items.map(i=>i.id),(await read(101)).items.map(i=>i.id),'workspace order stays the same');
@@ -183,6 +188,8 @@ test('Announcements audiences: the database decides who reads, who posts and wha
    ok(!(await tv()).items.some(i=>i.id===heldNotice.id));
 
    eq(await acknowledge(107,target.id),{ok:true,id:target.id});
+   eq(await inActivity(107),false,'the workspace acknowledgment clears the same notice from Talk Activity');
+   ok(await inActivity(105),'the receipt leaves another member’s notice pending');
    await db.query("update app_private.announcement_acknowledgments set acknowledged_at='2026-12-01 00:00Z' where announcement_id=$1",[target.id]);
    eq(await acknowledge(107,target.id),{ok:true,id:target.id});
    eq((await db.query<{date:string}>(

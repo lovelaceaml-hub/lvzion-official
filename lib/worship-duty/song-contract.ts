@@ -50,6 +50,10 @@ export function ageOf(song:{times:number;last:string|null},today:string):Age{
  const days=daysBetween(song.last,today);
  return days<=10?'red':days<=31?'yellow':'grey';
 }
+const songCodeOrder = new Intl.Collator('en', {numeric:true, sensitivity:'base'});
+const compareSongs = (a:BookSong,b:BookSong) =>
+ songCodeOrder.compare(a.code,b.code)||songCodeOrder.compare(a.title,b.title)||a.key.localeCompare(b.key);
+
 const plural=(n:number,word:string)=>`${n} ${word}${n===1?'':'s'}`;
 export function ageWords(song:{times:number;last:string|null},today:string){
  if(!song.times||!song.last)return 'Never sung';
@@ -60,12 +64,29 @@ export function ageWords(song:{times:number;last:string|null},today:string){
 /** Songs not sung for 90 days or more (never sung first), for the rarely sung list (sl-s05). */
 export function rarelySung(songs:BookSong[],today:string,days=90){
  return songs.filter(s=>s.active&&(!s.last||daysBetween(s.last,today)>=days))
-  .sort((a,b)=>(a.last??'').localeCompare(b.last??'')||a.code.localeCompare(b.code,undefined,{numeric:true}));
+  .sort((a,b)=>(a.last??'').localeCompare(b.last??'')||compareSongs(a,b));
 }
-/** Number or title match; a bare number also finds its zero-padded code ("7" finds "007"). */
+export function inSongCategory(song:BookSong,category:string){
+ return song.active&&(category==='All'||song.category===category||(category==='Appendix'&&song.key.startsWith('appx-')));
+}
+
+// Normalize punctuation and padding within each numeric part (e.g. “NS 002” and “ns-2”).
+const searchCode=(text:string)=>text.normalize('NFKC').toLowerCase().replace(/[^a-z0-9]/g,'').replace(/\d+/g,digits=>digits.replace(/^0+(?=\d)/,''));
+
 export function findSongs(songs:BookSong[],query:string,category='All'){
- const q=query.trim().toLowerCase().replace(/^#/,''),digits=/^\d{1,3}$/.test(q)?q.padStart(3,'0'):'';
- return songs.filter(s=>s.active&&(category==='All'||(category==='Appendix'?/^appx/.test(s.key):s.category===category))
-  &&(!q||s.code.toLowerCase()===q||s.code===digits||s.title.toLowerCase().includes(q)||s.code.toLowerCase().replace(/[^a-z0-9]/g,'')===q.replace(/[^a-z0-9]/g,'')));
+ const q=query.normalize('NFKC').trim().toLowerCase().replace(/^#\s*/,'');
+ const code=searchCode(q);
+ const exact=(song:BookSong)=>!!code&&searchCode(song.code)===code;
+ return songs.filter(s=>inSongCategory(s,category)&&(!q||exact(s)||s.title.normalize('NFKC').toLowerCase().includes(q)))
+  .sort((a,b)=>Number(exact(b))-Number(exact(a))||compareSongs(a,b));
 }
-export function categories(songs:BookSong[]){return [...new Set(songs.map(s=>s.category).filter((c):c is string=>!!c))].sort();}
+
+export function categories(songs:BookSong[]){
+ const names=new Set<string>();
+ for(const song of songs){
+  if(!song.active)continue;
+  if(song.category&&song.category!=='All')names.add(song.category);
+  if(song.key.startsWith('appx-'))names.add('Appendix');
+ }
+ return [...names].sort();
+}

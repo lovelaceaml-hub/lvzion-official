@@ -25,6 +25,19 @@ test('a signed-out member returns to the Talk view they opened',async({page,base
  await expect(page).toHaveURL(baseURL+'/talk/saved');
 });
 
+test('member management and the lobby help card keep their destinations after sign-in',async({page,request,baseURL})=>{
+ const helpCard=await request.get('/members/help-card',{maxRedirects:0});
+ expect(helpCard.status()).toBe(307);
+ expect(helpCard.headers().location).toBe('/sign-in?continue=members-help-card');
+
+ await page.route('**/api/members',route=>route.fulfill({status:401,json:{error:'Sign in to continue.'}}));
+ await page.goto('/members/manage');
+ const signInLink=page.getByRole('main').getByRole('link',{name:'Sign in',exact:true});
+ await expect(signInLink).toHaveAttribute('href','/sign-in?continue=members-manage');
+ await signIn(page,'/sign-in?continue=members-manage',baseURL);
+ await expect(page).toHaveURL(baseURL+'/members/manage?tab=manage');
+});
+
 test('plain sign-in still lands on Home',async({page,baseURL})=>{
  await signIn(page,'/sign-in',baseURL);
  await expect(page).toHaveURL(baseURL+'/members');
