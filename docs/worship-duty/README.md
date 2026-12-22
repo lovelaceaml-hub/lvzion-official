@@ -1,8 +1,16 @@
 # Worship Duty
 
+**December 21.** The song transfer matched 537 catalog entries, 536 lyric records and 2,127 uses across 566 history records, including 368 backfills. The source was checked twice. Keep the song history separate from roster imports to avoid counting past lists twice. The owner loaded 60 duty names for matching. The source schedule remains authoritative during reconciliation.
+
 [Open the app](https://lvz.app/modules/worship-duty)
 
 Service duty scheduling inside LV Zion Official: who serves which duty at each service, change requests, availability and the Presider's song plan. Services, people, qualifications and songs start empty and are created in this app; nothing is imported from any other application. An empty schedule is a valid state.
+
+## Guidance Teacher
+
+A Guidance Teacher sits with the children during worship. Use **Manage** on the same service as every other duty. The two Main Sanctuary positions and two Small Sanctuary positions appear under **Guidance Teachers**. Members see the sanctuary and position in My Duties, Schedule and My Week and can use the regular change and cover actions.
+
+Keep the stored department key `Children's Teachers` and the four existing duty IDs for permissions, imports, pairing rules and history. The October scheduler is obsolete. See the [retirement note](../guidance-teachers/README.md).
 
 ## Current state
 
@@ -17,7 +25,7 @@ The separate duty app (lv-zion-duties.web.app) is being rebuilt inside this modu
 
 Order: foundation, then Slice 1 (My Duty, Schedule, Can't make it), Slice 2 (Manage), Slice 3 (Presider and songs), Slice 4 (reminders and calendar link, on the shared notification service), Slice 5 (Little's planning), then the import tool and a side by side check on made-up data. The real import, switching off the old app's writers and the switch itself are separate requests.
 
-### Foundation: shared church services and the duty catalog (migration `20261218190000_worship_catalog_services`, not applied yet)
+### Foundation: shared church services and the duty catalog (migration `20261218190000_worship_catalog_services`, applied December 18, 2026 (released with dpl_2N9Ji1jvQqZ2dUoHyyB4BuhCfgNn))
 
 - **Shared church services list** (`app_private.church_services`): one row per service (worship name, service label, start and end in UTC shown in Las Vegas time, place, status, note, version). Any signed-in member can read it through `church_services_list(from,to)`; it holds times and places only, never people. The owner and Worship Duty managers change it with `church_services_command` (`add`, `update`, `cancel`), which rejects Las Vegas times that do not exist or repeat, refuses stale versions and never edits a started or cancelled service. Every change is in `church_services_audit`.
 - Every Worship Duty service points at its church service (`worship_services.church_service_id`). Moving or cancelling the church service moves or cancels the duty schedule and the members' My Week entries with it; services made by the older Setup screen get their church service automatically. Other modules (Study Rooms blocked times, Our Group attendance) may point at the same list later.
@@ -25,9 +33,9 @@ Order: foundation, then Slice 1 (My Duty, Schedule, Can't make it), Slice 2 (Man
 - **Old names**: `worship_duty_names` maps every stored name to its duty, including "Sermon" (Opening Prayer) and "Prayer of Thanks" (Thanks Prayer), for the import and the song tool.
 - **Pairs**: as before, plus a Children's Teachers place may pair with one usher duty, so a teacher who also ushers is not blocked (plan gt-f12). Opening Prayer never pairs; three duties never.
 - HTTP: `GET /api/worship-duty/board?read=catalog`, `?read=services&from=YYYY-MM-DD&to=YYYY-MM-DD`; `POST /api/worship-duty/board` with `{group:'catalog'|'services', command}`. Only named reads and operations pass (`lib/worship-duty/board-handler.ts`).
-- Checks: `tests/worship-catalog-services-database.test.ts`, `tests/worship-board-http.test.ts`.
+- Checks: `tests/worship-duty/worship-catalog-services-database.test.ts`, `tests/worship-duty/worship-board-http.test.ts`.
 
-### Slice 1: My Duties, Schedule, Can't make it, swaps and Tasks (migration `20261218200000_worship_board`, not applied yet)
+### Slice 1: My Duties, Schedule, Can't make it, swaps and Tasks (migration `20261218200000_worship_board`, applied December 18, 2026 (released with dpl_2N9Ji1jvQqZ2dUoHyyB4BuhCfgNn))
 
 - **My Duties** is a month timeline in the duty app's compact layout: a date box per service day (today in black, a feast marked with a thin warm line), your duty cards in your own pastel (time, duty, a Waiting, Swap, Day off or Cancelled chip), the next one already open with its department team (you shown as "You", empty places as "Open"). Waiting requests and swaps sit at the top with Withdraw.
 - **Can't make it** opens a sheet: "Ask my leader" with an optional reason (only the leader sees it) and "Let trained teammates offer to cover" (on by default); or, when the owner has switched swaps on, "Swap with a teammate": teammates trained for the duty who are free that day, either taking it or trading one of their own duties within 120 days. The teammate answers, then a leader of that department approves, and only then both duties change. You stay on the duty until then.
@@ -36,22 +44,22 @@ Order: foundation, then Slice 1 (My Duty, Schedule, Can't make it), Slice 2 (Man
 - **Your color**: eight pastels, picked at the bottom of My Duties and kept on this device, as in the duty app (wd-f49).
 - Database: `worship_settings` (swaps switch, off until the owner turns it on), `worship_swaps` (one waiting swap per duty; pending, accepted, approved, partner declined, declined, withdrawn), `worship_board(from,to)` (one read for all three views, up to 100 days), `worship_swap_options(service,duty)` and `worship_board_command` (`settings`, `swap_ask`, `swap_answer`, `swap_withdraw`, `swap_decide`), all audited and version-checked. Approving re-checks pairs, days off and training before both duties change.
 - HTTP: `GET /api/worship-duty/board?read=board&from=&to=` and `?read=swapOptions&serviceId=&dutyId=`; `POST` with `{group:'duty'|'cover'|'board', command}`. Screens: `components/worship-duty/board/`.
-- Checks: `tests/worship-board-database.test.ts`, `tests/worship-board-http.test.ts`, `tests/browser/worship-board.spec.ts` (fictional preview route) and `tests/browser/worship-redesign.spec.ts`.
+- Checks: `tests/worship-duty/worship-board-database.test.ts`, `tests/worship-duty/worship-board-http.test.ts`, `tests/browser/worship-board.spec.ts` (fictional preview route) and `tests/browser/worship-redesign.spec.ts`.
 
-### Slice 2: Manage with Fill, Checks and People (migration `20261218223000_worship_manage`, not applied yet)
+### Slice 2: Manage with Fill, Checks and People (migration `20261218223000_worship_manage`, applied December 18, 2026 (released with dpl_2N9Ji1jvQqZ2dUoHyyB4BuhCfgNn))
 
 Under Manage, above the duty board, "Fill, checks and people" works on one department and one month:
 
-- **Fill** proposes a member for every empty duty, the duty app's way, ported with its tests (`lib/worship-duty/fill.ts`, `tests/worship-fill.test.ts`, including the 400 made-up months check): **Usual** (learns the last 60 days' habits), **Auto** (fairest first: no other duty that day, fewest this month, least served lately, served longest ago), **Rotation** (longest wait first; Presider and Opening Prayer have their own turns; an usher duty held with a prayer is not a turn) or **Random**. In every mode an usher duty goes first to someone praying in that service, a duty with a default goes only to its default, Manual only members are never proposed, and Fill moves its own picks to free someone before leaving a duty empty. Empty duties say why (default not free, no one takes it, no one free then, only manual picks, everyone free is serving). Fill looks only at the duties each kind of service has had in the past year (every duty for a new kind). The leader can leave a proposal out, then **Save** sends the rest through the checked batch save, one service's changes together; the database checks every rule again. Duties already saved never move.
+- **Fill** proposes a member for every empty duty, the duty app's way, ported with its tests (`lib/worship-duty/fill.ts`, `tests/worship-duty/worship-fill.test.ts`, including the 400 made-up months check): **Usual** (learns the last 60 days' habits), **Auto** (fairest first: no other duty that day, fewest this month, least served lately, served longest ago), **Rotation** (longest wait first; Presider and Opening Prayer have their own turns; an usher duty held with a prayer is not a turn) or **Random**. In every mode an usher duty goes first to someone praying in that service, a duty with a default goes only to its default, Manual only members are never proposed, and Fill moves its own picks to free someone before leaving a duty empty. Empty duties say why (default not free, no one takes it, no one free then, only manual picks, everyone free is serving). Fill looks only at the duties each kind of service has had in the past year (every duty for a new kind). The leader can leave a proposal out, then **Save** sends the rest through the checked batch save, one service's changes together; the database checks every rule again. Duties already saved never move.
 - **Checks** (next four weeks): double duties, empty duties a service usually has, members on a duty while marked away, and each member's load (last 4 weeks, coming up, last served).
 - **People**: who takes which duty, Manual only, and each duty's default (Opening Prayer to the overseer is the usual one; wd-d10 a). Department members come from Organization; adding people and invitations are not part of this app (standing no).
 - Pairs always OK together: the owner only (`pair`), never with Opening Prayer.
 - Database: `worship_duty_defaults`, `worship_roster_versions` (one version per department list), `worship_pair_versions`, `worship_plan_data(department,from,to)` (up to 62 days, plus 70 days before for habits; names only for the department's own list, other duties as member ids) and `worship_manage_command` (`qualify`, `manual`, `default`, `pair`), versioned and audited (`manage.*`). Saves use the existing `worship_batch`.
 - HTTP: `GET ?read=plan&department=&from=&to=`, `?read=catalog`; `POST {group:'manage'|'batch', command}`. Screen: `components/worship-duty/board/manage-tools.tsx`.
-- Checks: `tests/worship-fill.test.ts`, `tests/worship-manage-database.test.ts`, `tests/worship-board-http.test.ts`, `tests/browser/worship-board.spec.ts` (Manage block).
+- Checks: `tests/worship-duty/worship-fill.test.ts`, `tests/worship-duty/worship-manage-database.test.ts`, `tests/worship-duty/worship-board-http.test.ts`, `tests/browser/worship-board.spec.ts` (Manage block).
 - Still to port with later slices (planner's wd-p02): View as, adding a year of services, and the import's name map checks (the cover "ask the next best" queue is Slice 4 and Feedback is Slice 5 below).
 
-### Slice 3: songs in Presider (migration `20261218233000_worship_songs`, not applied yet)
+### Slice 3: songs in Presider (migration `20261218233000_worship_songs`, applied December 18, 2026 (released with dpl_2N9Ji1jvQqZ2dUoHyyB4BuhCfgNn))
 
 Songs stay inside Worship Duty (sl-d01 b). In Presider:
 
@@ -64,10 +72,10 @@ Songs stay inside Worship Duty (sl-d01 b). In Presider:
 - **Loading the song book and lyrics** (one-time move "the song catalog", sl-d04 a): `node --experimental-strip-types scripts/worship-songs-load.mjs --catalog <song-seed.js> --lyrics <accompaniment-lyrics.json> --add-missing` prints counts only (dry run, checked 2026-12-18: 509 catalog songs, 28 Appendix songs added from the lyrics file with lengths to correct, 537 songs, 536 lyrics). `--apply` with `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SECRET_KEY` in the environment loads them through `worship_song_catalog_load` and `worship_song_lyrics_load` (server key only; never deletes; a sung song keeps its title). The input files stay outside Git. Running it on the hosted database needs the coordinator's yes for that run.
 - Database: `worship_songs.song_key` and `category`; `worship_song_lyrics`, `worship_setlists`, `worship_setlist_songs`, `worship_song_ingest_log`; reads `worship_song_book`, `worship_song_history(key)`, `worship_setlist_history(from,to)` (up to 124 days), `worship_lyrics_search(query)`, `worship_lyrics(key)`; `worship_song_command` (`record`, `remove`, audited as `songs.*`); server only: `worship_song_ingest`, `worship_song_ingest_counts`, `worship_song_catalog`, `worship_song_catalog_load`, `worship_song_lyrics_load`.
 - HTTP: `GET ?read=songBook|songHistory&key=|setlists&from=&to=|lyricsSearch&q=|lyrics&key=`; `POST {group:'songs', command}`. Screens: `components/worship-duty/board/songs.tsx` and the plan editor in `connected-workspace.tsx`.
-- Checks: `tests/worship-songs-database.test.ts`, `tests/worship-song-ingest.test.ts`, `tests/worship-song-load.test.ts`, `tests/browser/worship-songs.spec.ts`.
+- Checks: `tests/worship-duty/worship-songs-database.test.ts`, `tests/worship-duty/worship-song-ingest.test.ts`, `tests/worship-duty/worship-song-load.test.ts`, `tests/browser/worship-songs.spec.ts`.
 - The warning when a song was sung recently (sl-s03) is in Little's planning, Slice 5 below.
 
-### Slice 4: asking members to cover (migration `20261218235500_worship_cover_asks`, not applied yet)
+### Slice 4: asking members to cover (migration `20261218235500_worship_cover_asks`, applied December 18, 2026 (released with dpl_2N9Ji1jvQqZ2dUoHyyB4BuhCfgNn))
 
 The duty app's "Ask to cover", ported rule for rule:
 
@@ -76,12 +84,13 @@ The duty app's "Ask to cover", ported rule for rule:
 - The member asked answers in **Tasks › Asked to cover** (I'll cover, I can't). Yes hands the duty over at once with the asking leader's current rights (the assignment guard checks every duty rule again) and approves the member's request when there was one. The member who asked off stays on the duty until then.
 - An ask closes by itself when the duty changes another way, the request is answered, the leader loses the department, or the service starts.
 - Every command first moves on asks that ran out of time; where pg_cron exists a sweep runs every 5 minutes (`lvz-worship-cover-sweep`; undo with `select cron.unschedule('lvz-worship-cover-sweep');`).
+- **Phone settings** (migration `20261219071000_worship_notice_kinds`): notices telling leaders that something waits for them (a swap the teammate accepted, a cover ask that ended without anyone) are the `reviews` kind, so a manager's Review queues switch decides them; member notices keep the shared default (asks when an answer is needed, otherwise changes).
 - **Reminders, My Week and the calendar link**: every assignment, however it is made (Fill, a swap, a cover ask, a leader), is written to `module_activities`, which the shared calendar link, My Week and the evening reminders read (docs of the notifications build, PR 181). Nothing more is needed in Worship Duty; the notices it writes are the generic in-app kind until the shared notice kinds and summaries are released.
 - Database: `worship_cover_asks` (one open ask per duty), `worship_cover_ask_command` (`ask`, `stop`, `answer`, audited as `cover.*`), `worship_cover_asks_read` (what waits on me, asks I lead, duties that need someone), `worship_cover_candidates(service,duty)`, `worship_cover_sweep` (server and scheduler only).
 - HTTP: `GET ?read=coverAsks`, `?read=coverCandidates&serviceId=&dutyId=`; `POST {group:'coverAsk', command}`. Screens: `components/worship-duty/board/cover-asks.tsx`.
-- Checks: `tests/worship-cover-asks-database.test.ts`, `tests/worship-cover-asks.test.ts`, `tests/browser/worship-cover-asks.spec.ts`.
+- Checks: `tests/worship-duty/worship-cover-asks-database.test.ts`, `tests/worship-duty/worship-cover-asks.test.ts`, `tests/browser/worship-cover-asks.spec.ts`.
 
-### Slice 5: Little's planning, paste from a sheet, feedback (migration `20261219001000_worship_feedback`, not applied yet)
+### Slice 5: Little's planning, paste from a sheet, feedback (migration `20261219001000_worship_feedback`, applied December 18, 2026 (released with dpl_2N9Ji1jvQqZ2dUoHyyB4BuhCfgNn))
 
 The duty app's planning assistant (wd-f74) moves into Little (wd-p07), and its Sheet import becomes a paste (wd-f41). Every save still waits for the member's Yes or the leader's Save, and PostgreSQL checks every rule again.
 
@@ -92,7 +101,28 @@ The duty app's planning assistant (wd-f74) moves into Little (wd-p07), and its S
 - **Little's refusal** no longer sends members to the old app: "Open Worship Duty to do that". When do I serve next and who serves a duty (wd-s04) are answered from the member's own view. Little's starter questions in Worship Duty add Fill the open duties (leaders) and Send feedback.
 - When Worship Duty's release switch is off, all of Little's Worship areas are off too.
 - Database: `worship_feedback` (private), `worship_feedback_command` (`send`, `mark`), `worship_feedback_read`. HTTP: `GET ?read=feedback`, `POST {group:'feedback', command}`. Screens: `components/worship-duty/board/feedback.tsx`, Paste in `manage-tools.tsx`. Little: `lib/assistant/worship-little.ts`, areas `worship-songs`, `worship-planning`, `worship-feedback` in `lib/assistant/areas.ts`.
-- Checks: `tests/worship-feedback-database.test.ts`, `tests/worship-little.test.ts`, `tests/worship-sheet-paste.test.ts`, `tests/assistant-areas.test.ts`, `tests/browser/worship-planning.spec.ts`.
+- Checks: `tests/worship-duty/worship-feedback-database.test.ts`, `tests/worship-duty/worship-little.test.ts`, `tests/worship-duty/worship-sheet-paste.test.ts`, `tests/assistant-areas.test.ts`, `tests/browser/worship-planning.spec.ts`.
+
+### Import tool and side by side check (migration `20261219070000_worship_import`, applied December 18, 2026 (released with dpl_2N9Ji1jvQqZ2dUoHyyB4BuhCfgNn))
+
+The one-time move allowed by Anthony's plan choices ov-d01 and wd-d09 (dated exception in AGENTS.md). It is a script that reads the live source, never a migration of data and never runtime code. Nothing here has been run against real data.
+
+1. **Back up the duty app.** In the worship-duty-app checkout, `functions/scripts/export-firestore-backup.js --project <duty project> --output /abs/outside/git/duty-backup.json` writes every document (file mode 600). Keep it outside Git.
+2. **Dry run with the name map check.** `node --experimental-strip-types scripts/worship-import.mjs --backup /abs/duty-backup.json --report /abs/report.json` with `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SECRET_KEY` set for that run only. The screen shows counts only. Every name in the backup (duties, rosters, defaults, Manual only, availability) is matched to one lvz.app member without case, spacing or accents; the private report lists names with no member, names two members share, map entries that point nowhere, and members who are not active.
+3. **Settle names** in a private map file (`{"old spelling": "member id" | "skip"}`, outside Git) and dry run again with `--names /abs/name-map.json` until the report is empty. `--apply` refuses while a name is unsettled.
+4. **Real run** (needs Anthony's yes for that run, through the coordinator): add `--apply`, and `--place-members` if members should be added to the departments their duty app roster shows. A second run changes nothing. Both dry run and apply report source schedule issue counts and stop before calling the loader when the preflight finds a problem.
+
+What moves: services (a service at the same start and label is reused; one with no kind of worship is a Sabbath Day, as everywhere in lvz.app; a start time that does not exist or repeats in Las Vegas at the clock change is refused and reported, never shifted), every past duty as read-only history (kept even when today's rules would refuse it), upcoming duties (through the normal rules; a refused one is reported, never forced; the service's version moves on, so a Fill or edit prepared before the move is refused), roster members with no duty yet (name check, and placement with --place-members), who takes which duty, defaults, approved pairs, Manual only, weekly away by service, days away (a whole-day exception) and one service time's own available or away setting on a date (the service's own setting wins, as in the duty app; these date settings are held in `worship_import_held_availability`, so they also reach a service that is already in lvz.app or added there later for that day and time, and follow a service that moves to another day or time unless someone changed the setting since), and setlists of services already held (a list already partly recorded in lvz.app keeps its songs and gains the ones it lacks; a list from the day of the move counts only when marked sung; song history follows from them; plans for services still to come are not moved; the song book itself is the Slice 3 load script). Only empty duties are filled, so nothing entered in lvz.app is overwritten. Not moved, only counted: change requests and cover asks in progress, notification preferences (they belong to the shared notifications and are a separate request), tokens, accounts and the old assistant's chats.
+
+**Side by side check** (C1: a full month with no known differences before the switch): `node --experimental-strip-types scripts/worship-compare.mjs --backup /abs/duty-backup.json --from YYYY-MM-DD --to YYYY-MM-DD [--names ...]` compares each service (time and kind of worship) and duty, read only on both sides, and prints dates, labels, duty ids and counts, never names. Exit code 2 flags schedule differences, including conflicting aliases, duplicate services, invalid or defaulted start times, malformed source rows and unreadable assignments. A row with no valid date blocks agreement because it could belong to the comparison month. Valid cancelled services and empty assignment cells are excluded. Reconcile songs, preferences and other records separately.
+
+Database: `worship_import_people`, `worship_import_load` (dry run by default: does everything, then rolls it back), `worship_import_compare`, `worship_import_runs` (every run recorded without names), all server key only. The assignment guard lets only the loader write a past duty without today's checks. Code: `scripts/worship-import.mjs`, `scripts/worship-compare.mjs` and `scripts/worship-import/` (never runtime code, so `tests/fresh-start.test.ts` stays as it is). Rehearsed on made-up data only: `tests/worship-duty/worship-import-plan.test.ts`, `tests/worship-duty/worship-import-database.test.ts` (dry run, real run, second run, side by side, access).
+
+Runs on real data (record each run and its reconciliation here): none yet.
+
+### Review fixes (December 18, 2026)
+
+Automated review on the merged slices found twelve things, all fixed before any release (the migrations above were edited in place because none was applied): a failed Fill or paste save now drops its proposals so a retry can never overwrite another leader's change; moving a linked church service runs the Setup move checks (no duty left that the new service does not have, nobody left on a day they are away); the fall-back daylight-saving hour is refused and the hour before it accepted; the older Worship screens and Setup accept owner-added duties and departments and more than 27 duties a service; Fill reads a full year of each kind of service's usual duties; Checks sees who is away on services after the month; the song plan picker offers every active song in the book (past 500); Songs opens for song editors and recent presiders with no service to plan; an answer from a member whose turn already passed keeps the move to the next member; Little saves a song list only as a draft; pasted names match in every script (Korean names included) and an empty name matches nobody. A later pass added: the workspace carries the duty catalog (`worship_workspace_v2` redefined in `20261218190000`), so an owner-added duty shows under its own department and name and counts in its leaders' alerts; a song chosen past the first 500 keeps its title and length in the shared plan.
 
 ## Who can do what
 
@@ -124,9 +154,10 @@ Released December 16, 2026 with migration `20261216213000_my_week_cover`. Withou
 
 - **I can't make it** (My Week) runs the existing `request` command and, in the same step, records an optional reason and opens the duty for cover. The member stays assigned until the leader answers. The plain **Request change** here is unchanged and is not offered to anyone.
 - **Open duties that need cover** lists empty duties and duties opened for cover, only for members who are qualified, in the department, available and not already on a duty that cannot be paired (`app_private.worship_can_cover`, the one place to change that rule). The list never says who asked off or why (a member of the same group can still see the assigned name in the service schedule, as before).
+- **In Talk** (migration `20261219090000_talk_departments`, Talk guide): opening a duty for cover also puts a live cover card with **I can cover** in the department's Talk team space; its button is this same offer. Every department also gets that space and a Sunday **This week** card that its leaders can switch off.
 - **I can cover** is an offer, not an assignment. The duty's leader sees it in Manage with **Choose (name)**, which uses the existing `resolve` or `assign` command and all its checks.
 - Leaders get the generic "Update available" line in Home, Updates. Nothing sends email, text or push.
-- Code: `components/my-week.tsx`, `lib/my-week/`, `lib/worship-duty/cover-contract.ts`, `cover-handler.ts`, `app/api/worship-duty/cover/route.ts`. Tests: `tests/my-week.test.ts`, `tests/my-week-database.test.ts`, `tests/browser/my-week.spec.ts`.
+- Code: `components/my-week.tsx`, `lib/my-week/`, `lib/worship-duty/cover-contract.ts`, `cover-handler.ts`, `app/api/worship-duty/cover/route.ts`. Tests: `tests/my-week/my-week.test.ts`, `tests/my-week-database.test.ts`, `tests/browser/my-week.spec.ts`.
 
 ## Duty rules
 
@@ -163,7 +194,7 @@ Service applicability: every service has a Glory song. Sabbath Day and Third Day
 ## Checks
 
 ```sh
-node --experimental-strip-types --test tests/worship-duty*.test.ts
+node --experimental-strip-types --test 'tests/worship-duty/worship-duty*.test.ts'
 npm run build
 ```
 

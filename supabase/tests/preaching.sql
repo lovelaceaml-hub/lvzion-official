@@ -115,6 +115,52 @@ select pg_temp.fails(102,'session.respond',jsonb_build_object('id',(select v fro
 select pg_temp.pass((pg_temp.cmd(108,'session.respond',jsonb_build_object('id',(select v from t where k='a'),'expected',1,'expectedResponse',0,'response','accepted'))->>'version')='1','the partner accepts');
 select pg_temp.fails(108,'session.respond',jsonb_build_object('id',(select v from t where k='a'),'expected',1,'expectedResponse',0,'response','accepted'),'PR_STALE_RESPONSE','a stale answer is refused');
 
+-- A catalog rename refreshes only the generated place label on upcoming My Week items.
+savepoint place_rename;
+insert into t select 'rename-cancelled',pg_temp.cmd(107,'session.create',pg_temp.plan(array[107,108],14,'10:00','11:00'))->>'id';
+select pg_temp.cmd(107,'session.cancel',jsonb_build_object('id',(select v from t where k='rename-cancelled'),'expected',1));
+insert into t select 'rename-past',pg_temp.cmd(107,'session.create',pg_temp.plan(array[107,108],15,'10:00','11:00'))->>'id';
+-- Move this fixture into history without rewriting the generated location label.
+update app_private.preach_sessions set starts_at=now()-interval '1 day',ends_at=now()-interval '23 hours'
+ where id=(select v from t where k='rename-past')::uuid;
+update app_private.module_activities set begins_at=now()-interval '1 day',ends_at=now()-interval '23 hours'
+ where module_id=app_private.preach_module_id() and external_reference like 'preach:'||(select v from t where k='rename-past')||':%';
+insert into t select 'rename-custom',pg_temp.cmd(107,'session.create',pg_temp.plan(array[107,108],16,'10:00','11:00'))->>'id';
+update app_private.module_activities set location_label='Fictional custom meeting point'
+ where module_id=app_private.preach_module_id() and external_reference='preach:'||(select v from t where k='rename-custom')||':'||pg_temp.m(107);
+
+create temp table before_place_rename as
+ select a.id, a.recipient_member_id, t.k, to_jsonb(a) as activity
+ from app_private.module_activities a join t on a.external_reference='preach:'||t.v||':'||a.recipient_member_id
+ where a.module_id=app_private.preach_module_id() and t.k in ('a','rename-cancelled','rename-custom','rename-past');
+
+select pg_temp.cmd(104,'place.edit',jsonb_build_object('id',p.id,'expected',p.version,'label','Fictional Renamed Campus',
+ 'region',p.region,'area',p.area,'address',p.address,'kind',p.kind,'teamLimit',p.team_limit))
+ from app_private.preach_places p where p.id=pg_temp.place();
+select pg_temp.pass((select count(*)=2 and bool_and(
+ a.location_label='Fictional Renamed Campus' and to_jsonb(a)-'location_label'=b.activity-'location_label')
+ from before_place_rename b join app_private.module_activities a using(id) where b.k='a'),
+ 'place rename changes only the upcoming activity label for both partners across groups');
+select pg_temp.pass((select count(*)=4 and bool_and(to_jsonb(a)=b.activity)
+ from before_place_rename b join app_private.module_activities a using(id) where b.k in ('rename-cancelled','rename-past')),
+ 'place rename preserves cancelled activities and historical labels');
+select pg_temp.pass((select count(*)=2 and bool_and(a.location_label=case when b.recipient_member_id=pg_temp.m(107)
+ then 'Fictional custom meeting point' else 'Fictional Renamed Campus' end)
+ from before_place_rename b join app_private.module_activities a using(id) where b.k='rename-custom'),
+ 'place rename preserves a custom label even while refreshing another partner generated label');
+select pg_temp.login(107);
+select pg_temp.pass(
+ pg_temp.find(public.member_module_home()->'activities',(select id::text from before_place_rename where k='a' and recipient_member_id=pg_temp.m(107)))->>'location'='Fictional Renamed Campus'
+ and pg_temp.find(public.member_module_home()->'activities',(select id::text from before_place_rename where k='a' and recipient_member_id=pg_temp.m(108))) is null
+ and pg_temp.find(public.member_module_home()->'activities',(select id::text from before_place_rename where k='rename-cancelled' and recipient_member_id=pg_temp.m(107))) is null,
+ 'My Week returns the new label only to the recipient and keeps cancelled entries hidden');
+select pg_temp.login(108);
+select pg_temp.pass(
+ pg_temp.find(public.member_module_home()->'activities',(select id::text from before_place_rename where k='a' and recipient_member_id=pg_temp.m(108)))->>'location'='Fictional Renamed Campus'
+ and pg_temp.find(public.member_module_home()->'activities',(select id::text from before_place_rename where k='a' and recipient_member_id=pg_temp.m(107))) is null,
+ 'the partner in the other group gets their own updated My Week entry');
+rollback to savepoint place_rename;
+
 -- 6. No overlapping commitments, across groups.
 select pg_temp.fails(102,'session.create',pg_temp.plan(array[102,108],3,'10:30','11:30'),'PR_OVERLAP','a partner already committed at that time cannot be booked twice');
 select pg_temp.fails(107,'session.create',pg_temp.plan(array[107],3,'12:00','13:00'),'PR_INVALID','a plan alone must ask for a partner');
@@ -241,5 +287,61 @@ select pg_temp.fails(103,'week.publish','{"sessions":[]}','PR_INVALID','an empty
 select pg_temp.pass((pg_temp.cmd(103,'week.publish',jsonb_build_object('sessions',jsonb_build_array(jsonb_build_object('id',(select v from t where k='w1'),'expected',1),jsonb_build_object('id',(select v from t where k='w2'),'expected',1))))->>'version')='2','the leader publishes both');
 select pg_temp.pass(pg_temp.activity(108,(select v from t where k='w1'))='scheduled' and pg_temp.activity(108,(select v from t where k='w2'))='scheduled','both are on My Week and partners are asked');
 select pg_temp.pass(not has_function_privilege('authenticated','app_private.preach_act_week_publish(uuid,jsonb,boolean)','execute'),'the week handler stays private');
+
+
+-- 16. Slice 4: joining a Partner needed session, and the day-of check.
+insert into t select 'jn',pg_temp.cmd(107,'session.create',pg_temp.plan(array[107],25,'10:00','11:00')||'{"needsPartner":true}')->>'id';
+select pg_temp.fails(107,'session.join',jsonb_build_object('id',(select v from t where k='jn'),'expected',1),'PR_CLOSED','the creator cannot join their own session');
+select pg_temp.fails(106,'session.join',jsonb_build_object('id',(select v from t where k='jn'),'expected',1),'PR_DENIED','an inactive member cannot join');
+select pg_temp.pass((pg_temp.cmd(109,'session.join',jsonb_build_object('id',(select v from t where k='jn'),'expected',1))->>'version')='2','a member joins a Partner needed session');
+select pg_temp.pass((select needs_partner from app_private.preach_sessions where id=(select v from t where k='jn')::uuid)=false
+ and (select count(*) from app_private.preach_responses where session_id=(select v from t where k='jn')::uuid and session_version=2 and response='accepted')=2
+ and pg_temp.notices(107,'preach:joined:')=1 and pg_temp.activity(109,(select v from t where k='jn'))='scheduled','both are confirmed, the creator is told and it is on My Week');
+select pg_temp.fails(102,'session.join',jsonb_build_object('id',(select v from t where k='jn'),'expected',2),'PR_CLOSED','a session that has a partner cannot be joined again');
+-- A leader changes a solo session's time; a joiner does not confirm the creator for the new details.
+insert into t select 'jl',pg_temp.cmd(108,'session.create',pg_temp.plan(array[108],27,'10:00','11:00')||'{"needsPartner":true}')->>'id';
+select pg_temp.cmd(103,'session.revise',pg_temp.plan(array[108],27,'12:00','13:00')||jsonb_build_object('id',(select v from t where k='jl'),'expected',1,'reason','Later start'));
+select pg_temp.pass((pg_temp.cmd(104,'session.join',jsonb_build_object('id',(select v from t where k='jl'),'expected',2))->>'version')='3'
+ and not exists(select 1 from app_private.preach_responses where session_id=(select v from t where k='jl')::uuid and session_version=3 and member_id=pg_temp.m(108)),'the creator is asked again, not confirmed for them');
+insert into t select 'jd',pg_temp.cmd(108,'session.create',pg_temp.plan(array[108],28,'10:00','11:00')||'{"needsPartner":true}')->>'id';
+select pg_temp.cmd(103,'session.revise',pg_temp.plan(array[108],28,'12:00','13:00')||jsonb_build_object('id',(select v from t where k='jd'),'expected',1,'reason','Later start'));
+select pg_temp.cmd(108,'session.respond',jsonb_build_object('id',(select v from t where k='jd'),'expected',2,'expectedResponse',0,'response','declined'));
+select pg_temp.fails(104,'session.join',jsonb_build_object('id',(select v from t where k='jd'),'expected',2),'PR_CLOSED','a session its creator declined cannot be joined');
+
+insert into t select 'dc',pg_temp.cmd(107,'session.create',pg_temp.plan(array[107,108],26,'10:00','11:00'))->>'id';
+select pg_temp.cmd(108,'session.respond',jsonb_build_object('id',(select v from t where k='dc'),'expected',1,'expectedResponse',0,'response','accepted'));
+select pg_temp.fails(107,'day.check',jsonb_build_object('id',(select v from t where k='dc'),'expected',1,'expectedCheck',0,'answer','coming'),'PR_CLOSED','the check opens only on the session''s day');
+-- Move it to today for the check (a test shortcut; members cannot do this).
+update app_private.preach_sessions set starts_at=now(),ends_at=now()+interval '1 hour' where id=(select v from t where k='dc')::uuid;
+select pg_temp.pass((pg_temp.cmd(107,'day.check',jsonb_build_object('id',(select v from t where k='dc'),'expected',1,'expectedCheck',0,'answer','coming'))->>'version')='1','a partner says Coming on the day');
+select pg_temp.fails(108,'day.check',jsonb_build_object('id',(select v from t where k='dc'),'expected',1,'expectedCheck',1,'answer','cannot'),'PR_STALE_RESPONSE','the check version is checked');
+select pg_temp.cmd(108,'day.check',jsonb_build_object('id',(select v from t where k='dc'),'expected',1,'expectedCheck',0,'answer','cannot'));
+select pg_temp.pass(pg_temp.notices(107,'preach:cannot:')=1 and (select phase from app_private.preach_sessions where id=(select v from t where k='dc')::uuid)='published','Cannot tells the partner and never cancels by itself');
+select pg_temp.fails(105,'day.check',jsonb_build_object('id',(select v from t where k='dc'),'expected',1,'expectedCheck',0,'answer','coming'),'PR_DENIED','someone outside the session cannot answer');
+select pg_temp.fails(107,'day.check',jsonb_build_object('id',(select v from t where k='dc'),'expected',1,'expectedCheck',1,'answer','maybe'),'PR_INVALID','only Coming or Cannot');
+select pg_temp.pass((select e->'dayCheck'->>'answer' from jsonb_array_elements(pg_temp.find(pg_temp.ws(107,date_trunc('week',now() at time zone 'America/Los_Angeles')::date)->'mine',(select v from t where k='dc'))->'participants') e where e->>'name'='Hugo Example')='cannot','partners see each other''s answer for the current version');
+select pg_temp.pass(not has_table_privilege('authenticated','app_private.preach_day_checks','select'),'day checks stay private');
+
+select pg_temp.pass((select count(*) from app_private.module_notices where module_id=app_private.preach_module_id() and external_reference like 'preach:review:%' and kind is distinct from 'reviews')=0
+ and exists(select 1 from app_private.module_notices where module_id=app_private.preach_module_id() and external_reference like 'preach:review:%'),'leader review notices use the Review queues setting');
+
+
+-- 17. Slice 5a: people preached to in 20 categories, kept with each result version.
+select pg_temp.fails(107,'report.save',jsonb_build_object('id',(select v from t where k='e'),'expected',1,'expectedReport',2,'outcome','completed','note','','reason','Counts','counts',jsonb_build_object('teens',1)),'PR_INVALID','only the 20 categories are accepted');
+select pg_temp.fails(107,'report.save',jsonb_build_object('id',(select v from t where k='e'),'expected',1,'expectedReport',2,'outcome','completed','note','','reason','Counts','counts',jsonb_build_object('men_30s',100)),'PR_INVALID','a count is 0 to 99');
+select pg_temp.fails(107,'report.save',jsonb_build_object('id',(select v from t where k='e'),'expected',1,'expectedReport',2,'outcome','not-held','note','','reason','Counts','counts',jsonb_build_object('men_30s',1)),'PR_INVALID','Not held carries no counts');
+select pg_temp.fails(107,'report.save',jsonb_build_object('id',(select v from t where k='e'),'expected',1,'expectedReport',2,'outcome','completed','note','','reason','Counts','counts',(select jsonb_object_agg(k,99) from unnest(app_private.preach_count_keys()) k)),'PR_INVALID','a result carries at most 999 people in all');
+select pg_temp.pass((pg_temp.cmd(107,'report.save',jsonb_build_object('id',(select v from t where k='e'),'expected',1,'expectedReport',2,'outcome','completed','note','Good talks','reason','Added counts',
+ 'counts',jsonb_build_object('men_30s',2,'women_40s',1,'university_student_f',0)))->>'version')='3','counts are saved with a new result version');
+select pg_temp.pass(pg_temp.find(pg_temp.ws(109)->'mine',(select v from t where k='e'))->'report'->'counts'='{"men_30s":2,"women_40s":1}'::jsonb
+ and (select counts from app_private.preach_reports where session_id=(select v from t where k='e')::uuid and version=2) is null,'zeros are not stored; the earlier version keeps its own counts');
+-- Slice 5b: the result fills Our Group for each partner who went, locked and replaced as a whole.
+select pg_temp.pass((select count(*) from app_private.gg_logs g where g.preach_session_id=(select v from t where k='e')::uuid and g.deleted_at is null
+ and g.source='preaching' and g.preaching_times=1 and g.people_preached=3 and g.preaching_minutes>0
+ and g.activity_date=((select starts_at from app_private.preach_sessions where id=(select v from t where k='e')::uuid) at time zone 'America/Los_Angeles')::date)
+ =1 and exists(select 1 from app_private.gg_logs where preach_session_id=(select v from t where k='e')::uuid and member_id=pg_temp.m(107) and deleted_at is null)
+ and not exists(select 1 from app_private.gg_logs where preach_session_id=(select v from t where k='e')::uuid and member_id=pg_temp.m(109)),'the partner who confirmed gets 1 time, the minutes and the 3 people in Our Group; one who never confirmed gets nothing');
+select pg_temp.cmd(107,'report.save',jsonb_build_object('id',(select v from t where k='e'),'expected',1,'expectedReport',3,'outcome','not-held','note','','reason','Did not go'));
+select pg_temp.pass(not exists(select 1 from app_private.gg_logs where preach_session_id=(select v from t where k='e')::uuid and deleted_at is null),'a Not held correction removes the Our Group entries');
 
 rollback;

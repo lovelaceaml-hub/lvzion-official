@@ -623,7 +623,7 @@ test('a member can register with one name field and return from duplicate-ticket
       case 'register':
         registrations++;
         expect(input.member).toEqual({fullName:'Fictional Middle Member',leader:'Fictional Leader'});
-        return route.fulfill({json:{existing:true,tickets:[]}});
+        return route.fulfill({json:{tickets:[],emailed:false}});
       case 'emailLinks': return route.fulfill({json:{ok:true}});
       default: return route.fulfill({status:400,json:{error:'Unexpected operation'}});
     }
@@ -643,6 +643,7 @@ test('a member can register with one name field and return from duplicate-ticket
   await dialog.getByLabel('Email', {exact:true}).fill('member@example.invalid');
   await dialog.getByLabel('Group Leader').fill('Fictional Leader');
   await dialog.getByRole('button', {name:'Register me'}).click();
+  await expect(dialog.getByText('Use Find my tickets to request an email if a ticket is available.')).toBeVisible();
   await dialog.getByRole('button', {name:'Find my tickets'}).click();
   await dialog.getByLabel('Registration email').fill('member@example.invalid');
   await dialog.getByRole('button', {name:'Email my tickets'}).click();
@@ -816,7 +817,10 @@ for (const partySize of [2,10]) test('a guest can switch between party tickets w
   await page.getByRole('button',{name:'Close ticket options'}).click();
   await page.emulateMedia({reducedMotion:'reduce'});
   await expect(dialog.getByRole('button',{name:'Save all'})).toBeVisible();
-  for(const viewport of [{width:320,height:568},{width:568,height:320}]) {
+  for(const viewport of [
+    {width:320,height:568},{width:390,height:844},{width:466,height:678},
+    {width:669,height:951},{width:951,height:669},{width:568,height:320},
+  ]) {
     await page.setViewportSize(viewport);
     await expect(dialog.getByRole('img',{name:'Ticket QR code'})).toBeInViewport({ratio:1});
     await expect(dialog.getByRole('button',{name:'Share',exact:true})).toBeInViewport({ratio:1});
@@ -899,4 +903,159 @@ test('a device remembers the registrant and fills in later registrations and inv
   await expect(dialog.getByLabel('Full Name', {exact:true})).toHaveValue('');
   await expect(dialog.getByLabel('Group Leader')).toHaveValue('');
   expect(await page.evaluate(() => localStorage.getItem('lvz.concert.me.v1'))).toBeNull();
+});
+
+test('the lobby offers a neutral walk-in review before confirmation', async ({page}) => {
+  const confirmations: boolean[] = [];
+  await page.route('**/api/qr/session', route => route.fulfill({json:{station:'Fictional Lobby'}}));
+  await page.route('**/api/qr/station', route => {
+    if (route.request().method() === 'GET') return route.fulfill({json:{
+      event:{title:'Fictional concert',date:'2030-12-06'}, station:'Fictional Lobby', expected:2, arrived:0, guests:[
+        {id:'listed',name:'Fictional Listed Guest',partySize:1,checkedInAt:null,vip:false},
+        {id:'another',name:'Another Fictional Guest',partySize:1,checkedInAt:null,vip:false},
+      ],
+    }});
+    const input = route.request().postDataJSON();
+    confirmations.push(input.confirm);
+    return route.fulfill({status:409,json:{code:'walk_in_review',error:'Review the details before adding this walk-in.'}});
+  });
+  await page.goto('/qr');
+  for (const digit of ['1', '2', '3', '4']) await page.getByRole('button', {name:digit,exact:true}).click();
+  await page.getByRole('button', {name:'Unlock',exact:true}).click();
+  const search = page.getByPlaceholder('Search names');
+  await search.fill('listed');
+  await expect(page.getByRole('button', {name:'Check in Fictional Listed Guest'})).toBeVisible();
+  await expect(page.getByRole('button', {name:'Check in Another Fictional Guest'})).toHaveCount(0);
+  await search.clear();
+  const addGuest = page.getByRole('button', {name:'Add a walk-in guest'});
+  await page.emulateMedia({colorScheme:'dark'});
+  for (const viewport of [
+    {width:320,height:568},{width:390,height:844},{width:466,height:678},
+    {width:669,height:951},{width:951,height:669},{width:568,height:320},{width:768,height:1024},
+  ]) {
+    await page.setViewportSize(viewport);
+    await expect(addGuest).toBeInViewport({ratio:1});
+    await expect(page.getByRole('button',{name:'Lock',exact:true})).toBeInViewport({ratio:1});
+    if (viewport.width === 669) {
+      const camera = await page.getByRole('region',{name:'Scan a ticket'}).boundingBox();
+      const guestList = await page.getByRole('region',{name:'Find a guest'}).boundingBox();
+      expect(camera!.x + camera!.width).toBeLessThan(guestList!.x);
+      expect(Math.abs(camera!.width - guestList!.width)).toBeLessThan(1);
+    }
+  }
+  await page.setViewportSize({width:320,height:568});
+  await addGuest.click();
+  await expect(page.locator('.qr-bar')).toHaveAttribute('inert', '');
+  await page.locator('.qr-lock-button').evaluate(button => button.focus());
+  await expect(page.getByRole('dialog').getByLabel('Full name')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(addGuest).toBeFocused();
+  await addGuest.click();
+  const dialog = page.getByRole('dialog', {name:'Walk-in guest'});
+  await dialog.getByLabel('Full name').fill('Fictional Guest');
+  await dialog.getByLabel('Email').fill('guest@example.invalid');
+  await dialog.getByLabel('Who invited them?').fill('Fictional Host');
+  const submit = dialog.getByRole('button', {name:'Add and check in'});
+  await submit.click();
+  await expect(dialog.getByRole('alert')).toHaveText('Check the guest list and review the details. If everything is correct, submit again.');
+  await submit.click();
+  await expect(dialog.getByRole('alert')).toHaveText('This walk-in could not be added. Check the details or ask a manager for help.');
+  expect(confirmations).toEqual([false, true]);
+});
+
+test('invitation notes grow and submit from the current Concert form', async ({page}) => {
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.setViewportSize({width:375,height:812});
+  let recipients: InviteDraft[] = [];
+  const note = 'Fictional first line\nFictional second line\nFictional third line\nFictional fourth line';
+  await page.route('**/api/concert/registration', route => {
+    const input = route.request().postDataJSON();
+    expect(input.op).toBe('create');
+    recipients = input.recipients;
+    return route.fulfill({json:{invitations:[{
+      id:'fictional',name:'Fictional Guest',vip:false,hasEmail:false,accepted:false,withdrawn:false,
+      delivery:null,url:'/concert/invitation/fictional',
+    }]}});
+  });
+  const dialog = await openRegistration(page);
+  await dialog.getByRole('button', {name:'I am a member.'}).click();
+  await dialog.getByRole('button', {name:'I’m inviting someone.'}).click();
+  await dialog.getByLabel('Full Name', {exact:true}).fill('Fictional Sender');
+  await dialog.getByLabel('Email', {exact:true}).fill('sender@example.invalid');
+  await dialog.getByLabel('Group Leader').fill('Fictional Leader');
+  await dialog.getByRole('button', {name:'Continue',exact:true}).click();
+  await dialog.getByRole('button', {name:'Add recipients'}).click();
+  await dialog.getByLabel('Guest’s full name').fill('Fictional Guest');
+  await dialog.getByLabel('Relationship').fill('Friend');
+  const notes = dialog.getByRole('textbox', {name:'Important Notes (optional)'});
+  await expect(notes).toHaveAttribute('maxlength','2000');
+  const initialHeight = await notes.evaluate(field => field.clientHeight);
+  await notes.fill(note);
+  await expect.poll(() => notes.evaluate(field => field.clientHeight)).toBeGreaterThan(initialHeight);
+  for (const viewport of [{width:320,height:568},{width:1280,height:900},{width:375,height:812}]) {
+    await page.setViewportSize(viewport);
+    await expect(notes).toBeFocused();
+    await expect(notes).toHaveValue(note);
+    await expect(notes).toBeInViewport();
+  }
+  await dialog.getByRole('button', {name:'Create invitation',exact:true}).click();
+  await expect(dialog.getByRole('heading', {name:'Your invitations'})).toBeVisible();
+  await expect(dialog.getByText('Fictional first line')).toHaveCount(0);
+  expect(recipients).toEqual([{name:'Fictional Guest',relationship:'Friend',email:'',firstVisit:false,vip:null,notes:note}]);
+});
+
+test('Concert organizers can read multiline invitation notes in the guest list', async ({page}) => {
+  await page.setViewportSize({width:375,height:812});
+  const note = 'Fictional first line\nFictional second line';
+  await mockConcert(page);
+  await page.route('**/api/concert', route => route.fulfill({json:{...workspace,canManage:true,email:'organizer@example.invalid'}}));
+  await page.route('**/api/concert/attendance', route => route.fulfill({json:{event:workspace.event,tickets:[{
+    id:'10000000-0000-4000-8000-000000000003',name:'Fictional Attendee with a Long Guest Name',
+    email:'fictional-attendee-with-a-long-address@example.invalid',phone:null,partySize:2,member:false,
+    invitedBy:'Fictional Sender',createdAt:'2026-12-06T16:00:00Z',checkedInAt:null,checkedInBy:null,
+  }]}}));
+  await page.route('**/api/concert/report', route => route.fulfill({json:{invitationCount:1,intake:[],invitations:[{
+    id:'fictional',name:'Fictional Guest',details:null,registered:false,sender:'Fictional Sender',
+    relationship:'Friend',firstVisit:false,notes:note,
+  }]}}));
+  await page.goto('/modules/concert#guests');
+  await page.getByText('Named invitations', {exact:true}).click();
+  const notes = page.locator('.cc-invitation-report-notes');
+  await expect(notes).toBeVisible();
+  expect(await notes.textContent()).toContain(note);
+  await expect(notes).toHaveCSS('white-space','pre-wrap');
+  await page.setViewportSize({width:669,height:951});
+  await page.locator('.wd-sheep-button').click();
+  const little = page.locator('dialog.wd-assist');
+  await expect(little).toHaveAttribute('data-beside','true');
+  await expect(page.locator('html')).toHaveAttribute('data-lvz-beside','true');
+  const row = page.locator('.cc-guests .ui-row');
+  await expect(row).toHaveCSS('display','grid');
+  const details = await row.locator('.ui-row-body').boundingBox();
+  const actions = await row.locator('.cc-row-actions').boundingBox();
+  expect(details!.y+details!.height).toBeLessThanOrEqual(actions!.y);
+});
+
+test('the Concert invitation clock and registration fit beside Little on the inner screen', async ({page}) => {
+  await page.setViewportSize({width:669,height:951});
+  await page.clock.setFixedTime(new Date('2026-12-01T18:00:00Z'));
+  await page.emulateMedia({reducedMotion:'reduce',colorScheme:'dark'});
+  await mockConcert(page);
+  await page.goto('/modules/concert');
+  await page.locator('.wd-sheep-button').click();
+  const little = page.locator('dialog.wd-assist');
+  await expect(little).toHaveAttribute('data-beside','true');
+  await expect(page.locator('html')).toHaveAttribute('data-lvz-beside','true');
+  const header = page.locator('.ml-header');
+  const button = page.getByRole('button',{name:'Tap here to register',exact:true});
+  await expect(button).toBeInViewport({ratio:1});
+  await expect(header.locator('.ml-time-unit')).toHaveCount(4);
+  await expect.poll(() => header.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  const panel = (await little.boundingBox())!;
+  for (const control of [header, button]) {
+    const bounds = (await control.boundingBox())!;
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(panel.x + 1);
+  }
+  await button.click();
+  await expect(page.getByRole('button',{name:'I am a guest.'})).toBeInViewport();
 });

@@ -1,6 +1,7 @@
 import {reply} from '../../../lib/server/http';
 import {memberClient,signInRequired} from '../../../lib/server/member-route';
 import {commandFailure} from '../../../lib/group-goals/contract';
+import {groupPrayersEnabled} from '../../../lib/server/group-prayers';
 export const dynamic='force-dynamic';
 
 export async function GET(request:Request){
@@ -24,6 +25,6 @@ export async function GET(request:Request){
  if(!group&&chosen&&!first.error&&(first.data as {groupId?:string|null}|null)?.groupId!==chosen)hub=await client.rpc('group_hub_workspace',{p_group:chosen});
  const hubData=hub.data as {groupId?:string|null}|null;
  const agrees=!hub.error&&hubData!==null&&(hubData.groupId??null)===chosen;
- return reply({...(goals.data as object),hub:agrees?hubData:null,
+ return reply({...(goals.data as object),prayersEnabled:groupPrayersEnabled(),hub:agrees?hubData:null,
   hubError:agrees?null:hub.error?commandFailure(hub.error).error:'Students, care and the calendar did not load. Refresh to try again.'});
 }

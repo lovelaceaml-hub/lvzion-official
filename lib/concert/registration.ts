@@ -1,13 +1,16 @@
 /** Shared input rules for named event registrations. */
 import {ConcertError, MAX_PARTY, object, partyValue} from './domain.ts';
 import {signupNames} from '../signup-name.ts';
+import {signupPasswordFeedback} from '../signup.ts';
 
 export const CHURCH_TITLES = ['Pastor', 'Elder', 'Missionary', 'Deacon/ness', 'Brother', 'Sister'] as const;
+export const MAX_INVITATION_NOTES = 2000;
 export type InviteDraft = {
   name: string;
   relationship: string;
   email: string;
   firstVisit: boolean;
+  notes?: string;
   vip: {title: string; organization: string; category: string} | null;
 };
 export type InviteSummary = {
@@ -68,6 +71,15 @@ export function attendeeNames(value: unknown) {
   return value.map(guestName);
 }
 
+function invitationNotes(value: unknown) {
+  if (value == null) return null;
+  if (typeof value !== 'string' || value.length > MAX_INVITATION_NOTES ||
+    /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value)) {
+    throw new ConcertError('Enter notes using up to ' + MAX_INVITATION_NOTES + ' characters.');
+  }
+  return value.replace(/\r\n?/g, '\n').trim() || null;
+}
+
 export function inviteRecipients(value: unknown) {
   if (!Array.isArray(value) || value.length < 1 || value.length > MAX_PARTY) throw new ConcertError('Enter 1 to 10 invitations at a time.');
   return value.map(item => {
@@ -78,6 +90,7 @@ export function inviteRecipients(value: unknown) {
       relationship: field(input.relationship, 'your relationship'),
       email: input.email ? registrationEmail(input.email) : null,
       firstVisit: input.firstVisit === true,
+      notes: invitationNotes(input.notes),
       vip: vip && {title: field(vip.title, 'a VIP title'), organization: field(vip.organization, 'a VIP organization'), category: field(vip.category, 'a VIP category')},
     };
   });
@@ -91,4 +104,12 @@ export function ticketRecords(value: unknown) {
       checkedInAt:typeof record.checkedInAt === 'string' ? record.checkedInAt : null,
       companionToken:typeof record.companionToken === 'string' && /^[\w-]{43}$/.test(record.companionToken) ? record.companionToken : undefined};
   });
+}
+
+/** Called only after the one-use setup proof has been redeemed. */
+export function setupAccountCreationError(code:string|undefined) {
+  const feedback = signupPasswordFeedback(code);
+  return feedback
+    ? new ConcertError(feedback+' Request a new verification link below.',400,'weak_password')
+    : new ConcertError('Use your existing LV Zion sign-in or password recovery.',409);
 }

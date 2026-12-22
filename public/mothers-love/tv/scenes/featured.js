@@ -292,8 +292,8 @@ function featuredAdvance() {
   V.flipOutFinisher = onFlipOutEnd;
 }
 
-function featuredTickAge(dt) {
-  if (S.sceneAge >= 15 && !V.featuredAdvanced) {
+function featuredTickAge() {
+  if (S.sceneDwellAge >= 15 && !V.featuredAdvanced) {
     V.featuredAdvanced = true;
     featuredAdvance();
   }
@@ -311,7 +311,7 @@ function mountFeatured(root) {
   FEATURED_PASS_TOKEN = FEATURED_PASS_ID;
   FEATURED_FLIP_CANCEL?.();
   FEATURED_FLIP_CANCEL = null;
-  V.featuredAdvanced = S.sceneAge >= 15;
+  V.featuredAdvanced = S.sceneDwellAge >= 15;
   V.flipping = false;
   V.actors.forEach((a, i) => {
     a.expression = FEATURED_PASS_ID;

@@ -9,6 +9,7 @@ export type MaterialBody={title:string;summary:string;items:string[];sourceLabel
 export type Material={key:string;kind:'pwp'|'reading';revision:number;body:MaterialBody;startsOn?:string|null;endsOn?:string|null};
 export type Draft=Material&{id:string;sourceState:'checked'|'incomplete'};
 export type Workspace={
+ team?:WorkMissionTeam;
  version:number;occurrences:Occurrence[];requests:HostRequest[];capabilities:Capability[];drafts:Draft[];
  eligibleHosts:{id:string;name:string;canSignIn?:boolean}[];pausedHosts?:{id:string;name:string}[];openDates?:Occurrence[];timezone:string;setupComplete:boolean;meetingAccessConfigured:boolean;
  materials?:Material[];materialCatalog?:Material[];upcoming?:Occurrence[];ownHosting?:Occurrence[];
@@ -26,15 +27,39 @@ export const monthLabel=(month:string)=>new Intl.DateTimeFormat('en-US',{month:'
 export const shiftMonth=(month:string,delta:number)=>{const [y,m]=month.split('-').map(Number);return new Date(Date.UTC(y,m-1+delta,1)).toISOString().slice(0,7);};
 export const MONTH_PATTERN=/^[0-9]{4}-(0[1-9]|1[0-2])$/;
 export const lines=(text:string)=>text.split('\n').map(x=>x.trim()).filter(Boolean);
-/** Same-origin, uncached JSON request. Throws the server's error text when the response is not OK. */
-export async function requestJSON<T>(url:string,options:RequestInit={},fallback='This request cannot be completed.'):Promise<T>{
- const response=await fetch(url,{...options,cache:'no-store',credentials:'same-origin'});
- let body;try{body=await response.json();}catch{throw new Error('Unable to read the server response.');}
- if(!response.ok)throw new Error(body?.error||fallback);
- return body as T;
+export type WorkMissionTeam='brothers'|'sisters';
+export function parseWorkMissionTeam(value:unknown):WorkMissionTeam|null{
+ return value==='brothers'||value==='sisters'?value:null;
 }
-export const postJSON=<T>(url:string,payload:unknown,fallback?:string)=>
- requestJSON<T>(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)},fallback);
+
+export class WorkMissionRequestError extends Error{
+ readonly status:number;
+ constructor(message:string,status:number){super(message);this.status=status;}
+}
+
+/** A request scope belongs to one mounted series, including every step of a bulk import. */
+export function workMissionRequests(team:WorkMissionTeam|null,scope:()=>AbortSignal|undefined){
+ async function get<T>(path:string,options:RequestInit={},fallback='This request cannot be completed.'):Promise<T>{
+  const active=scope();
+  if(!active)throw new DOMException('The team view is no longer open.','AbortError');
+  const signal=options.signal?AbortSignal.any([active,options.signal]):active;
+  signal.throwIfAborted();
+  const url=new URL(path,window.location.origin);
+  if(team)url.searchParams.set('team',team);
+  const response=await fetch(url.pathname+url.search,{...options,signal,cache:'no-store',credentials:'same-origin'});
+  let body;
+  try{body=await response.json();}catch{signal.throwIfAborted();throw new Error('Unable to read the server response.');}
+  signal.throwIfAborted();
+  if(!response.ok)throw new WorkMissionRequestError(body?.error||fallback,response.status);
+  if(team&&url.pathname==='/api/morning-prayer'&&body?.team!==team)
+   throw new WorkMissionRequestError('The selected Work Mission schedule could not be verified.',503);
+  return body as T;
+ }
+ const post=<T>(path:string,payload:unknown,fallback?:string)=>
+  get<T>(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)},fallback);
+ return {get,post};
+}
+export type WorkMissionRequests=ReturnType<typeof workMissionRequests>;
 /** Calendar date arithmetic on YYYY-MM-DD strings (UTC noon, so the device timezone never shifts the day). */
 export const addDays=(date:string,days:number)=>{const d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);};
 /** Monday of the week that holds the date. */

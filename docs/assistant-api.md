@@ -5,7 +5,7 @@
 All four routes:
 
 - need a signed-in member (the existing lvz.app session cookie); otherwise `401`.
-- are off unless Little Assistant is configured (`LVZ_ASSISTANT_ENABLED=true` plus an `ANTHROPIC_API_KEY` server secret; the model is `LVZ_ASSISTANT_MODEL`, default `claude-haiku-5-5`); otherwise `503` with `code: "disabled"`.
+- are off unless Little Assistant is configured (`LVZ_ASSISTANT_ENABLED=true` plus an `OPENAI_API_KEY` server secret; the model is `LVZ_ASSISTANT_MODEL`, default `gpt-6-luna`); otherwise `503` with `code: "disabled"`.
 - answer JSON with `Cache-Control: private, no-store`.
 - `POST` bodies must be same-origin `application/json`, at most 8 KB.
 
@@ -33,16 +33,16 @@ Little Assistant reads each area with that module's own database function, as th
 |---|---|---|
 | `apps` | Apps home and notices | (read only) |
 | `members` | Own profile, directory, departments, groups, units, managed members | Members app commands (e.g. own contact details; leader actions where their role allows) |
-| `worship-duty` | Services, duties, requests, days off | Request a change, withdraw, availability; leaders: assign or clear |
+| `worship-duty` | Services, duties including Guidance Teacher, requests, days off | Request a change, withdraw, availability; leaders: assign or clear |
 | `study-rooms` | One day's rooms and bookings | Reserve, cancel and the other booking actions |
 | `group-goals` | Goals and progress | Log progress, goals |
 | `group-hub` | Students, care, calendar, talk | Our Group hub commands |
 | `gospel-planning` | The week's plan, sessions, updates | Gospel Planning commands |
-| `guidance-teachers` | One date's services and positions | Guidance Teachers commands |
 | `morning-prayer` | The next two weeks of prayer meetings | Work Mission Prayer commands |
 | `contacts` | Own private contacts and agenda | Contacts commands |
 | `concert` | Own event invitations and tickets | (read only) |
 | `display` | Church Display screens and playlists | (read only) |
+| `talk` | Your Talk spaces with what is new, and one space's new messages (or the last 30) in plain text, for summaries | (read only: Little never posts or marks read) |
 
 An area whose module is switched off for the deployment (Worship Duty: `LVZ_WORSHIP_DUTY_ENABLED`; Contacts: its release switch) is not offered.
 
@@ -160,8 +160,15 @@ Items the server offers on its own (today: `topics`) carry a `kind` so the inter
 
 Waiting decisions and coming duties are `reminder`; the member's own waiting request is `update`. `insight` is reserved for proactive suggestions. While a question is being answered the interface shows "Little is on it!"; the server sends no separate status text.
 
+## Attachment requests
+
+`POST /api/assistant/ask` accepts one optional `attachment` object with `name` and base64 `data`. The decoded file may be up to 2 MB. The server validates the bytes against the filename extension and sends a generic filename to OpenAI. Accepted types are PNG, JPEG, WebP, PDF, TXT, CSV, DOCX, XLSX and PPTX. A file-only UI submission sends a default prompt. The same question allowance applies.
+
+Little analyzes the supplied file and prompt without module tools, earlier messages, or save proposals on that turn. LVZ keeps the text question and reply. In full mode those may become context in later turns. Raw attachment bytes and the filename stay out of chat history.
+
 ## Privacy and permissions
 
 - Little Assistant sees only what the member's own screens show, read through each module's own functions as that member. Other members' names stay hidden where the app hides them.
+- Some fields never reach Little at all, even though the member's own screen shows them. An area lists them in `neverRead` (`lib/assistant/areas.ts`), and `lib/assistant/redact.ts` removes them from every read before the model sees it ("care.details" for a key under the top-level `care` list, "**.note" for that key at any depth). Today: Group care items (title and details), student notes, personal log notes and overseer request text; Preaching availability, free or busy hints, day-of answers, change and reject reasons, report notes and counts, place suggestion notes and decline reasons, and favorite places and regions. A module that keeps something from the assistant adds its fields to its area's list and a test, as `tests/assistant/assistant-redact.test.ts` does. Little can still add a new note through the module's command; it just never reads one back. Because a save replaces the whole record, Little may not propose an edit that would overwrite something it never saw (an existing log entry, student or care item, Preaching availability, a report correction): the area's `blind` check refuses it, at proposal and again on Yes, and Little sends the member to the app.
 - Chats, messages, proposals and usage rows are private to their member (row-level security), and readable only through these routes.
 - Saving always goes through the module's own command function as the signed-in member, so the database refuses anything the member could not do by hand. A stored proposal is re-checked by the module's parser before it runs.

@@ -74,17 +74,28 @@
 /* Full-screen player and the pairing screen. */
 .cd-screen{width:100vw;height:100dvh;background:var(--lvz-ink);display:grid;place-items:center;overflow:hidden}
 .cd-screen .cd-stage{width:min(100vw,177.77778dvh);max-height:100dvh}
-.cd-device-pair{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2cqw;width:100%;height:100%;padding:0 8cqw;background:var(--lvz-ground);color:var(--lvz-ink);font-family:var(--lvz-font-sans)}
+.cd-device-pair{display:flex;overflow:auto;flex-direction:column;align-items:flex-start;justify-content:safe center;gap:2cqw;width:100%;height:100%;padding:4cqw 8cqw;background:var(--lvz-ground);color:var(--lvz-ink);font-family:var(--lvz-font-sans)}
 .cd-device-pair .cd-mark{position:static;font-size:2.2cqw;color:var(--lvz-ink)}
 .cd-device-pair h1{margin:0;font:var(--lvz-weight-regular) 5.4cqw/1.08 var(--lvz-font-serif)}
 .cd-device-pair p{margin:0;max-width:52ch;font-size:2.1cqw;line-height:1.45;color:var(--lvz-ink-quiet)}
-.cd-device-pair form{display:flex;flex-wrap:wrap;gap:1.4cqw;align-items:center;max-width:100%}
-.cd-device-pair input{min-height:max(48px,5cqw);min-width:min(32cqw,100%);padding:0 1.6cqw;border:max(1px,.15cqw) solid var(--lvz-line-input);border-radius:var(--lvz-radius-md);background:var(--lvz-surface);color:var(--lvz-ink);font-size:max(16px,2.4cqw);letter-spacing:.14em;text-align:center}
+.cd-device-pair form{display:flex;flex-wrap:wrap;gap:1.4cqw;align-items:center;width:100%;max-width:100%}
+.cd-device-pair input{min-height:max(48px,5cqw);width:min(34cqw,100%);min-width:0;max-width:100%;padding:0 1.6cqw;border:max(1px,.15cqw) solid var(--lvz-line-input);border-radius:var(--lvz-radius-md);background:var(--lvz-surface);color:var(--lvz-ink);font-size:max(16px,2.4cqw);letter-spacing:.14em;text-align:center}
 .cd-device-pair button{min-height:max(48px,5cqw);padding:0 3cqw;border:0;border-radius:var(--lvz-radius-md);background:var(--lvz-accent);color:var(--lvz-on-accent);font-size:max(16px,2.2cqw);font-weight:var(--lvz-weight-strong)}
 .cd-device-pair button:disabled{opacity:.55;cursor:not-allowed}
 .cd-device-pair .cd-pair-error{color:var(--lvz-danger)}
+.cd-device-pair :is(input,button):focus-visible{outline:2px solid var(--lvz-accent);outline-offset:3px}
 @media (max-aspect-ratio:1/1){.cd-screen .cd-stage:has(.cd-device-pair){aspect-ratio:auto;width:100vw;height:100dvh;max-height:none}}
-@media (max-width:700px){.cd-device-pair{padding:0 var(--lvz-gutter);gap:10px}.cd-device-pair h1{font-size:24px}.cd-device-pair p{font-size:14px}.cd-device-pair .cd-mark{font-size:16px}}
+@media (max-width:700px){
+ .cd-device-pair{padding:var(--lvz-gutter);gap:.625rem}
+ .cd-device-pair h1{font-size:1.5rem}
+ .cd-device-pair p{font-size:.9375rem}
+ .cd-device-pair .cd-mark{font-size:1rem}
+ .cd-device-pair input{width:min(14rem,100%);font-size:clamp(16px,6vw,1.25rem);letter-spacing:.08em}
+}
+@media (max-width:380px){
+ .cd-device-pair form{display:grid;grid-template-columns:minmax(0,1fr);gap:.5rem}
+ .cd-device-pair input,.cd-device-pair button{width:100%}
+}
 @media (prefers-reduced-motion:reduce){.cd-stage *,.cd-stage *::before,.cd-stage *::after{animation:none!important;transition:none!important}}
 
 /* Per-screen motion settings chosen by the display manager. Still and system reduced motion both stop everything. */
@@ -155,3 +166,22 @@
 .cd-room-day i[data-past]{opacity:.35}
 .cd-room-day b{position:absolute;top:-.2cqw;bottom:-.2cqw;width:.3cqw;background:var(--lvz-time-marker,var(--lvz-accent))}
 .cd-rooms-reserve{margin:1.6cqw 0 0;font-size:1.9cqw;color:var(--lvz-ink-quiet)}
+/* Lobby QR code to book a free room (cd-s06). */
+.cd-rooms-reserve{display:flex;align-items:center;gap:1.4cqw}
+.cd-rooms-reserve p{margin:0}
+.cd-rooms-qr{display:block;width:7cqw;aspect-ratio:1;padding:.4cqw;border-radius:var(--lvz-radius-md,10px);background:#fff}
+.cd-rooms-qr svg{display:block;width:100%;height:100%}
+/* Announcements from the Announcements app (an-p07). */
+.cd-notices{display:flex;flex-direction:column;gap:1.4cqw;max-width:58cqw}
+.cd-notice{display:grid;gap:.5cqw;padding:1.4cqw 0;border-top:max(1px,.12cqw) solid var(--lvz-line)}
+.cd-notice strong{font-size:2.8cqw;font-weight:var(--lvz-weight-bold);line-height:1.2}
+.cd-notice span{font-size:2.1cqw;line-height:1.4;color:var(--lvz-ink-quiet);display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cd-notices[data-single] .cd-notice{border-top:0}
+.cd-notices[data-single] .cd-notice strong{font-size:4cqw}
+.cd-notices[data-single] .cd-notice span{font-size:2.8cqw;-webkit-line-clamp:4;line-clamp:4}
+/* Serving today: services and departments, no names (cd-f17). */
+.cd-serving-row{grid-template-columns:14cqw 1fr;row-gap:.4cqw}
+.cd-serving-row small{grid-column:2;font-size:2cqw;color:var(--lvz-ink-quiet)}
+/* Keep the serving list left of the slide art. */
+.cd-kind-serving .cd-rooms{max-width:58cqw}
+.cd-kind-serving .cd-serving-row span,.cd-kind-serving .cd-serving-row small{overflow-wrap:anywhere}

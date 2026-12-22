@@ -12,3 +12,10 @@ export const WORSHIP_CHANGED='lvz:worship-changed';
 export const WORSHIP_GOTO='lvz:worship-goto';
 /** Open the assistant on a chat, a new chat, or a new chat that asks `ask` straight away. */
 export function openAssistant(chatId?:string,ask?:string){window.dispatchEvent(new CustomEvent(ASSISTANT_OPEN,{detail:{chatId,ask}}));}
+/** Home worked out a new Needs you count (lib/frame/needs.ts); the sheep shows it. */
+export const NEEDS_CHANGED='lvz:needs-changed';
+/** The Apps sheet saved the member's favorites ({favorites, favoriteVersion}); Home's Quick access follows. */
+export const FAVORITES_CHANGED='lvz:favorites-changed';
+/** Open the one Apps sheet from anywhere in a page. */
+export const APPS_OPEN='lvz:apps-open';
+export function openAppsSheet(){window.dispatchEvent(new Event(APPS_OPEN));}

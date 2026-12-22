@@ -5,7 +5,7 @@ import {body} from '../../../../lib/server/http';
 import {verifyHuman} from '../../../../lib/server/bot-protection';
 import {consumeLoginLimit} from '../../../../lib/server/login';
 import {ConcertError, identifier, inviteToken, inviterNameValue, object, parsePublicEvent} from '../../../../lib/concert/domain';
-import {attendeeNames, field, guestName, inviteRecipients, memberDetails, registrationEmail} from '../../../../lib/concert/registration';
+import {attendeeNames, field, guestName, inviteRecipients, memberDetails, setupAccountCreationError, registrationEmail} from '../../../../lib/concert/registration';
 import {
   deliverConcertMail, issueProof, namedInvitation, namedInviteToken, namedInviteUrl, redeemProof,
   requireProof, rpc, sendInvitationStatusLink, sessionProof, setupPinMatches, ticketList, type ProofPurpose,
@@ -67,7 +67,7 @@ async function finishSetup(admin: Admin, input: Input) {
       ...(typeof signUpTicket === 'string' ? {lvz_signup_ticket: signUpTicket} : {})},
   });
   // Existing accounts are never reset or overwritten by concert enrollment.
-  if (created.error || !created.data.user) throw new ConcertError('Use your existing LV Zion sign-in or password recovery.', 409);
+  if (created.error || !created.data.user) throw setupAccountCreationError(created.error?.code);
   const signedIn = await client.auth.signInWithPassword({email, password});
   if (signedIn.error || signedIn.data.user?.id !== created.data.user.id) throw new ConcertError('Your account is ready. Sign in with your new password.', 409);
   const memberId = await completeEnrollment(client);
@@ -89,7 +89,7 @@ async function registrations(admin: Admin, input: Input) {
       id, eventId:identifier(input.eventId), digest:digest(ticketTokenFor(id)), intake,
     }));
     if (result.existing === true) {
-      throw new ConcertError('A member with this name and group leader already has a ticket. Ask concert staff to look up the registration.', 409);
+      throw new ConcertError('Review the details or ask concert staff for help with this registration.', 409);
     }
     scheduleConcertSheetSync();
     return {tickets:await displayTickets(result.tickets)};
@@ -140,7 +140,7 @@ async function registrationResult(result: Input) {
       hostParty && deliverConcertMail('host_party',hostParty),
     ]);
   });
-  return {tickets: await displayTickets(result.tickets), existing: result.existing === true, emailed: Boolean(delivery)};
+  return {tickets: await displayTickets(result.tickets), emailed: Boolean(delivery)};
 }
 
 async function senderInvitations(admin: Admin, input: Input) {
@@ -191,13 +191,14 @@ async function senderInvitations(admin: Admin, input: Input) {
       .map(row => deliverConcertMail('registered', String(row.id))));
   });
   return {...(isNewBatch ? {batchProof:sessionProof('batch', sender, scope)} : {}),
-    invitations: invitations.map(({notification: _notification, ...row}) => ({...row, url: namedInviteUrl(String(row.id))}))};
+    invitations: invitations.map(({notification: _notification, notes: _notes, ...row}) => ({...row, url: namedInviteUrl(String(row.id))}))};
 }
 
 export async function POST(request: Request) {
   try {
     let input: Input;
-    try { input = await body(request,32_768); await verifyHuman(); }
+    // Ten notes of up to 2,000 characters can exceed the old byte limit in UTF-8.
+    try { input = await body(request,96 * 1024); await verifyHuman(); }
     catch { throw new ConcertError('Please reload the page and try again.', 403, 'verification'); }
 
     const key = input.email ? registrationEmail(input.email) : digest(String(input.challenge ?? input.proof ?? input.invitation ?? input.requestId ?? 'anonymous'));

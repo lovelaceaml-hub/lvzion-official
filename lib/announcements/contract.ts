@@ -6,7 +6,8 @@
 export type AudienceKind='everyone'|'group'|'unit'|'department';
 export type Audience={kind:AudienceKind;id:string|null;name:string|null};
 export type Item={id:string;title:string;body:string|null;link:string|null;public:boolean;onTv:boolean;pinned:boolean;held:boolean;startsOn:string|null;endsOn:string|null;
- createdAt:string;audience:Audience;canRemove:boolean;canPin:boolean};
+ createdAt:string;audience:Audience;canRemove:boolean;canPin:boolean;
+ canAcknowledge?:boolean;acknowledged?:boolean;acknowledgmentCount?:number};
 export type Place={id:string;name:string};
 /** groups and departments list only what this member may post to (all for a manager, their own groups for a group leader). */
 export type Workspace={today:string;canPost:boolean;canPostEveryone:boolean;groups:(Place&{units:Place[]})[];departments:Place[];items:Item[]};
@@ -17,7 +18,8 @@ export type Command=
    public:boolean;onTv:boolean;pinned:boolean;startsOn:string|null;endsOn:string|null}
  |{op:'remove';requestId:string;id:string}
  |{op:'pin';requestId:string;id:string;pinned:boolean}
- |{op:'release';requestId:string;id:string};
+ |{op:'release';requestId:string;id:string}
+ |{op:'acknowledge';id:string};
 
 export class ContractError extends Error{}
 const fail=(message='Check the details and try again.'):never=>{throw new ContractError(message);};
@@ -70,6 +72,10 @@ export function parseCommand(value:unknown):Command{
   return {op:'post',requestId:uuid(input.requestId),title,body:text(input.body,1000,'message',false),link,audience:to,
    public:input.public as boolean,onTv,pinned:flag(input.pinned),startsOn,endsOn};
  }
+ if(input.op==='acknowledge'){
+  only(input,['op','id']);
+  return {op:'acknowledge',id:uuid(input.id)};
+ }
  if(input.op==='release'){
   only(input,['op','requestId','id']);
   return {op:'release',requestId:uuid(input.requestId),id:uuid(input.id)};
@@ -94,11 +100,14 @@ function audienceOf(value:unknown):Audience{
 }
 export function parseWorkspace(value:unknown):Workspace{
  const w=object(value);
+ const manager=w.canPostEveryone===true;
  const items=Array.isArray(w.items)?w.items.map(object).map(i=>({id:String(i.id),title:String(i.title??''),body:str(i.body),link:str(i.link),public:i.public===true,
   onTv:i.onTv===true,pinned:i.pinned===true,held:i.held===true,startsOn:str(i.startsOn),endsOn:str(i.endsOn),createdAt:String(i.createdAt??''),audience:audienceOf(i.audience),
-  canRemove:i.canRemove===true,canPin:i.canPin===true})):[];
+  canRemove:i.canRemove===true,canPin:i.canPin===true,canAcknowledge:i.canAcknowledge===true,
+  acknowledged:i.canAcknowledge===true&&i.acknowledged===true,
+  acknowledgmentCount:manager&&typeof i.acknowledgmentCount==='number'&&Number.isSafeInteger(i.acknowledgmentCount)&&i.acknowledgmentCount>=0?i.acknowledgmentCount:undefined})):[];
  const groups=Array.isArray(w.groups)?w.groups.map(object).map(g=>({id:String(g.id),name:String(g.name??''),units:places(g.units)})):[];
- return {today:String(w.today??''),canPost:w.canPost===true,canPostEveryone:w.canPostEveryone===true,groups,departments:places(w.departments),items};
+ return {today:String(w.today??''),canPost:w.canPost===true,canPostEveryone:manager,groups,departments:places(w.departments),items};
 }
 /** A short label for who a notice is for, as members see it under the title. */
 export function audienceLabel(item:Pick<Item,'audience'|'public'>):string{

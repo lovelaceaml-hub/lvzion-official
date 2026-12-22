@@ -4,7 +4,7 @@
  * its content, a soft grey box with one sentence for empty states, the bottom sheet, the confirmation sheet
  * and the date block. Our Group no longer borrows Gospel Planning's glass cards. Styles in group-goals.css.
  */
-import {createContext,useCallback,useContext,useEffect,useRef,useState,type ReactNode} from 'react';
+import {createContext,useCallback,useContext,useEffect,useId,useRef,useState,type ReactNode} from 'react';
 import {X} from '../home-icons';
 
 export type Notice={tone:'success'|'warning'|'danger';text:string}|null;
@@ -28,11 +28,11 @@ function SheetNotice(){
  return notice&&notice.tone!=='success'?<p role="alert" className="ui-notice" data-tone={notice.tone}>{notice.text}</p>:null;
 }
 
-const slug=(title:string)=>'gg-'+title.toLowerCase().replace(/[^a-z]+/g,'-');
 /** A small grey label, an optional action on the right, an optional quiet sentence, then the content. */
 export function Section({title,note,children,action,className}:{title:string;note?:string;children:ReactNode;action?:ReactNode;className?:string}){
- return <section className={'gg-section'+(className?' '+className:'')} aria-labelledby={slug(title)}>
-  <div className="gg-section-head"><h2 id={slug(title)} className="ui-section-title">{title}</h2>{action}</div>
+ const titleId=useId();
+ return <section className={'gg-section'+(className?' '+className:'')} aria-labelledby={titleId}>
+  <div className="gg-section-head"><h2 id={titleId} className="ui-section-title">{title}</h2>{action}</div>
   {note&&<p className="gg-section-note">{note}</p>}
   {children}
  </section>;
@@ -44,8 +44,8 @@ export function Empty({title,children}:{icon?:ReactNode;title:string;children?:R
 }
 
 /** Small secondary pill for a section's own action. */
-export function CardAction({children,onClick}:{children:ReactNode;onClick:()=>void}){
- return <button type="button" className="ui-button ui-button-secondary gg-small-action" onClick={onClick}>{children}</button>;
+export function CardAction({children,onClick,disabled}:{children:ReactNode;onClick:()=>void;disabled?:boolean}){
+ return <button type="button" className="ui-button ui-button-secondary gg-small-action" onClick={onClick} disabled={disabled}>{children}</button>;
 }
 
 const utc=(day:string)=>new Date(day+'T12:00:00Z');

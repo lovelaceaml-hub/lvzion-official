@@ -4,10 +4,14 @@
  * doubles as the notification light, and the chat sheet itself. The server side is
  * described in docs/assistant-api.md; every save waits for the member's Yes.
  */
-import {Fragment,useCallback,useEffect,useRef,useState,type CSSProperties,type FormEvent} from 'react';
-import {ArrowUp,Check,ChevronRight,Clock3,CornerDownRight,Mic,Plus,X} from '../home-icons';
+import {Fragment,useCallback,useEffect,useRef,useState,type CSSProperties,type FormEvent,type PointerEvent as ReactPointerEvent} from 'react';
+import {ArrowUp,Check,ChevronRight,Clock3,CornerDownRight,Mic,Paperclip,Plus,X} from '../home-icons';
 import {SHEEP_COLOR,type AlertItem,type Alerts,type SheepState} from '../../lib/frame/sheep';
-import {AssistantError,DAILY_QUESTIONS,TOPIC_LABEL,type AssistantTransport,type ChatList,type ChatSummary,type Proposal} from '../../lib/assistant/client';
+import {needsLabel} from '../../lib/frame/needs';
+import {AssistantError,DAILY_QUESTIONS,type AssistantTransport,type ChatList,type ChatSummary,type Proposal} from '../../lib/assistant/client';
+import {WORK_MISSION_PATH} from '../../lib/assistant/work-mission';
+import {ATTACHMENT_ACCEPT} from '../../lib/assistant/attachments';
+import {attachmentIssue} from '../../lib/assistant/photo';
 import './assistant.css';
 
 const SHEEP_FILE:Record<SheepState,string>={x:'x',warning:'warning',bell:'bell',info:'info',sync:'sync',mail:'mail',check:'check',white:'white'};
@@ -42,12 +46,14 @@ function useTuckOnScroll(){
 }
 
 /** Round button above the dock. The sheep and its ring follow the most important waiting item. */
-export function SheepButton({alerts,onOpen}:{alerts:Alerts;onOpen:()=>void}){
+export function SheepButton({alerts,needs=0,onOpen}:{alerts:Alerts;needs?:number;onOpen:()=>void}){
  const tucked=useTuckOnScroll();
- return <button type="button" className="wd-sheep-button" data-sheep={alerts.state} data-tucked={tucked||undefined} aria-label={alerts.label} title={alerts.label} aria-haspopup="dialog" onClick={onOpen} style={{'--sheep-color':SHEEP_COLOR[alerts.state]} as CSSProperties}>
+ const label=needs>0?alerts.label+'. '+needsLabel(needs):alerts.label;
+ return <button type="button" className="wd-sheep-button" data-sheep={alerts.state} data-tucked={tucked||undefined} aria-label={label} title={label} aria-haspopup="dialog" onClick={onOpen} style={{'--sheep-color':SHEEP_COLOR[alerts.state]} as CSSProperties}>
   <span className="wd-sheep-ring" aria-hidden="true"/>
   <span className="wd-sheep-disc" aria-hidden="true"/>
   <Sheep state={alerts.state} size={52}/>
+  {needs>0&&<span className="wd-sheep-count" aria-hidden="true">{needs>9?'9+':needs}</span>}
  </button>;
 }
 
@@ -58,8 +64,9 @@ let seq=0;const nextId=()=>'l'+(++seq);
 /** Starter questions for the app the member is in (the server reads that area first). */
 export function suggestionsFor(path:string,canPreside:boolean,canManage=false):string[]{
  if(path.includes('study-rooms'))return['Which rooms are free today?','Reserve a room for me','Show my bookings','Cancel one of my bookings'];
- if(path.includes('contacts'))return['Who do I follow up with this week?','Add a contact','Schedule a follow-up'];
+ if(path.includes('contacts'))return['How many follow-ups are in my Contacts agenda?','Add a contact'];
  if(path.includes('group-goals')||path.includes('gospel-planning'))return['How is our group doing this week?','Log my preaching today','What is our Gospel plan this week?'];
+ if(path.startsWith('/talk'))return['Summarise what I missed in Talk','Is anyone asking me something?','What did my group board decide this week?'];
  if(path.includes('work-mission-prayer'))return['When is the next prayer meeting?','Join a gathering'];
  if(path.includes('worship-duty'))return['When am I serving next?','Request a change',...(canPreside?['Help me pick songs']:[]),...(canManage?['Fill the open duties this month']:[]),'Mark a day I can’t serve','Send feedback about Worship Duty'];
  return['What do I have this week?','When am I serving next?','Which study rooms are free today?','Request a change'];
@@ -85,10 +92,15 @@ const speech=()=>{if(typeof window==='undefined')return null;const w=window as u
 /** Regular width touch screens below 900px: the iPhone Duo inner screen upright and small tablets. Wider screens
  * (the inner screen sideways, which also has the side rail) keep the sheet: page layouts from 900px up would not
  * fit in what is left beside Little. */
+/** True when a pointer is outside the dialog's box, i.e. on its dimmed backdrop. */
+const outside=(node:HTMLElement,e:{clientX:number;clientY:number})=>{const b=node.getBoundingClientRect();return e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom;};
 const BESIDE='(min-width:640px) and (max-width:899px) and (min-height:600px) and (pointer:coarse)';
+const SHEET='(max-width:899px), (max-width:1024px) and (orientation:landscape) and (pointer:coarse) and (max-height:760px)';
 export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport,canPreside,canManage=false,onSaved,onGoTo,request,context='LV Zion'}:AssistantProps){
  const dialog=useRef<HTMLDialogElement>(null),scroller=useRef<HTMLDivElement>(null),input=useRef<HTMLInputElement>(null);
  const [lines,setLines]=useState<Line[]>([]),[chatId,setChatId]=useState<string|undefined>();
+ const fileInput=useRef<HTMLInputElement>(null),historyClose=useRef<HTMLButtonElement>(null),historyTrigger=useRef<HTMLButtonElement|null>(null),plusTrigger=useRef<HTMLButtonElement>(null);
+ const [attachment,setAttachment]=useState<File|null>(null),[attachmentError,setAttachmentError]=useState('');
  const [draft,setDraft]=useState(''),[thinking,setThinking]=useState(false),[busy,setBusy]=useState('');
  const [remaining,setRemaining]=useState<number|null>(null),[blocked,setBlocked]=useState<''|'disabled'|'session'>('');
  const [history,setHistory]=useState<ChatList|null>(null),[topics,setTopics]=useState(false),[historyError,setHistoryError]=useState('');
@@ -97,6 +109,15 @@ export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport
  const isOpen=useRef(open);isOpen.current=open;
  useEffect(()=>{setCanDictate(!!speech());},[]);
  const limitReached=remaining===0;
+ const swapping=useRef(0);
+ const backdropDown=useRef(false),swallow=useRef(false),drag=useRef<{id:number;y:number;t:number;dy:number}|null>(null);
+ function resetDrag(node:HTMLDialogElement){
+  const id=drag.current?.id;
+  drag.current=null;
+  if(id!==undefined&&node.hasPointerCapture(id))node.releasePointerCapture(id);
+  node.style.translate='';
+ }
+
 
  // iPhone Duo inner screen and tablets: Little opens beside the page (not over it), so the member can see what
  // they are asking about. Phones and computers keep the modal sheet and panel.
@@ -110,27 +131,110 @@ export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport
   if(!open)delete root.dataset.lvzBeside;
  },[open]);
  useEffect(()=>()=>{delete document.documentElement.dataset.lvzBeside;},[]);
- // Folding or turning the phone while Little is open switches between beside and the modal sheet.
- // node.close() fires a close event; swapping marks it so the sheet does not tell the page it was dismissed.
- const swapping=useRef(false);
+ // Size against the visual viewport. Only modal touch sheets hold the page still.
  useEffect(()=>{
   if(!open)return;
-  const query=window.matchMedia(BESIDE);
-  const swap=()=>{
-   const node=dialog.current,root=document.documentElement;if(!node||!node.open)return;
-   const beside=query.matches;if(beside===(node.dataset.beside==='true'))return;
-   swapping.current=true;node.close();
-   if(beside){node.dataset.beside='true';root.dataset.lvzBeside='true';node.show();}
-   else{delete node.dataset.beside;delete root.dataset.lvzBeside;node.showModal();}
+  const node=dialog.current,view=window.visualViewport;if(!node)return;
+  const root=document.documentElement,body=document.body,modes=window.matchMedia(BESIDE),sheets=window.matchMedia(SHEET);
+  let locked:{y:number;position:string;top:string;left:string;right:string}|null=null;
+  const hold=(on:boolean)=>{
+   if(on&&!locked){
+    const {position,top,left,right}=body.style;
+    locked={y:window.scrollY,position,top,left,right};
+    Object.assign(body.style,{position:'fixed',top:`-${locked.y}px`,left:'0',right:'0'});
+   }else if(!on&&locked){
+    const {y,...style}=locked;locked=null;
+    Object.assign(body.style,style);window.scrollTo({top:y,behavior:'instant'});
+   }
   };
-  query.addEventListener('change',swap);
-  return()=>query.removeEventListener('change',swap);
+  const fit=()=>{
+   const beside=node.dataset.beside==='true';
+   hold(sheets.matches&&!beside);
+   const keyboard=view&&(sheets.matches||beside)&&Math.abs(view.scale-1)<.01&&window.innerHeight-view.height>120;
+   if(keyboard){
+    node.dataset.keyboard='true';
+    if(view.height<300)node.dataset.keyboardCompact='true';
+    else delete node.dataset.keyboardCompact;
+    node.style.setProperty('--assist-top',`${Math.round(view.offsetTop+6)}px`);
+    node.style.setProperty('--assist-height',`${Math.round(Math.max(0,view.height-12))}px`);
+   }else{delete node.dataset.keyboard;delete node.dataset.keyboardCompact;}
+  };
+  let timer=0;
+  const soon=()=>{window.clearTimeout(timer);fit();timer=window.setTimeout(fit,350);};
+  const changeMode=()=>{
+   resetDrag(node);backdropDown.current=false;swallow.current=false;
+   const beside=modes.matches;
+   if(node.open&&beside!==(node.dataset.beside==='true')){
+    const focused=document.activeElement;
+    swapping.current++;node.close();
+    if(beside){node.dataset.beside='true';root.dataset.lvzBeside='true';node.show();}
+    else{delete node.dataset.beside;delete root.dataset.lvzBeside;node.showModal();}
+    if(focused instanceof HTMLElement&&node.contains(focused))focused.focus({preventScroll:true});
+   }
+   soon();
+  };
+  view?.addEventListener('resize',fit);view?.addEventListener('scroll',fit);
+  const resize=()=>{
+   if(drag.current){resetDrag(node);swallow.current=true;}
+   fit();
+  };
+  window.addEventListener('resize',resize);
+  modes.addEventListener('change',changeMode);sheets.addEventListener('change',changeMode);
+  node.addEventListener('focusin',soon);node.addEventListener('focusout',soon);
+  fit();
+  return()=>{
+   window.clearTimeout(timer);
+   view?.removeEventListener('resize',fit);view?.removeEventListener('scroll',fit);
+   window.removeEventListener('resize',resize);
+   modes.removeEventListener('change',changeMode);sheets.removeEventListener('change',changeMode);
+   node.removeEventListener('focusin',soon);node.removeEventListener('focusout',soon);
+   resetDrag(node);delete node.dataset.keyboard;delete node.dataset.keyboardCompact;
+   hold(false);
+  };
  },[open]);
+ // A tap on the backdrop or a downward header drag dismisses the touch sheet.
+ const startDrag=(e:ReactPointerEvent<HTMLDialogElement>)=>{
+  swallow.current=false;
+  const node=e.currentTarget;
+  if(node.dataset.beside||!e.isPrimary||topics||!window.matchMedia(SHEET).matches)return;
+  if(!(e.target instanceof Element)||!e.target.closest('.wd-assist-header'))return;
+  drag.current={id:e.pointerId,y:e.clientY,t:performance.now(),dy:0};
+ };
+ const moveDrag=(e:ReactPointerEvent<HTMLDialogElement>)=>{
+  const d=drag.current;if(!d||e.pointerId!==d.id)return;
+  d.dy=Math.max(0,e.clientY-d.y);
+  if(d.dy>8){
+   const node=e.currentTarget;
+   if(!node.hasPointerCapture(d.id))node.setPointerCapture(d.id);
+   node.style.translate=`0 ${d.dy}px`;
+  }else e.currentTarget.style.translate='';
+ };
+ const endDrag=(e:ReactPointerEvent<HTMLDialogElement>)=>{
+  const d=drag.current;if(!d||e.pointerId!==d.id)return;
+  const node=e.currentTarget;
+  drag.current=null;
+  if(d.dy<=8){node.style.translate='';return;}
+  swallow.current=true;
+  const fast=d.dy>40&&d.dy/Math.max(1,performance.now()-d.t)>0.6;
+  if(e.type==='pointerup'&&(fast||d.dy>node.getBoundingClientRect().height/3)){node.style.translate='';onClose();return;}
+  node.dataset.settle='true';node.style.translate='';
+  window.setTimeout(()=>{delete node.dataset.settle;},260);
+ };
  const refreshHistory=useCallback(async()=>{
   try{const list=await transport.chats();setHistory(list);setRemaining(list.remaining);setBlocked('');setHistoryError('');}
   catch(e){const err=e instanceof AssistantError?e:null;if(err?.code==='disabled')setBlocked('disabled');else if(err?.code==='session')setBlocked('session');else setHistoryError(err?.message??'History is unavailable right now.');}
  },[transport]);
  useEffect(()=>{if(open)void refreshHistory();},[open,refreshHistory]);
+ useEffect(()=>{
+  if(topics){historyClose.current?.focus();return;}
+  if(open)historyTrigger.current?.focus();
+  historyTrigger.current=null;
+ },[open,topics]);
+ const openHistory=(trigger:HTMLButtonElement)=>{
+  historyTrigger.current=trigger;
+  setPlus(false);setTopics(true);void refreshHistory();
+ };
+ const closePlus=()=>{setPlus(false);plusTrigger.current?.focus();};
  const lastRequest=useRef(0);
  useEffect(()=>{
   if(!request||request.n===lastRequest.current)return;
@@ -148,14 +252,16 @@ export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport
   if(err.code==='session'){setBlocked('session');return;}
   setLines(l=>[...l,{id:nextId(),role:'note',text:err.message,at:new Date().toISOString()}]);
  };
- async function ask(text:string,fresh=false){
-  const message=text.trim().slice(0,500);
+ async function ask(text:string,fresh=false,file?:File){
+  const message=text.trim().slice(0,500)||(file?'Summarize this attachment.':'');
   if(!message||thinking||busy||limitReached||blocked)return;
-  setDraft('');setTopics(false);
+  setDraft('');setTopics(false);setAttachmentError('');
   setLines(l=>[...l.map(x=>x.proposal?.status==='pending'?{...x,proposal:{...x.proposal,status:'expired' as const}}:x),{id:nextId(),role:'member',text:message,at:new Date().toISOString()}]);
   setThinking(true);
   try{
-   const r=await transport.ask(message,fresh?undefined:chatId,typeof window==='undefined'?undefined:window.location.pathname);
+   const page=typeof window==='undefined'?undefined:window.location.pathname+(window.location.pathname===WORK_MISSION_PATH?window.location.search:'');
+   const r=await transport.ask(message,fresh?undefined:chatId,page,file);
+   if(file)setAttachment(null);
    setChatId(r.chatId);setRemaining(r.remaining);
    setLines(l=>[...l,{id:nextId(),role:'assistant',text:r.reply,at:new Date().toISOString(),proposal:r.proposal,fresh:true}]);
    if(!isOpen.current)onReplyWhileClosed?.();
@@ -179,12 +285,19 @@ export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport
   setTopics(false);setBusy('chat');
   try{
    const chat=await transport.chat(summary.id);
-   setChatId(chat.id);
+   setChatId(chat.id);setAttachment(null);setAttachmentError('');
    setLines(chat.messages.map(m=>({id:nextId(),role:m.role,text:m.text,at:m.at,proposal:m.proposal})));
   }catch(e){fail(e);}finally{setBusy('');}
  }
- function newChat(){setTopics(false);setChatId(undefined);setLines([]);setDraft('');}
- function submit(e:FormEvent){e.preventDefault();setPlus(false);void ask(draft);}
+ function newChat(){setTopics(false);setChatId(undefined);setLines([]);setDraft('');setAttachment(null);setAttachmentError('');}
+ function selectAttachment(element:HTMLInputElement){
+  const file=element.files?.[0];element.value='';
+  if(!file)return;
+  const issue=attachmentIssue(file);
+  if(issue){setAttachmentError(issue);plusTrigger.current?.focus();return;}
+  setAttachment(file);setAttachmentError('');input.current?.focus();
+ }
+ function submit(e:FormEvent){e.preventDefault();setPlus(false);void ask(draft,false,attachment??undefined);}
  function dictate(){
   const Speech=speech();if(!Speech)return;
   if(listening){recognition.current?.stop();return;}
@@ -198,43 +311,41 @@ export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport
  const [path,setPath]=useState('');
  useEffect(()=>{setPath(window.location.pathname);},[open]);
  const suggestions=suggestionsFor(path,canPreside,canManage);
- const lastMember=lines.map(l=>l.role).lastIndexOf('member');
- const status=thinking?'Little is on it!':busy&&busy!=='chat'?'Saving…':'';
- const whatsNew=alerts.items.length>0&&<section className="wd-assist-new" aria-labelledby="wd-assist-new-title">
-  <h3 id="wd-assist-new-title">A little update</h3>
+ const topicLabel={reminder:'Reminder',insight:'Insight',update:'Update'};
+ const status=thinking?'Little is on it!':busy==='chat'?'Opening chat…':busy?'Saving…':'';
+ const whatsNew=(titleId:string)=>alerts.items.length>0&&<section className="wd-assist-new" aria-labelledby={titleId}>
+  <h3 id={titleId}>Updates</h3>
   <ul>{alerts.items.map(item=><li key={item.key}><button type="button" onClick={()=>onGoTo(item)}>
-   <span className="wd-assist-new-text">{item.state==='bell'&&<em className="wd-assist-flag">A little reminder</em>}<strong>{item.title}</strong><small>{item.detail}</small></span>
-   <span className="wd-assist-new-tile"><Sheep state={item.state} size={30}/></span>
+   <span className="wd-assist-new-text"><strong>{item.title}</strong>{item.detail&&<small>{item.detail}</small>}</span>
+   <ChevronRight size={18} aria-hidden="true"/>
   </button></li>)}</ul>
  </section>;
 
- return <dialog ref={dialog} className="wd-assist" aria-label="Little Assistant" onClose={()=>{if(swapping.current){swapping.current=false;return;}onClose();}} onCancel={e=>{if(topics){e.preventDefault();setTopics(false);}}} onKeyDown={e=>{if(e.key!=='Escape'||!dialog.current?.dataset.beside)return;e.preventDefault();if(topics)setTopics(false);else dialog.current.close();}}>
+ return <dialog ref={dialog} className="wd-assist" aria-label="Little Assistant" onClose={()=>{if(swapping.current){swapping.current--;return;}onClose();}} onCancel={e=>{if(topics||plus){e.preventDefault();if(topics)setTopics(false);else closePlus();}}} onKeyDown={e=>{if(e.key!=='Escape'||!dialog.current?.dataset.beside)return;e.preventDefault();if(topics)setTopics(false);else if(plus)closePlus();else dialog.current.close();}} onPointerDown={e=>{backdropDown.current=e.target===e.currentTarget&&outside(e.currentTarget,e);startDrag(e);}} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} onLostPointerCapture={e=>{if(e.target===e.currentTarget)endDrag(e);}} onClickCapture={e=>{if(swallow.current){swallow.current=false;e.preventDefault();e.stopPropagation();}}} onClick={e=>{if(backdropDown.current&&e.target===e.currentTarget&&outside(e.currentTarget,e)){backdropDown.current=false;onClose();}}}>
   <div className="wd-assist-frame" data-thinking={thinking||undefined} data-welcome={!blocked&&lines.length===0||undefined}>
-   <header className="wd-assist-header">
-    <button type="button" className="wd-assist-round" aria-label="History and a little update" aria-expanded={topics} onClick={()=>{setTopics(true);void refreshHistory();}}><Clock3 size={20}/></button>
-    <button type="button" className="wd-assist-name" aria-label="Little Assistant: history and a little update" onClick={()=>{setTopics(true);void refreshHistory();}}>
-     <Sheep state="white" size={58} className="wd-assist-header-sheep"/>
+   <header className="wd-assist-header" inert={topics}>
+    <button type="button" className="wd-assist-round wd-assist-history" aria-label="Chat history" aria-controls="wd-assist-chat-history" aria-expanded={topics} onClick={e=>openHistory(e.currentTarget)}><Clock3 size={20}/></button>
+    <button type="button" className="wd-assist-name" aria-label="Little Assistant chat history" aria-controls="wd-assist-chat-history" aria-expanded={topics} onClick={e=>openHistory(e.currentTarget)}>
+     <Sheep state="white" size={32} className="wd-assist-header-sheep"/>
      <span className="wd-assist-pill"><strong>Little Assistant</strong><span className="wd-assist-status" role="status">{status}</span></span>
     </button>
-    <button type="button" className="wd-assist-round" aria-label="Close Little Assistant" onClick={onClose}><X size={20}/></button>
+    <button type="button" className="wd-assist-round wd-assist-close" aria-label="Close Little Assistant" onClick={onClose}><X size={20}/></button>
    </header>
 
-   <div className="wd-assist-scroll" ref={scroller}>
+   <div className="wd-assist-scroll" ref={scroller} inert={topics}>
     {blocked?<div className="wd-assist-blocked">
-     <Sheep state="white" size={96} className="wd-assist-float"/>
      <h2>{blocked==='disabled'?'Little Assistant is not turned on yet':'Sign in to use Little Assistant'}</h2>
      <p>{blocked==='disabled'?'Your duties and requests still work as usual in Worship Duty.':'Your session ended. Sign in again, then reopen the assistant.'}</p>
     </div>:lines.length===0?<div className="wd-assist-welcome">
      <WordHeading text="What can I help with?"/>
-     <p className="wd-assist-tagline">Always here to lend a little help.</p>
-     {whatsNew}
-     {!limitReached&&<><h3 className="wd-assist-insight">A little insight</h3><ul className="wd-assist-suggest" aria-label="A little insight">{suggestions.map((s,i)=><li key={s} style={{animationDelay:`${300+i*60}ms`}}><button type="button" onClick={()=>void ask(s)}>{s}<CornerDownRight size={18}/></button></li>)}</ul></>}
+      {whatsNew('wd-assist-new-title')}
+     {!limitReached&&<ul className="wd-assist-suggest" aria-label="Suggested questions">{suggestions.map((s,i)=><li key={s} style={{animationDelay:`${300+i*60}ms`}}><button type="button" disabled={!!busy} onClick={()=>void ask(s)}>{s}<CornerDownRight size={18}/></button></li>)}</ul>}
     </div>:<ol className="wd-assist-thread" aria-label="Conversation">
      {lines.map((line,i)=>{
       const showDay=i===0||day(lines[i-1].at)!==day(line.at);
       return <li key={line.id} className="wd-assist-line" data-role={line.role}>
-       {showDay&&<time className="wd-assist-day" dateTime={line.at}>{day(line.at)} {time(line.at)}</time>}
-       {line.role==='member'?<><p className="wd-assist-bubble">{line.text}</p>{i===lastMember&&!thinking&&<span className="wd-assist-seen">Seen</span>}</>
+       {showDay&&<time className="wd-assist-day" dateTime={line.at}>{day(line.at)}</time>}
+       {line.role==='member'?<p className="wd-assist-bubble">{line.text}</p>
        :line.role==='note'?<p className="wd-assist-note" role="alert">{line.text}</p>
        :<div className="wd-assist-answer">
         {line.saved&&<span className="wd-assist-burst" aria-hidden="true"><Check size={16}/></span>}
@@ -255,45 +366,54 @@ export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport
    </div>
 
    {!blocked&&(limitReached?<div className="wd-assist-limit" role="status">
-    <Sheep state="white" size={56} className="wd-assist-float"/>
-    <div><strong>That’s all {DAILY_QUESTIONS} questions for today</strong><p>They come back at midnight. Your chats stay in History, and Yes or No on a waiting answer still works.</p></div>
-   </div>:<form className="wd-assist-composer" onSubmit={submit} data-focused={focused||plus||!!draft||undefined} onFocus={()=>setFocused(true)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))setFocused(false);}}>
+    <div><strong>That’s all {DAILY_QUESTIONS} questions for today</strong><p>Questions reset at midnight in Las Vegas. History and pending Yes or No actions stay available.</p></div>
+   </div>:<form inert={topics} className="wd-assist-composer" onSubmit={submit} data-focused={focused||plus||!!draft||undefined} onFocus={()=>setFocused(true)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))setFocused(false);}}>
     <div className="wd-assist-chips" aria-label="Context"><span className="wd-assist-chip">{context}</span><span className="wd-assist-chip">Las Vegas time</span></div>
+    <input ref={fileInput} type="file" hidden aria-label="Choose an image or file" accept={ATTACHMENT_ACCEPT} onChange={e=>selectAttachment(e.currentTarget)}/>
+    {attachment&&<div className="wd-assist-attachment">
+     <span className="wd-assist-attachment-name" title={attachment.name}>{attachment.name}</span>
+     <button type="button" className="wd-assist-icon" aria-label="Remove attachment" disabled={thinking} onClick={()=>{setAttachment(null);setAttachmentError('');}}><X size={18}/></button>
+    </div>}
+    {attachmentError&&<p className="wd-assist-foot" role="alert">{attachmentError}</p>}
     <div className="wd-assist-input">
-     <button type="button" className="wd-assist-icon" aria-label="Suggestions" aria-expanded={plus} onClick={()=>setPlus(v=>!v)}><Plus size={20}/></button>
+     <button ref={plusTrigger} type="button" className="wd-assist-icon" aria-label="Attachments and suggestions" aria-expanded={plus} aria-controls="wd-assist-composer-options" disabled={thinking||!!busy} onClick={()=>setPlus(v=>!v)}><Plus size={20}/></button>
      <label htmlFor="wd-assist-message" className="ui-visually-hidden">Ask Little</label>
      <input ref={input} id="wd-assist-message" value={draft} maxLength={500} autoComplete="off" placeholder="Ask Little" onChange={e=>setDraft(e.target.value)} disabled={thinking}/>
-     <span className="wd-assist-model" aria-hidden="true">Little Assistant</span>
-     {canDictate&&<button type="button" className="wd-assist-icon" aria-label={listening?'Stop dictation':'Dictate'} aria-pressed={listening} onClick={dictate} data-listening={listening||undefined}><Mic size={20}/></button>}
-     <button type="submit" className="wd-assist-send" aria-label="Send message" disabled={!draft.trim()||thinking||!!busy} data-ready={draft.trim()?true:undefined}><ArrowUp size={20}/></button>
+     {canDictate&&<button type="button" className="wd-assist-icon wd-assist-dictation" aria-label={listening?'Stop dictation':'Dictate'} aria-pressed={listening} onClick={dictate} data-listening={listening||undefined}><Mic size={20}/></button>}
+     <button type="submit" className="wd-assist-send" aria-label="Send message" aria-describedby={attachment?'wd-assist-attachment-disclosure':undefined} disabled={(!draft.trim()&&!attachment)||thinking||!!busy} data-ready={!!draft.trim()||!!attachment||undefined}><ArrowUp size={20}/></button>
     </div>
-    {plus&&<ul className="ui-picker-pop wd-assist-plus" role="listbox" aria-label="Suggestions">{suggestions.map(x=><li key={x} role="option" aria-selected="false" tabIndex={0} onClick={()=>{setPlus(false);void ask(x);}} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setPlus(false);void ask(x);}}}><span>{x}</span></li>)}</ul>}
-    <p className="wd-assist-foot">Little Assistant asks before it saves anything.{remaining!==null&&<> <span className="wd-assist-remaining">{remaining} {remaining===1?'question':'questions'} left today</span></>}</p>
+    {plus&&<div id="wd-assist-composer-options" className="ui-picker-pop wd-assist-plus">
+     <button type="button" className="ui-picker-add" disabled={thinking||!!busy} onClick={()=>{setPlus(false);fileInput.current?.click();}}><Paperclip size={18}/>Attach image or file</button>
+     <ul className="wd-assist-suggestions" aria-label="Suggested questions">{suggestions.map(x=><li key={x}><button type="button" className="ui-picker-add" disabled={thinking||!!busy} onClick={()=>{setPlus(false);void ask(x);}}>{x}</button></li>)}</ul>
+    </div>}
+
+    {attachment&&<p id="wd-assist-attachment-disclosure" className="wd-assist-attachment-disclosure" tabIndex={0}>The file goes to OpenAI. Little keeps your question and reply in History and may use them later.</p>}
+    {(!attachment||remaining!==null)&&<p className="wd-assist-foot">{!attachment&&'Changes need your Yes.'}{remaining!==null&&<> <span className="wd-assist-remaining">{remaining} {remaining===1?'question':'questions'} left today</span></>}</p>}
    </form>)}
 
    {topics&&<div className="wd-assist-topics-scrim" onClick={e=>{if(e.target===e.currentTarget)setTopics(false);}}>
-    <section className="wd-assist-topics" aria-label="History and a little update">
+    <section id="wd-assist-chat-history" className="wd-assist-topics" aria-label="Chat history">
      <div className="wd-assist-topics-head">
-      <button type="button" className="wd-assist-round" aria-label="Close history" onClick={()=>setTopics(false)}><X size={20}/></button>
-      <div className="wd-assist-topics-title"><Sheep state="white" size={56} className="wd-assist-wobble-slow"/><strong>Little Assistant</strong></div>
-      <button type="button" className="wd-assist-new-chat" onClick={newChat}>New chat</button>
+      <button ref={historyClose} type="button" className="wd-assist-round" aria-label="Close history" onClick={()=>setTopics(false)}><X size={20}/></button>
+      <strong className="wd-assist-topics-title">Chat history</strong>
+      <button type="button" className="wd-assist-new-chat" disabled={thinking||!!busy} onClick={newChat}>New chat</button>
      </div>
      <div className="wd-assist-topics-body">
-      {whatsNew}
+      {whatsNew('wd-assist-history-updates-title')}
       {history&&history.topics.length>0&&<section aria-labelledby="wd-assist-topics-title" className="wd-assist-new">
        <h3 id="wd-assist-topics-title">For you</h3>
        <ul>{history.topics.map((t,i)=><li key={i}><button type="button" disabled={!t.ask||limitReached} onClick={()=>void ask(t.ask)}>
-        <span className="wd-assist-new-text"><em className="wd-assist-flag" data-kind={t.kind}>{TOPIC_LABEL[t.kind]}{t.flag?` · ${t.flag}`:''}</em><strong>{t.title}</strong>{t.detail&&<small>{t.detail}</small>}</span>
+        <span className="wd-assist-new-text"><em className="wd-assist-flag" data-kind={t.kind}>{topicLabel[t.kind]}{t.flag?` · ${t.flag}`:''}</em><strong>{t.title}</strong>{t.detail&&<small>{t.detail}</small>}</span>
         <ChevronRight size={18}/>
        </button></li>)}</ul>
       </section>}
       <section aria-labelledby="wd-assist-recent-title">
        <h3 id="wd-assist-recent-title">Last 3 days</h3>
-       {historyError?<p className="wd-assist-empty">{historyError}</p>:!history?<p className="wd-assist-empty">Loading…</p>:history.recent.length?<ul className="wd-assist-chats">{history.recent.map(c=><li key={c.id}><button type="button" onClick={()=>void openChat(c)}><span><strong>{c.title}</strong><small>{day(c.updatedAt)}, {time(c.updatedAt)}</small></span><ChevronRight size={18}/></button></li>)}</ul>:<p className="wd-assist-empty">No chats in the last 3 days.</p>}
+       {historyError?<div className="wd-assist-empty"><p role="alert">{historyError}</p><button type="button" className="wd-assist-new-chat" onClick={()=>{historyClose.current?.focus();setHistoryError('');void refreshHistory();}}>Retry</button></div>:!history?<p className="wd-assist-empty">Loading…</p>:history.recent.length?<ul className="wd-assist-chats">{history.recent.map(c=><li key={c.id}><button type="button" disabled={thinking||!!busy} onClick={()=>void openChat(c)}><span><strong>{c.title}</strong><small>{day(c.updatedAt)}, {time(c.updatedAt)}</small></span><ChevronRight size={18}/></button></li>)}</ul>:<p className="wd-assist-empty">No recent chats.</p>}
       </section>
-      {history&&<details className="wd-assist-archive">
+      {!!history?.archived.length&&<details className="wd-assist-archive">
        <summary><h3>Archive</h3><span>{history.archived.length}</span></summary>
-       {history.archived.length?<ul className="wd-assist-chats">{history.archived.map(c=><li key={c.id}><button type="button" onClick={()=>void openChat(c)}><span><strong>{c.title}</strong><small>{day(c.updatedAt)}</small></span><ChevronRight size={18}/></button></li>)}</ul>:<p className="wd-assist-empty">Older chats are kept here.</p>}
+       <ul className="wd-assist-chats">{history.archived.map(c=><li key={c.id}><button type="button" disabled={thinking||!!busy} onClick={()=>void openChat(c)}><span><strong>{c.title}</strong><small>{day(c.updatedAt)}</small></span><ChevronRight size={18}/></button></li>)}</ul>
       </details>}
      </div>
     </section>

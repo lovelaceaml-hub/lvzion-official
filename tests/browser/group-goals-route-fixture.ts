@@ -4,6 +4,7 @@ import type {Page} from '@playwright/test';
 import {readFile,readdir} from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
 import {commandFailure,ContractError,isHubOp,parseCommand,parseHubCommand} from '../../lib/group-goals/contract';
+import {parsePrayerCountInput,parsePrayerReplyInput,readPrayerCounts} from '../../lib/group-goals/prayer';
 import {parseTalkCommand,talkFailure} from '../../lib/talk/contract';
 import {commandFailure as gospelFailure,parseCommand as parseGospel,weekKey} from '../../lib/gospel-planning/contract';
 
@@ -12,7 +13,11 @@ import {commandFailure as gospelFailure,parseCommand as parseGospel,weekKey} fro
 export const member={ava:101,ben:102,cara:103,eira:105,gina:107,hugo:108,isla:109} as const;
 export const mid=(n:number)=>'44444444-4444-4444-8444-'+String(n).padStart(12,'0');
 
-export async function openGroupGoals(page:Page,{as,commandReply,talkReply,gospelReply,gospel=false,path='/modules/group-goals'}:{as:number;commandReply?:(receipt:unknown)=>unknown;talkReply?:(receipt:unknown,op:string)=>unknown;gospelReply?:(receipt:unknown,requestId:string)=>{status?:number;json:unknown}|undefined;gospel?:boolean;path?:string}){
+type PrayerFixture={
+ onCounts?: (info:{method:string;result:unknown})=>Promise<{status?:number;json:unknown}|undefined>;
+};
+
+export async function openGroupGoals(page:Page,{as,commandReply,talkReply,gospelReply,gospel=false,prayer,path='/modules/group-goals'}:{as:number;commandReply?:(receipt:unknown)=>unknown;talkReply?:(receipt:unknown,op:string)=>unknown;gospelReply?:(receipt:unknown,requestId:string)=>{status?:number;json:unknown}|undefined;gospel?:boolean;prayer?:PrayerFixture;path?:string}){
  const db=new PGlite();
  const migrations=(await readdir('supabase/migrations')).filter(p=>p.endsWith('.sql')&&p!=='20261014224708_contacts_private_owner_pilot_v1.sql'&&!/worship_duty_(live_activation|live_setup|operations)/.test(p)).sort();
  for(const path of ['supabase/tests/bootstrap.sql',...migrations.map(p=>'supabase/migrations/'+p),'supabase/seed/fictional_members.sql'])await db.exec(await readFile(path,'utf8'));
@@ -42,7 +47,7 @@ export async function openGroupGoals(page:Page,{as,commandReply,talkReply,gospel
    const group=new URL(route.request().url()).searchParams.get('group');
    const goals=await call('select public.group_goals_workspace($1::uuid) as value',[group]) as {me:{groupId:string|null}};
    const hub=await call('select public.group_hub_workspace($1::uuid) as value',[goals.me.groupId]);
-   await route.fulfill({json:{...(goals as object),hub}});
+   await route.fulfill({json:{...(goals as object),hub,prayersEnabled:!!prayer}});
   }
   catch(error){await route.fulfill(fail(error));}
  });
@@ -55,6 +60,33 @@ export async function openGroupGoals(page:Page,{as,commandReply,talkReply,gospel
    await route.fulfill({json:commandReply?commandReply(receipt):receipt});
   }
   catch(error){await route.fulfill(fail(error));}
+ });
+ if(prayer)await page.route(/\/api\/group-goals\/prayers\/[0-9a-f-]{36}\/(counts|replies)(\?.*)?$/,async route=>{
+  const request=route.request(),url=new URL(request.url()),[id,part]=url.pathname.split('/').slice(-2);
+  const method=request.method();
+  try{
+   if(part==='counts'){
+    let result;
+    if(method==='POST'){
+     const input=parsePrayerCountInput(request.postDataJSON());
+     result=await call('select public.group_prayer_count_set($1,$2,$3,$4,$5) value',
+      [id,input.date,input.count,input.expectedVersion,input.requestId]);
+    }else{
+     const raw=await call('select public.group_prayer_counts($1) value',[id]);
+     result=readPrayerCounts(raw,id);
+    }
+    await route.fulfill(await prayer.onCounts?.({method,result})??{json:result});
+   }else{
+    const result=method==='POST'
+     ?await call('select public.talk_prayer_command($1::jsonb) value',[JSON.stringify({...parsePrayerReplyInput(request.postDataJSON()),prayerId:id})])
+     :await call('select public.talk_prayer_thread($1,$2) value',[id,url.searchParams.get('before')]);
+    await route.fulfill({json:result});
+   }
+  }catch(error){
+   if(part==='counts'){await route.fulfill(fail(error));return;}
+   const f=talkFailure({message:(error as Error).message,code:(error as {code?:string}).code});
+   await route.fulfill({status:f.status,json:f});
+  }
  });
  // Talk runs on the same disposable database (lib/talk, app/api/talk). Live updates stay off, so pages refresh on return.
  const talkFail=(error:unknown)=>{const f=talkFailure({message:(error as Error).message,code:(error as {code?:string}).code});return {status:f.status,json:f};};
@@ -73,6 +105,23 @@ export async function openGroupGoals(page:Page,{as,commandReply,talkReply,gospel
   try{await route.fulfill({json:await call('select public.talk_space($1::uuid,$2::timestamptz) as value',[url.pathname.split('/').pop(),url.searchParams.get('before')])});}
   catch(error){await route.fulfill(talkFail(error));}
  });
+ await page.route('**/api/talk/saved',async route=>{
+  try{await route.fulfill({json:await call('select public.talk_saved_list() as value',[])});}catch(error){await route.fulfill(talkFail(error));}
+ });
+ await page.route('**/api/talk/scheduled',async route=>{
+  try{await route.fulfill({json:await call('select public.talk_scheduled_list() as value',[])});}catch(error){await route.fulfill(talkFail(error));}
+ });
+ await page.route('**/api/talk/threads',async route=>{
+  try{await route.fulfill({json:await call('select public.talk_threads() as value',[])});}catch(error){await route.fulfill(talkFail(error));}
+ });
+ await page.route(/\/api\/talk\/seen\/[0-9a-f-]{36}$/,async route=>{
+  try{await route.fulfill({json:await call('select public.talk_seen($1::uuid) as value',[new URL(route.request().url()).pathname.split('/').pop()])});}
+  catch(error){await route.fulfill(talkFail(error));}
+ });
+ await page.route(/\/api\/talk\/poll\/[0-9a-f-]{36}$/,async route=>{
+  try{await route.fulfill({json:await call('select public.talk_poll_voters($1::uuid) as value',[new URL(route.request().url()).pathname.split('/').pop()])});}
+  catch(error){await route.fulfill(talkFail(error));}
+ });
  await page.route(/\/api\/talk\/thread\/[0-9a-f-]{36}$/,async route=>{
   try{await route.fulfill({json:await call('select public.talk_thread($1::uuid) as value',[new URL(route.request().url()).pathname.split('/').pop()])});}
   catch(error){await route.fulfill(talkFail(error));}
@@ -86,6 +135,11 @@ export async function openGroupGoals(page:Page,{as,commandReply,talkReply,gospel
    if(command.op==='file.start'){await route.fulfill({json:{ok:true,id:receipt.id,uploadUrl:new URL('/__test-upload/'+receipt.object,route.request().url()).href}});return;}
    await route.fulfill({json:talkReply?talkReply(receipt,command.op):receipt});
   }catch(error){await route.fulfill(talkFail(error));}
+ });
+ // Worship Duty's offer to cover (the button on a Talk cover card), on the same database and SQL as /api/worship-duty/cover.
+ await page.route('**/api/worship-duty/cover',async route=>{
+  try{await call('select public.worship_cover_command($1::jsonb) as value',[JSON.stringify(route.request().postDataJSON())]);await route.fulfill({json:{ok:true}});}
+  catch(error){await route.fulfill({status:409,json:{error:(error as Error).message,code:'conflict'}});}
  });
  await page.route('**/__test-upload/**',async route=>{uploads.set(new URL(route.request().url()).pathname.slice('/__test-upload/'.length),route.request().postDataBuffer()??Buffer.alloc(0));await route.fulfill({status:200,json:{Key:'ok'}});});
  await page.route(/\/api\/talk\/file\/[0-9a-f-]{36}(\?.*)?$/,async route=>{

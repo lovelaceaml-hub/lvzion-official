@@ -1,14 +1,17 @@
 'use client';
+import {MY_WEEK} from '../lib/home/member-area';
 import {createContext,useContext,useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {usePathname} from 'next/navigation';
 import AppSwitcher from './app-switcher';
 import FrameDrawer from './frame-drawer';
 import AssistantHost from './assistant/host';
-import {Bell,CalendarDays,ClipboardList,Clock3,Contrast,Grid2X2,Heart,House,Info,LogIn,Menu,Monitor,Music,DoorOpen,UsersRound,UserRound,MoreHorizontal,Search,Sun,Target,MessageCircle,X} from './home-icons';
-import {moduleStyleFor} from '../lib/module-styles';
+import {BookOpen,Film,MapPin,Bell,CalendarDays,ClipboardList,Clock3,Contrast,Grid2X2,Heart,House,Info,LogIn,Menu,Monitor,Music,DoorOpen,UsersRound,UserRound,MoreHorizontal,Search,Sun,Target,MessageCircle,X} from './home-icons';
+import {moduleStyleFor,usesCompactLayout} from '../lib/module-styles';
 import './app-frame.css';
 import {signInFrom} from '../lib/sign-in-return';
-const icons={home:House,calendar:CalendarDays,clock:Clock3,apps:Grid2X2,people:UsersRound,user:UserRound,display:Monitor,room:DoorOpen,bell:Bell,info:Info,more:MoreHorizontal,sun:Sun,contrast:Contrast,heart:Heart,music:Music,clipboard:ClipboardList,target:Target,chat:MessageCircle};
+import {clearNeeds} from '../lib/frame/needs';
+import {APPS_OPEN} from '../lib/frame/events';
+const icons={location:MapPin,book:BookOpen,film:Film,home:House,calendar:CalendarDays,clock:Clock3,apps:Grid2X2,people:UsersRound,user:UserRound,display:Monitor,room:DoorOpen,bell:Bell,info:Info,more:MoreHorizontal,sun:Sun,contrast:Contrast,heart:Heart,music:Music,clipboard:ClipboardList,target:Target,chat:MessageCircle};
 type IconName=keyof typeof icons;
 /** short: an optional shorter visible dock label; the accessible name stays label. */
 export type FrameAction={label:string;short?:string;icon:IconName;onClick?:()=>void;href?:string;active?:boolean;disabled?:boolean};
@@ -17,7 +20,7 @@ export type FrameAction={label:string;short?:string;icon:IconName;onClick?:()=>v
  * home: replaces the Home slot of the dock (the drawer and the header title still link Home).
  * overlay: an optional floating control the module pins above the dock.
  * module: an Atlas style key from lib/module-styles.ts; null wears the shared base; omitted follows the route. */
-type Controls={home?:FrameAction;left:FrameAction;right:FrameAction;more?:FrameAction[];onMore?:()=>void;moreActive?:boolean;onHome?:()=>void;onApps?:()=>void;name?:string;profileHref?:string;title?:string;headerContent?:ReactNode;viewport?:boolean;module?:string|null;dock?:'icons';overlay?:ReactNode};
+type Controls={home?:FrameAction;left:FrameAction;right:FrameAction;more?:FrameAction[];onMore?:()=>void;moreActive?:boolean;onHome?:()=>void;onApps?:()=>void;name?:string;profileHref?:string;headingHref?:string;title?:string;headerContent?:ReactNode;viewport?:boolean;module?:string|null;dock?:'icons';overlay?:ReactNode};
 type Registration={path:string;controls:Controls};
 const Register=createContext<((value:Registration|null)=>void)|null>(null);
 /** Modules provide real view actions; the root owns the persistent chrome. */
@@ -34,11 +37,11 @@ export function FrameControls(props:Controls){
 const publicRoutes=['/sign-in','/sign-up','/signup','/reset-password','/request-access','/activate','/auth','/install','/concert','/mothers-love'];
 export const isPublicRoute=(path:string)=>path==='/'||publicRoutes.some(r=>path===r||path.startsWith(r+'/'));
 function routeDetails(path:string):{title:string;icon:IconName}{
- if(path==='/appearance')return{title:'Appearance',icon:'contrast'};
+ if(path==='/appearance')return{title:'LV Zion',icon:'contrast'};
  const style=moduleStyleFor(path);
  if(style)return{title:style.title,icon:style.icon};
  if(path.startsWith('/modules/'))return{title:path.split('/')[2].split('-').filter(Boolean).map(s=>s[0].toUpperCase()+s.slice(1)).join(' ')||'Apps',icon:'apps'};
- if(path==='/install')return{title:'Install LV Zion',icon:'apps'};
+ if(path==='/install')return{title:'LV Zion',icon:'apps'};
  return{title:'LV Zion',icon:'home'};
 }
 /**
@@ -84,12 +87,17 @@ export default function AppFrame({children}:{children:ReactNode}){
  const immersive=path==='/display'||path==='/qr'||path==='/mothers-love/tv';
  const publicPage=isPublicRoute(path);
  const memberRoute=path.startsWith('/members')||path.startsWith('/modules')||path==='/appearance'||path==='/talk'||path.startsWith('/talk/');
- // A module that registered its controls has loaded a member view, so its
- // navigation stays; a signed-out shell without controls shows Sign in instead.
- const signedOut=publicPage||(session==='signed-out'&&!controls);
+ // Every page that is not public asks who is signed in (an unknown address included, plan hm-p01).
+ const checkSession=!publicPage&&!immersive;
+ // A module that registered its controls has loaded a member view, so its navigation stays; a signed-out shell
+ // without controls shows Sign in instead. Outside the member pages the member bar waits for a confirmed member.
+ const signedOut=publicPage||(session==='signed-out'&&!controls)||(!memberRoute&&session!=='member'&&!controls);
  const moduleKey=controls?.module===undefined?moduleStyleFor(path)?.key:controls.module;
+ // The sheep's Needs you count belongs to one member: a signed-out tab, or one on its way to signing in, forgets it.
+ const forgetNeeds=session==='signed-out'||path==='/sign-in'||path==='/sign-up'||path==='/signup'||path.startsWith('/auth');
+ useEffect(()=>{if(forgetNeeds)clearNeeds();},[forgetNeeds]);
  useEffect(()=>{
-  if(!memberRoute){setName('');setSession('unknown');return;}
+  if(!checkSession){setName('');setSession('unknown');return;}
   let active:AbortController|undefined;
   async function refresh(){
    active?.abort();
@@ -107,7 +115,7 @@ export default function AppFrame({children}:{children:ReactNode}){
   }
   void refresh();window.addEventListener('focus',refresh);
   return()=>{active?.abort();window.removeEventListener('focus',refresh);};
- },[memberRoute,path]);
+ },[checkSession,path]);
  // Talk (header button, Anthony's choice tk-d03 of 2026-12-18): a dot when any of the member's spaces has something new.
  const [talkNew,setTalkNew]=useState(0);
  useEffect(()=>{
@@ -123,7 +131,29 @@ export default function AppFrame({children}:{children:ReactNode}){
   window.addEventListener('focus',check);document.addEventListener('visibilitychange',onVisible);
   return()=>{active?.abort();window.removeEventListener('focus',check);document.removeEventListener('visibilitychange',onVisible);};
  },[memberRoute,session,path]);
- useEffect(()=>{setApps(false);setMore(false);setDrawer(false);},[path]);
+ const lastChromePath=useRef<string|null>(null);
+ // One Apps sheet (hm-p04): pages open it with openAppsSheet(), and an address ending ?apps=1 opens it on arrival.
+ useEffect(()=>{
+  if(lastChromePath.current!==path){
+   lastChromePath.current=path;
+   setApps(false);setMore(false);setDrawer(false);
+  }
+  const params=new URLSearchParams(window.location.search);
+  if(params.get('apps')==='1'){
+   setApps(true);params.delete('apps');
+   window.history.replaceState(window.history.state,'',window.location.pathname+(params.size?'?'+params:'')+window.location.hash);
+  }
+ },[path]);
+ useEffect(()=>{
+  const show=()=>setApps(true);
+  window.addEventListener(APPS_OPEN,show);
+  return()=>window.removeEventListener(APPS_OPEN,show);
+ },[]);
+ const left:FrameAction=controls?.left??{label:'My Week',icon:'calendar' as const,href:MY_WEEK};
+ const right:FrameAction=controls?.right??{label:'Profile',icon:'user' as const,href:'/members/manage?tab=profile'};
+ // Only remeasure for a different selection or layout. A module may register
+ // fresh callbacks on every keystroke without moving any of the tabs.
+ const home:FrameAction=controls?.home??{label:'Home',icon:'home' as const,onClick:controls?.onHome,href:controls?.onHome?undefined:'/members',active:path==='/members'};
  // One pill element slides (transform) to the active dock item; it hides when nothing in the dock is current.
  // The same pill moves down the side rail when the tabs stand vertically (iPhone Duo and phones on their side).
  useLayoutEffect(()=>{
@@ -140,10 +170,8 @@ export default function AppFrame({children}:{children:ReactNode}){
   const watch=typeof ResizeObserver==='undefined'||!nav.current?null:new ResizeObserver(place);
   if(watch&&nav.current)watch.observe(nav.current);
   return()=>{window.removeEventListener('resize',place);watch?.disconnect();};
- });
+ },[signedOut,immersive,path,rail,moduleKey,home.active,home.label,home.short,left.active,left.label,left.short,right.active,right.label,right.short,controls?.moreActive]);
  useEffect(()=>{if(more)menu.current?.showModal();else menu.current?.close();},[more]);
- const left=controls?.left??{label:'My Week',icon:'calendar' as const,href:'/members'};
- const right=controls?.right??{label:'Profile',icon:'user' as const,href:'/members/manage?tab=profile'};
  const avatar=controls?.name?initials(controls.name):name;
  const title=controls?.title??details.title;
  function action(item:FrameAction,dock=false){const Symbol=icons[item.icon];const inner=<><Symbol size={22}/><span>{item.short??item.label}</span></>;const name=item.short&&item.short!==item.label?item.label:undefined;const tip=dock?item.label:undefined;
@@ -156,14 +184,14 @@ export default function AppFrame({children}:{children:ReactNode}){
  }
  const openApps=()=>controls?.onApps?controls.onApps():setApps(true);
  return <Register.Provider value={setRegistration}>
-  {immersive?children:<div className="app-frame" data-route={path} data-lvz-module={moduleKey??undefined} data-signed-out={signedOut} data-header-content={Boolean(controls?.headerContent)} data-viewport={Boolean(controls?.viewport)} data-dock="icons" data-rail={rail&&!signedOut&&moduleKey!=='concert'?rail:undefined} data-drawer={drawer?'open':undefined}>
+  {immersive?children:<div className="app-frame" data-route={path} data-lvz-compact={usesCompactLayout(path,moduleKey)||undefined} data-lvz-module={moduleKey??undefined} data-signed-out={signedOut} data-header-content={Boolean(controls?.headerContent)} data-viewport={Boolean(controls?.viewport)} data-dock="icons" data-rail={rail&&!signedOut&&moduleKey!=='concert'?rail:undefined} data-drawer={drawer?'open':undefined}>
    <header className="app-frame-header" aria-label="Application header">
     {signedOut?<>
      <a className="app-frame-heading app-frame-brand" href="/" aria-label={`${title}. Go to Home`}><strong>{title}</strong></a>
      {signedOutLink()}
     </>:<>
      <button type="button" className="app-frame-glass" aria-label="Open menu" aria-haspopup="dialog" aria-expanded={drawer!==false} onClick={()=>setDrawer('menu')}><Menu size={22}/></button>
-     <a className="app-frame-heading" href="/" aria-label={`${title}. Go to Home`}><strong>{title}</strong></a>
+     <a className="app-frame-heading" href={controls?.headingHref??'/'} aria-label={`${title}. Go to Home`}><strong>{title}</strong></a>
      <div className="app-frame-glass-group">
       <a href="/talk" className="app-frame-talk" aria-label={talkNew?`Talk, ${talkNew} with new messages`:'Talk'} aria-current={path==='/talk'||path.startsWith('/talk/')?'page':undefined} data-new={talkNew?'true':undefined}><MessageCircle size={20}/></a>
       <button type="button" aria-label="Search" onClick={()=>setDrawer('search')}><Search size={20}/></button>
@@ -175,7 +203,7 @@ export default function AppFrame({children}:{children:ReactNode}){
    <div className="app-frame-content">{children}</div>
    {signedOut?null:<nav ref={nav} className="app-frame-nav" aria-label="Main navigation">
     <span ref={pill} className="app-frame-pill" aria-hidden="true" data-hidden="true"/>
-    {action(controls?.home??{label:'Home',icon:'home',onClick:controls?.onHome,href:controls?.onHome?undefined:'/members',active:path==='/members'},true)}
+    {action(home,true)}
     {action(left,true)}
     {action(right,true)}
     <button type="button" title="More" aria-current={controls?.moreActive?'page':undefined} aria-haspopup={controls?.onMore?undefined:'dialog'} onClick={()=>controls?.onMore?controls.onMore():setMore(true)}><MoreHorizontal size={24}/><span>More</span></button>

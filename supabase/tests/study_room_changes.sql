@@ -1,8 +1,8 @@
 -- Fictional identities only. All application and identity writes roll back.
 begin;
-insert into auth.users(id,email,email_confirmed_at) select ('99999999-9999-4999-8999-'||lpad(n::text,12,'0'))::uuid,'study-'||n||'@example.invalid',now()-interval '1 day' from unnest(array[101,103,105,107])n;
-insert into auth.sessions(id,user_id,created_at) select ('aaaaaaaa-aaaa-4aaa-8aaa-'||lpad(n::text,12,'0'))::uuid,('99999999-9999-4999-8999-'||lpad(n::text,12,'0'))::uuid,now()-interval '1 hour' from unnest(array[101,103,105,107])n;
-insert into app_private.account_links(member_id,auth_user_id,username) select ('44444444-4444-4444-8444-'||lpad(n::text,12,'0'))::uuid,('99999999-9999-4999-8999-'||lpad(n::text,12,'0'))::uuid,'study_'||n from unnest(array[101,103,105,107])n;
+insert into auth.users(id,email,email_confirmed_at) select ('99999999-9999-4999-8999-'||lpad(n::text,12,'0'))::uuid,'study-'||n||'@example.invalid',now()-interval '1 day' from unnest(array[101,108,105,107])n;
+insert into auth.sessions(id,user_id,created_at) select ('aaaaaaaa-aaaa-4aaa-8aaa-'||lpad(n::text,12,'0'))::uuid,('99999999-9999-4999-8999-'||lpad(n::text,12,'0'))::uuid,now()-interval '1 hour' from unnest(array[101,108,105,107])n;
+insert into app_private.account_links(member_id,auth_user_id,username) select ('44444444-4444-4444-8444-'||lpad(n::text,12,'0'))::uuid,('99999999-9999-4999-8999-'||lpad(n::text,12,'0'))::uuid,'study_'||n from unnest(array[101,108,105,107])n;
 create function pg_temp.login(n integer) returns void language plpgsql as $$begin
  perform set_config('request.jwt.claim.sub','99999999-9999-4999-8999-'||lpad(n::text,12,'0'),true);
  perform set_config('request.jwt.claims',jsonb_build_object('session_id','aaaaaaaa-aaaa-4aaa-8aaa-'||lpad(n::text,12,'0'))::text,true);
@@ -12,7 +12,7 @@ create function pg_temp.denied(stmt text,expected text,label text) returns void 
 create function pg_temp.tomorrow() returns date language sql stable as $$select (now() at time zone 'America/Los_Angeles')::date+1$$;
 create function pg_temp.command(req uuid,resource integer,s integer,e integer) returns jsonb language sql stable as $$select jsonb_build_object('requestId',req,'action','reserve','resourceId','92000000-0000-4000-8000-'||lpad(resource::text,12,'0'),'day',pg_temp.tomorrow()::text,'start',s,'end',e,'purpose','contact','detail','Private Example Contact')$$;
 update app_private.app_modules set status='approved',approved_at=now() where module_key='study-rooms';
-insert into app_private.module_access_grants(member_id,module_id,permission,granted_at,reason) select ('44444444-4444-4444-8444-'||lpad(n::text,12,'0'))::uuid,'91000000-0000-4000-8000-000000000001',case n when 101 then 'manager' else 'viewer' end,now()-interval '1 day','Fictional study-module test grant' from unnest(array[101,103,107])n;
+insert into app_private.module_access_grants(member_id,module_id,permission,granted_at,reason) select ('44444444-4444-4444-8444-'||lpad(n::text,12,'0'))::uuid,'91000000-0000-4000-8000-000000000001',case n when 101 then 'manager' else 'viewer' end,now()-interval '1 day','Fictional study-module test grant' from unnest(array[101,108,107])n;
 select pg_temp.login(107);set local role authenticated;
 select set_config('test.booking',(public.study_room_command(pg_temp.command('97000000-0000-4000-8000-000000000001',1,780,840))->>'bookingId'),true);
 select public.study_room_command(pg_temp.command('97000000-0000-4000-8000-000000000002',2,780,840));
@@ -25,7 +25,7 @@ select pg_temp.denied('select public.study_room_command(pg_temp.change(3,2,780,8
 select pg_temp.pass(exists(select 1 from jsonb_array_elements(public.study_room_schedule(pg_temp.tomorrow())->'bookings')x where x->>'id'=current_setting('test.booking') and x->>'resourceId'='92000000-0000-4000-8000-000000000001'),'original resource survives failed move');
 select pg_temp.pass(exists(select 1 from jsonb_array_elements(public.study_room_schedule(pg_temp.tomorrow())->'bookings')x where x->>'id'=current_setting('test.booking') and x->>'version'='1'),'failed move does not advance version');
 select pg_temp.pass(jsonb_array_length(public.member_module_home()->'activities')=2,'failed move does not duplicate activities');
-reset role;select pg_temp.login(103);set local role authenticated;
+reset role;select pg_temp.login(108);set local role authenticated;
 select pg_temp.denied('select public.study_room_command(pg_temp.change(4,3,780,840))','42501','another group cannot reschedule the booking');
 reset role;select pg_temp.login(107);set local role authenticated;
 select pg_temp.pass(public.study_room_command(pg_temp.change(5,3,780,840))->>'version'='2','reschedule preserves identity and advances version');

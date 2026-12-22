@@ -26,10 +26,10 @@ test('the old address opens Our Group at the Gospel plan, and the leader week st
   await draft.getByLabel('Gospel plan').fill('Fictional plan for the week');
   await draft.getByLabel('Next action').fill('Fictional follow-up');
   await draft.getByRole('button',{name:'Save draft'}).click();
-  await expect(page.getByText('not yet published')).toBeVisible();
+  await expect(page.getByText('Leader draft · Unpublished',{exact:true})).toBeVisible();
 
   await gg.as(member.gina);
-  await expect(page.getByText('No plan has been published for this week.')).toBeVisible();
+  await expect(page.getByText('No plan published this week.')).toBeVisible();
   await expect(page.getByText('Fictional plan for the week')).toHaveCount(0);
   await expect(page.getByLabel('Preaching this week')).toHaveCount(0);
 
@@ -77,7 +77,7 @@ test('an Our Group manager assigns Gospel roles without opening any plan or requ
  const gg=await openGroupGoals(page,{as:member.hugo,gospel:true,path:'/modules/gospel-planning?tab=manage'});
  try{
   await expect(page).toHaveURL(/section=roles$/);
-  await expect(page.getByText('Managing does not open any plan')).toBeVisible();
+  await expect(page.getByText('Role management gives no access to plans, follow-ups or requests.',{exact:true})).toBeVisible();
   await expect(page.getByText('Isla Example · Publisher')).toBeVisible();
   await page.getByRole('button',{name:'Assign role'}).click();
   const sheet=page.getByRole('dialog',{name:'Assign a Gospel role'});
@@ -128,9 +128,25 @@ test('retrying an unchanged draft after an uncertain response reuses the command
 test('phone, Duo and desktop widths fit without sideways scrolling',async({page})=>{
  const gg=await openGroupGoals(page,{as:member.isla,gospel:true,path:'/modules/group-goals?section=plan'});
  try{
-  for(const width of [320,390,640,1280]){
+  const week=page.getByRole('group',{name:'Week',exact:true});
+  await week.getByRole('button',{name:'Previous week'}).click();
+  await expect(week.getByRole('button',{name:'This week'})).toBeVisible();
+  for(const [width,textSize] of [[320,1],[320,2],[390,1],[669,1],[1280,1]] as const){
    await page.setViewportSize({width,height:width>900?900:800});
+   await page.evaluate(scale=>{
+    const root=document.documentElement;
+    for(const size of ['xs','sm','md','lg','xl','2xl','3xl']){
+     const token='--lvz-text-'+size;
+     root.style.removeProperty(token);
+     if(scale!==1)root.style.setProperty(token,`${parseFloat(getComputedStyle(root).getPropertyValue(token))*scale}px`);
+    }
+   },textSize);
    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+   const day=await week.locator('p').boundingBox();
+   const previous=await week.getByRole('button',{name:'Previous week'}).boundingBox();
+   const next=await week.getByRole('button',{name:'Next week'}).boundingBox();
+   expect(day!.x).toBeGreaterThanOrEqual(previous!.x+previous!.width);
+   expect(day!.x+day!.width).toBeLessThanOrEqual(next!.x);
   }
   expect(await page.locator(`[data-gg-viewer="${mid(member.isla)}"]`).count()).toBe(1);
  }finally{await gg.close();}

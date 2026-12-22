@@ -12,10 +12,10 @@ import {MONTH_PATTERN,ZONE,dayLabel,lines,monthLabel,pwpPeriod,statusTag} from '
 import type {Kind,ManageArea,Occurrence,Workspace} from './shared';
 import type {Screen} from './MorningPrayerLive';
 const AREA_LABELS:Record<ManageArea,string>={schedule:'Schedule',materials:'Materials',people:'People'};
-const AREA_HEADINGS:Record<ManageArea,[string,string]>={
- schedule:['Plan the schedule.','Every date, host and meeting link is set deliberately.'],
- materials:['Prepare materials.','Drafts are checked against an approved source, then published separately.'],
- people:['Choose who takes part.','Only the app owner can change access.']
+const AREA_HEADINGS:Record<ManageArea,[string,string?]>={
+ schedule:['Manage schedule'],
+ materials:['Manage materials','Check drafts against an approved source before publishing.'],
+ people:['Manage access','Only the app owner can change access.']
 };
 
 // Form state lives in the shell so drafts survive tab switches and month reloads.
@@ -99,8 +99,8 @@ export default function ManageTab(props:Screen&{
 }){
  const {data,rows,today,published,busy,cap,post,canManage,ownerAccess,gathering:g,material:m}=props;
  if(!canManage)return <div className={styles.screen}>
-  <PageHeading eyebrow="Authorized management" title="Manage"/>
-  <div className="ui-glass"><EmptyState icon={<ShieldCheck/>} title="You do not manage Morning Prayer">The app owner assigns management separately from group and department roles.</EmptyState></div>
+  <PageHeading title="Manage"/>
+  <div className={styles.state}><EmptyState icon={<ShieldCheck/>} title="You do not manage Morning Prayer">The app owner assigns management separately from group and department roles.</EmptyState></div>
  </div>;
  const areas:ManageArea[]=[
   ...(cap('manage_schedule')||cap('review_requests')?['schedule' as const]:[]),
@@ -123,10 +123,10 @@ export default function ManageTab(props:Screen&{
  const field='ui-field',input='ui-input';
  const [heading,lede]=AREA_HEADINGS[area];
  return <div className={styles.screen+' '+styles.form}>
-  <PageHeading eyebrow="Authorized management" title={heading} lede={lede}/>
+  <PageHeading title={heading} lede={lede}/>
   {areas.length>1&&<Segmented label="Manage sections" value={area} onChange={props.onArea} options={areas.map(x=>[x,AREA_LABELS[x]] as const)}/>}
 
-  {area==='schedule'&&<label className={'ui-glass ui-glass-tight '+styles.monthRow}><span>Month</span><input className={input} type="month" value={props.monthDraft} placeholder="YYYY-MM" pattern="[0-9]{4}-(0[1-9]|1[0-2])" onChange={e=>{
+  {area==='schedule'&&<label className={styles.monthRow}><span>Month</span><input className={input} type="month" value={props.monthDraft} placeholder="YYYY-MM" pattern="[0-9]{4}-(0[1-9]|1[0-2])" onChange={e=>{
    const value=e.target.value;props.onMonthDraft(value);
    if(MONTH_PATTERN.test(value)){props.onMonth(value);g.set({date:value===vegasToday().slice(0,7)?vegasToday():value+'-01'});}
   }}/></label>}
@@ -138,17 +138,16 @@ export default function ManageTab(props:Screen&{
     <label className={field}>Start (Las Vegas)<input className={input} type="time" value={g.start} onChange={e=>g.set({start:e.target.value})}/></label>
     <label className={field}>End (Las Vegas)<input className={input} type="time" value={g.end} onChange={e=>g.set({end:e.target.value})}/></label>
    </div>
-   <label className={field}>Occurrence type<select className={input} value={g.kind} onChange={e=>g.set({kind:e.target.value as Kind})}>
-    <option value="gathering">Live gathering</option><option value="app_day">Pray Daily app day</option><option value="cancelled">Cancelled occurrence</option>
-   </select></label>
+   <Picker label="Occurrence type" value={g.kind} disabled={busy} onChange={value=>g.set({kind:value as Kind})}
+    options={[{value:'gathering',label:'Live gathering'},{value:'app_day',label:'Pray Daily app day'},{value:'cancelled',label:'Cancelled occurrence'}]}/>
    <button type="button" disabled={busy} className="ui-button ui-button-block" onClick={saveGathering}>Save gathering</button>
   </div></details>}
 
-  {area==='schedule'&&cap('manage_schedule')&&<ScheduleImport busy={busy} version={data.version} onReload={props.onReload} onNotice={props.onNotice}/>}
+  {area==='schedule'&&cap('manage_schedule')&&<ScheduleImport requests={props.requests} busy={busy} version={data.version} onReload={props.onReload} onNotice={props.onNotice}/>}
 
   {area==='schedule'&&cap('review_requests')&&pending.length>0&&<section aria-labelledby="wm-requests-title">
    <SectionHeader id="wm-requests-title" title={<>Hosting requests <span className="ui-count">{pending.length}</span></>}/>
-   <div className="ui-glass ui-glass-tight"><ul className="ui-list">{pending.map(r=><li key={r.id} className={'ui-row '+styles.rowWrap}>
+   <div className={styles.compactList}><ul className="ui-list">{pending.map(r=><li key={r.id} className={'ui-row '+styles.rowWrap}>
     <IconBox><UsersRound size={22}/></IconBox>
     <span className="ui-row-body">
      <strong>{r.requester}</strong>
@@ -163,7 +162,7 @@ export default function ManageTab(props:Screen&{
 
   {area==='schedule'&&cap('manage_schedule')&&rows.length>0&&<section aria-labelledby="wm-gatherings-title">
    <SectionHeader id="wm-gatherings-title" title="Gatherings this month"/>
-   {rows.some(o=>o.date>=today)?<div className="ui-glass ui-glass-tight">{rows.filter(o=>o.date>=today).map(o=>{const tag=statusTag(o);return <details key={o.id} className={styles.rowDisclosure}>
+   {rows.some(o=>o.date>=today)?<div className={styles.compactList}>{rows.filter(o=>o.date>=today).map(o=>{const tag=statusTag(o);return <details key={o.id} className={styles.rowDisclosure}>
     <summary><IconBox><CalendarDays size={22}/></IconBox><span className="ui-row-body"><strong>{dayLabel(o.date)}</strong><small>{o.kind==='gathering'?o.host:o.kind==='app_day'?'Pray Daily app day':'Cancelled'}</small></span><Tag tone={tag.tone}>{o.verified?tag.label:'To confirm'}</Tag></summary>
     <div className={styles.disclosureBody}>
      <div className={styles.actions}>
@@ -175,19 +174,18 @@ export default function ManageTab(props:Screen&{
      {o.verified&&o.kind==='gathering'&&<HostAssign o={o} hosts={data.eligibleHosts} busy={busy} post={post}/>}
      {o.kind==='gathering'&&<DateDetails key={o.id+':'+(o.eventLabel||'')+(o.readingRef||'')+(o.readingTitle||'')+(o.readingUrl||'')} o={o} busy={busy} post={post}/>}
      {readings.length>0&&<div className={styles.actions}>
-      <label className={field}>Reading for this date<select className={input} value={props.readingSelection} onChange={e=>props.onReadingSelection(e.target.value)}>
-       <option value="">Choose approved reading</option>{readings.map(x=><option key={x.key} value={x.key}>{x.body.title}</option>)}
-      </select></label>
-      <button type="button" className="ui-button ui-button-secondary" disabled={busy||!props.readingSelection} onClick={()=>void post({type:'link_reading',occurrenceId:o.id,readingKey:props.readingSelection},true)}>Link reading</button>
+      <Picker label="Reading for this date" value={props.readingSelection} disabled={busy} onChange={props.onReadingSelection}
+       options={[{value:'',label:'Choose approved reading'},...readings.map(x=>({value:x.key,label:x.body.title}))]}/>
+      <button type="button" className="ui-button ui-button-secondary" disabled={busy||!readings.some(reading=>reading.key===props.readingSelection)} onClick={()=>void post({type:'link_reading',occurrenceId:o.id,readingKey:props.readingSelection},true)}>Link reading</button>
      </div>}
     </div>
    </details>;})}</div>
-   :<div className="ui-glass"><EmptyState icon={<CalendarDays/>} title="No upcoming dates this month">Past dates stay in the schedule history.</EmptyState></div>}
+   :<div className={styles.state}><EmptyState icon={<CalendarDays/>} title="No upcoming dates this month">Past dates stay in the schedule history.</EmptyState></div>}
   </section>}
 
   {area==='materials'&&cap('publish_materials')&&<section aria-labelledby="wm-publish-title">
    <SectionHeader id="wm-publish-title" title="Ready to publish" note={data.drafts.length?String(data.drafts.length):undefined}/>
-   {data.drafts.length?<div className="ui-glass ui-glass-tight"><ul className="ui-list">{data.drafts.map(d=><li key={d.id} className={styles.draft}>
+   {data.drafts.length?<div className={styles.compactList}><ul className="ui-list">{data.drafts.map(d=><li key={d.id} className={styles.draft}>
     <div className="ui-row">
      <IconBox>{d.kind==='reading'?<ClipboardList size={22}/>:<FileText size={22}/>}</IconBox>
      <span className="ui-row-body"><strong>{d.body.title}</strong><small>{d.sourceState==='checked'?'Source checked':'Source needs checking before publishing'}</small></span>
@@ -201,22 +199,22 @@ export default function ManageTab(props:Screen&{
      </div>
      <button type="button" className="ui-button" disabled={busy||d.sourceState!=='checked'} onClick={()=>void post({type:'material_publish',materialId:d.id})}>Publish</button>
     </details>
-   </li>)}</ul></div>:<div className="ui-glass"><EmptyState icon={<FileText/>} title="Nothing waiting">No drafts are waiting to be published.</EmptyState></div>}
+   </li>)}</ul></div>:<div className={styles.state}><EmptyState icon={<FileText/>} title="No drafts to publish"/></div>}
   </section>}
 
-  {area==='materials'&&(cap('edit_materials')||cap('publish_materials'))&&<PwpImport busy={busy} version={data.version} onReload={props.onReload} onNotice={props.onNotice} canEdit={cap('edit_materials')} canPublish={cap('publish_materials')}/>}
+  {area==='materials'&&(cap('edit_materials')||cap('publish_materials'))&&<PwpImport requests={props.requests} busy={busy} version={data.version} onReload={props.onReload} onNotice={props.onNotice} canEdit={cap('edit_materials')} canPublish={cap('publish_materials')}/>}
 
   {area==='materials'&&cap('edit_materials')&&<PwpDates pwp={data.materialCatalog||published} busy={busy} post={post}/>}
 
   {area==='materials'&&cap('edit_materials')&&<details className={styles.disclosure}><CardSummary icon={<Plus size={22}/>} title="New reading or PWP"/>
-   <form className={styles.disclosureBody} action="/api/morning-prayer/setup" method="post" onSubmit={event=>{event.preventDefault();saveMaterial();}}>
+   <form className={styles.disclosureBody} onSubmit={event=>{event.preventDefault();saveMaterial();}}>
     <p className={styles.quiet}>Copy the wording from an approved source. Publishing is a separate step.</p>
-    <label className={field}>Type<select className={input} value={m.kind} onChange={e=>m.edit({kind:e.target.value as typeof m.kind})}>
-     <option value="pwp">PWP</option><option value="reading">Daily reading</option>
-    </select></label>
+    <Picker label="Type" value={m.kind} disabled={busy} onChange={value=>m.edit({kind:value as typeof m.kind})}
+     options={[{value:'pwp',label:'PWP'},{value:'reading',label:'Daily reading'}]}/>
     {m.kind==='pwp'&&<div className={styles.two}>
      <label className={field}>PWP month<input className={input} type="month" required name="month" placeholder="YYYY-MM" pattern="[0-9]{4}-(0[1-9]|1[0-2])" value={m.month} onChange={e=>m.edit({month:e.target.value})}/></label>
-     <label className={field}>Week<select className={input} value={m.week} onChange={e=>m.edit({week:Number(e.target.value)})}>{[1,2,3,4,5].map(n=><option key={n} value={n}>Week {n}</option>)}</select></label>
+     <Picker label="Week" value={String(m.week)} disabled={busy} onChange={value=>m.edit({week:Number(value)})}
+      options={[1,2,3,4,5].map(n=>({value:String(n),label:'Week '+n}))}/>
     </div>}
     <label className={field}>Title<input className={input} required name="title" maxLength={100} value={m.title} onChange={e=>m.edit({title:e.target.value})}/></label>
     <label className={field}>Summary<textarea className={input} required name="summary" maxLength={400} rows={3} value={m.summary} onChange={e=>m.edit({summary:e.target.value})}/></label>
@@ -227,6 +225,6 @@ export default function ManageTab(props:Screen&{
    </form>
   </details>}
 
-  <MorningPrayerOperations data={data} area={area} onOwnerAccess={props.onOwnerAccess} onReload={props.onReload} onNotice={props.onNotice}/>
+  <MorningPrayerOperations requests={props.requests} data={data} area={area} onOwnerAccess={props.onOwnerAccess} onReload={props.onReload} onNotice={props.onNotice}/>
  </div>;
 }

@@ -7,7 +7,7 @@
     "build": "npm run check && next build",
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "test": "node --experimental-strip-types --test 'tests/**/*.test.{ts,mjs}'",
     "test:db": "node scripts/test-db.mjs",
     "test:browser": "playwright test",
     "check": "npm run typecheck",
@@ -15,13 +15,13 @@
     "test:morning-prayer:races": "node scripts/test-morning-prayer-races.mjs"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "1.13.0",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.120.0",
     "botid": "1.5.15",
     "jsqr": "1.4.0",
     "next": "16.5.1",
     "nodemailer": "10.6.5",
+    "openai": "7.79.0",
     "qrcode": "1.5.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -31,10 +31,10 @@
   "devDependencies": {
     "@electric-sql/pglite": "0.6.3",
     "@playwright/test": "1.65.2",
-    "@types/node": "24.19.4",
+    "@types/node": "24.19.5",
     "@types/nodemailer": "8.0.2",
     "@types/qrcode": "1.5.6",
-    "@types/react": "19.3.3",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@types/web-push": "3.6.4",
     "typescript": "5.9.3"

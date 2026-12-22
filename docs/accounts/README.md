@@ -13,6 +13,10 @@ Phase 0 of the one app plan ([plan](../plans/ONE-CHURCH-APP.md); plan page tab "
 
 Anthony's choices that this follows (plan page, 2026-12-17): minimum password stays 6 (ac-d01); the match list is verified by all group leaders (ac-d04). Assumed until he says otherwise: the lobby QR opens Request access (ac-d03).
 
+## Request access and lobby help
+
+The printed account help card opens **Request access**. It is separate from the Concert check-in station at `/qr`. An organizational reviewer verifies the person, explicitly chooses the existing active member record, and records the decision in **Manage › Access**. The review records the match. To activate a login, the member still needs an authorized invitation and must complete its activation. While invitations are on hold, staff can help members who already have accounts use password recovery and record requests for later follow-up.
+
 ## Match list (Manage › Match list)
 
 Each name from the duty app sits next to the lvz.app member record it belongs to, so duty history later lands on the right person.
@@ -20,12 +24,45 @@ Each name from the duty app sits next to the lvz.app member record it belongs to
 - **Who sees it:** every current group leader, pastoral staff, member administrators and the owner. Nobody else; the tile does not appear for them.
 - **Owner adds names:** paste them, one per line (up to 400 per save; repeats are kept once). Apply the duty app's own name corrections before pasting. Names live only in the app's database, never in Git.
 - **Suggestions:** a name that exactly matches one active or unassigned member record shows "Suggested". It is only a hint: names alone never prove who someone is, and a suggestion is never confirmed by itself.
-- **Verifiers decide each name:** Confirm (or match to another record), or **Not this person or not sure** with a reason, which puts the name in the **Queue**. Any verifier can work the queue. **Start over** reopens a decided name. Every decision records who made it and is audited.
+- **Verifiers decide each name:** Confirm (or match to another record), or **Not this person or not sure** with a reason, which puts the name in the **Queue**. Any verifier can work the queue. **Start over** reopens a decided name. Every decision records who made it and is audited. If another verifier changes the row, check the refreshed row before deciding again.
 - **Owner only:** **Leave out** (with a reason) for a name that is not coming over, **Remove** for an open name added by mistake, and **Approve the list** once every name is matched or left out. Approval locks the list; withdrawing it (with a reason) unlocks it.
 - **Readiness** at the top: active members who can sign in, invitations waiting, new signups waiting for a leader, duty names matched, and matched people who can sign in. A switch waits until the people who use that app are in.
 - **Lobby help card:** `/members/help-card` (signed-in members) prints a card whose QR opens Request access, so a person with a record is matched to it and no second record is made.
 
 Contact details are never part of the list or its member picker: names, group and unit, and whether the person can sign in.
+
+### Hand the approved Match list to the Worship Duty importer
+
+The importer reads the duty backup and a private `--names` JSON file. Use the approved Match list to prepare that file before the [Worship Duty move](../worship-duty/README.md).
+
+1. **Review the same backup you will rehearse.** Use the importer's `namesIn(readBackup(backup))` helper on the private backup to check the source names after the duty app's spelling corrections. Resolve or explain each possible duplicate in Manage › Duplicates. Independently verify same-name people. If two different source people collapse to the same importer key after case, spacing or accents are normalized, stop and settle the source distinction first. When several source names refer to one person, verify each one before mapping them to the same record.
+2. **Lock the decisions.** Resolve the Queue and verify that each confirmed row points to the intended active record. Check again for inactive or Unassigned targets, including records whose status changed since review. Hold any such row for explicit resolution before proceeding. If an inactive record is needed for history, bring it to the coordinator for a decision. Once the source names and approved exclusions are accounted for, the owner approves the list.
+3. **Build and cross-check the private map.** With the authorized verifier session, use the existing signed-in Match list response, `GET /api/members/drive`, to confirm `approval.current` and copy the destination `memberId` from each confirmed row. Use `rows[].memberId` for the map value and confirm that it appears in `members[]` with status `active`. Use the corrected source name as the key. Include each confirmed name explicitly, including names the importer could match automatically. Use `"skip"` only for an owner-approved **Leave out**. Have a second authorized reviewer check every key and value against the locked list. Keep the backup, map and report in approved private storage outside Git. Share aggregate counts only.
+
+Fictional map for two source names verified as one person and one approved exclusion:
+
+```json
+{
+  "Ava Example": "44444444-4444-4444-8444-000000000101",
+  "Ava Example Former": "44444444-4444-4444-8444-000000000101",
+  "Zed Example": "skip"
+}
+```
+
+#### Validation before apply
+
+- Run the existing dry run with the same backup and map. A hosted dry run needs Anthony's approval for that run. Use the documented environment settings with credentials from the provider secret store.
+
+  ```sh
+  node --experimental-strip-types scripts/worship-import.mjs \
+    --backup /abs/private/duty-backup.json \
+    --names /abs/private/name-map.json \
+    --report /abs/private/name-report.json
+  ```
+
+- Check that `check.names` equals confirmed plus left-out rows and equals the number of map keys after importer normalization. Independently compare distinct destination IDs to the confirmed people count. The example has three source names, two confirmed rows, one confirmed person and one left-out row.
+- Require zero unexplained differences. Review the private report for unknown, shared, bad-map or inactive entries. Explicit overrides can suppress inactive warnings, so recheck target status independently. Reconcile source service and duty totals against dry-run counts, including differences caused by intentional skips, existing records and refusals. Confirm the rehearsal reports `dryRun: true`.
+- Stop before apply if the backup, approved list, map, counts or member status disagree. The owner withdraws approval if a decision must change. Correct the reviewed row or source, reapprove, regenerate the map and repeat validation. After separate authorization for the actual import, use the same private map for the documented full-month side-by-side check before the switch.
 
 ## Invite several members (Manage › Access › Member invitations)
 
@@ -51,7 +88,7 @@ Written before any real roster change, as the written rules require. It holds no
 1. **Wrong match on the Match list:** open the row and tap **Start over** (or **Not this person or not sure**). If the list was approved, the owner withdraws the approval first, with a reason. Every change is in the audit log.
 2. **Wrong merge:** Manage › Duplicates › Merged, open it and **Undo merge** with a reason. Undo moves the login, contacts, Concert tickets and registrations and match list rows back, puts a pending signup back in the leaders' queue, gives a placed record a new placement in the same group and unit, and restores its status. Invitations that the merge ended stay ended: send a new one. Undo is refused when something changed since (for example the login was replaced or switched off, or the merged record was reactivated by hand); then check the audit log for that member and fix it by hand with a leader.
 3. **Several wrong merges, or a mistake undo cannot fix:** the nightly encrypted backup ([BACKUP.md](../BACKUP.md)) holds the whole database as it was before. A restore needs Anthony's yes each time; restore into a new project, read the affected rows, and correct production by hand rather than restoring over it.
-4. **Before any history import** (the Worship Duty move): run the roster check, merge or explain every pair, and approve the Match list. The import script reads only confirmed rows.
+4. **Before any history import** (the Worship Duty move): run the roster check, merge or explain every pair, and approve the Match list. Prepare and validate the private map with the [handoff checklist](#hand-the-approved-match-list-to-the-worship-duty-importer).
 
 ### Roster check on the live records (December 18, 2026)
 
@@ -70,8 +107,8 @@ Migration `supabase/migrations/20261218171500_member_duplicate_merge.sql` (addit
 
 ## Checks
 
-`node --experimental-strip-types --test tests/accounts-onboarding-drive-database.test.ts tests/onboarding-drive.test.ts`, `npm run test:db`, `npx playwright test tests/browser/onboarding-drive.spec.ts` (fictional data). Duplicates: `node --experimental-strip-types --test tests/member-duplicate-merge-database.test.ts tests/member-merge.test.ts` and `npx playwright test tests/browser/member-merge.spec.ts`.
+`node --experimental-strip-types --test tests/accounts/accounts-onboarding-drive-database.test.ts tests/accounts/onboarding-drive.test.ts`, `npm run test:db`, `npx playwright test tests/browser/onboarding-drive.spec.ts` (fictional data). Duplicates: `node --experimental-strip-types --test tests/accounts/member-duplicate-merge-database.test.ts tests/accounts/member-merge.test.ts` and `npx playwright test tests/browser/member-merge.spec.ts`.
 
 ## Status
 
-Released December 18, 2026 with Anthony's yes: migration applied (ledger), main `9807143` deployed as `dpl_C8njnk9CqdLaJjc87EQoDTic3K5C`. Invite several members was merged after that release and is held back from releases (Anthony said no to releasing it on December 18, 2026). Manage › Duplicates (migration `20261218171500_member_duplicate_merge`) was released December 18, 2026 as `dpl_4724qNcpQS1rkVX8tGow5djz57Yp`; no records merged yet. Still to do: a real group leader opens Manage › Match list on a phone; loading real names and sending invitations each need Anthony's yes.
+**December 21.** Invite several members is available to authorized managers. Eligibility is rechecked before sending and activation. Opening the form sends nothing. No invitations or account merges were made during rollout. The owner loaded the 60 source spellings into the Match list for review. A match never creates a sign-in.

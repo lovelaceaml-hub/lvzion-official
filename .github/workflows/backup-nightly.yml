@@ -58,24 +58,36 @@ jobs:
           echo "RCLONE_CONFIG_LVZ_PASSWORD=$obscured" >> "$GITHUB_ENV"
       - name: Back up the database, sign-in records and stored files
         run: |
+          set -euo pipefail
           umask 077
-          node scripts/backup/lvz-backup.mjs dump "$RUNNER_TEMP/backup"
-      - name: Encrypt and copy to Google Drive
+          run_id="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          node scripts/backup/lvz-backup.mjs dump "$RUNNER_TEMP/backup" "$run_id"
+          echo "BACKUP_RUN_ID=$run_id" >> "$GITHUB_ENV"
+      - name: Encrypt and copy the immutable run to Google Drive
         run: |
-          day="$(date -u +%F)"
-          rclone copy --quiet "$RUNNER_TEMP/backup/db" "lvz:db/$day"
-          # Stored files are copied incrementally and never deleted from the backup.
-          rclone mkdir "lvz:storage"
-          rclone copy --quiet "$RUNNER_TEMP/backup/storage" "lvz:storage"
+          set -euo pipefail
+          blobs="$RUNNER_TEMP/backup/blobs"
+          if [ -n "$(ls -A "$blobs")" ]; then
+            # Blob names already contain their content hash. Do not transfer unchanged
+            # encrypted files again, and do not permit updates to established blob keys.
+            # The following readback compares SHA-256, not just size.
+            rclone copy --quiet --immutable --size-only "$blobs" "lvz:blobs/sha256"
+          fi
+          rclone copy --quiet --immutable "$RUNNER_TEMP/backup/db" "lvz:runs/$BACKUP_RUN_ID/db"
           rm -rf "$RUNNER_TEMP/backup"
-          echo "BACKUP_DAY=$day" >> "$GITHUB_ENV"
-          echo "PASS: encrypted copy saved for $day."
-      - name: Restore the Drive copy into a throwaway database and compare
+      - name: Restore and verify only this run's database and files
         run: |
+          set -euo pipefail
           umask 077
-          rclone copy --quiet "lvz:db/$BACKUP_DAY" "$RUNNER_TEMP/check/db"
-          rclone copy --quiet "lvz:storage" "$RUNNER_TEMP/check/storage"
-          node scripts/backup/lvz-backup.mjs verify "$RUNNER_TEMP/check"
+          rclone copy --quiet "lvz:runs/$BACKUP_RUN_ID/db" "$RUNNER_TEMP/check/db"
+          node scripts/backup/lvz-backup.mjs blob-list "$RUNNER_TEMP/check" "$BACKUP_RUN_ID" > "$RUNNER_TEMP/check/blob-list.txt"
+          if [ -s "$RUNNER_TEMP/check/blob-list.txt" ]; then
+            rclone copy --quiet --files-from-raw "$RUNNER_TEMP/check/blob-list.txt" "lvz:blobs/sha256" "$RUNNER_TEMP/check/blobs"
+          fi
+          node scripts/backup/lvz-backup.mjs verify "$RUNNER_TEMP/check" "$BACKUP_RUN_ID"
+          printf '%s\n' "$BACKUP_RUN_ID" > "$RUNNER_TEMP/check/verified"
+          rclone copyto --quiet --immutable "$RUNNER_TEMP/check/verified" "lvz:runs/$BACKUP_RUN_ID/verified"
+          echo "PASS: encrypted run verified and published."
       - name: Remove local copies
         if: always()
         run: rm -rf "$RUNNER_TEMP/backup" "$RUNNER_TEMP/check"

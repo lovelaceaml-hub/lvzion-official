@@ -270,6 +270,12 @@
 .cc-guests .ui-row { align-items: flex-start; }
 .cc-guests .ui-row-body { overflow-wrap: anywhere; }
 .cc-row-actions { display: grid; gap: .25rem; }
+.cc-guests { container-type: inline-size; }
+@container (width < 23rem) {
+  .cc-guests .ui-row { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+  .cc-row-actions { grid-column: 2; display: flex; flex-wrap: wrap; }
+  .cc-row-actions .ui-button { max-width: 100%; white-space: normal; }
+}
 
 .cc-scan-frame {
   position: relative;
@@ -479,6 +485,18 @@
   outline: 3px solid var(--lvz-focus); outline-offset: 2px;
 }
 .cc-registration button:disabled { opacity: .62; cursor: default; }
+.cc-invite-notes { display:grid; min-width:0; }
+.cc-invite-notes > .ui-input {
+  box-sizing:border-box; grid-area:1 / 1; width:100%; height:auto;
+  max-height:clamp(3.3rem, calc(var(--visible-height, 100dvh) - 11rem), 8rem);
+  font-family:inherit; line-height:1.4; overflow-wrap:anywhere;
+}
+.cc-invite-notes textarea { field-sizing:content; min-block-size:3.3rem; resize:none; overflow:auto; }
+.cc-invite-notes-mirror { visibility:hidden; white-space:pre-wrap; overflow:hidden; }
+@supports (field-sizing:content) {
+  .cc-invite-notes-mirror { display:none; }
+}
+.cc-invitation-report-notes { white-space:pre-wrap; overflow-wrap:anywhere; }
 .cc-reg-results { padding: 0; margin: 0; list-style: none; }
 .cc-reg-results > li { display: grid; gap: .3rem; border: 1px solid var(--lvz-border); padding: .65rem; border-radius: 14px; }
 .cc-vip-badge { display: inline-block; margin-inline-start: .45rem; padding: .15rem .45rem; border-radius: 9px; background: #ffe7ac; color: #473200; font-size: .78rem; font-weight: 800; }
@@ -677,8 +695,8 @@
   font:650 .76rem/1 system-ui; background:#fff7eb; color:#543247;
 }
 .cc-page .cc-pass-dots button[aria-pressed=true] { background:#582840; color:#ffe6ac; }
-.cc-page .cc-pass-deck .cc-reg-tools { display:flex; flex-wrap:nowrap; gap:.25rem; justify-content:stretch; }
-.cc-page .cc-pass-deck .cc-reg-tools > button { min-width:0; flex:1 1 0; padding-inline:.25rem; font-size:.8rem; }
+.cc-page .cc-pass-deck .cc-reg-tools { display:flex; flex-wrap:wrap; gap:.25rem; justify-content:stretch; }
+.cc-page .cc-pass-deck .cc-reg-tools > button { min-width:max-content; flex:1 1 auto; padding-inline:.25rem; font-size:.8rem; }
 .cc-page .cc-pass-deck .cc-reg-tools > button:first-child { background:#55273e; color:#ffe8ad; }
 .cc-pass-options[open] {
   position:fixed; inset:0; margin:auto; width:min(calc(100% - 1.5rem),23rem);
@@ -912,3 +930,18 @@
 /* Saved-on-this-device note under the registrant's own fields. */
 .cc-saved-note { font-size: var(--lvz-text-xs, 0.8125rem); }
 .cc-saved-forget { background: none; border: 0; padding: 0.25rem 0; min-height: 2.75rem; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+
+/* Give enlarged text the full ticket width when the compact columns no longer fit. */
+.cc-pass-gesture { container-type: inline-size; }
+@container (width < 12rem) {
+  .cc-pass-deck .cc-pass-gesture .cc-ticket:has(.cc-qr) { display: block; }
+  .cc-pass-deck .cc-ticket .cc-ticket-body:has(.cc-qr) {
+    display: grid; grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "name" "qr" "hint"; justify-items: center; text-align: center;
+  }
+  .cc-pass-deck .cc-ticket-body .cc-ticket-person { grid-area: name; width: 100%; }
+  .cc-pass-deck .cc-ticket-body :is(.cc-ticket-instruction, .cc-note) { display: block; grid-area: hint; }
+  .cc-pass-deck .cc-ticket .cc-qr { grid-area: qr; width: min(100%, 9rem); }
+  .cc-pass-deck .cc-pass-identity strong { display: block; }
+  .cc-pass-deck .cc-ticket .cc-ticket-facts p:first-child :is(strong, span) { display: block; }
+}

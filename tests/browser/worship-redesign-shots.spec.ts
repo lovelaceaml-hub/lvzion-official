@@ -56,8 +56,8 @@ for(const scheme of ['light','dark'] as const){
    await shot(page,`assistant-yesno-${scheme}`);
    await sheet.getByRole('button',{name:'Yes',exact:true}).click();await expect(sheet.getByText('Done. Your leader has your request.')).toBeVisible();await page.waitForTimeout(1200);
    await shot(page,`assistant-saved-${scheme}`);
-   await sheet.getByRole('button',{name:'History and a little update',exact:true}).click();
-   const history=sheet.getByRole('region',{name:'History and a little update'});
+   await sheet.getByRole('button',{name:'Chat history',exact:true}).click();
+   const history=sheet.getByRole('region',{name:'Chat history'});
    await history.getByText('Archive').click();await page.waitForTimeout(900);
    await shot(page,`assistant-history-archive-${scheme}`);
   });

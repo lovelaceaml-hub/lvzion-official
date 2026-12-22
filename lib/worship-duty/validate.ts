@@ -15,5 +15,9 @@ export function validators(message:string){
  const instant=(v:unknown):string=>{const s=text(v,40);if(!/^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/.test(s)||!Number.isFinite(Date.parse(s)))fail();return s;};
  /** Rejects missing required fields and every field that is not explicitly allowed. */
  const keys=(o:Record<string,unknown>,required:string[],optional:string[]=[])=>{if(required.some(k=>!(k in o))||Object.keys(o).some(k=>![...required,...optional].includes(k)))fail();};
- return {fail,object,text,trimmed,bool,list,integer,oneOf,uuid,instant,keys};
+ /** A duty key from the editable catalog: the built-in keys and any the owner adds later. */
+ const dutyKey=(v:unknown):string=>typeof v==='string'&&/^[a-z][a-z0-9_]{2,40}$/.test(v)?v:fail();
+ /** A department key from the editable catalog: built-in keys or an owner-added name. */
+ const departmentKey=(v:unknown):string=>typeof v==='string'&&v.trim().length>=2&&v.length<=60?v:fail();
+ return {fail,object,text,trimmed,bool,list,integer,oneOf,uuid,instant,keys,dutyKey,departmentKey};
 }

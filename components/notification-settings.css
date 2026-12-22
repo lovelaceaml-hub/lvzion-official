@@ -1,9 +1,11 @@
 /* Settings > Notifications and Calendar link: the Settings card look (appearance.css) with switches. */
 .notify-main .ui-hint a,.notify-note a{color:inherit;text-decoration:underline}
 .notify-row{display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 16px}
-.notify-row+.notify-row{border-top:1px solid var(--lvz-line)}
-.notify-row>.ui-button{flex:none;min-height:40px;padding-inline:16px}
-.notify-note{margin:0;padding:14px 16px;color:var(--lvz-ink-quiet);font-size:14px;line-height:1.45}
+.notify-row:has(> .ui-button, > .notify-actions){flex-wrap:wrap}
+.notify-row:has(> .ui-button, > .notify-actions)>.settings-text{flex-basis:min(100%,10em)}
+.notify-row :is(.ui-button),.calendar-actions .ui-button{min-height:var(--lvz-tap);max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:center}
+.notify-actions{display:flex;flex-wrap:wrap;gap:var(--lvz-space-2);max-width:100%}
+.notify-note{margin:0;padding:14px 16px;color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm);line-height:1.45}
 .notify-switch{cursor:pointer}
 .notify-switch input{appearance:none;flex:none;position:relative;width:48px;height:28px;margin:0;border-radius:999px;background:var(--lvz-sunken);border:1px solid var(--lvz-line);cursor:pointer;transition:background .16s ease}
 .notify-switch input::after{content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:var(--lvz-surface);box-shadow:0 1px 3px rgb(0 0 0/.25);transition:transform .16s ease}
@@ -11,7 +13,22 @@
 .notify-switch input:checked::after{transform:translateX(20px)}
 .notify-switch input:focus-visible{outline:2px solid var(--lvz-ink);outline-offset:2px}
 .notify-switch input:disabled{opacity:.55;cursor:default}
-.notify-status:empty{display:none}
-.calendar-link-text{display:block;margin:0;padding:12px 16px;font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--lvz-ink-quiet);overflow-wrap:anywhere;user-select:all}
-.calendar-actions{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;border-top:1px solid var(--lvz-line)}
+.notify-status:empty{margin:0}
+.notify-main .ui-button:focus-visible{outline-offset:2px}
+.calendar-link-text{display:block;margin:0;padding:12px 16px;font:var(--lvz-text-sm)/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--lvz-ink-quiet);overflow-wrap:anywhere;user-select:all}
+.calendar-actions{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px}
 @media (prefers-reduced-motion:reduce){.notify-switch input,.notify-switch input::after{transition:none}}
+.calendar-actions:has(> :nth-child(2)){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr))}
+
+/* Compact settings subpages share the open canvas without changing other settings. */
+.compact-settings .ui-heading{margin-bottom:var(--lvz-space-3)}
+.compact-settings .settings-label{margin-top:var(--lvz-space-4)}
+.compact-settings .notify-row{min-height:48px;padding-block:4px;gap:8px 12px}
+.compact-settings .notify-row:has(> .ui-button, > .notify-actions)>.settings-text{flex-basis:min(100%,9em)}
+.compact-settings .notify-note{padding:6px 2px}
+.compact-settings .calendar-link-text{padding:8px 2px}
+.compact-settings .calendar-actions{padding:6px 2px;justify-items:start}
+.compact-settings .calendar-actions:has(> :nth-child(2)){display:flex}
+.compact-settings .settings-notice{display:flex;align-items:flex-start;gap:8px;margin:8px 0;color:var(--lvz-ink-quiet);line-height:1.4}
+.compact-settings .settings-notice>svg{flex:none;margin-top:2px}
+.compact-settings .settings-notice small{display:block;margin-top:4px;font-size:var(--lvz-text-sm)}

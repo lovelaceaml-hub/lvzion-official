@@ -26,3 +26,7 @@ export function loginCaptcha(input:unknown,required:boolean){
  if(required&&(typeof input!=='string'||!input))throw new Error('Verification required.');
  return typeof input==='string'?input:undefined;
 }
+
+// A strength rejection is about the submitted password, not the account being checked.
+export const signupPasswordFeedback=(code:string|undefined):string|undefined=>
+ code==='weak_password'?'Choose a stronger, unique password and try again.':undefined;

@@ -175,14 +175,15 @@ export type CareItem={id:string;kind:CareKind;title:string;details:string|null;v
  canEdit:boolean;canComplete:boolean;canAssign:boolean;praying:Reactions;
  /** Leaders-only follow-ups: the leaders it may be assigned to (sent only to someone who may assign it). */
  leaders?:{id:string;name:string}[]|null};
-export type Service={id:string;date:string;title:string;present:number;absent:number;excused:number;mine:Attendance|null;roster:{memberId:string;status:Attendance}[]};
+export type Service={id:string;date:string;title:string;fromChurchList?:boolean;present:number;absent:number;excused:number;mine:Attendance|null;roster:{memberId:string;status:Attendance}[]};
 export type GroupEvent={id:string;unitId:string|null;kind:EventKind;title:string;date:string;startTime:string|null;endTime:string|null;place:string|null;details:string|null;
  createdByName:string;version:number;canEdit:boolean;going:number;maybe:number;goingNames:string[];mine:Rsvp|null};
-export type Hub={groupId:string|null;students:Student[];myContacts:{id:string;name:string}[];care:CareItem[];canManageServices:boolean;services:Service[];
+export type ChurchService={id:string;date:string;title:string;startsAt:string};
+export type Hub={groupId:string|null;students:Student[];myContacts:{id:string;name:string}[];care:CareItem[];canManageServices:boolean;churchServices?:ChurchService[];services:Service[];
  missedRecently:{memberId:string;name:string}[];events:GroupEvent[]};
 export type FullWorkspace=Workspace&{hub:Hub};
 /** What /api/group-goals returns: hub is null when its half failed to load, and the page shows that half's own message (og-f30). */
-export type GroupResponse=Workspace&{hub:Hub|null;hubError:string|null};
+export type GroupResponse=Workspace&{hub:Hub|null;hubError:string|null;prayersEnabled?:boolean};
 export const EMPTY_HUB:Hub={groupId:null,students:[],myContacts:[],care:[],canManageServices:false,services:[],missedRecently:[],events:[]};
 
 export type HubCommand=
@@ -194,6 +195,7 @@ export type HubCommand=
  |{op:'care.remove';requestId:string;careId:string;expectedVersion:number}
  |{op:'care.pray';requestId:string;careId:string;on:boolean}
  |{op:'service.create';requestId:string;groupId:string;date:string;title:string}
+ |{op:'service.create';requestId:string;groupId:string;churchServiceId:string}
  |{op:'service.cancel';requestId:string;serviceId:string}
  |{op:'attendance.mark';requestId:string;serviceId:string;memberId:string;status:Attendance|null}
  |{op:'event.save';requestId:string;eventId:string|null;expectedVersion:number|null;groupId:string;unitId:string|null;kind:EventKind;title:string;date:string;startTime:string|null;endTime:string|null;place:string|null;details:string|null}
@@ -237,6 +239,8 @@ export function parseHubCommand(input:unknown):HubCommand{
   case 'care.remove':keys(p,['op','requestId','careId','expectedVersion']);return {op:'care.remove',requestId,careId:uuid(p.careId),expectedVersion:version(p.expectedVersion)};
   case 'care.pray':keys(p,['op','requestId','careId','on']);return {op:'care.pray',requestId,careId:uuid(p.careId),on:bool(p.on)};
   case 'service.create':{
+   // A service from the shared church list carries only its id; the database takes the date and name from it.
+   if('churchServiceId' in p){keys(p,['op','requestId','groupId','churchServiceId']);return {op:'service.create',requestId,groupId:uuid(p.groupId),churchServiceId:uuid(p.churchServiceId)};}
    keys(p,['op','requestId','groupId','date','title']);
    const title=words(p.title,80,false,true) as string;if(title.length<2)fail('Enter the service name.');
    return {op:'service.create',requestId,groupId:uuid(p.groupId),date:dayKey(p.date),title};

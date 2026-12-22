@@ -14,15 +14,15 @@ export default async function HelpCard(){
  const url=settings().origin+'/request-access';
  const svg=await QRCode.toString(url,{type:'svg',errorCorrectionLevel:'M',margin:2,color:{dark:'#111111',light:'#ffffff'}});
  return <main className="help-card">
-  <h1>Get into lvz.app</h1>
-  <p className="help-card-lede">One account for duties, study rooms and everything else at church.</p>
+  <h1>Access LV Zion</h1>
+  <p className="help-card-lede">Use one account for all your LV Zion apps.</p>
   <div className="help-card-qr" role="img" aria-label="QR code that opens the Request access page" dangerouslySetInnerHTML={{__html:svg}}/>
   <p className="help-card-url">{url.replace(/^https:\/\//,'')}</p>
   <ol>
-   <li>Got an invitation email? Open it and choose your username and password.</li>
-   <li>No invitation? Scan the code, enter your name and personal email, and send it.</li>
-   <li>A leader confirms who you are and links you to your member record. Then sign in at lvz.app.</li>
+   <li>Have an invitation? Open the email to set your username and password.</li>
+   <li>No invitation? Scan the code and submit your name and personal email.</li>
+   <li>A leader will verify your identity and match your record. Ask your leader about activation.</li>
   </ol>
-  <p className="help-card-foot">Need help? Ask your group leader after service. Add lvz.app to your Home Screen once you are in.</p>
+  <p className="help-card-foot">After signing in, add lvz.app to your home screen.</p>
  </main>;
 }

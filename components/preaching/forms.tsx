@@ -3,7 +3,7 @@
 import {useMemo,useState} from 'react';
 import Picker from '../picker';
 import {Plus,X} from '../home-icons';
-import {WEEKDAYS,clockLabel,dayLabel,placeLoad,rangeLabel,sessionDay,vegasTime24,type Place,type PlaceKind,type PlaceRequest,type Range,type Session,type Workspace} from '../../lib/preaching/contract';
+import {COUNT_GROUPS,MAX_PEOPLE,countTotal,WEEKDAYS,clockLabel,dayLabel,placeLoad,rangeLabel,sessionDay,vegasTime24,type Place,type PlaceKind,type PlaceRequest,type Range,type Session,type Workspace} from '../../lib/preaching/contract';
 import type {Send} from './shared';
 
 const blankTime=(from='10:00',to='12:00')=>({from,to});
@@ -49,10 +49,10 @@ export function PlanForm({data,session,initial,send,busy,onDone,placeOnly}:{data
   else if(self&&needs&&chosen.length===0)payload.needsPartner=true;
   if(await send(session?'session.revise':'session.create',payload))onDone();
  }
- return <form className="pr-form" onSubmit={e=>{e.preventDefault();if(valid&&!busy)void submit();}}>
+ return <form className="pr-form" aria-busy={busy} onSubmit={e=>{e.preventDefault();if(valid&&!busy)void submit();}}>
   {!placeOnly&&<>
    {me.leader&&me.placed&&!session&&<label className="pr-check"><input type="checkbox" checked={self} onChange={e=>{setSelf(e.target.checked);setPartners(['']);setNeeds(false);}}/>
-    <span><strong>I am taking part</strong><small>Turn this off to plan for members you lead. A plan for others is proposed until you publish it.</small></span></label>}
+    <span><strong>I am taking part</strong><small>Turn off to propose a plan for members you lead.</small></span></label>}
    <label className="ui-field">Day<input className="ui-input" type="date" required min={data.today} value={date} onChange={e=>setDate(e.target.value)}/></label>
    <div className="pr-two">
     <label className="ui-field">From<input className="ui-input" type="time" step={300} required value={from} onChange={e=>setFrom(e.target.value)}/></label>
@@ -61,7 +61,7 @@ export function PlanForm({data,session,initial,send,busy,onDone,placeOnly}:{data
   </>}
   <Picker label="Place" value={place} placeholder={data.places.length?'Choose a place':'No places yet'} options={placeOptions(data.places,data.favorites)} onChange={setPlace} disabled={!data.places.length}/>
   {!data.places.length&&<p className="ui-hint">A manager adds the places first.</p>}
-  {load>0&&selected?.teamLimit&&load>=selected.teamLimit&&<p className="ui-notice" data-tone="warning" role="status">This place is expected to be full: {load} {load===1?'team is':'teams are'} already there then (limit {selected.teamLimit}).</p>}
+  {load>0&&selected?.teamLimit&&load>=selected.teamLimit&&<p className="ui-notice" data-tone="warning" role="status">Expected to be full: {load} {load===1?'team':'teams'} scheduled (limit {selected.teamLimit}).</p>}
   {placeOnly&&<label className="ui-field">Why the place changes<textarea className="ui-input" rows={2} maxLength={600} required value={reason} onChange={e=>setReason(e.target.value)}/></label>}
   {!placeOnly&&<>
    {(self?[0,1]:[0,1,2]).map(i=>i===0||partners[i-1]?<div key={i} className="pr-partner">
@@ -74,7 +74,7 @@ export function PlanForm({data,session,initial,send,busy,onDone,placeOnly}:{data
     <span><strong>Partner needed</strong><small>Post the time and place on your group schedule so someone can join you.</small></span></label>}
    {session&&<label className="ui-field">What changed (optional)<input className="ui-input" maxLength={600} value={reason} onChange={e=>setReason(e.target.value)}/></label>}
   </>}
-  <p className="ui-hint">{session?'Everyone confirms the new version.':self?'Your plan is on the schedule at once. Partners are asked to confirm and your leaders can review it.':'It stays proposed until you publish it.'}</p>
+  <p className="ui-hint">{session?'Everyone confirms the new version.':self?'Your plan is posted now. Partners confirm and leaders can review it.':'Partners are notified when you publish.'}</p>
   <button type="submit" className="ui-button ui-button-block" disabled={busy||!valid}>{busy?'Saving…':session?'Save change':self?'Plan it':'Propose it'}</button>
  </form>;
 }
@@ -93,7 +93,7 @@ export function AvailabilityForm({data,member,send,busy,onDone}:{data:Workspace;
  const [method,setMethod]=useState('in-person'),[why,setWhy]=useState('');
  const [kind,setKind]=useState<'weekly'|'date'>('weekly'),[weekday,setWeekday]=useState('6'),[date,setDate]=useState(data.today),[time,setTime]=useState(blankTime());
  const add=()=>{if(time.to<=time.from)return;setRanges(r=>[...r,kind==='weekly'?{kind:'weekly',weekday:Number(weekday),...time}:{kind:'date',date,...time}]);};
- return <form className="pr-form" onSubmit={async e=>{e.preventDefault();if(!busy&&await send('availability.save',member?{expected,ranges,memberId:member.id,method,reason:why}:{expected,ranges}))onDone();}}>
+ return <form className="pr-form" aria-busy={busy} onSubmit={async e=>{e.preventDefault();if(!busy&&await send('availability.save',member?{expected,ranges,memberId:member.id,method,reason:why}:{expected,ranges}))onDone();}}>
   {ranges.length?<ul className="pr-ranges">{ranges.map((r,i)=><li key={i}><span>{rangeLabel(r)}</span>
    <button type="button" className="pr-round" aria-label={'Remove '+rangeLabel(r)} onClick={()=>setRanges(list=>list.filter((_,j)=>j!==i))}><X size={18}/></button></li>)}</ul>
    :<p className="pr-empty">No times yet. Add when you can usually go preaching.</p>}
@@ -123,26 +123,35 @@ export function AvailabilityForm({data,member,send,busy,onDone}:{data:Workspace;
 export function ResultForm({session,send,busy,onDone}:{session:Session;send:Send;busy:boolean;onDone:()=>void}){
  const prior=session.report;
  const [outcome,setOutcome]=useState<'completed'|'not-held'>(prior?.outcome??'completed'),[note,setNote]=useState(prior?.note??''),[reason,setReason]=useState('');
- const correcting=Boolean(prior);
+ const [counts,setCounts]=useState<Record<string,number>>(prior?.counts??{});
+ const setCount=(k:string,v:string)=>setCounts(c=>{const n=Math.max(0,Math.min(99,Number(v)||0));const next={...c};if(n)next[k]=n;else delete next[k];return next;});
+ const correcting=Boolean(prior),tooMany=outcome==='completed'&&countTotal(counts)>MAX_PEOPLE;
  const [versions]=useState({session:session.version,report:prior?.version??0});
- return <form className="pr-form" onSubmit={async e=>{e.preventDefault();if(busy||(correcting&&!reason.trim()))return;
+ return <form className="pr-form" aria-busy={busy} onSubmit={async e=>{e.preventDefault();if(busy||tooMany||(correcting&&!reason.trim()))return;
   const payload:Record<string,unknown>={id:session.id,expected:versions.session,expectedReport:versions.report,outcome,note};
   if(correcting)payload.reason=reason;
+  if(outcome==='completed')payload.counts=counts;
   if(await send('report.save',payload))onDone();}}>
   <div className="ui-segmented" role="group" aria-label="What happened">
    <button type="button" aria-pressed={outcome==='completed'} onClick={()=>setOutcome('completed')}>We went</button>
    <button type="button" aria-pressed={outcome==='not-held'} onClick={()=>setOutcome('not-held')}>Not held</button>
   </div>
+  {outcome==='completed'&&<fieldset className="pr-counts"><legend>People you preached to <small>{countTotal(counts)} in all</small></legend>
+   {tooMany&&<p className="ui-hint" role="alert">At most {MAX_PEOPLE} people in all.</p>}
+   {COUNT_GROUPS.map(g=><div key={g.label} className="pr-count-group"><span className="pr-count-head">{g.label}</span>
+    <div className="pr-count-grid">{g.items.map(([k,label])=><label key={k} className="pr-count">
+     <span>{label}</span><input className="ui-input" type="number" inputMode="numeric" min={0} max={99} aria-label={g.label+', '+label} value={counts[k]??''} placeholder="0" onChange={e=>setCount(k,e.target.value)}/></label>)}</div></div>)}
+  </fieldset>}
   <label className="ui-field">Note (optional)<textarea className="ui-input" rows={3} maxLength={1200} value={note} onChange={e=>setNote(e.target.value)}/></label>
   {correcting&&<label className="ui-field">Why it changes<input className="ui-input" maxLength={600} required value={reason} onChange={e=>setReason(e.target.value)}/></label>}
-  <p className="ui-hint">One shared result for everyone in the session. {correcting?'The earlier version is kept.':''}</p>
-  <button type="submit" className="ui-button ui-button-block" disabled={busy||(correcting&&!reason.trim())}>{busy?'Saving…':correcting?'Save correction':'Save result'}</button>
+  <p className="ui-hint">Everyone in the session sees this result. {correcting?'The earlier version is kept.':''}</p>
+  <button type="submit" className="ui-button ui-button-block" disabled={busy||tooMany||(correcting&&!reason.trim())}>{busy?'Saving…':correcting?'Save correction':'Save result'}</button>
  </form>;
 }
 
 export function RejectForm({session,send,busy,onDone}:{session:Session;send:Send;busy:boolean;onDone:()=>void}){
  const [reason,setReason]=useState(''),[expected]=useState(session.version);
- return <form className="pr-form" onSubmit={async e=>{e.preventDefault();if(!busy&&reason.trim()&&await send('session.reject',{id:session.id,expected,reason}))onDone();}}>
+ return <form className="pr-form" aria-busy={busy} onSubmit={async e=>{e.preventDefault();if(!busy&&reason.trim()&&await send('session.reject',{id:session.id,expected,reason}))onDone();}}>
   <p>{dayLabel(sessionDay(session),'long')}, {session.participants.map(p=>p.name).join(', ')}.</p>
   <label className="ui-field">Reason the partners will see<textarea className="ui-input" rows={3} maxLength={600} required value={reason} onChange={e=>setReason(e.target.value)}/></label>
   <button type="submit" className="ui-button ui-button-block ui-button-danger" disabled={busy||!reason.trim()}>{busy?'Saving…':'Do not approve'}</button>
@@ -158,10 +167,10 @@ export function PlaceForm({place,request,send,busy,onDone}:{place?:Place;request
  const [expected]=useState(place?.version??request?.version??0);
  const set=(patch:Partial<typeof f>)=>setF(x=>({...x,...patch}));
  const limit=f.teamLimit?Number(f.teamLimit):null,valid=f.label.trim().length>=2&&(limit===null||(Number.isInteger(limit)&&limit>=1&&limit<=20));
- return <form className="pr-form" onSubmit={async e=>{e.preventDefault();if(busy||!valid)return;
+ return <form className="pr-form" aria-busy={busy} onSubmit={async e=>{e.preventDefault();if(busy||!valid)return;
   const payload={label:f.label,region:f.region,area:f.area,address:f.address,kind:f.kind,teamLimit:limit};
   if(await send(request?'request.decide':place?'place.edit':'place.add',request?{id:request.id,expected,decision:'add',...payload}:place?{id:place.id,expected,...payload}:payload))onDone();}}>
-  {request&&<p className="pr-quiet">Suggested by {request.from??'a member'}{request.note?': '+request.note:'.'} Check the details, then add it.</p>}
+  {request&&<p className="pr-quiet">Suggested by {request.from??'a member'}{request.note?': '+request.note:'.'}</p>}
   <label className="ui-field">Name<input className="ui-input" required maxLength={120} value={f.label} onChange={e=>set({label:e.target.value})}/></label>
   <div className="pr-two">
    <label className="ui-field">Region<input className="ui-input" maxLength={60} value={f.region} onChange={e=>set({region:e.target.value})}/></label>
@@ -170,7 +179,7 @@ export function PlaceForm({place,request,send,busy,onDone}:{place?:Place;request
   <label className="ui-field">Address (optional)<input className="ui-input" maxLength={200} value={f.address} onChange={e=>set({address:e.target.value})}/></label>
   <Picker label="Kind" value={f.kind} options={KINDS.map(([value,label])=>({value,label}))} onChange={v=>set({kind:v as PlaceKind})}/>
   <label className="ui-field">Teams at once (optional)<input className="ui-input" inputMode="numeric" maxLength={2} value={f.teamLimit} onChange={e=>set({teamLimit:e.target.value.replace(/\D/g,'')})}/></label>
-  <p className="ui-hint">The limit only warns when a place is expected to be full. It never blocks a plan.</p>
+  <p className="ui-hint">Capacity warnings never block a plan.</p>
   <button type="submit" className="ui-button ui-button-block" disabled={busy||!valid}>{busy?'Saving…':place?'Save place':'Add place'}</button>
  </form>;
 }
@@ -181,7 +190,7 @@ export function RequestForm({send,busy,onDone}:{send:Send;busy:boolean;onDone:()
  const [f,setF]=useState({label:'',region:'',area:'',address:'',note:''});
  const set=(patch:Partial<typeof f>)=>setF(x=>({...x,...patch}));
  const valid=f.label.trim().length>=2;
- return <form className="pr-form" onSubmit={async e=>{e.preventDefault();if(!busy&&valid&&await send('request.add',f))onDone();}}>
+ return <form className="pr-form" aria-busy={busy} onSubmit={async e=>{e.preventDefault();if(!busy&&valid&&await send('request.add',f))onDone();}}>
   <label className="ui-field">Name<input className="ui-input" required maxLength={120} value={f.label} onChange={e=>set({label:e.target.value})}/></label>
   <div className="pr-two">
    <label className="ui-field">Region (optional)<input className="ui-input" maxLength={60} value={f.region} onChange={e=>set({region:e.target.value})}/></label>
@@ -189,13 +198,13 @@ export function RequestForm({send,busy,onDone}:{send:Send;busy:boolean;onDone:()
   </div>
   <label className="ui-field">Address (optional)<input className="ui-input" maxLength={200} value={f.address} onChange={e=>set({address:e.target.value})}/></label>
   <label className="ui-field">Why it is a good place (optional)<textarea className="ui-input" rows={2} maxLength={600} value={f.note} onChange={e=>set({note:e.target.value})}/></label>
-  <p className="ui-hint">A manager looks at it and adds it to the list or tells you why not.</p>
+  <p className="ui-hint">A manager will review your suggestion.</p>
   <button type="submit" className="ui-button ui-button-block" disabled={busy||!valid}>{busy?'Sending…':'Send suggestion'}</button>
  </form>;
 }
 export function DeclineForm({request,send,busy,onDone}:{request:PlaceRequest;send:Send;busy:boolean;onDone:()=>void}){
  const [reason,setReason]=useState('');
- return <form className="pr-form" onSubmit={async e=>{e.preventDefault();if(!busy&&reason.trim()&&await send('request.decide',{id:request.id,expected:request.version,decision:'decline',reason}))onDone();}}>
+ return <form className="pr-form" aria-busy={busy} onSubmit={async e=>{e.preventDefault();if(!busy&&reason.trim()&&await send('request.decide',{id:request.id,expected:request.version,decision:'decline',reason}))onDone();}}>
   <p>{request.label}{request.from?', suggested by '+request.from:''}.</p>
   <label className="ui-field">Reason the member will see<textarea className="ui-input" rows={3} maxLength={600} required value={reason} onChange={e=>setReason(e.target.value)}/></label>
   <button type="submit" className="ui-button ui-button-block ui-button-danger" disabled={busy||!reason.trim()}>{busy?'Saving…':'Decline'}</button>
