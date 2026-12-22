@@ -1642,6 +1642,14 @@
    "source_sha256": "e5f1b64bdd5488b0d1fb34612f2bc59a3869e060c8570573937c96e218d58f3b"
   },
   {
+   "name": "work_mission_team_links",
+   "repository_version": "20261224060000",
+   "source": "supabase/migrations/20261224060000_work_mission_team_links.sql",
+   "status": "not applied",
+   "note": "Adds team-aware private calendar and push reminder projections for assigned hosts. Requires work_mission_teams, calendar_link and notification_claim_access. No data, grants or switches change.",
+   "source_sha256": "6e3c8fd9a228cbee7c90fb95228076cb8070c271730bb32dcf04e89b765d6751"
+  },
+  {
    "name": "work_mission_response_team",
    "repository_version": "20261224061000",
    "source": "supabase/migrations/20261224061000_work_mission_response_team.sql",
