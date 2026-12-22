@@ -66,7 +66,7 @@ export default function ManageTools({departments,client,onSaved}:{departments:st
    {view==='fill'&&<FillView key={plan.department+plan.from} plan={plan} catalog={catalog} act={act} api={api}/>}
    {view==='fill'&&<PasteView key={'paste'+plan.department+plan.from} plan={plan} catalog={catalog} act={act} api={api}/>}
    {view==='checks'&&<ChecksView plan={plan} catalog={catalog}/>}
-   {view==='cover'&&<LeaderCover key={department} client={api} catalog={catalog} department={department}/>}
+   {view==='cover'&&<LeaderCover key={department} client={api} catalog={catalog} department={department} isHeld={(serviceId,dutyId)=>plan.services.some(s=>s.id===serviceId&&s.heldDutyIds?.includes(dutyId))}/>}
    {view==='feedback'&&plan?.owner&&<FeedbackInbox client={api}/>}
    {view==='people'&&<PeopleView plan={plan} catalog={catalog} act={act} api={api}/>}
   </fieldset>}
@@ -170,15 +170,15 @@ function PasteView({plan,catalog,act,api}:{plan:PlanData;catalog:Catalog;act:Act
 
 function ChecksView({plan,catalog}:{plan:PlanData;catalog:Catalog}){
  const {list,load}=checks(plan,catalog);
- const groups=[['double','Double duties'],['empty','Empty duties'],['away','On duty while away']] as const;
+ const groups=[['double','Double duties'],['empty','Empty duties'],['away','On duty while away'],['pending','Match pending']] as const;
  const who=(c:{name:string|null})=>c.name??'A member of another department';
  return <div className="wdb-checks">
   <p className="wdb-note">The next four weeks.</p>
   {list.length===0&&<Glass className="wdb-empty"><EmptyState icon={<Check/>} title="All clear">No double duties, empty duties or members away.</EmptyState></Glass>}
   {groups.map(([kind,title])=>{const rows=list.filter(c=>c.kind===kind);return rows.length>0&&<div key={kind} className="wdb-task-group">
-   <h3 className="ui-section-title">{title} <Tag tone={kind==='empty'?'warning':'danger'}>{rows.length}</Tag></h3>
+   <h3 className="ui-section-title">{title} <Tag tone={kind==='pending'?undefined:kind==='empty'?'warning':'danger'}>{rows.length}</Tag></h3>
    <ul className="wdb-task-list">{rows.map((c,i)=><li key={i}><div><strong>{c.duties.map(d=>dutyName(catalog,d)).join(' and ')}</strong>
-    <small>{dayShort(c.date)} · {vegasClock(c.startsAt)} · {c.worship} {c.period}{c.kind!=='empty'?' · '+who(c):''}</small></div></li>)}</ul>
+    <small>{dayShort(c.date)} · {vegasClock(c.startsAt)} · {c.worship} {c.period}{c.memberId?' · '+who(c):''}</small></div></li>)}</ul>
   </div>;})}
   <h3 className="ui-section-title">Load</h3>
   {load.length===0?<Glass className="wdb-empty"><EmptyState icon={<UsersRound/>} title="No one on the list yet">Members join a department in Organization.</EmptyState></Glass>
