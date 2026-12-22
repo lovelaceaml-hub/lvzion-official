@@ -19,9 +19,9 @@ import {openAssistant} from '../assistant/host';
 
 type Act=(command:Command)=>Promise<boolean>;
 type PickerSlot=(o:{service:ServiceView;dutyId:Duty;currentId?:string;excludeId?:string;onSave:(id:string)=>Promise<boolean>})=>ReactNode;
-type Status='asked'|'empty'|'double'|'assigned';
+type Status='asked'|'empty'|'double'|'assigned'|'pending';
 type Row={key:string;service:ServiceView;dutyId:Duty;name:string;memberId:string|null;status:Status;request?:RequestView;closed:boolean};
-const STATUS:Record<Status,string>={asked:'Asked off',empty:'Empty',double:'Marked off',assigned:'Assigned'};
+const STATUS:Record<Status,string>={asked:'Asked off',empty:'Empty',double:'Marked off',assigned:'Assigned',pending:'Match pending'};
 const ICON:Record<string,typeof UsersRound>={Worship:Music,'Usher Sisters':UsersRound,'Usher Brothers':UsersRound,Lobby:DoorOpen,Translation:MessageCircle,Media:Monitor,'Parking Lot':MapPin,Offering:Heart};
 const DAY=86400000;
 const short=(iso:string)=>new Date(iso).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'America/Los_Angeles'});
@@ -41,7 +41,7 @@ export function departmentRows(data:Workspace,department:Department):Row[]{
   for(const d of CATALOG.filter(d=>d.department===department&&hasDuty(s,d.id))){
    const a=s.assignments.find(x=>x.dutyId===d.id);
    const request=data.requests.find(r=>r.serviceId===s.id&&r.dutyId===d.id&&r.status==='pending');
-   const status:Status=request?'asked':!a?.filled?'empty':a.availabilityConflict?'double':'assigned';
+   const status:Status=a?.matchPending?'pending':request?'asked':!a?.filled?'empty':a.availabilityConflict?'double':'assigned';
    rows.push({key:s.id+':'+d.id,service:s,dutyId:d.id,name:a?.filled?a.name:'',memberId:a?.memberId??null,status,request,closed:isClosed(s,data.now)});
   }
  }
@@ -59,6 +59,7 @@ function Actions({row,act,picker,cover}:{row:Row;act:Act;picker:PickerSlot;cover
  const assign=(memberId:string|null)=>act({op:'assign',serviceId:service.id,dutyId,memberId,expectedVersion:service.version});
  const reason=cover.notes.find(n=>n.requestId===request?.id)?.reason;
  const offers=row.status==='empty'||(row.status==='asked'&&!request?.stale)?offersFor(cover,row):[];
+ if(row.status==='pending')return null;
  if(row.closed)return <div className="wd-board-actions"><p className="wd-board-note">This service is closed to ordinary edits.</p></div>;
  return <div className="wd-board-actions">
   {row.status==='asked'&&<p className="wd-board-note">{request?.stale?'This request no longer matches the assignment.':`${row.name||'The member'} asked off${reason?` (${reasonLabel(reason)})`:''}. They stay on this duty until you answer.`}</p>}
@@ -95,7 +96,7 @@ function Actions({row,act,picker,cover}:{row:Row;act:Act;picker:PickerSlot;cover
 
 function Who({row}:{row:Row}){
  if(row.status==='empty')return <span className="wd-board-empty">Empty</span>;
- return <span className="wd-board-who">{(row.status==='asked'||row.status==='double')&&<i className="wd-dot" data-tone="warning" aria-hidden="true"/>}{row.name}</span>;
+ return <span className="wd-board-who">{(row.status==='asked'||row.status==='double')&&<i className="wd-dot" data-tone="warning" aria-hidden="true"/>}{row.name}{row.status==='pending'&&<small className="wd-match-pending">Match pending</small>}</span>;
 }
 
 export default function ManageBoard({data,act,picker,onPlan,loadCover}:{data:Workspace;act:Act;picker:PickerSlot;onPlan:()=>void;loadCover?:()=>Promise<LeaderCover>}){
@@ -182,7 +183,7 @@ export default function ManageBoard({data,act,picker,onPlan,loadCover}:{data:Wor
        <div className="wd-step-body">
         <h3 className="wd-step-title"><span>{s.period}</span><span className="wd-step-time">{short(s.startsAt)} · {serviceClock(s.startsAt)}</span></h3>
         <ul className="wd-step-box">{rows.filter(r=>r.service.id===s.id).map(r=>{const isOpen=open===r.key;return <li key={r.key} className="wd-step-row" data-open={isOpen||undefined}>
-         <button type="button" className="wd-step-line" aria-expanded={isOpen} aria-label={`${title(r.dutyId)}, ${short(s.startsAt)} ${s.period}: ${r.status==='empty'?'Empty':r.name+(r.status==='asked'?', asked off':r.status==='double'?', marked off':'')}`} onClick={()=>setOpen(isOpen?'':r.key)}>
+         <button type="button" className="wd-step-line" disabled={r.status==='pending'} aria-expanded={isOpen} aria-label={`${title(r.dutyId)}, ${short(s.startsAt)} ${s.period}: ${r.status==='empty'?'Empty':r.name+(r.status==='asked'?', asked off':r.status==='double'?', marked off':r.status==='pending'?', match pending':'')}`} onClick={()=>setOpen(isOpen?'':r.key)}>
           <ChevronRight size={16} className="wd-step-chevron"/><span>{title(r.dutyId)}</span><Who row={r}/>
          </button>
          {isOpen&&<Actions row={r} act={act} picker={picker} cover={cover}/>}
@@ -197,7 +198,7 @@ export default function ManageBoard({data,act,picker,onPlan,loadCover}:{data:Wor
        <tbody>{tableRows.map(r=>{const isOpen=open===r.key;return [<tr key={r.key} id={anchorFor(r)} data-open={isOpen||undefined}>
         <td>{short(r.service.startsAt)} · {r.service.period}</td><td>{title(r.dutyId)}</td><td>{r.name||<span className="wd-muted">No one yet</span>}</td>
         <td><span className="wd-status"><i className="wd-dot" data-tone={r.status==='asked'||r.status==='double'?'warning':r.status==='empty'?'muted':'ok'} aria-hidden="true"/>{STATUS[r.status]}</span></td>
-        <td><button type="button" className="wd-more" aria-expanded={isOpen} aria-label={`Actions for ${title(r.dutyId)}, ${short(r.service.startsAt)} ${r.service.period}`} onClick={()=>setOpen(isOpen?'':r.key)}><MoreHorizontal size={18}/></button></td>
+        <td><button type="button" className="wd-more" disabled={r.status==='pending'} aria-expanded={isOpen} aria-label={`Actions for ${title(r.dutyId)}, ${short(r.service.startsAt)} ${r.service.period}`} onClick={()=>setOpen(isOpen?'':r.key)}><MoreHorizontal size={18}/></button></td>
        </tr>,isOpen&&<tr key={r.key+':actions'} className="wd-table-actions"><td colSpan={5}><Actions row={r} act={act} picker={picker} cover={cover}/></td></tr>];})}</tbody>
       </table>
      </div>

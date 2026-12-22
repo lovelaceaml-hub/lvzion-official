@@ -6,7 +6,7 @@
  * Every name and action comes from worship_board; the database checks every change again.
  */
 import {useCallback,useEffect,useMemo,useRef,useState,type CSSProperties,type ReactNode} from 'react';
-import {addDays,addMonths,dayLong,dayShort,departmentName,dutyName,slotName,isFeast,monthName,myDuties,pendingRequest,started,tasksFor,vegasClock,vegasDay,waitingSwap,weekdayShort,WorshipError} from '../../../lib/worship-duty/board-contract';
+import {addDays,addMonths,boardDutyFilled,dayLong,dayShort,departmentName,dutyName,slotName,isFeast,monthName,myDuties,pendingRequest,started,tasksFor,vegasClock,vegasDay,waitingSwap,weekdayShort,WorshipError} from '../../../lib/worship-duty/board-contract';
 import type {Board,BoardDuty,BoardService,BoardSwap,SwapOptions} from '../../../lib/worship-duty/board-contract';
 import {guidanceDepartment,guidanceRole,isGuidanceDuty} from '../../../lib/worship-duty/domain';
 import {REASONS} from '../../../lib/worship-duty/cover-contract';
@@ -188,7 +188,7 @@ function Schedule({board,month,today,act}:{board:Board;month:string;today:string
    <div className="wdb-grid" role="group" aria-label={`Services in ${monthName(month)}`}>
     {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(w=><abbr key={w} title={w}>{w}</abbr>)}
     {Array.from({length:first},(_,n)=><span key={'b'+n} aria-hidden="true"/>)}
-    {Array.from({length:count},(_,n)=>{const d=`${month}-${String(n+1).padStart(2,'0')}`,list=on(d),mine=list.some(s=>s.duties.some(x=>x.isMine)),open=list.some(s=>!started(s,board.now)&&s.duties.some(x=>!x.memberId&&x.name===null));
+    {Array.from({length:count},(_,n)=>{const d=`${month}-${String(n+1).padStart(2,'0')}`,list=on(d),mine=list.some(s=>s.duties.some(x=>x.isMine)),open=list.some(s=>!started(s,board.now)&&s.duties.some(x=>!boardDutyFilled(x)));
      return <button type="button" key={d} className="wdb-cell" disabled={!list.length} aria-pressed={d===active} data-today={d===today||undefined} data-mine={mine||undefined} data-open={open||undefined} data-feast={list.some(s=>isFeast(s.worship))||undefined}
       aria-label={`${dayLong(d)}${list.length?`, ${list.length} ${list.length===1?'service':'services'}`:''}${mine?', you serve':''}`} onClick={()=>setPicked(d)}>{n+1}</button>;})}
    </div>
@@ -218,10 +218,10 @@ function DayPane({board,date,services,filter,act}:{board:Board;date:string;servi
     {groups.map(g=><div key={g} className="wdb-dept">
      <p className="wdb-team-title">{departmentName(board.catalog,g)}</p>
      {g===guidanceDepartment&&<p className="wdb-note">{guidanceRole}</p>}
-     <ul className="wdb-team">{shown.filter(d=>d.department===g).map(d=><li key={d.dutyId} data-mine={d.isMine||undefined} data-open={!d.name||undefined}>
+     <ul className="wdb-team">{shown.filter(d=>d.department===g).map(d=><li key={d.dutyId} data-mine={d.isMine||undefined} data-open={!boardDutyFilled(d)||undefined}>
       <span>{slotName(board.catalog,d.dutyId)}</span>
-      <strong>{d.isMine?'You':d.name??'Open'}</strong>
-      {d.canCover&&!started(s,board.now)&&(d.offered
+      <strong>{d.isMine?'You':d.name??(boardDutyFilled(d)?'Assigned member':'Open')}{d.matchPending&&(board.me.owner||board.me.manages.includes(d.department))&&<small>Match pending</small>}</strong>
+      {d.canCover&&!d.matchPending&&!started(s,board.now)&&(d.offered
        ?<button type="button" className="wdb-text-button" onClick={()=>void act('cover',{op:'take_back',serviceId:s.id,dutyId:d.dutyId},'Offer taken back.')}>Take back</button>
        :<button type="button" className="wdb-text-button" onClick={()=>void act('cover',{op:'offer',serviceId:s.id,dutyId:d.dutyId},'Offer sent. The leader decides.')}>I can cover</button>)}
      </li>)}</ul>

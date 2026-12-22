@@ -177,7 +177,7 @@ function ServiceDetail({service:s,data,act}:{service:ServiceView;data:Workspace;
   {groups.length?groups.map(([department,list])=><section key={department} aria-label={departmentLabel(department)}>
    <SectionHeader title={departmentLabel(department)}/>
    <Glass tight className="wd-flat"><ul className="ui-list">{list.map(a=><li key={a.dutyId}><Row title={title(a.dutyId)} detail={a.name}
-    end={a.isMine?<Tag>You</Tag>:!a.filled?<Tag tone="warning">Open</Tag>:undefined}/></li>)}</ul></Glass>
+    end={a.isMine?<Tag>You</Tag>:a.matchPending&&data.manageDepartments.includes(department)?<Tag>Match pending</Tag>:!a.filled?<Tag tone="warning">Open</Tag>:undefined}/></li>)}</ul></Glass>
   </section>):<Glass className="wd-state"><EmptyState icon={<UsersRound/>} title="No duties listed">Assignments for this service will appear here.</EmptyState></Glass>}
   <p className="wd-footnote">Other-group names remain hidden unless you manage the relevant duty department.</p>
  </>;

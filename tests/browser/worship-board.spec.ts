@@ -173,3 +173,15 @@ test('Guidance Teacher is a regular duty on the service roster',async({page},inf
  await expect(page.getByText('Usher Sisters',{exact:true})).toBeVisible();
  await expect(page.getByRole('link',{name:'Guidance Teachers'})).toHaveCount(0);
 });
+
+test('a held Schedule duty shows the roster label without a vacancy or cover action',async({page})=>{
+ await openWorship(page,'manager',{matchPending:true});
+ await dock(page).getByRole('button',{name:'Schedule',exact:true}).click();
+ await showMonthOf(page,1);
+ const day=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',day:'numeric'}).format(new Date(Date.now()+DAY));
+ await page.locator('.wdb-cell:not([disabled])').filter({hasText:new RegExp(`^${day}$`)}).click();
+ const held=page.locator('.wdb-dayp li').filter({hasText:'Fictional Prior Roster'});
+ await expect(held).toContainText('Match pending');
+ await expect.poll(()=>held.getAttribute('data-open')).toBeNull();
+ await expect(held.getByRole('button',{name:'I can cover'})).toHaveCount(0);
+});
