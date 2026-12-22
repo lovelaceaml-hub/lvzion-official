@@ -9,7 +9,7 @@ import {postJson} from '../lib/post-json';
 
 const SUBMITTED_KEY='lvz:signup:check-email';
 const SUBMITTED_FOR_MS=30*60*1000;
-const CHECK_EMAIL='If this address is eligible, a confirmation email will arrive. If you already have an account, sign in or recover your password.';
+const CHECK_EMAIL='If this address is eligible, a confirmation email will arrive.';
 
 export default function SignupForm({enabled,local,siteKey}:{enabled:boolean;local:boolean;siteKey:string}){
  const [busy,setBusy]=useState(false);
@@ -30,7 +30,7 @@ export default function SignupForm({enabled,local,siteKey}:{enabled:boolean;loca
  useEffect(()=>{
   try{
    const saved=Number(sessionStorage.getItem(SUBMITTED_KEY));
-   if(saved>0&&Date.now()-saved<SUBMITTED_FOR_MS)setSubmitted(true);
+   if(location.hash==='#resend'||(saved>0&&Date.now()-saved<SUBMITTED_FOR_MS))setSubmitted(true);
    else sessionStorage.removeItem(SUBMITTED_KEY);
   }catch{/* Private browsing may block storage; signup still works. */}
  },[]);
@@ -55,7 +55,7 @@ export default function SignupForm({enabled,local,siteKey}:{enabled:boolean;loca
   setBusy(true);
   setError('');
   try{
-   const response=await postJson('/api/auth/sign-up',{...input,...names,captchaToken:captcha||undefined},{credentials:'same-origin',cache:'no-store'});
+   const response=await postJson('/api/auth/sign-up',{...input,...names,newMember:input.newMember==='on',captchaToken:captcha||undefined},{credentials:'same-origin',cache:'no-store'});
    const data:unknown=await response.json();
    if(!data||typeof data!=='object')throw new Error('Unexpected signup response. Please try again.');
    const result=data as {message?:string;error?:string};
@@ -98,6 +98,7 @@ export default function SignupForm({enabled,local,siteKey}:{enabled:boolean;loca
 
  function startOver(){
   try{sessionStorage.removeItem(SUBMITTED_KEY);}catch{}
+  if(location.hash==='#resend')history.replaceState(null,'',location.pathname+location.search);
   setSubmitted(false);
   setMessage(CHECK_EMAIL);
   setError('');
@@ -106,14 +107,14 @@ export default function SignupForm({enabled,local,siteKey}:{enabled:boolean;loca
  }
 
  if(submitted)return <AuthShell compact title="Check your email."
-  after={<ul className="lvz-auth-links"><li><a className="ui-link" href="/sign-in">Already confirmed? Sign in</a></li></ul>}>
+  after={<ul className="lvz-auth-links"><li><a className="ui-link" href="/sign-in">Already confirmed? Sign in</a></li><li><a className="ui-link" href="/reset-password">Reset your password</a></li></ul>}>
   <section aria-live="polite">
    <p role="status" className="ui-notice">{message}</p>
    <p>After you confirm, your profile stays <strong>Unassigned</strong> until an authorized leader verifies and places you.</p>
    <p>Check your inbox and spam folder. Open the newest link and choose <strong>Confirm and continue</strong>.</p>
-   <details className="signup-resend">
+   <details className="signup-resend" open={typeof window!=='undefined'&&location.hash==='#resend'?true:undefined}>
     <summary>Didn't receive the email?</summary>
-    <p>Delivery can take a few minutes. You can request a new link while your email is awaiting confirmation.</p>
+    <p>Delivery can take a few minutes. Request a fresh link here.</p>
     <form className="lvz-auth-form" onSubmit={resend}>
      <div className="ui-field"><label htmlFor="signup-resend-email">Email used to sign up</label>
       <input className="ui-input" id="signup-resend-email" type="email" name="resendEmail" autoComplete="email" autoCapitalize="none" maxLength={254} required disabled={resendBusy||resendCooldown}/></div>
@@ -122,7 +123,7 @@ export default function SignupForm({enabled,local,siteKey}:{enabled:boolean;loca
     {resendStatus&&<p role="status" className="ui-notice">{resendStatus}</p>}
     {resendError&&<p role="alert" className="ui-notice" data-tone="danger">{resendError}</p>}
    </details>
-   <button type="button" className="ui-button ui-button-secondary ui-button-block" onClick={startOver}>Create another account</button>
+   <button type="button" className="ui-button ui-button-secondary ui-button-block" onClick={startOver}>Start over</button>
   </section>
  </AuthShell>;
 
@@ -130,11 +131,11 @@ export default function SignupForm({enabled,local,siteKey}:{enabled:boolean;loca
   after={<div className="lvz-auth-after">
    <ul className="lvz-auth-links">
     <li><a className="ui-link" href="/sign-in">Already have an account? Sign in</a></li>
-    <li><a className="ui-link" href="/request-access">Request access to your member record</a></li>
     <li><a className="ui-link" href="/reset-password">Reset your password</a></li>
    </ul>
-   <p>Use your invitation if you have one. If you don’t have a personal email, contact an authorized leader.</p>
+   <p>Have an invitation? Open the newest invitation email.</p>
   </div>}>
+  <p className="lvz-auth-note">Already on the church roster or unsure? <a className="ui-link" href="/request-access">Request access</a>.</p>
   {!enabled&&<p role="status" className="ui-notice lvz-auth-closed" data-tone="warning">Account signup will open once email delivery is ready. Please check back soon.</p>}
   <form className="lvz-auth-form" onSubmit={submit}>
    <fieldset disabled={!enabled||busy} className="signup-fields">
@@ -150,7 +151,8 @@ export default function SignupForm({enabled,local,siteKey}:{enabled:boolean;loca
       <button type="button" className="ui-button ui-button-quiet" aria-pressed={show} onClick={()=>setShow(!show)}>{show?'Hide password':'Show password'}</button></div>
      <input className="ui-input" id="new-password" name="password" type={show?'text':'password'} autoComplete="new-password" minLength={6} maxLength={128} required aria-describedby="password-help"/></div>
     <p id="password-help" className="lvz-auth-help">Use at least 6 characters.</p>
-    <p className="lvz-auth-note">You stay <strong>Unassigned</strong> until a leader verifies and places you.</p>
+    <label className="signup-new-profile"><input type="checkbox" name="newMember" required/> I need a new member profile.</label>
+    <p className="lvz-auth-note"><strong>Unassigned</strong> until a leader verifies you.</p>
     <div hidden aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off"/></label></div>
     {enabled&&!local&&<CaptchaChallenge siteKey={siteKey} onToken={setCaptcha} onError={()=>setError('Verification unavailable. Reload and try again.')} resetVersion={resetVersion}/>}
     <button type="submit" className="ui-button ui-button-block" disabled={!enabled||busy||(!local&&!captcha)}>{busy?'Creating account…':<>Create account <ArrowRight size={20}/></>}</button>

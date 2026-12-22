@@ -12,6 +12,8 @@ test('signup shows the activation boundary and accessible password manager field
  await expect(page.getByLabel('Password',{exact:true})).toHaveAttribute('autocomplete','new-password');
  await expect(page.getByLabel('Password',{exact:true})).toHaveAttribute('minlength','6');
  await expect(page.getByText('Use at least 6 characters.',{exact:false})).toBeVisible();
+ await expect(page.getByRole('checkbox',{name:'I need a new member profile.'})).toHaveAttribute('required','');
+ await expect(page.getByRole('link',{name:'Request access',exact:true})).toHaveAttribute('href','/request-access');
  await expect(page.getByRole('button',{name:'Create account',exact:true})).toBeDisabled();
  const response=await request.post('/api/auth/sign-up',{data:{email:'test@example.invalid',firstName:'Test',lastName:'Example',password:'SyntheticPassword!'}});expect(response.status()).toBe(503);
  expect(response.headers()['cache-control']).toContain('no-store');
@@ -76,6 +78,9 @@ test('browser-bound confirmation failure explains how to finish an already-confi
  await page.route('**/api/auth/signup-confirm',r=>r.fulfill({status:400,json:{error:'This link could not finish sign-in in this browser. If you already confirmed your email, sign in with the password you chose to finish your profile.',next:'/sign-in'}}));
  await page.goto('/signup/confirm?code=synthetic-long-confirmation-code');await page.getByRole('button',{name:'Confirm and create my profile'}).click();
  await expect(page.getByRole('link',{name:'Sign in to finish my profile'})).toHaveAttribute('href','/sign-in');
+ await page.getByRole('link',{name:'Request a fresh confirmation email'}).click();
+ await expect(page.getByLabel('Email used to sign up')).toBeVisible();
+ await expect(page.getByLabel('Email used to sign up')).toHaveValue('');
 });
 
 test('signup completion state survives refresh without retaining personal details',async({page})=>{
@@ -84,7 +89,7 @@ test('signup completion state survives refresh without retaining personal detail
  await page.reload();
  await expect(page.getByRole('heading',{name:'Check your email.'})).toBeVisible();
  await expect(page.getByLabel('First name',{exact:true})).toHaveCount(0);
- await page.getByRole('button',{name:'Create another account'}).click();
+ await page.getByRole('button',{name:'Start over'}).click();
  await expect(page.getByLabel('First name',{exact:true})).toBeVisible();
  await page.reload();
  await expect(page.getByRole('heading',{name:'Create your account.'})).toBeVisible();
@@ -200,4 +205,37 @@ test('signup on the closed Duo clears Safari’s floating toolbar at normal text
  expect(box!.y+box!.height).toBeLessThanOrEqual(678-90);
  await expect(page.getByText('Use at least 6 characters.',{exact:true})).toBeVisible();
  await expect(page.getByText('Unassigned',{exact:true})).toBeVisible();
+});
+
+
+test('existing member can retry a failed access request across Duo layouts',async({page,baseURL})=>{
+ await mockLocalBotChallenge(page,baseURL);
+ const requests:Record<string,string>[]=[];
+ await page.route('**/api/auth/access-request',async route=>{
+  requests.push(route.request().postDataJSON());
+  await route.fulfill(requests.length===1
+   ?{status:503,json:{error:'Review is temporarily unavailable. Try again.'}}
+   :{json:{message:'Your request has been received for review.'}});
+ });
+ await page.setViewportSize({width:320,height:740});
+ await page.goto('/sign-up');
+ await page.getByRole('link',{name:'Request access',exact:true}).click();
+ await page.getByLabel('Your name').fill('Fictional Member');
+ const email=page.getByLabel('Personal email');
+ await email.fill('member@example.invalid');
+ await page.getByRole('button',{name:'Submit for review'}).click();
+ await expect(page.getByRole('alert')).toHaveText('Review is temporarily unavailable. Try again.');
+ await email.focus();
+ await page.setViewportSize({width:768,height:430});
+ await page.evaluate(()=>document.documentElement.setAttribute('data-lvz-beside','true'));
+ await expect(email).toBeFocused();
+ await expect(email).toHaveValue('member@example.invalid');
+ await expect(page.locator('main.lvz-auth')).toBeVisible();
+ expect(await page.locator('main.lvz-auth').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ await page.getByRole('button',{name:'Submit for review'}).click();
+ await expect(page.getByRole('status')).toHaveText('Request received for review.');
+ await expect(page.getByText(/appointment is waiting for sign-in/)).toBeVisible();
+ await expect(page.getByRole('button',{name:'Submit for review'})).toHaveCount(0);
+ expect(requests).toHaveLength(2);
+ expect(requests[1]).toEqual(requests[0]);
 });

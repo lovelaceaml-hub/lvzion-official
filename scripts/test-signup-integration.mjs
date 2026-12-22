@@ -20,11 +20,12 @@ try{
   check('rejected direct signup creates no Auth identity',sql("select count(*) from auth.users where email='hook-bypass@example.invalid'")==='0');
  }
  let c=await context(),pastor=await context(),unit=await context(),declined=await context();
- const signup={firstName:'Jamie',lastName:'Integration',email:'signup-integration@example.invalid',password:'Synthetic-Signup-Password!'};
+ const signup={newMember:true,firstName:'Jamie',lastName:'Integration',email:'signup-integration@example.invalid',password:'Synthetic-Signup-Password!'};
  const forged=await request.newContext({baseURL:base,extraHTTPHeaders:{Origin:'https://untrusted.example'}});contexts.push(forged);
  const before=sql('select count(*) from auth.users');
  await post(forged,'/api/auth/sign-up',signup);check('cross-origin signup never reaches Auth',sql('select count(*) from auth.users')===before);
  sql('update app_private.enrollment_settings set enabled=false');check('database activation switch blocks signup',(await post(c,'/api/auth/sign-up',signup)).status===503);sql('update app_private.enrollment_settings set enabled=true');
+ check('signup requires an explicit new profile choice',(await post(c,'/api/auth/sign-up',{...signup,newMember:false})).status===400&&sql('select count(*) from auth.users')===before);
  let result=await post(c,'/api/auth/sign-up',signup);check('real email/password signup returns generic confirmation',result.status===200&&result.data.message.includes('confirmation email'));
   check('real signup saves the correctly joined first and last names in Auth metadata',sql("select raw_user_meta_data->>'display_name' from auth.users where email='signup-integration@example.invalid'")==='Jamie Integration');
   check('signup preserves individually supplied first name in Auth metadata',sql("select raw_user_meta_data->>'first_name' from auth.users where email='signup-integration@example.invalid'")==='Jamie');

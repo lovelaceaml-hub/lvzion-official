@@ -54,7 +54,14 @@ test('request approval requires choosing the existing member before simulating a
  await expect(requests).toContainText('approved');
 
  const invites=page.locator('section').filter({has:page.getByRole('heading',{name:'Member invitations',exact:true})});
- await invites.getByLabel('Verified personal email').fill('test-109@example.invalid');
+ await expect(invites.getByRole('button',{name:/^Existing member /})).toHaveText('Choose');
+ await requests.getByRole('button',{name:'Prepare invitation for Isla Example'}).click();
+ const email=invites.getByLabel('Verified personal email');
+ await expect(email).toBeFocused();
+ await expect(email).toHaveValue('');
+ await expect(invites.getByRole('button',{name:/^Existing member /})).toHaveText('Isla Example');
+ await expect(invites).not.toContainText('simulated');
+ await email.fill('test-109@example.invalid');
  await invites.getByLabel('Reason for this change').fill('Approved fictional account request');
  await invites.getByRole('button',{name:'Simulate invitation'}).click();
  await expect(invites).toContainText('simulated');

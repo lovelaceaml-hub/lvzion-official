@@ -46,6 +46,10 @@ export default function ConfirmSignup(){
   <p>Your profile will start with age category, group, and unit <strong>Unassigned</strong> until an authorized leader verifies and places you.</p>
   <button type="button" className="ui-button ui-button-block" disabled={!ready||busy} onClick={confirm}>{busy?'Confirming…':'Confirm and create my profile'}</button>
   {!ready&&!message&&<p className="lvz-auth-alt">Open the newest confirmation email in the browser where you signed up.</p>}
+  {!ready&&<ul className="lvz-auth-links">
+   <li><a className="ui-link" href="/sign-up#resend">Request a fresh confirmation email</a></li>
+   <li><a className="ui-link" href="/request-access">Request access to an existing record</a></li>
+  </ul>}
   {message&&<p role="alert" aria-live="assertive" className="ui-notice" data-tone="danger">{message}</p>}
   {signIn&&<p className="lvz-auth-alt"><a className="ui-link" href="/sign-in" onClick={()=>forgetConfirmation(PENDING_KEY)}>Sign in to finish my profile</a></p>}
  </AuthShell>;

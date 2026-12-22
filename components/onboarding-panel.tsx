@@ -2,9 +2,9 @@
 import OnboardingPicker from './onboarding-picker';
 import EnrollmentPanel from './enrollment-panel';
 import BulkInvite from './bulk-invite';
-import {useRef,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import type {Action,Command,Workspace} from '../lib/contracts';
-import {unitPath} from '../lib/organization';
+import {placementPath,unitPath} from '../lib/organization';
 import {Glass,Row,SectionHeader,Tag} from './ui-kit';
 export type InvitationInput={memberId:string;email:string;reason:string;requestId:string};
 /** Which management area to show: placement (signup queue), access (requests, invitations, accounts) or departments. */
@@ -13,6 +13,12 @@ type Props={data:Workspace;execute:(c:Command)=>Promise<void>;invite:(p:Invitati
 const day=(at:string)=>new Date(at).toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'});
 export default function OnboardingPanel({data:w,execute,invite,demo,view}:Props){
  const [decisions,setDecisions]=useState<Record<string,string>>({});
+ const [invitationDraft,setInvitationDraft]=useState<{memberId:string;revision:number}|null>(null);
+ const invitationEmail=useRef<HTMLInputElement>(null);
+ const invitationRevision=invitationDraft?.revision??0;
+ useEffect(()=>{
+  if(invitationRevision)invitationEmail.current?.focus();
+ },[invitationRevision]);
  const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');
  const retry=useRef<{body:string;id:string}|null>(null);const commandRetry=useRef<{body:string;id:string}|null>(null);
  const data=w.onboarding??{requests:[],invitations:[],accounts:[],linkedMemberIds:[]};
@@ -27,7 +33,13 @@ export default function OnboardingPanel({data:w,execute,invite,demo,view}:Props)
   const body=JSON.stringify(p);if(retry.current?.body!==body)retry.current={body,id:crypto.randomUUID()};
   setBusy(true);setMessage('');try{await invite({...p,requestId:retry.current.id});setMessage(demo?'Invitation delivery simulated. No email was sent.':'Invitation accepted by the mail server. Delivery status is recorded below.');retry.current=null;}catch(e){setMessage(e instanceof Error?e.message:'Delivery failed. Retry the unchanged form to reuse the same request.');}finally{setBusy(false);}
  }
- const unlinkedOptions=unlinked.map(m=>({value:m.id,label:m.name}));
+ const names=new Map<string,number>();
+ for(const member of unlinked)names.set(member.name,(names.get(member.name)??0)+1);
+ const unlinkedOptions=unlinked.map(m=>({
+  value:m.id,
+  label:(names.get(m.name)??0)>1?m.name+' · '+placementPath(w,m.groupId,m.unitId):m.name,
+ }));
+ const openInvitation=(memberId:string)=>data.invitations.find(i=>i.memberId===memberId&&!i.consumedAt&&!i.revokedAt&&new Date(i.expiresAt).getTime()>Date.now());
  const visibleMembers=[...new Map([...w.directory,...w.departments.flatMap(d=>d.members)].map(m=>[m.id,m])).values()]
   .filter(m=>m.id!==w.self.id).map(m=>({value:m.id,label:m.name}));
  const pending=data.requests.filter(r=>r.status==='pending'),reviewed=data.requests.filter(r=>r.status!=='pending').slice(0,10);
@@ -50,7 +62,7 @@ export default function OnboardingPanel({data:w,execute,invite,demo,view}:Props)
  return <>
  {status}
  {w.permissions.organization&&<section className="member-card member-access" aria-labelledby="access-requests-title"><SectionHeader id="access-requests-title" title="Account access requests" note={pending.length?plural(pending.length,'pending'):undefined}/>
- {!!pending.length&&<p className="fine-print">Verify the person before matching a record. Approval does not sign anyone in.</p>}
+ {!!pending.length&&<p className="fine-print">Verify the person independently. Match their existing record, then prepare a separate invitation.</p>}
  {pending.map(r=><form className="member-request" key={r.id} onSubmit={e=>void submit(e,'access.review',{id:r.id})}>
  <Row title={r.name} detail={r.email} end={<Tag>Pending</Tag>}/>
  <dl className="ui-pairs"><dt>Requested</dt><dd>{day(r.createdAt)}</dd></dl>
@@ -63,11 +75,29 @@ export default function OnboardingPanel({data:w,execute,invite,demo,view}:Props)
   options={[{value:'no',label:'Not yet verified'},{value:'yes',label:"I independently verified this person's identity"}]}/><Reason/>
  <button disabled={busy||(!unlinked.length&&decisions[r.id]!=='rejected')}>Record review</button></form>)}
  {!pending.length&&<p className="member-quiet">No pending requests.</p>}
- {!!reviewed.length&&<div className="member-reviewed"><SectionHeader level={3} title="Reviewed"/><ul className="ui-list">{reviewed.map(r=><li key={r.id}><Row title={r.name} detail={r.email} end={<Tag tone={r.status==='approved'?'success':undefined}>{r.status}</Tag>}/></li>)}</ul></div>}
+ {!!reviewed.length&&<div className="member-reviewed"><SectionHeader level={3} title="Reviewed"/>
+  <ul className="ui-list">{reviewed.map(r=>{
+   const match=r.status==='approved'?unlinked.find(m=>m.id===r.memberId):undefined;
+   const invitation=match&&openInvitation(match.id);
+   const waiting=invitation&&invitation.delivery!=='failed';
+   return <li key={r.id}>
+    <Row title={r.name} detail={r.email} end={<Tag tone={r.status==='approved'?'success':undefined}>{r.status}</Tag>}/>
+    {match&&<>
+     <p className="fine-print">Matched to {match.name} · {placementPath(w,match.groupId,match.unitId)}. {waiting?(invitation.delivery==='sent'||invitation.delivery==='simulated'?'Ask the member to use the newest invitation email.':'Check invitation delivery below.'):'Ready for a leader with invitation access.'}</p>
+     {!waiting&&w.permissions.memberManagement&&<button type="button" className="ui-button ui-button-secondary" disabled={busy}
+      onClick={()=>setInvitationDraft(current=>({memberId:match.id,revision:(current?.revision??0)+1}))}>Prepare invitation for {match.name}</button>}
+    </>}
+   </li>;
+  })}</ul>
+ </div>}
  </section>}
- {w.permissions.memberManagement&&<Glass className="member-card" aria-labelledby="invitations-title"><SectionHeader id="invitations-title" title="Member invitations"/><p className="member-quiet">Invite only a verified person using their own email. Each invitation links one existing member record.</p>
- {!!unlinked.length&&<form onSubmit={e=>void deliver(e)}><OnboardingPicker label="Existing member" name="memberId" options={unlinkedOptions} required defaultFirst/><label>Verified personal email<input type="email" name="email" maxLength={254} required placeholder={demo?'test-109@example.invalid':'Personal email'}/></label><Reason/>
- <button disabled={busy}>{demo?'Simulate invitation':'Send invitation'}</button><p className="fine-print">Retry a failed send without editing. Changes replace the old link.</p></form>}
+ {w.permissions.memberManagement&&<Glass className="member-card" aria-labelledby="invitations-title"><SectionHeader id="invitations-title" title="Member invitations"/><p className="member-quiet">Confirm the person’s current personal email before sending.</p>
+ {!!unlinked.length&&<form key={invitationRevision} onSubmit={e=>void deliver(e)}>
+  <OnboardingPicker label="Existing member" name="memberId" options={unlinkedOptions} required value={invitationDraft?.memberId}
+   onChange={memberId=>setInvitationDraft(current=>current?{...current,memberId}:null)}/>
+  <label>Verified personal email<input ref={invitationEmail} type="email" name="email" maxLength={254} required placeholder={demo?'test-109@example.invalid':'Personal email'}/></label><Reason/>
+  <button disabled={busy}>{demo?'Simulate invitation':'Send invitation'}</button><p className="fine-print">Retry a failed send without editing. A new invitation replaces the previous link.</p>
+ </form>}
  {!unlinked.length&&<p className="member-quiet">No active unlinked members in your scope.</p>}
  {!!unlinked.length&&(demo||w.features?.bulkInvites===true)&&<details className="member-disclosure"><summary>Invite several members</summary><BulkInvite people={unlinked} demo={demo} invite={invite} place={p=>unitPath(w,p.unitId)}
   invited={new Set(data.invitations.filter(i=>!i.consumedAt&&!i.revokedAt&&new Date(i.expiresAt).getTime()>Date.now()).map(i=>i.memberId))}/></details>}
