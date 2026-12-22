@@ -24,16 +24,21 @@ export function PlanForm({data,session,initial,send,busy,onDone,placeOnly}:{data
  const [place,setPlace]=useState(session?.place?.id??''),[reason,setReason]=useState('');
  // Versions are taken with the fields being edited, so a change made elsewhere is refused, never overwritten.
  const [expected]=useState(session?.version??0);
- const others=session?session.participants.filter(p=>!p.self).map(p=>p.id):[];
+ const existing=session?.participants.filter(p=>!p.self)??[];
  // A leader who is not placed plans only for members they lead.
  const [self,setSelf]=useState(session?session.mine:initial?false:me.placed);
- const [partners,setPartners]=useState<string[]>(initial?initial.members:others.length?others:session&&!session.mine?session.participants.map(p=>p.id):['']);
+ const [partners,setPartners]=useState<string[]>(initial?initial.members:existing.length?existing.map(p=>p.id):['']);
  const [needs,setNeeds]=useState(session?.needsPartner??false);
- // Partners from any group (pr-d04 c). Planning for others is only for members you lead.
- const pool=self?data.members.filter(m=>!m.self):data.led.map(m=>({...m,self:false}));
+ // A leader can keep existing partners from other groups when editing, and add members they lead.
+ const pool=self?data.members.filter(m=>!m.self):[
+  ...data.led,...existing.filter(p=>!data.led.some(m=>m.id===p.id)),
+ ];
  const chosen=partners.filter(Boolean);
  const participants=self?[me.id,...chosen]:chosen;
- const selected=data.places.find(p=>p.id===place);
+ const selected=data.places.find(p=>p.id===place&&p.active);
+ const retiredPlace=place&&place===session?.place?.id&&!selected?session.place:null;
+ const locations=placeOptions(data.places,data.favorites);
+ const locationOptions=retiredPlace?[{value:retiredPlace.id,label:retiredPlace.label+' (retired)',disabled:true},...locations]:locations;
  const load=useMemo(()=>{
   if(!selected?.teamLimit||!date||!from||!to)return 0;
   const toIso=(t:string)=>new Date(date+'T'+t+':00'+offset(date)).toISOString();
@@ -41,7 +46,7 @@ export function PlanForm({data,session,initial,send,busy,onDone,placeOnly}:{data
  },[selected,date,from,to,data.placeLoad,data.schedule,session?.id]);
  // A Partner needed session may keep its one member when a leader changes only its time or place.
  const keepsAlone=!!session?.needsPartner&&chosen.length===1&&session.participants.length===1&&chosen[0]===session.participants[0].id;
- const valid=date&&from&&to&&to>from&&place&&(placeOnly?reason.trim()&&place!==session?.place?.id:
+ const valid=date&&from&&to&&to>from&&selected&&(placeOnly?reason.trim()&&place!==session?.place?.id:
   (self?(chosen.length>=1||needs):(chosen.length>=2||keepsAlone)))&&new Set(chosen).size===chosen.length;
  async function submit(){
   const payload:Record<string,unknown>={date,from,to,placeId:place,participants};
@@ -59,7 +64,8 @@ export function PlanForm({data,session,initial,send,busy,onDone,placeOnly}:{data
     <label className="ui-field">To<input className="ui-input" type="time" step={300} required value={to} onChange={e=>setTo(e.target.value)}/></label>
    </div>
   </>}
-  <Picker label="Place" value={place} placeholder={data.places.length?'Choose a place':'No places yet'} options={placeOptions(data.places,data.favorites)} onChange={setPlace} disabled={!data.places.length}/>
+  <Picker label="Place" value={place} placeholder={data.places.length?'Choose a place':'No places yet'} options={locationOptions} onChange={setPlace} disabled={!data.places.length}/>
+  {retiredPlace&&data.places.length>0&&<p className="ui-hint">Choose an active place to save this change.</p>}
   {!data.places.length&&<p className="ui-hint">A manager adds the places first.</p>}
   {load>0&&selected?.teamLimit&&load>=selected.teamLimit&&<p className="ui-notice" data-tone="warning" role="status">Expected to be full: {load} {load===1?'team':'teams'} scheduled (limit {selected.teamLimit}).</p>}
   {placeOnly&&<label className="ui-field">Why the place changes<textarea className="ui-input" rows={2} maxLength={600} required value={reason} onChange={e=>setReason(e.target.value)}/></label>}
