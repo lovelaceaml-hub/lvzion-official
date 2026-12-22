@@ -31,7 +31,7 @@ async function pushWorkerActive(registration:ServiceWorkerRegistration){
 }
 
 /** Settings > Notifications: phone notifications for this phone, which kinds arrive, and lock screen details. */
-export default function NotificationSettings(){
+export default function NotificationSettings({talkSettingsAvailable}:{talkSettingsAvailable:boolean}){
  const [state,setState]=useState<NotificationState|null>(null),[error,setError]=useState(''),[status,setStatus]=useState(''),[failure,setFailure]=useState(''),[busy,setBusy]=useState('');
  const writing=useRef(false);
  const [thisPhone,setThisPhone]=useState<string|null>(null),[thisKey,setThisKey]=useState<string|null>(null),[support,setSupport]=useState<'unknown'|'ok'|'home-screen'|'unsupported'|'blocked'|'error'>('unknown');
@@ -165,10 +165,13 @@ export default function NotificationSettings(){
      <h2 className="settings-label">Lock screen</h2>
      <div className="settings-card">
       <label className="notify-row notify-switch">
-       <span className="settings-text"><strong>Show details</strong><small>Show times and details for your own duties, bookings and hosting.</small></span>
+       <span className="settings-text"><strong>Show details</strong><small>Show times and details for your own duties, bookings and hosting. Alerts about others stay generic.</small></span>
        <input type="checkbox" role="switch" checked={state.settings.showDetails} disabled={pending} onChange={e=>toggle('showDetails',e.target.checked)}/>
       </label>
-      <p className="notify-note">Ordinary Talk message text requires both Show details and the opt-in in Talk settings. Prayer, care, student and review alerts stay generic.</p>
+      {talkSettingsAvailable&&<p className="notify-note">
+       Ordinary Talk message text requires Show details and the preview switch in <a href="/talk/settings">Talk settings</a>.
+       {' '}Leader room, prayer, care, student and review alerts stay generic.
+      </p>}
      </div>
 
      {otherDevices.length>0&&<><h2 className="settings-label">Other devices</h2>
