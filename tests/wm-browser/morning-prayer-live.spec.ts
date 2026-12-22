@@ -768,12 +768,17 @@ test('first gathering setup opens the right controls and keeps team readiness se
   await expect(link).toHaveValue('');
   const value='https://zoom.us/j/'+(team==='brothers'?'12345678901':'12345678902');
   await link.fill(value);
-  for(const width of [669,320]){
-   await page.setViewportSize({width,height:840});
-   await page.evaluate(beside=>document.documentElement.toggleAttribute('data-lvz-beside',beside),width===669);
-   await expect(link).toHaveValue(value);
-   expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
-  }
+  await page.setViewportSize({width:669,height:951});
+  await page.locator('.wd-sheep-button').click();
+  const little=page.locator('dialog.wd-assist');
+  await expect(little).toHaveAttribute('data-beside','true');
+  await expect(link).toHaveValue(value);
+  const [fieldBox,littleBox]=await Promise.all([link.boundingBox(),little.boundingBox()]);
+  expect(fieldBox!.x+fieldBox!.width).toBeLessThanOrEqual(littleBox!.x);
+  await little.getByRole('button',{name:'Close Little Assistant'}).click();
+  await page.setViewportSize({width:320,height:800});
+  await expect(link).toHaveValue(value);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
   await meeting.getByLabel("I checked this is the gathering's current Zoom link.").check();
   await meeting.getByRole('button',{name:'Save recurring link'}).click();
   await expect(meeting.getByTestId('wm-series-state')).toHaveText(/Set\. Used/);
@@ -785,8 +790,17 @@ test('first gathering setup opens the right controls and keeps team readiness se
  expect(writes).toEqual(teams.flatMap(team=>['batch','command','meeting'].map(type=>({team,type}))));
 
  canManage=false;
+ booked.clear();
+ linked.clear();
  await page.reload();
- await expect(page.getByRole('heading',{name:'Your next gathering'})).toBeVisible();
- await expect(page.getByRole('button',{name:'Add a gathering',exact:true})).toHaveCount(0);
- await expect(page.getByRole('button',{name:'Manage',exact:true})).toHaveCount(0);
+ for(const team of teams){
+  if(team==='sisters')await selectTeam(team);
+  await expect(page.getByText('No gatherings scheduled yet')).toBeVisible();
+  await expect(page.getByRole('button',{name:'Add a gathering',exact:true})).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Recurring Zoom link needed'})).toHaveCount(0);
+  await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'More',exact:true}).click();
+  const more=page.getByRole('dialog',{name:'More options'});
+  await expect(more.getByRole('button',{name:'Manage',exact:true})).toHaveCount(0);
+  await more.getByRole('button',{name:'Overview',exact:true}).click();
+ }
 });
