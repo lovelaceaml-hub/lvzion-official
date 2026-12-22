@@ -6,6 +6,17 @@
  "verification_mode": "The original six foundation/runtime/owner entries have stored normalized definition comparisons. Later entries retain their entry-specific verification scope. The October 16 correction was tested, applied and read back; this update is not a complete re-hash of all hosted migrations.",
  "entries": [
   {
+   "name": "worship_roster_match_review",
+   "repository_version": "20261225003100",
+   "source": "supabase/migrations/20261225003100_worship_roster_match_review.sql",
+   "status": "applied",
+   "note": "Owner-only attachment readiness and rollback-only preview. Final attachment stays restricted.",
+   "source_sha256": "6bda954f2702d6dd24ad2ca1e80b641724b224ab0916495105a06b3e6d9b5f0e",
+   "hosted_version": "20261222023542",
+   "applied_on": "2026-12-22",
+   "applied_via": "Supabase MCP apply_migration with production approval."
+  },
+  {
    "name": "study_rooms_calendar_continuity",
    "repository_version": "20261225005500",
    "source": "supabase/migrations/20261225005500_study_rooms_calendar_continuity.sql",
@@ -1756,19 +1767,10 @@
   "hosted": "Remove whitespace from each stored statement; these stored statements already omit comments and outer transaction wrappers.",
   "purpose": "Comparison of known migration definitions, not cryptographic attestation or a full semantic/security review."
  },
- "unapplied_repository_migrations": [
-  {
-   "name": "worship_roster_match_review",
-   "repository_version": "20261225003100",
-   "source": "supabase/migrations/20261225003100_worship_roster_match_review.sql",
-   "status": "not applied",
-   "note": "Owner-only attachment readiness and rollback-only preview. Final attachment stays restricted.",
-   "source_sha256": "6bda954f2702d6dd24ad2ca1e80b641724b224ab0916495105a06b3e6d9b5f0e"
-  }
- ],
+ "unapplied_repository_migrations": [],
  "warning": "Reconcile by hosted version, name and source before applying SQL. Never replay an applied change. If a historical file returns to the tree, move its existing record into entries with the original hosted version. Check both entries and unapplied_repository_migrations for held files. Do not infer current booking state from historical setup records.",
- "metadata_reconciled_at": "2026-12-22T02:26:52Z",
- "metadata_reconciliation": "All 156 hosted names and versions match. Read back each new statement checksum and checked the deployed functions. The receipt change adds a recorded empty-table guard to its original source.",
+ "metadata_reconciled_at": "2026-12-22T02:35:43Z",
+ "metadata_reconciliation": "All 157 hosted names and versions match. Read back each new statement checksum and checked the deployed functions. The receipt change adds a recorded empty-table guard to its original source.",
  "latest_correction_record": "docs/study-rooms/README.md#fresh-start-correction-october-16-2026",
  "owner_data_steps": [
   {

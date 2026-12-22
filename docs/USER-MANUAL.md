@@ -12,6 +12,10 @@ How to use LV Zion Official as a member, and how leaders place members. Technica
 
 The owner can open [LVZ Studio](https://lvz.app/studio) from Manage. Review app status, sign-in readiness, occupied assignments awaiting a match, vacant service positions, upcoming bookings and the last Talk and Concert job results. Follow a row to the relevant app.
 
+### LVZ Studio
+
+Open **Manage › LVZ Studio** as the owner. Check operational status and the job receipts here. In the Codex sidebar, use **LVZ Studio** to search the app directory and review workflows and routes. Choose a core area, open **Design** and select **Preview in LVZ** to see a temporary layout with your signed-in data. Exit the read-only preview to resume work. **Save draft** and **History** keep private proposals separate from the published site. [Studio guide](PLATFORM.md#lvz-studio)
+
 ## Getting around
 
 - **Home** shows your week, your notifications and your favorite apps (up to eight). Its dock has **Calendar** on the left and **Notifications** on the right.
