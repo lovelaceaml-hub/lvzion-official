@@ -43,7 +43,9 @@ export default function ConnectedWorkspace({canSetup=false,transport,board}:{can
  const api=useMemo(()=>transport??createHttpTransport(),[transport]);
  const songsApi=useMemo(()=>board??createBoardClient(),[board]);
  // Song editors and recent presiders may read the song book even with no service to plan right now.
- const {book:songAccess}=useSongBook(songsApi);
+ const [songRevision,setSongRevision]=useState(0);
+ const refreshSongs=useCallback(()=>setSongRevision(n=>n+1),[]);
+ const {book:songAccess,error:songError}=useSongBook(songsApi,songRevision);
  const {markDirty,permitNavigation}=useUnsavedPlan();
  const [data,setData]=useState<Workspace|null>(null),[tab,setTab]=useState<Tab>('mine'),[selected,setSelected]=useState('');
  const [detail,setDetail]=useState('');
@@ -83,6 +85,7 @@ export default function ConnectedWorkspace({canSetup=false,transport,board}:{can
  // The shared Little Assistant (components/assistant/host.tsx) reloads this view after it saves.
  useEffect(()=>{const reload=()=>void load();window.addEventListener(ASSISTANT_SAVED,reload);return()=>window.removeEventListener(ASSISTANT_SAVED,reload);},[load]);
  const service=data?.services.find(s=>s.id===selected),planServices=data?.services.filter(s=>s.canPlan)??[];
+ const selectedPlan=data?.programs.find(p=>p.serviceId===service?.id);
  const canManage=!!data?.manageDepartments.length,canPreside=planServices.length>0||!!songAccess;
  const safeTab=tab==='manage'&&!canManage||tab==='presider'&&!canPreside?'mine':tab;
  const tabs:Tab[]=['schedule','mine','tasks',...(canPreside?['presider' as const]:[]),...(canManage?['manage' as const]:[])];
@@ -90,7 +93,7 @@ export default function ConnectedWorkspace({canSetup=false,transport,board}:{can
  const opened=(safeTab==='schedule'||safeTab==='mine')?data?.services.find(s=>s.id===detail):undefined;
  const changeTab=(next:Tab)=>{if(next===safeTab&&!opened||pending||loading||!permitNavigation())return;setTab(next);setDetail('');setMessage('');if(next==='presider'&&!planServices.some(s=>s.id===selected))setSelected(planServices[0]?.id??'');};
  const swipe=useSwipeTabs(tabs,safeTab,changeTab);
- const reload=()=>{if(permitNavigation()){setMessage('');void load(true);}};
+ const reload=()=>{if(permitNavigation()){setMessage('');void load(true);refreshSongs();}};
  const openService=(id:string)=>{setDetail(id);setMessage('');window.scrollTo?.({top:0});};
  const tabAction=(key:Tab):FrameAction=>({label:TAB_NAMES[key],icon:TAB_ICONS[key],onClick:()=>changeTab(key),active:safeTab===key,disabled:!data||pending||loading});
  const openSetup=()=>{if(permitNavigation())window.location.assign('/modules/worship-duty/setup');};
@@ -99,6 +102,7 @@ export default function ConnectedWorkspace({canSetup=false,transport,board}:{can
  const goHome=()=>{if(permitNavigation())window.location.assign('/members');};
  const homeAction:FrameAction={label:'Home',icon:'home',onClick:goHome};
  const more:FrameAction[]=[...tabs.filter(key=>key!=='mine'&&key!=='schedule'&&key!==fourth).map(tabAction),homeAction,...(canSetup?[{label:'Setup',icon:'more' as const,onClick:openSetup}]:[]),{label:'Reload',icon:'clock',onClick:reload,disabled:loading||pending}];
+ useEffect(()=>{if(safeTab==='presider')refreshSongs();},[safeTab,refreshSongs]);
  const inDock=safeTab==='schedule'||safeTab==='mine'||safeTab===fourth;
  // "What's new" items go straight to their place: leader items to Manage, songs to Presider, the rest to the service.
  const goTo=(item:Pick<AlertItem,'key'|'serviceId'>)=>{
@@ -139,13 +143,15 @@ export default function ConnectedWorkspace({canSetup=false,transport,board}:{can
     {readOnly&&<p className="ui-notice" data-tone="warning">Read-only until the latest schedule and permissions are verified.</p>}
     {opened?<ServiceDetail service={opened} data={data} act={act}/>:<>
      {(safeTab==='schedule'||safeTab==='mine'||safeTab==='tasks')&&<WorshipBoard key={safeTab} view={safeTab} client={board}/>}
-     {safeTab==='presider'&&<div className="wd-reading">
-      <div className="wd-next">
-       {service?.canPlan&&<><h2>{service.worship}</h2><PlanTag program={data.programs.find(p=>p.serviceId===service.id)}/></>}
-       {planServices.length?serviceSelect(planServices):<p className="ui-hint">No services to plan.</p>}
+     {safeTab==='presider'&&<div className="wdb-split wds-presider">
+      <div className="wds-plan-pane">
+       <div className="wd-next">
+        {service?.canPlan&&<h2>{service.worship}</h2>}
+        {planServices.length?serviceSelect(planServices):<p className="ui-hint">No services to plan.</p>}
+       </div>
+       {service?.canPlan&&<ProgramEditor key={`${service.id}:${service.version}:${selectedPlan?.version??0}`} service={service} program={selectedPlan} api={api} board={songsApi} full={songError?null:songAccess} act={act} onError={error} onDirty={markDirty} now={data.now}/>}
       </div>
-      {service&&service.canPlan&&<ProgramEditor key={`${service.id}:${service.version}:${data.programs.find(p=>p.serviceId===service.id)?.version??0}`} service={service} program={data.programs.find(p=>p.serviceId===service.id)} api={api} board={songsApi} act={act} onError={error} onDirty={markDirty} now={data.now}/>}
-      <SongsSection client={songsApi}/>
+      <SongsSection client={songsApi} book={songAccess} error={songError} onChanged={refreshSongs}/>
      </div>}
      {safeTab==='manage'&&<>
       <ManageTools departments={data.manageDepartments} client={board} onSaved={()=>void load()}/>
@@ -157,11 +163,6 @@ export default function ConnectedWorkspace({canSetup=false,transport,board}:{can
    </fieldset>}
   </main>
  </div>;
-}
-
-/** The saved plan state of the selected service, as the Atlas "Preparation" tag. */
-function PlanTag({program}:{program?:ProgramView}){
- return <span className="wd-plan-tag"><Tag tone={program?.status==='confirmed'||program?.status==='sung'?'success':undefined}>{!program?'No song plan yet':program.status==='confirmed'?'Plan confirmed':program.status==='sung'?'Plan sung':'Draft plan'}</Tag></span>;
 }
 
 /** Atlas worship-service: time strip and availability, then assignments by department. */
@@ -210,9 +211,9 @@ function CandidateForm({service,dutyId,api,onError,currentId='',excludeId,onSave
 }
 
 /** Atlas worship-presider: a readiness list from the plan itself, then the song plan in glass cards. */
-function ProgramEditor({service,program,api,board,act,onError,onDirty,now}:{service:ServiceView;program?:ProgramView;api:WorshipTransport;board?:BoardClient;act:Act;onError:(e:unknown)=>void;onDirty:(value:boolean)=>void;now:string}){
+function ProgramEditor({service,program,api,board,full,act,onError,onDirty,now}:{service:ServiceView;program?:ProgramView;api:WorshipTransport;board:BoardClient;full:SongBook|null;act:Act;onError:(e:unknown)=>void;onDirty:(value:boolean)=>void;now:string}){
  const [catalog,setCatalog]=useState<SongList|null>(null),[items,setItems]=useState<ProgramItem[]>(program?.items??[]),[share,setShare]=useState(''),[slot,setSlot]=useState<ProgramItem['section']|''>('');
- const {book:full}=useSongBook(board);
+ const statsKeys=useMemo(()=>new Set(full?.songs.map(s=>s.id)),[full]);
  // The song book (age circles, history, lyrics) when this member may read it; otherwise the plan's own catalog.
  const book:SongBook|null=useMemo(()=>{
   if(!catalog)return null;
@@ -229,7 +230,7 @@ function ProgramEditor({service,program,api,board,act,onError,onDirty,now}:{serv
  const normalize=(value:ProgramItem[])=>JSON.stringify([...value].sort((a,b)=>a.section.localeCompare(b.section)||a.position-b.position));
  const dirty=normalize(items)!==normalize(program?.items??[]);
  useEffect(()=>{onDirty(dirty);return()=>onDirty(false);},[dirty,onDirty]);
- const statusLabel=dirty?'Unsaved draft':program?.status==='confirmed'?'Confirmed':program?.status==='sung'?'Sung':'Draft';
+ const statusLabel=dirty?'Unsaved draft':program?.status==='confirmed'?'Confirmed':program?.status==='sung'?'Sung':program?'Draft':'No song plan yet';
  const name=(id:string)=>songOf(id)?.title??catalog?.songs.find(s=>s.id===id)?.title??'Song unavailable';
  const update=(section:ProgramItem['section'],position:number,songId:string)=>{setItems(old=>[...old.filter(i=>!(i.section===section&&i.position===position)),...(songId?[{section,position,songId}]:[])]);setShare('');};
  const setPreparation=(next:ProgramItem[])=>{setItems(old=>[...old.filter(i=>i.section!=='preparation'),...next.map((i,n)=>({...i,position:n+1}))]);setShare('');};
@@ -240,7 +241,7 @@ function ProgramEditor({service,program,api,board,act,onError,onDirty,now}:{serv
   // Laid out like the Preparation songs (Anthony, 2026-12-19): the short label and the song on one line, then an X
   // that takes the song off and starts choosing the next one, so there is no Change button.
   return <div className="wds-slot" data-active={active||undefined}><span className="wds-slot-label">{SLOT_NAMES[section]}</span>
-   {value?<span className="wds-slot-song">{song?<><span className="wds-num">{song.code}</span><span className="wds-title" title={song.title}>{song.title}</span>{book&&<AgeDot song={song} today={today}/>}</>:<span className="wds-title">Song unavailable</span>}</span>:<span className="wds-slot-song wds-slot-empty">Not chosen</span>}
+   {value?<span className="wds-slot-song">{song?<><span className="wds-num">{song.code}</span><span className="wds-title" title={song.title}>{song.title}</span>{statsKeys.has(song.id)&&<AgeDot song={song} today={today}/>}</>:<span className="wds-title">Song unavailable</span>}</span>:<span className="wds-slot-song wds-slot-empty">Not chosen</span>}
    {value?<button type="button" className="wd-round wds-slot-clear" aria-label={`Remove the ${SLOT_NAMES[section]} song`} onClick={()=>{update(section,1,'');setSlot(section);}}><X size={16}/></button>
     :<button type="button" className="ui-button ui-button-quiet" aria-pressed={active} aria-label={`${active?'Choosing':'Pick'} the ${SLOT_NAMES[section]} song`} onClick={()=>setSlot(active?'':section)}>{active?'Choosing':'Pick'}</button>}
   </div>;};
@@ -266,15 +267,15 @@ function ProgramEditor({service,program,api,board,act,onError,onDirty,now}:{serv
    <SectionHeader id="wd-plan-title" title="Song plan" note={<span className="wd-status" data-dirty={dirty||undefined}>{statusLabel}</span>}/>
    {locked&&<p className="ui-notice" data-tone="warning">This plan is read-only. Historical records are not changed here.</p>}
    {!catalog?<Glass className="wd-songs wd-skeleton" role="status" aria-busy="true" aria-label="Loading authorized songs"><span className="wd-skeleton-line" data-w="title"/>{[0,1,2,3].map(n=><span key={n} className="wd-skeleton-row"><span className="wd-skeleton-dot"/><span className="wd-skeleton-line"/></span>)}</Glass>:<>
-    {catalog.hasMore&&<p className="ui-notice" data-tone="warning">Only part of the catalog is shown. Missing songs are not automatically removed.</p>}
+    {catalog.hasMore&&!full&&<p className="ui-notice" data-tone="warning">Only part of the catalog is shown. Missing songs are not automatically removed.</p>}
     <fieldset className="wd-controls" disabled={locked}>
      <Glass className="wd-songs wd-flat">
       <div className="wd-songs-head"><h3>Preparation</h3>{seconds>0&&<span>{Math.floor(seconds/60)}m {seconds%60}s selected</span>}</div>
-      <ol className="ui-list">{preparation.map((item,index)=>{const song=songOf(item.songId);return <li className="wd-preparation" key={item.position}><span className="wds-slot-song" aria-label={`Preparation song ${index+1}`}><span className="wds-num">{song?.code??''}</span><span className="wds-title">{song?.title??'Song unavailable'}</span>{song&&<AgeDot song={song} today={today}/>}</span><div className="wd-reorder"><button type="button" className="wd-round" aria-label={`Move song ${index+1} up`} disabled={index===0} onClick={()=>reorder(index,-1)}><ArrowUp/></button><button type="button" className="wd-round" aria-label={`Move song ${index+1} down`} disabled={index===preparation.length-1} onClick={()=>reorder(index,1)}><ArrowDown/></button><button type="button" className="ui-button ui-button-quiet" aria-label={`Remove song ${index+1}`} onClick={()=>setPreparation(preparation.filter((_,n)=>n!==index))}>Remove</button></div></li>;})}</ol>
+      <ol className="ui-list">{preparation.map((item,index)=>{const song=songOf(item.songId);return <li className="wd-preparation" key={item.position}><span className="wds-slot-song" aria-label={`Preparation song ${index+1}`}><span className="wds-num">{song?.code??''}</span><span className="wds-title">{song?.title??'Song unavailable'}</span>{song&&statsKeys.has(song.id)&&<AgeDot song={song} today={today}/>}</span><div className="wd-reorder"><button type="button" className="wd-round" aria-label={`Move song ${index+1} up`} disabled={index===0} onClick={()=>reorder(index,-1)}><ArrowUp/></button><button type="button" className="wd-round" aria-label={`Move song ${index+1} down`} disabled={index===preparation.length-1} onClick={()=>reorder(index,1)}><ArrowDown/></button><button type="button" className="ui-button ui-button-quiet" aria-label={`Remove song ${index+1}`} onClick={()=>setPreparation(preparation.filter((_,n)=>n!==index))}>Remove</button></div></li>;})}</ol>
       <button type="button" className="ui-button ui-button-secondary ui-button-block" aria-pressed={slot==='preparation'} disabled={preparation.length>=20||!catalog.songs.length} onClick={()=>setSlot(slot==='preparation'?'':'preparation')}>{slot==='preparation'?'Done adding songs':'Add preparation songs'}</button>
      </Glass>
      <Glass className="wd-songs wd-flat">{choose('glory')}{hasThanks(service)&&choose('thanks')}{hasChoir(service.worship)&&choose('choir')}</Glass>
-     {slot&&book&&board&&<Glass className="wd-songs wd-flat"><SongFinder book={book} client={board} today={today} label={`Find a ${SLOT_NAMES[slot]} song`} chosen={items.map(i=>i.songId)} onPick={s=>pick(s.id)}/></Glass>}
+     {slot&&book&&<Glass className="wd-songs wd-flat"><SongFinder key={slot} book={book} statsKeys={statsKeys} client={board} today={today} label={`Find a ${SLOT_NAMES[slot]} song`} chosen={items.map(i=>i.songId)} onPick={s=>pick(s.id)}/></Glass>}
      <div className="wd-actions wd-plan-actions"><button type="button" className="ui-button" onClick={()=>void save('draft')}>Save plan</button><button type="button" className="ui-button ui-button-secondary" onClick={()=>void save('confirmed')}>Confirm plan</button></div>
     </fieldset>
     <button type="button" className="ui-button ui-button-quiet wd-copy" onClick={()=>void copy()}>Copy song plan</button>
