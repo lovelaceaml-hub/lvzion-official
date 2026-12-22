@@ -1,6 +1,6 @@
 # LV Zion Official: handoff
 
-Status as of December 21, 2026 UTC. [AGENTS.md](../AGENTS.md) holds the standing rules and Anthony's dated decisions; this page says what is live, what has never been checked and where to start. Hosting, release steps, settings and checks are in [PLATFORM.md](PLATFORM.md).
+Status as of December 22, 2026 UTC. [AGENTS.md](../AGENTS.md) holds the standing rules and Anthony's dated decisions; this page says what is live, what has never been checked and where to start. Hosting, release steps, settings and checks are in [PLATFORM.md](PLATFORM.md).
 
 ## Pull request checks (December 18, 2026)
 
@@ -74,11 +74,12 @@ Every approved app is open to every signed-in member, including Unassigned membe
 |---|---|---|---|---|
 | Study Rooms | [/modules/study-rooms](https://lvz.app/modules/study-rooms) | 2026-10-14 | [Study Rooms](study-rooms/README.md) | A real signed-in booking; a group leader using Who can book |
 | Contacts | [/modules/contacts](https://lvz.app/modules/contacts) | 2026-10-14 (owner only), every member since 2026-10-24 | [Contacts](contacts/README.md) | A non-owner member's workspace on lvz.app |
-| Work Mission · Morning Prayer | [/modules/work-mission-prayer](https://lvz.app/modules/work-mission-prayer) | 2026-10-14 | [Work Mission](morning-prayer/README.md) | A real owner save; a member joining a real meeting |
+| Work Mission · Morning Prayer | [/modules/work-mission-prayer](https://lvz.app/modules/work-mission-prayer) | 2026-10-14 | [Work Mission](morning-prayer/README.md) | A member joining a real meeting |
 | Church Display | [/modules/continuous-display](https://lvz.app/modules/continuous-display), TV at [/display](https://lvz.app/display) | 2026-10-14; pictures, videos, rooms and Mother's Love since 2026-11-13; Announcements and Serving today slides released 2026-12-18 | [Church Display](continuous-display/README.md) | A paired physical TV |
 | Worship Duty | [/modules/worship-duty](https://lvz.app/modules/worship-duty) | 2026-10-24 | [Worship Duty](worship-duty/README.md) | Owner setup of real services; a member reading a real duty |
 | Groups & Gospel Planning | [/modules/gospel-planning](https://lvz.app/modules/gospel-planning) | 2026-10-24 | [Gospel Planning](gospel-planning/README.md) | Signed-in redirect to Our Group after the December 18 merge |
 | Event Invitation and Registration | [/modules/concert](https://lvz.app/modules/concert), public [/concert/rsvp](https://lvz.app/concert/rsvp) | 2026-11-12 | [Concert](concert/README.md) | Whether the thank-you and survey went out after the December 6 concert |
+| Mother’s Love | [Feed](https://lvz.app/mothers-love) and [app](https://lvz.app/modules/mothers-love) | First copy December 21 | [Mother’s Love](mothers-love/README.md) | Live sending on LVZ and a physical TV |
 | Media Team | [/modules/media-team](https://lvz.app/modules/media-team) | Restored 2026-12-18 | [Media Team](media-team/README.md) | A live task and review with different participants |
 | Our Group | [/modules/group-goals](https://lvz.app/modules/group-goals) | 2026-12-02 | [Our Group](group-goals/README.md) | A real group using it |
 | Preaching | [/modules/preaching](https://lvz.app/modules/preaching) | 2026-12-18 | [Preaching](preaching/README.md) | Signed-in plan, leader review and group results |
@@ -169,7 +170,14 @@ Thread B1 of the one app plan. Our Group and the group parts of Groups & Gospel 
 
 ## Production
 
-**Current production, December 21, 2026, 23:17 UTC.** Anthony approved publication of the complete redesign and retirement of the separate Guidance Teachers app. [`7b3b2cc`](https://github.com/lovelaceaml-hub/lvzion-official/commit/7b3b2cc3684deb1d2ae5e3905f5255c8c6d05f82) runs on [`dpl_DcS5acTfVsyWDvcyPBm1GVhLejk3`](https://vercel.com/lvzion/lvzion-official/DcS5acTfVsyWDvcyPBm1GVhLejk3). Both lvz.app and www.lvz.app resolved to the verified production deployment. The only database change was the Guidance retirement above. All 140 hosted migration names and versions matched the ledger.
+**Current production, December 21 Pacific.** [`88686ce`](https://github.com/lovelaceaml-hub/lvzion-official/commit/88686ce119ef6efa145d855fe6e5c8a85164877c) runs on [`dpl_4yaH7n6GFCJrzWC3D3mKMJBdjXJk`](https://vercel.com/lvzion/lvzion-official/4yaH7n6GFCJrzWC3D3mKMJBdjXJk). Anthony requested activation of ready features and the data transfers. [Encrypted backup and restore test](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/50926095470) passed before the moves. All 144 hosted migration names and versions matched the [ledger](HOSTED-MIGRATION-LEDGER.json) on December 22 UTC.
+
+- **Enabled.** Home and Manage v1, member calendar links, invitation controls, shared push and Talk delivery, and the private Talk room for current group and unit leaders in each group. Opening invitations sent nothing. Members enable notifications on each device individually.
+- **Checked.** The staged build passed before promotion. Both production domains resolved to the promoted deployment. The six standard smoke checks and 15 additional checks passed. A signed-in owner opened Home, Manage, My Week, calendar setup, notification settings and invitation controls. A live phone delivery and a subscribed calendar remain unverified.
+- **Transfers.** The [song catalog and recorded uses](worship-duty/README.md) matched after the transfer. The duty Match list is loaded. [Mother’s Love](mothers-love/README.md) is open for reading with its first verified copy. Only the old site accepts new recognitions. Two December PWP weeks were published through [Morning Prayer](morning-prayer/README.md). For 2027 the owner chose separate Brothers and Sisters schedules and Zoom links, starting fresh in LVZ.
+- **Operations.** The [Rooms guard release](https://github.com/lovelaceaml-hub/study-room-scheduler/actions/runs/50929416638) left the dates unset and the lobby TV unchanged. Only the database part of #427 is live. Leave expired Concert reminders alone. The application rollback target is `dpl_DcS5acTfVsyWDvcyPBm1GVhLejk3`. Pause the push sender and producer before reverting to code without dedicated dispatcher authentication. Keep copied records and migrations in place.
+
+**Previous production, December 21, 2026, 23:17 UTC.** Anthony approved publication of the complete redesign and retirement of the separate Guidance Teachers app. [`7b3b2cc`](https://github.com/lovelaceaml-hub/lvzion-official/commit/7b3b2cc3684deb1d2ae5e3905f5255c8c6d05f82) runs on [`dpl_DcS5acTfVsyWDvcyPBm1GVhLejk3`](https://vercel.com/lvzion/lvzion-official/DcS5acTfVsyWDvcyPBm1GVhLejk3). Both lvz.app and www.lvz.app resolved to the verified production deployment. The only database change was the Guidance retirement above. All 140 hosted migration names and versions matched the ledger.
 
 - **Sequence.** The compact build `43767b66` first shipped on `dpl_GzFRVcvVEAiS66fWdkiDbDES4JVW`. The same commit with the Talk interface enabled shipped on `dpl_Hsg6n1iejpbjhAJrfCKi5XN9q3jn`, the immediate rollback reference. [#421](https://github.com/lovelaceaml-hub/lvzion-official/pull/421) shortened signup instructions for closed Duo Safari. Each build was staged before promotion. An app rollback leaves the retirement in effect.
 - **Switches.** Talk v2 is on, including Settings, Activity and split conversations. No activation of leader rooms, push, subscriptions, bulk invitations, new Home navigation or campaign collection. The Study Rooms transition and TV source remain separate.

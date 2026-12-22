@@ -111,4 +111,4 @@ Migration `supabase/migrations/20261218171500_member_duplicate_merge.sql` (addit
 
 ## Status
 
-Released December 18, 2026 with Anthony's yes: migration applied (ledger), main `9807143` deployed as `dpl_C8njnk9CqdLaJjc87EQoDTic3K5C`. Invite several members was merged after that release and is held back from releases (Anthony said no to releasing it on December 18, 2026). Manage › Duplicates (migration `20261218171500_member_duplicate_merge`) was released December 18, 2026 as `dpl_4724qNcpQS1rkVX8tGow5djz57Yp`; no records merged yet. Still to do: a real group leader opens Manage › Match list on a phone; loading real names and sending invitations each need Anthony's yes.
+**December 21.** Invite several members is available to authorized managers. Eligibility is rechecked before sending and activation. Opening the form sends nothing. No invitations or account merges were made during rollout. The owner loaded the 60 source spellings into the Match list for review. A match never creates a sign-in.

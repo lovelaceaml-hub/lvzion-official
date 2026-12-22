@@ -4,6 +4,8 @@
 
 Members reserve study rooms, whiteboards and TVs inside LV Zion Official. The module uses this app's own sign-in, inventory, calendar, reservations and permissions. It has no connection to any other scheduler (the separate lvrooms.web.app reads nothing from it).
 
+**December 21.** The old booking site has the matching [server](https://github.com/lovelaceaml-hub/study-room-scheduler/actions/runs/50929416638) and [Hosting](https://github.com/lovelaceaml-hub/study-room-scheduler/actions/runs/50931067470) safeguards. Booking dates are unchanged. The old site still accepts requests and supplies the lobby TV.
+
 ## Who can do what
 
 | Who | Can |
