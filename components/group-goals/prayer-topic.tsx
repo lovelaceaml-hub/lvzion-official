@@ -8,7 +8,7 @@ import {usePrayerRequest} from './prayer-request';
 type WithoutRequestId<T>=T extends {requestId:string}?Omit<T,'requestId'>:never;
 type ReplyInput=WithoutRequestId<PrayerReplyInput>;
 type Feedback={error:boolean;text:string}|null;
-type CountDraft={date:string;version:number;value:string};
+type CountDraft={version:number;value:string};
 const MAX_COUNT=2147483647;
 const totals=(activeDays:number,count:number)=>`${activeDays} ${activeDays===1?'day':'days'} · ${count} ${count===1?'prayer':'prayers'}`;
 const endpoint=(id:string,part:'counts'|'replies')=>'/api/group-goals/prayers/'+encodeURIComponent(id)+'/'+part;
@@ -52,19 +52,29 @@ function PrayerCountsPanel({topic}:{topic:CareItem}){
  const read=useCallback((value:unknown)=>readPrayerCounts(value,topic.id),[topic.id]);
  const {data,notice,busy,denied,load,save}=usePrayerRequest(endpoint(topic.id,'counts'),read,60_000);
  const [chosenDay,setChosenDay]=useState('');
- const [draft,setDraft]=useState<CountDraft|null>(null);
- useEffect(()=>{if(denied){setChosenDay('');setDraft(null);}},[denied]);
+ const [drafts,setDrafts]=useState<Record<string,CountDraft>>({});
+ useEffect(()=>{if(denied){setChosenDay('');setDrafts({});}},[denied]);
  if(!data)return <>
   <Status notice={notice}/>
   {busy?<p role="status">Loading prayer counts…</p>:!denied&&<PrayerAction onClick={()=>void load()}>Try again</PrayerAction>}
  </>;
- const date=draft?.date??(chosenDay||data.today);
+ const date=chosenDay||data.today;
+ const draft=drafts[date];
  const saved=data.personal.daily.find(day=>day.date===date);
  const version=saved?.version??0;
- const conflict=draft!==null&&draft.version!==version;
+ const conflict=!!draft&&draft.version!==version;
  const value=draft?.value??String(saved?.count??0);
- const setValue=(value:string)=>setDraft(current=>current?{...current,value}:{date,version,value});
- function reviewLatest(){setChosenDay(date);setDraft(null);}
+ function setValue(value:string){
+  setChosenDay(date);
+  setDrafts(current=>({...current,[date]:{version:current[date]?.version??version,value}}));
+ }
+ function clearDraft(){
+  setDrafts(current=>{
+   const next={...current};
+   delete next[date];
+   return next;
+  });
+ }
  const count=Number(value);
  const valid=/^\d+$/.test(value)&&Number.isSafeInteger(count)&&count<=MAX_COUNT;
  const min=vegasDay(new Date(topic.createdAt));
@@ -76,14 +86,11 @@ function PrayerCountsPanel({topic}:{topic:CareItem}){
   <form className="gg-form" aria-busy={busy} onSubmit={async event=>{
    event.preventDefault();
    if(!draft||!valid||count===(saved?.count??0)||busy||conflict)return;
-   await save({date:draft.date,count,expectedVersion:draft.version},count===0?'Count cleared.':'Count saved.',true,()=>{
-    setChosenDay(draft.date);
-    setDraft(null);
-   });
+   await save({date,count,expectedVersion:draft.version},count===0?'Count cleared.':'Count saved.',true,clearDraft);
   }}>
    <label className="ui-field"><span className="gg-prayer-date-label">Date <small>{date===data.today?'Today · Las Vegas':'Las Vegas'}</small></span>
     <input className="ui-input" type="date" required min={min} max={data.today} value={date} disabled={busy}
-     onChange={event=>{if(event.target.value){setChosenDay(event.target.value);setDraft(null);}}}/>
+     onChange={event=>{if(event.target.value)setChosenDay(event.target.value);}}/>
    </label>
    <div>
     <label htmlFor={'prayer-count-'+topic.id}>Prayers on this day</label>
@@ -102,7 +109,7 @@ function PrayerCountsPanel({topic}:{topic:CareItem}){
    </div>
    {conflict?<div className="ui-notice" data-tone="warning" role="alert">
     <p>The saved count changed to {saved?.count??0}. Review it before saving.</p>
-    <PrayerAction onClick={reviewLatest} disabled={busy}>Review latest count</PrayerAction>
+    <PrayerAction onClick={clearDraft} disabled={busy}>Review latest count</PrayerAction>
    </div>:<Status notice={notice}/>}
    <button className="ui-button" type="submit" disabled={busy||!draft||conflict||!valid||count===(saved?.count??0)}>{busy?'Saving…':'Save count'}</button>
   </form>
