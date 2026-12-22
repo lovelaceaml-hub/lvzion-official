@@ -32,8 +32,9 @@ begin
   ),
   'worshipDuty',(
    select jsonb_build_object('unfilledAssignments',count(*))
-   from app_private.worship_assignments a
-   join app_private.worship_services s on s.id=a.service_id
+   from app_private.worship_services s
+   join app_private.worship_duties d on app_private.worship_has_duty(s.worship_type,s.period,d.id)
+   left join app_private.worship_assignments a on a.service_id=s.id and a.duty_id=d.id
    where a.member_id is null and s.status<>'cancelled' and s.begins_at>=statement_timestamp()
   ),
   'studyRooms',(

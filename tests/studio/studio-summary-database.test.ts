@@ -89,6 +89,26 @@ test('Studio returns only owner aggregates after the database verifies current a
    assert.doesNotMatch(JSON.stringify(populated), /Private (?:Match|Sender|Recipient|Message|Series)|example\.invalid|[a-f0-9]{8}-[a-f0-9]{4}-/i);
   });
 
+  await t.test('required upcoming slots count even before assignment rows exist', async () => {
+   await db.exec(`
+    reset role;
+    update app_private.worship_duties set active=false where id<>'opening_prayer';
+    insert into app_private.worship_services(worship_type,period,begins_at,ends_at,status)
+    values ('Regular Worship','Morning',now()+interval '1 day',now()+interval '25 hours','draft'),
+     ('Regular Worship','Morning',now()+interval '2 days',now()+interval '49 hours','cancelled'),
+     ('Regular Worship','Morning',now()-interval '1 day',now()-interval '23 hours','published');
+    set role authenticated;
+   `);
+   assert.equal((await read()).worshipDuty.unfilledAssignments, 1);
+   await db.exec(`
+    reset role;
+    insert into app_private.worship_assignments(service_id,duty_id)
+    select id,'opening_prayer' from app_private.worship_services where status='draft';
+    set role authenticated;
+   `);
+   assert.equal((await read()).worshipDuty.unfilledAssignments, 1);
+  });
+
   await t.test('mismatched, expired and disabled owner sessions fail closed', async () => {
    await as('authenticated', owner, memberSession);
    await denied();

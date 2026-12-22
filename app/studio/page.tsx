@@ -24,7 +24,7 @@ function Operations({summary}: {summary: StudioSummary}) {
     : 'No Worship Duty matches listed'}</span>
   </>} className={styles.row} />
   <Row title="Worship Duty" href="/modules/worship-duty" detail={worshipDuty.unfilledAssignments
-   ? `${worshipDuty.unfilledAssignments} unfilled upcoming assignments` : 'No unfilled upcoming assignments'} />
+   ? `${worshipDuty.unfilledAssignments} upcoming ${worshipDuty.unfilledAssignments === 1 ? 'slot' : 'slots'} without a matched member` : 'No upcoming slots without a matched member'} />
   <Row title="Study Rooms" href="/modules/study-rooms" detail={studyRooms.nextBookingDate
    ? `${studyRooms.upcomingBookings} bookings from today · Next ${dateLabel(studyRooms.nextBookingDate)}`
    : 'No confirmed bookings from today'} />
@@ -35,8 +35,8 @@ function Operations({summary}: {summary: StudioSummary}) {
    detail={<>
     <span>{team.nextGatheringDate
      ? `${team.upcomingGatherings} verified upcoming gatherings · Next ${dateLabel(team.nextGatheringDate)}`
-     : 'No verified upcoming gatherings'}</span>
-    <span>{team.readyLeaders === 1 ? '1 ready leader' : `${team.readyLeaders} ready leaders`} · {team.seriesLinkConfigured ? 'Series link configured' : 'Series link missing'}{team.enabled ? '' : ' · Series off'}</span>
+     : 'No upcoming verified gatherings'}</span>
+    <span>{team.readyLeaders === 1 ? '1 ready leader' : `${team.readyLeaders} ready leaders`} · {team.seriesLinkConfigured ? 'Series link on file' : 'Series link missing'}{team.enabled ? '' : ' · Series off'}</span>
    </>} />) : <Row title="Work Mission" href="/modules/work-mission-prayer" detail="No team schedules configured" />}
   <Row title="Mother’s Love" href="/modules/mothers-love/manage" detail={`${mothersLove.held} held · ${mothersLove.published} published`} />
   <Row title="Talk" href="/talk/reports" detail={talk.openReports ? `${talk.openReports} open reports` : 'No open reports'} />

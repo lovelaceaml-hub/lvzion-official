@@ -3,21 +3,38 @@ import {createHmac} from 'node:crypto';
 import {once} from 'node:events';
 import {createServer} from 'node:http';
 import {expect, test} from '@playwright/test';
+import type {StudioSummary} from '../../lib/server/studio-summary';
 
-test('Studio denies signed-out and nonowner requests without disclosing upstream errors', async ({context, page}) => {
+// Loopback-only UI regression fixture. The database test covers the owner check and aggregate separately.
+const summary: StudioSummary = {
+ modules: [],
+ members: {active: 0, withSignIn: 0},
+ matching: {confirmed: 0, open: 0, exceptions: 0, skipped: 0},
+ worshipDuty: {unfilledAssignments: 1},
+ studyRooms: {nextBookingDate: null, upcomingBookings: 0},
+ workMission: [{team: 'brothers', enabled: true, nextGatheringDate: null, upcomingGatherings: 0,
+  seriesLinkConfigured: true, readyLeaders: 0}],
+ mothersLove: {held: 0, published: 0},
+ talk: {openReports: 0},
+ mediaTeam: {tasksInReview: 0},
+ concert: {activeEvents: 0, nextEventDate: null},
+};
+
+test('Studio guards access and keeps the owner snapshot usable beside Little', async ({context, page}) => {
  test.setTimeout(70_000);
  const user = {
   id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', aud: 'authenticated', role: 'authenticated',
   email: 'studio-test@example.invalid', app_metadata: {}, user_metadata: {},
  };
  let reads = 0;
- let summaryAvailable = true;
+ let summaryStatus: 200 | 403 | 503 = 403;
  const auth = createServer((request, response) => {
   response.setHeader('Content-Type', 'application/json');
   if (request.url === '/auth/v1/user') return response.end(JSON.stringify(user));
   if (request.url === '/rest/v1/rpc/studio_owner_summary') {
    reads++;
-   if (!summaryAvailable) return response.writeHead(503).end(JSON.stringify({message: 'Private upstream detail'}));
+   if (summaryStatus === 200) return response.end(JSON.stringify(summary));
+   if (summaryStatus === 503) return response.writeHead(503).end(JSON.stringify({message: 'Private upstream detail'}));
    return response.writeHead(403).end(JSON.stringify({code: '42501', message: 'Private upstream detail'}));
   }
   response.writeHead(404).end('{}');
@@ -64,10 +81,48 @@ test('Studio denies signed-out and nonowner requests without disclosing upstream
   await expect(page.getByText('Studio is available to the LV Zion owner.')).toBeVisible();
   await expect(page.getByRole('heading', {name: 'Operations'})).toHaveCount(0);
   await expect(page.getByRole('button', {name: 'Copy status'})).toHaveCount(0);
-  summaryAvailable = false;
+  summaryStatus = 503;
   const unavailable = await context.request.get(origin + '/api/studio/summary');
   expect(unavailable.status()).toBe(503);
   expect(await unavailable.json()).toEqual({error: 'Studio status is temporarily unavailable.'});
+
+  summaryStatus = 200;
+  const ownerResponse = await context.request.get(origin + '/api/studio/summary');
+  expect(ownerResponse.status()).toBe(200);
+  const apiSummary = await ownerResponse.json();
+  expect(apiSummary).toEqual(summary);
+  await page.addInitScript(() => {
+   // Intercept this test's copy without writing to the system clipboard.
+   Object.defineProperty(navigator.clipboard, 'writeText', {value: async (text: string) => {
+    document.documentElement.dataset.studioTestCopy = text;
+   }});
+  });
+  await page.setViewportSize({width: 669, height: 951});
+  await page.goto(origin + '/studio');
+  const operations = page.getByRole('region', {name: 'Operations'});
+  const apps = page.getByRole('region', {name: 'App status'});
+  await expect(operations.getByText('1 upcoming slot without a matched member')).toBeVisible();
+  const team = operations.getByRole('link', {name: /Work Mission · Brothers/});
+  await expect(team).toContainText('No upcoming verified gatherings');
+  await expect(team).toContainText('Series link on file');
+
+  const columns = () => operations.evaluate(node => getComputedStyle(node.parentElement!).gridTemplateColumns.split(' ').length);
+  await expect.poll(columns).toBe(2);
+  await page.evaluate(() => document.documentElement.setAttribute('data-lvz-beside', ''));
+  await expect.poll(columns).toBe(1);
+  expect((await apps.boundingBox())!.y).toBeGreaterThan((await operations.boundingBox())!.y);
+  await page.evaluate(() => document.documentElement.removeAttribute('data-lvz-beside'));
+  await expect.poll(columns).toBe(2);
+  await page.setViewportSize({width: 320, height: 740});
+  await expect.poll(columns).toBe(1);
+
+  const copied = async () => page.locator('html').getAttribute('data-studio-test-copy');
+  expect(await copied()).toBeNull();
+  await page.getByRole('button', {name: 'Copy status'}).click();
+  await expect(page.getByText('Status copied', {exact: true})).toBeVisible();
+  const snapshot = JSON.parse((await copied())!);
+  expect(snapshot).toEqual({schema: 1, checkedAt: expect.any(String), summary: apiSummary});
+  expect(new Date(snapshot.checkedAt).toISOString()).toBe(snapshot.checkedAt);
  } finally {
   if (child.exitCode === null && child.signalCode === null) {
    const exited = once(child, 'exit');
