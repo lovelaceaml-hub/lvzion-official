@@ -1626,6 +1626,14 @@
  },
  "unapplied_repository_migrations": [
   {
+   "name": "onboarding_match_placement",
+   "repository_version": "20261224041000",
+   "source": "supabase/migrations/20261224041000_onboarding_match_placement.sql",
+   "status": "not applied",
+   "note": "Add current placement category for verifier-only matching suggestions. No decisions made.",
+   "source_sha256": "23f4744e11580160a574c7259da48a9166e09d0968e7cacdb7b7d50dfd3892c4"
+  },
+  {
    "name": "concert_elapsed_registration",
    "repository_version": "20261224040000",
    "source": "supabase/migrations/20261224040000_concert_elapsed_registration.sql",
