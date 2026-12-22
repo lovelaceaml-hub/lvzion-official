@@ -21,7 +21,7 @@ function service(n:number,days:number,now:number,assignments:Assignment[],extra:
  return {id:sid(n),worship:days%7===6?'Sabbath Day':'Third Day',period:'Morning',startsAt,endsAt:new Date(Date.parse(startsAt)+2*3600000).toISOString(),status:'published',version:1,canPlan:false,assignments,...extra};
 }
 
-export type Scenario='white'|'info'|'check'|'warning'|'x'|'bell'|'sync'|'manager';
+export type Scenario='white'|'info'|'check'|'warning'|'x'|'bell'|'sync'|'manager'|'guidance';
 export type Fixture={workspace:Record<string,unknown>;seen:{duties:{key:string;startsAt:string}[];requests:string[]}};
 
 /** Each scenario lights exactly the named sheep (manager: a leader view with several items). */
@@ -33,6 +33,10 @@ export function fixture(scenario:Scenario,now=Date.now()):Fixture{
  let manageDepartments:string[]=[];
  const seenDuties=[{key:sid(1)+':usher_door',startsAt:s1.startsAt}];
  const seenRequests:string[]=[];
+ if(scenario==='guidance'){
+  services[0]=service(1,4,now,[mine('teacher_main_1'),other('teacher_main_2'),empty('teacher_small_1'),empty('teacher_small_2'),other('usher_door')]);
+  seenDuties[0].key=sid(1)+':teacher_main_1';
+ }
  if(scenario==='info'){services[1]=service(2,11,now,[mine('usher_back'),other('usher_door')]);}
  if(scenario==='check'){requests.push({id:rid(1),serviceId:sid(2),dutyId:'usher_door',isMine:true,status:'approved',stale:false});}
  if(scenario==='warning'){manageDepartments=['Usher Sisters'];services[1]=service(2,11,now,[other('usher_door'),other('usher_back')]);requests.push({id:rid(2),serviceId:sid(1),dutyId:'usher_front',isMine:false,status:'pending',stale:false},{id:rid(3),serviceId:sid(2),dutyId:'usher_door',isMine:false,status:'pending',stale:false});}
@@ -56,7 +60,7 @@ export function fixture(scenario:Scenario,now=Date.now()):Fixture{
 export function boardFixture(scenario:Scenario,now=Date.now(),options:{swaps?:boolean}={}):Record<string,unknown>{
  const {workspace}=fixture(scenario,now);
  const services=(workspace.services as {id:string;worship:string;period:string;startsAt:string;endsAt:string;status:string;version:number;canPlan:boolean;assignments:Assignment[]}[]);
- const dept=(id:string)=>id.startsWith('usher_')&&['usher_door','usher_front','usher_back'].includes(id)?'Usher Sisters':'Usher Brothers';
+ const dept=(id:string)=>id.startsWith('teacher_')?"Children's Teachers":id.startsWith('usher_')&&['usher_door','usher_front','usher_back'].includes(id)?'Usher Sisters':'Usher Brothers';
  const manages=(workspace.manageDepartments as string[]);
  const vegas=(t:number)=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t));
  const board={
@@ -75,6 +79,14 @@ export function boardFixture(scenario:Scenario,now=Date.now(),options:{swaps?:bo
   swaps:[] as Record<string,unknown>[],
   daysOff:[],availabilityVersion:1,
  };
+ if(scenario==='guidance'){
+  const key="Children's Teachers";
+  board.me.departments=[key];
+  board.visibleDepartments.push(key);
+  board.catalog.departments.push({key,label:key,separate:false,active:true,duties:['main','small'].flatMap(room=>[1,2].map(n=>({
+   id:'teacher_'+room+'_'+n,label:(room==='main'?'Main':'Small')+' Sanctuary #'+n,kind:'teacher',applies:'always',active:true
+  })))});
+ }
  if(scenario==='manager'){
   // A teammate asks Member A to swap, and a swap in Member A's department waits for approval.
   board.swaps.push({id:rid(20),serviceId:sid(2),dutyId:'usher_door',returnServiceId:null,returnDutyId:null,status:'pending',fromMe:false,toMe:true,leader:false,fromName:'Fictional Member B',toName:'Fictional Member A',startsAt:services[1].startsAt,returnStartsAt:null,createdAt:new Date(now-3600000).toISOString()});

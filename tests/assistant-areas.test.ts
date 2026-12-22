@@ -1,6 +1,6 @@
+import type {ToolResult} from '../lib/assistant/planner.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type Anthropic from '@anthropic-ai/sdk';
 import {handleAssistantRequest} from '../lib/assistant/handler.ts';
 import type {RpcClient} from '../lib/assistant/handler.ts';
 import {CONFIRM} from '../lib/assistant/planner.ts';
@@ -36,11 +36,10 @@ const CASES:Case[]=[
  {area:'group-hub',read:'group_hub_workspace',write:'group_hub_command',command:{op:'care.save',careId:null,expectedVersion:null,groupId:id(30),kind:'prayer',aboutMemberId:null,title:'Pray for travel',details:null,visibility:'group'}},
  {area:'gospel-planning',read:'gospel_planning_workspace',write:'gospel_planning_command',command:{action:'plan.save',payload:{week:monday,expected:0,review:'',plan:'Visit two families',nextAction:''}}},
  {area:'preaching',read:'preaching_workspace',write:'preaching_command',command:{action:'session.respond',payload:{id:id(70),expected:1,expectedResponse:0,response:'accepted'}}},
- {area:'guidance-teachers',read:'guidance_teachers_workspace',write:'guidance_teachers_command',command:{op:'assign',serviceId:id(40),expectedVersion:1,location:'main',position:1,memberId:id(1)}},
  {area:'morning-prayer',read:'mpg_live_home',write:'mpg_live_command',command:{expectedVersion:1,action:{type:'volunteer',occurrenceIds:[id(50)]}}},
- {area:'contacts',read:'contacts_agenda_r3',write:'contacts_command_r3',command:{id:id(60),version:0,operation:'create',data:{name:'Ben Example'}}}
+ {area:'contacts',read:'contacts_little_agenda_r1',write:'contacts_little_command_r1',command:{id:id(60),version:0,operation:'create',data:{name:'Ben Example'}}}
 ];
-const READ_ONLY=[{area:'apps',read:'member_module_home'},{area:'worship-songs',read:'worship_song_book'},{area:'concert',read:'concert_workspace'},{area:'display',read:'display_management_state_r2'}];
+const READ_ONLY=[{area:'apps',read:'member_module_home'},{area:'worship-songs',read:'worship_song_book'},{area:'concert',read:'concert_workspace'},{area:'display',read:'display_management_state_r2'},{area:'talk',read:'talk_little'}];
 const ALL=new Set(AREAS.map(a=>a.id));
 
 function fakeDb(opts:{denied?:string[];manage?:string[];stored?:unknown}={}){
@@ -48,21 +47,23 @@ function fakeDb(opts:{denied?:string[];manage?:string[];stored?:unknown}={}){
  const client:RpcClient={rpc:async(name,args)=>{calls.push({name,args});
   if(denied.has(name))return{data:null,error:{code:'42501'}};
   switch(name){
-  case 'assistant_begin':return{data:{chatId,remaining:29,history:[{role:'member',text:String(args?.p_message),at:new Date().toISOString()}]},error:null};
-  case 'assistant_reply':proposal=args?.p_proposal as {command:unknown}|null;return{data:{proposalId:proposal?proposalId:null,remaining:29},error:null};
-  case 'assistant_answer':return{data:{status:args?.p_answer==='yes'?'running':'declined',summary:'The change',command:opts.stored??proposal?.command,remaining:29},error:null};
-  case 'assistant_settle':return{data:{status:args?.p_code?'failed':'accepted',remaining:29},error:null};
-  case 'assistant_release':case 'assistant_note':return{data:{remaining:29},error:null};
+  case 'assistant_begin_v2':return{data:{chatId,questionId:'1',remaining:29,history:[{role:'member',text:String(args?.p_message),at:new Date().toISOString()}]},error:null};
+  case 'assistant_reply_v2':proposal=args?.p_proposal as {command:unknown}|null;return{data:{proposalId:proposal?proposalId:null,remaining:29},error:null};
+  case 'assistant_answer_v2':return{data:{status:args?.p_answer==='yes'?'running':'declined',claimed:args?.p_answer==='yes',summary:'The change',command:opts.stored??proposal?.command,remaining:29},error:null};
+  case 'assistant_settle_v2':return{data:{status:args?.p_code?'failed':'accepted',remaining:29},error:null};
+  case 'assistant_release_v2':case 'assistant_note_v2':return{data:{remaining:29},error:null};
   case 'worship_workspace_v2':return{data:worshipWorkspace(opts.manage??[]),error:null};
+  case 'contacts_little_command_r1':return{data:{id:args?.p_id,version:1},error:null};
+  case 'study_room_schedule':return{data:{day:args?.p_day,resources:[{id:id(20),name:'Room A'}],bookings:[]},error:null};
   case 'worship_plan_data':return{data:planData(),error:null};
   default:return{data:{fictional:name},error:null};
   }}};
  return{client,calls,proposal:()=>proposal};
 }
-const text=(t:string):AiResponse=>({stop_reason:'end_turn',content:[{type:'text',text:t,citations:null}] as Anthropic.ContentBlock[]});
-const use=(name:string,input:Record<string,unknown>,tid='t1'):AiResponse=>({stop_reason:'tool_use',content:[{type:'tool_use',id:tid,name,input,caller:{type:'direct'}}] as unknown as Anthropic.ContentBlock[]});
+const text=(t:string):AiResponse=>({stop_reason:'end_turn',content:[{type:'text',text:t}]});
+const use=(name:string,input:Record<string,unknown>,tid='t1'):AiResponse=>({stop_reason:'tool_use',content:[{type:'tool_use',id:tid,name,input}]});
 function script(...turns:AiResponse[]){const seen:AiRequest[]=[];return{seen,ai:async(r:AiRequest)=>{seen.push(structuredClone(r));const next=turns.shift();if(!next)throw new Error('script exhausted');return next;}};}
-const lastResult=(r:AiRequest)=>(r.messages.at(-1)!.content as Anthropic.ToolResultBlockParam[])[0];
+const lastResult=(r:AiRequest)=>(r.messages.at(-1)!.content as ToolResult[])[0];
 const post=(path:string,body:unknown)=>new Request('https://lvz.app/api/assistant/'+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
 const deps=(client:RpcClient,ai:(r:AiRequest)=>Promise<AiResponse>)=>({authorize:async()=>client,readBody:async(r:Request)=>await r.json() as Record<string,unknown>,ai,areas:()=>ALL});
 const ask=(db:ReturnType<typeof fakeDb>,s:ReturnType<typeof script>)=>handleAssistantRequest(post('ask',{message:'Please do it'}),'ask',deps(db.client,s.ai)).then(r=>r.json());
@@ -97,9 +98,17 @@ for(const c of CASES){
  });
  test(`${c.area}: when the member's role does not allow the change, the module refuses it on Yes and nothing is saved`,async()=>{
   const db=fakeDb({denied:[c.write],stored:{area:c.area,command:{...c.command,...(c.area==='morning-prayer'?{key:id(70)}:c.area==='worship-duty'||c.area==='worship-planning'?{}:{requestId:id(71)})}}});
+  const stored=db.client.rpc;
+  db.client.rpc=async(name,args)=>{
+   const response=await stored(name,args);
+   if(name!=='assistant_answer_v2')return response;
+   const result=response.data as {command:{area:string;command:unknown;validated?:unknown}};
+   result.command.validated=AREAS.find(a=>a.id===c.area)!.write!(result.command.command);
+   return response;
+  };
   const yes=await confirm(db,'yes');
   assert.equal(yes.saved,false);assert.match(yes.reply,/permission/);
-  assert.equal(db.calls.find(x=>x.name==='assistant_settle')!.args!.p_code,'42501');
+  assert.equal(db.calls.find(x=>x.name==='assistant_settle_v2')!.args!.p_code,'42501');
  });
 }
 test('worship duty: a leader may propose an assignment in their department, a member may not',async()=>{
@@ -121,11 +130,25 @@ for(const r of READ_ONLY){
  });
 }
 
-test('contacts: Little may log and plan, but sharing and owner-only changes stay in the app',()=>{
+test('contacts: only creation can pass the assistant command parser',()=>{
  const area=AREAS.find(a=>a.id==='contacts')!;
- const cmd=(operation:string,data:Record<string,unknown>,version=3)=>({id:'00000000-0000-4000-8000-000000000061',version,requestId:'00000000-0000-4000-8000-000000000062',operation,data});
- assert.equal(area.write!(cmd('log',{kind:'call',outcome:'answered',at:'2026-12-18T10:00:00Z'})).rpc,'contacts_command_r3');
- for(const [op,data] of [['share',{target:'00000000-0000-4000-8000-000000000063'}],['revoke',{target:'00000000-0000-4000-8000-000000000063'}],
-  ['remove-log',{target:'00000000-0000-4000-8000-000000000064'}],['dnc',{}],['archive',{}],['edit',{name:'Example Person'}]] as const)
-  assert.throws(()=>area.write!(cmd(op,data)),op);
+ const base={id:id(60),version:1,requestId:id(62)};
+ assert.equal(area.write!({...base,version:0,operation:'create',data:{name:'Ben Example'}}).rpc,'contacts_little_command_r1');
+ for(const [operation,data] of [
+  ['interact',{text:'A fictional note',visibility:'collaborators'}],
+  ['interact',{text:'A fictional note',visibility:'author'}],
+  ['log',{kind:'visit'}],
+  ['schedule',{target:id(63),due:new Date().toISOString(),text:'Follow up'}],
+  ['complete',{target:id(63)}],
+  ['reschedule',{target:id(63),due:new Date().toISOString()}],
+  ['cancel-followup',{target:id(63)}],
+  ['share',{target:id(63)}],
+ ])assert.throws(()=>area.write!({...base,operation,data}),/Open the contact in Contacts/);
+});
+
+test('Little saves a song list only as a draft, whatever the model proposes',()=>{
+ const area=AREAS.find(a=>a.id==='worship-duty')!;
+ const program=(status:string)=>({op:'program',serviceId:'11111111-1111-4111-8111-111111111111',expectedVersion:1,expectedProgramVersion:0,status,items:[]});
+ assert.equal(area.write!(program('draft')).rpc,'worship_command');
+ assert.throws(()=>area.write!(program('confirmed')),/drafts only/);
 });

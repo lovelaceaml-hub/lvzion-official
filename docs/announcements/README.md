@@ -54,7 +54,7 @@ A notice for everyone switched to **Also show publicly** or **Show on the church
 
 ## Home
 
-Plan suggestion an-s02 (the newest pinned notice as one quiet line on Home) needs no new data: `GET /api/announcements` returns the member's notices with `pinned`, pinned first. Home is the notifications and Home thread's screen.
+Plan suggestion an-s02 is built: when a notice the member can read is pinned and showing today, Home puts its title on one line above **Needs you** (`lib/home/pinned.ts`); tapping it opens Announcements. It reads `GET /api/announcements` (pinned first) only when Announcements is open to the member, and shows nothing when nothing is pinned or the read fails.
 
 ## Database
 
@@ -74,7 +74,17 @@ Commands (`POST /api/announcements/command`, idempotent by `requestId`): `post` 
 
 ## Checks
 
-- `node --experimental-strip-types --test tests/announcements.test.ts` (contract, feed shape, server-only TV list, form defaults)
-- `node --experimental-strip-types --test tests/announcements-database.test.ts` (PGlite on the real migrations: read, post, remove, expiry, public feed, refusals)
-- `node --experimental-strip-types --test tests/announcements-audiences-database.test.ts` (PGlite: each audience, who may post, public and TV lists, first day, pinning)
+- `node --experimental-strip-types --test tests/announcements/announcements.test.ts` (contract, feed shape, server-only TV list, form defaults)
+- `node --experimental-strip-types --test tests/announcements/announcements-database.test.ts` (PGlite on the real migrations: read, post, remove, expiry, public feed, refusals)
+- `node --experimental-strip-types --test tests/announcements/announcements-audiences-database.test.ts` (PGlite: each audience, who may post, public and TV lists, first day, pinning)
 - `node scripts/test-app-frame-browser.mjs list-pages.spec.ts` and `announcements-audiences.spec.ts` (phone, Duo inner and desktop sizes: sections, audience picker, switches, confirmation sheet)
+
+## Got it review
+
+[Clickable comparison](got-it-preview.html) uses fictional notices and local state. Review the member before and after, the manager count, and a failed save followed by a retry. Anthony approved Got it and aggregate counts on December 18, 2026. The approval covers one acknowledgment per member, totals visible only to Announcements managers and the owner, and no list of names.
+
+The December 18 release applied the acknowledgment migration, which adds two authenticated functions. `announcements_acknowledgment_workspace()` preserves the signed-in workspace order and adds `canAcknowledge` and `acknowledged` per item. Only an Announcements manager or the owner receives `acknowledgmentCount`. The count is the number of recorded member acknowledgments, including receipts accepted before a member later left the audience. No recipient list, percentage, or identities are returned.
+
+`announcements_acknowledge(p_announcement_id uuid)` accepts only the signed-in member’s own acknowledgment of a current notice addressed to them. Manager and author access alone does not qualify. Replaying the same member and notice returns the same success while the notice remains eligible, with one receipt and the original timestamp. A revoked member cannot acknowledge using an earlier view. The Announcements screen requests the acknowledgment workspace. While the migration is absent, it falls back to the existing workspace and omits acknowledgment controls. Home, the widget and the TV continue to use their existing reads.
+
+A signed-in browser opened the workspace after release. Acknowledgment of a real post remains unverified. To roll back, remove the acknowledgment UI and callers. If the RPCs must also be disabled, revoke authenticated execution through a reviewed follow-up migration and retain the receipts.

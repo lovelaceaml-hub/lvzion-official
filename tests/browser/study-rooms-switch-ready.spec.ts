@@ -1,10 +1,11 @@
+import {studyPicker} from './study-picker';
 import {test,expect} from '@playwright/test';
 import {openStudyRoute} from './study-route-fixture';
 import {openManagement} from './study-navigation';
 import {addDay,vegasDay,type Booking,type BookingCommand} from '../../lib/study-rooms/domain';
 import type {StudySettings} from '../../lib/study-rooms/settings';
 
-// Fictional people and bookings only. The database rules are proved in tests/study-rooms-switch-ready-database.test.ts.
+// Fictional people and bookings only. The database rules are proved in tests/study-rooms/study-rooms-switch-ready-database.test.ts.
 const room=(n:number)=>`92000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
 const other=(over:Partial<Booking>):Booking=>({id:'93000000-0000-4000-8000-000000000010',resourceId:room(3),day:vegasDay(),start:780,end:840,state:'confirmed',mine:false,label:'Reserved',hold:false,version:1,...over});
 
@@ -54,6 +55,7 @@ test('a room manager keeps a private note and releases a forgotten booking with 
  await sheet.getByRole('button',{name:'Save note'}).click();
  await expect(sheet.getByText('Note removed.')).toBeVisible();
  await sheet.getByRole('button',{name:'Release this booking'}).click();
+ await expect(sheet.getByLabel('Reason',{exact:true})).toBeFocused();
  await expect(sheet.getByText('It is cancelled. The member is told, with your reason.')).toBeVisible();
  await sheet.getByLabel('Reason').fill('Nobody came for an hour');
  await sheet.getByRole('button',{name:'Confirm release'}).click();
@@ -77,7 +79,10 @@ test('priority booking shows exactly what happens to the other booking before th
  await page.getByRole('button',{name:'Ask for this time'}).click();
  const form=page.getByRole('dialog',{name:'Reserve a resource'});
  await expect(form.getByRole('heading',{name:'Ask for a booked time'})).toBeVisible();
- await expect(form.getByLabel('Purpose').locator('option')).toHaveText(['Contact','New Member']);
+ await studyPicker(form,'Purpose').click();
+ const choices=form.getByRole('listbox',{name:'Purpose',exact:true});
+ await expect(choices.getByRole('option')).toHaveText(['Contact','New Member']);
+ await choices.press('Escape');
  await form.getByLabel('Contact name').fill('Fictional contact');
  await form.getByRole('button',{name:'Review reservation'}).click();
  await expect(form.getByText('The booking in Room 1 from 12:00 PM to 1:00 PM moves to Room 3.')).toBeVisible();
@@ -128,6 +133,7 @@ test('the lobby screen shows a card per room with its status, and never a name',
  await expect(cards.nth(1)).toContainText('In use until 2:00 PM');
  await expect(cards.nth(2)).toContainText('Free until 7:30 PM');
  await expect(cards.nth(3)).toContainText('Closed until 1:00 PM');
- await expect(page.getByText('Reserve a room in lvz.app')).toBeVisible();
+ await expect(page.getByText('Scan to reserve a free room in lvz.app')).toBeVisible();
+ await expect(page.locator('.cd-rooms-qr svg')).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });

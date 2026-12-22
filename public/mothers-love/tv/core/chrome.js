@@ -35,7 +35,7 @@ function updateSceneCountdown(){
  const el=$('scene-countdown');if(!el)return;
  if(sceneCountdownHidden()){el.hidden=true;return}
  const dwell=Math.max(1,sceneCountdownDwell());
- const rawAge=clamp(S.sceneAge,0,dwell);
+ const rawAge=clamp(S.sceneDwellAge,0,dwell);
  const age=reducedMotionPreferred?Math.min(dwell,Math.floor(rawAge)):rawAge;
  el.hidden=false;
  const fill=$('scene-countdown-fill');

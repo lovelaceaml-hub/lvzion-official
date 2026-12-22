@@ -1,3 +1,4 @@
+import {studyPicker} from './study-picker';
 import {openManagement} from './study-navigation';
 import {startReservation} from './study-navigation';
 import {test,expect,type Page} from '@playwright/test';
@@ -37,7 +38,7 @@ for(const width of [390,1280])test(`owner setup view at ${width}px keeps the clo
 });
 test('signed-out shell explains access and offers sign in',async({page})=>{
  await page.goto('/modules/study-rooms');
- await expect(page.getByRole('heading',{name:'Study Room Reservation'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Study Rooms',exact:true})).toBeVisible();
  await expect(page.getByRole('main').getByRole('link',{name:'Sign in'})).toBeVisible();
  await expect(page.getByRole('status')).not.toHaveText('Loading Study Rooms…');
  await checkLayout(page);await capture(page,'signed-out-390');
@@ -64,8 +65,8 @@ test('selecting an open 30-minute cell prepares a reservation without saving it'
  await summary.getByRole('button',{name:'Reserve'}).click();
  const dialog=page.getByRole('dialog',{name:'Reserve a resource'});
  await expect(dialog).toBeVisible();
- await expect(dialog.getByLabel('Start',{exact:true})).toHaveValue('660');
- await expect(dialog.getByLabel('End',{exact:true})).toHaveValue('690');
+ await expect(studyPicker(dialog,'Start')).toHaveText('11:00 AM');
+ await expect(studyPicker(dialog,'End')).toHaveText('11:30 AM');
  await page.keyboard.press('Escape');
  await expect(dialog).not.toBeVisible();
 });
@@ -139,4 +140,24 @@ test('schedule labels every half-hour and selected slots open the reservation fo
  await expect(page.locator('.sr-selection-summary')).toContainText('11:00–11:30 AM');
  await page.getByRole('button',{name:'Reserve',exact:true}).click();
  await expect(page.getByRole('dialog',{name:'Reserve a resource'})).toBeVisible();
+});
+
+test('sideways schedule keeps the last time reachable above Reserve',async({page})=>{
+ await page.setViewportSize({width:678,height:466});
+ await openStudyRoute(page);
+ await expect(page.locator('.app-frame')).toHaveAttribute('data-rail','right');
+ const grid=page.locator('.sr-scroll');
+ await expect(grid).toHaveCSS('overflow-y','auto');
+ await grid.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+ const last=page.getByRole('button',{name:'Room 2, 10:30 PM, available',exact:true});
+ await expect(last).toBeInViewport({ratio:1});
+ await last.click();
+ await expect(last).toHaveAttribute('aria-pressed','true');
+ const header=grid.getByRole('columnheader',{name:'Time',exact:true});
+ const tray=page.locator('.sr-reserve-dock');
+ const [top,slot,action]=await Promise.all([header.boundingBox(),last.boundingBox(),tray.boundingBox()]);
+ expect(slot!.y).toBeGreaterThanOrEqual(top!.y+top!.height-1);
+ expect(slot!.y+slot!.height).toBeLessThanOrEqual(action!.y+1);
+ await tray.getByRole('button',{name:'Reserve',exact:true}).click();
+ await expect(studyPicker(page.getByRole('dialog',{name:'Reserve a resource'}),'Start')).toHaveText('10:30 PM');
 });

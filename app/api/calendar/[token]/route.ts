@@ -19,6 +19,6 @@ export async function GET(_request:Request,{params}:{params:Promise<{token:strin
   if(!Array.isArray(data))return plain('Not found.',404);
   return new Response(calendarFeed(data as FeedItem[]),{status:200,headers:{
    'Content-Type':'text/calendar; charset=utf-8','Content-Disposition':'inline; filename="lv-zion.ics"',
-   'Cache-Control':'private, max-age=900','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex','X-Content-Type-Options':'nosniff'}});
+   'Cache-Control':'private, no-store','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex','X-Content-Type-Options':'nosniff'}});
  }catch{return plain('Unavailable. Try again later.',503);}
 }

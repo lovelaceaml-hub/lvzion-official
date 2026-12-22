@@ -1,3 +1,4 @@
+import {studyPicker} from './study-picker';
 import {test,expect,type Locator,type Page} from '@playwright/test';
 import {openStudyRoute} from './study-route-fixture';
 
@@ -113,7 +114,7 @@ for(const width of [320,390,1280]){
   await tray.getByRole('button',{name:'Reserve',exact:true}).click();
   const dialog=page.getByRole('dialog',{name:'Reserve a resource'});
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByLabel('Start',{exact:true})).toHaveValue('1350');
-  await expect(dialog.getByLabel('End',{exact:true})).toHaveValue('1380');
+  await expect(studyPicker(dialog,'Start')).toHaveText('10:30 PM');
+  await expect(studyPicker(dialog,'End')).toHaveText('11:00 PM');
  });
 }

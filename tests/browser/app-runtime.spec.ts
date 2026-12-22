@@ -25,5 +25,5 @@ test('the fictional concept home is still independent of live database',async({p
  await page.goto('/experience-preview');
  await expect(page.getByText('Fictional content only.')).toBeVisible();
  await page.getByRole('button',{name:'Open apps'}).click();
- await expect(page.getByRole('dialog',{name:'Applications'})).toContainText('not approved official apps');
+ await expect(page.getByRole('dialog',{name:'Apps',exact:true})).toContainText('not approved official apps');
 });

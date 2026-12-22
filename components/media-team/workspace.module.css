@@ -1,0 +1,58 @@
+.workspace{max-width:50rem;display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem;padding-bottom:6rem;overflow-wrap:anywhere}
+.workspace :is(h1,h2,h3,p){margin:0}
+.workspace h2{font-size:1.05rem;line-height:1.25}
+.section{display:grid;gap:.45rem;min-width:0;padding-block:.65rem .15rem;border-top:1px solid var(--lvz-line)}
+.section:not([open]):is(details){padding-block:0}
+.workspace details>summary{cursor:pointer;min-height:44px;padding:.6rem 0;font-weight:600}
+.workspace :is(button,a,summary,input,textarea):focus-visible{outline:2px solid var(--lvz-ink);outline-offset:3px}
+.workspace :is(input,textarea,.form button){scroll-margin-block:1rem 5rem}
+.back,.workspace :global(.ui-link){display:inline-flex;align-items:center;justify-self:start;gap:.25rem;min-height:44px;color:var(--lvz-ink)}
+.back{font-size:.9rem;text-decoration:none}
+.back svg{transform:rotate(180deg)}
+.form{margin-top:.4rem}
+.form fieldset{border:0;padding:0;margin:0;display:grid;gap:.65rem;min-width:0}
+.form label{display:grid;gap:.28rem;font-size:.9rem;font-weight:600}
+.form :is(input,select,textarea){font:inherit;font-size:1rem;width:100%;min-width:0;max-width:100%;min-height:44px;background:var(--lvz-surface);color:var(--lvz-ink);border:1px solid var(--lvz-line-input);border-radius:var(--lvz-radius-sm);padding:.55rem}
+.form button,.tabs button{min-height:44px}
+.form [role="alert"]{color:var(--lvz-danger);margin-top:.5rem}
+.tabs{display:flex;gap:.6rem;flex-wrap:wrap;border-bottom:1px solid var(--lvz-line)}
+.tabs button{padding:.4rem .2rem;border:0;border-bottom:2px solid transparent;background:none;color:var(--lvz-ink-quiet);font:inherit;cursor:pointer}
+.tabs button[aria-pressed="true"]{border-bottom-color:var(--lvz-ink);color:var(--lvz-ink);font-weight:650}
+.rows,.taskList,.roster{list-style:none;padding:0;margin:0}
+.rows>li+li,.taskList>li+li,.roster>li+li{border-top:1px solid var(--lvz-line)}
+.rows a{display:flex;align-items:center;justify-content:space-between;gap:.5rem;min-height:48px;padding:.55rem 0;color:var(--lvz-ink);text-decoration:none}
+.rows a>svg{flex:none;color:var(--lvz-ink-quiet)}
+.rowText,.task{display:grid;gap:.2rem;min-width:0}
+.task{gap:.35rem;padding:.65rem 0}
+.taskHead{display:flex;align-items:baseline;gap:.2rem .65rem;justify-content:space-between;flex-wrap:wrap}
+.taskHead h3{min-width:0;font-size:1rem;line-height:1.25}
+.taskHead span{font-weight:650;font-size:.82rem;color:var(--lvz-ink-quiet)}
+.taskHead span[data-stage="review"]{color:var(--lvz-warning)}
+.taskHead span[data-stage="approved"],.taskHead span[data-stage="delivered"]{color:var(--lvz-success)}
+.facts{display:flex;flex-wrap:wrap;gap:.2rem .8rem;margin:0;font-size:.85rem}
+.facts div{min-width:0}
+.facts dt,.facts dd{display:inline;margin:0}
+.facts dt{color:var(--lvz-ink-quiet);margin-inline-end:.35rem}
+.rowText span,.rowText time,.note time,.roster li>span:last-child{font-size:.85rem;color:var(--lvz-ink-quiet)}
+.prose{white-space:pre-wrap;overflow-wrap:anywhere}
+.note,.version{padding:.5rem 0;border-top:1px solid var(--lvz-line);display:grid;gap:.2rem}
+.hint,.empty{color:var(--lvz-ink-quiet)}
+.empty{padding:.35rem 0}
+.actions{display:flex;flex-wrap:wrap;gap:.3rem .5rem}
+.actions .form{flex:0 1 auto}
+.actions .form button{white-space:normal;padding-inline:.75rem}
+.form :global(.ui-field){min-width:0}
+.form :global(.ui-picker-button){height:auto;min-height:44px;white-space:normal;text-align:left}
+.form :global(.ui-picker-pop){inline-size:min(240px,calc(100vw - 32px));min-inline-size:0}
+.form :global(.ui-picker-button)>span,.form :global(.ui-picker-pop) [role="option"]>span{white-space:normal;overflow-wrap:anywhere}
+.roster li{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.2rem .8rem;padding:.45rem 0}
+
+.panes,.pane{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:.75rem;min-width:0}
+@media(min-width:640px){
+ .workspace{max-width:64rem}
+ .panes{grid-template-columns:repeat(2,minmax(0,1fr));gap:1.5rem var(--lvz-pane-gap,1.5rem)}
+}
+@media(min-width:900px){
+ .panes{column-gap:2rem}
+}
+:global(html[data-lvz-beside]) .panes{grid-template-columns:minmax(0,1fr);gap:.75rem}

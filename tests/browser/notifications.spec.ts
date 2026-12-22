@@ -44,6 +44,7 @@ test('signed out: a plain message and nothing else',async({page})=>{
 });
 
 test('calendar link: make, copy and reset with a confirm',async({page,context})=>{
+ await page.setViewportSize({width:320,height:740});
  await context.grantPermissions(['clipboard-read','clipboard-write']);
  const token='0123456789abcdef'.repeat(4),next='fedcba9876543210'.repeat(4);
  const view=(t:string|null)=>({link:t?{https:'http://127.0.0.1:3017/api/calendar/'+t+'.ics',webcal:'webcal://127.0.0.1:3017/api/calendar/'+t+'.ics'}:null,createdAt:null,lastReadAt:null});
@@ -56,13 +57,23 @@ test('calendar link: make, copy and reset with a confirm',async({page,context})=
  await page.getByRole('button',{name:'Make my link'}).click();
  await expect(page.getByText(token)).toBeVisible();
  await expect(page.getByRole('link',{name:'Add to calendar'})).toHaveAttribute('href',/^webcal:\/\//);
+ await expect(page.getByRole('link',{name:'Add to calendar'})).toBeFocused();
  await page.getByRole('button',{name:'Copy'}).click();
  await expect(page.getByText('Link copied. Keep it private.')).toBeVisible();
  await page.getByRole('button',{name:'Reset',exact:true}).click();
  expect(ops).toEqual(['create']);
+ const cancel=page.getByRole('button',{name:'Cancel',exact:true});
+ await expect(cancel).toBeFocused();
+ await expect(page.getByRole('button',{name:'Yes, reset'})).toHaveAccessibleDescription('The old link stops working. Add the new link to your calendar.');
+ await page.keyboard.press('Enter');
+ await expect(page.getByRole('button',{name:'Reset',exact:true})).toBeFocused();
+ expect(ops).toEqual(['create']);
+ await page.keyboard.press('Enter');
  await page.getByRole('button',{name:'Yes, reset'}).click();
  await expect(page.getByText(next)).toBeVisible();
  expect(ops).toEqual(['create','reset']);
+ await expect(page.getByRole('button',{name:'Reset',exact:true})).toBeFocused();
+ expect(await page.locator('main').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
  await page.screenshot({path:'test-results/calendar-link.png'});
 });
 
@@ -76,4 +87,33 @@ test('Settings lists Notifications and Calendar link',async({page})=>{
  await page.goto('/appearance');
  await expect(page.getByRole('link',{name:/^Notifications/})).toHaveAttribute('href','/settings/notifications');
  await expect(page.getByRole('link',{name:/^Calendar link/})).toHaveAttribute('href','/settings/calendar');
+});
+
+test('notification groups use both Duo columns and reflow at narrow or enlarged widths',async({page})=>{
+ await page.setViewportSize({width:669,height:951});
+ await page.emulateMedia({colorScheme:'dark'});
+ await page.route('**/api/notifications',r=>r.fulfill({json:state({
+  manages:true,devices:[{id:'fictional-device',label:'Fictional regional accessibility and coordination phone',createdAt:'2026-12-18T22:00:00Z'}]
+ })}));
+ await page.goto('/settings/notifications');
+ const groups=page.locator('.settings-columns');
+ await expect(page.getByRole('heading',{name:'Lock screen'})).toBeVisible();
+ const columns=()=>groups.evaluate(el=>getComputedStyle(el).gridTemplateColumns.trim().split(/\s+/).length);
+ const fits=()=>groups.evaluate(el=>el.scrollWidth<=el.clientWidth+1);
+ for(const [width,height,expected] of [[669,951,2],[951,669,2],[466,678,1],[390,844,1],[320,740,1]]){
+  await page.setViewportSize({width,height});
+  expect(await columns()).toBe(expected);
+  expect(await fits()).toBe(true);
+ }
+ await page.setViewportSize({width:669,height:951});
+ await page.evaluate(()=>document.documentElement.setAttribute('data-lvz-beside',''));
+ expect(await columns()).toBe(1);
+ await page.evaluate(()=>document.documentElement.removeAttribute('data-lvz-beside'));
+ const largeText=await page.addStyleTag({content:':root{--lvz-text-sm:28px;--lvz-text-md:32px}'});
+ expect(await columns()).toBe(1);
+ expect(await fits()).toBe(true);
+ await largeText.evaluate(el=>{el.parentNode?.removeChild(el);});
+ const detail=page.getByRole('switch',{name:/Show details/});
+ await detail.focus();
+ await expect(detail).toBeFocused();
 });

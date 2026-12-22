@@ -122,17 +122,58 @@ test('assistant: history shows the last 3 days and an archive that can be reopen
  await openWorship(page,'white');
  await sheep(page).click();
  const sheet=assistant(page);
- await sheet.getByRole('button',{name:'History and a little update',exact:true}).click();
- const history=sheet.getByRole('region',{name:'History and a little update'});
+ await sheet.getByRole('button',{name:'Chat history',exact:true}).click();
+ const history=sheet.getByRole('region',{name:'Chat history'});
  await expect(history.getByRole('heading',{name:'Last 3 days'})).toBeVisible();
- await expect(history.getByRole('button',{name:/A little reminder.*You serve Saturday/})).toBeVisible();
- await expect(history.getByRole('button',{name:/A little update.*Your request is waiting/})).toBeVisible();
+ await expect(history.getByRole('button',{name:/Reminder.*You serve Saturday/})).toBeVisible();
+ await expect(history.getByRole('button',{name:/Update.*Your request is waiting/})).toBeVisible();
  await expect(history.getByRole('button',{name:/Usher on Saturday/})).toBeVisible();
  await expect(history.getByRole('button',{name:/Song ideas/})).toBeHidden();
  await history.getByText('Archive').click();
  await history.getByRole('button',{name:/Song ideas for the feast/}).click();
  await expect(sheet.getByText('Can you mark Dec 24 as a day I can’t serve?')).toBeVisible();
  await expect(sheet.getByRole('button',{name:'Yes',exact:true})).toBeVisible();
+});
+
+test('assistant: history owns focus and Escape closes the options before the sheet',async({page})=>{
+ await openWorship(page,'white');
+ await sheep(page).click();
+ const sheet=assistant(page);
+ const opener=sheet.getByRole('button',{name:'Chat history',exact:true});
+ await opener.click();
+ const close=sheet.getByRole('button',{name:'Close history'});
+ await expect(close).toBeFocused();
+ await expect(sheet.locator('.wd-assist-composer')).toHaveJSProperty('inert',true);
+ await sheet.locator('#wd-assist-message').evaluate(el=>el.focus());
+ await expect(close).toBeFocused();
+ await page.keyboard.press('Escape');
+ await expect(opener).toBeFocused();
+ const options=sheet.getByRole('button',{name:'Attachments and suggestions'});
+ await options.click();
+ await expect(sheet.getByRole('button',{name:'Attach image or file'})).toBeVisible();
+ await page.keyboard.press('Escape');
+ await expect(options).toBeFocused();
+ await expect(sheet.getByRole('button',{name:'Attach image or file'})).toHaveCount(0);
+ await expect(sheet.getByRole('textbox',{name:'Ask Little'})).toBeVisible();
+});
+
+test('assistant: an invalid replacement keeps the selected attachment and its disclosure',async({page})=>{
+ await openWorship(page,'white');
+ await sheep(page).click();
+ const sheet=assistant(page);
+ const file=sheet.locator('input[type=file]');
+ await file.setInputFiles({name:'Fictional schedule.txt',mimeType:'text/plain',buffer:Buffer.from('Demo schedule')});
+ await file.setInputFiles({name:'unsupported.bin',mimeType:'application/octet-stream',buffer:Buffer.from('Example')});
+ await expect(sheet.getByRole('alert')).toContainText('Choose a photo or a PDF');
+ await expect(sheet.getByText('Fictional schedule.txt')).toBeVisible();
+ const disclosure=sheet.getByText(/The file goes to OpenAI/);
+ await expect(disclosure).toBeVisible();
+ expect(await disclosure.evaluate(el=>parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(14);
+ await expect(sheet.getByRole('button',{name:'Send message'})).toHaveAccessibleDescription(/The file goes to OpenAI/);
+ await expect(sheet.getByRole('button',{name:'Send message'})).toBeEnabled();
+ await sheet.getByRole('button',{name:'Remove attachment'}).click();
+ await expect(sheet.getByRole('alert')).toHaveCount(0);
+ await expect(sheet.getByRole('button',{name:'Send message'})).toBeDisabled();
 });
 
 test('assistant: neutral state when it is not turned on',async({page})=>{
@@ -185,7 +226,8 @@ test.describe('Manage board',()=>{
   await expect.poll(()=>mock.commands.at(-1)).toMatchObject({op:'assign',dutyId:'usher_back',memberId:null});
   await steps(page).getByRole('button',{name:/^Usher Front, .*: Empty$/}).first().click();
   await steps(page).getByRole('button',{name:'Assign'}).click();
-  await steps(page).getByLabel('Member for Usher Front').selectOption({label:'Fictional Member C'});
+  await steps(page).getByRole('button',{name:/Member for Usher Front/}).click();
+  await page.getByRole('option',{name:'Fictional Member C',exact:true}).click();
   await steps(page).getByRole('button',{name:'Save Usher Front'}).click();
   await expect.poll(()=>mock.commands.at(-1)).toMatchObject({op:'assign',dutyId:'usher_front',memberId:'11111111-1111-4111-8111-000000000003'});
   await steps(page).getByRole('button',{name:'Ask Little'}).first().click();
@@ -197,7 +239,7 @@ test.describe('Manage board',()=>{
   await expect(page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Manage',exact:true})).toHaveCount(0);
   await expect(page.locator('.wd-board')).toHaveCount(0);
  });
- test('computer: stat cards, a quiet table with row actions and the week list',async({page})=>{
+ test('computer: inline totals, a quiet table with row actions and the week list',async({page})=>{
   await page.setViewportSize({width:1440,height:900});
   await openWorship(page,'manager');
   await page.getByRole('navigation',{name:'Worship workspace sections'}).getByRole('button',{name:'Manage'}).click();
@@ -211,15 +253,15 @@ test.describe('Manage board',()=>{
  });
 });
 
-test('What’s new bell shows an unread ping until opened, and Try it opens Little',async({page})=>{
+test('What’s new bell shows an unread ping until opened, and Ask Little opens the sheet',async({page})=>{
  await openWorship(page,'white');
  await page.getByRole('button',{name:'Open menu'}).click();
  const drawer=page.getByRole('dialog',{name:'Menu'});
  await drawer.getByRole('button',{name:'What’s new, unread'}).click();
- const pop=drawer.getByRole('region',{name:'A little update'});
- await expect(pop.getByText('Ask Little anything')).toBeVisible();
+ const pop=drawer.getByRole('region',{name:'What’s new',exact:true});
+ await expect(pop.getByText('Little Assistant',{exact:true})).toBeVisible();
  await expect(drawer.getByRole('button',{name:'What’s new',exact:true})).toBeVisible();
- await pop.getByRole('button',{name:'Try it →'}).click();
+ await pop.getByRole('button',{name:'Ask Little',exact:true}).click();
  await expect(page.getByRole('dialog',{name:'Little Assistant'})).toBeVisible();
 });
 test('Appearance groups the other settings in one card',async({page})=>{
@@ -254,6 +296,11 @@ test('the welcome screen shows one sheep, floating in the header',async({page})=
  const sheet=page.getByRole('dialog',{name:'Little Assistant'});
  await expect(sheet.getByRole('heading',{name:'What can I help with?'})).toBeVisible();
  await expect(sheet.locator('.wd-assist-scroll .wd-sheep-figure')).toHaveCount(0);
+ const firstSuggestion=sheet.getByRole('list',{name:'Suggested questions'}).getByRole('button').first();
+ const row=await firstSuggestion.evaluate(el=>({height:el.getBoundingClientRect().height,background:getComputedStyle(el).backgroundColor}));
+ expect(row.height).toBeGreaterThanOrEqual(44);
+ expect(row.height).toBeLessThanOrEqual(48);
+ expect(row.background).toBe('rgba(0, 0, 0, 0)');
  expect(await sheet.locator('.wd-assist-header-sheep').evaluate(el=>getComputedStyle(el).animationName)).toBe('wd-float');
 });
 
@@ -328,4 +375,58 @@ test('Presider shows a skeleton, not loading text, until the songs arrive',async
  await expect(page.getByText('Loading authorized songs…')).toHaveCount(0);
  await expect(page.locator('.wd-skeleton')).toHaveCount(0,{timeout:5000});
  await expect(page.getByText('Preparation',{exact:true})).toBeVisible();
+});
+
+test('assistant attaches and removes a file without moving the send action',async({page})=>{
+ await openWorship(page,'white');
+ await page.route('**/api/assistant/ask',async route=>{
+  const {message,attachment}=route.request().postDataJSON();
+  expect(message).toBe('Summarize this attachment.');
+  expect(attachment).toEqual({name:'schedule.txt',data:Buffer.from('Fictional schedule').toString('base64')});
+  await route.fulfill({json:{chatId:'fictional',reply:'I read the fictional schedule.',remaining:29}});
+ });
+ await sheep(page).click();
+ const sheet=assistant(page);
+ const attach=async()=>{
+  await sheet.getByRole('button',{name:'Attachments and suggestions'}).click();
+  const choosing=page.waitForEvent('filechooser');
+  await sheet.getByRole('button',{name:'Attach image or file'}).click();
+  await (await choosing).setFiles({name:'schedule.txt',mimeType:'text/plain',buffer:Buffer.from('Fictional schedule')});
+ };
+ await attach();
+ await expect(sheet.getByText('schedule.txt',{exact:true})).toBeVisible();
+ await expect(sheet.getByText('The file goes to OpenAI',{exact:false})).toBeVisible();
+ await sheet.getByRole('button',{name:'Remove attachment'}).click();
+ await expect(sheet.getByRole('button',{name:'Send message'})).toBeDisabled();
+ await attach();
+ await sheet.getByRole('button',{name:'Send message'}).click();
+ await expect(sheet.getByText('I read the fictional schedule.')).toBeVisible();
+});
+
+test('assistant prepares a large phone photo before uploading it',async({page})=>{
+ await openWorship(page,'white');
+ const base64=await page.evaluate(()=>{
+  const canvas=document.createElement('canvas');canvas.width=64;canvas.height=48;
+  const ctx=canvas.getContext('2d')!;ctx.fillStyle='#5274ad';ctx.fillRect(0,0,64,48);
+  return canvas.toDataURL('image/jpeg').split(',')[1];
+ });
+ const photo=Buffer.concat([Buffer.from(base64,'base64'),Buffer.alloc(3*1024*1024)]);
+ await page.route('**/api/assistant/ask',async route=>{
+  const {attachment}=route.request().postDataJSON();
+  expect(attachment.name).toBe('photo.jpg');
+  const sent=Buffer.from(attachment.data,'base64');
+  expect(sent.subarray(0,3)).toEqual(Buffer.from([255,216,255]));
+  expect(sent.length).toBeGreaterThan(0);
+  expect(sent.length).toBeLessThan(3*1024*1024);
+  await route.fulfill({json:{chatId:'fictional',reply:'I read the fictional photo.',remaining:29}});
+ });
+ await sheep(page).click();
+ const sheet=assistant(page);
+ await sheet.getByRole('button',{name:'Attachments and suggestions'}).click();
+ const choosing=page.waitForEvent('filechooser');
+ await sheet.getByRole('button',{name:'Attach image or file'}).click();
+ await (await choosing).setFiles({name:'IMG_001.jpeg',mimeType:'image/jpeg',buffer:photo});
+ await expect(sheet.getByText('IMG_001.jpeg',{exact:true})).toBeVisible();
+ await sheet.getByRole('button',{name:'Send message'}).click();
+ await expect(sheet.getByText('I read the fictional photo.')).toBeVisible();
 });

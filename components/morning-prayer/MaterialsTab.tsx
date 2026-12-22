@@ -26,11 +26,11 @@ export default function MaterialsTab({data,today,published,onOpen}:Screen&{onOpe
   .sort((a,b)=>a.kind===b.kind?b.key.localeCompare(a.key):a.kind==='pwp'?-1:1);
  const next=(data.upcoming||[]).find(o=>o.kind==='gathering'&&o.date>=today);
  return <div className={styles.screen}>
-  <PageHeading eyebrow="Prepare for the week" title="Materials" lede="Published PWP activities and daily readings, with their sources."/>
+  <PageHeading title="Materials"/>
   <SearchField label="Find a material" placeholder="Find a material" value={query} onChange={e=>setQuery(e.target.value)}/>
   <Segmented label="Material type" value={filter} onChange={setFilter} options={[['all','All'],['pwp','PWP'],['reading','Readings']]}/>
-  {listed.length?<div className="ui-glass ui-glass-tight"><ul className="ui-list" aria-label="Published materials">{listed.map(m=><li key={m.key}>
-   <details className={styles.expand+' '+styles.plain}>
+  {listed.length?<div className={styles.compactList}><ul className="ui-list" aria-label="Published materials">{listed.map(m=><li key={m.key}>
+   <details className={styles.expand}>
     <summary className="ui-row">
      <IconBox>{m.kind==='reading'?<BookOpen size={22}/>:<FileText size={22}/>}</IconBox>
      <span className="ui-row-body"><strong>{m.body.title}</strong><small>{materialPlace(m)}</small></span>
@@ -43,13 +43,13 @@ export default function MaterialsTab({data,today,published,onOpen}:Screen&{onOpe
     </div>
    </details>
   </li>)}</ul></div>
-  :<div className="ui-glass"><EmptyState icon={<BookOpen/>} title={published.length?'No materials match':'No materials published yet'}>
-   {published.length?'Try another word or type.':'PWP activities and readings appear here once they are published.'}
+  :<div className={styles.state}><EmptyState icon={<BookOpen/>} title={published.length?'No materials match':'No materials published yet'}>
+   {published.length?'Try another search or filter.':null}
   </EmptyState></div>}
 
-  {next&&<section className={'ui-glass '+styles.nextCard} aria-labelledby="wm-prep-title">
-   <h2 className="ui-eyebrow" id="wm-prep-title">Your preparation</h2>
-   <p className={styles.cardTitle}>Next gathering {longDay(next.date)}</p>
+  {next&&<section className={styles.compactSection} aria-labelledby="wm-prep-title">
+   <h2 className="ui-eyebrow" id="wm-prep-title">Next gathering</h2>
+   <p className={styles.cardTitle}>{longDay(next.date)}</p>
    <p className={styles.quiet}>{clockTime(next.startsAt)} Las Vegas time</p>
    <div className={styles.actions}><button type="button" className="ui-button ui-button-secondary" onClick={()=>onOpen(next)}>View next gathering <ArrowRight size={18}/></button></div>
   </section>}

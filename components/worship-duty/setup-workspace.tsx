@@ -4,14 +4,15 @@
  * sections, glass form cards, service rows with a date box and glass disclosures.
  */
 import {useEffect,useState,useRef} from 'react';
-import {CATALOG,PERIODS} from '../../lib/worship-duty/domain';
+import {departmentLabel,CATALOG,PERIODS} from '../../lib/worship-duty/domain';
 import {parseSetupState,parseSetupCommand} from '../../lib/worship-duty/setup-contract';
 import type {SetupState,SetupService,SetupSong} from '../../lib/worship-duty/setup-contract';
 import {serviceClock,serviceInstant,serviceLabel,serviceLocalTime} from '../../lib/worship-duty/service-time';
+import Picker from '../picker';
 import {FrameControls} from '../app-frame';
 import type {FrameAction} from '../app-frame';
 import {CalendarDays,ChevronRight,Clock3,Music,UserRound} from '../home-icons';
-import {EmptyState,Glass,IconBox,PageHeading,SectionHeader,Tag} from '../ui-kit';
+import {EmptyState,Glass,PageHeading,SectionHeader,Tag} from '../ui-kit';
 import {useSwipeTabs} from '../../lib/use-swipe-tabs';
 import {DateBox,STATUS,STATUS_TONE} from './parts';
 import './worship-duty.css';
@@ -41,57 +42,59 @@ export default function SetupWorkspace(){
  const swipe=useSwipeTabs(TABS,tab,setTab);
  const tabAction=(key:Tab):FrameAction=>({label:TAB_NAMES[key],icon:TAB_ICONS[key],onClick:()=>setTab(key),active:tab===key,disabled:!data});
  return <div className="ui-page wd-page"><FrameControls title="Worship Duty" left={tabAction('services')} right={tabAction('people')} more={[tabAction('songs'),{label:'My Duties',icon:'clipboard',href:'/modules/worship-duty'},{label:'Reload setup',icon:'clock',onClick:()=>void load(),disabled:busy}]}/><main className="ui-main ui-narrow wd-main">
-  <PageHeading eyebrow="Worship Duty" title="Setup" lede="Services, approved participation and separate department permissions.">
+  <PageHeading title="Setup">
    <p className="wd-heading-links"><a className="ui-text-action" href="/modules/worship-duty">Worship Duty<ChevronRight size={16}/></a><button type="button" className="ui-text-action" disabled={busy} onClick={()=>void load()}>Reload setup</button></p>
   </PageHeading>
   {data&&<nav className="ui-tabs wd-sections" aria-label="Setup sections">{TABS.map(key=><button type="button" className="ui-tab" key={key} aria-current={tab===key?'page':undefined} onClick={()=>setTab(key)}>{TAB_NAMES[key]}</button>)}</nav>}
   {message&&<p role="status" className="ui-notice" data-tone={message==='Saved and verified.'?'success':'warning'}>{message}</p>}{error&&<p role="alert" className="ui-notice" data-tone="danger">{error}</p>}
-  {!data&&!error&&<Glass className="wd-state"><EmptyState icon={<Clock3/>} title="Loading authorized setup…" role="status"/></Glass>}
+  {!data&&!error&&<Glass className="wd-state"><EmptyState icon={<Clock3/>} title="Loading setup…" role="status"/></Glass>}
   {data&&<fieldset className="wd-controls" disabled={busy||locked} {...swipe}>
    {tab==='services'&&<>
-    <SectionHeader title="Create service"/><p className="wd-section-hint">Times are always Las Vegas time. New services start as drafts.</p><ServiceForm save={save}/>
+    <SectionHeader title="Create service"/><p className="wd-section-hint">Las Vegas time. New services start as drafts.</p><ServiceForm save={save}/>
     <SectionHeader title="Services" note={data.services.length?`${data.services.length} in the coming year`:undefined}/>
     {data.servicesHasMore&&<p className="ui-notice" data-tone="warning">Only the first 120 services in the coming year are shown.</p>}
-    {!data.services.length?<Glass className="wd-state"><EmptyState icon={<CalendarDays/>} title="No services have been created">Create the first draft service above.</EmptyState></Glass>
-     :<Glass tight><ul className="ui-list">{data.services.map(s=><ServiceRow key={`${s.id}:${s.version}`} s={s} save={save}/>)}</ul></Glass>}
+    {!data.services.length?<Glass className="wd-state"><EmptyState icon={<CalendarDays/>} title="No services yet"/></Glass>
+     :<Glass tight className="wd-flat"><ul className="ui-list">{data.services.map(s=><ServiceRow key={`${s.id}:${s.version}`} s={s} save={save}/>)}</ul></Glass>}
    </>}
    {tab==='people'&&<>
     <SectionHeader title="Approved personnel"/>
     <p className="wd-section-hint">Members must first be verified and placed through <a className="ui-link" href="/members/manage">member administration</a>. The Unassigned owner can configure this module without being scheduled for a duty.</p>
     {data.membersHasMore&&<p className="ui-notice" data-tone="warning">The first 200 active members are shown. An omitted member is not confirmed ineligible.</p>}
-    <Glass><label className="ui-field wd-last">Member<select className="ui-input" value={memberId} onChange={e=>setMemberId(e.target.value)}><option value="">Choose a verified member</option>{data.members.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label></Glass>
-    {!m&&<p className="wd-footnote">Choose a member to review participation, scheduling, qualifications and service availability.</p>}
+    <Glass className="wd-flat"><Picker label="Member" value={memberId} placeholder="Choose a verified member" onChange={setMemberId}
+     options={[{value:'',label:'Choose a verified member'},...data.members.map(x=>({value:x.id,label:x.name}))]}/></Glass>
     {m&&<div className="wd-person" key={`${m.id}:${data.version}`}>
-     <Glass tight>
-      <div className="ui-row"><IconBox round><UserRound size={22}/></IconBox><div className="ui-row-body"><strong className="wd-person-name">{m.name}</strong><small>Every signed-in member can open Worship Duty. Approve a serving department, then the participation grant (needed for department scheduling), then individual qualifications.</small></div></div>
+     <Glass tight className="wd-flat">
+      <div className="ui-row"><UserRound className="wd-inline-icon" size={18} aria-hidden="true"/><div className="ui-row-body"><strong className="wd-person-name">{m.name}</strong><small>Every signed-in member can open Worship Duty. Approve a serving department, then the participation grant (needed for department scheduling), then individual qualifications.</small></div></div>
       <div className="ui-row wd-row-action"><div className="ui-row-body"><strong>Participation grant</strong><small>{m.hasAccess?'Approved':'Not approved'}</small></div><button type="button" className="ui-button ui-button-secondary" onClick={()=>void save({op:'access',memberId:m.id,enabled:!m.hasAccess,expectedVersion:data.version})}>{toggle(m.hasAccess,'Approve participation grant','Revoke participation grant')}</button></div>
       <div className="ui-row wd-row-action"><div className="ui-row-body"><strong>Song editing</strong><small>Separate from department scheduling and assigned Presider access.</small></div><button type="button" className="ui-button ui-button-secondary" onClick={()=>void save({op:'song_editor',memberId:m.id,enabled:!m.songEditor,expectedVersion:data.version})}>{toggle(m.songEditor,'Appoint song editor','End song-editor appointment')}</button></div>
      </Glass>
      <SectionHeader level={3} title="Departments"/>
-     <Glass tight>{data.departments.map(d=><details className="wd-details" key={d}><summary><span>{d}</span>{m.departments.includes(d)&&<Tag tone="success">Serving</Tag>}</summary><div className="wd-details-body"><div className="wd-actions">
+     <Glass tight className="wd-flat">{data.departments.map(d=><details className="wd-details" key={d}><summary><span>{departmentLabel(d)}</span>{m.departments.includes(d)&&<Tag tone="success">Serving</Tag>}</summary><div className="wd-details-body"><div className="wd-actions">
       <button type="button" className="ui-button ui-button-secondary" onClick={()=>void save({op:'participation',memberId:m.id,department:d,enabled:!m.departments.includes(d),expectedVersion:data.version})}>{toggle(m.departments.includes(d),'Approve participation','End participation')}</button>
       {m.departments.includes(d)&&<><button type="button" className="ui-button ui-button-secondary" onClick={()=>void save({op:'manager',memberId:m.id,department:d,enabled:!m.managerDepartments.includes(d),expectedVersion:data.version})}>{toggle(m.managerDepartments.includes(d),'Grant department scheduling','End department scheduling')}</button><button type="button" className="ui-button ui-button-secondary" onClick={()=>void save({op:'manual',memberId:m.id,department:d,enabled:!m.manualDepartments.includes(d),expectedVersion:data.version})}>{toggle(m.manualDepartments.includes(d),'Manual assignments only','Allow reviewed suggestions')}</button></>}
      </div>{m.departments.includes(d)&&<div className="wd-checks">{CATALOG.filter(c=>c.department===d).map(c=><label key={c.id}><input type="checkbox" checked={m.duties.includes(c.id)} onChange={e=>void save({op:'qualify',memberId:m.id,dutyId:c.id,enabled:e.target.checked,expectedVersion:data.version})}/>{c.label}</label>)}</div>}</div></details>)}</Glass>
      <SectionHeader level={3} title="Service availability"/><p className="wd-section-hint">A service exception overrides the member's day or weekly setting. Existing assignments stay in place and show a conflict.</p>
-     <Glass>{data.services.filter(s=>s.status!=='cancelled'&&Date.parse(s.startsAt)>Date.now()).map(s=>{const a=m.serviceAvailability.find(a=>a.serviceId===s.id);return <label className="ui-field" key={s.id}>{s.worship} · {serviceLabel(s.startsAt)}<select className="ui-input" value={a===undefined?'':a.available?'true':'false'} onChange={e=>void save({op:'service_availability',memberId:m.id,serviceId:s.id,available:e.target.value==='true',expectedAvailabilityVersion:m.availabilityVersion,expectedVersion:data.version})}><option value="" disabled>Use member's normal availability</option><option value="true">Available for this service</option><option value="false">Unavailable for this service</option></select></label>;})}
-      {!data.services.some(s=>s.status!=='cancelled'&&Date.parse(s.startsAt)>Date.now())&&<p className="ui-hint wd-last">No upcoming services to set exceptions for.</p>}</Glass>
+     <Glass className="wd-flat">{data.services.filter(s=>s.status!=='cancelled'&&Date.parse(s.startsAt)>Date.now()).map(s=>{const a=m.serviceAvailability.find(a=>a.serviceId===s.id);return <Picker key={s.id} label={`${s.worship} · ${serviceLabel(s.startsAt)}`} value={a===undefined?'':String(a.available)}
+       options={[{value:'',label:"Use member's normal availability",disabled:true},{value:'true',label:'Available'},{value:'false',label:'Unavailable'}]}
+       onChange={value=>void save({op:'service_availability',memberId:m.id,serviceId:s.id,available:value==='true',expectedAvailabilityVersion:m.availabilityVersion,expectedVersion:data.version})}/>;})}
+      {!data.services.some(s=>s.status!=='cancelled'&&Date.parse(s.startsAt)>Date.now())&&<p className="ui-hint wd-last">No upcoming services.</p>}</Glass>
     </div>}
    </>}
    {tab==='songs'&&<>
     <SectionHeader title="Approved song catalog" note={data.songs.length?`${data.songs.length} ${data.songs.length===1?'entry':'entries'}`:undefined}/><SongForm version={data.version} save={save}/>
     {data.songsHasMore&&<p className="ui-notice" data-tone="warning">Only the first 500 catalog entries are shown.</p>}
-    {data.songs.length?<Glass tight><ul className="ui-list">{data.songs.map(s=><li key={`${s.id}:${data.version}`}><details className="wd-details"><summary><IconBox><Music size={22}/></IconBox><span>{s.code} | {s.title}{s.active?'':' (archived)'}</span></summary><div className="wd-details-body"><SongForm song={s} version={data.version} save={save}/></div></details></li>)}</ul></Glass>
-     :<Glass className="wd-state"><EmptyState icon={<Music/>} title="No approved songs yet">Add the first catalog entry above.</EmptyState></Glass>}
+    {data.songs.length?<Glass tight className="wd-flat"><ul className="ui-list">{data.songs.map(s=><li key={`${s.id}:${data.version}`}><details className="wd-details"><summary><Music className="wd-inline-icon" size={18} aria-hidden="true"/><span>{s.code} | {s.title}{s.active?'':' (archived)'}</span></summary><div className="wd-details-body"><SongForm song={s} version={data.version} save={save}/></div></details></li>)}</ul></Glass>
+     :<Glass className="wd-state"><EmptyState icon={<Music/>} title="No approved songs yet"/></Glass>}
     <p className="wd-footnote">Used song details remain historical. Add a new catalog revision to change a used song. Archiving keeps saved plans.</p>
    </>}
   </fieldset>}
  </main></div>;
 }
 function ServiceForm({s,save}:{s?:SetupService;save:Save}){
- const [error,setError]=useState('');
- return <form className={s?'wd-form wd-grid-form':'ui-glass wd-grid-form'} onSubmit={async e=>{e.preventDefault();const f=new FormData(e.currentTarget);setError('');try{await save({op:s?'move':'create',...(s?{serviceId:s.id,expectedVersion:s.version}:{}),worship:f.get('worship'),period:f.get('period'),startsAt:serviceInstant(String(f.get('start'))),endsAt:serviceInstant(String(f.get('end')))});}catch(e){setError(e instanceof Error?e.message:'Choose valid service details.');}}}>
+ const [error,setError]=useState(''),[period,setPeriod]=useState<string>(s?.period??'Morning');
+ return <form className={s?'wd-form wd-grid-form':'ui-glass wd-grid-form'} onSubmit={async e=>{e.preventDefault();const f=new FormData(e.currentTarget);setError('');try{await save({op:s?'move':'create',...(s?{serviceId:s.id,expectedVersion:s.version}:{}),worship:f.get('worship'),period,startsAt:serviceInstant(String(f.get('start'))),endsAt:serviceInstant(String(f.get('end')))});}catch(e){setError(e instanceof Error?e.message:'Choose valid service details.');}}}>
   <label className="ui-field">Worship type<input className="ui-input" name="worship" required minLength={2} maxLength={80} defaultValue={s?.worship??'Sabbath Day'}/></label>
-  <label className="ui-field">Period<select className="ui-input" name="period" defaultValue={s?.period??'Morning'}>{PERIODS.map(p=><option key={p}>{p}</option>)}</select></label>
+  <Picker label="Period" value={period} options={PERIODS.map(value=>({value,label:value}))} onChange={setPeriod}/>
   <label className="ui-field">Starts (Las Vegas)<input className="ui-input" type="datetime-local" name="start" required defaultValue={s?serviceLocalTime(s.startsAt):undefined}/></label><label className="ui-field">Ends (Las Vegas)<input className="ui-input" type="datetime-local" name="end" required defaultValue={s?serviceLocalTime(s.endsAt):undefined}/></label>
   {error&&<p role="alert" className="ui-notice" data-tone="danger">{error}</p>}<button type="submit" className="ui-button">{s?'Save service details':'Create draft service'}</button>
  </form>;

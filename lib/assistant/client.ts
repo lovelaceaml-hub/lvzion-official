@@ -1,3 +1,5 @@
+import {WORK_MISSION_PATH,workMissionPageTeam} from './work-mission.ts';
+import {prepareAttachment} from './photo.ts';
 /**
  * Browser client for the Little Assistant API (docs/assistant-api.md). Every
  * response is checked before the chat uses it; unknown fields are ignored.
@@ -31,7 +33,8 @@ const STATUSES=['pending','running','accepted','declined','expired','failed'] as
 export function parseProposal(v:unknown):Proposal{
  const o=obj(v);const status=o.status===undefined?'pending':o.status;
  if(!STATUSES.includes(status as never))throw bad();
- const changes=Array.isArray(o.changes)?o.changes.slice(0,20).map(c=>{const x=obj(c);return{kind:str(x.kind,40),label:str(x.label,300)};}):[];
+ if(Array.isArray(o.changes)&&o.changes.length>60)throw bad();
+ const changes=Array.isArray(o.changes)?o.changes.map(c=>{const x=obj(c);return{kind:str(x.kind,40),label:str(x.label,300)};}):[];
  return{id:str(o.id,100),summary:str(o.summary,500),changes,status:status as Proposal['status']};
 }
 const summaries=(v:unknown)=>{if(!Array.isArray(v))throw bad();return v.slice(0,200).map(c=>{const o=obj(c);return{id:str(o.id,100),title:str(o.title,200),updatedAt:str(o.updatedAt,40)};});};
@@ -48,7 +51,22 @@ export function parseConfirm(v:unknown):ConfirmResult{const o=obj(v);if(typeof o
 const CODES:AssistantCode[]=['invalid','session','access','missing','stale','limit','disabled','unavailable'];
 const FALLBACK:Record<AssistantCode,string>={invalid:'That message could not be sent. Try rewording it.',session:'Sign in again to keep chatting.',access:'You cannot do that here.',missing:'That chat is no longer available.',stale:'That was already answered, or the schedule changed. Ask again for a fresh answer.',limit:'You have used all of today’s questions.',disabled:'Little Assistant is not turned on yet.',unavailable:'Little Assistant is unavailable right now. Nothing was saved.',connection:'Connection interrupted. Check the chat before trying again.'};
 
-export type AssistantTransport={ask:(message:string,chatId?:string,page?:string)=>Promise<AskResult>;confirm:(proposalId:string,answer:'yes'|'no')=>Promise<ConfirmResult>;chats:()=>Promise<ChatList>;chat:(id:string)=>Promise<Chat>};
+export type AssistantTransport={ask:(message:string,chatId?:string,page?:string,attachment?:File)=>Promise<AskResult>;confirm:(proposalId:string,answer:'yes'|'no')=>Promise<ConfirmResult>;chats:()=>Promise<ChatList>;chat:(id:string)=>Promise<Chat>};
+
+async function readAttachment(original:File):Promise<{name:string;data:string}>{
+ let file:File;
+ try { file=await prepareAttachment(original); }
+ catch(error) { throw new AssistantError(error instanceof Error?error.message:'This attachment could not be read.',400,'invalid'); }
+ return new Promise((resolve,reject)=>{
+  const reader=new FileReader();
+  reader.onerror=()=>reject(new AssistantError('This attachment could not be read.',400,'invalid'));
+  reader.onload=()=>{
+   if(typeof reader.result!=='string')return reject(new AssistantError('This attachment could not be read.',400,'invalid'));
+   resolve({name:file.name,data:reader.result.slice(reader.result.indexOf(',')+1)});
+  };
+  reader.readAsDataURL(file);
+ });
+}
 
 export function createAssistantTransport(fetcher:typeof fetch=fetch):AssistantTransport{
  async function send(path:string,body?:unknown):Promise<unknown>{
@@ -59,6 +77,7 @@ export function createAssistantTransport(fetcher:typeof fetch=fetch):AssistantTr
   finally{clearTimeout(timer);}
   let data:unknown=null;
   try{data=await response.json();}catch{if(response.ok)throw bad();}
+  if(response.status===413)throw new AssistantError('This attachment is too large to send. Try a smaller file.',413,'invalid');
   if(!response.ok){
    const o=data&&typeof data==='object'?data as Record<string,unknown>:{};
    const code=CODES.includes(o.code as AssistantCode)?o.code as AssistantCode:response.status===401?'session':response.status===429?'limit':'unavailable';
@@ -69,7 +88,12 @@ export function createAssistantTransport(fetcher:typeof fetch=fetch):AssistantTr
  }
  return{
   // page: the route the member is on, so the answer can start from that screen (docs/assistant-api.md).
-  ask:async(message,chatId,page)=>parseAsk(await send('/ask',{...(chatId?{chatId}:{}),message,...(page&&/^\/[\w\-/]{0,199}$/.test(page)?{page}:{})})),
+  ask:async(message,chatId,page,attachment)=>{
+   const team=workMissionPageTeam(page);
+   const route=team?WORK_MISSION_PATH+'?team='+team:page?.split(/[?#]/,1)[0];
+   return parseAsk(await send('/ask',{...(chatId?{chatId}:{}),message,...(route&&(team||/^\/[\w\-/]{0,199}$/.test(route))?{page:route}:{}),
+    ...(attachment?{attachment:await readAttachment(attachment)}:{})}));
+  },
   confirm:async(proposalId,answer)=>parseConfirm(await send('/confirm',{proposalId,answer})),
   chats:async()=>parseChatList(await send('/chats')),
   chat:async id=>parseChat(await send('/chats/'+encodeURIComponent(id))),

@@ -30,6 +30,7 @@ export function parseModuleFeed(payload:unknown):ModuleFeed{
   if(!uuid.test(id)||!allowed.has(moduleId)||!isValidDate(date)||!clock.test(startTime)||!clock.test(endTime)||a.source!=='approved-module')throw new Error('Invalid module activity');
   const activity:MemberActivity={id,moduleId,title:str(a.title,150),date,startTime,endTime,context:str(a.context,300),source:'approved-module'};
   if(a.location!==null && a.location!==undefined)activity.location=str(a.location,140);
+  if(a.allDay===true)activity.allDay=true;
   return activity;
  });
  const notifications=arr(p.notifications).slice(0,40).map(raw=>{
@@ -42,7 +43,17 @@ export function parseModuleFeed(payload:unknown):ModuleFeed{
  const favorites=arr(p.favorites).map(x=>str(x,36));
  if(favorites.length>8||new Set(favorites).size!==favorites.length||favorites.some(id=>!allowed.has(id)))throw new Error('Invalid module favorites');
  if(!Number.isSafeInteger(p.favoriteVersion)||(p.favoriteVersion as number)<0)throw new Error('Invalid module favorites version');
- return {modules,activities,notifications,favorites,favoriteVersion:p.favoriteVersion as number};
+ const feed={modules,activities,notifications,favorites,favoriteVersion:p.favoriteVersion as number};
+ // During rollout the old registry may still return the duplicate app. Validate
+ // first, then fold pins into Worship without carrying any manager grants over.
+ const retired=modules.find(m=>m.route==='/modules/guidance-teachers');
+ if(!retired)return feed;
+ const worship=modules.find(m=>m.route==='/modules/worship-duty');
+ feed.modules=modules.filter(m=>m!==retired);
+ feed.favorites=[...new Set(favorites.flatMap(id=>id!==retired.id?[id]:worship?[worship.id]:[]))];
+ feed.notifications=notifications.filter(n=>n.moduleId!==retired.id);
+ feed.activities=activities.filter(a=>a.moduleId!==retired.id);
+ return feed;
 }
 export function parseFavoriteChange(raw:unknown):{moduleIds:string[];expectedVersion:number}{
  const p=obj(raw),moduleIds=arr(p.moduleIds).map(x=>str(x,36)),expectedVersion=p.expectedVersion;

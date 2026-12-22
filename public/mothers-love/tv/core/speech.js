@@ -44,10 +44,10 @@ function mountSpeech(root,speakers){
  });
 }
 
-function tickSpeech(dt){
+function tickSpeech(dt,contentDt){
  if(!V.speech||!V.speech.length||S.still)return;
  for(const b of V.speech){
-  b.age+=dt;
+  b.age+=contentDt;
   if(b.phase==='showing'){
    if(b.age>=b.duration){
     b.phase='fading_out';

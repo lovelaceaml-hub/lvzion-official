@@ -1,4 +1,4 @@
-/* LV Zion: cache only this public fallback and generic icons. Never cache application data. */
+/* LV Zion: cache only this public offline page and generic icons. Never cache application data. */
 'use strict';
 const CACHE_NAME = 'lvz-public-offline-v1';
 const ASSETS = ['/offline.html','/icons/lvz-192.png','/icons/lvz-512.png','/icons/lvz-maskable-512.png'];
@@ -39,12 +39,16 @@ self.addEventListener('fetch',event=>{
 // nothing is stored. A tap opens only a page of this app.
 self.addEventListener('push',event=>{
  let data={};
- try{data=event.data?event.data.json():{};}catch{data={};}
+ try{data=event.data?event.data.json()??{}:{};}catch{data={};}
+ // A user-visible push still needs a notification after its deadline. Discard all stale details.
+ if(typeof data.expiresAt==='number'&&data.expiresAt<=Date.now()){
+  data={body:'Open LV Zion to check for updates.',tag:'lvz-expired'};
+ }
  const title=typeof data.title==='string'&&data.title?data.title.slice(0,80):'LV Zion';
  const body=typeof data.body==='string'?data.body.slice(0,180):'You have an update.';
  const url=typeof data.url==='string'&&/^\/(?!\/)[A-Za-z0-9/_?=&.-]*$/.test(data.url)?data.url:'/members';
  const tag=typeof data.tag==='string'?data.tag.slice(0,60):undefined;
- event.waitUntil(self.registration.showNotification(title,{body,tag,icon:'/icons/lvz-192.png',badge:'/icons/lvz-192.png',data:{url}}));
+ event.waitUntil(self.registration.showNotification(title,{body,tag,renotify:false,icon:'/icons/lvz-192.png',badge:'/icons/lvz-192.png',data:{url}}));
 });
 self.addEventListener('notificationclick',event=>{
  event.notification.close();

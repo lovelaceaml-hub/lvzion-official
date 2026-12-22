@@ -44,11 +44,26 @@ export const DEPARTMENTS:Department[] = [...new Set(CATALOG.map(x=>x.department)
 export const PRAYERS:readonly Duty[] = ['thanks_prayer','closing_prayer'];
 export const USHERS:readonly Duty[] = ['usher_door','usher_front','usher_back','usher_1','usher_2'];
 export const TEACHERS:readonly Duty[] = ['teacher_small_1','teacher_small_2','teacher_main_1','teacher_main_2'];
-const meta = (id:Duty)=>CATALOG.find(x=>x.id===id)!;
-export const dutyLabel = (id:Duty)=>meta(id).label;
+// An owner-added duty is not in the built-in list: the workspace sends the catalog (learnDuties), so it shows with its
+// own name and department; before that, its key as words.
+const LEARNED=new Map<string,{id:Duty;label:string;department:Department}>();
+export function learnDuties(list:readonly {id:string;label:string;department:string}[]){
+ for(const d of list)if(!CATALOG.some(x=>x.id===d.id))LEARNED.set(d.id,{id:d.id as Duty,label:d.label,department:d.department as Department});
+}
+/** The built-in departments, then any the owner added that a known duty belongs to. */
+export const allDepartments=():Department[]=>[...new Set([...DEPARTMENTS,...[...LEARNED.values()].map(d=>d.department)])];
+const meta = (id:Duty)=>CATALOG.find(x=>x.id===id)??LEARNED.get(id)??{id,label:String(id).replace(/_/g,' ').replace(/^./,c=>c.toUpperCase()),department:'Other' as Department};
+export const dutyLabel = (id:Duty)=>roleLabel(id,meta(id).label);
 export const departmentOf = (id:Duty)=>meta(id).department;
 const clean = (s:string)=>s.trim().replace(/\s+/g,' ').toLowerCase();
 export const pairKey = (a:Duty,b:Duty)=>[a,b].sort().join('|');
+// The saved department key is also used for eligibility, planning and imports.
+// A Guidance Teacher sits with the children during worship.
+export const guidanceDepartment="Children's Teachers";
+export const departmentLabel=(key:string)=>key===guidanceDepartment?'Guidance Teachers':key;
+export const guidanceRole='Sit with the children during worship.';
+export const isGuidanceDuty=(id:string)=>TEACHERS.some(d=>d===id);
+export const roleLabel=(id:string,slot:string)=>isGuidanceDuty(id)?'Guidance Teacher · '+slot:slot;
 /** Normally one duty per service; a prayer or a Children's Teachers place may pair with one usher duty. Opening Prayer never pairs. */
 export function allowedTogether(duties:readonly Duty[],approvedPairs:readonly string[]=[]):boolean {
  if(duties.some(d=>!CATALOG.some(x=>x.id===d))||new Set(duties).size!==duties.length||duties.length>2)return false;

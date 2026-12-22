@@ -15,13 +15,22 @@ The app is self-contained (AGENTS.md, Anthony 2026-10-16): its own routes, data 
 
 ## Releasing
 
-- Automatic Git deployments are off (`vercel.json`). Deploy deliberately after validation, then check the production deployment, its source commit and both aliases. No previews unless asked for.
+- Automatic Git deployments are off (`vercel.json`). No previews unless asked for. Use the [staged production release gate](#staged-production-release-gate) for approved releases.
 - `vercel.json` also schedules one cron job: `/api/concert/outreach` daily at 17:00 UTC, authorized by `CRON_SECRET`.
 - Schema: hosted and repository migration versions differ. Before any SQL, read the [migration ledger](HOSTED-MIGRATION-LEDGER.json), apply only pending, tested migrations, then record them there. Never replay applied `CREATE` statements, never run a blind `db push`.
+- Concert invitation notes, Media Team, and platform cron receipts have historical hosted versions recorded in the ledger. Their restored SQL files are for clean schema construction and recovery. On an existing database, use the original hosted versions to identify them as applied.
 - Backup: an encrypted copy of the database, sign-in records and stored files goes to Anthony's Google Drive every night and is restored into a throwaway database as a check ([BACKUP.md](BACKUP.md)).
 - Rollback: redeploy a verified earlier build that matches the current schema, or switch a module off with its flag. Keep member, account, grant and audit history; never drop tables or restore unapproved defaults as a shortcut. To pause enrollment, use the app's enrollment controls and the production signup and email switches; never erase enrolled members or audit data. Recheck sign-in, signup and the affected routes afterwards.
 - Report synthetic checks, real signed-in hosted transactions and physical-device checks separately. A passing build is not a physical-device or real-member check.
 - No purchases, paid overages, roster imports or widened grants without Anthony's approval. External security review was waived by Anthony on 2026-10-14; tests and access controls were not.
+
+### Staged production release gate
+
+1. Under [AGENTS.md](../AGENTS.md), obtain Anthony's yes for this production release and any hosted migration. A merge, build pass, or prior release approval is not a yes. Record the exact clean candidate SHA, previous production deployment ID, and the proposed migrations in the release notes. Check the focused tests, build, [migration ledger](HOSTED-MIGRATION-LEDGER.json), compatibility with the live build and rollback, and included usage before any hosted action.
+2. In the existing `lvzion/lvzion-official` project, after approval, use [`vercel deploy --prod --skip-domain`](https://vercel.com/docs/cli/deploy#skip-domain) from that exact clean checkout. Inspect the returned deployment in the signed-in Vercel project: confirm Ready, Production, matching source SHA and immutable deployment ID/URL, and that both live aliases still target the prior release. A branch alias or preview is not this candidate. If identity or compatibility cannot be verified, stop.
+3. Run `node scripts/check-release-smoke.mjs --staged <exact-deployment-origin>`. This anonymous GET-only smoke checks /install, /sign-in, public study-room and announcement feeds, and Media Team's logged-out redirect; it logs no response bodies or redirect URLs. It doesn't authenticate a member, exercise mutations, or establish the deployment's identity. A protection screen is not a pass: preserve Vercel protection and verify the same GETs on the exact candidate using authorized Vercel access with no LVZ app login, or hold promotion. Never create a share link, bypass token, or test email for this gate.
+4. Complete relevant feature-specific checks for the exact candidate, and document any checks not exercised. Before [promoting the same production deployment ID](https://vercel.com/docs/deployments/promoting-a-deployment), recheck approval and that the production aliases haven't moved since staging. Do not rebuild from Preview or change global project settings. If the tested build fails any required check, do not promote.
+5. After promotion, confirm both production aliases belong to that deployment in Vercel. Run `node scripts/check-release-smoke.mjs --production`, including the www-to-canonical redirect, and recheck affected routes. Record SHA, deployment ID, route checks and uncovered cases in [HANDOFF.md](HANDOFF.md) and reconcile the migration ledger. On regression use the verified schema-compatible rollback path above; a code rollback does not undo SQL.
 
 ## Accounts and sign-in
 
@@ -42,6 +51,11 @@ The app is self-contained (AGENTS.md, Anthony 2026-10-16): its own routes, data 
 - Home (`/members`) shows the member's week (calendar and activities from approved apps), notifications and up to eight favorite apps. `/modules/<key>` checks access before rendering.
 - One shared frame (`components/app-frame.tsx`) draws the header and the dock for every page; modules never draw their own. Design rules: [design contract](design/LVZ-DESIGN-CONTRACT.md).
 - **Module sign-up point** (one app plan hm-p02): the frame, the sheep and Little never import a module's code. A module plugs in by writing a `FrameModule` (`lib/frame/registry.ts`) in its own folder, today its sheep alerts, and adding one line to `lib/frame/modules.ts`. Sheep colors and ordering live in `lib/frame/sheep.ts`, window events in `lib/frame/events.ts`, Little's chat client in `lib/assistant/client.ts`. `tests/frame-registry.test.ts` fails if a frame file imports module code.
+- **One Apps sheet** (hm-p04): `components/app-switcher.tsx` is the only Apps sheet. The header's Apps button opens it on every page, Home opens it with `openAppsSheet()` (`lib/frame/events.ts`), and an address ending `?apps=1` opens it on arrival. It pins and orders favorites through `/api/members/experience/favorites` and tells Home with `FAVORITES_CHANGED`. The concept preview passes fictional `sample` apps to the same sheet.
+- **My Week and the sign-up point** (rest of hm-p02, decided 2026-12-18): a module reaches My Week, Home, the calendar link and reminders by writing `app_private.module_activities` rows (all-day rows allowed); nothing else is needed. The direct Worship Duty, cover, Morning Prayer and Contacts loads in `lib/my-week/use-my-week.ts` stay because they carry actions those modules own.
+- **Count on the sheep** (hm-s01): Home publishes only the number of Needs you rows (`lib/frame/needs.ts`, this tab's session storage, shown for 30 minutes); the sheep shows it on every page and reads no app for it.
+- **Owner app switches** (hm-p03, Anthony's hm-d03 answer a): `app_modules.status` is draft, approved (Open), paused or retired. Only the owner changes it, in **Settings › Open, pause or retire apps** (`/settings/apps`, `public.module_switch_command`), with a reason of 5 to 300 characters logged as `module.switch` in `app_private.audit_events`. Paused and retired close the module for every member and manager because `module_allowed` and `module_manager` need approved; records stay. Public, signed-out paths (the Church Display TV snapshot, Concert and Mother's Love public pages) do not read `app_modules.status` and keep their own switches; a module that wants its public side to follow the switch checks the status in its own public function. Use this instead of a migration to open, pause or retire a module.
+- **Signed-out frame**: every page that is not public or immersive asks `/api/members/avatar` who is signed in. Outside the member pages (an unknown address, for example) the member bar, drawer and Little wait for a confirmed member; a signed-out visitor sees Sign in. `tests/browser/app-frame.spec.ts` covers both cases.
 - Fictional preview routes (`/member-preview`, `/roster-preview`, `/enrollment-preview`, `/experience-preview`, `/display-operations-review`) use in-memory examples only and are what the browser tests drive. In production the first four redirect to sign-in (`proxy.ts`) and the display review returns not found. Never treat their content as real.
 
 ## Install and offline
@@ -64,10 +78,17 @@ Names only; values live in Vercel and Supabase, never in Git. `.env.example` lis
 | `LVZ_QR_STATION_PIN` | Lobby check-in stations (also needs the concert token secret) |
 | `LVZ_PUSH_ENABLED`, `LVZ_VAPID_PUBLIC_KEY`, `LVZ_VAPID_PRIVATE_KEY` | Phone notifications (off unless all three are set; [notifications guide](notifications/README.md)). The database wakes the sender with the Vault secrets `lvz_push_dispatch_url` and `lvz_push_dispatch_secret` (= `CRON_SECRET`) |
 | `LVZ_CALENDAR_LINK_ENABLED` | Members' private calendar links at `/api/calendar/<code>.ics` (off unless `true`) |
+| `LVZ_HOME_MANAGE_V1` | `true` enables the approved Home and Manage v1 on the member routes. Defaults off. See the [Home and Manage approval and checks](design/home-manage-preview/README.md). |
+| `LVZ_TALK_V2_ENABLED` | Enables the approved Talk layout, Settings and Activity. Defaults off. Home Activity requires both this and Home v1. |
+| `LVZ_GROUP_PRAYERS_ENABLED` | Enables shared prayer history and replies after their migrations. Defaults off. |
+| `LVZ_TALK_MODERATION_ENABLED` | Enables reports and case review after the reporting migration. Defaults off. |
+| `LVZ_TALK_PUSH_ENABLED` | Allows Talk delivery only with the separately enabled shared sender and reviewed database producer. Defaults off. See [delivery and rollback](notifications/README.md). |
 | `LVZ_ROOMS_TV_SOURCE` | `lvz` makes the Church Display rooms slide show lvz.app's own bookings; unset keeps the public lobby feed. Needs migration `20261216200000` |
 | `LVZ_BULK_INVITES_ENABLED` | `true` shows **Invite several members** in Manage › Access. Unset or anything else hides it (the default on live; Anthony said no to it on December 18, 2026). The fictional previews always show it |
 
 ## Checks
+
+Home and Talk have independent, default-off server switches. Focused CI runs the Home Activity browser spec against the original navigation and again with both switches enabled on loopback. The separate Activity harness tests the page and its API with fictional recipients in both Talk modes. Run that harness alone with `node scripts/test-talk-activity-browser.mjs`. These checks do not enable any hosted features.
 
 Use Node 24 and `npm_config_cache=/tmp/npm-cache`. Run the focused checks for the change; a full suite (`npm test`, `npm run test:db`, all of `npm run test:browser`) needs Anthony's explicit approval for that run (rule of 2026-10-17).
 

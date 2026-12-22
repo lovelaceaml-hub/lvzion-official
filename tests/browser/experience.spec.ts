@@ -23,14 +23,14 @@ test('sample event details use a native bottom sheet and clearly disclaim fictio
 test('central Apps switcher pins, reorders and opens only fictional concepts',async({page})=>{
  await page.goto('/experience-preview');
  await page.getByRole('button',{name:'Open apps'}).click();
- const dialog=page.getByRole('dialog',{name:'Applications'});
+ const dialog=page.getByRole('dialog',{name:'Apps',exact:true});
  await expect(dialog).toBeVisible();
  await expect(dialog.getByText(/not approved official apps/)).toBeVisible();
  await dialog.getByRole('button',{name:'Pin Example Module C'}).click();
  await dialog.getByRole('button',{name:'Edit favorites'}).click();
  await dialog.getByRole('button',{name:'Move Example Module C up'}).click();
  await expect(dialog.getByText('2. Example Module C')).toBeVisible();
- await dialog.getByRole('button',{name:'Close applications'}).click();
+ await dialog.getByRole('button',{name:'Close apps'}).click();
  await expect(page.locator('.lvz-favorite-grid')).toContainText('Example Module C');
  await page.locator('.lvz-favorite-item').filter({hasText:'Example Module C'}).click();
  await expect(page.getByRole('dialog',{name:'App concept landing'})).toBeVisible();
@@ -43,7 +43,7 @@ test('notifications are scope-derived and hide request names or contact details'
  await expect(page.locator('.lvz-notice-list')).not.toContainText('Isla Example');
  await expect(page.locator('.lvz-notice-list')).not.toContainText('@example.invalid');
  await page.getByRole('button',{name:/Account request needs verification/}).click();
- await expect(page.getByRole('heading',{name:/What needs/})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Manage',level:1,exact:true})).toBeVisible();
  await expect(page.getByRole('link',{name:/Open management tools/})).toBeVisible();
 });
 test('ordinary member cannot access Manage or other groups through shell',async({page})=>{
@@ -51,7 +51,7 @@ test('ordinary member cannot access Manage or other groups through shell',async(
  await page.getByLabel('Fictional home identity').selectOption(uid(107));
  await expect(page.getByRole('button',{name:/Manage/})).toHaveCount(0);
  await page.getByRole('button',{name:'Notifications'}).click();
- await expect(page.getByRole('heading',{name:'All clear here'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'No actions needed'})).toBeVisible();
  await expect(page.locator('.lvz-notifications')).not.toContainText('Isla Example');
 });
 test('live member shell fails closed without approved authenticated deployment',async({page})=>{
@@ -69,3 +69,20 @@ test('member roster preview links to home and honors profile/directory deep link
  await expect(page.getByRole('heading',{name:'My profile'})).toBeVisible();
 });
 
+
+test('Apps keeps search results and favorite actions in reach on a narrow phone',async({page})=>{
+ await page.setViewportSize({width:320,height:700});
+ await page.goto('/experience-preview');
+ await page.getByRole('button',{name:'Open apps'}).click();
+ const sheet=page.getByRole('dialog',{name:'Apps',exact:true});
+ const search=sheet.getByRole('searchbox',{name:'Find an app'});
+ await search.fill('Example Module C');
+ await expect(sheet.getByRole('listitem')).toHaveCount(1);
+ await expect(sheet.getByRole('status')).toHaveText('1 app');
+ await expect(sheet.getByRole('button',{name:'Pin Example Module C'})).toBeEnabled();
+ await search.fill('No such app');
+ await expect(sheet.getByText('No matching apps.')).toBeVisible();
+ expect(await sheet.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+ await sheet.getByRole('button',{name:'Close apps'}).click();
+ await expect(sheet).toBeHidden();
+});

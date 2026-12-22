@@ -7,12 +7,14 @@
 // Input files stay outside Git. Nothing is deleted; a sung song keeps its title.
 import {readFile} from 'node:fs/promises';
 import {buildLoad,parseSeed} from '../lib/worship-duty/song-load.ts';
+// A file that is not valid JSON is reported by name only: the parser's own message can quote the private text.
+const readJson=async(path,what)=>{const text=await readFile(path,'utf8');try{return JSON.parse(text);}catch{throw new Error(`${what} is not valid JSON.`);}};
 const args=process.argv.slice(2),flag=n=>args.includes(n),value=n=>{const i=args.indexOf(n);return i>=0?args[i+1]:undefined;};
 try{
  const catalogPath=value('--catalog');if(!catalogPath)throw new Error('Name the catalog file with --catalog.');
  const seed=parseSeed(await readFile(catalogPath,'utf8'));
  const lyricsPath=value('--lyrics');
- const lyrics=lyricsPath?JSON.parse(await readFile(lyricsPath,'utf8')).songs:null;
+ const lyrics=lyricsPath?(await readJson(lyricsPath,'The lyrics file')).songs:null;
  const load=buildLoad(seed,lyrics,{addMissing:flag('--add-missing')});
  console.log(JSON.stringify({dryRun:!flag('--apply'),...load.report},null,1));
  if(flag('--apply')){

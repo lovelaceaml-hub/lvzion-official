@@ -8,11 +8,11 @@ import {Avatar,MessageContent,type Editing} from './message';
 /**
  * One message and its replies (one level, plan d06 a), in a sheet over the space; on a wide or opened iPhone Duo
  * screen it sits on the right half. Opening it marks the replies read. Leaders can close replies; anyone following
- * can say "Stop telling me about this". Reloads whenever the space reloads (version), so live changes show here too.
+ * can say "Mute thread". Reloads whenever the space reloads (version), so live changes show here too.
  */
-export default function ThreadSheet({messageId,spaceId,meId,people,leader,version,send,notice,onNotice,onChanged,onClose,onActions,react,openPicker,editing,setEditing,saveEdit,who}:{
+export default function ThreadSheet({messageId,spaceId,meId,people,leader,version,send,notice,onNotice,onChanged,onAccessCheck,reportTarget,onReportUnavailable,onClose,onActions,react,openPicker,editing,setEditing,saveEdit,who}:{
  messageId:string|null;spaceId:string;meId:string;people:Person[];leader:boolean;version:number;
- send:Send;notice:string;onNotice:(text:string)=>void;onChanged:()=>void;onClose:()=>void;onActions:(m:Message)=>void;
+ send:Send;notice:string;onNotice:(text:string)=>void;onChanged:()=>void;onAccessCheck?:()=>void;reportTarget?:string;onReportUnavailable?:()=>void;onClose:()=>void;onActions:(m:Message)=>void;
  react:(m:Message,emoji:string)=>void;openPicker:(m:Message)=>void;
  editing:Editing;setEditing:(e:Editing)=>void;saveEdit:()=>void;who:(m:Message)=>string;
 }){
@@ -33,10 +33,14 @@ export default function ThreadSheet({messageId,spaceId,meId,people,leader,versio
    const response=await fetch('/api/talk/thread/'+messageId,{cache:'no-store'});
    const result=await response.json().catch(()=>null) as ThreadView|null;
    if(id!==sequence.current)return;
-   if(!response.ok||!result?.message||result.message.id!==messageId){setThread(null);setError((result as {error?:string}|null)?.error??'This conversation could not be opened.');return;}
+   if(!response.ok||!result?.message||result.message.id!==messageId||(onAccessCheck&&result.spaceId!==spaceId)){
+    setThread(null);setError((result as {error?:string}|null)?.error??'This conversation could not be opened.');
+    if(response.status===401||response.status===403||response.status===404)onAccessCheck?.();
+    return;
+   }
    setThread(result);setError('');
   }catch{if(id===sequence.current)setError('Could not reach the server. Check your connection and try again.');}
- },[messageId]);
+ },[messageId,onAccessCheck,spaceId]);
  // Opening another thread or closing the sheet drops any load still on its way.
  useEffect(()=>{sequence.current++;follow.current=true;setAtEnd(true);setThread(null);setError('');readSent.current='';if(messageId)void load();},[messageId,load]);
  useEffect(()=>{if(messageId&&version)void load();},[version,messageId,load]);
@@ -57,6 +61,11 @@ export default function ThreadSheet({messageId,spaceId,meId,people,leader,versio
  useEffect(()=>{if(thread&&follow.current)requestAnimationFrame(()=>end.current?.scrollIntoView({block:'end'}));},[thread]);
  const onScroll=(e:React.UIEvent<HTMLElement>)=>{const t=e.target as HTMLElement;const near=t.scrollHeight-t.scrollTop-t.clientHeight<120;follow.current=near;setAtEnd(near);};
 
+ useEffect(()=>{
+  if(!reportTarget||!thread)return;
+  if(![thread.message,...thread.replies].some(message=>message.id===reportTarget&&!message.removed))onReportUnavailable?.();
+ },[reportTarget,thread,onReportUnavailable]);
+
  const m=thread?.message;
  const toggle=async(op:'thread.close'|'thread.mute',on:boolean)=>{
   if(!m)return;
@@ -68,7 +77,8 @@ export default function ThreadSheet({messageId,spaceId,meId,people,leader,versio
   <Avatar name={r.authorName}/>
   <div className="talk-main">
    <div className="talk-meta"><strong>{who(r)}</strong><time dateTime={r.createdAt}>{timeOf(r.createdAt)}</time></div>
-   <MessageContent message={r} meId={meId} who={who(r)} editing={editing} setEditing={setEditing} saveEdit={saveEdit} react={react} openPicker={openPicker}/>
+   <MessageContent message={r} meId={meId} who={who(r)} editing={editing} setEditing={setEditing} saveEdit={saveEdit} react={react} openPicker={openPicker}
+    vote={(x,choices)=>send('poll.vote',{messageId:x.id,choices}).then(done=>{if(done){void load();onChanged();}})}/>
   </div>
   {!r.removed&&<button type="button" className="talk-more" aria-label={'Actions for '+who(r)+"'s message"} onClick={()=>onActions(r)}>···</button>}
  </li>;
@@ -79,22 +89,25 @@ export default function ThreadSheet({messageId,spaceId,meId,people,leader,versio
     <div><h2>Replies</h2>{thread&&<small>{thread.spaceName}</small>}</div>
     <button type="button" className="talk-round" aria-label="Close replies view" onClick={onClose}><X size={18}/></button>
    </header>
-   {!thread?<p className="talk-empty-box" role="status">{error||'One moment…'}</p>:<>
+   {!thread?<div className="talk-empty-box">
+    <p role="status">{error||'Loading replies…'}</p>
+    {error&&<button type="button" className="ui-text-action talk-thread-retry" onClick={()=>{setError('');void load();}}>Try again</button>}
+   </div>:<>
     <div className="talk-thread-tools">
      {(thread.following||thread.message.muted)&&<button type="button" className="ui-text-action" onClick={()=>void toggle('thread.mute',!thread.message.muted)}>
-      {thread.message.muted?'Tell me about replies again':'Stop telling me about this'}</button>}
+      {thread.message.muted?'Unmute thread':'Mute thread'}</button>}
      {thread.message.canClose&&<button type="button" className="ui-text-action" onClick={()=>void toggle('thread.close',!thread.message.repliesClosed)}>
       {thread.message.repliesClosed?'Open replies':'Close replies'}</button>}
     </div>
     <ol className="talk-list talk-thread-list" aria-label="Message and replies">
      {row(thread.message,true)}
-     {thread.earlier>0&&<li className="talk-closed">{thread.earlier} earlier {thread.earlier===1?'reply is':'replies are'} not shown.</li>}
+     {thread.earlier>0&&<li className="talk-closed">{thread.earlier} earlier {thread.earlier===1?'reply':'replies'} hidden.</li>}
      <li className="talk-day"><span>{thread.replies.length?replyLabel(thread.replies.length):'No replies yet'}</span></li>
      {thread.replies.map(r=>row(r))}
     </ol>
-    <div ref={end}/>
+    <div ref={end} className="talk-thread-end"/>
     {/* The page's notice sits behind this modal sheet, so problems while replying show here too. */}
-    {notice&&<p role="status" className="ui-notice talk-thread-notice" data-tone="warning">{notice}</p>}
+    {notice&&<p role="status" tabIndex={onReportUnavailable?-1:undefined} className="ui-notice talk-thread-notice" data-tone="warning">{notice}</p>}
     {thread.message.canReply?<Composer id={'talk-reply-'+thread.message.id} spaceId={spaceId} name={thread.spaceName} people={people} meId={meId} leader={leader}
      parentId={thread.message.id} send={send} onNotice={onNotice} onSent={()=>{follow.current=true;setAtEnd(true);void load();onChanged();}} docked={false}/>
      :<p className="talk-closed">{thread.message.removed?'This message was removed, so it cannot get new replies.':'Replies are closed.'}</p>}

@@ -87,11 +87,12 @@ export function sheetCells(rows:string[][],today:string):{cells:SheetCell[];warn
  return{cells,warnings};
 }
 
-/** Names compared without case, extra spaces or accents. */
-export const nameKey=(s:string)=>s.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+/** Names compared without case, extra spaces or accents. Letters of every script count (Korean, Spanish, and so on). */
+export const nameKey=(s:string)=>s.normalize('NFKD').replace(/\p{M}+/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 /** One member for a name, or why not: unknown, or two people share it. */
 export function matchName<T extends {name:string}>(people:readonly T[],name:string):{person:T}|{reason:'unknown'|'shared'}{
- const k=nameKey(name),hits=people.filter(p=>nameKey(p.name)===k);
+ const k=nameKey(name);if(!k)return{reason:'unknown'};
+ const hits=people.filter(p=>nameKey(p.name)===k);
  return hits.length===1?{person:hits[0]}:{reason:hits.length?'shared':'unknown'};
 }
 
@@ -112,6 +113,7 @@ export function matchPaste(cells:readonly SheetCell[],plan:PlanData,catalog:Cata
   if(!service){problem(c,options.length?'Two services match; add the Worship column.':'No such service this month.');continue;}
   if(Date.parse(service.startsAt)<=now){problem(c,'This service has started.');continue;}
   if(!service.applies.includes(duty)){problem(c,'This service has no such duty.');continue;}
+  if(service.heldDutyIds?.includes(duty)){problem(c,'Match pending. The existing assignment stays.');continue;}
   const who=matchName(plan.roster,c.member);
   if('reason' in who){problem(c,who.reason==='shared'?'Two people in this department have this name.':'No one in this department has this name.');continue;}
   const m=who.person;

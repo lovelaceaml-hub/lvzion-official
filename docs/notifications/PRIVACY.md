@@ -6,7 +6,7 @@ Anthony's choices this note follows:
 
 - ov-d04 (December 17, 2026): lock screens show details for the member's own things.
 - ss-d02 (December 17, 2026): no email fallback.
-- tk-d10 (December 18, 2026): Talk notifications show the message text. That is Talk's own rule and its own review ([talk/README.md](../talk/README.md)); nothing here switches it on.
+- Talk message previews (December 18, 2026): ordinary, positively classified text requires both shared **Show details** and the member's explicit Talk opt-in. Both settings must have stored affirmative values. The Talk opt-in starts off. Leader-room, prayer, care, student, review and unclassified text stays generic.
 
 ## 1. In-app notices (live today, no new approval)
 
@@ -23,7 +23,7 @@ What a notification may say:
 | Something about another member, or a review queue | Generic only | "Someone needs cover for a duty you can take." "1 item waits for your review." |
 | Anything, when the member turns **Show details** off | Generic only | "You have an update in Worship Duty." |
 
-Show details and the kinds are read again when each message is sent, so switching one off also covers anything already waiting to go out. With two or more phones, a phone that missed a message is tried again on its own.
+Show details and the kinds are read again when each message is sent, so switching one off also covers anything already waiting to go out. The sender also checks access to the source item or review queue when it claims a message. Recorded deliveries are excluded from retries. A repeated report applies once, and a report from an older claim cannot change a newer claim. A lost provider acknowledgment can still result in a duplicate submission. Retries use the same provider topic and display tag.
 
 Never in a notification: another member's name, contact details, notes, the reason someone asked off, care or follow-up details, Contacts records.
 
@@ -35,15 +35,23 @@ How it works and what is kept:
 - The text is encrypted on our server for that one phone (Web Push encryption). Apple, Google or Mozilla carry it but cannot read it; they see only that a message went to that phone and when.
 - Stored per phone: the push address and its keys, linked to the member. Removed when the member turns notifications off on that phone, when the push service says the phone is gone, or when the member's sign-in is suspended or the record merged away.
 - A sent message's text is kept 7 days (to avoid sending twice), then deleted. Nothing is written to logs except counts.
-- Reminders go out at 6 PM Las Vegas time the evening before. No other timing rules or quiet hours.
+- Reminders are queued from 6 PM Las Vegas time the evening before and expire at the next Las Vegas midnight. A reminder uses only the remaining time at submission, and the app worker skips expired payloads. There are no other reminder timing rules or quiet hours.
+
+### Talk delivery
+
+The sender checks current access, membership, message and thread removal, notification level and mute state at claim and again before submission. For me covers current mentions and replies to followed threads. The sender also rechecks device ownership and both preview settings before submitting. It resolves ordinary text from the current message revision and a trusted source classification. Attachments, polls, forwards, cards and unknown contexts stay generic. Seen by is visible only to the message writer.
+
+Quiet hours follow Las Vegas time. They suppress phone alerts when a message arrives or when the sender would submit it. Activity remains available, and quiet-hour items are discarded instead of sent afterward.
+
+Talk delivery also requires `LVZ_TALK_PUSH_ENABLED=true` alongside the shared push switch. The composer producer has a separate database switch that starts off. When approved and enabled, it stages generic outbox rows for new, eligible composer posts. It classifies plain posts and plain replies only when the current root also qualifies. Classification uses the composer path and source metadata only. The separate approval for Talk delivery still applies.
 
 ## 3. The personal calendar link (built, off until switched on)
 
 - One private link per member, made of a long random code (244 random bits). No name or member number is in it.
 - Anyone who has the link can read those entries, so it is treated like a password: shown only to the member in Settings, never in a notice, a log or another page.
-- It shows only the member's own things: their duties (duty and service), their room bookings (room and time), the mornings they host prayer, and activities an app scheduled for them. Each entry has a title, time, place and the app's name, and a reminder one hour before (suggestion ss-s01).
+- It shows only the member's own things: their duties (duty and service), their room bookings (room and time), the mornings they host prayer, Our Group events they answered Going to (title, place and time only), and activities an app scheduled for them. Each entry has a title, time, place and the app's name, and a reminder one hour before (suggestion ss-s01).
 - It never shows another member's name, notes, contact details or reasons. Items from 30 days back to 180 days ahead.
-- **Reset** gives a new link at once; the old link stops working at the next refresh of the phone's calendar. **Remove** turns it off.
+- **Reset** gives a new link at once; fresh requests to the old URL return 404. A phone can display previously downloaded entries until it refreshes or the subscription is removed. **Remove** turns it off.
 - It stops by itself if the member's sign-in is suspended or the record becomes inactive or merged.
 - Old Worship Duty app calendar links (public, by name) are not redirected to this link. At the Worship Duty switch the old app shows one "this calendar moved" entry for a set period; that is a named request to the coordinator at the switch.
 

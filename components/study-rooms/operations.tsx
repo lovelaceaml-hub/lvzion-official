@@ -1,17 +1,16 @@
 'use client';
 import {useEffect,useState} from 'react';
-import {addDay,clock,endMinutes,kindLabels,startMinutes} from '../../lib/study-rooms/domain';
+import {addDay,endMinutes,kindLabels,startMinutes} from '../../lib/study-rooms/domain';
 import type {Kind} from '../../lib/study-rooms/domain';
 import {useReceiptSave} from './use-receipt-save';
 import {CalendarDays,Plus} from '../home-icons';
 import {EmptyState} from '../ui-kit';
+import {RoomPicker,timeChoices} from './room-picker';
 import type {ServiceInterval,WeeklyServiceInterval,StudyOperationsData,StudyOperationCommand,StudyOperationDraft} from '../../lib/study-rooms/operations';
 
 const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-function timeSelect(value:number,items:number[],onChange:(n:number)=>void,label:string){
- return <select className="ui-input" aria-label={label} value={value} onChange={e=>onChange(Number(e.target.value))}>
-  {items.map(minute=><option key={minute} value={minute}>{clock(minute)}</option>)}
- </select>;
+function timePicker(value:number,items:number[],onChange:(n:number)=>void,label:string,fieldLabel:string){
+ return <RoomPicker fieldLabel={fieldLabel} label={label} value={String(value)} options={timeChoices(items)} onChange={value=>onChange(Number(value))}/>;
 }
 export function StudyOperationsManager({data,today,save}:{data:StudyOperationsData;today:string;save:(command:StudyOperationCommand)=>Promise<void>}){
  const [weekly,setWeekly]=useState<WeeklyServiceInterval[]>(data.weekly);
@@ -25,31 +24,27 @@ export function StudyOperationsManager({data,today,save}:{data:StudyOperationsDa
  function updateWeek(i:number,value:WeeklyServiceInterval){setWeekly(items=>items.map((b,j)=>j===i?value:b));}
  function updateSpecial(i:number,value:ServiceInterval){setSpecial(items=>items.map((b,j)=>j===i?value:b));}
  return <section className="sr-section sr-operations" aria-labelledby="sr-operations-title">
- <header className="ui-heading sr-sub-heading"><p className="ui-eyebrow">Authorized management</p><h2 id="sr-operations-title">Inventory & service calendar</h2><p>All times are Las Vegas time. Saving a calendar never cancels or displaces reservations. Changes are audited and must be refreshed before another manager can edit the same version.</p></header>
- <div className="ui-glass sr-ops-head">
+ <header className="ui-heading sr-sub-heading"><h2 id="sr-operations-title">Inventory & service calendar</h2><p>Las Vegas time. Changes are audited and keep existing reservations. Refresh before editing after another manager.</p></header>
+ <div className="sr-ops-head">
  <p className="sr-status-row" role="status" data-open={data.bookingsOpen}><span className="sr-status-dot" aria-hidden="true"/>Reservations: {data.newSystemBookings}. Booking status: <strong>{data.bookingsOpen?'Open':'Paused'}</strong>.</p>
  {error&&<p role="alert" className="ui-notice sr-error" data-tone="danger">{error}</p>}
  {message&&<p role="status" className="ui-notice sr-success" data-tone="success">{message}</p>}
  </div>
- <details className="ui-glass sr-disclosure sr-disclosure-card"><summary>Add a room, whiteboard or TV</summary>
+ <details className="sr-disclosure sr-disclosure-card"><summary>Add a room, whiteboard or TV</summary>
   <form className="sr-config-form" onSubmit={e=>{e.preventDefault();void send({action:'resource.add',kind,name,reason:inventoryReason,expectedVersion:data.version});}}>
-   <label className="ui-field">Resource kind<select className="ui-input" aria-label="New resource kind" value={kind} onChange={e=>setKind(e.target.value as Kind)}>
-    {(Object.keys(kindLabels) as Kind[]).map(k=><option key={k} value={k}>{kindLabels[k]}</option>)}
-   </select></label>
+   <RoomPicker fieldLabel="Resource kind" label="New resource kind" value={kind} onChange={value=>setKind(value as Kind)} options={(Object.keys(kindLabels) as Kind[]).map(k=>({value:k,label:kindLabels[k]}))}/>
    <label className="ui-field">New resource name<input className="ui-input" aria-label="New resource name" value={name} onChange={e=>setName(e.target.value)} required minLength={2} maxLength={80}/></label>
    <label className="ui-field">Reason for inventory change<input className="ui-input" aria-label="Inventory change reason" value={inventoryReason} onChange={e=>setInventoryReason(e.target.value)} required minLength={5} maxLength={240}/></label>
    <button disabled={busy} className="ui-button ui-button-secondary">Add resource</button>
   </form>
  </details>
- <details className="ui-glass sr-disclosure sr-disclosure-card"><summary>Manage weekly service restrictions</summary>
-  <p className="ui-hint">Restrictions apply to all resources and every corresponding weekday, except dates with an approved special-day replacement. Add only the times you want to restrict. An empty weekly calendar is valid.</p>
-  {weekly.length===0&&<EmptyState icon={<CalendarDays/>} title="No weekly restrictions configured.">Restrictions are added deliberately by an authorized manager.</EmptyState>}
+ <details className="sr-disclosure sr-disclosure-card"><summary>Manage weekly service restrictions</summary>
+  <p className="ui-hint">Weekly restrictions apply to all resources unless a special date overrides them. An empty calendar is allowed.</p>
+  {weekly.length===0&&<EmptyState icon={<CalendarDays/>} title="No weekly restrictions."/>}
   {weekly.map((item,i)=><div className="sr-ops-row" key={String(i)+'-'+data.version}>
-   <label className="ui-field">Day<select className="ui-input" aria-label={'Weekly day '+(i+1)} value={item.weekday} onChange={e=>updateWeek(i,{...item,weekday:Number(e.target.value)})}>
-    {days.map((x,dayIndex)=><option key={x} value={dayIndex}>{x}</option>)}
-   </select></label>
-   <label className="ui-field">Starts{timeSelect(item.start,startMinutes,n=>updateWeek(i,{...item,start:n}),'Weekly starts '+(i+1))}</label>
-   <label className="ui-field">Ends{timeSelect(item.end,endMinutes,n=>updateWeek(i,{...item,end:n}),'Weekly ends '+(i+1))}</label>
+   <RoomPicker fieldLabel="Day" label={'Weekly day '+(i+1)} value={String(item.weekday)} onChange={value=>updateWeek(i,{...item,weekday:Number(value)})} options={days.map((label,dayIndex)=>({value:String(dayIndex),label}))}/>
+   {timePicker(item.start,startMinutes,n=>updateWeek(i,{...item,start:n}),'Weekly starts '+(i+1),'Starts')}
+   {timePicker(item.end,endMinutes,n=>updateWeek(i,{...item,end:n}),'Weekly ends '+(i+1),'Ends')}
    <label className="ui-field sr-ops-name">Restriction name<input className="ui-input" aria-label={'Weekly label '+(i+1)} value={item.label} onChange={e=>updateWeek(i,{...item,label:e.target.value})} required maxLength={80}/></label>
    <button type="button" className="ui-button ui-button-secondary" disabled={busy} onClick={()=>setWeekly(rows=>rows.filter((_,j)=>j!==i))} aria-label={'Remove weekly interval '+(i+1)}>Remove</button>
   </div>)}
@@ -59,13 +54,13 @@ export function StudyOperationsManager({data,today,save}:{data:StudyOperationsDa
    <button className="ui-button ui-button-secondary" disabled={busy}>Review and save weekly restrictions</button>
   </form>
  </details>
- <details className="ui-glass sr-disclosure sr-disclosure-card"><summary>Special dates & service overrides</summary>
-  <p className="ui-hint">An override completely replaces the regular service restrictions for its date; a blank override means there are no service restrictions on that date. Resource closures still apply. Future reservations are never displaced.</p>
+ <details className="sr-disclosure sr-disclosure-card"><summary>Special dates & service overrides</summary>
+  <p className="ui-hint">An override replaces the weekly restrictions for this date. A blank override removes all service restrictions. Resource closures still apply.</p>
   <label className="ui-field">Special day<input className="ui-input" aria-label="Special day" type="date" value={day} min={today} max={addDay(today,365)} onChange={e=>{if(e.target.value)setDay(e.target.value);}}/></label>
   {active&&<p className="sr-note">An override exists for this date. Current reason: {active.reason}</p>}
   {special.map((item,i)=><div className="sr-ops-row" key={String(i)+'-'+day}>
-   <label className="ui-field">Starts{timeSelect(item.start,startMinutes,n=>updateSpecial(i,{...item,start:n}),'Special starts '+(i+1))}</label>
-   <label className="ui-field">Ends{timeSelect(item.end,endMinutes,n=>updateSpecial(i,{...item,end:n}),'Special ends '+(i+1))}</label>
+   {timePicker(item.start,startMinutes,n=>updateSpecial(i,{...item,start:n}),'Special starts '+(i+1),'Starts')}
+   {timePicker(item.end,endMinutes,n=>updateSpecial(i,{...item,end:n}),'Special ends '+(i+1),'Ends')}
    <label className="ui-field sr-ops-name">Restriction name<input className="ui-input" aria-label={'Special label '+(i+1)} value={item.label} onChange={e=>updateSpecial(i,{...item,label:e.target.value})} maxLength={80}/></label>
    <button type="button" className="ui-button ui-button-secondary" disabled={busy} onClick={()=>setSpecial(rows=>rows.filter((_,j)=>j!==i))}>Remove</button>
   </div>)}

@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'">
+<title>Talk moderation design review · LV Zion</title>
+<style>
+:root {
+ color-scheme:light;--ground:#f7f7f8;--surface:#fff;--sunken:#efeff1;--ink:#111113;--quiet:#626268;
+ --line:#dedee3;--strong:#111113;--on-strong:#fff;--danger:#932a20;--scrim:rgb(17 17 19 / 45%);
+ font:100%/1.5 system-ui,-apple-system,sans-serif;
+}
+:root[data-theme="dark"] {
+ color-scheme:dark;--ground:#151517;--surface:#1e1e21;--sunken:#2b2b30;--ink:#f4f4f5;--quiet:#b6b6be;
+ --line:#48484e;--strong:#f4f4f5;--on-strong:#151517;--danger:#ffb4ab;--scrim:rgb(0 0 0 / 55%);
+}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--sunken)}
+h1,h2,h3,p,figure,blockquote,dl,dd{margin:0}
+button,select,textarea{font:inherit;color:inherit;min-height:2.75rem;max-width:100%;border:1px solid var(--line);background:var(--surface);padding:.5rem .75rem;border-radius:.875rem}
+button{cursor:pointer;overflow-wrap:anywhere}
+button[aria-pressed="true"],.primary{background:var(--strong);color:var(--on-strong);border-color:var(--strong)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+[hidden]{display:none!important}
+small,.muted{color:var(--quiet);font-size:.875rem}
+.shell,.stages,.review{width:min(76rem,100% - 1.5rem);margin-inline:auto}
+.shell{padding:1rem .25rem;display:grid;gap:.625rem}
+.shell h1{font-size:1.125rem;letter-spacing:-.025em}
+.tools,.choices,.actions{display:flex;flex-wrap:wrap;align-items:end;gap:.5rem}
+.toolbar-field{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;max-width:100%;gap:.125rem;font-size:.875rem}
+.stages{display:grid;gap:.75rem;grid-template-columns:minmax(0,1fr)}
+.stage{min-width:0}
+.stage figcaption{font-size:.8125rem;color:var(--quiet);padding:.25rem .375rem .45rem}
+.app{background:var(--ground);border:1px solid var(--line);border-radius:1.375rem;min-width:0}
+.app-head{display:flex;justify-content:space-between;flex-wrap:wrap;align-items:center;gap:.25rem;padding:.5rem .875rem}
+.app-head strong{font-size:.875rem}
+.app-head button{border:0;background:transparent;border-radius:999px}
+.app-head button[aria-current="page"]{background:var(--sunken);font-weight:650}
+.page{padding:.875rem 1rem 1.25rem;max-width:65rem;margin-inline:auto;min-width:0}
+.title{font-size:clamp(1.7rem,6vw,2.25rem);letter-spacing:-.04em;line-height:1.17;overflow-wrap:anywhere}
+.section{margin-top:1rem;min-width:0}
+.label{font-size:.8125rem;color:var(--quiet);font-weight:650;margin-bottom:.375rem}
+.card,.empty,.note{border-radius:1rem;background:var(--surface);padding:.875rem;min-width:0}
+.card + .card{margin-top:.5rem}
+.empty,.note{background:var(--sunken)}
+.card h3,.sheet h3{font-size:1.125rem;line-height:1.25;overflow-wrap:anywhere}
+.copy{margin-top:.375rem;overflow-wrap:anywhere}
+.actions{align-items:center;margin-top:.75rem}
+.actions button,.pill{border-radius:999px}
+.danger{color:var(--danger);border-color:currentColor}
+.row{border:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.625rem;width:100%;align-items:center;text-align:left;background:var(--surface)}
+.row strong,.row small{display:block;overflow-wrap:anywhere}
+.count{border-radius:999px;background:var(--sunken);padding:.2rem .55rem;font-size:.875rem}
+.two-pane{display:grid;gap:1rem;min-width:0}
+.two-pane > *{min-width:0}
+.two-pane .preview-list{display:none}
+blockquote{background:var(--sunken);padding:.75rem;border-radius:.875rem;margin-top:.625rem;overflow-wrap:anywhere}
+.meta{display:grid;gap:.5rem;margin-top:.875rem;font-size:.9375rem}
+.meta dt{font-weight:650}
+.meta dd{color:var(--quiet);white-space:pre-wrap;overflow-wrap:anywhere}
+.sheet{width:min(30rem,calc(100% - 1.5rem));max-height:calc(100dvh - 1.5rem);overflow:auto;padding:1rem;border:1px solid var(--line);border-radius:1rem;background:var(--ground);color:var(--ink)}
+.sheet::backdrop{background:var(--scrim)}
+.sheet p + p{margin-top:.5rem}
+.field{display:grid;gap:.25rem;margin-top:.75rem}
+.field textarea{width:100%;resize:vertical}
+.disclosure{background:var(--sunken);padding:.625rem .75rem;border-radius:.75rem;margin-top:.75rem}
+.error{color:var(--danger);margin-top:.5rem}
+.review{margin-block:.75rem 1rem}
+.review details{background:var(--ground);padding:.625rem .875rem;border-radius:1rem}
+.review summary{min-height:2.75rem;align-content:center;cursor:pointer;font-weight:650}
+.review textarea{width:100%}
+@media (min-width:40em){
+ .stages[data-mode="after"] .two-pane{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1.5rem}
+ .stages[data-mode="after"] .two-pane .preview-list{display:block}
+ :root[data-mode="after"] .sheet{width:min(28rem,calc(50% - 1.75rem));margin-inline:auto 1rem}
+}
+@media (min-width:48em){.stages[data-mode="compare"]{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:56.25em){.stages[data-mode="after"] .two-pane{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}}
+</style>
+</head>
+<body>
+<header class="shell">
+ <div><h1>Talk moderation design review</h1><p class="muted">Fictional preview · Revision 1</p></div>
+ <div class="tools">
+  <div class="choices" role="group" aria-label="Comparison view">
+   <button type="button" data-mode="before">Before</button><button type="button" data-mode="compare">Compare</button><button type="button" data-mode="after">After</button>
+  </div>
+  <label class="toolbar-field">Review page
+   <select id="scene"><option value="talk">Talk and report</option><option value="home">Home and Needs you</option><option value="case">Review case</option></select>
+  </label>
+  <label class="toolbar-field">Fictional viewer
+   <select id="actor">
+    <option value="reader">Current reader</option><option value="moderator">Current moderator</option>
+    <option value="owner">Owner outside the space</option><option value="author">Author who is a moderator</option>
+    <option value="owner-author">Author who is the owner</option><option value="outsider">Unrelated member</option>
+   </select>
+  </label>
+  <label class="toolbar-field">Appearance<select id="theme"><option value="light">Light</option><option value="dark">Dark</option></select></label>
+ </div>
+ <div class="choices" role="group" aria-label="Fictional scenarios">
+  <button type="button" id="sample">Load pending case</button>
+  <button type="button" id="eligibility" aria-pressed="false">Revoke current access</button>
+  <button type="button" id="source-delete" hidden>Simulate manual author deletion</button>
+  <button type="button" id="source-expiry" hidden>Simulate automatic post expiry</button>
+  <button type="button" id="advance" hidden>Advance to 90-day expiry</button>
+  <button type="button" id="reset">Reset fixture</button>
+ </div>
+</header>
+<main class="stages" id="stages" aria-label="Before and after moderation flows">
+ <figure class="stage" id="before"><figcaption>Before · current flow with matched fictional data</figcaption><div class="app" id="before-app"></div></figure>
+ <figure class="stage" id="after"><figcaption>After · proposed moderation flow</figcaption><div class="app" id="after-app"></div></figure>
+</main>
+<section class="review" aria-label="Private design notes">
+ <details>
+  <summary>Review this page</summary>
+  <p class="muted">Feedback stays in this browser. Export a copy to share it.</p>
+  <label class="field">Decision<select id="decision"><option value="">Pending</option><option>Approve</option><option>Adjust</option></select></label>
+  <label class="field">Notes<textarea id="notes" rows="2"></textarea></label>
+  <div class="actions"><button type="button" id="save-feedback">Save review</button><button type="button" id="undo-feedback">Undo</button><button type="button" id="export-feedback">Export review</button></div>
+  <p id="feedback-status" class="muted" role="status"></p>
+  <textarea id="exported" aria-label="Exported review" readonly hidden></textarea>
+ </details>
+</section>
+<script type="module">
+const fixture = {
+ caseId:'fictional-case-1', messageId:'fictional-post-1', actorAuthor:'morgan', reporter:{id:'casey',name:'Casey Lin'},
+ postText:'I shared the welcome team contact sheet in the folder everyone can open.',
+ attachment:'Welcome team contact sheet.pdf', room:'North Valley Unit 2 chat',
+ nearby:'I put the spare sign-in pens beside the front door.',
+ reportedAt:'2026-12-18T23:20:00Z', resolvedAt:'2026-12-19T00:00:00Z',
+};
+const actors={
+ reader:{id:'casey',name:'Casey Lin',reader:true}, moderator:{id:'riley',name:'Riley Park',reader:true,moderator:true},
+ owner:{id:'ellis',name:'Ellis Avery',owner:true}, author:{id:'morgan',name:'Morgan Reed',reader:true,moderator:true},
+ 'owner-author':{id:'morgan',name:'Morgan Reed',reader:true,owner:true}, outsider:{id:'avery',name:'Avery Stone'},
+};
+const reasons={privacy:'Personal information',conduct:'Harassment or disrespect',other:'Something else'};
+const $=id=>document.getElementById(id);
+const params=new URLSearchParams(location.search);
+const validScene=value=>['talk','home','case'].includes(value);
+let scene=validScene(params.get('page'))?params.get('page'):'talk';
+let mode=['before','compare','after'].includes(params.get('view'))?params.get('view'):'after';
+let role=actors[params.get('actor')]?params.get('actor'):'reader';
+let revoked=false;
+let closedRecord=null;
+let report=null;
+let postState='visible';
+let sheet=null;
+let origin=null;
+let originRoot=null;
+let notice='';
+let retry=false;
+let revokeOnConfirm=false;
+
+const safe=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
+const date=value=>new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',month:'short',day:'numeric',year:'numeric'}).format(new Date(value));
+const active=()=>actors[role];
+const canRead=()=>!revoked&&Boolean(active().reader);
+const canReview=()=>!revoked&&active().id!==fixture.actorAuthor&&Boolean(active().moderator||active().owner);
+const expiration=closedAt=>new Date(Date.parse(closedAt)+90*86400000).toISOString();
+const missing=()=>({status:'unavailable'});
+const heading=title=>'<h2 class="title" tabindex="-1">'+title+'</h2>';
+const button=(label,kind,style='')=>'<button type="button" class="'+style+'" data-action="'+kind+'">'+label+'</button>';
+const section=(label,content)=>'<section class="section"><h3 class="label">'+label+'</h3>'+content+'</section>';
+const unavailable=()=>'<div class="empty section">This is unavailable for your account.</div>';
+
+// These fixture functions model the proposed case-scoped API boundaries. Their data never leaves this page.
+function submitReport({messageId,reasonCode,reasonDetail}){
+ if(!canRead()||postState!=='visible'||messageId!==fixture.messageId)return missing();
+ if(!Object.hasOwn(reasons,reasonCode)||(reasonCode==='other'&&!reasonDetail)||reasonDetail.length>280)return {status:'invalid'};
+ if(report)return {status:'submitted'};
+ report={id:fixture.caseId,messageId,reason:[reasons[reasonCode],reasonDetail].filter(Boolean).join(' · '),
+  reporter:{id:active().id,name:active().name},createdAt:fixture.reportedAt,closedAt:null,outcome:null};
+ closedRecord=null;
+ return {status:'submitted'};
+}
+function queue(){
+ if(!canReview()||!report)return {pendingCount:0,items:[]};
+ const {id,createdAt,closedAt,outcome}=report;
+ return {pendingCount:1,items:[{id,createdAt,closedAt,outcome}]};
+}
+function caseDetail(id){
+ if(!canReview())return null;
+ if(report?.id!==id)return closedRecord?.id===id?closedRecord:null;
+ const {createdAt,closedAt,outcome,reporter,reason}=report;
+ return {id,createdAt,closedAt,outcome,reporter,text:fixture.postText,reason,canRemove:true};
+}
+function talk_report_resolve({p_report_id,p_outcome,p_confirm=false}){
+ const current=caseDetail(p_report_id);
+ if(!current||current.closedAt)return missing();
+ if(!['dismissed','removed'].includes(p_outcome)||p_outcome==='removed'&&(p_confirm!==true||!current.canRemove))return {status:'invalid'};
+ if(p_outcome==='removed')postState='removed';
+ closedRecord={id:current.id,createdAt:current.createdAt,closedAt:fixture.resolvedAt,outcome:p_outcome,reporter:current.reporter};
+ report=null;
+ return {status:'closed',case:closedRecord};
+}
+function pendingExample(){
+ return {id:fixture.caseId,messageId:fixture.messageId,reason:'Personal information · The sheet contains personal phone numbers.',
+  reporter:fixture.reporter,createdAt:fixture.reportedAt,closedAt:null,outcome:null};
+}
+function loadExample(){
+ report=pendingExample();
+ if(!canReview())role='moderator';
+ revoked=false;
+ closedRecord=null;
+ postState='visible';
+ notice='';
+ go('home');
+}
+function talk(after){
+ if(!canRead())return heading('Talk')+unavailable();
+ const state=after?postState:'visible';
+ const post=state==='expired'?'':state==='removed'?'<article class="empty">This message was removed.</article>':
+  '<article class="card"><h3>Message from Morgan Reed</h3><p class="copy">'+safe(fixture.postText)+'</p>'+
+  '<p class="copy muted">Attachment · '+safe(fixture.attachment)+'</p><div class="actions">'+button('Message actions','actions','pill')+'</div></article>';
+ const nearby='<article class="card"><h3>Riley Park</h3><p class="copy">'+safe(fixture.nearby)+'</p></article>';
+ return heading('Talk')+'<div class="two-pane">'+section('Conversations','<div class="card">'+safe(fixture.room)+'</div>')+
+  '<div class="conversation">'+section(fixture.room,nearby+post)+(after&&notice?'<p class="note section" tabindex="-1" role="status">'+safe(notice)+'</p>':'')+'</div></div>';
+}
+function home(after){
+ const q=after?queue():{pendingCount:0};
+ const review=q.pendingCount?'<button type="button" class="row section" data-action="queue"><span><strong>Talk reports</strong><small>Needs review</small></span>'+
+  '<span class="count" aria-label="'+q.pendingCount+' open case">'+q.pendingCount+'</span></button>':'';
+ return heading('Home')+section('Needs you','<div class="card"><strong>Confirm Saturday setup</strong><p class="muted">Your welcome table assignment</p></div>'+review);
+}
+function reviewCase(){
+ if(!canReview())return heading('Talk reports')+unavailable();
+ const current=caseDetail(fixture.caseId);
+ if(!current)return heading('Talk reports')+'<div class="empty section">No reports to review.</div>';
+ if(current.closedAt){
+  const outcome={removed:'Post removed',dismissed:'Report dismissed',expired:'Report expired'}[current.outcome];
+  return heading('Talk reports')+section('Closed case','<div class="card"><h3>'+outcome+'</h3>'+
+   metadata([['Reported by',current.reporter.name],['Reported',date(current.createdAt)],['Closed',date(current.closedAt)],['Expires',date(expiration(current.closedAt))]])+'</div>');
+ }
+ const details='<article class="card"><h3>Reported post</h3><blockquote>'+safe(current.text)+'</blockquote>'+
+  metadata([['Reason',current.reason],['Reported by',current.reporter.name],['Reported',date(current.createdAt)]])+
+  '<div class="actions">'+button('Dismiss report','dismiss','pill')+
+  (current.canRemove?button('Remove post','remove','pill danger'):'')+'</div></article>';
+ const list='<div class="card"><strong>Talk report</strong><p class="muted">Needs review</p></div>';
+ return heading('Talk reports')+'<div class="two-pane"><div class="preview-list">'+section('Queue',list)+'</div>'+section('Open case',details)+'</div>';
+}
+function metadata(rows){
+ return '<dl class="meta">'+rows.filter(([,value])=>value).map(([key,value])=>'<div><dt>'+key+'</dt><dd>'+safe(value)+'</dd></div>').join('')+'</dl>';
+}
+function app(after){
+ const screen=scene==='talk'?talk(after):scene==='home'?home(after):after?reviewCase():
+  heading('Needs you')+section('Review','<div class="empty">No Talk review cases.</div>');
+ return '<header class="app-head"><strong>LV Zion</strong><nav aria-label="Preview app">'+
+  '<button type="button" data-action="home" '+(scene==='home'?'aria-current="page"':'')+'>Home</button>'+
+  '<button type="button" data-action="talk" '+(scene==='talk'?'aria-current="page"':'')+'>Talk</button></nav></header><div class="page">'+screen+'</div>';
+}
+function render(){
+ $('before').hidden=mode==='after';
+ $('after').hidden=mode==='before';
+ $('before-app').innerHTML=app(false);
+ $('after-app').innerHTML=app(true);
+ $('stages').dataset.mode=mode;
+ document.documentElement.dataset.mode=mode;
+ $('scene').value=scene;
+ $('actor').value=role;
+ $('eligibility').textContent=revoked?'Restore fixture access':'Revoke current access';
+ $('eligibility').setAttribute('aria-pressed',String(revoked));
+ $('source-delete').hidden=!report;
+ $('source-expiry').hidden=!report;
+ $('advance').hidden=!closedRecord||!canReview();
+ document.querySelectorAll('button[data-mode]').forEach(control=>control.setAttribute('aria-pressed',String(control.dataset.mode===mode)));
+}
+const visibleRoot=()=>mode==='before'?$('before-app'):$('after-app');
+function focusHeading(){visibleRoot().querySelector('.title')?.focus();}
+function go(next){
+ const changed=scene!==next;
+ scene=next;
+ render();
+ if(changed)readFeedback();
+ focusHeading();
+}
+function showSheet(kind,after,root){
+ closeSheet(false);
+ originRoot=root;
+ if(kind==='report')retry=false;
+ if(kind==='confirm')revokeOnConfirm=false;
+ origin=kind==='actions'?'actions':kind==='confirm'?'remove':'actions';
+ const dialog=document.createElement('dialog');
+ dialog.className='sheet';
+ dialog.setAttribute('aria-labelledby','sheet-title');
+ if(kind==='actions'){
+  dialog.innerHTML='<h3 id="sheet-title">Message actions</h3><div class="actions">'+
+   button('Reply','fixture-reply','pill')+button('Save for later','fixture-save','pill')+
+   (after&&canRead()&&postState==='visible'?button('Report post','report','pill'):'')+button('Close','close','pill')+'</div>';
+ }else if(kind==='report'){
+  dialog.innerHTML='<h3 id="sheet-title">Report this post</h3><p class="disclosure">Authorized reviewers can see your identity, the reported text, and your reason. The post stays visible while they review it.</p>'+
+   '<form id="report-form"><div class="field"><label for="report-reason">Reason</label><select id="report-reason" name="reasonCode" required><option value="">Choose a reason</option>'+
+   Object.entries(reasons).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select></div>'+
+   '<div class="field"><label for="report-details">Details</label><span id="report-details-hint" class="muted">Required for Something else.</span><textarea id="report-details" name="reasonDetail" aria-describedby="report-details-hint" rows="2" maxlength="280"></textarea></div>'+
+   '<p id="report-error" class="error" role="alert" hidden></p><div class="actions"><button type="submit" class="primary">Submit report</button>'+button('Cancel','close','pill')+'</div></form>'+
+   '<div class="actions">'+button('Simulate retry','retry','pill')+button('Simulate access loss','revoke-report','pill')+'</div>';
+  dialog.querySelector('form').addEventListener('submit',event=>{
+   event.preventDefault();
+   const data=new FormData(event.target);
+   const reasonCode=String(data.get('reasonCode'));
+   const reasonDetail=String(data.get('reasonDetail')).trim();
+   if(retry){retry=false;return formError('The report could not be sent. Try again.');}
+   const result=submitReport({messageId:fixture.messageId,reasonCode,reasonDetail});
+   if(result.status==='invalid')return formError('Add details for Something else.');
+   if(result.status==='unavailable')return revoke();
+   closeSheet(false);
+   notice='Report submitted. The post stays visible during review.';
+   render();
+   visibleRoot().querySelector('[role="status"]')?.focus();
+  });
+ }else{
+  dialog.innerHTML='<h3 id="sheet-title">Remove this post?</h3><p class="copy">This removes the reported post and closes this case. Other messages stay in the conversation.</p>'+
+   '<div class="actions">'+button('Cancel','close','pill')+button('Confirm removal','confirm-remove','pill primary')+'</div>'+
+   '<div class="actions">'+button('Simulate access loss before confirmation','revoke-next','pill')+'</div>';
+ }
+ dialog.addEventListener('click',event=>{
+  const control=event.target.closest('[data-action]');
+  if(!control)return;
+  const action=control.dataset.action;
+  if(action==='close')return closeSheet();
+  if(action==='report')return showSheet('report',true,root);
+  if(action==='retry'){retry=true;control.textContent='Next submit will need a retry';return;}
+  if(action==='revoke-report')return revoke();
+  if(action==='revoke-next'){revokeOnConfirm=true;control.textContent='Next action checks revoked access';return;}
+  if(action==='confirm-remove'){
+   if(revokeOnConfirm)revoked=true;
+   return finish('removed',true);
+  }
+  const fixtureAction=action==='fixture-reply'?'Reply':'Save for later';
+  control.textContent=fixtureAction+' · example';
+ });
+ dialog.addEventListener('cancel',event=>{event.preventDefault();closeSheet();});
+ document.body.append(dialog);
+ sheet=dialog;
+ dialog.showModal();
+ (kind==='report'?dialog.querySelector('select'):dialog.querySelector('button'))?.focus();
+}
+function formError(message){
+ const element=$('report-error');
+ element.textContent=message;
+ element.hidden=false;
+}
+function closeSheet(restore=true){
+ sheet?.close();
+ sheet?.remove();
+ sheet=null;
+ if(restore)(originRoot?.querySelector('[data-action="'+origin+'"]')??originRoot?.querySelector('.title'))?.focus();
+}
+function revoke(){
+ revoked=true;
+ closeSheet(false);
+ notice='';
+ render();
+ focusHeading();
+}
+function finish(outcome,confirmed=false){
+ const result=talk_report_resolve({p_report_id:fixture.caseId,p_outcome:outcome,p_confirm:confirmed});
+ closeSheet(false);
+ if(result.status==='unavailable')return revoke();
+ if(result.status==='invalid')return;
+ render();
+ focusHeading();
+}
+function bind(root,after){
+ root.addEventListener('click',event=>{
+  const action=event.target.closest('[data-action]')?.dataset.action;
+  if(action==='home'||action==='talk')return go(action);
+  if(action==='actions')return showSheet('actions',after,root);
+  if(!after)return;
+  if(action==='queue')return go('case');
+  if(action==='dismiss')return finish('dismissed');
+  if(action==='remove')return showSheet('confirm',true,root);
+ });
+}
+bind($('before-app'),false);
+bind($('after-app'),true);
+$('scene').addEventListener('change',event=>go(event.target.value));
+$('actor').addEventListener('change',event=>{
+ role=event.target.value;revoked=false;notice='';render();
+});
+$('theme').addEventListener('change',event=>document.documentElement.dataset.theme=event.target.value);
+document.querySelectorAll('button[data-mode]').forEach(control=>control.addEventListener('click',()=>{mode=control.dataset.mode;render();}));
+$('sample').addEventListener('click',loadExample);
+$('eligibility').addEventListener('click',()=>{if(!revoked)return revoke();revoked=false;render();focusHeading();});
+function simulateSourceClosure(outcome){
+ if(!report)return;
+ const {id,createdAt,reporter}=report;
+ closedRecord={id,createdAt,closedAt:fixture.resolvedAt,outcome,reporter};
+ report=null;
+ postState=outcome;
+ go('case');
+}
+$('source-delete').addEventListener('click',()=>simulateSourceClosure('removed'));
+$('source-expiry').addEventListener('click',()=>simulateSourceClosure('expired'));
+$('advance').addEventListener('click',()=>{closedRecord=null;render();focusHeading();});
+$('reset').addEventListener('click',()=>{
+ report=null;closedRecord=null;postState='visible';revoked=false;notice='';role='reader';go('talk');
+});
+
+const feedbackKey='lvz-talk-moderation-r1';
+let feedback={},previous=null;
+try{feedback=JSON.parse(localStorage.getItem(feedbackKey)??'{}')||{};}catch{}
+function readFeedback(){
+ $('decision').value=feedback[scene]?.decision??'';
+ $('notes').value=feedback[scene]?.notes??'';
+}
+function saveFeedback(message){
+ try{localStorage.setItem(feedbackKey,JSON.stringify(feedback));$('feedback-status').textContent=message;}
+ catch{$('feedback-status').textContent='Export your review before closing this tab.';}
+}
+$('save-feedback').addEventListener('click',()=>{
+ previous={scene,value:feedback[scene]};feedback[scene]={decision:$('decision').value,notes:$('notes').value};
+ saveFeedback('Saved on this browser.');
+});
+$('undo-feedback').addEventListener('click',()=>{
+ if(!previous)return;
+ if(previous.value)feedback[previous.scene]=previous.value;else delete feedback[previous.scene];
+ previous=null;readFeedback();saveFeedback('Last change undone.');
+});
+$('export-feedback').addEventListener('click',()=>{
+ const out=$('exported');
+ out.hidden=false;out.value=JSON.stringify({revision:'talk-moderation-r1',decisions:feedback},null,2);
+ out.focus();out.select();
+});
+if(params.get('case')==='pending')report=pendingExample();
+render();
+readFeedback();
+</script>
+</body>
+</html>

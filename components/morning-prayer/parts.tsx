@@ -1,10 +1,9 @@
 import type {ReactNode} from 'react';
-import {IconBox} from '../ui-kit';
 import styles from './morning-prayer.module.css';
 
-/** Summary line of a glass disclosure card: icon box, title, optional note; the chevron comes from CSS. */
+/** Compact disclosure row with an icon and optional note. */
 export function CardSummary({icon,title,note}:{icon:ReactNode;title:string;note?:ReactNode}){
- return <summary><IconBox>{icon}</IconBox><span className={styles.summaryTitle}>{title}</span>{note?<small>{note}</small>:null}</summary>;
+ return <summary><span className={styles.rowIcon} aria-hidden="true">{icon}</span><span className={styles.summaryTitle}>{title}</span>{note?<small>{note}</small>:null}</summary>;
 }
 
 /** Padlock for an action that is not open yet. */

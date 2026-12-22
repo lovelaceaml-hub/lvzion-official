@@ -1,7 +1,7 @@
 'use client';
 /** Small shared pieces of the Contacts screens (December 2026 look: grey section labels, rows without dividers,
  * grey empty boxes, the app's sheet for confirmations instead of the browser's box). */
-import {useEffect,useRef} from 'react';
+import {useEffect,useId,useRef} from 'react';
 import type {ReactNode,Ref} from 'react';
 import type {ContactSummary} from '../../lib/contacts/server-contract';
 
@@ -27,15 +27,11 @@ export function Heading({eyebrow,title,lede,level=1,headingRef}:{eyebrow?:ReactN
  const Tag=level===1?'h1':'h2';
  return <header className="ui-heading ct-heading">{eyebrow?<p className="ui-eyebrow">{eyebrow}</p>:null}<Tag className="ui-title" ref={headingRef} tabIndex={headingRef?-1:undefined}>{title}</Tag>{lede?<p>{lede}</p>:null}</header>;
 }
-export function Empty({icon,title,children,action}:{icon:ReactNode;title:string;children?:ReactNode;action?:ReactNode}){
- return <div className="ui-empty-state"><span className="ui-empty-icon" aria-hidden="true">{icon}</span><strong>{title}</strong>{children?<p>{children}</p>:null}{action}</div>;
+export function Empty({icon,title,children,action}:{icon?:ReactNode;title:string;children?:ReactNode;action?:ReactNode}){
+ return <div className="ui-empty-state">{icon&&<span className="ui-empty-icon" aria-hidden="true">{icon}</span>}<strong>{title}</strong>{children?<p>{children}</p>:null}{action}</div>;
 }
 export function Section({title,note,children}:{title:string;note?:ReactNode;children:ReactNode}){
  return <section className="ct-section" aria-label={title}><div className="ui-section-head"><h3>{title}</h3>{note?<span>{note}</span>:null}</div>{children}</section>;
-}
-export function Stat({label,value,note,onClick,pressed}:{label:string;value:ReactNode;note?:string;onClick?:()=>void;pressed?:boolean}){
- const inner=<><span>{label}</span><strong>{value}</strong>{note?<small>{note}</small>:null}</>;
- return onClick?<button type="button" className="ui-stat" aria-pressed={pressed} onClick={onClick}>{inner}</button>:<div className="ui-stat">{inner}</div>;
 }
 /** A choice of a few short options as a row of pills (one pressed). */
 export function Choices<T extends string>({label,value,options,onChange}:{label:string;value:T|null;options:readonly (readonly [T,string])[];onChange:(value:T)=>void}){
@@ -46,14 +42,21 @@ export type Confirm={title:string;message:string;action:string;danger?:boolean;r
 /** The app's sheet for a yes or no question (never the browser's confirm box). */
 export function ConfirmSheet({confirm,onClose}:{confirm:Confirm|null;onClose:()=>void}){
  const sheet=useRef<HTMLDialogElement>(null);
- useEffect(()=>{const d=sheet.current;if(!d)return;if(confirm&&!d.open)d.showModal();if(!confirm&&d.open)d.close();},[confirm]);
- return <dialog ref={sheet} className="ui-sheet ct-confirm" aria-label={confirm?.title??'Confirm'} onClose={onClose}>
+ const cancel=useRef<HTMLButtonElement>(null);
+ const titleId=useId(),messageId=useId();
+ useEffect(()=>{
+  const d=sheet.current;
+  if(!d)return;
+  if(confirm&&!d.open){d.showModal();cancel.current?.focus();}
+  if(!confirm&&d.open)d.close();
+ },[confirm]);
+ return <dialog ref={sheet} className="ui-sheet ct-confirm" aria-labelledby={titleId} aria-describedby={messageId} onClose={onClose}>
   {confirm&&<div className="ui-sheet-body">
-   <h2>{confirm.title}</h2>
-   <p>{confirm.message}</p>
+   <h2 id={titleId}>{confirm.title}</h2>
+   <p id={messageId}>{confirm.message}</p>
    <div className="ct-form-actions">
     <button type="button" className={'ui-button'+(confirm.danger?' ct-danger-fill':'')} onClick={()=>{const run=confirm.run;onClose();run();}}>{confirm.action}</button>
-    <button type="button" className="ui-button ui-button-secondary" onClick={onClose}>Cancel</button>
+    <button ref={cancel} type="button" className="ui-button ui-button-secondary" onClick={onClose}>Cancel</button>
    </div>
   </div>}
  </dialog>;

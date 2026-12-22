@@ -73,7 +73,7 @@ Since October 24, 2026 every app shares one design language, Liquid Opal (the At
 ## Checks
 
 ```bash
-node --experimental-strip-types --test tests/gospel-planning.test.ts tests/gospel-planning-database.test.ts
+node --experimental-strip-types --test tests/gospel-planning/gospel-planning.test.ts tests/gospel-planning/gospel-planning-database.test.ts
 node scripts/gospel-planning/test-races.mjs
 npm run build && npx playwright test tests/browser/gospel-planning.spec.ts
 ```

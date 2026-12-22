@@ -34,16 +34,34 @@ Nothing was deleted, and the old address `/modules/gospel-planning` redirects in
 - Little: the Gospel plan area now opens on Our Group, and its guide names follow-ups in Care.
 
 Database: `supabase/migrations/20261219020000_group_merge.sql` (depends on `20261218220000_preaching_module`; independent of
-`20261218010000_our_group_receipt_digest`). **Not applied to the hosted database**; release it together with the app build that
-carries these screens. Rollback: redeploy the previous build and run the reverse steps listed at the top of the migration.
+`20261218010000_our_group_receipt_digest`). Applied and released December 18. To roll back, redeploy the previous build and follow the reverse steps in the migration.
 
-Checks (fictional data only): `tests/group-merge-database.test.ts` (30), `tests/group-goals-database.test.ts`,
-`tests/group-hub-database.test.ts`, `tests/gospel-planning-database.test.ts` (leader parts, 58), `tests/gospel-planning.test.ts`,
+Checks (fictional data only): `tests/group-merge-database.test.ts` (30), `tests/group/group-goals-database.test.ts`,
+`tests/group/group-hub-database.test.ts`, `tests/gospel-planning/gospel-planning-database.test.ts` (leader parts, 58), `tests/gospel-planning/gospel-planning.test.ts`,
 `npm run build`, and the browser specs `group-goals`, `group-hub`, `gospel-planning` (now Our Group's Gospel plan) and `preaching`.
 
-Still to come (later slices): the real Contacts link for students (og-p04), a neutral "former member" label after offboarding
-(gp-d03), a field list that keeps care notes, student notes and overseer request text away from Little, and group events in the
-calendar link.
+Slice 3 (migration `20261219044000_group_contacts_former`, applied December 18, 2026 (released with dpl_2N9Ji1jvQqZ2dUoHyyB4BuhCfgNn), after `20261219020000`): a student links only to
+the teacher's own open Contacts record through a real foreign key (cleared if a record were ever removed; Contacts archives
+instead), and the lookups are plain SQL on `contacts_private.records` (og-p04). A shared record is never offered. Gospel
+history keeps a member who has left (status inactive) under the neutral label "Former member": overseer requests and their
+history, the published plan's responsible person and the roles list (gp-d03 a). Members who have left are not offered as the
+responsible person. Checks: `tests/group/group-contacts-link-database.test.ts` (runs the real Contacts migrations) and the Gospel
+database test (60).
+
+Slice 4 (migration `20261219054000_group_services_calendar`, applied December 18, 2026 (released with dpl_2N9Ji1jvQqZ2dUoHyyB4BuhCfgNn), after `20261219044000`): a group leader can
+open attendance for a service on the shared church services list (`app_private.church_services`, kept by Worship Duty);
+its date and name come from the list and follow it if it moves, a cancelled church service cancels the session, and the
+leader still opens each session by hand (og-d04 a, og-p07). Group gatherings
+are still typed in. The pick list shows scheduled services two weeks either side of today that the group has not opened yet.
+An event a member answers Going to appears in their private calendar link (og-s01) with its title, place and time only
+(no details, nobody else), and only while the member can still see the event: answering otherwise, cancelling the event
+or moving to another group or unit removes it (a placement or leadership change re-checks the member's events). One with
+no end shows as one hour; one with no start time is an all-day item (slice 5, migration `20261219073000_group_all_day_events`, after
+`20261219061500_all_day_activities`): Home and My Week say All day and the calendar link writes it as a date. Checks: `tests/group/group-services-calendar-database.test.ts`, the contract test and the
+`group-hub` browser spec.
+
+Little: the assistant's redact hook (frame thread) never reads care titles and details, student notes, log notes or
+overseer request text from Our Group.
 
 ## What it does
 
@@ -133,29 +151,25 @@ receipts), rewrites the two command functions to compare and store it, and drops
 recommended option assumed: purge now, fingerprint from then on). Retries of earlier requests still match. Results never held text.
 Nothing else changes.
 
-Status: written and tested on fictional data only (`tests/group-receipt-digest-database.test.ts`). **Not applied to the hosted
-database.** It is a production data correction and waits for Anthony's yes. After applying: run
-`vacuum (full) app_private.gg_receipts;` on its own so the removed text is not left in dead rows, read back that the `command`
-column is gone and every row has a fingerprint, then record the date, row count and result here and in the migration ledger.
-Copies inside Supabase's own backups age out on Supabase's schedule.
+Applied on December 21 UTC under a lock that required an empty table. The table had zero receipts before and after the rewrite. The separate full vacuum completed. Readback confirmed the command text column is absent, the digest functions are installed and row security remains active. See the [migration ledger](../HOSTED-MIGRATION-LEDGER.json).
 
 ## Checks (December 2, 2026, fictional data only)
 
 | Check | Result |
 | --- | --- |
 | `npm run typecheck` and `npm run build` | Passed |
-| `tests/group-goals.test.ts` (contract, limits, messages, display helpers) | 7 passed |
-| `tests/group-goals-database.test.ts` (PGlite, all migrations, fictional seed) | 100 assertions passed |
-| `tests/group-hub-database.test.ts` (students, Contacts link with a stand-in table, care privacy, attendance, calendar) | 74 assertions passed |
+| `tests/group/group-goals.test.ts` (contract, limits, messages, display helpers) | 7 passed |
+| `tests/group/group-goals-database.test.ts` (PGlite, all migrations, fictional seed) | 100 assertions passed |
+| `tests/group/group-hub-database.test.ts` (students, Contacts link with a stand-in table, care privacy, attendance, calendar) | 74 assertions passed |
 | `tests/browser/group-goals.spec.ts` and `group-hub.spec.ts` (phone size, real page, real SQL in memory) | 2 passed |
-| Related: `tests/appearance.test.ts`, `tests/fresh-start.test.ts`, `tests/open-access-group-placement-database.test.ts`, `tests/gospel-planning-database.test.ts` | Passed |
+| Related: `tests/appearance.test.ts`, `tests/fresh-start.test.ts`, `tests/open-access-group-placement-database.test.ts`, `tests/gospel-planning/gospel-planning-database.test.ts` | Passed |
 
 Not run: the full repository suite (needs Anthony's explicit approval). No hosted database, real sign-in or physical phone was used.
 
 Run again:
 
 ```bash
-node --experimental-strip-types --test tests/group-goals.test.ts tests/group-goals-database.test.ts tests/group-hub-database.test.ts tests/group-receipt-digest-database.test.ts
+node --experimental-strip-types --test tests/group/group-goals.test.ts tests/group/group-goals-database.test.ts tests/group/group-hub-database.test.ts tests/group-receipt-digest-database.test.ts
 npm run build && npx playwright test tests/browser/group-goals.spec.ts tests/browser/group-hub.spec.ts --trace off
 ```
 

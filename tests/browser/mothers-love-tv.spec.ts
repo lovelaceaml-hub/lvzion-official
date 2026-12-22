@@ -31,3 +31,72 @@ test('only lvz.app may frame the TV; every other page refuses framing',async({re
  const other=await request.get('/mothers-love');
  expect(other.headers()['content-security-policy']).toContain("frame-ancestors 'none'");
 });
+
+test('a slow TV renderer displays every page of a long message before changing slides',async({page})=>{
+ await page.addInitScript(()=>{
+  if(!location.pathname.endsWith('/mothers-love/tv/renderer.html'))return;
+  const callbacks:FrameRequestCallback[]=[];
+  let time=performance.now();
+  Object.defineProperty(performance,'now',{value:()=>time});
+  window.requestAnimationFrame=callback=>callbacks.push(callback);
+  Object.assign(window,{advanceTvFrames:(count:number)=>{
+   for(let i=0;i<count;i++){
+    time+=250;
+    for(const callback of callbacks.splice(0))callback(time);
+   }
+  }});
+ });
+ const ml=await openManage(page,{as:member.gina,path:'/mothers-love/tv'});
+ try{
+  const message=Array.from({length:45},(_,i)=>'W'+(i+1)).join('\n');
+  await ml.send(3,{ids:[1,2,3,4,5,6,7,8,9],message});
+  await ml.open();
+  const frame=page.frame({url:/\/mothers-love\/tv\/renderer\.html/}) ??
+   await page.waitForEvent('framenavigated',{predicate:f=>f.url().endsWith('/mothers-love/tv/renderer.html')});
+  const first=frame.locator('#stage .scene[data-scene="1"]');
+  await expect(first).toBeVisible();
+  const advance=(count:number)=>frame.evaluate(count=>{
+   (window as unknown as {advanceTvFrames:(count:number)=>void}).advanceTvFrames(count);
+  },count);
+  const readPages=await frame.evaluate(()=>{
+   const fixture=window as unknown as {advanceTvFrames:(count:number)=>void; colorPolishRuntime:{setPlaying:(playing:boolean)=>void}};
+   const indicator=()=>document.querySelector('#stage .orb-page-indicator:not([hidden])')?.textContent?.trim();
+   const words=()=>document.querySelector('#stage .message')?.textContent;
+   const first=indicator();
+   fixture.colorPolishRuntime.setPlaying(false);
+   fixture.advanceTvFrames(40);
+   const held=indicator()===first;
+   fixture.colorPolishRuntime.setPlaying(true);
+   const pages=[{indicator:first,text:words(),frame:0}];
+   for(let i=1;i<=160;i++){
+    fixture.advanceTvFrames(1);
+    const current=indicator();
+    if(current!==pages.at(-1)?.indicator)pages.push({indicator:current,text:words(),frame:i});
+    if(current?.endsWith('COMPLETE'))break;
+   }
+   return {held,pages};
+  });
+  expect(readPages.held).toBe(true);
+  const pages=readPages.pages;
+  expect(pages.length).toBeGreaterThanOrEqual(3);
+  expect(pages.at(-1)?.indicator).toMatch(/COMPLETE$/);
+  expect(pages.map(page=>page.text).join('')).toBe(message);
+  for(let i=1;i<pages.length;i++)expect(pages[i].frame-pages[i-1].frame).toBeGreaterThanOrEqual(36);
+
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const still=()=>frame.evaluate(()=>(window as unknown as {colorPolishRuntime:{getState:()=>{still:boolean;sceneDwellAge:number}}}).colorPolishRuntime.getState());
+  await expect.poll(async()=>(await still()).still).toBe(true);
+  const heldAge=(await still()).sceneDwellAge;
+  await advance(40);
+  expect((await still()).sceneDwellAge).toBe(heldAge);
+  await expect(frame.locator('#stage .orb-page-indicator:not([hidden])').first()).toHaveText(/COMPLETE$/);
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await expect.poll(async()=>(await still()).still).toBe(false);
+
+  await advance(233-(pages.at(-1)?.frame??0));
+  await expect(first).toBeVisible();
+  await expect(frame.locator('#scene-countdown-number')).toHaveText(/^[1-3]$/);
+  await advance(10);
+  await expect(frame.locator('#stage .scene[data-scene="2"]')).toBeAttached();
+ }finally{await ml.close();}
+});

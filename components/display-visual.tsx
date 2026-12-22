@@ -1,7 +1,7 @@
 'use client';
-import {useEffect,useRef} from 'react';
-import type{DisplayKind,DisplayRooms,DisplaySlide} from '../lib/continuous-display/live-contract';
-import {MOTHERS_LOVE_TV} from '../lib/continuous-display/live-contract';
+import {useEffect,useRef,useState} from 'react';
+import type{DisplayKind,DisplayNotices,DisplayRooms,DisplayServices,DisplaySlide} from '../lib/continuous-display/live-contract';
+import {churchLocal,MOTHERS_LOVE_TV} from '../lib/continuous-display/live-contract';
 type Props={
  slide?:DisplaySlide|null;preview?:boolean;
  /** Where a picture or video file is opened from; the TV and manager previews use different checks. */
@@ -18,8 +18,12 @@ type Props={
  onSoundBlocked?:()=>void;
  /** A just-published Mother's Love recognition to welcome with its arrival. */
  welcomeId?:string|null;
+ /** Announcements marked for the TV, for a notices slide. */
+ notices?:DisplayNotices|null;
+ /** Today's services and the departments serving, for a serving slide. */
+ services?:DisplayServices|null;
 };
-const eyebrows:Record<DisplayKind,string>={announcement:'Announcement',schedule:'Schedule',event:'Upcoming event',campaign:'Campaign',image:'Picture',video:'Video',rooms:'Study rooms','mothers-love':"The Words of Mother's Love"};
+const eyebrows:Record<DisplayKind,string>={announcement:'Announcement',schedule:'Schedule',event:'Upcoming event',campaign:'Campaign',image:'Picture',video:'Video',rooms:'Study rooms','mothers-love':"The Words of Mother's Love",notices:'Announcements',serving:'Serving today'};
 function dateParts(value?:string){
  if(!value||!/^\d{4}-\d{2}-\d{2}$/.test(value))return null;
  const d=new Date(value+'T12:00:00Z');if(!Number.isFinite(d.getTime()))return null;
@@ -33,6 +37,18 @@ export function clockLabel(value:string){
 const MAX_ROOM_ROWS=7;
 const mark=<p className="cd-mark" aria-hidden="true">LV<span>Zion</span></p>;
 const DAY_START=600,DAY_END=1380;
+/** Where the lobby QR code sends someone who wants a free room (cd-s06). */
+const ROOMS_PATH='/modules/study-rooms';
+function RoomsQr(){
+ const [svg,setSvg]=useState('');
+ useEffect(()=>{
+  let live=true;
+  void import('qrcode').then(QR=>QR.toString(window.location.origin+ROOMS_PATH,{type:'svg',margin:1,errorCorrectionLevel:'M'}))
+   .then(markup=>{if(live)setSvg(markup);}).catch(()=>{});
+  return()=>{live=false;};
+ },[]);
+ return svg?<span className="cd-rooms-qr" aria-hidden="true" dangerouslySetInnerHTML={{__html:svg}}/>:null;
+}
 const minutes=(v:string)=>Number(v.slice(0,2))*60+Number(v.slice(3,5));
 /**
  * The lobby rooms screen (Anthony, 2026-12-17: a rooms-only screen in the old lobby style): one card per room
@@ -57,7 +73,7 @@ function RoomCards({rooms,nowClock}:{rooms:DisplayRooms;nowClock?:string}){
     </div>
    </div>;})}
   </div>
-  <p className="cd-rooms-reserve">Reserve a room in lvz.app</p>
+  <div className="cd-rooms-reserve"><RoomsQr/><p>Scan to reserve a free room in lvz.app</p></div>
  </>;
 }
 function RoomsBoard({slide,rooms,nowClock,preview}:{slide:DisplaySlide;rooms?:DisplayRooms|null;nowClock?:string;preview:boolean}){
@@ -113,8 +129,26 @@ function MediaSlide({slide,preview,mediaSrc,onMediaEnd,sound,onSoundBlocked}:{sl
   {preview&&<span className="cd-preview-mark">Preview, not on the TV</span>}
  </section>;
 }
+/** How long the Mother's Love frame may take to load before the TV skips it (cd-f20). */
+const FRAME_LOAD_MS=20000;
 /** The real Mother's Love TV, loaded only during its turn so its song plays only then. */
-function MothersLoveSlide({slide,preview,welcomeId}:{slide:DisplaySlide;preview:boolean;welcomeId?:string|null}){
+function MothersLoveSlide({slide,preview,welcomeId,onFail}:{slide:DisplaySlide;preview:boolean;welcomeId?:string|null;onFail?:()=>void}){
+ const frame=useRef<HTMLIFrameElement>(null);
+ const loaded=useRef(false);
+ useEffect(()=>{
+  if(preview)return;
+  const timer=setTimeout(()=>{if(!loaded.current)onFail?.();},FRAME_LOAD_MS);
+  return()=>clearTimeout(timer);
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[preview]);
+ // lvz.app's own TV is on this site, so the page can see a missing or empty renderer and skip it at once.
+ const checkLoaded=()=>{
+  loaded.current=true;
+  try{
+   const doc=frame.current?.contentDocument;
+   if(doc&&(/^404\b/.test(doc.title)||!doc.body||doc.body.childElementCount===0))onFail?.();
+  }catch{/* The old site is another origin; only the load timer applies to it. */}
+ };
  if(preview)return <section className="cd-slide cd-fallback cd-kind-ml" aria-label={slide.title}>
   <div className="cd-copy"><p className="cd-eyebrow">{eyebrows['mothers-love']}</p><h1>{slide.title}</h1>
    <p className="cd-body">The live Mother's Love TV plays here on the TV, and comes on by itself when a new recognition is published.</p></div>
@@ -122,13 +156,57 @@ function MothersLoveSlide({slide,preview,welcomeId}:{slide:DisplaySlide;preview:
  </section>;
  const src=MOTHERS_LOVE_TV+(welcomeId?'?welcome='+encodeURIComponent(welcomeId):'');
  return <section className="cd-slide cd-kind-ml" aria-label={slide.title}>
-  <iframe className="cd-ml-frame" src={src} title={slide.title} allow="autoplay; fullscreen" referrerPolicy="no-referrer"/>
+  <iframe ref={frame} className="cd-ml-frame" src={src} title={slide.title} allow="autoplay; fullscreen" referrerPolicy="no-referrer" onLoad={checkLoaded}/>
  </section>;
 }
-export default function DisplayVisual({slide,preview=false,mediaSrc,rooms,nowClock,onMediaEnd,sound,onSoundBlocked,welcomeId}:Props){
+const time=(instant:string)=>clockLabel(churchLocal(instant).slice(11,16));
+/** Announcements marked for the TV in the Announcements app: written once there, never retyped here (cd-d03 a). */
+function NoticesSlide({slide,notices,preview}:{slide:DisplaySlide;notices?:DisplayNotices|null;preview:boolean}){
+ const items=notices?.items??[];
+ const shown=items.slice(0,items.length===1?1:3),more=items.length-shown.length;
+ return <section className="cd-slide cd-kind-notices" aria-label={slide.title}>
+  <div className="cd-art" aria-hidden="true"><i/><i/><i/></div>
+  <div className="cd-copy cd-rooms-copy">
+   <p className="cd-eyebrow">{eyebrows.notices}</p>
+   <h1>{slide.title}</h1>
+   {slide.body&&<p className="cd-body">{slide.body}</p>}
+   {!items.length?<p className="cd-rooms-empty">{preview?'Announcements marked “Show on the church TV” appear here on the TV, pinned first. With none, the TV skips this slide.':'No announcements right now.'}</p>
+   :<div className="cd-notices" role="list" data-single={items.length===1||undefined}>{shown.map(n=><div className="cd-notice" role="listitem" key={n.id}>
+     <strong>{n.title}</strong>{n.body&&<span>{n.body}</span>}</div>)}
+    {more>0&&<p className="cd-rooms-more">and {more} more in lvz.app</p>}</div>}
+  </div>
+  {mark}
+  {preview&&<span className="cd-preview-mark">Preview, not on the TV</span>}
+ </section>;
+}
+/** Today's services and the departments serving them. Never a member's name (cd-d01 a). */
+function ServingSlide({slide,services,nowClock,preview}:{slide:DisplaySlide;services?:DisplayServices|null;nowClock?:string;preview:boolean}){
+ const date=services?dateParts(services.date):null;
+ // Services that have ended drop off (Las Vegas clock; a service ends on the day it starts).
+ // Only services that start today; the list may also hold one just across midnight for the Mother's Love length.
+ const left=(services?.services??[]).filter(v=>churchLocal(v.startsAt).slice(0,10)===services!.date
+  &&(!nowClock||churchLocal(v.endsAt).slice(0,10)!==services!.date||churchLocal(v.endsAt).slice(11,16)>nowClock));
+ return <section className="cd-slide cd-kind-serving" aria-label={slide.title}>
+  <div className="cd-art" aria-hidden="true"><i/><i/><i/></div>
+  <div className="cd-copy cd-rooms-copy">
+   <p className="cd-eyebrow">{date?`${date.weekday}, ${date.month} ${date.day}`:eyebrows.serving}</p>
+   <h1>{slide.title}</h1>
+   {slide.body&&<p className="cd-body">{slide.body}</p>}
+   {!left.length?<p className="cd-rooms-empty">{preview?'Today’s services and the departments serving appear here on the TV, without names. With no service left today, the TV skips this slide.':'No more services today.'}</p>
+   :<div className="cd-rooms" role="list">{left.slice(0,4).map((v,i)=><div className="cd-room-row cd-serving-row" role="listitem" key={i}>
+     <strong>{time(v.startsAt)}</strong><span>{v.name}{v.place!=='Main Sanctuary'?` · ${v.place}`:''}</span>
+     <small>{v.departments.length?v.departments.join(' · '):'Serving departments to be announced'}</small></div>)}</div>}
+  </div>
+  {mark}
+  {preview&&<span className="cd-preview-mark">Preview, not on the TV</span>}
+ </section>;
+}
+export default function DisplayVisual({slide,preview=false,mediaSrc,rooms,nowClock,onMediaEnd,sound,onSoundBlocked,welcomeId,notices,services}:Props){
  if(!slide)return <section className="cd-slide cd-fallback"><div className="cd-art" aria-hidden="true"><i/><i/><i/></div><div className="cd-copy"><p className="cd-eyebrow">LV Zion</p><h1>Welcome.</h1><p className="cd-body">The display is taking a quiet moment.</p></div></section>;
  if(slide.kind==='image'||slide.kind==='video')return <MediaSlide slide={slide} preview={preview} mediaSrc={mediaSrc} onMediaEnd={onMediaEnd} sound={sound} onSoundBlocked={onSoundBlocked}/>;
- if(slide.kind==='mothers-love')return <MothersLoveSlide slide={slide} preview={preview} welcomeId={welcomeId}/>;
+ if(slide.kind==='mothers-love')return <MothersLoveSlide slide={slide} preview={preview} welcomeId={welcomeId} onFail={onMediaEnd}/>;
+ if(slide.kind==='notices')return <NoticesSlide slide={slide} notices={notices} preview={preview}/>;
+ if(slide.kind==='serving')return <ServingSlide slide={slide} services={services} nowClock={nowClock} preview={preview}/>;
  if(slide.kind==='rooms')return <RoomsBoard slide={slide} rooms={rooms} nowClock={nowClock} preview={preview}/>;
  const date=dateParts(slide.date);
  return <section className={`cd-slide cd-style-${slide.style} cd-kind-${slide.kind}`} aria-label={slide.title}>
