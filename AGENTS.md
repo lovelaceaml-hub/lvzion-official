@@ -24,6 +24,8 @@ Use authorized real data in the live interface, private previews and verificatio
 
 On an open Duo, put related work on opposite sides and keep the hinge clear. When Little occupies one side, the app fits the other. Keep the selected item, draft, focus and scroll position when folding, rotating or opening the keyboard. Check closed, partly open and open in the simulator when available. See the [Duo guide](docs/design/iphone-duo/README.md).
 
+[LVZ Studio](docs/PLATFORM.md#lvz-studio) is an owner tool. Include new and moved pages, actions, access checks, API routes and module guides in its private catalog. Keep owner counts and real previews behind the LVZ owner check. Do not embed the production website or copy private records into Studio drafts.
+
 ## December 2026 redesign (Anthony, 2026-12-10 and 2026-12-11)
 
 Anthony's words on 2026-12-11: "Yes whole app same pr EXCEPT concert" and, on the bottom bar and Apps button, "completely new design rules." On the assistant: "everywhere, duty topic and study rooms for now. I will continue to add it more and more. the end goal is to be comprehensively knowledgable and helpful for the entire app".
