@@ -6,7 +6,7 @@ export type StudioSummary = {
  modules: {name: string; status: ModuleStatus}[];
  members: {active: number; withSignIn: number};
  matching: {confirmed: number; open: number; exceptions: number; skipped: number};
- worshipDuty: {unfilledAssignments: number};
+ worshipDuty: {unfilledAssignments: number; pendingMatches: number};
  studyRooms: {nextBookingDate: string | null; upcomingBookings: number};
  workMission: {
   team: 'brothers' | 'sisters';

@@ -6,7 +6,7 @@ language plpgsql stable security definer set search_path='' as $$
 declare
  today date := (statement_timestamp() at time zone 'America/Los_Angeles')::date;
 begin
- if not app_private.is_owner(app_private.current_member_id()) then
+ if app_private.is_owner(app_private.current_member_id()) is not true then
   raise exception 'Owner required' using errcode='42501';
  end if;
 
@@ -31,11 +31,14 @@ begin
    ) from app_private.onboarding_matches where source='worship-duty'
   ),
   'worshipDuty',(
-   select jsonb_build_object('unfilledAssignments',count(*))
+   select jsonb_build_object(
+    'unfilledAssignments',count(*) filter (where a.member_id is null and not coalesce(a.legacy_held,false)),
+    'pendingMatches',count(*) filter (where a.legacy_held)
+   )
    from app_private.worship_services s
    join app_private.worship_duties d on app_private.worship_has_duty(s.worship_type,s.period,d.id)
    left join app_private.worship_assignments a on a.service_id=s.id and a.duty_id=d.id
-   where a.member_id is null and s.status<>'cancelled' and s.begins_at>=statement_timestamp()
+   where s.status<>'cancelled' and s.begins_at>=statement_timestamp()
   ),
   'studyRooms',(
    select jsonb_build_object('nextBookingDate',min(book_day),'upcomingBookings',count(*))

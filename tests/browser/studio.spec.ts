@@ -10,7 +10,7 @@ const summary: StudioSummary = {
  modules: [],
  members: {active: 0, withSignIn: 0},
  matching: {confirmed: 0, open: 0, exceptions: 0, skipped: 0},
- worshipDuty: {unfilledAssignments: 1},
+ worshipDuty: {unfilledAssignments: 1, pendingMatches: 2},
  studyRooms: {nextBookingDate: null, upcomingBookings: 0},
  workMission: [{team: 'brothers', enabled: true, nextGatheringDate: null, upcomingGatherings: 0,
   seriesLinkConfigured: true, readyLeaders: 0}],
@@ -113,7 +113,8 @@ test('Studio guards access and keeps the owner snapshot usable beside Little', a
    .toHaveAttribute('href', '/members/manage?tab=manage');
   const operations = page.getByRole('region', {name: 'Operations'});
   const apps = page.getByRole('region', {name: 'App status'});
-  await expect(operations.getByText('1 upcoming slot without a matched member')).toBeVisible();
+  await expect(operations.getByText('1 vacant upcoming slot')).toBeVisible();
+  await expect(operations.getByText('2 occupied slots awaiting a match')).toBeVisible();
   const team = operations.getByRole('link', {name: /Work Mission · Brothers/});
   await expect(team).toContainText('No upcoming verified gatherings');
   await expect(team).toContainText('Series link on file');

@@ -57,7 +57,7 @@ test('Studio returns only owner aggregates after the database verifies current a
    await db.query("select public.complete_self_service_enrollment('Owner Example')");
    const empty = await read();
    assert.deepEqual(empty.members, {active: 0, withSignIn: 0});
-   assert.deepEqual(empty.worshipDuty, {unfilledAssignments: 0});
+   assert.deepEqual(empty.worshipDuty, {unfilledAssignments: 0, pendingMatches: 0});
    assert.deepEqual(empty.studyRooms, {nextBookingDate: null, upcomingBookings: 0});
    assert.deepEqual(empty.workMission, []);
    assert.deepEqual(empty.mothersLove, {held: 0, published: 0});
@@ -89,24 +89,54 @@ test('Studio returns only owner aggregates after the database verifies current a
    assert.doesNotMatch(JSON.stringify(populated), /Private (?:Match|Sender|Recipient|Message|Series)|example\.invalid|[a-f0-9]{8}-[a-f0-9]{4}-/i);
   });
 
-  await t.test('required upcoming slots count even before assignment rows exist', async () => {
+  await t.test('upcoming vacancies exclude held and confirmed assignments', async () => {
    await db.exec(`
     reset role;
     update app_private.worship_duties set active=false where id<>'opening_prayer';
+    insert into app_private.app_modules(module_key,display_name,short_name,route_path,status,approved_at)
+    values ('worship-duty','Worship Duty','Duty','/modules/worship-duty','approved',now())
+    on conflict (module_key) do update set status='approved',approved_at=now();
+    insert into public.departments(name) values ('Fictional Worship');
+    update app_private.worship_departments set department_id=(select id from public.departments where name='Fictional Worship')
+    where department_key='Worship';
+    insert into public.age_categories(name) values ('Fictional Studio age category');
+    insert into public.church_groups(name,age_category_id)
+    select 'Fictional Studio group',id from public.age_categories where name='Fictional Studio age category';
+    insert into public.church_units(name,group_id)
+    select 'Fictional Studio unit',id from public.church_groups where name='Fictional Studio group';
+    insert into public.member_placements(member_id,group_id,unit_id,started_at)
+    select a.member_id,u.group_id,u.id,now()-interval '1 day'
+    from app_private.account_links a cross join public.church_units u
+    where a.auth_user_id='${member}' and u.name='Fictional Studio unit';
+    update public.members m set status='active'
+    from app_private.account_links a where a.member_id=m.id and a.auth_user_id='${member}';
+    insert into public.department_memberships(member_id,department_id,started_at)
+    select a.member_id,w.department_id,now()-interval '1 day'
+    from app_private.account_links a cross join app_private.worship_departments w
+    where a.auth_user_id='${member}' and w.department_key='Worship';
+    insert into app_private.worship_qualifications(member_id,duty_id)
+    select member_id,'opening_prayer' from app_private.account_links where auth_user_id='${member}';
     insert into app_private.worship_services(worship_type,period,begins_at,ends_at,status)
-    values ('Regular Worship','Morning',now()+interval '1 day',now()+interval '25 hours','draft'),
-     ('Regular Worship','Morning',now()+interval '2 days',now()+interval '49 hours','cancelled'),
-     ('Regular Worship','Morning',now()-interval '1 day',now()-interval '23 hours','published');
+    values ('Vacant Service','Morning',now()+interval '1 day',now()+interval '25 hours','draft'),
+     ('Held Service','Morning',now()+interval '2 days',now()+interval '49 hours','published'),
+     ('Assigned Service','Morning',now()+interval '3 days',now()+interval '73 hours','published'),
+     ('Cancelled Service','Morning',now()+interval '4 days',now()+interval '97 hours','cancelled'),
+     ('Past Service','Morning',now()-interval '1 day',now()-interval '23 hours','published');
+    insert into app_private.worship_assignments(service_id,duty_id,legacy_held)
+    select id,'opening_prayer',true from app_private.worship_services where worship_type in ('Held Service','Past Service');
+    insert into app_private.worship_assignments(service_id,duty_id,member_id)
+    select s.id,'opening_prayer',a.member_id from app_private.worship_services s cross join app_private.account_links a
+    where s.worship_type='Assigned Service' and a.auth_user_id='${member}';
     set role authenticated;
    `);
-   assert.equal((await read()).worshipDuty.unfilledAssignments, 1);
+   assert.deepEqual((await read()).worshipDuty, {unfilledAssignments: 1, pendingMatches: 1});
    await db.exec(`
     reset role;
     insert into app_private.worship_assignments(service_id,duty_id)
-    select id,'opening_prayer' from app_private.worship_services where status='draft';
+    select id,'opening_prayer' from app_private.worship_services where worship_type='Vacant Service';
     set role authenticated;
    `);
-   assert.equal((await read()).worshipDuty.unfilledAssignments, 1);
+   assert.deepEqual((await read()).worshipDuty, {unfilledAssignments: 1, pendingMatches: 1});
   });
 
   await t.test('mismatched, expired and disabled owner sessions fail closed', async () => {

@@ -25,8 +25,12 @@ function Operations({summary}: {summary: StudioSummary}) {
     ? `Worship Duty matches · ${matching.confirmed} confirmed · ${matching.open} open · ${matching.exceptions} exceptions · ${matching.skipped} skipped`
     : 'No Worship Duty matches listed'}</span>
   </>} className={styles.row} />
-  <Row title="Worship Duty" href="/modules/worship-duty" detail={worshipDuty.unfilledAssignments
-   ? `${worshipDuty.unfilledAssignments} upcoming ${worshipDuty.unfilledAssignments === 1 ? 'slot' : 'slots'} without a matched member` : 'No upcoming slots without a matched member'} />
+  <Row title="Worship Duty" href="/modules/worship-duty" className={styles.row} detail={<>
+   <span>{worshipDuty.unfilledAssignments
+    ? `${worshipDuty.unfilledAssignments} vacant upcoming ${worshipDuty.unfilledAssignments === 1 ? 'slot' : 'slots'}`
+    : 'No vacant upcoming slots'}</span>
+   {worshipDuty.pendingMatches > 0 ? <span>{worshipDuty.pendingMatches} occupied {worshipDuty.pendingMatches === 1 ? 'slot' : 'slots'} awaiting a match</span> : null}
+  </>} />
   <Row title="Study Rooms" href="/modules/study-rooms" detail={studyRooms.nextBookingDate
    ? `${studyRooms.upcomingBookings} bookings from today · Next ${dateLabel(studyRooms.nextBookingDate)}`
    : 'No confirmed bookings from today'} />
