@@ -27,6 +27,8 @@
 
 ## Implementation and operating notes
 
+New ticket and invitation registrations close at midnight after the event in Las Vegas. The cutoff also applies to staff walk-ins and holds automatic registration receipts for elapsed events. Existing tickets, organizer history, surveys and explicit ticket recovery stay available under their existing rules.
+
 After creating invitations, members can tap **Share invitation link** or **Copy link** for each guest. The member’s confirmation email also includes the guest’s personal RSVP link. **View my invitation statuses** opens the share actions directly alongside pending invitations. If an email is missing, **Tickets & help** can email the tickets or a fresh invitation status link.
 
 To help a member register, choose **I am a member → I am registering another member** and enter the member’s full name and group leader. Save or share the QR shown on screen before selecting **Register another member**. The tracker lists each attendee as a registered Member. At the door, staff can scan the QR or find the attendee by name.

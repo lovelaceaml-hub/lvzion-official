@@ -1626,6 +1626,14 @@
  },
  "unapplied_repository_migrations": [
   {
+   "name": "concert_elapsed_registration",
+   "repository_version": "20261224040000",
+   "source": "supabase/migrations/20261224040000_concert_elapsed_registration.sql",
+   "status": "not applied",
+   "note": "Close new Concert registrations and automatic mail after the event day in Las Vegas.",
+   "source_sha256": "db6b448e1a71d8f5f4a2eadd7be5022a94b8c93bf700ea92904669acde9d24fa"
+  },
+  {
    "name": "work_mission_teams",
    "repository_version": "20261224030000",
    "source": "supabase/migrations/20261224030000_work_mission_teams.sql",
