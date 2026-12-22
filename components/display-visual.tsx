@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import type{DisplayKind,DisplayNotices,DisplayRooms,DisplayServices,DisplaySlide} from '../lib/continuous-display/live-contract';
-import {churchLocal,MOTHERS_LOVE_TV} from '../lib/continuous-display/live-contract';
+import {churchLocal} from '../lib/continuous-display/live-contract';
 type Props={
  slide?:DisplaySlide|null;preview?:boolean;
  /** Where a picture or video file is opened from; the TV and manager previews use different checks. */
@@ -144,17 +144,15 @@ function MothersLoveSlide({slide,preview,welcomeId,onFail}:{slide:DisplaySlide;p
  // lvz.app's own TV is on this site, so the page can see a missing or empty renderer and skip it at once.
  const checkLoaded=()=>{
   loaded.current=true;
-  try{
-   const doc=frame.current?.contentDocument;
-   if(doc&&(/^404\b/.test(doc.title)||!doc.body||doc.body.childElementCount===0))onFail?.();
-  }catch{/* The old site is another origin; only the load timer applies to it. */}
+  const doc=frame.current?.contentDocument;
+  if(doc&&(/^404\b/.test(doc.title)||!doc.body||doc.body.childElementCount===0))onFail?.();
  };
  if(preview)return <section className="cd-slide cd-fallback cd-kind-ml" aria-label={slide.title}>
   <div className="cd-copy"><p className="cd-eyebrow">{eyebrows['mothers-love']}</p><h1>{slide.title}</h1>
    <p className="cd-body">The live Mother's Love TV plays here on the TV, and comes on by itself when a new recognition is published.</p></div>
   <span className="cd-preview-mark">Preview, not on the TV</span>
  </section>;
- const src=MOTHERS_LOVE_TV+(welcomeId?'?welcome='+encodeURIComponent(welcomeId):'');
+ const src='/mothers-love/tv'+(welcomeId?'?welcome='+encodeURIComponent(welcomeId):'');
  return <section className="cd-slide cd-kind-ml" aria-label={slide.title}>
   <iframe ref={frame} className="cd-ml-frame" src={src} title={slide.title} allow="autoplay; fullscreen" referrerPolicy="no-referrer" onLoad={checkLoaded}/>
  </section>;

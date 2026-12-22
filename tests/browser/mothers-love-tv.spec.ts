@@ -9,6 +9,7 @@ test('the TV shows published recognitions, never senders or waiting ones, and go
   await ml.send(1,{ids:[2]});await ml.send(2,{held:true});
   await ml.open();
   const tv=page.frameLocator('iframe[title="The Words of Mother\'s Love"]');
+  await expect(page.locator('iframe[title="The Words of Mother\'s Love"]')).toHaveAttribute('sandbox','allow-scripts');
   await expect(tv.locator('#tv')).toBeVisible();
   await expect(tv.locator('.brand')).toContainText('MOTHER');
   await expect(tv.locator('body')).toContainText('Fictional Recipient 1',{timeout:15000});
@@ -26,8 +27,10 @@ test('the TV shows published recognitions, never senders or waiting ones, and go
 });
 
 test('only lvz.app may frame the TV; every other page refuses framing',async({request})=>{
- const tv=await request.get('/mothers-love/tv/renderer.html');
- expect(tv.headers()['content-security-policy']).toContain("frame-ancestors 'self'");
+ for(const path of ['/mothers-love/tv','/mothers-love/tv/renderer.html']){
+  const tv=await request.get(path);
+  expect(tv.headers()['content-security-policy']).toContain("frame-ancestors 'self'");
+ }
  const other=await request.get('/mothers-love');
  expect(other.headers()['content-security-policy']).toContain("frame-ancestors 'none'");
 });

@@ -33,7 +33,7 @@ test('announcements from the app, then a serving board with departments and no n
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 test('a slide with nothing to show is skipped, and the Mother\'s Love slide plays longer around services',async({page})=>{
- await page.route('https://mothers-love.vercel.app/**',route=>route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><title>Fictional TV</title><main>Fictional</main>'}));
+ await page.route(/\/mothers-love\/tv(?:\?.*)?$/,route=>route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><title>Fictional TV</title><main>Fictional</main>'}));
  await tv(page,packet({
   slides:[
    {id:'news-1',kind:'notices',style:'editorial',title:'Announcements',duration:20},
@@ -65,27 +65,27 @@ test('a featured announcements slide with nothing to show does not hold the scre
  await expect(page.getByRole('region',{name:'Announcements'})).toHaveCount(0);
 });
 test('a Mother\'s Love frame that never loads is skipped instead of left blank',async({page})=>{
- await page.route('https://mothers-love.vercel.app/**',()=>{/* never answers */});
+ await page.route(/\/mothers-love\/tv(?:\?.*)?$/,()=>{/* never answers */});
  await tv(page,packet({
   slides:[
    {id:'ml-1',kind:'mothers-love',style:'editorial',title:"The Words of Mother's Love",duration:600},
    {id:'text-1',kind:'announcement',style:'editorial',title:'Fictional welcome',body:'Welcome to the fictional church.',duration:10},
   ],mothersLove:{latestId:null,latestAt:null},
  }));
- await page.goto('/display');
+ await page.goto('/display',{waitUntil:'domcontentloaded'});
  await expect(page.locator('iframe.cd-ml-frame')).toBeAttached();
  await page.clock.runFor(21000);
  await expect(page.getByRole('region',{name:'Fictional welcome'})).toBeVisible();
 });
 test('a featured Mother\'s Love frame that never loads gives the screen back',async({page})=>{
- await page.route('https://mothers-love.vercel.app/**',()=>{/* never answers */});
+ await page.route(/\/mothers-love\/tv(?:\?.*)?$/,()=>{/* never answers */});
  await tv(page,packet({
   slides:[
    {id:'ml-1',kind:'mothers-love',style:'editorial',title:"The Words of Mother's Love",duration:600},
    {id:'text-1',kind:'announcement',style:'editorial',title:'Fictional welcome',body:'Welcome to the fictional church.',duration:10},
   ],mothersLove:{latestId:null,latestAt:null},overrideSlideId:'ml-1',overrideUntil:new Date(at+1500000).toISOString(),
  }));
- await page.goto('/display');
+ await page.goto('/display',{waitUntil:'domcontentloaded'});
  await expect(page.locator('iframe.cd-ml-frame')).toBeAttached();
  await page.clock.runFor(21000);
  await expect(page.getByRole('region',{name:'Fictional welcome'})).toBeVisible();

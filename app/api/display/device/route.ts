@@ -27,8 +27,7 @@ export async function GET(request:NextRequest){
   const {data,error}=device??await admin.rpc('display_public_snapshot');
   if(error||!data)return withRelease(reply({paired:false}));
   const snapshot=parseDisplaySnapshotR2(data);
-  // Each source is read only while a published slide needs it. Every one of them is this app's own data once
-  // its switch has happened (rooms: LVZ_ROOMS_TV_SOURCE=lvz; Mother's Love: NEXT_PUBLIC_LVZ_MOTHERS_LOVE_TV=native).
+  // Read a source only while a published slide needs it. Rooms keep their independent source setting.
   const needs=(kind:string)=>snapshot.slides.some(s=>s.kind===kind);
   const [rooms,mothersLove,notices,services]=await Promise.all([
    needs('rooms')?todaysRooms():null,

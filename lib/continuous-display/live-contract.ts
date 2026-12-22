@@ -15,13 +15,6 @@ export type DisplayRooms={date:string;bookings:DisplayRoomBooking[];/** Every ro
  /** Closed times today; no room means every room. Absent from the old feed. */closed?:{room?:string;start:string;end:string}[]};
 /** The Words of Mother's Love: only the newest published recognition's id and time, never a name or message. */
 export type DisplayMothersLove={latestId:string|null;latestAt:string|null};
-/**
- * Which Mother's Love TV the slide shows. The old site stays until the switch, a named request to the coordinator
- * (one app plan, A2): then NEXT_PUBLIC_LVZ_MOTHERS_LOVE_TV=native is set and lvz.app is released, and the slide
- * shows lvz.app's own TV at /mothers-love/tv fed by this app's records.
- */
-export const MOTHERS_LOVE_NATIVE=process.env.NEXT_PUBLIC_LVZ_MOTHERS_LOVE_TV==='native';
-export const MOTHERS_LOVE_TV=MOTHERS_LOVE_NATIVE?'/mothers-love/tv':'https://mothers-love.vercel.app/display';
 const recognitionId=/^[A-Za-z0-9-]{8,128}$/;
 export function parseDisplayMothersLove(value:unknown):DisplayMothersLove|null{
  if(value===null||value===undefined)return null;
