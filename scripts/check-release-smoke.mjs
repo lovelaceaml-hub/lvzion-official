@@ -137,7 +137,7 @@ export async function checkRelease(args, fetcher = fetch) {
   if (mode === 'production') checks.push({
     origin:'https://www.lvz.app',path:'/',redirectPath:'/',redirectOrigin:production,status:308,
   });
-  const results = await Promise.all(checks.map(async check => {
+  const runCheck = async check => {
     const started = performance.now();
     const base = {origin:check.origin,path:check.path};
     try {
@@ -154,7 +154,13 @@ export async function checkRelease(args, fetcher = fetch) {
     } catch {
       return {...base,status:0,ms:Math.round(performance.now() - started),result:'unreachable-or-timeout'};
     }
-  }));
+  };
+  const results = [];
+  // Keep deployment traffic bounded even when the combined profile gains routes.
+  const batchSize = 6;
+  for (let index = 0; index < checks.length; index += batchSize) {
+    results.push(...await Promise.all(checks.slice(index,index + batchSize).map(runCheck)));
+  }
   return {mode,origin,passed:results.every(({result}) => result === 'pass'),results};
 }
 
