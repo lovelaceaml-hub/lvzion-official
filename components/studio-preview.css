@@ -1,0 +1,85 @@
+.studio-preview-chip {
+  position: sticky;
+  inset-block-start: var(--frame-top);
+  z-index: 39;
+  width: fit-content;
+  margin-inline-start: var(--lvz-gutter);
+}
+.studio-preview-chip button {
+  display: flex;
+  align-items: center;
+  gap: var(--lvz-space-2);
+  min-height: var(--lvz-tap);
+  padding: 0 var(--lvz-space-3);
+  border: 1px solid var(--lvz-line-input);
+  border-radius: var(--lvz-radius-round);
+  background: var(--lvz-surface);
+  color: var(--lvz-ink);
+  font: inherit;
+  font-size: var(--lvz-text-sm);
+}
+.studio-preview-chip button:focus-visible {
+  outline: 3px solid var(--lvz-focus);
+  outline-offset: 2px;
+}
+
+.app-frame[data-studio-density="compact"] {
+  --lvz-row-height: 44px;
+  --studio-row-padding: var(--lvz-space-1);
+}
+.app-frame[data-studio-density="comfortable"] {
+  --lvz-row-height: 56px;
+  --studio-row-padding: var(--lvz-space-3);
+}
+.app-frame:is([data-studio-density="compact"], [data-studio-density="comfortable"]) .ui-row {
+  padding-block: var(--studio-row-padding);
+}
+
+.app-frame[data-studio-scale="110"] { --studio-type-factor: 1.1 }
+.app-frame[data-studio-scale="120"] { --studio-type-factor: 1.2 }
+.app-frame:is([data-studio-scale="110"], [data-studio-scale="120"]) {
+  --lvz-text-xs: calc(12px * var(--studio-type-factor));
+  --lvz-text-sm: calc(14px * var(--studio-type-factor));
+  --lvz-text-md: calc(16px * var(--studio-type-factor));
+  --lvz-text-lg: calc(18px * var(--studio-type-factor));
+  --lvz-text-xl: calc(22px * var(--studio-type-factor));
+  --lvz-text-2xl: calc(30px * var(--studio-type-factor));
+  --lvz-text-3xl: calc(40px * var(--studio-type-factor));
+}
+
+.app-frame[data-studio-accent="blue"] { --studio-accent: light-dark(#23539b, #a9c7ff) }
+.app-frame[data-studio-accent="teal"] { --studio-accent: light-dark(#08635c, #8bdfd2) }
+.app-frame[data-studio-accent="plum"] { --studio-accent: light-dark(#784377, #e8b5e8) }
+.app-frame[data-studio-accent="amber"] { --studio-accent: light-dark(#815208, #f5ce81) }
+.app-frame[data-studio-accent]:not([data-studio-accent="brand"]) {
+  --lvz-accent: var(--studio-accent);
+  --lvz-accent-strong: var(--studio-accent);
+  --lvz-accent-2: var(--studio-accent);
+  --lvz-focus: var(--studio-accent);
+  --lvz-accent-soft: color-mix(in srgb, var(--studio-accent) 12%, var(--lvz-surface));
+}
+
+/* Home already has related content in two panes. The split keeps the existing
+   width and hinge rules. List stacks those same panes without remounting them. */
+.app-frame[data-route="/members"][data-studio-layout="list"] .lvz-experience .lvz-home-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: var(--lvz-space-5);
+}
+@media (min-width: 900px) and (not (horizontal-viewport-segments: 2)) {
+  html:not([data-lvz-beside]) .app-frame[data-route="/members"][data-studio-layout="split"] .lvz-experience .lvz-home-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.lvz-switcher-heading > .studio-preview-chip {
+  position: static;
+  margin-inline-start: 0;
+  order: -1;
+}
+.lvz-switcher-heading .studio-preview-chip button {
+  padding-inline: var(--lvz-space-3);
+}
+.app-frame[data-studio-density="compact"] .lvz-switcher .lvz-app-open { min-height: 44px }
+.app-frame[data-studio-density="comfortable"] .lvz-switcher .lvz-app-open { min-height: 56px }
+.app-frame[data-studio-layout="list"] .lvz-switcher .lvz-app-grid { grid-template-columns: minmax(0, 1fr) }
