@@ -31,6 +31,8 @@ test('Studio guards access and keeps the owner snapshot usable beside Little', a
  const auth = createServer((request, response) => {
   response.setHeader('Content-Type', 'application/json');
   if (request.url === '/auth/v1/user') return response.end(JSON.stringify(user));
+  if (request.url === '/rest/v1/rpc/my_membership_id') return response.end(JSON.stringify(user.id));
+  if (request.url === '/rest/v1/rpc/member_initials') return response.end(JSON.stringify('SE'));
   if (request.url === '/rest/v1/rpc/studio_owner_summary') {
    reads++;
    if (summaryStatus === 200) return response.end(JSON.stringify(summary));
@@ -62,6 +64,7 @@ test('Studio guards access and keeps the owner snapshot usable beside Little', a
   expect(reads).toBe(0);
   await page.goto(origin + '/studio');
   await expect(page.getByRole('link', {name: 'Sign in to LV Zion'})).toHaveAttribute('href', '/sign-in');
+  await expect(page.locator('.wd-sheep-button')).toHaveCount(0);
 
   const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
   const expires_at = Math.floor(Date.now() / 1000) + 3600;
@@ -81,6 +84,8 @@ test('Studio guards access and keeps the owner snapshot usable beside Little', a
   await expect(page.getByText('Studio is available to the LV Zion owner.')).toBeVisible();
   await expect(page.getByRole('heading', {name: 'Operations'})).toHaveCount(0);
   await expect(page.getByRole('button', {name: 'Copy status'})).toHaveCount(0);
+  await expect(page.getByRole('navigation', {name: 'Main navigation'})).toBeVisible();
+  await expect(page.locator('.wd-sheep-button')).toHaveCount(0);
   summaryStatus = 503;
   const unavailable = await context.request.get(origin + '/api/studio/summary');
   expect(unavailable.status()).toBe(503);
@@ -97,8 +102,15 @@ test('Studio guards access and keeps the owner snapshot usable beside Little', a
     document.documentElement.dataset.studioTestCopy = text;
    }});
   });
+  await page.route('**/api/assistant/**', route => route.fulfill({
+   status: 503, json: {code: 'disabled', error: 'Little Assistant is not turned on.'},
+  }));
   await page.setViewportSize({width: 669, height: 951});
   await page.goto(origin + '/studio');
+  await expect(page.getByRole('banner', {name: 'Application header'}).getByRole('link', {name: 'LVZ Studio. Go to Home'}))
+   .toHaveAttribute('href', '/');
+  await expect(page.getByRole('navigation', {name: 'Main navigation'}).getByRole('link', {name: 'Back to Manage'}))
+   .toHaveAttribute('href', '/members/manage?tab=manage');
   const operations = page.getByRole('region', {name: 'Operations'});
   const apps = page.getByRole('region', {name: 'App status'});
   await expect(operations.getByText('1 upcoming slot without a matched member')).toBeVisible();
@@ -108,10 +120,18 @@ test('Studio guards access and keeps the owner snapshot usable beside Little', a
 
   const columns = () => operations.evaluate(node => getComputedStyle(node.parentElement!).gridTemplateColumns.split(' ').length);
   await expect.poll(columns).toBe(2);
-  await page.evaluate(() => document.documentElement.setAttribute('data-lvz-beside', ''));
+  await page.locator('.wd-sheep-button').click();
+  const little = page.getByRole('dialog', {name: 'Little Assistant'});
+  await expect(little).toBeVisible();
+  await expect(little).toHaveAttribute('data-beside', 'true');
   await expect.poll(columns).toBe(1);
-  expect((await apps.boundingBox())!.y).toBeGreaterThan((await operations.boundingBox())!.y);
-  await page.evaluate(() => document.documentElement.removeAttribute('data-lvz-beside'));
+  const [operationsBox, appsBox, littleBox] = await Promise.all([
+   operations.boundingBox(), apps.boundingBox(), little.boundingBox(),
+  ]);
+  expect(appsBox!.y).toBeGreaterThan(operationsBox!.y);
+  expect(appsBox!.x + appsBox!.width).toBeLessThanOrEqual(littleBox!.x + 1);
+  await little.getByRole('button', {name: 'Close Little Assistant'}).click();
+  await expect(little).not.toBeVisible();
   await expect.poll(columns).toBe(2);
   await page.setViewportSize({width: 320, height: 740});
   await expect.poll(columns).toBe(1);

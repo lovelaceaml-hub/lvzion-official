@@ -1,3 +1,5 @@
+import {FrameControls} from '../../components/app-frame';
+import {MANAGE, PROFILE} from '../../lib/home/member-area';
 import {PageHeading, Row, SectionHeader} from '../../components/ui-kit';
 import {STATUS_ORDER, STATUS_WORDS} from '../../lib/module-switches';
 import {readStudioSummary, type StudioSummary} from '../../lib/server/studio-summary';
@@ -64,6 +66,10 @@ function AppStatus({modules}: {modules: StudioSummary['modules']}) {
 export default async function StudioPage() {
  const result = await readStudioSummary();
  return <div className={styles.page}>
+  {result.status === 200 ? <FrameControls title="LVZ Studio" module={null}
+   left={{label: 'Back to Manage', icon: 'people', href: MANAGE}}
+   right={{label: 'Profile', icon: 'user', href: PROFILE}}
+  /> : null}
   <PageHeading title="LVZ Studio">
    {result.status === 200 ? <CopyStatus checkedAt={new Date().toISOString()} summary={result.summary} /> : null}
   </PageHeading>
