@@ -3,6 +3,7 @@
 import {test,expect,type Page} from '@playwright/test';
 import {THIRD,planFixture,sid} from './worship-fixture';
 import {openWorship} from './worship-route-fixture';
+import {dayShort,vegasClock,vegasDay} from '../../lib/worship-duty/board-contract';
 const dock=(page:Page)=>page.getByRole('navigation',{name:'Main navigation'});
 const tools=(page:Page)=>page.getByRole('region',{name:'Fill, checks and people'});
 const vegasMonth=(time:number)=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit'}).format(new Date(time));
@@ -71,7 +72,7 @@ test('Manage › Fill: paste sheet rows, check what changes and save it as one b
 
 
 test('a Paste save refreshes the plan and discards Fill proposals from before the save',async({page})=>{
- const plan=planFixture('manager','Usher Sisters') as {services:{id:string;startsAt:string;period:string}[]};
+ const plan=planFixture('manager','Usher Sisters') as {services:{id:string;startsAt:string;period:string;worship:string}[]};
  const service=plan.services.find(s=>s.id===sid(1))!;
  const date=new Date(service.startsAt).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'2-digit',timeZone:'America/Los_Angeles'});
  const mock=await openWorship(page,'manager');
@@ -89,4 +90,28 @@ test('a Paste save refreshes the plan and discards Fill proposals from before th
  await expect(fill.getByRole('button',{name:'Fill empty duties'})).toBeEnabled();
  await expect(fill.getByRole('button',{name:/^Save \d+ dut/})).toHaveCount(0);
  expect(mock.boardCommands.filter(command=>command.group==='batch')).toHaveLength(1);
+});
+
+test('held roster cell is protected in Fill and Paste and is separate in Checks',async({page})=>{
+ const plan=planFixture('manager','Usher Sisters') as {services:{id:string;startsAt:string;period:string;worship:string}[]};
+ const service=plan.services.find(s=>s.id===sid(1))!;
+ const date=new Date(service.startsAt).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'2-digit',timeZone:'America/Los_Angeles'});
+ const mock=await openWorship(page,'manager',{matchPending:true});
+ await dock(page).getByRole('button',{name:'Manage',exact:true}).click();
+ if(vegasMonth(Date.parse(service.startsAt))!==vegasMonth(Date.now()))await tools(page).getByRole('button',{name:'Next month'}).click();
+ const fill=tools(page).locator('.wdb-fill');
+ await fill.getByRole('button',{name:'Fill empty duties'}).click();
+ const heldService=fill.getByRole('list',{name:'Proposals'}).locator(':scope > li').filter({
+  hasText:`${dayShort(vegasDay(service.startsAt))} · ${vegasClock(service.startsAt)} · ${service.worship} ${service.period}`,
+ });
+ await expect(heldService.locator('li').filter({hasText:'Usher Front'})).toHaveCount(0);
+ await tools(page).getByRole('button',{name:'Paste from a sheet'}).click();
+ const sheet=page.getByRole('dialog',{name:'Paste from a sheet'});
+ await sheet.getByLabel('Rows').fill(['Date\tService\tWorship\tDuty\tMember',`${date}\t${service.period}\t\tUsher Front\tFictional Member C`].join('\n'));
+ await sheet.getByRole('button',{name:'Check'}).click();
+ await expect(tools(page).getByRole('list',{name:'Rows not used'})).toContainText('Match pending. The existing assignment stays.');
+ await expect(tools(page).locator('.wdb-paste').getByRole('button',{name:'Save 0 duties'})).toBeDisabled();
+ await tools(page).getByRole('tab',{name:'Checks'}).click();
+ await expect(tools(page).locator('.wdb-task-group').filter({hasText:'Match pending'})).toContainText('Usher Front');
+ expect(mock.boardCommands).toHaveLength(0);
 });

@@ -6,8 +6,8 @@ import {PWP_RECORD_URL,addDays,clockTime,currentPwp,formatDate,hostLine,longDay,
 import type {Occurrence} from './shared';
 import type {Screen} from './MorningPrayerLive';
 
-export default function HomeTab({data,rows,today,published,cap,joinable,joinGathering,busy,month,myWeek,onWeek,onOpen,onDay,onFullSchedule,onAddGathering,onMaterials}:Screen&{
- month:string;myWeek:number;onWeek:(week:number)=>void;onOpen:(o:Occurrence)=>void;onDay:(date:string)=>void;onFullSchedule:()=>void;onAddGathering:()=>void;onMaterials:()=>void;
+export default function HomeTab({data,rows,today,published,cap,joinable,joinGathering,busy,paired=false,month,myWeek,onWeek,onOpen,onDay,onFullSchedule,onAddGathering,onMaterials}:Screen&{
+ paired?:boolean;month:string;myWeek:number;onWeek:(week:number)=>void;onOpen:(o:Occurrence)=>void;onDay:(date:string)=>void;onFullSchedule:()=>void;onAddGathering:()=>void;onMaterials:()=>void;
 }){
  const isNextGathering=(o:Occurrence)=>o.date>=today&&o.kind==='gathering';
  const future=rows.filter(isNextGathering),upcoming=(data.upcoming||[]).filter(isNextGathering);
@@ -45,10 +45,7 @@ export default function HomeTab({data,rows,today,published,cap,joinable,joinGath
   {!o.hostConfirmed&&o.host!=='Host needed'&&<Tag tone="warning">Host confirmation pending</Tag>}
  </div>:null;
 
- return <div className={styles.screen}>
-  <PageHeading title="Morning Prayer"/>
-
-  {monthPwp.length>0&&<section className={styles.compactSection} aria-labelledby="wm-pwp-title">
+ const focus=monthPwp.length>0&&<section className={styles.compactSection} aria-labelledby="wm-pwp-title">
    <h2 className="ui-eyebrow" id="wm-pwp-title">Weekly focus · {monthLabel(pwpMonth)}</h2>
    <p className={styles.cardTitle}>{pwp?pwp.body.title:'Week '+week}</p>
    {pwp?<>
@@ -66,23 +63,21 @@ export default function HomeTab({data,rows,today,published,cap,joinable,joinGath
     <a className="ui-button ui-button-secondary" href={PWP_RECORD_URL} target="_blank" rel="noopener noreferrer">Record your PWP card <ArrowRight size={18}/></a>
     {pwp&&<button type="button" className="ui-button ui-button-secondary" onClick={onMaterials}>Activities and source <ArrowRight size={18}/></button>}
    </div>
-  </section>}
+  </section>;
 
-  {next&&<section className={styles.compactSection} aria-labelledby="wm-next-title">
+ const gathering=next?<section className={styles.compactSection} aria-labelledby="wm-next-title">
    <h2 className="ui-eyebrow" id="wm-next-title">Your next gathering</h2>
    <p className={styles.cardTitle}>{hostLine(next)}</p>
    <p className={styles.quiet}>{when(next)} Las Vegas</p>
    {details(next)}
    {nextTags(next)}
    {nextActions(next)}
-  </section>}
-
-  {!next&&<section className={styles.state} aria-label="Next gathering">
+  </section>:<section className={styles.state} aria-label="Next gathering">
    <EmptyState icon={<Sun/>} title="No gatherings scheduled yet"
     action={cap('manage_schedule')?<button type="button" className="ui-button" onClick={onAddGathering}>Add a gathering</button>:undefined}/>
-  </section>}
+  </section>;
 
-  <section aria-labelledby="wm-week-title">
+ const weekStrip=<section aria-labelledby="wm-week-title">
    <SectionHeader title="This week" id="wm-week-title" action={<TextAction label="Open the full schedule" onClick={onFullSchedule}>Schedule</TextAction>}/>
    <div className={styles.week} data-no-swipe>
     <DateStrip label="The next seven days" days={days.map(date=>{
@@ -93,7 +88,15 @@ export default function HomeTab({data,rows,today,published,cap,joinable,joinGath
       label:longDay(date)+', '+what,selected:date===today,onClick:()=>o&&o.kind==='gathering'?onOpen(o):onDay(date)};
     })}/>
    </div>
-   <p className="ui-legend">Dots mark scheduled gatherings.</p>
-  </section>
+  </section>;
+
+ return <div className={styles.screen}>
+  <PageHeading title="Morning Prayer"/>
+  {paired?<div className={styles.overviewWidth}>
+   <div className={styles.overviewPanes}>
+    {gathering}
+    <div className={styles.overviewAside}>{weekStrip}{focus}</div>
+   </div>
+  </div>:<>{focus}{gathering}{weekStrip}</>}
  </div>;
 }

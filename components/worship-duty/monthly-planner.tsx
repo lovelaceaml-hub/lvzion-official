@@ -22,16 +22,20 @@ export default function MonthlyPlanner({data,api,act,onError,onDirty}:Props){
  const services=data.services.filter(s=>serviceLocalTime(s.startsAt).slice(0,7)===month);
  const s=services.find(s=>s.id===selected),duties=CATALOG.filter(d=>data.manageDepartments.includes(d.department)&&(!s||hasDuty(s,d.id)));
  const activeDuty=duties.some(d=>d.id===duty)?duty:duties[0]?.id;
- const stagedChoice=changes.find(c=>c.serviceId===s?.id&&c.dutyId===activeDuty);
- const selectedMember=stagedChoice ? stagedChoice.memberId : s?.assignments.find(a=>a.dutyId===activeDuty)?.memberId;
+ const selectedAssignment=s?.assignments.find(a=>a.dutyId===activeDuty);
+ const matchPending=selectedAssignment?.matchPending===true;
+ const reviewable=changes.filter(c=>!data.services.find(service=>service.id===c.serviceId)?.assignments.find(a=>a.dutyId===c.dutyId)?.matchPending);
+ useEffect(()=>{if(reviewable.length!==changes.length)setChanges(reviewable);},[changes,reviewable]);
+ const stagedChoice=reviewable.find(c=>c.serviceId===s?.id&&c.dutyId===activeDuty);
+ const selectedMember=stagedChoice ? stagedChoice.memberId : selectedAssignment?.memberId;
  useEffect(()=>{setChoice(selectedMember??'');},[s?.id,activeDuty,selectedMember]);
  useEffect(()=>{onDirty(changes.length>0);return()=>onDirty(false);},[changes.length,onDirty]);
  useEffect(()=>{
-  let done=false;setOptions(null);if(!s||!activeDuty||isClosed(s,data.now))return;
+  let done=false;setOptions(null);if(!s||!activeDuty||matchPending||isClosed(s,data.now))return;
   api.candidates(s.id,activeDuty).then(o=>{if(done)return;if(o.version!==s.version)throw new WorshipError('The schedule changed. Reload before planning.',409,'stale');setOptions(o);setNames(old=>({...old,...Object.fromEntries(o.candidates.map(c=>[c.id,c.name]))}));}).catch(e=>{if(!done)onError(e);});
   return()=>{done=true;};
- },[api,s?.id,s?.version,activeDuty,data.now,onError]);
- const stage=()=>{if(!s||!activeDuty)return;const current=s.assignments.find(a=>a.dutyId===activeDuty)?.memberId??null;setChanges(old=>{const others=old.filter(c=>c.serviceId!==s.id||c.dutyId!==activeDuty);return choice===current?others:[...others,{serviceId:s.id,dutyId:activeDuty,memberId:choice||null,expectedVersion:s.version}];});setReview(false);};
+ },[api,s?.id,s?.version,activeDuty,matchPending,data.now,onError]);
+ const stage=()=>{if(!s||!activeDuty||matchPending)return;const current=s.assignments.find(a=>a.dutyId===activeDuty)?.memberId??null;setChanges(old=>{const others=old.filter(c=>c.serviceId!==s.id||c.dutyId!==activeDuty);return choice===current?others:[...others,{serviceId:s.id,dutyId:activeDuty,memberId:choice||null,expectedVersion:s.version}];});setReview(false);};
  const label=(s:ServiceView)=>`${serviceLabel(s.startsAt)} · ${s.worship} · ${s.period}`;
  const dateOf=(s:ServiceView)=>serviceLocalTime(s.startsAt).slice(0,10);
  const days=Array.from(new Set(services.map(dateOf))).sort();
@@ -41,7 +45,7 @@ export default function MonthlyPlanner({data,api,act,onError,onDirty}:Props){
  const choose=(id:string)=>{setSelected(id);setReview(false);};
  const departments=[...new Set(duties.map(d=>d.department))] as Department[];
  const activeDepartment=CATALOG.find(d=>d.id===activeDuty)?.department??departments[0];
- const staged=(dutyId:Duty)=>changes.find(c=>c.serviceId===s?.id&&c.dutyId===dutyId);
+ const staged=(dutyId:Duty)=>reviewable.find(c=>c.serviceId===s?.id&&c.dutyId===dutyId);
  const open=s&&!isClosed(s,data.now)?duties.filter(d=>{const c=staged(d.id);return c?!c.memberId:!s.assignments.find(a=>a.dutyId===d.id)?.filled;}).length:0;
  return <section className="wd-planner" aria-labelledby="wd-planner-title">
   <SectionHeader id="wd-planner-title" title="Monthly planner"/>
@@ -63,7 +67,8 @@ export default function MonthlyPlanner({data,api,act,onError,onDirty}:Props){
    {s&&!isClosed(s,data.now)&&<>
     <Picker label="Planner duty" value={activeDuty??''} onChange={value=>setDuty(value as Duty)}
      options={duties.map(d=>({value:d.id,label:departments.length>1?`${departmentLabel(d.department)} · ${d.label}`:d.label}))}/>
-    <p className="ui-hint">Saved assignment: {s.assignments.find(a=>a.dutyId===activeDuty)?.name??'Not filled'}</p>
+    <p className="ui-hint">Saved assignment: {s.assignments.find(a=>a.dutyId===activeDuty)?.name??'Not filled'} {matchPending&&<Tag>Match pending</Tag>}</p>
+    {!matchPending&&<>
     <Picker label="Proposed member" disabled={!options} value={choice} onChange={setChoice} options={[
      {value:'',label:'Leave open'},
      ...(choice&&!options?.candidates.some(c=>c.id===choice)?[{value:choice,label:'Current assignment'}]:[]),
@@ -71,20 +76,21 @@ export default function MonthlyPlanner({data,api,act,onError,onDirty}:Props){
     ]}/>
     {options?.hasMore&&<p className="ui-notice" data-tone="warning">Candidate list is incomplete. Omitted members are not confirmed ineligible.</p>}
     <div className="wd-actions"><button type="button" className="ui-button ui-button-secondary" disabled={!options||(changes.length>=40&&!stagedChoice)} onClick={stage}>Stage assignment</button>{activeDuty!=='opening_prayer'&&<button type="button" className="ui-button ui-button-quiet" disabled={!suggestion} onClick={()=>setChoice(suggestion?.id??'')}>Suggest eligible member</button>}</div>
+    </>}
    </>}
   </Glass>}
   {open>0&&<Callout icon={<UsersRound size={24}/>} title={`${open} open ${open===1?'assignment':'assignments'}`}>Includes staged changes.</Callout>}
   <p className="wd-footnote">Stage up to 40 changes, then review and save them together. A swap can resolve a conflict in the same batch. Every assignment must meet the availability and qualification rules.</p>
   <p className="wd-footnote">Shows the first 80 services from the past week through the next 90 days. A month outside that window may be incomplete.</p>
-  {review&&!!changes.length&&<div className="wd-batch">
+  {review&&!!reviewable.length&&<div className="wd-batch">
    <Glass className="wd-review wd-flat" role="region" aria-label="Assignment batch review"><h3 className="wd-subhead">Review before saving</h3>
-    <ul className="ui-list">{changes.map(c=>{const service=data.services.find(s=>s.id===c.serviceId);return <li className="ui-row" key={c.serviceId+c.dutyId}><div className="ui-row-body"><strong>{dutyLabel(c.dutyId)}: {service?.assignments.find(a=>a.dutyId===c.dutyId)?.name??'Not filled'} → {c.memberId?names[c.memberId]??'Selected member':'Leave open'}</strong><small>{service?label(service):'Service no longer visible'}</small></div></li>;})}</ul>
-    <button type="button" className="ui-button ui-button-block" onClick={async()=>{if(await act({op:'batch',changes})){setChanges([]);setReview(false);}}}>Apply reviewed assignments</button>
+    <ul className="ui-list">{reviewable.map(c=>{const service=data.services.find(s=>s.id===c.serviceId);return <li className="ui-row" key={c.serviceId+c.dutyId}><div className="ui-row-body"><strong>{dutyLabel(c.dutyId)}: {service?.assignments.find(a=>a.dutyId===c.dutyId)?.name??'Not filled'} → {c.memberId?names[c.memberId]??'Selected member':'Leave open'}</strong><small>{service?label(service):'Service no longer visible'}</small></div></li>;})}</ul>
+    <button type="button" className="ui-button ui-button-block" onClick={async()=>{if(await act({op:'batch',changes:reviewable})){setChanges([]);setReview(false);}}}>Apply reviewed assignments</button>
    </Glass>
   </div>}
   {!!changes.length&&<Tray className="wd-tray" eyebrow="Not saved" summary={`${changes.length} ${changes.length===1?'change':'changes'}`}>
    <button type="button" className="ui-button ui-button-quiet" aria-label="Discard staged changes" onClick={()=>{if(window.confirm('Discard all staged assignments?')){setChanges([]);setReview(false);}}}>Discard</button>
-   {!review&&<button type="button" className="ui-button" aria-label="Review assignment batch" onClick={()=>setReview(true)}>Review</button>}
+   {!review&&!!reviewable.length&&<button type="button" className="ui-button" aria-label="Review assignment batch" onClick={()=>setReview(true)}>Review</button>}
   </Tray>}
  </section>;
 }

@@ -44,13 +44,13 @@ export function AskedToCover({client,catalog,onAnswered}:{client:BoardClient;cat
 }
 
 /** Manage › Cover: duties that need someone, asks in progress and how recent ones ended. */
-export function LeaderCover({client,catalog,department}:{client:BoardClient;catalog:Catalog;department:string}){
+export function LeaderCover({client,catalog,department,isHeld}:{client:BoardClient;catalog:Catalog;department:string;isHeld:(serviceId:string,dutyId:string)=>boolean}){
  const {asks,issue,setIssue,load}=useAsks(client);
  const [asking,setAsking]=useState<CoverNeed|null>(null),[busy,setBusy]=useState(false);
  const inDept=(dutyId:string)=>!!catalog.departments.find(d=>d.key===department)?.duties.some(d=>d.id===dutyId);
  const stop=async(askId:string)=>{setBusy(true);try{await client.write('coverAsk',{op:'stop',askId});await load();}catch(e){setIssue(text(e));}finally{setBusy(false);}};
  if(!asks)return <p className="wdb-note" role="status">{issue||'Loading…'}</p>;
- const needs=asks.needs.filter(n=>inDept(n.dutyId)),led=asks.led.filter(a=>inDept(a.dutyId));
+ const needs=asks.needs.filter(n=>inDept(n.dutyId)&&!isHeld(n.serviceId,n.dutyId)),led=asks.led.filter(a=>inDept(a.dutyId));
  const open=led.filter(a=>a.status==='asking'),ended=led.filter(a=>a.status!=='asking');
  return <div className="wdb-checks">
   <p className="wdb-note">Ask one member, or up to {NEXT_BEST} in order: when one says no or does not answer within a day (never later than 2 hours before the service), the next is asked. The member who asked off stays on the duty until someone says yes.</p>
@@ -63,7 +63,7 @@ export function LeaderCover({client,catalog,department}:{client:BoardClient;cata
   {open.length>0&&<><h3 className="ui-section-title">Asking now</h3><ul className="wdb-task-list" aria-label="Asks in progress">{open.map(a=><li key={a.askId}><div><strong>{dutyName(catalog,a.dutyId)}, {dayShort(vegasDay(a.startsAt))}</strong><small>{askLine(a)} · until {until(a.expiresAt)}</small></div>
    <div className="wdb-row-actions"><button type="button" className="ui-button ui-button-secondary" disabled={busy} onClick={()=>void stop(a.askId)}>Stop asking</button></div></li>)}</ul></>}
   {ended.length>0&&<><h3 className="ui-section-title">Recent</h3><ul className="wdb-task-list" aria-label="Recent asks">{ended.map(a=><li key={a.askId}><div><strong>{dutyName(catalog,a.dutyId)}, {dayShort(vegasDay(a.startsAt))}</strong><small>{askLine(a)}</small></div></li>)}</ul></>}
-  {asking&&<AskSheet need={asking} client={client} catalog={catalog} onClose={()=>setAsking(null)} onAsked={()=>{setAsking(null);void load();}}/>}
+  {asking&&!isHeld(asking.serviceId,asking.dutyId)&&<AskSheet need={asking} client={client} catalog={catalog} onClose={()=>setAsking(null)} onAsked={()=>{setAsking(null);void load();}}/>}
  </div>;
 }
 

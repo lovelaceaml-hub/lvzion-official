@@ -450,4 +450,55 @@ select pg_temp.pass(public.concert_door('{"action":"find","name":"Assisted Membe
  '{"name":"Assisted Member","checkedInAt":null}', 'door lookup finds the assisted attendee before arrival');
 select pg_temp.pass(public.concert_door('{"action":"check","id":"71000000-0000-4000-8000-000000000078"}')->>'result' = 'ok',
  'door staff can check in the assisted attendee by name');
+
+-- Keep the existing fixtures and active-event flags. Only the Las Vegas day changes.
+select pg_temp.admin();
+update app_private.concert_events set event_date=(statement_timestamp() at time zone 'America/Los_Angeles')::date
+ where id='70000000-0000-4000-8000-000000000001';
+select set_config('test.elapsed_walk',jsonb_build_object('action','walk','email','day-of@example.invalid','inviterName','Door Host',
+ 'tickets',jsonb_build_array(jsonb_build_object('id','71000000-0000-4000-8000-000000000091',
+ 'name','Day Of Guest','digest',pg_temp.d('day-of'))))::text,true);
+select set_config('test.elapsed_invite',jsonb_build_object('action','create','eventId','70000000-0000-4000-8000-000000000001',
+ 'batch','72000000-0000-4000-8000-000000000091','name','Fictional Sender','sender','elapsed-sender@example.invalid',
+ 'recipients',jsonb_build_array(jsonb_build_object('id','73000000-0000-4000-8000-000000000091','name','Fictional Invitee',
+ 'email','elapsed-recipient@example.invalid','digest',pg_temp.d('elapsed-invite'),'relationship','Friend','firstVisit',false)))::text,true);
+select pg_temp.server();
+select pg_temp.pass(jsonb_array_length(public.concert_named_invitation(current_setting('test.elapsed_invite')::jsonb))=1,
+ 'Las Vegas event-day invitation creation still works');
+select pg_temp.pass(public.concert_station(current_setting('test.elapsed_walk')::jsonb)->>'result'='ok','Las Vegas event-day QR walk-ins still work');
+select pg_temp.admin();
+update app_private.concert_events set event_date=(statement_timestamp() at time zone 'America/Los_Angeles')::date-1
+ where id='70000000-0000-4000-8000-000000000001';
+select pg_temp.login(102);
+select pg_temp.fails($$select public.concert_member_rsvp(gen_random_uuid(),pg_temp.d('elapsed-member'),'elapsed-member@example.invalid',1)$$,'23514','elapsed event rejects member RSVP');
+select pg_temp.login(104);
+select pg_temp.fails($$select public.concert_door(current_setting('test.walk')::jsonb||jsonb_build_object('id',gen_random_uuid(),'name','Late Walk In','digest',pg_temp.d('late-door')))$$,'23514','elapsed event rejects door walk-in');
+select pg_temp.pass(public.concert_registration_report() is not null and public.concert_attendance() is not null,'organizers retain operational history');
+select pg_temp.server();
+select pg_temp.fails($$select public.concert_shared_rsvp('70000000-0000-4000-8000-000000000001',gen_random_uuid(),pg_temp.d('elapsed-shared'),'Late Guest','elapsed-shared@example.invalid',null,1)$$,'23514','elapsed event rejects direct shared RSVP');
+select pg_temp.fails($$select public.concert_guest_rsvp(pg_temp.d('invite-101'),gen_random_uuid(),pg_temp.d('elapsed-legacy'),'Late Guest','elapsed-legacy@example.invalid',null,1)$$,'23514','elapsed event rejects legacy host RSVP');
+select pg_temp.fails($$select public.concert_register_named(current_setting('test.registration')::jsonb||jsonb_build_object('id','71000000-0000-4000-8000-000000000092','email','late@example.invalid','tickets',jsonb_build_array(jsonb_build_object('id','71000000-0000-4000-8000-000000000092','name','Late Named Guest','digest',pg_temp.d('elapsed-named')))))$$,'23514','elapsed event rejects named registration');
+select pg_temp.fails($$select public.concert_register_assisted_member(current_setting('test.assisted')::jsonb||jsonb_build_object(
+ 'id',gen_random_uuid(),'digest',pg_temp.d('elapsed-assisted'),'intake',jsonb_build_object('firstName','Late','lastName','Member','leader','Fictional Leader')))$$,'23514','elapsed event rejects assisted registration');
+select pg_temp.fails($$select public.concert_accept_party(current_setting('test.host_party')::jsonb||jsonb_build_object('id',gen_random_uuid(),
+ 'email','elapsed-host@example.invalid','digest',pg_temp.d('elapsed-host-ticket'),'requestDigest',pg_temp.d('elapsed-host-key')))$$,
+ '23514','elapsed event rejects a new hosted party');
+select pg_temp.fails($$select public.concert_station(current_setting('test.elapsed_walk')::jsonb||jsonb_build_object('email','late-station@example.invalid',
+ 'tickets',jsonb_build_array(jsonb_build_object('id',gen_random_uuid(),'name','Late Station Guest','digest',pg_temp.d('elapsed-station')))))$$,
+ '23514','elapsed event rejects station walk-in');
+select pg_temp.fails($$select public.concert_named_invitation(current_setting('test.elapsed_invite')::jsonb||
+ jsonb_build_object('batch',gen_random_uuid(),'recipients',jsonb_build_array(jsonb_build_object('id',gen_random_uuid(),
+ 'name','Fictional Late Invitee','digest',pg_temp.d('post-cutoff-invite'),'relationship','Friend','firstVisit',false))))$$,
+ '23514','elapsed event rejects new invitation batches');
+select pg_temp.pass(public.concert_delivery('{"kind":"invitation","reference":"73000000-0000-4000-8000-000000000091"}') is null,
+ 'elapsed event cannot claim a pending invitation email');
+select pg_temp.pass(public.concert_ticket_view(pg_temp.d('assisted'))->>'valid'='true','existing ticket lookup survives the cutoff');
+select pg_temp.pass(jsonb_array_length(public.concert_accept_party(current_setting('test.party')::jsonb)->'tickets')=2,'confirmed party can still recover its tickets');
+select pg_temp.pass(public.concert_feedback_save(jsonb_build_object('ticketId','71000000-0000-4000-8000-000000000003','rating',5,'futureUpdates',false)), 'the survey still accepts feedback');
+select pg_temp.pass(public.concert_delivery('{"kind":"tickets","reference":"71000000-0000-4000-8000-000000000091"}') is null,'elapsed event cannot claim a pending automatic ticket email');
+select pg_temp.admin();
+select pg_temp.fails($$update app_private.concert_named_invites set ticket_id='71000000-0000-4000-8000-000000000091'
+ where id='73000000-0000-4000-8000-000000000091'$$,'23514','elapsed event cannot accept a new invitation by binding an old ticket');
+select pg_temp.pass((select status='pending' and attempts=0 from app_private.concert_mail
+ where kind='tickets' and reference_id='71000000-0000-4000-8000-000000000091'),'holding an elapsed delivery preserves its historical state');
 rollback;

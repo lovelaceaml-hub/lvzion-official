@@ -143,7 +143,7 @@ export default function ManageTab(props:Screen&{
    <button type="button" disabled={busy} className="ui-button ui-button-block" onClick={saveGathering}>Save gathering</button>
   </div></details>}
 
-  {area==='schedule'&&cap('manage_schedule')&&<ScheduleImport busy={busy} version={data.version} onReload={props.onReload} onNotice={props.onNotice}/>}
+  {area==='schedule'&&cap('manage_schedule')&&<ScheduleImport requests={props.requests} busy={busy} version={data.version} onReload={props.onReload} onNotice={props.onNotice}/>}
 
   {area==='schedule'&&cap('review_requests')&&pending.length>0&&<section aria-labelledby="wm-requests-title">
    <SectionHeader id="wm-requests-title" title={<>Hosting requests <span className="ui-count">{pending.length}</span></>}/>
@@ -202,12 +202,12 @@ export default function ManageTab(props:Screen&{
    </li>)}</ul></div>:<div className={styles.state}><EmptyState icon={<FileText/>} title="No drafts to publish"/></div>}
   </section>}
 
-  {area==='materials'&&(cap('edit_materials')||cap('publish_materials'))&&<PwpImport busy={busy} version={data.version} onReload={props.onReload} onNotice={props.onNotice} canEdit={cap('edit_materials')} canPublish={cap('publish_materials')}/>}
+  {area==='materials'&&(cap('edit_materials')||cap('publish_materials'))&&<PwpImport requests={props.requests} busy={busy} version={data.version} onReload={props.onReload} onNotice={props.onNotice} canEdit={cap('edit_materials')} canPublish={cap('publish_materials')}/>}
 
   {area==='materials'&&cap('edit_materials')&&<PwpDates pwp={data.materialCatalog||published} busy={busy} post={post}/>}
 
   {area==='materials'&&cap('edit_materials')&&<details className={styles.disclosure}><CardSummary icon={<Plus size={22}/>} title="New reading or PWP"/>
-   <form className={styles.disclosureBody} action="/api/morning-prayer/setup" method="post" onSubmit={event=>{event.preventDefault();saveMaterial();}}>
+   <form className={styles.disclosureBody} onSubmit={event=>{event.preventDefault();saveMaterial();}}>
     <p className={styles.quiet}>Copy the wording from an approved source. Publishing is a separate step.</p>
     <Picker label="Type" value={m.kind} disabled={busy} onChange={value=>m.edit({kind:value as typeof m.kind})}
      options={[{value:'pwp',label:'PWP'},{value:'reading',label:'Daily reading'}]}/>
@@ -225,6 +225,6 @@ export default function ManageTab(props:Screen&{
    </form>
   </details>}
 
-  <MorningPrayerOperations data={data} area={area} onOwnerAccess={props.onOwnerAccess} onReload={props.onReload} onNotice={props.onNotice}/>
+  <MorningPrayerOperations requests={props.requests} data={data} area={area} onOwnerAccess={props.onOwnerAccess} onReload={props.onReload} onNotice={props.onNotice}/>
  </div>;
 }

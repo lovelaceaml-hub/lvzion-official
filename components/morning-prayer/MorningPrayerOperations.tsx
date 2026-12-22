@@ -6,8 +6,8 @@ import {CalendarDays,Clock3,Pencil,ShieldCheck} from '../home-icons';
 import {IconBox,SearchField,initialsOf} from '../ui-kit';
 import css from './morning-prayer.module.css';
 import {CardSummary} from './parts';
-import {dayLabel,lines,postJSON} from './shared';
-import type {Capability,Kind,ManageArea,Material,Occurrence,Workspace} from './shared';
+import {dayLabel,lines,WorkMissionRequestError} from './shared';
+import type {Capability,Kind,ManageArea,Material,Occurrence,WorkMissionRequests,Workspace} from './shared';
 
 type Member={id:string;name:string;status:string;placement:string;enabled:boolean;capabilities:Capability[];hostEligible:boolean;moduleAccess:boolean};
 type Roster={ownerId:string;version:number;members:Member[]};
@@ -38,21 +38,18 @@ const WEEKDAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 type Save=(path:string,payload:unknown,success:string)=>Promise<boolean>;
 type Panel={visible:boolean;data:Workspace;busy:boolean;save:Save;future:Occurrence[];versioned:(action:Record<string,unknown>)=>unknown;onNotice:(message:string)=>void};
 
-function useOwnerRoster(version:number){
+function useOwnerRoster(version:number,requests:WorkMissionRequests){
  const [roster,setRoster]=useState<Roster|null>(null),[denied,setDenied]=useState(false),[error,setError]=useState('');
  useEffect(()=>{
   const controller=new AbortController();
   void (async()=>{
    try{
-    const r=await fetch('/api/morning-prayer/access',{cache:'no-store',credentials:'same-origin',signal:controller.signal});
-    if(r.status===403){setDenied(true);setRoster(null);return;}
-    if(!r.ok)throw new Error('Member permissions could not be loaded.');
-    const value=await r.json() as Roster;
+    const value=await requests.get<Roster>('/api/morning-prayer/access',{signal:controller.signal},'Member permissions could not be loaded.');
     if(!controller.signal.aborted){setDenied(false);setError('');setRoster(value);}
-   }catch(e){if(!controller.signal.aborted){setRoster(null);setError(e instanceof Error?e.message:'Permission service unavailable.');}}
+   }catch(e){if(!controller.signal.aborted){setRoster(null);if(e instanceof WorkMissionRequestError&&e.status===403){setDenied(true);setError('');}else setError(e instanceof Error?e.message:'Permission service unavailable.');}}
   })();
   return()=>controller.abort();
- },[version]);
+ },[version,requests]);
  return {roster,denied,error};
 }
 
@@ -60,19 +57,19 @@ function useOwnerRoster(version:number){
  * Owner and manager tools below the main Manage sections. Each panel stays mounted while hidden,
  * so its draft input survives switching between Manage sections.
  */
-export default function MorningPrayerOperations({data,area,onOwnerAccess,onReload,onNotice}:{
- data:Workspace;area?:ManageArea;onOwnerAccess?:(allowed:boolean)=>void;onReload:()=>Promise<boolean>;onNotice:(message:string)=>void;
+export default function MorningPrayerOperations({requests,data,area,onOwnerAccess,onReload,onNotice}:{
+ requests:WorkMissionRequests;data:Workspace;area?:ManageArea;onOwnerAccess?:(allowed:boolean)=>void;onReload:()=>Promise<boolean>;onNotice:(message:string)=>void;
 }){
  const allowed=(cap:Capability)=>data.capabilities.includes(cap);
  const manage=allowed('manage_schedule');
- const {roster,denied,error:rosterError}=useOwnerRoster(data.version);
+ const {roster,denied,error:rosterError}=useOwnerRoster(data.version,requests);
  useEffect(()=>{onOwnerAccess?.(!!roster&&!denied);},[roster,denied,onOwnerAccess]);
  const [busy,setBusy]=useState(false);
  const save:Save=async(path,payload,success)=>{
   if(busy)return false;
   setBusy(true);
   try{
-   await postJSON(path,payload,'Action could not be saved.');
+   await requests.post(path,payload,'Action could not be saved.');
    const refreshed=await onReload();
    onNotice(refreshed?success:'Change accepted. Refresh to confirm the result.');
    return refreshed;
