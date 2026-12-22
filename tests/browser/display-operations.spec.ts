@@ -50,7 +50,7 @@ test('fictional phone editor supports screen switching and versioned operating h
  await expect(displays.getByRole('option',{name:'Fellowship Hall TV'})).toHaveAttribute('aria-selected','true');
  await displays.press('Escape');
  await expect(chooser).toBeFocused();
- await expect(page.getByText('Not paired yet')).toBeVisible();
+ await expect(page.getByText('Paired playback disabled')).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 test('fictional owner can restore an approved version and emphasize only published text',async({page})=>{
@@ -199,10 +199,11 @@ test('display loading, network recovery and a valid empty result are distinct',a
 });
 
 
-test('pairing code wraps by group inside a 320px card at enlarged text',async({page})=>{
+test('pairing code wraps on a 320px phone at enlarged text and clears when expired',async({page})=>{
+ await page.clock.install({time:new Date(now)});
  await page.setViewportSize({width:320,height:700});
  await page.route('**/api/display/manage',route=>route.fulfill({json:route.request().method()==='POST'
-  ?{code:'ABCD-EFGH-JKLM'}:{screens:[baseScreen()]}}));
+  ?{code:'ABCD-EFGH-JKLM',expiresInSeconds:300}:{screens:[baseScreen()]}}));
  await page.goto('/display-operations-review');
  await page.locator('.ui-tabs').getByRole('button',{name:'Screens',exact:true}).click();
  await page.addStyleTag({content:':root{--lvz-text-xl:44px;--lvz-text-2xl:56px}'});
@@ -219,6 +220,9 @@ test('pairing code wraps by group inside a 320px card at enlarged text',async({p
  expect(groups).toHaveLength(3);
  expect(groups.every(group=>group.inside)).toBe(true);
  expect(new Set(groups.map(group=>group.top)).size).toBeGreaterThan(1);
+ await page.clock.fastForward(301000);
+ await expect(code).toHaveCount(0);
+ await expect(page.getByText('Pairing code expired. Create a new code.')).toBeVisible();
 });
 
 
@@ -291,4 +295,39 @@ test('Display uses both inner-screen columns and restores one column beside Litt
  await page.addStyleTag({content:':root{--lvz-text-md:32px}'});
  await expect.poll(async()=>(await geometry()).stacked).toBe(true);
  expect((await geometry()).overflows).toBe(false);
+});
+
+test('display recovers from a stale status without dropping the selected slide or edit',async({page})=>{
+ await page.setViewportSize({width:320,height:700});
+ const screen={...baseScreen(),enabled:true,
+  devices:[{id:'sample-tv',revoked:false,lastSeen:new Date().toISOString()}]};
+ let readStatus=200;
+ await page.route('**/api/display/manage',route=>route.fulfill(readStatus===200
+  ?{json:{screens:[screen]}}:{status:readStatus,json:{error:'Fictional outage'}}));
+ await page.goto('/display-operations-review');
+ const tabs=page.getByRole('navigation',{name:'Church Display sections'});
+ const select=page.getByRole('button',{name:/Fictional event Event/});
+ await select.click();
+ await tabs.getByRole('button',{name:'Screens',exact:true}).click();
+ await expect(page.getByText('1 paired · 1 online')).toBeVisible();
+ readStatus=422;
+ await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+ await expect(page.getByText('Couldn’t refresh. Showing the last loaded display state.')).toBeVisible();
+ await expect(page.getByText('Unknown',{exact:true})).toBeVisible();
+ const pair=page.getByRole('button',{name:'Create one-time pairing code'});
+ await expect(pair).toBeDisabled();
+ screen.devices[0].lastSeen=date(-3600000);
+ readStatus=200;
+ await page.getByRole('button',{name:'Refresh status'}).click();
+ await expect(page.getByText('Offline',{exact:true})).toBeVisible();
+ await expect(pair).toBeEnabled();
+ await tabs.getByRole('button',{name:'Content',exact:true}).click();
+ await expect(select).toHaveAttribute('aria-pressed','true');
+ const headline=page.getByLabel('Headline',{exact:true});
+ await headline.fill('Fictional local edit');
+ const recovered=page.waitForResponse(response=>response.url().endsWith('/api/display/manage')&&response.ok());
+ await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+ await recovered;
+ await expect(headline).toHaveValue('Fictional local edit');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
