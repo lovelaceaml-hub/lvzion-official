@@ -12,7 +12,7 @@ function personTokens(name:string){
  // Single letters are ambiguous. Only an explicitly marked title prefix can be dropped,
  // and it still needs a first name and surname token after it.
  if(tokens.length>2&&/^[bdsme]\.\s/u.test(plain))tokens.shift();
- while(tokens.length>2&&TITLES.has(tokens[0]))tokens.shift();
+ while(tokens.length>2&&TITLES.has(tokens[0]??''))tokens.shift();
  return tokens;
 }
 
@@ -22,14 +22,15 @@ export type MatchHint=
 
 function hint(row:MatchRow,people:{id:string;name:string;tokens:string[]}[],used:Set<string>):MatchHint{
  const source=personTokens(row.name);
- if(source.length<2||source[0].length<2)return {kind:'none'};
+ const first=source[0]??'';
+ if(source.length<2||first.length<2)return {kind:'none'};
  const last=source.at(-1)!;
  const initial=source.length===2&&/^\p{L}$/u.test(last);
  const matches=people.filter(({tokens})=>{
   if(tokens.length<2)return false;
   if(!initial)return last.length>1&&tokens.length===source.length&&source.every((token,i)=>token===tokens[i]);
-  const surname=tokens[tokens.length-1];
-  return tokens[0]===source[0]&&surname.length>1&&surname.startsWith(last);
+  const surname=tokens.at(-1)??'';
+  return tokens[0]===first&&surname.length>1&&surname.startsWith(last);
  });
  if(matches.length>1)return {kind:'ambiguous'};
  const candidate=matches[0];
