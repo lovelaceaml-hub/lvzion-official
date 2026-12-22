@@ -1,5 +1,7 @@
 # Notifications, calendar link and Home's Needs you
 
+**Live December 21.** Calendar links, shared push, Talk composer delivery and the five-minute fallback are enabled. Dedicated dispatch authentication returned 200 with an empty queue and 401 without authorization. Four scheduled runs succeeded. No personal feed or device subscription was created for testing.
+
 Shared services from the one app plan (tabs shared-services and home; build thread A3, December 18, 2026). Every module uses these instead of building its own. Privacy rules: [PRIVACY.md](PRIVACY.md) (written first, sent to the project coordinator before any channel goes on).
 
 ## What members get
@@ -64,6 +66,6 @@ Notification settings, phones, outbox, audit and the calendar link stay on the o
 
 The composer producer and Talk sender have separate switches. The producer records ordinary context for eligible plain composer posts and replies under a current ordinary root. Outbox rows contain a generic title, generic body and source reference. Eligible composer posts with attachments, protected roots or leader-room context stay generic. Polls, forwards, scheduled posts, prayer replies and linked module posts use separate source paths. An edit invalidates the recorded preview revision. A retry of a post that was saved before the producer was enabled does not enqueue it.
 
-The December 18 release applied Talk alert preferences `20261221080000`, Talk delivery `20261221110100` and the composer producer `20261221160100`. The sender schedule remains unapplied. Reconcile prerequisites in the migration ledger and apply only pending versions in order. Leave the producer database setting, `LVZ_TALK_PUSH_ENABLED` and shared push off. In a disposable environment, verify new composer posts, generic protected contexts, both stored preview settings, quiet-hour boundaries, role and device revocation, and repeated requests. Check that the two Talk switches and the shared push switch are still off after the release.
+The December 18 preferences, delivery and composer migrations and the December 21 sender schedule are applied. Both the database producer and the Talk sender are on. Shared push is on.
 
-Activation is separate. Verify the exact app and schema and approve the named device test and rollback before opening either Talk switch. Record the producer gate and the Talk sender gate separately. The Talk-specific rollback first disables the sender and redeploys, then turns off the producer's database setting. Preserve messages, preferences and receipts. Review or retire pending Talk rows before any later re-enable. A full push rollback also stops both shared scheduler wake paths. Already accepted provider messages can remain in delivery until expiry.
+For rollback, stop the Talk sender and redeploy, then disable the composer producer. Preserve messages, preferences and receipts. Review queued rows before restarting. Stop both wake paths for a full rollback. A provider can still deliver a previously accepted message until expiry.

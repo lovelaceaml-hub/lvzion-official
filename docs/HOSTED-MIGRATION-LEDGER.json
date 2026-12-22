@@ -1,10 +1,43 @@
 {
  "project_ref": "otecqlkqirncotytbfns",
  "applied_via": "Supabase MCP apply_migration",
- "verified_on": "2026-12-21",
+ "verified_on": "2026-12-22",
  "fresh_start_verified_on": "2026-10-16",
  "verification_mode": "The original six foundation/runtime/owner entries have stored normalized definition comparisons. Later entries retain their entry-specific verification scope. The October 16 correction was tested, applied and read back; this update is not a complete re-hash of all hosted migrations.",
  "entries": [
+  {
+   "name": "concert_outreach_safe_resume",
+   "repository_version": "20261218220404",
+   "source": "supabase/migrations/20261218220404_concert_outreach_safe_resume.sql",
+   "status": "applied",
+   "note": "Recovered Concert outreach retry safeguards. Service-only access verified. Past reminders remain outside the sending window.",
+   "source_sha256": "72a8dc32d768767fd529190ab8f3628f6026e902c457665cccd75c513f28d150",
+   "hosted_version": "20261221235733",
+   "applied_on": "2026-12-21",
+   "applied_via": "Supabase MCP apply_migration with production approval."
+  },
+  {
+   "name": "notification_sender_schedule",
+   "repository_version": "20261218202500",
+   "source": "supabase/migrations/20261218202500_notification_sender_schedule.sql",
+   "status": "applied",
+   "note": "Dedicated Web Push dispatcher installed and authenticated. Empty dispatch and the first four scheduled runs succeeded.",
+   "hosted_version": "20261221234015",
+   "source_sha256": "17ad8f07cc496ee0524374ada0dc55341053c3895a268c637e56ccf32e7c5822",
+   "applied_on": "2026-12-21",
+   "applied_via": "Supabase MCP apply_migration with production approval."
+  },
+  {
+   "name": "member_invitation_eligibility",
+   "repository_version": "20261224020000",
+   "source": "supabase/migrations/20261224020000_member_invitation_eligibility.sql",
+   "status": "applied",
+   "note": "Invitation eligibility checked before delivery and activation. The production function matched the source. No invitations sent.",
+   "source_sha256": "74879025f85665d0f5f854d0493be7f43415a3e701070963ece5c9519bbb319b",
+   "hosted_version": "20261221233951",
+   "applied_on": "2026-12-21",
+   "applied_via": "Supabase MCP apply_migration with production approval."
+  },
   {
    "name": "worship_retire_guidance_app",
    "repository_version": "20261224010000",
@@ -755,10 +788,17 @@
    "name": "our_group_receipt_digest",
    "repository_version": "20261218010000",
    "source": "supabase/migrations/20261218010000_our_group_receipt_digest.sql",
-   "status": "pending",
+   "status": "applied",
    "requires": "Anthony's yes for this hosted data correction (it permanently removes the stored copies of typed text in app_private.gg_receipts)",
    "after_apply": "Run vacuum (full) app_private.gg_receipts on its own; read back that the command column is gone, every row has a 64-character command_digest, and both command functions compare command_digest; record the row count and date here and in docs/group-goals/README.md.",
-   "local_verification": "tests/group-receipt-digest-database.test.ts on PGlite with fictional data, 2026-12-18"
+   "local_verification": "tests/group-receipt-digest-database.test.ts on PGlite with fictional data, 2026-12-18",
+   "hosted_version": "20261221233958",
+   "source_sha256": "d68fb9c9a3d64fd4f2a37b0229c6c7d3d01d223aa5ca302cbe381f6177e28f45",
+   "applied_on": "2026-12-21",
+   "applied_via": "Supabase MCP apply_migration with production approval.",
+   "note": "Our Group receipt digests installed under an exclusive lock after a zero-row check. Both receipt functions and row security verified. Table rewritten after the change.",
+   "hosted_sha256": "6f3eb8310772d90973f2e0dc89c18a053fde8bb6180a16868ea909abfa80f466",
+   "hosted_guard_after_begin": "set local lock_timeout = '3s';\nset local statement_timeout = '20s';\nlock table app_private.gg_receipts in access exclusive mode;\ndo $empty$ begin\n if exists(select 1 from app_private.gg_receipts) then raise exception 'Receipts exist, stop without modifying data'; end if;\nend $empty$;"
   },
   {
    "name": "talk_engine",
@@ -1584,34 +1624,10 @@
   "hosted": "Remove whitespace from each stored statement; these stored statements already omit comments and outer transaction wrappers.",
   "purpose": "Comparison of known migration definitions, not cryptographic attestation or a full semantic/security review."
  },
- "unapplied_repository_migrations": [
-  {
-   "name": "concert_outreach_safe_resume",
-   "repository_version": "20261218220404",
-   "source": "supabase/migrations/20261218220404_concert_outreach_safe_resume.sql",
-   "status": "not applied",
-   "note": "Holds ambiguous SMTP sends, preserves pending work within existing send windows and adds private waiting counts. Apply only with separate approval and the matching outreach application release; do not replay historical reminders.",
-   "source_sha256": "72a8dc32d768767fd529190ab8f3628f6026e902c457665cccd75c513f28d150"
-  },
-  {
-   "name": "notification_sender_schedule",
-   "repository_version": "20261218202500",
-   "source": "supabase/migrations/20261218202500_notification_sender_schedule.sql",
-   "status": "not applied",
-   "note": "Enables pg_cron and pg_net and schedules app_private.push_wake every 5 minutes plus a wake after each queued message. Does nothing until the Vault secrets lvz_push_dispatch_url and lvz_push_dispatch_secret exist. Apply only when phone notifications are switched on. Not testable in PGlite (no-op there)."
-  },
-  {
-   "name": "member_invitation_eligibility",
-   "repository_version": "20261224020000",
-   "source": "supabase/migrations/20261224020000_member_invitation_eligibility.sql",
-   "status": "not applied",
-   "note": "Checks invitation eligibility before delivery and activation. Apply before authorizing a real invitation rollout.",
-   "source_sha256": "74879025f85665d0f5f854d0493be7f43415a3e701070963ece5c9519bbb319b"
-  }
- ],
+ "unapplied_repository_migrations": [],
  "warning": "Reconcile by hosted version, name and source before applying SQL. Never replay an applied change. If a historical file returns to the tree, move its existing record into entries with the original hosted version. Check both entries and unapplied_repository_migrations for held files. Do not infer current booking state from historical setup records.",
- "metadata_reconciled_at": "2026-12-21T23:14:50Z",
- "metadata_reconciliation": "All 140 hosted names and versions matched on December 21 UTC. The Guidance Teachers retirement and its six access revocations were verified. The group receipt change and notification sender schedule remain on hold.",
+ "metadata_reconciled_at": "2026-12-22T00:04:22Z",
+ "metadata_reconciliation": "All 144 hosted names and versions match. Read back each new statement checksum and checked the deployed functions. The receipt change adds a recorded empty-table guard to its original source.",
  "latest_correction_record": "docs/study-rooms/README.md#fresh-start-correction-october-16-2026",
  "owner_data_steps": [
   {

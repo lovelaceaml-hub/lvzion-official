@@ -1,5 +1,7 @@
 # Worship Duty
 
+**December 21.** The song transfer matched 537 catalog entries, 536 lyric records and 2,127 uses across 566 history records, including 368 backfills. The source was checked twice. Keep the song history separate from roster imports to avoid counting past lists twice. The owner loaded 60 duty names for matching. The source schedule remains authoritative during reconciliation.
+
 [Open the app](https://lvz.app/modules/worship-duty)
 
 Service duty scheduling inside LV Zion Official: who serves which duty at each service, change requests, availability and the Presider's song plan. Services, people, qualifications and songs start empty and are created in this app; nothing is imported from any other application. An empty schedule is a valid state.
