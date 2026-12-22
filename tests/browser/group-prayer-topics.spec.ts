@@ -52,7 +52,11 @@ test('a member corrects their own daily prayers and replies after Answered',asyn
   await rows.first().click();
   await expect(contributors.getByRole('table')).toContainText('4');
   await panel.getByText('Daily history',{exact:true}).click();
+  await page.setViewportSize({width:320,height:720});
+  await expect(count).toBeVisible();
+  expect(await panel.evaluate(element=>element.scrollWidth)).toBeLessThanOrEqual((await panel.boundingBox())!.width+1);
   await capture(page,'prayer-topic-phone');
+  await count.fill('6');
   await page.setViewportSize({width:669,height:900});
   const listBounds=await page.locator('.gg-posts').boundingBox(),panelBounds=await panel.boundingBox();
   expect(panelBounds?.x).toBeGreaterThan((listBounds?.x??0)+(listBounds?.width??0)-1);
@@ -60,15 +64,19 @@ test('a member corrects their own daily prayers and replies after Answered',asyn
   await page.evaluate(()=>document.documentElement.setAttribute('data-lvz-beside',''));
   const topicBounds=await page.locator('.gg-posts > li').first().boundingBox();
   expect((await panel.boundingBox())!.y).toBeGreaterThanOrEqual(topicBounds!.y+topicBounds!.height);
-  await expect(count).toBeVisible();
+  await expect(count).toHaveValue('6');
   await page.evaluate(()=>document.documentElement.removeAttribute('data-lvz-beside'));
   await page.setViewportSize({width:390,height:844});
-  await count.fill('6');
+  await expect(count).toHaveValue('6');
   const returned=page.waitForResponse(response=>response.url().endsWith('/counts')&&response.request().method()==='GET');
   await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
   await returned;
   await expect(count).toHaveValue('6');
 
+  await panel.getByLabel(/^Date/).fill(topic.earlier);
+  await expect(count).toHaveValue('0');
+  await panel.getByLabel(/^Date/).fill(topic.today);
+  await expect(count).toHaveValue('6');
   await panel.getByLabel(/^Date/).fill(topic.earlier);
   await expect(count).toHaveValue('0');
   await panel.getByRole('button',{name:'Add one prayer'}).click();
@@ -78,6 +86,10 @@ test('a member corrects their own daily prayers and replies after Answered',asyn
   await panel.getByRole('button',{name:'Save count'}).click();
   await expect(panel.getByText('Count saved.')).toBeVisible();
   await expect(panel.getByLabel('Topic totals')).toContainText('2 days · 10 prayers');
+  const savedEarlier=await workspace.db.query<{count:number;version:number}>(`
+   select count,version from app_private.gg_prayer_counts
+   where prayer_id=$1 and member_id=$2 and activity_on=$3`,[topic.id,mid(member.gina),topic.earlier]);
+  expect(savedEarlier.rows).toEqual([{count:1,version:1}]);
   await count.fill('0');
   const heldSave=new Promise<void>(resolve=>{
    holdSave=()=>new Promise<void>(finish=>{releaseSave=finish;resolve();});
@@ -90,6 +102,8 @@ test('a member corrects their own daily prayers and replies after Answered',asyn
   releaseSave();
   await expect(panel.getByText('Count cleared.')).toBeVisible();
   await expect(panel.getByLabel('Topic totals')).toContainText('2 days · 9 prayers');
+  await panel.getByLabel(/^Date/).fill(topic.today);
+  await expect(count).toHaveValue('6');
   await panel.getByRole('button',{name:'Close',exact:true}).click();
   await expect(page.getByRole('button',{name:'Prayer counts'})).toBeFocused();
 
