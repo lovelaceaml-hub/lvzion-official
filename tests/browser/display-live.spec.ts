@@ -159,7 +159,7 @@ test('Mother\'s Love greets a new publication without replaying an older one aft
  let latest=firstSeen;
  let publishedAt=instant-60000;
  const mlRequests:string[]=[];
- await page.route('https://mothers-love.vercel.app/**',route=>{mlRequests.push(route.request().url());return route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><title>Fictional Mother\'s Love TV</title>'});});
+ await page.route(/\/mothers-love\/tv(?:\?.*)?$/,route=>{mlRequests.push(route.request().url());return route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><title>Fictional Mother\'s Love TV</title><main>Fictional television</main>'});});
  await page.route('**/api/display/device',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({
   paired:true,screen:'Lobby Display',version:11,serverTime:new Date(instant).toISOString(),leaseUntil:new Date(instant+30000).toISOString(),
   operatingHours:[],overrideSlideId:null,overrideUntil:null,motionMode:'standard',
@@ -188,8 +188,10 @@ test('Mother\'s Love greets a new publication without replaying an older one aft
  latest='00000000-0000-4000-8000-000000000002';
  publishedAt=instant+39000;
  await page.clock.runFor(13000);
- await expect(page.locator('.cd-ml-frame')).toHaveAttribute('src','https://mothers-love.vercel.app/display?welcome='+latest);
+ await expect(page.locator('.cd-ml-frame')).toHaveAttribute('src','/mothers-love/tv?welcome='+latest);
  await expect(page.locator('.cd-ml-frame')).toHaveAttribute('allow',/autoplay/);
+ await expect.poll(()=>mlRequests.map(u=>new URL(u)).map(u=>u.pathname+u.search)).toEqual(['/mothers-love/tv?welcome='+latest]);
+ expect(mlRequests.every(u=>new URL(u).origin===new URL(page.url()).origin)).toBe(true);
 });
 test('take-turns slides: each loop plays the next two of the group',async({page})=>{
  await page.setViewportSize({width:1920,height:1080});
