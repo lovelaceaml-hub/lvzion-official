@@ -67,7 +67,7 @@ A unit leader appointed to a unit in another group reads only that unit's chat. 
 
 **Department live refresh (released December 18).** Migration `20261220060000_talk_department_live.sql` signals private department topics when a published service changes or is cancelled. It uses the old and new service details and any existing cover card reference. Open conversations re-read on join or reconnect, and an open visible department checks access every minute even when the socket is connected. Cover actions still use the usual Worship Duty checks and refresh after a response, including a rejection.
 
-**Little reply summary (SQL applied, Little remains off).** Migration `20261220070000_talk_little_replies` includes unread replies under previously read parents. Reading the board does not clear the read position of a followed thread. Little stays disabled until its own review and release.
+**Little reply summary (live).** Migration `20261220070000_talk_little_replies` includes unread replies under previously read parents. Reading the board does not clear the read position of a followed thread. Little stays disabled until its own review and release.
 
 The service trigger and its migration entry were verified on December 18. Verify the service trigger and the existing private Talk policy, then check the released app with an approved fictional preview or test environment. For rollback, revert the application release and use a new migration to drop `talk_department_signal_service` on `app_private.worship_services` followed by `app_private.talk_department_signal_service()`. No card data changes are needed.
 - **Little summaries** (tk-f57, Anthony's tk-d20 c: as soon as Little is on): migration `supabase/migrations/20261219091000_talk_little.sql`. `public.talk_little(query)` (security invoker over a definer function, run with the member's own session like every Little area) returns the member's spaces with new and for-you counts, and for one space (matched by name, with or without board/chat/team, else the one with the most new) the messages since their read position, up to 100, or the last 30 when nothing is new: who, when, the text, whether it names them, file count, poll counts, Worship Duty cards and the newest 5 replies. No ids, nothing marked read, removed messages left out. Little area `talk` (`lib/assistant/areas.ts`, read only, pages `/talk`), with suggestions such as "Summarise what I missed in Talk". It works only where Little Assistant is switched on (`LVZ_ASSISTANT_ENABLED`); switching Little on is a separate named request.
@@ -79,14 +79,14 @@ Migration `20261220080000_talk_preferences` adds storage for the first part of t
 
 ## Talk revision 2 and delivery
 
-The [December 18 release](../HANDOFF.md#production) enabled reporting and prayer replies independently of Talk v2. The Activity, preferences, delivery and leader-room database changes are applied. The [December 21 release](../HANDOFF.md#production) enabled the Talk v2 interface. Push delivery and leader rooms remain off.
+The [December 18 release](../HANDOFF.md#production) enabled reporting and prayer replies independently of Talk v2. The Activity, preferences, delivery and leader-room database changes are applied. The [December 21 release](../HANDOFF.md#production) enabled the Talk v2 interface. Push delivery and leader rooms are on. Each of the 18 active groups has one leader room. Opening a room still requires a current appointment and a linked account.
 
 Anthony approved all five [revision 2 pages](design/README.md) for implementation on December 18. The approved choices are recorded below. Release and database approvals remain separate.
 
-- **Navigation.** `LVZ_TALK_V2_ENABLED` defaults off. When enabled, members can open Settings and Activity and use the two-pane conversation layout on wide screens. My Week follows the active Home mode. The Home Activity row requires both this switch and `LVZ_HOME_MANAGE_V1`. Keep Home v1 off until the Rooms switch is verified.
+- **Navigation.** `LVZ_TALK_V2_ENABLED` defaults off. When enabled, members can open Settings and Activity and use the two-pane conversation layout on wide screens. My Week follows the active Home mode. The Home Activity row requires both this switch and `LVZ_HOME_MANAGE_V1`. Both switches are on. The Rooms card checks availability independently.
 - **Privacy.** Seen by stays visible only to the writer. [Leader rooms](group-leaders.md) require current group or unit appointments in that group. [Prayer replies](prayer-replies.md) stay open after a prayer is answered. Losing access hides the content, counts and links. Keep these features separate from ordinary room access.
 - **Settings.** The default space level is For me. Quiet hours are optional and use Las Vegas time. A quiet delivery window suppresses phone alerts without a later burst. Activity stays available. A regular message preview requires both stored Show details and a separate Talk opt-in. Prayer, care, student, review and leader-room alerts stay generic.
-- **Delivery.** Neither the UI switch nor a preference change starts push. The [notification guide](../notifications/README.md) covers the separate producer, Talk delivery and shared push switches, order and rollback. Keep all delivery switches off until approved.
+- **Delivery.** Neither the UI switch nor a preference change starts push. The [notification guide](../notifications/README.md) covers the separate producer, Talk delivery and shared push switches, order and rollback. The dispatcher rejected requests without authorization.
 
 ## Release
 
@@ -133,10 +133,10 @@ Released December 18, 2026 about 02:58 UTC: migration applied, then deployment `
 
 Hosted limits (Supabase Pro, checked December 18): 500 concurrent Realtime connections, 500 messages a second, 500 channel joins a second. 300 listeners fit. One post in a space with 300 listeners is delivered as 300 messages, so a full 300 member space tops out near 1.5 posts or reactions a second before Realtime starts dropping; pages then still catch up on focus and return. If a space this large gets busy, raise the Realtime limits (Pro without the spend cap allows 10,000 connections and 2,500 messages a second, a cost Anthony would need to approve) or move the reload to a short delay with jitter.
 
-## Privacy review (plan step pl-03), waiting for Anthony's approval
+## Privacy choices
 
-- **What a phone notification may say:** Anthony chose message text (tk-d10 c). Talk sends no phone notifications in this build. When Slice 2 adds them, the text preview should have an off switch per member, and nothing from a space should appear on a lock screen for a member who is not in it.
-- **Who can read each space:** the table above. The owner has no standing access to every space; reading a reported post arrives with reporting in Slice 2.
+- **What a phone notification may say.** Ordinary message text requires Show details and a separate Talk opt-in. Sensitive contexts stay generic.
+- **Who can read each space.** Membership rules apply even to the owner. Eligible reviewers can open a reported message inside its case. The reported author cannot review it.
 - **How long messages are kept:** 90 days, pinned messages while pinned. Stored pictures and files go with their message.
 - **Forwarding:** a member can show a message from one space in another space they can read, so its text can reach people who could not read where it was written (for example from a unit chat to the group board). The sheet says who will see it before sending, the card names the writer and the space it came from, nothing is copied (removing the original clears every card), and files are never forwarded. Members who should not have a message passed on can ask its writer or a leader to remove it.
 - **Seen by:** the writer of a message can see who has read up to it in that space (no one else can, and there are no online dots or typing marks). It is worked out from read positions that Talk already keeps for unread counts, so nothing new is recorded about members. Anthony confirmed writer-only Seen by on December 18, 2026, resolving the earlier tk-d12 and tk-f45 conflict.
