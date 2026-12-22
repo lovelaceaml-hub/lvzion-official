@@ -122,6 +122,8 @@ export default function TalkSettings(){
   </EmptyState>
  </div>;
 
+ const previewsUnavailable=view.ordinaryText===null||view.showDetails===null;
+ const previewsEnabled=view.ordinaryText===true&&view.showDetails===true;
  const quietChanged=quiet.enabled!==view.quietHours?.enabled||
   quiet.start!==(view.quietHours?.start??defaultWindow.start)||quiet.end!==(view.quietHours?.end??defaultWindow.end);
  return <>
@@ -142,10 +144,14 @@ export default function TalkSettings(){
    <section aria-labelledby="talk-phone-alerts">
     <h2 className="ui-section-title" id="talk-phone-alerts">Phone alerts</h2>
     <div className="talk-setting-card">
-     {view.ordinaryText===null||view.showDetails===null?<p className="talk-setting-detail">Talk message previews are unavailable right now.</p>:
-      <label className="talk-setting-toggle"><input type="checkbox" checked={view.ordinaryText} disabled={pending||(!view.showDetails&&!view.ordinaryText)}
+     {!previewsUnavailable&&
+      <label className="talk-setting-toggle"><input type="checkbox" checked={view.ordinaryText===true} aria-describedby="talk-preview-status" disabled={pending||(!view.showDetails&&!view.ordinaryText)}
        onChange={event=>changeOrdinaryText(event.target.checked)}/>Show ordinary Talk message text</label>}
-     <p className="talk-setting-detail">Ordinary message text also requires Show details in Notifications. Prayer, care, student and review alerts stay generic.</p>
+     <p className="talk-setting-detail" id="talk-preview-status">
+      {previewsUnavailable?'Talk message previews are unavailable right now.':previewsEnabled
+       ?'Ordinary message previews are on.':'Ordinary message previews are off. Both settings must be on to show text.'}
+      {' Prayer, care, student and review alerts stay generic.'}
+     </p>
      {view.showDetails===false&&<>
       <p className="talk-setting-detail">Show details affects all phone notifications.</p>
       <button type="button" className="ui-button ui-button-secondary" disabled={pending} onClick={enableSharedDetails}>Enable Show details</button>
@@ -165,8 +171,6 @@ export default function TalkSettings(){
       </div>}
       <button type="submit" className="ui-button ui-button-secondary" disabled={pending||!quietChanged}>Save quiet hours</button>
      </form>}
-    <h2 className="ui-section-title">Lock-screen example</h2>
-    <p className="talk-setting-detail">New activity in Talk.</p>
    </section>
   </div>
  </>;

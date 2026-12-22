@@ -4,7 +4,7 @@
  * Hidden cards are kept on this device (local storage); Settings › Home cards brings them back.
  */
 import type {WeekItem} from '../my-week/week.ts';
-import {bookingResources,isPlainObject,notOpenYet,notReady,type Schedule} from '../study-rooms/domain.ts';
+import {bookingResources,isPlainObject,notOpenYet,type Schedule} from '../study-rooms/domain.ts';
 
 export const HOME_CARDS_CHANGED='lvz:home-cards-changed';
 const KEY='lvz:home-cards-hidden';
@@ -37,11 +37,11 @@ export type FreeRoom={id:string;name:string;until:number};
  * (not whiteboards or TVs) with no confirmed booking or closure at this minute, inside opening hours, each with the
  * minute it stays free until. Anything unexpected gives an empty list, so the card stays away.
  */
-export function freeRoomsNow(raw:unknown):FreeRoom[]{
+export function freeRoomsNow(raw:unknown,requestedDay:string):FreeRoom[]{
  if(!isPlainObject(raw))return [];
  const schedule=raw as unknown as Schedule;
  const {day,today,nowMinute,open,close,resources,bookings,blocks}=schedule;
- if(typeof day!=='string'||day!==today||schedule.bookingsOpen===false||notReady(schedule)||notOpenYet(schedule))return [];
+ if(day!==requestedDay||day!==today||schedule.bookingsOpen!==true||schedule.ready!==true||notOpenYet(schedule))return [];
  if(![nowMinute,open,close].every(Number.isInteger)||nowMinute<open||nowMinute>=close)return [];
  if(!Array.isArray(resources)||!Array.isArray(bookings)||!Array.isArray(blocks))return [];
 

@@ -58,3 +58,10 @@ html[data-lvz-beside] .ui-sheet:is(.talk-report-sheet,.talk-report-confirm){--re
 html[data-lvz-beside] .app-frame[data-rail="right"] .ui-sheet:is(.talk-report-sheet,.talk-report-confirm){
  --report-end:calc(var(--beside-w,min(400px,50vw)) + var(--rail-w) + var(--rail-inset))
 }
+
+/* Keep the report form scrollable above a software keyboard without remounting its fields. */
+.ui-sheet.talk-report-sheet{
+ position:fixed;
+ inset-block:var(--report-visible-top,0px) max(0px,calc(100dvh - var(--report-visible-top,0px) - var(--report-visible-height,100dvh)));
+ max-height:min(88dvh,calc(var(--report-visible-height,100dvh) - 8px));
+}

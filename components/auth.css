@@ -129,3 +129,6 @@ html[data-lvz-beside] .lvz-auth--compact .lvz-auth-pair{grid-template-columns:mi
  }
  html:not([data-lvz-beside]) .lvz-auth--split .lvz-auth-side>.lvz-auth-after{margin-top:0}
 }
+
+.signup-new-profile{display:flex;align-items:center;gap:var(--lvz-space-2);min-height:var(--lvz-tap);font-size:var(--lvz-text-sm);cursor:pointer}
+.signup-new-profile input{flex:none;width:18px;height:18px;margin:0;accent-color:var(--lvz-ink)}

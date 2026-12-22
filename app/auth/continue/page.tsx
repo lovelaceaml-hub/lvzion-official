@@ -11,12 +11,14 @@ export default function ContinueAuth(){
  const [ready,setReady]=useState(false);
  const [busy,setBusy]=useState(false);
  const [message,setMessage]=useState('');
+ const [signup,setSignup]=useState(false);
 
  useEffect(()=>{
   const hash=new URLSearchParams(location.hash.slice(1));
   payload.current=pendingConfirmation(PENDING_KEY,hash,'token_hash');
   history.replaceState(null,'',location.pathname);
   setReady(!!payload.current);
+  setSignup(payload.current?.type==='signup');
  },[]);
 
  async function confirm(){
@@ -46,5 +48,9 @@ export default function ContinueAuth(){
   <button type="button" className="ui-button ui-button-block" disabled={!ready||busy} onClick={confirm}>{busy?'Confirming…':'Confirm and continue'}</button>
   {!ready&&!message&&<p className="lvz-auth-after">Open the complete link from your latest signup, invitation, or recovery email.</p>}
   {message&&<p role="alert" className="ui-notice" data-tone="danger">{message}</p>}
+  {signup&&!ready&&<ul className="lvz-auth-links">
+   <li><a className="ui-link" href="/sign-up#resend">Request a fresh confirmation email</a></li>
+   <li><a className="ui-link" href="/request-access">Request access to an existing record</a></li>
+  </ul>}
  </AuthShell>;
 }

@@ -32,6 +32,30 @@ export default function ReportSheet({messageId,onClose,onSubmitted,onUnavailable
   return()=>{dialog?.close();};
  },[]);
  useEffect(()=>()=>{active.current?.abort();},[]);
+ useEffect(()=>{
+  const dialog=sheet.current;
+  const viewport=window.visualViewport;
+  if(!dialog||!viewport)return;
+  const fit=()=>{
+   // Mobile keyboards can shrink the visible area without changing the layout viewport.
+   if(viewport.scale!==1||window.innerHeight-viewport.height<120){
+    dialog.style.removeProperty('--report-visible-top');
+    dialog.style.removeProperty('--report-visible-height');
+    return;
+   }
+   dialog.style.setProperty('--report-visible-top',viewport.offsetTop+'px');
+   dialog.style.setProperty('--report-visible-height',viewport.height+'px');
+  };
+  fit();
+  viewport.addEventListener('resize',fit);
+  viewport.addEventListener('scroll',fit);
+  window.addEventListener('resize',fit);
+  return()=>{
+   viewport.removeEventListener('resize',fit);
+   viewport.removeEventListener('scroll',fit);
+   window.removeEventListener('resize',fit);
+  };
+ },[]);
 
  async function submit(event:FormEvent<HTMLFormElement>){
   event.preventDefault();

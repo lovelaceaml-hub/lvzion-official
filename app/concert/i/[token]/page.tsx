@@ -22,6 +22,7 @@ export default async function Page({params}:{params:Promise<{token:string}>}){
  const {token}=await params;const v=await load(token);
  if(v.state==='ok')return <ConcertRsvpPage entry={{invite:token}} hostEventId={v.eventId} event={v.event} open={v.open} full={v.full} invitedBy={v.invitedBy}/>;
  return <ConcertPublicCard title={v.state==='none'?'No concert is open right now':v.state==='unavailable'?'RSVP is unavailable right now':'This invitation link is not valid'}>
-  <p className="cc-receipt-note">{v.state==='unavailable'?'Please try again in a few minutes.':'Ask the person who invited you to send their link again.'}</p>
+  <p className="cc-receipt-note">{v.state==='unavailable'?'Please try again in a few minutes.':'Check your original invitation or visit the concert page for ticket help.'}</p>
+  <a className="ui-button cc-receipt-action" href="/concert/rsvp">Open the concert page</a>
  </ConcertPublicCard>;
 }

@@ -1,6 +1,7 @@
 // Every part of lvz.app Little Assistant can read or propose changes in. Each area reuses the module's
 // own database functions and command parser, exactly as the module's own routes do, and always runs as
 // the signed-in member, so each module's existing permission checks decide what is visible and allowed.
+import {assistantPage} from './navigation.ts';
 import {isWorkMissionTeam,type WorkMissionTeam} from './work-mission.ts';
 import type {ProjectedArea} from './field-lists.ts';
 import {parseCommand as parseWorship} from '../worship-duty/api-contract.ts';
@@ -86,7 +87,7 @@ export const AREAS:Area[]=[
   neverRead:['students.note','care.title','care.details'],
   blind:c=>{const x=c.args.p_command as {op:string;studentId?:string|null;careId?:string|null};return (x.op==='student.save'&&x.studentId!=null)||(x.op==='care.save'&&x.careId!=null);},
   write:c=>({rpc:'group_hub_command',args:{p_command:parseHubCommand(c)}})},
- {id:'gospel-planning',idKey:'requestId',label:'Our Group: Gospel plan and requests for overseer',pages:['/modules/group-goals','/modules/gospel-planning'],
+ {id:'gospel-planning',idKey:'requestId',label:'Our Group: Gospel plan and requests for overseer',pages:['/modules/group-goals?section=plan','/modules/group-goals?section=roles'],
   guide:'The leaders\' weekly Gospel review and plan for the member\'s group, requests for overseer and Gospel roles, inside Our Group since the group merge. Preaching sessions are in the preaching area; follow-ups about members are care items in the group hub area. date picks the week. command is {action, payload, requestId?} with action plan.save, plan.publish, request.create, request.respond, request.reply, request.withdraw, capability.grant or capability.end.',
   read:o=>({rpc:'gospel_planning_workspace',args:{p_week:monday(day(o.date,o.today))}}),
   neverRead:['requests.events.body'],
@@ -126,8 +127,8 @@ export const AREAS:Area[]=[
 export const areaById=(id:string,enabled:ReadonlySet<string>)=>AREAS.find(a=>a.id===id&&enabled.has(a.id));
 /** The area for the member's current screen, longest matching route first. */
 export function areaForPage(page:string|null,enabled:ReadonlySet<string>):Area|undefined{
- if(!page)return undefined;
- const path=page.split(/[?#]/)[0];
- return AREAS.filter(a=>enabled.has(a.id)).flatMap(a=>a.pages.map(p=>({a,p}))).filter(({p})=>p==='/'?path==='/':path===p||path.startsWith(p+'/'))
+ const path=assistantPage(page);
+ if(!path)return undefined;
+ return AREAS.filter(a=>enabled.has(a.id)).flatMap(a=>a.pages.map(p=>({a,p}))).filter(({p})=>p==='/'?path==='/':path===p||path.startsWith(p+'/')||(!p.includes('?')&&path.startsWith(p+'?')))
   .sort((x,y)=>y.p.length-x.p.length)[0]?.a;
 }

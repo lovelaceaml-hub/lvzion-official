@@ -18,7 +18,7 @@ export default function ConcertDialog({label, title, primary = false, children, 
   presentation?: 'registration';
   showPoster?: boolean; invitedBy?: string;
   footer?: ReactNode;
-  help?: {active: boolean; toggle: () => void; recoveryOnly: boolean};
+  help?: {active: boolean; toggle: () => void; recoveryOnly: boolean; showTrigger?: boolean};
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const registerButton = useRef<HTMLButtonElement>(null);
@@ -119,7 +119,7 @@ export default function ConcertDialog({label, title, primary = false, children, 
     };
   }, []);
   return <>
-    {!(themed && help?.recoveryOnly) && <button className={primary ? 'ui-button' : 'ui-button ui-button-secondary'} data-admission={opensTicket || undefined} data-festival-action={opensTicket || undefined}
+    {(!themed || !help?.recoveryOnly || help.showTrigger) && <button className={primary ? 'ui-button' : 'ui-button ui-button-secondary'} data-admission={opensTicket || undefined} data-festival-action={opensTicket || undefined}
       ref={registerButton} data-register-attention={attention || undefined}
       onFocus={e => { if (e.currentTarget.matches(':focus-visible')) setAttention(false); }}
       onPointerEnter={e => { if (e.pointerType === 'mouse') setAttention(false); }}
@@ -134,7 +134,7 @@ export default function ConcertDialog({label, title, primary = false, children, 
       onClick={() => {setAttention(false); registerButton.current?.focus({preventScroll:true});}}>
       <span className="cc-help-badge" aria-hidden="true">Ⅱ</span>
     </button>}
-    {themed && help && <button type="button" className="cc-corner-help cc-festival-help" aria-label="Tickets & help"
+    {themed && help && !help.showTrigger && <button type="button" className="cc-corner-help cc-festival-help" aria-label="Tickets & help"
       aria-haspopup="dialog" onClick={e => openDialog(e.currentTarget, true)}><span className="cc-help-badge" aria-hidden="true">?</span></button>}
     <dialog className={themed ? 'ui-sheet cc-dialog cc-concert-stage cc-festival-stage' : 'ui-sheet cc-dialog'} data-presentation={presentation} data-has-footer={footer ? true : undefined} aria-labelledby={titleId} ref={dialog} data-ticket-sheet={opensTicket || undefined} data-corner-help={themed && help ? true : undefined}
       onClose={e => { if (e.target === e.currentTarget) { corner.current?.hidePopover?.(); onClose?.(); } }}

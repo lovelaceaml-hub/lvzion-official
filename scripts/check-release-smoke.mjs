@@ -85,8 +85,18 @@ function cacheMatches(headers, cache) {
 async function studioBodyMatches(response, kind) {
   if (kind === 'page') {
     const page = await response.text();
-    return page.includes('Sign in, then reopen LVZ Studio from Codex.') &&
-      !page.includes('studio-operations') && !page.includes('studio-app-status');
+    // Exclude embedded React data when looking for the rendered sign-in action.
+    const html = page.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '').replace(/<!--[\s\S]*?-->/g, '');
+    const heading = /<header\b[^>]*>\s*<h1\b[^>]*>LVZ Studio<\/h1>([\s\S]*?)<\/header>/i.exec(html);
+    if (!heading || /<button\b/i.test(heading[1]) ||
+        page.includes('studio-operations') || page.includes('studio-app-status')) return false;
+
+    const rows = html.slice(heading.index + heading[0].length).matchAll(/<a\b[^>]*>/gi);
+    return [...rows].some(([tag]) => {
+      const classes = /\sclass=(["'])(.*?)\1/i.exec(tag)?.[2].split(/\s+/);
+      const href = /\shref=(["'])(.*?)\1/i.exec(tag)?.[2];
+      return classes?.includes('ui-row') && (href === '/sign-in' || href === '/sign-in?continue=studio');
+    });
   }
 
   try {

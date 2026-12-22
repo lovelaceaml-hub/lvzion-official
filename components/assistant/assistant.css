@@ -244,3 +244,6 @@ html[data-lvz-beside] .app-frame[data-rail="right"] .ui-primary-dock{right:calc(
 .wd-assist[data-keyboard-compact] .wd-assist-composer .wd-assist-input input{order:0;flex-basis:0;padding:0}
 .wd-assist[data-keyboard-compact] .wd-assist-scroll:has(+ .wd-assist-composer .wd-assist-attachment){margin-top:64px;padding-block:0}
 .wd-assist[data-keyboard-compact] .wd-assist-composer:has(.wd-assist-attachment):not(:has(.wd-assist-plus)){max-height:calc(100% - 64px);overflow-y:auto}
+
+.wd-assist-destination{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;font-weight:600;overflow-wrap:anywhere}
+.wd-assist-destination svg{flex:none}

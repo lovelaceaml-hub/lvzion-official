@@ -9,6 +9,7 @@ export async function POST(request:Request){
  try{
   await verifyHuman();
   const input=await body(request);if(input.website)return reply({message:signupMessage});
+  if(input.newMember!==true)return reply({error:'Confirm you need a new member profile, or request access to your existing record.'},400);
   let p:ReturnType<typeof parseSignup>;
   try{p=parseSignup(input);}catch{return reply({error:'Enter a valid first name, last name, email and password.'},400);}
   const admin=await consumeLoginLimit(request,'signup:'+p.email);

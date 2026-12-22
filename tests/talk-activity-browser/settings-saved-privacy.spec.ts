@@ -78,6 +78,32 @@ test('Settings removes a revoked label on tab return and ignores an older succes
  }finally{late.release();}
 });
 
+test('Settings shows the effective preview state when the saved Talk opt-in is paused',async({page})=>{
+ test.skip(!v2);
+ await page.setViewportSize({width:320,height:740});
+ let showDetails=false;
+ await page.route('**/api/talk/settings',route=>route.fulfill({json:{...settings,ordinaryText:true,showDetails}}));
+ await page.goto('/talk/settings');
+ const optIn=page.getByRole('checkbox',{name:'Show ordinary Talk message text'});
+ await expect(optIn).toBeChecked();
+ await expect(optIn).toBeEnabled();
+ await expect(optIn).toHaveAccessibleDescription(/Ordinary message previews are off/);
+ await expect(page.getByRole('link',{name:'Notifications settings'})).toHaveAttribute('href','/settings/notifications');
+ showDetails=true;
+ await foreground(page);
+ await expect(optIn).toHaveAccessibleDescription(/Ordinary message previews are on/);
+
+ const levels=page.getByRole('region',{name:'Space levels'});
+ const alerts=page.getByRole('region',{name:'Phone alerts'});
+ await page.setViewportSize({width:669,height:951});
+ expect((await alerts.boundingBox())!.x).toBeGreaterThan((await levels.boundingBox())!.x);
+ await optIn.focus();
+ await page.evaluate(()=>{document.documentElement.dataset.lvzBeside='';});
+ expect((await alerts.boundingBox())!.x).toBe((await levels.boundingBox())!.x);
+ await expect(optIn).toBeFocused();
+ await expect(optIn).toBeChecked();
+});
+
 test('Saved stays cleared when an older successful read arrives after a denied focus refresh',async({page})=>{
  await ignoreTransportCancellation(page);
  const late=deferred();

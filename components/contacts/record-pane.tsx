@@ -17,13 +17,13 @@ export type RecordAction={op:string;data?:Record<string,string>};
 function stepDetail(f:Pick<FollowUp,'kind'|'mode'|'course'|'lessons'>){
  if(f.kind!=='study')return '';
  const lessons=f.course&&f.lessons?lessonsLabel(f.lessons.map(lesson=>({course:f.course!,lesson}))):'';
- return ['Study',f.mode?modeNames[f.mode]:'',lessons].filter(Boolean).join(' · ');
+ return [f.mode?modeNames[f.mode]:'',lessons].filter(Boolean).join(' · ');
 }
 
 export default function RecordPane({record,memberId,busy,headingRef,justCalled,onBack,onForm,onChange,onConfirm,onCalled,onDismissCalled,onDuplicates,duplicates,onOpen}:{
  record:ContactRecord;memberId:string;busy:boolean;headingRef:Ref<HTMLHeadingElement>;justCalled:'call'|'text'|null;
  onBack:()=>void;onForm:(form:'edit'|'log'|'schedule'|'share',extra?:{kind?:'call'|'text';reschedule?:string})=>void;
- onChange:(op:string,data?:Record<string,string>,then?:'log')=>Promise<boolean>|void;onConfirm:(c:Confirm)=>void;onCalled:(kind:'call'|'text')=>void;onDismissCalled:()=>void;
+ onChange:(op:string,data?:Record<string,string>,study?:FollowUp)=>Promise<boolean>|void;onConfirm:(c:Confirm)=>void;onCalled:(kind:'call'|'text')=>void;onDismissCalled:()=>void;
  onDuplicates:()=>void;duplicates:{id:string;name:string}[]|null;onOpen:(id:string)=>void;
 }){
  const [note,setNote]=useState('');
@@ -61,7 +61,6 @@ export default function RecordPane({record,memberId,busy,headingRef,justCalled,o
     <button type="button" className="ui-button ui-button-quiet" onClick={()=>onForm('share')}><UsersRound size={18}/>Share</button>
    </div>}
   </div>
-  <p className="ct-legend">Call and Text open your phone app.</p>
 
   {(scheduled.length>0||stepOpen)&&<Section title="Next step">
    <div className="ct-card">
@@ -70,7 +69,7 @@ export default function RecordPane({record,memberId,busy,headingRef,justCalled,o
       <span className="ui-row-body"><strong>{f.action}</strong><small><When at={f.due}/>{stepDetail(f)?' · '+stepDetail(f):''}{mine?'':' · '+f.assigneeName}</small></span>
       {tag&&<span className="ui-tag" data-tone={tag==='Overdue'?'warning':undefined}>{tag}</span>}</div>
      {(owner||mine)&&!record.archived&&<div className="ct-actions">
-      <button type="button" className="ui-button ui-button-secondary" disabled={busy||!stepOpen} onClick={()=>onChange('complete',{target:f.id},f.kind==='study'&&mine?'log':undefined)}><Check size={20}/>Done</button>
+      <button type="button" className="ui-button ui-button-secondary" disabled={busy||!stepOpen} onClick={()=>onChange('complete',{target:f.id},f.kind==='study'&&mine?f:undefined)}><Check size={20}/>Done</button>
       <button type="button" className="ui-button ui-button-secondary" disabled={busy||!stepOpen} onClick={()=>onForm('schedule',{reschedule:f.id})}>Reschedule</button>
       <button type="button" className="ui-button ui-button-quiet" disabled={busy} onClick={()=>onConfirm({title:'Cancel this next step?',message:'Its history is kept.',action:'Cancel next step',run:()=>onChange('cancel-followup',{target:f.id})})}>Cancel</button>
      </div>}

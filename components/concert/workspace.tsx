@@ -13,6 +13,7 @@ import ConcertInfo from './concert-info';
 import TicketWallet from './ticket-wallet';
 import './concert.css';
 import {signInTo} from '../../lib/sign-in-return';
+import {afterConcert, concertIsOver} from '../../lib/concert/after-event';
 
 type View='ticket'|'invite'|'guests'|'settings';
 type Data=Workspace&{email:string};
@@ -26,34 +27,38 @@ async function readJSON(response:Response){
 async function post(input:Record<string,unknown>){return readJSON(await fetch('/api/concert',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)}));}
 
 function FeaturedRegistration({event, eventId, open, full}: {event: PublicEvent; eventId: string; open: boolean; full: boolean}) {
+ const ended=concertIsOver(event.date);
+ const canRegister=open&&!full&&!ended;
  return <>
-  {(!open || full) && <p role="status">{open ? 'The concert is full.' : 'Registration is closed.'}</p>}
-  <Registration key={open && !full ? 'register' : 'recover'} event={event} eventId={eventId} recoveryOnly={!open || full} showPoster/>
+  {ended ? <p className="cc-after-event" role="status">{afterConcert.status}</p>
+   : !canRegister && <p role="status">{open ? 'The concert is full.' : 'Registration is closed.'}</p>}
+  <Registration key={canRegister ? 'register' : 'recover'} event={event} eventId={eventId} recoveryOnly={!canRegister} ended={ended} showPoster/>
  </>;
 }
 
 function TicketView({data,reload,media}:{data:Data;media:PromoMedia;reload:()=>Promise<void>}){
  const event=data.event!;const ticket=data.myTicket;
  const available=seatsLeft(event);
+ const ended=concertIsOver(event.date);
  const [email,setEmail]=useState(data.email),[party,setParty]=useState(1),[busy,setBusy]=useState(false),[note,setNote]=useState(''),[error,setError]=useState('');
  async function rsvp(e:FormEvent){e.preventDefault();setBusy(true);setError('');setNote('');
   try{const r=await post({op:'rsvp',email,partySize:party}) as {emailed?:boolean};await reload();setNote(r.emailed?'Your ticket is ready and a copy was emailed to you.':'Your ticket is ready. Keep this page or take a screenshot.');}
   catch(x){setError(x instanceof Error?x.message:'RSVP could not be confirmed.');}finally{setBusy(false);}}
  if(ticket)return <>
-  <TicketWallet event={event} tickets={ticket.passes ?? [{...ticket,svg:ticket.qrSvg}]}/>
+  <TicketWallet event={event} ended={ended} tickets={ticket.passes ?? [{...ticket,svg:ticket.qrSvg}]}/>
   <div className="cc-ticket-actions">
    <a className="ui-button ui-button-quiet" href={ticket.url}>Open ticket page</a>
    <ConcertInfo event={event}/>
   </div>
   {note?<p className="cc-note" role="status">{note}</p>:null}{error?<p className="cc-error" role="alert">{error}</p>:null}
  </>;
- if(isPeaceConcert(event)&&event.publicRsvp)return <MotionInvitation event={event} media={media}
+ if(isPeaceConcert(event)&&event.publicRsvp)return <MotionInvitation event={event} media={media} over={ended}
   action={<FeaturedRegistration event={event} eventId={event.id} open={event.rsvpOpen} full={available===0}/>}
   extra={<ConcertInfo event={event}/>}/>;
  return <>
   <ConcertHero event={event}/>
   <div className="cc-landing-actions">
-   {event.rsvpOpen&&available!==0?event.publicRsvp?<Registration event={event} eventId={event.id} showPoster={isPeaceConcert(event)}/>:<ConcertDialog label="RSVP" title="Reserve your seats" primary presentation="registration" showPoster={isPeaceConcert(event)}>
+   {ended ? <p className="cc-warning" role="status">This concert has ended. Registration is closed.</p> : event.rsvpOpen&&available!==0?event.publicRsvp?<Registration event={event} eventId={event.id} showPoster={isPeaceConcert(event)}/>:<ConcertDialog label="RSVP" title="Reserve your seats" primary presentation="registration" showPoster={isPeaceConcert(event)}>
     <form className="cc-registration cc-reg-form" onSubmit={rsvp}>
      {available!==null?<p className="cc-hint">{available} of {event.capacity} seats left</p>:null}
      <label className="ui-field"><span>Email for your ticket</span><input className="ui-input" type="email" required autoComplete="email" maxLength={254} value={email} onChange={e=>setEmail(e.target.value)}/></label>
@@ -257,19 +262,21 @@ export default function ConcertWorkspace({media,shared}:{media:PromoMedia;shared
  const right=useMemo(()=>({label:'Invite',icon:'people' as const,onClick:()=>setView('invite'),active:view==='invite'}),[view]);
  return <main className={'ui-main ui-narrow cc-page'+(view==='ticket'?' cc-attendee':'')} data-concert-view={view}>
   {!signedOut && <FrameControls title="Event Invitation and Registration" left={left} right={right} more={more}/>}
-  {signedOut && shared && isPeaceConcert(shared.event) ? <MotionInvitation event={shared.event} media={media}
+  {signedOut && shared && isPeaceConcert(shared.event) ? <MotionInvitation event={shared.event} media={media} over={concertIsOver(shared.event.date)}
    action={<FeaturedRegistration event={shared.event} eventId={shared.eventId} open={shared.open} full={shared.full}/>}
-   extra={<a className="ml-member-access" href={signInTo('concert')}>Member sign-in</a>}/> : signedOut?<EmptyState icon={<Music size={28}/>} title="Event Invitation and Registration" action={<div className="cc-actions"><a className="ui-button" href="/concert/rsvp">Open event registration</a><a className="ui-button ui-button-secondary" href={signInTo('concert')}>Sign in</a></div>}>{error}</EmptyState>
+   extra={<a className="ml-member-access" href={signInTo('concert')}>Member sign-in</a>}/> : signedOut?<EmptyState icon={<Music size={28}/>} title="Event Invitation and Registration" action={<div className="cc-actions"><a className="ui-button" href="/concert/rsvp">Open the concert page</a><a className="ui-button ui-button-secondary" href={signInTo('concert')}>Sign in</a></div>}>{error}</EmptyState>
    :error?<p className="cc-error" role="alert">{error}</p>:null}
   {!data&&!error?<p className="cc-hint" role="status">Loading…</p>:null}
   {notice&&view==='ticket'?<p className="cc-note" role="status">{notice}</p>:null}
   {data&&!data.event&&view!=='settings'?<EmptyState icon={<Music size={28}/>} title="No concert is open yet"
    action={manage?<button type="button" className="ui-button" onClick={()=>setView('settings')}>Set up the concert</button>:undefined}>When the concert is set up, you can RSVP and invite guests here.</EmptyState>:null}
   {data&&data.event&&view==='ticket'?<TicketView media={media} data={data} reload={load}/>:null}
-  {data?.event && view==='invite' && isPeaceConcert(data.event) && data.event.publicRsvp ?
-   <MotionInvitation event={data.event} media={media} action={<Registration event={data.event} eventId={data.event.id} mode="invite" showPoster/>}
-    note="Create a personal invitation link for each guest."/> :
-   data&&data.event&&view==='invite'?<InviteView key={data.inviteUrl} event={data.event} inviteUrl={data.inviteUrl} invitedCount={data.invitedCount}/>:null}
+  {data?.event && view==='invite' && (concertIsOver(data.event.date)
+   ? <p className="cc-warning" role="status">This concert has ended. Registration is closed.</p>
+   : isPeaceConcert(data.event) && data.event.publicRsvp
+   ? <MotionInvitation event={data.event} media={media} action={<Registration event={data.event} eventId={data.event.id} mode="invite" showPoster/>}
+     note="Create a personal invitation link for each guest."/>
+   : <InviteView key={data.inviteUrl} event={data.event} inviteUrl={data.inviteUrl} invitedCount={data.invitedCount}/>)}
   {data&&manage&&view==='guests'?<GuestsView data={data}/>:null}
   {data&&manage&&view==='settings'?<><ConcertSectionHeading title="Concert settings" event={data.event}/><SettingsView data={data} reload={load} onCreated={()=>{setView('ticket');setNotice('The concert is open for RSVPs.');}}/></>:null}
   {data&&manage&&view==='settings'&&data.event?<ProgramEditor key={data.event.id} reload={load}/>:null}

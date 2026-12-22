@@ -9,7 +9,8 @@ import {ArrowUp,Check,ChevronRight,Clock3,CornerDownRight,Mic,Paperclip,Plus,X} 
 import {SHEEP_COLOR,type AlertItem,type Alerts,type SheepState} from '../../lib/frame/sheep';
 import {needsLabel} from '../../lib/frame/needs';
 import {AssistantError,DAILY_QUESTIONS,type AssistantTransport,type ChatList,type ChatSummary,type Proposal} from '../../lib/assistant/client';
-import {WORK_MISSION_PATH} from '../../lib/assistant/work-mission';
+import {assistantPage,navigationDestination,navigationRequest} from '../../lib/assistant/navigation';
+import {parseModuleFeed} from '../../lib/app-runtime';
 import {ATTACHMENT_ACCEPT} from '../../lib/assistant/attachments';
 import {attachmentIssue} from '../../lib/assistant/photo';
 import './assistant.css';
@@ -57,7 +58,7 @@ export function SheepButton({alerts,needs=0,onOpen}:{alerts:Alerts;needs?:number
  </button>;
 }
 
-type Line={id:string;role:'member'|'assistant'|'note';text:string;at:string;proposal?:Proposal;saved?:boolean;fresh?:boolean};
+type Line={id:string;role:'member'|'assistant'|'note';text:string;at:string;proposal?:Proposal;saved?:boolean;fresh?:boolean;destination?:NonNullable<ReturnType<typeof navigationDestination>>};
 const time=(iso:string)=>{const d=new Date(iso);return Number.isNaN(d.getTime())?'':d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/Los_Angeles'});};
 const day=(iso:string)=>{const d=new Date(iso);return Number.isNaN(d.getTime())?'':d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'America/Los_Angeles'});};
 let seq=0;const nextId=()=>'l'+(++seq);
@@ -165,11 +166,13 @@ export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport
    resetDrag(node);backdropDown.current=false;swallow.current=false;
    const beside=modes.matches;
    if(node.open&&beside!==(node.dataset.beside==='true')){
-    const focused=document.activeElement;
+    const focused=document.activeElement,scroll=scroller.current;
+    const scrollTop=scroll?.scrollTop??0;
     swapping.current++;node.close();
     if(beside){node.dataset.beside='true';root.dataset.lvzBeside='true';node.show();}
     else{delete node.dataset.beside;delete root.dataset.lvzBeside;node.showModal();}
     if(focused instanceof HTMLElement&&node.contains(focused))focused.focus({preventScroll:true});
+    if(scroll)scroll.scrollTop=scrollTop;
    }
    soon();
   };
@@ -255,18 +258,36 @@ export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport
  async function ask(text:string,fresh=false,file?:File){
   const message=text.trim().slice(0,500)||(file?'Summarize this attachment.':'');
   if(!message||thinking||busy||limitReached||blocked)return;
+  const page=assistantPage(window.location.pathname+window.location.search);
+  const target=file?undefined:navigationRequest(message);
   setDraft('');setTopics(false);setAttachmentError('');
+  if(target){
+   const at=new Date().toISOString();
+   setLines(l=>[...l,{id:nextId(),role:'member',text:message,at}]);
+   setThinking(true);
+   try{
+    const response=await fetch('/api/members/experience',{cache:'no-store'});
+    if(response.status===401)throw new AssistantError('Sign in again to open your apps.',401,'session');
+    if(!response.ok)throw new Error('App catalog unavailable');
+    const {modules}=parseModuleFeed(await response.json());
+    const destination=navigationDestination(target,modules,page);
+    setLines(l=>[...l,{id:nextId(),role:'assistant',text:destination?'':'I couldn’t find that app in your available apps.',at,destination}]);
+   }catch(e){
+    const text=e instanceof AssistantError?e.message:'I couldn’t check your apps. Try again.';
+    setLines(l=>[...l,{id:nextId(),role:'note',text,at}]);
+   }finally{setThinking(false);}
+   return;
+  }
   setLines(l=>[...l.map(x=>x.proposal?.status==='pending'?{...x,proposal:{...x.proposal,status:'expired' as const}}:x),{id:nextId(),role:'member',text:message,at:new Date().toISOString()}]);
   setThinking(true);
   try{
-   const page=typeof window==='undefined'?undefined:window.location.pathname+(window.location.pathname===WORK_MISSION_PATH?window.location.search:'');
    const r=await transport.ask(message,fresh?undefined:chatId,page,file);
    if(file)setAttachment(null);
    setChatId(r.chatId);setRemaining(r.remaining);
    setLines(l=>[...l,{id:nextId(),role:'assistant',text:r.reply,at:new Date().toISOString(),proposal:r.proposal,fresh:true}]);
    if(!isOpen.current)onReplyWhileClosed?.();
   }catch(e){fail(e);}
-  finally{setThinking(false);input.current?.focus();}
+  finally{setThinking(false);if(isOpen.current&&document.activeElement===document.body)requestAnimationFrame(()=>{if(isOpen.current&&document.activeElement===document.body)input.current?.focus();});}
  }
  async function answer(line:Line,choice:'yes'|'no'){
   if(!line.proposal||busy)return;
@@ -349,7 +370,8 @@ export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport
        :line.role==='note'?<p className="wd-assist-note" role="alert">{line.text}</p>
        :<div className="wd-assist-answer">
         {line.saved&&<span className="wd-assist-burst" aria-hidden="true"><Check size={16}/></span>}
-        <div className="wd-assist-text"><Rise text={line.text} animate={!!line.fresh}/></div>
+        {line.destination?<a className="wd-assist-destination" href={line.destination.route+(line.destination.query?'?'+line.destination.query:'')}>Open {line.destination.label}<ChevronRight size={18} aria-hidden="true"/></a>
+         :<div className="wd-assist-text"><Rise text={line.text} animate={!!line.fresh}/></div>}
         {line.proposal&&<div className="wd-assist-proposal">
          {line.proposal.changes.length>0&&<ul className="wd-assist-changes">{line.proposal.changes.map((c,k)=><li key={k}>{c.label}</li>)}</ul>}
          {line.proposal.status==='pending'?<div className="wd-assist-confirm" role="group" aria-label={`Confirm: ${line.proposal.summary}`}>
@@ -378,7 +400,7 @@ export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport
     <div className="wd-assist-input">
      <button ref={plusTrigger} type="button" className="wd-assist-icon" aria-label="Attachments and suggestions" aria-expanded={plus} aria-controls="wd-assist-composer-options" disabled={thinking||!!busy} onClick={()=>setPlus(v=>!v)}><Plus size={20}/></button>
      <label htmlFor="wd-assist-message" className="ui-visually-hidden">Ask Little</label>
-     <input ref={input} id="wd-assist-message" value={draft} maxLength={500} autoComplete="off" placeholder="Ask Little" onChange={e=>setDraft(e.target.value)} disabled={thinking}/>
+     <input ref={input} id="wd-assist-message" value={draft} maxLength={500} autoComplete="off" placeholder="Ask Little" onChange={e=>setDraft(e.target.value)} readOnly={thinking}/>
      {canDictate&&<button type="button" className="wd-assist-icon wd-assist-dictation" aria-label={listening?'Stop dictation':'Dictate'} aria-pressed={listening} onClick={dictate} data-listening={listening||undefined}><Mic size={20}/></button>}
      <button type="submit" className="wd-assist-send" aria-label="Send message" aria-describedby={attachment?'wd-assist-attachment-disclosure':undefined} disabled={(!draft.trim()&&!attachment)||thinking||!!busy} data-ready={!!draft.trim()||!!attachment||undefined}><ArrowUp size={20}/></button>
     </div>

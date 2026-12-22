@@ -9,7 +9,7 @@ import TicketCard from './ticket-card';
 import './festival-registration.css';
 
 type Panel='options'|'photo'|'all';
-export default function TicketWallet({event,tickets,embedded=false,canResend=true,extraOptions}:{event:PublicEvent;tickets:NamedTicket[];embedded?:boolean;canResend?:boolean;extraOptions?:ReactNode}) {
+export default function TicketWallet({event,tickets,embedded=false,canResend=true,ended=false,extraOptions}:{event:PublicEvent;tickets:NamedTicket[];embedded?:boolean;canResend?:boolean;ended?:boolean;extraOptions?:ReactNode}) {
   const [index,setIndex]=useState(0);
   const [panel,setPanel]=useState<Panel>('options');
   const [prepared,setPrepared]=useState<Awaited<ReturnType<typeof passImages>>>();
@@ -23,7 +23,7 @@ export default function TicketWallet({event,tickets,embedded=false,canResend=tru
   const start=useRef<{x:number;y:number}|null>(null);
   const ticket=tickets[index] ?? tickets[0];
   const title=concertDisplayTitle(event);
-  const calendar=concertCalendar(event);
+  const calendar=ended ? null : concertCalendar(event);
   useEffect(()=>{
     let active=true;
     setPrepared(undefined);
@@ -101,6 +101,7 @@ export default function TicketWallet({event,tickets,embedded=false,canResend=tru
     },
   };
   return <div className="cc-ticket-view cc-pass-deck">
+    {ended && <p className="cc-receipt-note cc-after-event" role="status">This concert has ended.</p>}
     <div className="cc-pass-gesture" {...swipeHandlers}>
       <TicketCard event={event} name={ticket.name} partySize={ticket.partySize} svg={ticket.svg} checkedInAt={ticket.checkedInAt}
         onEnlargeQr={()=>scanDialog.current?.showModal()} attendeePicker={picker} compact embedded={embedded}/>
