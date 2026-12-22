@@ -346,6 +346,3 @@
 .wd-inline-icon{flex:none;color:var(--lvz-ink-quiet)}
 .wd-flat .ui-row-body{overflow-wrap:anywhere}
 .wd-flat .wd-strip{min-height:44px;padding:var(--lvz-space-1) 0;border:0;background:none;box-shadow:none}
-
-.wd-board-who:has(.wd-match-pending){flex-wrap:wrap;gap:2px 6px}
-.wd-board-who .wd-match-pending{font-weight:400;color:var(--lvz-ink-quiet)}
