@@ -1,10 +1,10 @@
 # Worship Duty
 
-**December 21.** The song transfer matched 537 catalog entries, 536 lyric records and 2,127 uses across 566 history records, including 368 backfills. The source was checked twice. Keep the song history separate from roster imports to avoid counting past lists twice. The owner loaded 60 duty names for matching. The source schedule remains authoritative during reconciliation.
+**December 21.** LVZ has the verified schedule and protected roster labels. The existing duty app still owns schedule edits. Five of 60 people are matched. The copy assigned no duties to LVZ accounts.
 
 [Open the app](https://lvz.app/modules/worship-duty)
 
-Service duty scheduling inside LV Zion Official: who serves which duty at each service, change requests, availability and the Presider's song plan. Services, people, qualifications and songs start empty and are created in this app; nothing is imported from any other application. An empty schedule is a valid state.
+Service duty scheduling inside LV Zion Official: who serves which duty at each service, change requests, availability and the Presider's song plan. The one-time source copy is recorded below. Unmatched names are protected labels while account matching continues.
 
 ## Guidance Teacher
 
@@ -17,7 +17,7 @@ Keep the stored department key `Children's Teachers` and the four existing duty 
 - Live on lvz.app since 2026-10-24 (PR #48), with `LVZ_WORSHIP_DUTY_ENABLED=true` in Vercel Production. The page and API also need the normal production settings (`lib/worship-duty/activation.ts`).
 - The five Worship migrations were applied on 2026-10-15 (hosted versions `20261015020427` to `20261015020511`) and renamed in the repository to `20261024160000` to `20261024160400` on 2026-10-24 so they sort after the Study Rooms migrations. The stored SQL matches the source byte for byte apart from comments and the tile accent. **Do not reapply them**; the mapping is in the [ledger](../HOSTED-MIGRATION-LEDGER.json).
 - Hosted readback on 2026-10-24: module approved, the owner holds the manager grant and the song-editor appointment, all 8 Worship departments mapped, no services yet.
-- Never yet verified: a real owner setup on lvz.app, a member reading a real duty, and a physical phone.
+- Still unverified: a member reading a duty assigned to their account in LVZ, and a physical phone check.
 
 ## Rebuild in lvz.app (one app plan, from December 18, 2026)
 
@@ -105,7 +105,7 @@ The duty app's planning assistant (wd-f74) moves into Little (wd-p07), and its S
 
 ### Import tool and side by side check (migration `20261219070000_worship_import`, applied December 18, 2026 (released with dpl_2N9Ji1jvQqZ2dUoHyyB4BuhCfgNn))
 
-The one-time move allowed by Anthony's plan choices ov-d01 and wd-d09 (dated exception in AGENTS.md). It is a script that reads the live source, never a migration of data and never runtime code. Nothing here has been run against real data.
+The one-time move allowed by Anthony's plan choices ov-d01 and wd-d09 (dated exception in AGENTS.md). It is a script that reads the live source, never a migration of data and never runtime code. The schedule and protected-label runs are recorded below.
 
 1. **Back up the duty app.** In the worship-duty-app checkout, `functions/scripts/export-firestore-backup.js --project <duty project> --output /abs/outside/git/duty-backup.json` writes every document (file mode 600). Keep it outside Git.
 2. **Dry run with the name map check.** `node --experimental-strip-types scripts/worship-import.mjs --backup /abs/duty-backup.json --report /abs/report.json` with `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SECRET_KEY` set for that run only. The screen shows counts only. Every name in the backup (duties, rosters, defaults, Manual only, availability) is matched to one lvz.app member without case, spacing or accents; the private report lists names with no member, names two members share, map entries that point nowhere, and members who are not active.
@@ -118,7 +118,11 @@ What moves: services (a service at the same start and label is reused; one with 
 
 Database: `worship_import_people`, `worship_import_load` (dry run by default: does everything, then rolls it back), `worship_import_compare`, `worship_import_runs` (every run recorded without names), all server key only. The assignment guard lets only the loader write a past duty without today's checks. Code: `scripts/worship-import.mjs`, `scripts/worship-compare.mjs` and `scripts/worship-import/` (never runtime code, so `tests/fresh-start.test.ts` stays as it is). Rehearsed on made-up data only: `tests/worship-duty/worship-import-plan.test.ts`, `tests/worship-duty/worship-import-database.test.ts` (dry run, real run, second run, side by side, access).
 
-Runs on real data (record each run and its reconciliation here): none yet.
+### Production reconciliation
+
+**December 21 Pacific.** All 401 services and 2,919 protected labels matched the corrected Firebase input. A replay produced no duplicates. The 292 upcoming services were checked against the Sheet. All 208 slots for 2027 and 297 December slots agreed. Thirteen older assignee differences with the Sheet were recorded separately. Source spelling was preserved except for removing a trailing parenthesis on October 31. The November 9 service uses its published 1 PM start. The loader uses a 120-minute default and retained the empty September 14 9 AM service.
+
+Five of 60 roster entries were matched. The copy preserved source labels and assigned no LVZ account duties. Song history was unchanged by the roster copy. The separate song transfer matched 537 catalog entries, 536 lyric records and 2,127 uses across 566 history records, including 368 backfills. The existing duty app remains the writer.
 
 ### Review fixes (December 18, 2026)
 
