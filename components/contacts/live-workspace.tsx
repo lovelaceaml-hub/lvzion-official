@@ -1,6 +1,6 @@
 'use client';
 import {useCallback,useEffect,useRef,useState} from 'react';
-import type {ContactCard,ContactRecord,ContactsList,ContactsStudies,ContactsToday,ListFilter,ActivityKind} from '../../lib/contacts/server-contract';
+import type {ContactCard,ContactRecord,ContactsList,ContactsStudies,ContactsToday,ListFilter,ActivityKind,FollowUp} from '../../lib/contacts/server-contract';
 import {dueTag} from '../../lib/contacts/presentation';
 import {lessonsLabel,phoneHref,progressLine,quietLabel,startedCourses} from '../../lib/contacts/ministry';
 import {FrameControls} from '../app-frame';
@@ -19,7 +19,7 @@ import {takeHandOff} from '../../lib/contacts/hand-off';
 // through /api/contacts with the member's own session; the database decides what each member may see.
 
 type View='today'|'people'|'studies'|'reminder';
-type Form={kind:'create'}|{kind:'edit'}|{kind:'log';activity?:ActivityKind}|{kind:'schedule';reschedule?:string}|{kind:'share'};
+type Form={kind:'create'}|{kind:'edit'}|{kind:'log';activity?:ActivityKind;study?:FollowUp}|{kind:'schedule';reschedule?:string}|{kind:'share'};
 type Packet={id:string;version:number;requestId:string;operation:string;data:Record<string,string>};
 class RequestFailure extends Error {status:number;constructor(status:number){super(status===401?'Please sign in again.':status===403?'This contact or action is no longer available to you.':status===409?'This contact changed. It has been reloaded; review it and try again.':status===400?'Review what you entered and try again.':'The save result is uncertain. Try the same change again: it will not be saved twice.');this.status=status;}}
 const isAbort=(e:unknown)=>e instanceof DOMException&&e.name==='AbortError';
@@ -46,13 +46,14 @@ export default function ContactsLiveWorkspace(){
  const [confirm,setConfirm]=useState<Confirm|null>(null),[duplicates,setDuplicates]=useState<{id:string;name:string}[]|null>(null);
  const [called,setCalled]=useState<Called|null>(null);
  const requests=useRef(new Set<AbortController>()),epoch=useRef(0),pending=useRef<Packet|null>(null),submitting=useRef(false),calledRef=useRef<Called|null>(null),recordTurn=useRef(0),viewRef=useRef<View>('today');
+ const listTurn=useRef(0),todayTurn=useRef(0),studiesTurn=useRef(0),search=useRef({query:'',filter:'open' as ListFilter});
+ const callReturn=useRef<string|null>(null),opener=useRef<HTMLElement|null>(null);
  const pane=useRef<HTMLElement>(null),paneHeading=useRef<HTMLHeadingElement>(null),first=useRef(true);
  useEffect(()=>{calledRef.current=called;},[called]);
- useEffect(()=>{viewRef.current=view;},[view]);
 
  const abortAll=useCallback(()=>{epoch.current++;for(const r of requests.current)r.abort();requests.current.clear();},[]);
  /** Private data never stays on screen while the page is hidden (another app, the lock screen). */
- const clearPrivate=useCallback(()=>{abortAll();setList(null);setToday(null);setStudies(null);setRecord(null);setForm(null);setDuplicates(null);setConfirm(null);pending.current=null;setBusy(false);},[abortAll]);
+ const clearPrivate=useCallback(()=>{abortAll();setList(null);setToday(null);setStudies(null);setRecord(null);setForm(null);setDuplicates(null);setConfirm(null);pending.current=null;setBusy(false);setLoading(false);},[abortAll]);
  const send=useCallback(async<T,>(endpoint:string,body:unknown):Promise<T>=>{
   const abort=new AbortController();requests.current.add(abort);
   try{
@@ -69,34 +70,47 @@ export default function ContactsLiveWorkspace(){
  },[clearPrivate]);
 
  const loadList=useCallback(async(q:string,f:ListFilter)=>{
-  const version=epoch.current;
-  try{const value=await send<ContactsList>('list',{query:q.trim()||null,filter:f});if(epoch.current===version)setList(value);}
-  catch(e){if(epoch.current===version)failure(e);}
+  const version=epoch.current,turn=++listTurn.current;
+  try{const value=await send<ContactsList>('list',{query:q.trim()||null,filter:f});if(epoch.current===version&&listTurn.current===turn)setList(value);}
+  catch(e){if(epoch.current===version&&listTurn.current===turn)failure(e);}
  },[send,failure]);
  const loadToday=useCallback(async()=>{
-  const version=epoch.current;
-  try{const value=await send<ContactsToday>('today',{});if(epoch.current===version)setToday(value);}
-  catch(e){if(epoch.current===version)failure(e);}
+  const version=epoch.current,turn=++todayTurn.current;
+  try{const value=await send<ContactsToday>('today',{});if(epoch.current===version&&todayTurn.current===turn)setToday(value);}
+  catch(e){if(epoch.current===version&&todayTurn.current===turn)failure(e);}
  },[send,failure]);
  const openRecord=useCallback(async(id:string,keep=false)=>{
-  const version=epoch.current,turn=++recordTurn.current;if(!keep){setNotice('');setForm(null);setDuplicates(null);}setError('');
+  const version=epoch.current,turn=++recordTurn.current;if(!keep){callReturn.current=null;opener.current=document.activeElement instanceof HTMLElement?document.activeElement:null;setNotice('');setForm(null);setDuplicates(null);setConfirm(null);pending.current=null;}setError('');
   // Only the latest person opened may fill the pane: a slower earlier answer is dropped.
-  try{const value=await send<ContactRecord>('record',{id});if(epoch.current===version&&recordTurn.current===turn)setRecord(value);}
+  try{const value=await send<ContactRecord>('record',{id});if(epoch.current===version&&recordTurn.current===turn){setRecord(value);return value;}}
   catch(e){if(epoch.current===version&&recordTurn.current===turn)failure(e);}
  },[send,failure]);
- /** Everything on screen, read fresh. The list is read first: it says who the member is. */
+ const loadStudies=useCallback(async()=>{
+  const version=epoch.current,turn=++studiesTurn.current;
+  try{const value=await send<ContactsStudies>('studies',{});if(epoch.current===version&&studiesTurn.current===turn)setStudies(value);}
+  catch(e){if(epoch.current===version&&studiesTurn.current===turn)failure(e);}
+ },[send,failure]);
+ /** Read again after returning to Contacts. Never continue a reload that was cancelled while hidden. */
  const loadAll=useCallback(async()=>{
+  const version=epoch.current,turn=recordTurn.current;
   setLoading(true);setError('');
-  await loadList(query,filter);
-  await loadToday();
-  if(viewRef.current==='studies'){const v=epoch.current;try{const value=await send<ContactsStudies>('studies',{});if(epoch.current===v)setStudies(value);}catch(e){if(epoch.current===v)failure(e);}}
+  await loadList(search.current.query,search.current.filter);
+  if(epoch.current!==version)return;
+  await Promise.all([loadToday(),viewRef.current==='studies'?loadStudies():null]);
+  if(epoch.current!==version)return;
   setLoading(false);
-  const back=calledRef.current;if(back)void openRecord(back.id,true);
-  // Opened from My Week: that person's page, or the study log for them.
+  if(recordTurn.current!==turn)return;
+  // My Week only opens a log after the requested contact is authorized and loaded.
   const handed=takeHandOff();
-  if(handed){await openRecord(handed.id);if(handed.log)setForm({kind:'log',activity:'study'});}
- // eslint-disable-next-line react-hooks/exhaustive-deps
- },[loadList,loadToday,openRecord]);
+  if(handed){
+   const value=await openRecord(handed.id);
+   if(value&&handed.log&&!value.archived&&!value.doNotContact)setForm({kind:'log',activity:'study'});
+  }else if(callReturn.current){
+   const back=callReturn.current;
+   callReturn.current=null;
+   void openRecord(back,true);
+  }
+ },[loadList,loadToday,loadStudies,openRecord]);
  useEffect(()=>{
   void loadAll();
   const visibility=()=>{if(document.hidden)clearPrivate();else void loadAll();};
@@ -107,7 +121,7 @@ export default function ContactsLiveWorkspace(){
  // Server search: a short pause after typing, then one read.
  useEffect(()=>{
   if(first.current){first.current=false;return;}
-  const timer=setTimeout(()=>void loadList(query,filter),250);
+  const timer=setTimeout(()=>{if(!document.hidden)void loadList(query,filter);},250);
   return()=>clearTimeout(timer);
  },[query,filter,loadList]);
  useEffect(()=>{
@@ -119,24 +133,37 @@ export default function ContactsLiveWorkspace(){
  },[record?.id,form?.kind]);
 
  async function more(){
-  if(!list?.more||busy)return;const last=list.contacts[list.contacts.length-1];const version=epoch.current;
+  if(!list?.more||busy)return;const last=list.contacts[list.contacts.length-1];const version=epoch.current,turn=++listTurn.current;
   try{const value=await send<ContactsList>('list',{query:query.trim()||null,filter,after:{name:last.name,id:last.id}});
-   if(epoch.current!==version)return;
+   if(epoch.current!==version||turn!==listTurn.current)return;
    if(value.memberId!==list.memberId){clearPrivate();return;}
    setList({...value,contacts:[...list.contacts,...value.contacts.filter(c=>!list.contacts.some(o=>o.id===c.id))]});}
-  catch(e){if(epoch.current===version)failure(e);}
+  catch(e){if(epoch.current===version&&turn===listTurn.current)failure(e);}
  }
- async function showStudies(){
-  setView('studies');closePane();const version=epoch.current;
-  try{const value=await send<ContactsStudies>('studies',{});if(epoch.current===version)setStudies(value);}catch(e){if(epoch.current===version)failure(e);}
+ function setSearch(q:string,f:ListFilter){
+  if(q===search.current.query&&f===search.current.filter)return;
+  search.current={query:q,filter:f};listTurn.current++;
+  setQuery(q);setFilter(f);
  }
- function closePane(){setRecord(null);setForm(null);setDuplicates(null);setNotice('');pending.current=null;}
- function selectTab(next:View){if(next==='studies'){void showStudies();return;}setView(next);closePane();}
- function showFilter(next:ListFilter){setFilter(next);setView('people');closePane();}
+ function closePane(restoreFocus=false){
+  recordTurn.current++;callReturn.current=null;setRecord(null);setForm(null);setDuplicates(null);setConfirm(null);setNotice('');pending.current=null;
+  const trigger=opener.current;opener.current=null;
+  if(restoreFocus)requestAnimationFrame(()=>trigger?.focus());
+ }
+ function selectTab(next:View){
+  viewRef.current=next;setView(next);closePane();
+  if(next==='studies')void loadStudies();
+ }
+ function showFilter(next:ListFilter){setSearch(query,next);selectTab('people');}
+ function markCalled(id:string,kind:Called['kind']){
+  callReturn.current=id;
+  setCalled({id,kind});
+ }
+ function dismissCalled(){callReturn.current=null;setCalled(null);}
 
  /** One change. An unchanged retry reuses its request ID, so an uncertain save is never applied twice. */
- async function change(operation:string,data:Record<string,string>={},target:ContactRecord|null=record,then?:'log'):Promise<boolean>{
-  if(submitting.current)return false;submitting.current=true;const version=epoch.current;setBusy(true);setError('');setNotice('');
+ async function change(operation:string,data:Record<string,string>={},target:ContactRecord|null=record,study?:FollowUp):Promise<boolean>{
+  if(submitting.current)return false;submitting.current=true;const version=epoch.current,turn=recordTurn.current;setBusy(true);setError('');setNotice('');
   const id=target?.id??pending.current?.id??crypto.randomUUID(),stamp=target?.version??0;
   const same=pending.current&&pending.current.operation===operation&&pending.current.id===(target?.id??pending.current.id)&&pending.current.version===stamp&&JSON.stringify(pending.current.data)===JSON.stringify(data);
   if(!same)pending.current={id,version:stamp,requestId:crypto.randomUUID(),operation,data};
@@ -144,14 +171,17 @@ export default function ContactsLiveWorkspace(){
   try{
    const receipt=await send<{id:string;version:number}>('command',packet);
    if(epoch.current!==version)return false;
-   pending.current=null;setForm(null);setNotice(operation==='log'?'Logged.':operation==='share'?'Shared.':'Saved.');
-   if(calledRef.current?.id===receipt.id&&operation==='log')setCalled(null);
-   await openRecord(receipt.id,true);
-   if(then==='log')setForm({kind:'log'});
-   void loadList(query,filter);void loadToday();
+   void loadList(search.current.query,search.current.filter);
+   void loadToday();
+   if(viewRef.current==='studies')void loadStudies();
+   if(turn!==recordTurn.current)return false;
+   pending.current=null;if(operation!=='share'&&operation!=='revoke')setForm(null);setNotice(operation==='log'?'Logged.':operation==='share'?'Shared.':'Saved.');
+   if(calledRef.current?.id===receipt.id&&operation==='log')dismissCalled();
+   const saved=await openRecord(receipt.id,true);
+   if(saved&&study)setForm({kind:'log',activity:'study',study});
    return true;
   }catch(e){
-   if(epoch.current!==version)return false;
+   if(epoch.current!==version||turn!==recordTurn.current)return false;
    failure(e);
    if(e instanceof RequestFailure&&e.status===409&&target){pending.current=null;void openRecord(target.id,true);}
    return false;
@@ -162,16 +192,23 @@ export default function ContactsLiveWorkspace(){
   setBusy(true);setError('');
   try{await send('settings',{quietDays:days});setNotice('Saved.');await loadToday();void loadList(query,filter);}catch(e){failure(e);}finally{setBusy(false);}
  }
- async function showDuplicates(){if(!record)return;try{setDuplicates(await send<{id:string;name:string}[]>('duplicates',{id:record.id}));}catch(e){failure(e);}}
+ async function showDuplicates(){
+  if(!record)return;
+  const version=epoch.current,turn=recordTurn.current;
+  try{
+   const matches=await send<{id:string;name:string}[]>('duplicates',{id:record.id});
+   if(epoch.current===version&&turn===recordTurn.current)setDuplicates(matches);
+  }catch(e){if(epoch.current===version&&turn===recordTurn.current)failure(e);}
+ }
  const swipe=useSwipeTabs(tabs,view==='today'||view==='people'?view:'today',selectTab);
 
  const memberId=list?.memberId??'';
  const paneOpen=Boolean(list&&(record||form));
- const add=list?.canCreate?<button type="button" className="ui-button ct-add" disabled={busy} onClick={()=>{setRecord(null);setNotice('');setError('');setForm({kind:'create'});}}><Plus size={20}/>Add contact</button>:null;
- const logAny=list&&list.contacts.length>0?<button type="button" className="ui-button ct-add" disabled={busy} onClick={()=>{setRecord(null);setNotice('');setError('');setForm({kind:'log'});}}><Plus size={20}/>Log something</button>:add;
+ const add=list?.canCreate?<button type="button" className="ui-button ct-add" disabled={busy} onClick={()=>{closePane();setError('');setForm({kind:'create'});}}><Plus size={20}/>Add contact</button>:null;
+ const logAny=list&&list.contacts.length>0?<button type="button" className="ui-button ct-add" disabled={busy} onClick={()=>{closePane();setError('');setForm({kind:'log'});}}><Plus size={20}/>Log something</button>:add;
  const callLinks=(c:{id:string;name:string;phone:string|null})=>{const tel=phoneHref('tel',c.phone),sms=phoneHref('sms',c.phone);return <span className="ct-row-actions">
-  {tel&&<a className="ui-button ui-button-quiet ct-icon-button" href={tel} aria-label={`Call ${c.name}`} onClick={()=>setCalled({id:c.id,kind:'call'})}><Phone size={18}/></a>}
-  {sms&&<a className="ui-button ui-button-quiet ct-icon-button" href={sms} aria-label={`Text ${c.name}`} onClick={()=>setCalled({id:c.id,kind:'text'})}><MessageCircle size={18}/></a>}
+  {tel&&<a className="ui-button ui-button-quiet ct-icon-button" href={tel} aria-label={`Call ${c.name}`} onClick={()=>markCalled(c.id,'call')}><Phone size={18}/></a>}
+  {sms&&<a className="ui-button ui-button-quiet ct-icon-button" href={sms} aria-label={`Text ${c.name}`} onClick={()=>markCalled(c.id,'text')}><MessageCircle size={18}/></a>}
  </span>;};
 
  return <div className="ui-page ct-page">
@@ -213,11 +250,11 @@ export default function ContactsLiveWorkspace(){
 
      {view==='people'&&<>
       <Heading title="People"/>
-      <label className="ui-search ct-search"><Search size={20}/><span className="ui-visually-hidden">Search people</span><input type="search" maxLength={120} autoComplete="off" value={query} placeholder="Search names or phone numbers" onChange={e=>setQuery(e.target.value)}/></label>
+      <label className="ui-search ct-search"><Search size={20}/><span className="ui-visually-hidden">Search people</span><input type="search" maxLength={120} autoComplete="off" value={query} placeholder="Search names or phone numbers" onChange={e=>setSearch(e.target.value,filter)}/></label>
       <div className="ui-segmented ct-segments" role="group" aria-label="Show people">
-       {segments.map(([value,label])=><button key={value} type="button" aria-pressed={filter===value} onClick={()=>setFilter(value)}>{label} <span className="ct-seg-count">{list.counts[value]}</span></button>)}
+       {segments.map(([value,label])=><button key={value} type="button" aria-pressed={filter===value} onClick={()=>setSearch(query,value)}>{label} <span className="ct-seg-count">{list.counts[value]}</span></button>)}
       </div>
-      {!segments.some(([v])=>v===filter)&&<p className="ct-filter-note">Showing {filterNames[filter]} only. <button type="button" className="ui-text-action" onClick={()=>setFilter('open')}>Show all open</button></p>}
+      {!segments.some(([v])=>v===filter)&&<p className="ct-filter-note">Showing {filterNames[filter]} only. <button type="button" className="ui-text-action" onClick={()=>setSearch(query,'open')}>Show all open</button></p>}
       {list.contacts.length>0&&<div className="ct-card"><ul className="ui-list">{list.contacts.map(c=>{const detail=rowDetail(c);return <li key={c.id}>
        <button type="button" className="ui-row ct-contact" aria-current={record?.id===c.id?'true':undefined} onClick={()=>void openRecord(c.id)} disabled={busy}>
         <span className="ui-icon-box" aria-hidden="true">{initialsOf(c.name)}</span>
@@ -228,9 +265,8 @@ export default function ContactsLiveWorkspace(){
       {add&&list.contacts.length>0&&<div className="ui-primary-dock">{add}</div>}
       {list.more&&<button type="button" className="ui-button ui-button-secondary ct-block" disabled={busy} onClick={()=>void more()}>Load next 100</button>}
       <div className="ct-overview" role="group" aria-label="By stage">
-       {(['new','active','paused','closed','archived','dnc'] as const).map(f=><button key={f} type="button" className="ui-button ui-button-quiet" aria-pressed={filter===f} onClick={()=>setFilter(f)}>{filterNames[f]} <span>{list.counts[f]}</span></button>)}
+       {(['new','active','paused','closed','archived','dnc'] as const).map(f=><button key={f} type="button" className="ui-button ui-button-quiet" aria-pressed={filter===f} onClick={()=>setSearch(query,f)}>{filterNames[f]} <span>{list.counts[f]}</span></button>)}
       </div>
-      <p className="ct-legend">{plural(list.contacts.length,'person','people')} shown. Search excludes notes.</p>
      </>}
 
      {view==='studies'&&<>
@@ -261,18 +297,18 @@ export default function ContactsLiveWorkspace(){
 
     <section ref={pane} className="ct-record-pane" aria-label={form?formTitles[form.kind]:record?record.name:'Contact'}>
      {!record&&!form&&<div className="ct-pane-empty"><p className="ct-empty">Choose a person</p></div>}
-     {record&&!form&&<RecordPane record={record} memberId={memberId} busy={busy} headingRef={paneHeading} justCalled={called?.id===record.id?called.kind:null}
-      onBack={closePane} onForm={(kind,extra)=>{setError('');setNotice('');pending.current=null;setForm(kind==='log'?{kind,activity:extra?.kind}:kind==='schedule'?{kind,reschedule:extra?.reschedule}:{kind});}}
-      onChange={(op,data,then)=>change(op,data??{},record,then)} onConfirm={setConfirm} onCalled={kind=>setCalled({id:record.id,kind})} onDismissCalled={()=>setCalled(null)}
+     {record&&!form&&<RecordPane key={record.id} record={record} memberId={memberId} busy={busy} headingRef={paneHeading} justCalled={called?.id===record.id?called.kind:null}
+      onBack={()=>closePane(true)} onForm={(kind,extra)=>{setError('');setNotice('');pending.current=null;setForm(kind==='log'?{kind,activity:extra?.kind}:kind==='schedule'?{kind,reschedule:extra?.reschedule}:{kind});}}
+      onChange={(op,data,study)=>change(op,data??{},record,study)} onConfirm={setConfirm} onCalled={kind=>markCalled(record.id,kind)} onDismissCalled={dismissCalled}
       onDuplicates={()=>void showDuplicates()} duplicates={duplicates} onOpen={id=>void openRecord(id)}/>}
      {form&&<div className="ct-form">
       <Heading level={2} headingRef={paneHeading} eyebrow={record?.name??'Contacts'} title={formTitles[form.kind]}/>
       {(form.kind==='create'||form.kind==='edit')&&<DetailsForm record={form.kind==='edit'?record:null} busy={busy} error={setError} onCancel={()=>{setForm(null);pending.current=null;}} onSubmit={(op,data)=>void change(op,data,op==='create'?null:record)}/>}
-      {form.kind==='log'&&<LogForm key={record?.id??'none'} record={record} people={list.contacts} initialKind={form.activity} busy={busy} error={setError} onCancel={()=>{setForm(null);pending.current=null;}} onPick={id=>void openRecord(id,true)} onSubmit={(op,data)=>void change(op,data,record)}/>}
+      {form.kind==='log'&&<LogForm key={record?.id??'none'} record={record} people={list.contacts} initialKind={form.activity} study={form.study} busy={busy} error={setError} onCancel={()=>{setForm(null);pending.current=null;}} onPick={id=>void openRecord(id,true)} onSubmit={(op,data)=>void change(op,data,record)}/>}
       {form.kind==='schedule'&&record&&<ScheduleForm record={record} memberId={memberId} reschedule={form.reschedule?{id:form.reschedule}:undefined} busy={busy} error={setError} onCancel={()=>{setForm(null);pending.current=null;}} onSubmit={(op,data)=>void change(op,data,record)}/>}
       {form.kind==='share'&&record&&<ShareForm record={record} busy={busy} find={findPeople} onCancel={()=>{setForm(null);pending.current=null;}}
-       onShare={p=>setConfirm({title:`Share with ${p.name}?`,message:`${p.name} will see the phone number, notes and everything logged for ${record.name}, and can log calls and studies. You can remove them at any time.`,action:'Share',run:()=>void change('share',{target:p.id},record).then(()=>setForm({kind:'share'}))})}
-       onRemove={s=>setConfirm({title:`Remove ${s.name}?`,message:`${s.name} stops seeing ${record.name} at once, and any next step assigned to them is cancelled.`,action:'Remove',danger:true,run:()=>void change('revoke',{target:s.member},record).then(()=>setForm({kind:'share'}))})}/>}
+       onShare={p=>setConfirm({title:`Share with ${p.name}?`,message:`${p.name} will see the phone number, notes and everything logged for ${record.name}, and can log calls and studies. You can remove them at any time.`,action:'Share',run:()=>void change('share',{target:p.id},record)})}
+       onRemove={s=>setConfirm({title:`Remove ${s.name}?`,message:`${s.name} stops seeing ${record.name} at once, and any next step assigned to them is cancelled.`,action:'Remove',danger:true,run:()=>void change('revoke',{target:s.member},record)})}/>}
      </div>}
     </section>
    </div>}

@@ -229,6 +229,7 @@ test('compact Contacts keeps people and stage filters reachable on a 320px phone
  await expect(record.getByRole('heading',{name:'History'})).toHaveCount(0);
  await expect(record.getByRole('button',{name:'Plan a next step'})).toBeVisible();
  await record.getByRole('button',{name:'Back'}).click();
+ await expect(first).toBeFocused();
  await page.getByRole('group',{name:'By stage'}).getByRole('button',{name:/^Active/}).click();
  await expect(page.getByRole('group',{name:'By stage'}).getByRole('button',{name:/^Active/})).toHaveAttribute('aria-pressed','true');
 });
@@ -290,4 +291,87 @@ test('a study draft survives Little beside Contacts and the Duo outer screen',as
  await page.setViewportSize({width:669,height:951});
  await expect(list).toBeVisible();
  await expect(note).toHaveValue('A fictional study draft');
+});
+
+test('opening a different person on Duo does not carry over a private note draft',async({page})=>{
+ await page.setViewportSize({width:669,height:951});
+ const api=await contactsApi(page,[card(1),card(2)]);
+ await page.goto('/modules/contacts');
+ await openPerson(page,'Example Person 1');
+ const note=page.getByRole('textbox',{name:'Add a note'});
+ await note.fill('Draft for the first person');
+ await page.getByRole('button',{name:/Example Person 2/}).click();
+ await expect(page.getByRole('heading',{name:'Example Person 2',exact:true})).toBeFocused();
+ await expect(note).toHaveValue('');
+ expect(api.commands).toHaveLength(0);
+});
+
+test('completing a study offers a study log with its planned course and lessons',async({page})=>{
+ const person=card(1,{progress:{ea:[1,2]}});
+ const api=await contactsApi(page,[person]);
+ const step={id:pid(80),assignee:ME,assigneeName:'Me',due:new Date().toISOString(),action:'Bible study',
+  state:'scheduled',kind:'study',mode:'virtual',course:'sm',lessons:[4,5],completedAt:null,reason:null};
+ api.records.set(person.id,recordOf(person,{followUps:[step]}));
+ await page.goto('/modules/contacts');
+ await openPerson(page,person.name);
+ await page.getByRole('button',{name:'Done',exact:true}).click();
+ const form=page.getByRole('region',{name:'Log something'});
+ await expect(form.getByRole('button',{name:'Studied',exact:true})).toHaveAttribute('aria-pressed','true');
+ await expect(form.getByLabel('Lessons (optional)')).toHaveValue('4, 5');
+ await form.getByRole('button',{name:'Save',exact:true}).click();
+ await expect(page.getByText('Logged.')).toBeVisible();
+ expect(api.commands.map(c=>c.operation)).toEqual(['complete','log']);
+ expect(api.commands[1].data).toMatchObject({kind:'study',mode:'virtual',course:'sm',lessons:'4,5'});
+});
+
+test('a late search result cannot replace results for the current query',async({page})=>{
+ await contactsApi(page,[card(1),card(2)]);
+ let releaseFirst!:()=>void;
+ const later=new Promise<void>(resolve=>{releaseFirst=resolve;});
+ let finishFirst!:()=>void;
+ const finished=new Promise<void>(resolve=>{finishFirst=resolve;});
+ await page.route('**/api/contacts/list',async route=>{
+  const query=route.request().postDataJSON().query;
+  if(query==='Person 1')await later;
+  await route.fallback();
+  if(query==='Person 1')finishFirst();
+ });
+ await page.goto('/modules/contacts');
+ await nav(page).getByRole('button',{name:'People',exact:true}).click();
+ const search=page.getByRole('searchbox',{name:'Search people'});
+ const firstRequest=page.waitForRequest(req=>req.url().endsWith('/contacts/list')&&req.postDataJSON().query==='Person 1');
+ await search.fill('Person 1');
+ await firstRequest;
+ await search.fill('Person 2');
+ await expect(page.getByRole('button',{name:/Example Person 1/})).toHaveCount(0);
+ const lateResponse=page.waitForResponse(res=>res.url().endsWith('/contacts/list')&&res.request().postDataJSON().query==='Person 1');
+ releaseFirst();
+ await finished;
+ await (await lateResponse).finished();
+ await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+ await expect(page.getByRole('button',{name:/Example Person 2/})).toBeVisible();
+ await expect(page.getByRole('button',{name:/Example Person 1/})).toHaveCount(0);
+});
+
+test('returning from a call reopens the contact once and preselects call logging',async({page})=>{
+ const person=card(1,{quietDays:12});
+ const api=await contactsApi(page,[person]);
+ await page.setViewportSize({width:390,height:820});
+ await page.goto('/modules/contacts');
+ const link=page.getByRole('link',{name:'Call Example Person 1'});
+ await link.evaluate(el=>el.addEventListener('click',event=>event.preventDefault(),{once:true}));
+ await link.click();
+ await page.evaluate(()=>{
+  const set=(v:boolean)=>Object.defineProperty(document,'hidden',{configurable:true,get:()=>v});
+  set(true);document.dispatchEvent(new Event('visibilitychange'));
+  set(false);document.dispatchEvent(new Event('visibilitychange'));
+ });
+ await expect(page.getByRole('heading',{name:person.name})).toBeFocused();
+ await page.getByRole('button',{name:'Log it',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Called',exact:true})).toHaveAttribute('aria-pressed','true');
+ await page.getByRole('button',{name:'Cancel',exact:true}).click();
+ await page.getByRole('button',{name:'Back',exact:true}).click();
+ await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+ await expect(page.getByRole('heading',{name:'Today',exact:true})).toBeVisible();
+ expect(api.commands).toHaveLength(0);
 });
