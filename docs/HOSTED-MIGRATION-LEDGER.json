@@ -1648,6 +1648,14 @@
    "status": "not applied",
    "note": "Adds team-aware private calendar and push reminder projections for assigned hosts. Requires work_mission_teams, calendar_link and notification_claim_access. No data, grants or switches change.",
    "source_sha256": "6e3c8fd9a228cbee7c90fb95228076cb8070c271730bb32dcf04e89b765d6751"
+  },
+  {
+   "name": "study_rooms_appointment_managers",
+   "repository_version": "20261224070000",
+   "source": "supabase/migrations/20261224070000_study_rooms_appointment_managers.sql",
+   "status": "not applied",
+   "note": "sr-d10 for Study Rooms only: active group leaders, unit leaders and pastoral staff gain manager access from their appointments. Owner settings and writer cutover remain separate.",
+   "source_sha256": "45089d2793ebf75753e5557c98a99566139aad94a7c1f63ad9284e8302e2e268"
   }
  ],
  "warning": "Reconcile by hosted version, name and source before applying SQL. Never replay an applied change. If a historical file returns to the tree, move its existing record into entries with the original hosted version. Check both entries and unapplied_repository_migrations for held files. Do not infer current booking state from historical setup records.",
