@@ -193,11 +193,11 @@ export default function AppFrame({children}:{children:ReactNode}){
      <a className="app-frame-heading app-frame-brand" href="/" aria-label={`${title}. Go to Home`}><strong>{title}</strong></a>
      {signedOutLink()}
     </>:<>
-     <button type="button" className="app-frame-glass" aria-label="Open menu" aria-haspopup="dialog" aria-expanded={drawer!==false} onClick={()=>setDrawer('menu')}><Menu size={22}/></button>
+     <button type="button" className="app-frame-glass" aria-label="Open menu" aria-haspopup="dialog" aria-expanded={drawer==='menu'} onClick={()=>setDrawer('menu')}><Menu size={22}/></button>
      <a className="app-frame-heading" href={controls?.headingHref??'/'} aria-label={`${title}. Go to Home`}><strong>{title}</strong></a>
      <div className="app-frame-glass-group">
       <a href="/talk" className="app-frame-talk" aria-label={talkNew?`Talk, ${talkNew} with new messages`:'Talk'} aria-current={path==='/talk'||path.startsWith('/talk/')?'page':undefined} data-new={talkNew?'true':undefined}><MessageCircle size={20}/></a>
-      <button type="button" aria-label="Search" onClick={()=>setDrawer('search')}><Search size={20}/></button>
+      <button type="button" aria-label="Search" aria-haspopup="dialog" aria-expanded={drawer==='search'} onClick={()=>setDrawer('search')}><Search size={20}/></button>
       <button type="button" aria-label="Open apps" aria-haspopup="dialog" onClick={openApps}><Grid2X2 size={20}/></button>
      </div>
     </>}
