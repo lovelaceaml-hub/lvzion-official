@@ -6,7 +6,8 @@ import {EmptyState} from '../ui-kit';
 import {useSwipeTabs} from '../../lib/use-swipe-tabs';
 import {vegasToday} from '../../lib/morning-prayer/time';
 import styles from './morning-prayer.module.css';
-import {workMissionRequests} from './shared';
+import {workMissionRequests,WorkMissionRequestError} from './shared';
+import {workMissionSignInTo} from '../../lib/sign-in-return';
 import type {Capability,ManageArea,Occurrence,WorkMissionRequests,WorkMissionTeam,Workspace} from './shared';
 import HomeTab from './HomeTab';
 import ScheduleTab,{type ScheduleView} from './ScheduleTab';
@@ -31,6 +32,7 @@ export default function MorningPrayerLive({team=null}:{team?:WorkMissionTeam|nul
  const [tab,setTabState]=useState<Tab>('home');
  const [month,setMonth]=useState(()=>vegasToday().slice(0,7)),[monthDraft,setMonthDraft]=useState(()=>vegasToday().slice(0,7));
  const [data,setData]=useState<Workspace|null>(null),[error,setError]=useState(''),[message,setMessage]=useState('');
+ const [signInRequired,setSignInRequired]=useState(false);
  const [busy,setBusy]=useState(false);
  // A gathering opens from the current tab. Schedule can keep its list beside the detail.
  const [detail,setDetail]=useState<string|null>(null);
@@ -65,10 +67,12 @@ export default function MorningPrayerLive({team=null}:{team?:WorkMissionTeam|nul
    const first=month+'-01',last=new Date(Date.UTC(+month.slice(0,4),+month.slice(5,7),0)).toISOString().slice(0,10);
    const result=await requests.get<Workspace>('/api/morning-prayer?from='+first+'&to='+last,{signal:controller.signal});
    if(sequence!==readSequence.current||controller.signal.aborted)return false;
-   setData(result);setError('');return true;
+   setData(result);setError('');setSignInRequired(false);return true;
   }catch(e){
    if(sequence!==readSequence.current||controller.signal.aborted)return false;
-   setData(null);setError(e instanceof Error?e.message:'Morning Prayer unavailable.');return false;
+   setData(null);setError(e instanceof Error?e.message:'Morning Prayer unavailable.');
+   setSignInRequired(e instanceof WorkMissionRequestError&&e.status===401);
+   return false;
   }
  },[month,requests]);
  useEffect(()=>{
@@ -142,7 +146,8 @@ export default function MorningPrayerLive({team=null}:{team?:WorkMissionTeam|nul
    {message&&<p className="ui-notice" role="status">{message}</p>}
    {error&&<section className={styles.state}>
     <EmptyState icon={<Sun/>} title="Morning Prayer is unavailable" action={<div className={styles.actions}>
-     <button type="button" className="ui-button" onClick={()=>void loader()}>Try again</button>
+     {team&&signInRequired?<a className="ui-button" href={workMissionSignInTo(team,true)}>Sign in</a>:
+      <button type="button" className="ui-button" onClick={()=>void loader()}>Try again</button>}
      <a className="ui-button ui-button-secondary" href="/members">Back to your apps</a>
     </div>}><span role="alert">{error}</span></EmptyState>
    </section>}
