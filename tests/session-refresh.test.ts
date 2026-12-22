@@ -60,6 +60,19 @@ test('a refreshed session reaches both the page and the browser with lvz.app coo
  assert.match(response.headers.get('cache-control')??'',/no-store/);
 });
 
+test('refreshing a session preserves each exact Work Mission team on the page request',async()=>{
+ for(const team of ['brothers','sisters']){
+  const url='https://preview.example.invalid/modules/work-mission-prayer?team='+team;
+  const req=new NextRequest(url,{headers:{cookie:`${cookieName}=old`}});
+  const seen:string[]=[];
+  const response=await refresh(req,({request})=>{seen.push(request.nextUrl.href);return NextResponse.next({request});},
+   env,fakeClient({calls:0},'fresh-token'));
+  assert.deepEqual(seen,[url,url]);
+  assert.equal(response.cookies.get(cookieName)?.value,'fresh-token');
+  assert.match(response.headers.get('cache-control')??'',/no-store/);
+ }
+});
+
 test('an unchanged session sets no cookie and no cache header',async()=>{
  const captured:Captured={calls:0};
  const response=await refreshSession(request(`${cookieName}=still-valid`),env,fakeClient(captured));

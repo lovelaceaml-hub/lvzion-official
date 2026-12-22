@@ -42,6 +42,31 @@ test('apps that check on the server send a signed-out visitor to sign in and bac
  }
 });
 
+for(const team of ['brothers','sisters']){
+ test(`Work Mission ${team} returns through sign-in only when teams are enabled`,async({page,request,baseURL})=>{
+  const enabled=process.env.LVZ_WORK_MISSION_TEAMS_ENABLED==='true';
+  const original='/modules/work-mission-prayer?team='+team;
+  const destination=enabled?original:'/members';
+  const signInPath='/sign-in?continue=work-mission-'+team;
+  const denied=await request.get(original,{maxRedirects:0});
+  expect(denied.status()).toBe(307);
+  expect(denied.headers().location).toBe(enabled?signInPath:'/sign-in?continue=work-mission-prayer');
+  // Stop at the intended destination without opening a real signed-in workspace.
+  await page.route('**'+destination,r=>r.fulfill({body:'Fictional member destination',contentType:'text/html'}));
+  await signIn(page,signInPath,baseURL);
+  await expect(page).toHaveURL(baseURL+destination);
+  await expect(page.getByText('Fictional member destination')).toBeVisible();
+ });
+}
+
+test('malformed team bookmarks keep the normal permission-safe sign-in return',async({request})=>{
+ for(const team of ['Sisters','sisters%20','brothers&team=sisters','https%3A%2F%2Fexample.invalid']){
+  const response=await request.get('/modules/work-mission-prayer?team='+team,{maxRedirects:0});
+  expect(response.status()).toBe(307);
+  expect(response.headers().location).toBe('/sign-in?continue=work-mission-prayer');
+ }
+});
+
 test('a former Guidance Teachers bookmark opens Worship Duty',async({request})=>{
  const response=await request.get('/modules/guidance-teachers',{maxRedirects:0});
  expect(response.status()).toBe(307);

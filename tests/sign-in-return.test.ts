@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync,readdirSync} from 'node:fs';
 import test from 'node:test';
-import {returnPath,signInFrom,signInTo,type ReturnApp} from '../lib/sign-in-return.ts';
+import {returnPath,signInFrom,signInTo,workMissionSignInTo,type ReturnApp} from '../lib/sign-in-return.ts';
 
 test('a listed app returns to its own page',()=>{
  assert.equal(returnPath('study-rooms'),'/modules/study-rooms');
@@ -32,6 +32,24 @@ test('Talk returns to its inbox and named views using fixed destinations',()=>{
  assert.equal(returnPath('/talk/settings'),null);
  assert.equal(returnPath('/talk/reports'),null);
  assert.equal(signInFrom('/talk/settings/extra'),'/sign-in');
+});
+
+test('Work Mission team returns allow only two exact destinations when the split is on',()=>{
+ for(const team of ['brothers','sisters']){
+  const token='work-mission-'+team;
+  assert.equal(workMissionSignInTo(team,true),'/sign-in?continue='+token);
+  assert.equal(returnPath(token,true),'/modules/work-mission-prayer?team='+team);
+  assert.equal(workMissionSignInTo(team,false),'/sign-in?continue=work-mission-prayer');
+  assert.equal(returnPath(token,false),null);
+ }
+ for(const value of [null,undefined,'','Brothers','sisters ','brothers&team=sisters',
+  '/modules/work-mission-prayer?team=sisters','//example.invalid',['brothers'],['brothers','sisters'],{}]){
+  assert.equal(workMissionSignInTo(value,true),'/sign-in?continue=work-mission-prayer');
+  assert.equal(returnPath(value,true),null);
+ }
+ for(const value of ['work-mission-sisters/extra','work-mission-brothers?next=//example.invalid',['work-mission-sisters']]){
+  assert.equal(returnPath(value,true),null);
+ }
 });
 
 test('every sign-in link in an app names a real page on the list',()=>{
