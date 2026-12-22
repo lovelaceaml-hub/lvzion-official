@@ -9,6 +9,7 @@ export type MaterialBody={title:string;summary:string;items:string[];sourceLabel
 export type Material={key:string;kind:'pwp'|'reading';revision:number;body:MaterialBody;startsOn?:string|null;endsOn?:string|null};
 export type Draft=Material&{id:string;sourceState:'checked'|'incomplete'};
 export type Workspace={
+ team?:WorkMissionTeam;
  version:number;occurrences:Occurrence[];requests:HostRequest[];capabilities:Capability[];drafts:Draft[];
  eligibleHosts:{id:string;name:string;canSignIn?:boolean}[];pausedHosts?:{id:string;name:string}[];openDates?:Occurrence[];timezone:string;setupComplete:boolean;meetingAccessConfigured:boolean;
  materials?:Material[];materialCatalog?:Material[];upcoming?:Occurrence[];ownHosting?:Occurrence[];
@@ -50,6 +51,8 @@ export function workMissionRequests(team:WorkMissionTeam|null,scope:()=>AbortSig
   try{body=await response.json();}catch{signal.throwIfAborted();throw new Error('Unable to read the server response.');}
   signal.throwIfAborted();
   if(!response.ok)throw new WorkMissionRequestError(body?.error||fallback,response.status);
+  if(team&&url.pathname==='/api/morning-prayer'&&body?.team!==team)
+   throw new WorkMissionRequestError('The selected Work Mission schedule could not be verified.',503);
   return body as T;
  }
  const post=<T>(path:string,payload:unknown,fallback?:string)=>
