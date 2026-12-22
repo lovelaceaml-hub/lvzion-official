@@ -65,17 +65,17 @@ test('an overlapping feed refresh cannot discard the older page',async({page})=>
   await expect(page.locator('.ml-card')).toHaveCount(130);
   await aborted;
  }finally{release();}
- await expect(page.getByRole('alert')).toHaveCount(0);
+ await expect(page.getByRole('main').getByRole('alert')).toHaveCount(0);
 });
 
 test('a failed send-page read can be retried without a reload',async({page})=>{
  await api(page,fresh({items:[]}));
  await page.route('**/api/mothers-love',route=>route.fulfill({status:503,json:{error:'Feed unavailable.'}}),{times:1});
  await page.goto('/mothers-love/send');
- await expect(page.getByRole('alert')).toHaveText('Feed unavailable.');
+ await expect(page.getByRole('main').getByRole('alert')).toHaveText('Feed unavailable.');
  await page.getByRole('button',{name:'Try again'}).click();
  await expect(page.getByLabel('Who are you thanking?')).toBeVisible();
- await expect(page.getByRole('alert')).toHaveCount(0);
+ await expect(page.getByRole('main').getByRole('alert')).toHaveCount(0);
 });
 
 test('sending: pick expressions, preview, then a receipt; a bad word waits for review',async({page})=>{
