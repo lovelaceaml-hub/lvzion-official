@@ -271,12 +271,12 @@ export default function ConcertWorkspace({media,shared}:{media:PromoMedia;shared
   {data&&!data.event&&view!=='settings'?<EmptyState icon={<Music size={28}/>} title="No concert is open yet"
    action={manage?<button type="button" className="ui-button" onClick={()=>setView('settings')}>Set up the concert</button>:undefined}>When the concert is set up, you can RSVP and invite guests here.</EmptyState>:null}
   {data&&data.event&&view==='ticket'?<TicketView media={media} data={data} reload={load}/>:null}
-  {data?.event && view==='invite' && isPeaceConcert(data.event) && data.event.publicRsvp ?
-   <MotionInvitation event={data.event} media={media} action={<Registration event={data.event} eventId={data.event.id} mode="invite" showPoster/>}
-    note="Create a personal invitation link for each guest."/> :
-   data&&data.event&&view==='invite'?(concertIsOver(data.event.date)
-    ? <p className="cc-warning" role="status">This concert has ended. Registration is closed.</p>
-    : <InviteView key={data.inviteUrl} event={data.event} inviteUrl={data.inviteUrl} invitedCount={data.invitedCount}/>):null}
+  {data?.event && view==='invite' && (concertIsOver(data.event.date)
+   ? <p className="cc-warning" role="status">This concert has ended. Registration is closed.</p>
+   : isPeaceConcert(data.event) && data.event.publicRsvp
+   ? <MotionInvitation event={data.event} media={media} action={<Registration event={data.event} eventId={data.event.id} mode="invite" showPoster/>}
+     note="Create a personal invitation link for each guest."/>
+   : <InviteView key={data.inviteUrl} event={data.event} inviteUrl={data.inviteUrl} invitedCount={data.invitedCount}/>)}
   {data&&manage&&view==='guests'?<GuestsView data={data}/>:null}
   {data&&manage&&view==='settings'?<><ConcertSectionHeading title="Concert settings" event={data.event}/><SettingsView data={data} reload={load} onCreated={()=>{setView('ticket');setNotice('The concert is open for RSVPs.');}}/></>:null}
   {data&&manage&&view==='settings'&&data.event?<ProgramEditor key={data.event.id} reload={load}/>:null}
