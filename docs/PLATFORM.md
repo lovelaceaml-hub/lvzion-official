@@ -78,6 +78,7 @@ Names only; values live in Vercel and Supabase, never in Git. `.env.example` lis
 | `LVZ_QR_STATION_PIN` | Lobby check-in stations (also needs the concert token secret) |
 | `LVZ_PUSH_ENABLED`, `LVZ_VAPID_PUBLIC_KEY`, `LVZ_VAPID_PRIVATE_KEY` | Phone notifications (off unless all three are set; [notifications guide](notifications/README.md)). The database wakes the sender with the Vault secrets `lvz_push_dispatch_url` and `lvz_push_dispatch_secret` (= `CRON_SECRET`) |
 | `LVZ_CALENDAR_LINK_ENABLED` | Members' private calendar links at `/api/calendar/<code>.ics` (off unless `true`) |
+| `LVZ_WORK_MISSION_TEAMS_ENABLED` | `true` selects separate Brothers and Sisters schedules. Keep the hosted series configuration aligned when rolling back. See the [Work Mission guide](morning-prayer/README.md). |
 | `LVZ_HOME_MANAGE_V1` | `true` enables the approved Home and Manage v1 on the member routes. Defaults off. See the [Home and Manage approval and checks](design/home-manage-preview/README.md). |
 | `LVZ_TALK_V2_ENABLED` | Enables the approved Talk layout, Settings and Activity. Defaults off. Home Activity requires both this and Home v1. |
 | `LVZ_GROUP_PRAYERS_ENABLED` | Enables shared prayer history and replies after their migrations. Defaults off. |
@@ -118,3 +119,11 @@ Roster rehearsal (never imports anything; never commit a real roster): `node --e
 ## Known security advisor findings
 
 The Supabase advisor reports "RLS enabled, no policy" on private tables (intended: they are reached only through checked functions), warnings for `authenticated` `SECURITY DEFINER` functions in enrollment and Church Display (each checks the member and permission), and leaked-password protection turned off. These are recorded, not suppressed. Do not open table access or remove checks to quiet the advisor.
+
+## LVZ Studio
+
+The [owner overview](https://lvz.app/studio) shows current module status and aggregate counts. Follow the links to work in the source app. The overview keeps occupied roster labels awaiting a match separate from open duty slots. Copy status shares only the displayed operational summary when the owner chooses to do so.
+
+- `GET /api/studio/summary` runs `studio_owner_summary` under the current member session. The database checks owner access and returns counts and module status. No names, sign-in tokens or meeting addresses belong in this response.
+- `GET /api/studio/owner` checks access for a temporary browser preview. A supported core page consumes a validated `#lvz-studio` fragment and shows a preview control. Leave the preview to restore the normal page. No permissions, production themes, appointments or record fields are changed. Invalid, unauthenticated and unsupported previews have no effect.
+- Keep the desktop plugin private. Review core layout choices against authorized real content and the [design guidance](design/redesign-2026-12/LVZ-APP.md#compact-core-apps). A saved Studio revision is a proposal. Publishing a design still goes through review, a staged build, checks and a deliberate release.

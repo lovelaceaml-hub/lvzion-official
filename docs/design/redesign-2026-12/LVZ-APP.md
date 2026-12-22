@@ -12,6 +12,14 @@ Anthony approved the compact revision on December 21, 2026. Use Home, Apps and S
 - Scope compact rules to the app frame’s `data-lvz-compact` marker. The route and registered module both participate. Themed apps opt out through the module registry. Preserve the Mother’s Love campaign and tools, Concert, RSVP, tickets, check-in and public TV output.
 - Check a narrow phone, larger text, dark mode, keyboard focus and desktop. Test that the compact marker is absent on themed routes.
 
+### Test the busiest real screen
+
+Use authorized records in the private reviewer and check the actual loaded page. Keep member details out of the review files and public captures. If a source is empty or unreachable, show that state. Reserve made-up records for isolated tests that cannot safely use the source.
+
+- On a roster where every name awaits matching, explain it once to managers. If only some await matching, mark those rows and give them accessible labels. Members see the roster their access allows.
+- Check the shared picker, long names, 200% text, keyboard focus, dark mode and the smallest width. Fix overflow by removing decoration or duplicate copy before reducing the space needed to tap.
+- On an open Duo, use the two sides for related tasks. Examples include a calendar and selected roster, a conversation list and thread, or a gathering and its week. Keep both sides useful without duplicating controls. Fit one pane next to Little. Check drafts, scroll and selection after folding and reopening.
+
 ## Every app
 - **Frame:** round glass header buttons: menu on the left, search and Apps in one pill on the right, the app name small in the middle and the page's own large bold title below. Content fades and blurs under the header.
 - **Drawer:** slides in from the left and moves the page right with rounded corners. Home, an Apps section (collapse chevron, "Show more"), Recents (Little Assistant chats), and a bottom row with a round settings button, a grey Search pill and a round black button for a new assistant chat. The profile is at the top.
@@ -47,7 +55,7 @@ The assistant server reads and proposes changes in every app area the member can
 "Seen" is remembered per member on the device (`localStorage`, key `lvz:wd-seen:<member id>`). The first visit on a device starts from what is there, so old items do not light up. Leader items (red empty duties, yellow) stay until handled.
 
 ## iPhone Duo
-The frame adapts to both iPhone Duo screens (side rail, fold-safe actions): `docs/design/iphone-duo/README.md`.
+Follow the [iPhone Duo checks](../iphone-duo/README.md) for both screens and use the simulator when available.
 
 ## Screenshots
 `screenshots/lvz/`: phone 390×844 at 2x, light and dark, on fictional data. Each Worship Duty tab (`tab-*`), the bottom bar (`bottom-bar-*`), every sheep state including pink mail (`sheep-*`), the drawer (`drawer-*`), a list page with its pinned action (`list-goals-*`), the popover picker (`picker-*`), the assistant welcome, thinking, Yes/No, saved, focused composer, history with archive and limit reached (`assistant-*`), and computer views (`desktop-schedule-*`, `desktop-manage-*`, `desktop-header-pill-*`). Retake with:

@@ -1,6 +1,6 @@
 # Mother's Love (The Words of Mother's Love)
 
-**December 21.** The [LVZ feed](https://lvz.app/mothers-love) is open. Send and review on the original site until the [handover](SWITCH-PLAN.md). The first import passed rehearsal and field comparison with 496 recognitions, 1,211 expression selections, 3,492 hearts, 496 contributions, four review actions and 62 daily totals. The LVZ collection switch remains closed. The Church Display source is unchanged.
+**December 22 UTC.** The [handover is complete](SWITCH-PLAN.md). [Send and read recognitions on LVZ](https://lvz.app/mothers-love). The original site is closed to submissions and redirects its home, recognize and expressions pages. Its archive and TV remain accessible.
 
 The campaign app rebuilt inside lvz.app (one app plan, build thread A2). Anyone can thank someone with a recognition that names some of the nine expressions; it appears at once unless it has bad language, which holds it for a reviewer. Members find it in Apps, visitors use the public address, and the church TV shows it as a Church Display slide. Nothing here reads from or links to the old site (mothers-love.vercel.app); the old records come over once, by a copy tool, as a named request.
 
@@ -32,11 +32,11 @@ Plan tab: `mothers-love` in the one app plan. Review of the old app: the project
 | 2 | Public pages and the member page | Merged (PR #183) |
 | 3 | Manage and the QR poster | Merged (PR #185) |
 | 4 | TV slide in Church Display | Merged (PR #191; migration `20261218223500_mothers_love_tv`, applied December 18, 2026 (released with dpl_2N9Ji1jvQqZ2dUoHyyB4BuhCfgNn)) |
-| 5 | Copy tool and one by one comparison | Merged (PR #191), first real copy verified December 21 |
+| 5 | Copy tool and one by one comparison | Merged (PR #191), final live copy verified December 22 UTC |
 | 6 | Home card and share as a picture | Merged (PR #193): each recognition card has a share button that makes a picture (1080 by 1350, warm look, recipient, message, expressions, no sender) and opens the phone's share sheet or downloads it; the Home card shows the newest published recognition to members only while Mother's Love is live and in Normal mode. |
 | 7 | Reviewer notices (s03, s09) | Daily waiting count and monthly totals through the shared notifications, and the waiting count on the sheep (migration `20261219050000_mothers_love_notices`, applied December 18, 2026). See below. |
 
-Switching on is a named request to the project coordinator, in this order: apply the three migrations (`mothers_love`, `mothers_love_tv`, `mothers_love_notices`, after the shared `notification_channels`), approve the module (`app_modules.status='approved'`), then a manager opens collection in Manage. Until then the module is a draft: nobody can use it, the public pages say it is not open, and nothing can be sent.
+The module is approved and collection is open on LVZ. Managers and the owner control sending in Manage.
 
 ## Public-page kit (shared)
 
@@ -97,7 +97,7 @@ The old 11-screen TV is rebuilt as lvz.app's own files in `public/mothers-love/t
 - TV settings in Manage, Settings, TV: which screens show, their order and seconds (12 to 180, at least one on), motion (Calm, Standard, Lively, Still), pause new arrivals, hold the current screen. Reviewers read them; a manager grant or the owner changes them (`ml_tv_command`, version checked, safe to repeat).
 - Framing: `/mothers-love/tv` and its renderer send `frame-ancestors 'self'`; every other page keeps `'none'`.
 
-Switch (named request to the coordinator): apply the three Mother's Love migrations and approve the module (slice 1 steps), upload the campaign song to the private `display-media` bucket as `mothers-love/campaign-song.mp3` (copied from the old site's own file), then set `NEXT_PUBLIC_LVZ_MOTHERS_LOVE_TV=native` in Vercel production and release. Rollback: remove the variable and release; the slide shows the old site again. The longer slide on service days (s05) is a Church Display setting and waits for the Display rebuild.
+The native slide is live in Church Display. The campaign song was copied to private display storage. Release checks completed all 11 screens without audio or feed failures. The physical TV and phone checks are outstanding. Church Display can use a longer slide duration around services.
 
 ## One-time copy (slice 5)
 
@@ -116,7 +116,7 @@ Needs `psql` 15 or newer. Rollback before the module opens: delete the rows with
 
 Switch-day catch-up: `sync --in <newer file> [--dry-run]` brings lvz.app's copied records in line with a newer export (new, changed and deleted ones, hearts, history, archive) and never touches records sent on lvz.app. It stops if removing a copied recognition would remove an lvz.app heart. `compare` must match afterwards, including all copied fields and the stored day totals with lvz.app’s own contributions. Rollback after the switch: `export-back`, `import-back` and `compare-back --baseline <baseline-file>` restore and verify what lvz.app took. Use the frozen old-site export from before the first copy-back attempt as the baseline. Both comparisons report counts only. Side-by-side checks, switch day and rollback, step by step: [SWITCH-PLAN.md](SWITCH-PLAN.md).
 
-Runs: none yet.
+The December 21 first copy and December 22 00:45 UTC final comparison matched the source. The final readback found 496 recognitions (495 published), 1,211 expression selections, 3,492 hearts, 496 contributions, four moderation actions, 62 daily totals and zero archive records. The final comparison found no differences.
 
 ## Reviewer notices (s03, s09)
 
