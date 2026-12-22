@@ -10,7 +10,8 @@ import {dayLabel,lines,WorkMissionRequestError} from './shared';
 import type {Capability,Kind,ManageArea,Material,Occurrence,WorkMissionRequests,Workspace} from './shared';
 
 type Member={id:string;name:string;status:string;placement:string;enabled:boolean;capabilities:Capability[];hostEligible:boolean;moduleAccess:boolean};
-type Roster={ownerId:string;version:number;members:Member[]};
+type TeamLeader={id:string;name:string;appointed:boolean;canAppoint:boolean;signInReady:boolean;accountLinked:boolean};
+type Roster={ownerId:string;version:number;members:Member[];teamLeaders?:TeamLeader[]};
 const CAPS:Capability[]=['view_schedule','join_gathering','view_materials','volunteer_host','review_requests','manage_schedule','edit_materials','publish_materials'];
 const CAP_LABELS:Record<Capability,string>={
  view_schedule:'View schedule',join_gathering:'Join meetings',view_materials:'Read materials',volunteer_host:'Volunteer to host',
@@ -263,6 +264,36 @@ function RevisionEditor({visible,data,busy,save,versioned}:Panel){
  </details>;
 }
 
+function TeamLeaderAccess({members,ownerId,search,busy,access}:{
+ members:TeamLeader[];ownerId:string;search:string;busy:boolean;access:(action:Record<string,unknown>,success:string)=>void;
+}){
+ const [candidate,setCandidate]=useState('');
+ const available=members.filter(member=>member.canAppoint&&!member.appointed&&
+  (member.id===candidate||member.name.toLocaleLowerCase().includes(search)));
+ const selected=available.find(member=>member.id===candidate);
+ const status=(member:TeamLeader)=>member.id===ownerId?'Owner · Access to both teams':
+  !member.canAppoint?'Active group placement required':
+  member.signInReady?'Sign-in ready':member.accountLinked?'Sign-in unavailable':'Waiting for linked sign-in';
+ return <section aria-labelledby="wm-team-leaders" className={css.compactSection}>
+  <h3 className="ui-section-title" id="wm-team-leaders">Team leaders</h3>
+  <p className={css.quiet}>This team’s leaders manage its schedule, Zoom, host requests, and materials. Access starts after sign-in is linked to the same member record.</p>
+  {members.some(member=>member.appointed)&&<ul className="ui-list">
+   {members.filter(member=>member.appointed).map(member=><li key={member.id} className={'ui-row '+css.rowWrap}>
+    <span className="ui-row-body"><strong>{member.name}</strong><small>{status(member)}</small></span>
+    <button className="ui-text-action" type="button" disabled={busy} aria-label={'Remove team appointment for '+member.name} onClick={()=>{
+     if(window.confirm('Remove the team leader appointment for '+member.name+'?'))
+      access({type:'team_leader_remove',memberId:member.id},'Team appointment removed.');
+    }}>Remove</button>
+   </li>)}
+  </ul>}
+  <Picker label="Appoint team leader" value={selected?.id??''} disabled={busy} placeholder="Choose a member"
+   onChange={setCandidate} options={available.map(member=>({value:member.id,label:member.name+' · '+status(member)}))}/>
+  <button className="ui-button" type="button" disabled={busy||!selected} onClick={()=>{
+   if(selected)access({type:'team_leader_appoint',memberId:selected.id},'Team leader appointed.');
+  }}>Appoint leader</button>
+ </section>;
+}
+
 function MemberAccess({visible,busy,save,versioned,roster,rosterError}:Panel&{roster:Roster|null;rosterError:string}){
  const [chosen,setChosen]=useState(''),[grantCaps,setGrantCaps]=useState<Capability[]>([]),[search,setSearch]=useState('');
  useEffect(()=>{if(!roster)return;const pick=roster.members.find(x=>x.id===chosen&&x.id!==roster.ownerId);if(pick)setGrantCaps(pick.capabilities);},[roster,chosen]);
@@ -282,6 +313,7 @@ function MemberAccess({visible,busy,save,versioned,roster,rosterError}:Panel&{ro
   {!roster&&!rosterError&&<p>Checking whether your account can manage member access…</p>}
   {roster&&<>
    <SearchField className={css.search} label="Find a member" value={search} placeholder="Find a member by name or group" onChange={e=>setSearch(e.target.value)}/>
+   {roster.teamLeaders&&<TeamLeaderAccess members={roster.teamLeaders} ownerId={roster.ownerId} search={query} busy={busy} access={access}/>}
    <Picker label="Member" value={chosen} disabled={busy} onChange={value=>{setChosen(value);setGrantCaps(roster.members.find(x=>x.id===value)?.capabilities||[]);}}
     options={[{value:'',label:'Choose an eligible member'},...listed.map(m=>({value:m.id,label:m.name+' · '+(m.status==='active'?m.placement:'Not active')}))]}/>
    {others.length===0&&<p className={css.quiet}>No members to manage yet. Members appear after their enrollment is confirmed.</p>}
