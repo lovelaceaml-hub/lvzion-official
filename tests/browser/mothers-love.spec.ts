@@ -48,6 +48,36 @@ test('feed shows the newest 100 in full, Show older reaches the rest, hearts onc
  const box=await first.boundingBox();expect(box!.height).toBeGreaterThanOrEqual(44);
 });
 
+test('an overlapping feed refresh cannot discard the older page',async({page})=>{
+ await api(page,fresh());
+ await page.goto('/mothers-love');
+ await expect(page.locator('.ml-card')).toHaveCount(100);
+ let release!:()=>void;
+ const held=new Promise<void>(resolve=>{release=resolve;});
+ const isHead=(request:{url():string})=>new URL(request.url()).pathname==='/api/mothers-love'&&!new URL(request.url()).search;
+ const feedRequest=page.waitForRequest(isHead);
+ const aborted=page.waitForEvent('requestfailed',isHead);
+ await page.route('**/api/mothers-love',async route=>{await held;await route.abort().catch(()=>{});},{times:1});
+ await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+ await feedRequest;
+ try{
+  await page.getByRole('button',{name:'Show older'}).click();
+  await expect(page.locator('.ml-card')).toHaveCount(130);
+  await aborted;
+ }finally{release();}
+ await expect(page.getByRole('main').getByRole('alert')).toHaveCount(0);
+});
+
+test('a failed send-page read can be retried without a reload',async({page})=>{
+ await api(page,fresh({items:[]}));
+ await page.route('**/api/mothers-love',route=>route.fulfill({status:503,json:{error:'Feed unavailable.'}}),{times:1});
+ await page.goto('/mothers-love/send');
+ await expect(page.getByRole('main').getByRole('alert')).toHaveText('Feed unavailable.');
+ await page.getByRole('button',{name:'Try again'}).click();
+ await expect(page.getByLabel('Who are you thanking?')).toBeVisible();
+ await expect(page.getByRole('main').getByRole('alert')).toHaveCount(0);
+});
+
 test('sending: pick expressions, preview, then a receipt; a bad word waits for review',async({page})=>{
  const state=fresh({items:[item(1)]});await api(page,state);
  await page.goto('/mothers-love/send');
@@ -127,6 +157,25 @@ test('share as a picture: drawn in the browser with recipient, message and expre
  // 1080 x 1350, read from the PNG header.
  expect([bytes.readUInt32BE(16),bytes.readUInt32BE(20)]).toEqual([1080,1350]);
  await expect(share).toContainText('Saved');
+});
+
+test('a prepared picture can reopen native sharing with a fresh tap',async({page})=>{
+ await api(page,fresh({items:[item(1)]}));
+ await page.addInitScript(()=>{
+  Object.defineProperty(navigator,'canShare',{value:()=>true});
+  Object.defineProperty(navigator,'userActivation',{configurable:true,value:{isActive:false}});
+  Object.defineProperty(navigator,'share',{value:async({files}:ShareData)=>{
+   if(!navigator.userActivation.isActive||files?.[0]?.type!=='image/png')throw new Error('Invalid share');
+   document.body.dataset.pictureShared=files[0].name;
+  }});
+ });
+ await page.goto('/mothers-love');
+ await page.getByRole('button',{name:/Share the recognition/}).click();
+ const ready=page.getByRole('button',{name:/Open share menu for the recognition/});
+ await expect(ready).toBeVisible();
+ await page.evaluate(()=>Object.defineProperty(navigator,'userActivation',{value:{isActive:true}}));
+ await ready.click();
+ await expect(page.locator('body')).toHaveAttribute('data-picture-shared','mothers-love.png');
 });
 
 test('share as a picture: long names, many line breaks, text without spaces and all nine expressions still fit',async({page})=>{

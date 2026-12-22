@@ -101,6 +101,26 @@ test('a reported Duo hinge falls between campaign cards and Manage panes',async(
   const pane=await box(page.locator('.'+section));
   expect(pane.x+pane.width).toBeLessThanOrEqual(326);
  }
+ await render(page,`<div class="ml-member"><dialog class="ui-sheet ml-sheet" aria-label="Send a recognition">
+  <div class="ui-sheet-body"><div class="ml-sheet-head"><h2>Send a recognition</h2>
+   <button class="ml-close">Close</button></div>
+   <label class="ml-field"><span>Message</span><textarea></textarea></label>
+  </div></dialog></div>`);
+ const sheet=page.getByRole('dialog',{name:'Send a recognition'});
+ await page.locator('dialog').evaluate((el:HTMLDialogElement)=>el.showModal());
+ await page.evaluate(()=>{
+  document.documentElement.setAttribute('data-lvz-beside','true');
+  document.documentElement.style.fontSize='200%';
+ });
+ await expect(sheet).toBeVisible();
+ const sheetBounds=await box(sheet);
+ expect(sheetBounds.x+sheetBounds.width).toBeLessThanOrEqual(326);
+ await noOverflow(sheet);
+ const message=sheet.getByLabel('Message');
+ await message.fill('Fictional draft');
+ await expect(message).toHaveValue('Fictional draft');
+ await expect(message).toBeFocused();
+
  await render(page,manage);
  const [list,detail]=await Promise.all([box(page.locator('.mlm-list-pane')),box(page.locator('.mlm-detail-pane'))]);
  expect(list.x+list.width).toBeLessThanOrEqual(326);
