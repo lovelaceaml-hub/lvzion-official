@@ -1,16 +1,16 @@
 # LV Zion Official member guide
 
-[Open the app](https://lvz.app/members) · [Create an account](https://lvz.app/sign-up) · [Member management](https://lvz.app/members/manage)
+[Open the app](https://lvz.app/members) · [Request access](https://lvz.app/request-access) · [Create an account](https://lvz.app/sign-up) · [Member management](https://lvz.app/members/manage)
 
 How to use LV Zion Official as a member, and how leaders place members. Technical detail for each app is in its guide ([documentation index](README.md)).
 
 ## Sign up and sign in
 
-1. Open [Create an account](https://lvz.app/sign-up). Enter your first name, last name, personal email and a password (6 to 128 characters).
-2. Open the confirmation email and tap **Confirm and continue**. If the link says it could not finish, sign in with the password you chose. **Didn't receive the email?** sends a new one.
-3. Sign in with your **Username or email** and password. **Forgot your password?** starts recovery.
+- **Already on the church roster or unsure?** Use [Request access](https://lvz.app/request-access) and tell your group leader you submitted a request. In **Manage › Access**, pastoral staff or a member administrator independently verifies your identity, chooses your existing active member record and records the reason for the match. A leader with invitation access for that record verifies your personal email and sends the invitation separately. Open the newest invitation email to finish setting up sign-in.
+- **Need a new member profile?** Open [Create an account](https://lvz.app/sign-up), enter your first name, last name, personal email and password (6 to 128 characters), and confirm you need a new profile. Tap **Confirm and continue** in the confirmation email. The profile starts **Unassigned** until a leader verifies and places you. Unassigned members can already open every app.
+- **Already have a login?** Sign in with your username or email and password. Use **Forgot your password?** to recover access. If you are waiting for signup confirmation, use **Didn't receive the email?** or follow the resend option on the confirmation screen.
 
-A new account starts **Unassigned** (no age category, group or unit) until a leader verifies you and places you. Unassigned members can already open every app.
+December 22, 2026. The updated workflow is in [PR #462](https://github.com/lovelaceaml-hub/lvzion-official/pull/462) and awaits release.
 
 ## Getting around
 

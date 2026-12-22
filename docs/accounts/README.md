@@ -17,6 +17,10 @@ Anthony's choices that this follows (plan page, 2026-12-17): minimum password st
 
 The printed account help card opens **Request access**. It is separate from the Concert check-in station at `/qr`. An organizational reviewer verifies the person, explicitly chooses the existing active member record, and records the decision in **Manage › Access**. The review records the match. To activate a login, the member still needs an authorized invitation and must complete its activation. While invitations are on hold, staff can help members who already have accounts use password recovery and record requests for later follow-up.
 
+In the activation update, the sign-up page puts **Request access** before the new-profile form. Self-service signup requires the person to confirm they need a new profile. A confirmed new profile still starts Unassigned. If a person already uses LV Zion, point them to password recovery.
+
+In **Manage › Access**, pastoral staff and member administrators review submitted requests. Independently verify the person, choose the existing record and record the reason for the match. After approval, **Prepare invitation** selects the matched record in the existing invitation form when the reviewer has invitation access for that member. Confirm the personal email and enter a reason before sending. An open invitation's delivery status determines the next step. The member completes activation from the newest invitation email, and a request receipt directs them to their group leader for follow-up on appointments.
+
 ## Match list (Manage › Match list)
 
 Each name from the duty app sits next to the lvz.app member record it belongs to, so duty history later lands on the right person.
