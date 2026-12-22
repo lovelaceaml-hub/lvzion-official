@@ -397,7 +397,7 @@
   // scene's age, less the 3.8 s entry flight.
   const WELCOME_ENTRY_SECONDS = 3.8;
   function welcomeTimeLeft(wait = 0) {
-    return welcomeDwell() - (S.sceneAge || 0) - WELCOME_ENTRY_SECONDS - wait;
+    return welcomeDwell() - S.sceneDwellAge - WELCOME_ENTRY_SECONDS - wait;
   }
 
   // Pages only when every page gets its full reading time inside the time
@@ -530,7 +530,7 @@
     page.hidden = fit.pages.length < 2;
     if (!page.hidden) page.textContent = `01 / ${String(fit.pages.length).padStart(2, '0')} · CONTINUED`;
     el.dataset.long = String(!smallFits(r));
-    const reading = { pages: fit.pages, index: 0, at: V.clock, duration: Math.max(9, fit.pages[0].length / 14) };
+    const reading = { pages: fit.pages, index: 0, at: V.readingClock, duration: Math.max(9, fit.pages[0].length / 14) };
     a.reading = reading;
     if (b) b.reading = reading;
     a._welcomeFitId = r.id;

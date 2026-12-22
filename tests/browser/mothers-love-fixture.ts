@@ -32,8 +32,8 @@ export async function openManage(page:Page,{as,path='/modules/mothers-love/manag
   return (await tx.query<{v:unknown}>(sql,params)).rows[0].v;
  });
  /** A fictional public recognition; `held` adds a word from the hold list so it waits for review. */
- async function send(n:number,{held=false,ids=[1,2]}:{held?:boolean;ids?:number[]}={}){
-  const body={submittedName:'Fictional Sender '+n,recipient:'Fictional Recipient '+n,message:held?'Fictional note '+n+', what the hell, no: shit happens.':'Thank you for the fictional kindness number '+n+'.',expressionIds:ids};
+ async function send(n:number,{held=false,ids=[1,2],message}:{held?:boolean;ids?:number[];message?:string}={}){
+  const body={submittedName:'Fictional Sender '+n,recipient:'Fictional Recipient '+n,message:message??(held?'Fictional note '+n+', what the hell, no: shit happens.':'Thank you for the fictional kindness number '+n+'.'),expressionIds:ids};
   return call('select public.ml_send_public($1::jsonb) v',[JSON.stringify({...body,requestKey:'browser-'+n+'-'+randomUUID().slice(0,8),payloadHash:hex(JSON.stringify(body))})],'service_role');
  }
  const fail=(error:unknown)=>{const f=failure(error as {message?:string;code?:string});return {status:f.status,json:f};};
