@@ -26,6 +26,12 @@ test('Studio guards access and keeps the owner snapshot usable beside Little', a
   id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', aud: 'authenticated', role: 'authenticated',
   email: 'studio-test@example.invalid', app_metadata: {}, user_metadata: {},
  };
+ const jobs = [
+  {job: 'talk-maintenance', outcome: 'partial', stale: true, completed: 0, waiting: 2, failed: null,
+   started_at: '2026-12-19T10:30:00Z', finished_at: '2026-12-19T10:30:01Z', last_success_at: '2026-12-18T10:30:00Z'},
+  {job: 'concert-outreach', outcome: null, stale: false, completed: null, waiting: null, failed: null,
+   started_at: null, finished_at: null, last_success_at: null},
+ ];
  let reads = 0;
  let summaryStatus: 200 | 403 | 503 = 403;
  const auth = createServer((request, response) => {
@@ -38,6 +44,10 @@ test('Studio guards access and keeps the owner snapshot usable beside Little', a
    if (summaryStatus === 200) return response.end(JSON.stringify(summary));
    if (summaryStatus === 503) return response.writeHead(503).end(JSON.stringify({message: 'Private upstream detail'}));
    return response.writeHead(403).end(JSON.stringify({code: '42501', message: 'Private upstream detail'}));
+  }
+  if (request.url === '/rest/v1/rpc/studio_owner_job_health') {
+   if (summaryStatus === 200) return response.end(JSON.stringify(jobs));
+   return response.writeHead(summaryStatus).end(JSON.stringify({code: summaryStatus === 403 ? '42501' : 'Unavailable'}));
   }
   response.writeHead(404).end('{}');
  });
@@ -61,6 +71,7 @@ test('Studio guards access and keeps the owner snapshot usable beside Little', a
   await expect.poll(() => fetch(origin + '/api/studio/summary').then(response => response.status).catch(() => 0), {
    timeout: 40_000,
   }).toBe(401);
+  expect((await context.request.get(origin + '/api/studio/jobs')).status()).toBe(401);
   expect(reads).toBe(0);
   await page.goto(origin + '/studio');
   await expect(page.getByRole('link', {name: 'Sign in to LV Zion'})).toHaveAttribute('href', '/sign-in');
@@ -75,6 +86,9 @@ test('Studio guards access and keeps the owner snapshot usable beside Little', a
    value: 'base64-' + encode({access_token: payload + '.' + signature, refresh_token: 'fictional',
     expires_at, expires_in: 3600, token_type: 'bearer', user}),
   }]);
+  const jobsDenied = await context.request.get(origin + '/api/studio/jobs');
+  expect(jobsDenied.status()).toBe(403);
+  expect(await jobsDenied.json()).toEqual({error: 'Studio is available to the LV Zion owner.'});
   const denied = await context.request.get(origin + '/api/studio/summary');
   expect(denied.status()).toBe(403);
   expect(denied.headers()['cache-control']).toContain('no-store');
@@ -87,11 +101,19 @@ test('Studio guards access and keeps the owner snapshot usable beside Little', a
   await expect(page.getByRole('navigation', {name: 'Main navigation'})).toBeVisible();
   await expect(page.locator('.wd-sheep-button')).toHaveCount(0);
   summaryStatus = 503;
+  const unavailableJobs = await context.request.get(origin + '/api/studio/jobs');
+  expect(unavailableJobs.status()).toBe(503);
+  expect(await unavailableJobs.json()).toEqual({error: 'Job health is temporarily unavailable.'});
   const unavailable = await context.request.get(origin + '/api/studio/summary');
   expect(unavailable.status()).toBe(503);
   expect(await unavailable.json()).toEqual({error: 'Studio status is temporarily unavailable.'});
 
   summaryStatus = 200;
+  const jobsResponse = await context.request.get(origin + '/api/studio/jobs');
+  expect(jobsResponse.status()).toBe(200);
+  expect(jobsResponse.headers()['cache-control']).toContain('no-store');
+  expect(await jobsResponse.json()).toEqual({jobs});
+  expect((await context.request.post(origin + '/api/studio/jobs')).status()).toBe(405);
   const ownerResponse = await context.request.get(origin + '/api/studio/summary');
   expect(ownerResponse.status()).toBe(200);
   const apiSummary = await ownerResponse.json();
@@ -112,6 +134,12 @@ test('Studio guards access and keeps the owner snapshot usable beside Little', a
   await expect(page.getByRole('navigation', {name: 'Main navigation'}).getByRole('link', {name: 'Back to Manage'}))
    .toHaveAttribute('href', '/members/manage?tab=manage');
   const operations = page.getByRole('region', {name: 'Operations'});
+  const jobHealth = operations.getByRole('region', {name: 'Scheduled jobs'});
+  await expect(jobHealth.getByText('Partial')).toBeVisible();
+  await expect(jobHealth.getByText('Stale receipt')).toBeVisible();
+  await expect(jobHealth.getByText('0 file queue entries cleared · 2 waiting')).toBeVisible();
+  await expect(jobHealth.getByText('No run recorded')).toBeVisible();
+  await expect(jobHealth.locator('time')).toHaveCount(3);
   const apps = page.getByRole('region', {name: 'App status'});
   await expect(operations.getByText('1 vacant upcoming slot')).toBeVisible();
   await expect(operations.getByText('2 occupied slots awaiting a match')).toBeVisible();
@@ -131,11 +159,16 @@ test('Studio guards access and keeps the owner snapshot usable beside Little', a
   ]);
   expect(appsBox!.y).toBeGreaterThan(operationsBox!.y);
   expect(appsBox!.x + appsBox!.width).toBeLessThanOrEqual(littleBox!.x + 1);
+  const jobBox = await jobHealth.boundingBox();
+  expect(jobBox!.x + jobBox!.width).toBeLessThanOrEqual(littleBox!.x + 1);
   await little.getByRole('button', {name: 'Close Little Assistant'}).click();
   await expect(little).not.toBeVisible();
   await expect.poll(columns).toBe(2);
   await page.setViewportSize({width: 320, height: 740});
   await expect.poll(columns).toBe(1);
+
+  await expect(jobHealth.getByText('Stale receipt')).toBeVisible();
+  expect(await jobHealth.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
 
   const copied = async () => page.locator('html').getAttribute('data-studio-test-copy');
   expect(await copied()).toBeNull();

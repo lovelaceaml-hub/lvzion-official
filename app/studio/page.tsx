@@ -4,6 +4,7 @@ import {PageHeading, Row, SectionHeader} from '../../components/ui-kit';
 import {STATUS_ORDER, STATUS_WORDS} from '../../lib/module-switches';
 import {readStudioSummary, type StudioSummary} from '../../lib/server/studio-summary';
 import CopyStatus from './copy-status';
+import StudioJobHealth from './job-health';
 import styles from './studio.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -49,6 +50,7 @@ function Operations({summary}: {summary: StudioSummary}) {
   <Row title="Media Team" href="/modules/media-team" detail={mediaTeam.tasksInReview ? `${mediaTeam.tasksInReview} tasks in review` : 'No tasks in review'} />
   <Row title="Concert" href="/modules/concert" detail={concert.nextEventDate
    ? `${concert.activeEvents} active events from today · Next ${dateLabel(concert.nextEventDate)}` : 'No active events from today'} />
+  <StudioJobHealth />
  </section>;
 }
 

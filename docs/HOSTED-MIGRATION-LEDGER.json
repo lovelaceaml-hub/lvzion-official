@@ -6,6 +6,13 @@
  "verification_mode": "The original six foundation/runtime/owner entries have stored normalized definition comparisons. Later entries retain their entry-specific verification scope. The October 16 correction was tested, applied and read back; this update is not a complete re-hash of all hosted migrations.",
  "entries": [
   {
+   "name": "studio_owner_job_health",
+   "repository_version": "20261225005700",
+   "status": "not applied",
+   "source": "supabase/migrations/20261225005700_studio_owner_job_health.sql",
+   "source_sha256": "f37852f3825a6914475c1e91ba9735a9a5254517b7686eae5379c3c48de723f1"
+  },
+  {
    "name": "studio_owner_summary",
    "repository_version": "20261224090000",
    "source": "supabase/migrations/20261224090000_studio_owner_summary.sql",
