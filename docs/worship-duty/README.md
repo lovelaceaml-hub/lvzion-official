@@ -57,7 +57,7 @@ Under Manage, above the duty board, "Fill, checks and people" works on one depar
 - Database: `worship_duty_defaults`, `worship_roster_versions` (one version per department list), `worship_pair_versions`, `worship_plan_data(department,from,to)` (up to 62 days, plus 70 days before for habits; names only for the department's own list, other duties as member ids) and `worship_manage_command` (`qualify`, `manual`, `default`, `pair`), versioned and audited (`manage.*`). Saves use the existing `worship_batch`.
 - HTTP: `GET ?read=plan&department=&from=&to=`, `?read=catalog`; `POST {group:'manage'|'batch', command}`. Screen: `components/worship-duty/board/manage-tools.tsx`.
 - Checks: `tests/worship-duty/worship-fill.test.ts`, `tests/worship-duty/worship-manage-database.test.ts`, `tests/worship-duty/worship-board-http.test.ts`, `tests/browser/worship-board.spec.ts` (Manage block).
-- Still to port with later slices (planner's wd-p02): View as, adding a year of services, and the import's name map checks (the cover "ask the next best" queue is Slice 4 and Feedback is Slice 5 below).
+- Still to port with later slices (planner's wd-p02): View as, recurring service generation, and the import's name map checks (the cover "ask the next best" queue is Slice 4 and Feedback is Slice 5 below).
 
 ### Slice 3: songs in Presider (migration `20261218233000_worship_songs`, applied December 18, 2026 (released with dpl_2N9Ji1jvQqZ2dUoHyyB4BuhCfgNn))
 
@@ -148,6 +148,7 @@ Technical, group, unit and department titles are not interchangeable and grant n
 - **Presider:** the song plan for one exact service (preparation songs in order, Glory, and Thanks and Choir where they apply); save and confirm. "Copy song plan" only fills a local preview and the clipboard; nothing is sent.
 - **Manage:** Fill, Checks and People (Slice 2 above); monthly planner (list or month calendar) that stages up to 40 changes and saves them as one reviewed, all-or-nothing batch; single-service editing; change requests waiting for a decision.
 - **Setup (owner):** Services (create as draft, edit, publish, cancel), People (department participation, Worship participation grant, qualifications, scheduling and song-editor grants, per-service availability, manual-only preference) and Songs (approved catalog). Publishing a service adds personal activities to members' week; rescheduling updates them and reopens that service's song plan.
+- **Plan service year** in Setup › Services reads the shared church calendar for the previous, current or next Las Vegas calendar year. Pick a month to see its recorded dates, cancelled services, unlinked services and overlapping times at the same location. The year summary counts months without active services. Use **Go to manual add** to open the existing draft form for a missing date. The preview reads existing records only.
 - Limits shown in the app: 80 services over 90 days, 120 setup services over a year, 200 active people, 500 songs.
 
 Not built, each needing its own approval: automatic fill, recurring service generation, song history analytics, push, email or calendar delivery, and configurable extra duty pairs.

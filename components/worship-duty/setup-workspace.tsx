@@ -16,6 +16,7 @@ import {EmptyState,Glass,PageHeading,SectionHeader,Tag} from '../ui-kit';
 import {useSwipeTabs} from '../../lib/use-swipe-tabs';
 import {DateBox,STATUS,STATUS_TONE} from './parts';
 import './worship-duty.css';
+import ServiceYearPreview from './service-year-preview';
 type Save=(c:Record<string,unknown>)=>Promise<boolean>;
 type Tab='services'|'people'|'songs';
 const TABS:Tab[]=['services','people','songs'];
@@ -23,13 +24,14 @@ const TAB_NAMES:Record<Tab,string>={services:'Services',people:'People',songs:'S
 const TAB_ICONS={services:'calendar',people:'people',songs:'music'} as const;
 export default function SetupWorkspace(){
  const [data,setData]=useState<SetupState|null>(null),[message,setMessage]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[locked,setLocked]=useState(false),[memberId,setMemberId]=useState(''),[tab,setTab]=useState<Tab>('services');
+ const [calendarRevision,setCalendarRevision]=useState(0);
  const alive=useRef(true),write=useRef(false);
  async function request(c?:Record<string,unknown>){
   const r=await fetch('/api/worship-duty/setup',{method:c?'POST':'GET',credentials:'same-origin',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(25000),headers:c?{'Content-Type':'application/json'}:undefined,body:c?JSON.stringify(parseSetupCommand(c)):undefined});
   if(!r.headers.get('content-type')?.includes('application/json'))throw new Error('Setup response could not be verified.');
   const v=await r.json();if(!r.ok){if(r.status===401||r.status===403){setData(null);setMemberId('');}throw new Error(typeof v.error==='string'?v.error:'Setup is unavailable.');}return v;
  }
- async function load(){try{const d=parseSetupState(await request());if(alive.current){setData(d);setLocked(false);setError('');}return true;}catch(e){if(alive.current){setError(e instanceof Error?e.message:'Unable to load setup.');setLocked(true);}return false;}}
+ async function load(){try{const d=parseSetupState(await request());if(alive.current){setData(d);setCalendarRevision(value=>value+1);setLocked(false);setError('');}return true;}catch(e){if(alive.current){setError(e instanceof Error?e.message:'Unable to load setup.');setLocked(true);}return false;}}
  useEffect(()=>{alive.current=true;void load();return()=>{alive.current=false;};},[]);
  const save:Save=async c=>{
   if(write.current||locked)return false;write.current=true;setBusy(true);setMessage('');setError('');let accepted=false;
@@ -50,7 +52,10 @@ export default function SetupWorkspace(){
   {!data&&!error&&<Glass className="wd-state"><EmptyState icon={<Clock3/>} title="Loading setup…" role="status"/></Glass>}
   {data&&<fieldset className="wd-controls" disabled={busy||locked} {...swipe}>
    {tab==='services'&&<>
-    <SectionHeader title="Create service"/><p className="wd-section-hint">Las Vegas time. New services start as drafts.</p><ServiceForm save={save}/>
+    <ServiceYearPreview revision={calendarRevision}/>
+    <div id="worship-create-service" tabIndex={-1}>
+     <SectionHeader title="Create service"/><p className="wd-section-hint">Las Vegas time. New services start as drafts.</p><ServiceForm save={save}/>
+    </div>
     <SectionHeader title="Services" note={data.services.length?`${data.services.length} in the coming year`:undefined}/>
     {data.servicesHasMore&&<p className="ui-notice" data-tone="warning">Only the first 120 services in the coming year are shown.</p>}
     {!data.services.length?<Glass className="wd-state"><EmptyState icon={<CalendarDays/>} title="No services yet"/></Glass>
