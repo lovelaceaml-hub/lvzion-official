@@ -51,12 +51,26 @@ export default function MorningPrayerLive({team=null}:{team?:WorkMissionTeam|nul
   heading?.focus();
  },[detail]);
  const [scheduleView,setScheduleView]=useState<ScheduleView>('week'),[day,setDay]=useState(()=>vegasToday());
+ const [manageTarget,setManageTarget]=useState<string|null>(null);
  const [manageArea,setManageArea]=useState<ManageArea>('schedule'),[ownerAccess,setOwnerAccess]=useState(false);
  const [hostSelection,setHostSelection]=useState(''),[readingSelection,setReadingSelection]=useState(''),[myWeek,setMyWeek]=useState(0);
  const gatheringForm=useGatheringForm(),materialForm=useMaterialForm();
  const cap=(key:Capability)=>!!data?.capabilities?.includes(key);
  useEffect(()=>{setMonthDraft(month);},[month]);
- const setTab=useCallback((next:Tab)=>{detailTrigger.current=null;setDetail(null);setTabState(next);window.scrollTo?.({top:0});},[]);
+ const setTab=useCallback((next:Tab)=>{detailTrigger.current=null;setDetail(null);setManageTarget(null);setTabState(next);window.scrollTo?.({top:0});},[]);
+
+ function openManage(target:'wm-add-gathering'|'wm-meeting-link'){
+  if(!cap('manage_schedule'))return;
+  setManageArea('schedule');setTab('manage');setManageTarget(target);
+ }
+ useLayoutEffect(()=>{
+  if(tab!=='manage'||!data||!manageTarget)return;
+  const disclosure=document.getElementById(manageTarget);
+  if(!(disclosure instanceof HTMLDetailsElement)||!contentRef.current?.contains(disclosure))return;
+  disclosure.open=true;
+  disclosure.querySelector('summary')?.focus();
+  setManageTarget(null);
+ },[tab,data,manageTarget]);
 
  const loader=useCallback(async()=>{
   if(lifetime.current?.signal.aborted)return false;
@@ -75,6 +89,9 @@ export default function MorningPrayerLive({team=null}:{team?:WorkMissionTeam|nul
    return false;
   }
  },[month,requests]);
+ const latestLoader=useRef(loader);
+ useLayoutEffect(()=>{latestLoader.current=loader;},[loader]);
+ const reload=useCallback(()=>latestLoader.current(),[]);
  useEffect(()=>{
   setData(null);setError('');void loader();
   const refresh=()=>{if(!document.hidden)void loader();};
@@ -96,10 +113,10 @@ export default function MorningPrayerLive({team=null}:{team?:WorkMissionTeam|nul
     await requests.post('/api/morning-prayer/batch',{key,expectedVersion,occurrences:[occurrence]});
    }else if(action.type==='date_details'||action.type==='pwp_dates')await requests.post('/api/morning-prayer/details',{key,expectedVersion,action});
    else await requests.post(setup?'/api/morning-prayer/setup':'/api/morning-prayer/command',{key,expectedVersion,action});
-   const refreshed=await loader();
+   const refreshed=await reload();
    setMessage(refreshed?'Saved.':'Change accepted. Refresh to confirm the result.');
    return refreshed;
-  }catch(e){setMessage(e instanceof Error?e.message:'Unable to save.');await loader();return false;}
+  }catch(e){setMessage(e instanceof Error?e.message:'Unable to save.');await reload();return false;}
   finally{setBusy(false);}
  };
  async function joinGathering(id:string){
@@ -133,6 +150,9 @@ export default function MorningPrayerLive({team=null}:{team?:WorkMissionTeam|nul
  const tabs:Tab[]=['home','schedule',...(cap('view_materials')?['materials' as const]:[]),'me',...(canManage?['manage' as const]:[])];
  const swipe=useSwipeTabs(tabs,tab,setTab);
  const screen={requests,data:data!,rows,today,published,busy,cap,post,joinable,joinGathering};
+ function showSavedDate(date:string){
+  setMonth(date.slice(0,7));setDay(date);setManageTarget('wm-managed-'+date);
+ }
  const known=data?[...rows,...(data.upcoming||[]),...(data.ownHosting||[])]:[];
  const detailOccurrence=detail?known.find(o=>o.id===detail):undefined;
  const detailView=detail?<GatheringDetail key={detail} {...screen} occurrence={detailOccurrence} backLabel={tab==='home'?'Overview':TAB_LABELS[tab]} onBack={closeGathering}/>:null;
@@ -163,13 +183,13 @@ export default function MorningPrayerLive({team=null}:{team?:WorkMissionTeam|nul
      </div>
     </div>:detailView??<>
      {tab==='home'&&<HomeTab {...screen} paired={team!==null} month={month} myWeek={myWeek} onWeek={setMyWeek} onOpen={openGathering} onDay={openDay}
-      onFullSchedule={()=>setTab('schedule')} onAddGathering={()=>{setManageArea('schedule');setTab('manage');}} onMaterials={()=>setTab('materials')}/>}
+      onFullSchedule={()=>setTab('schedule')} onAddGathering={()=>openManage('wm-add-gathering')} onMeeting={()=>openManage('wm-meeting-link')} onMaterials={()=>setTab('materials')}/>}
      {tab==='materials'&&<MaterialsTab {...screen} onOpen={openGathering}/>}
      {tab==='me'&&<MeTab {...screen} onOpen={openGathering}/>}
      {tab==='manage'&&<ManageTab {...screen} canManage={canManage} area={manageArea} onArea={setManageArea}
       ownerAccess={ownerAccess} onOwnerAccess={setOwnerAccess} monthDraft={monthDraft} onMonthDraft={setMonthDraft} onMonth={setMonth} gathering={gatheringForm} material={materialForm}
       hostSelection={hostSelection} onHostSelection={setHostSelection} readingSelection={readingSelection} onReadingSelection={setReadingSelection}
-      onReload={loader} onNotice={setMessage}/>}
+      onReload={reload} onNotice={setMessage} onCreatedDate={showSavedDate}/>}
     </>}
    </div>}
   </main>
