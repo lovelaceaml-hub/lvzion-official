@@ -6,6 +6,13 @@
  "verification_mode": "The original six foundation/runtime/owner entries have stored normalized definition comparisons. Later entries retain their entry-specific verification scope. The October 16 correction was tested, applied and read back; this update is not a complete re-hash of all hosted migrations.",
  "entries": [
   {
+   "name": "studio_owner_job_health",
+   "repository_version": "20261225005700",
+   "status": "not applied",
+   "source": "supabase/migrations/20261225005700_studio_owner_job_health.sql",
+   "source_sha256": "f37852f3825a6914475c1e91ba9735a9a5254517b7686eae5379c3c48de723f1"
+  },
+  {
    "name": "studio_owner_summary",
    "repository_version": "20261224090000",
    "source": "supabase/migrations/20261224090000_studio_owner_summary.sql",
@@ -1725,11 +1732,12 @@
  },
  "unapplied_repository_migrations": [
   {
-   "name": "studio_owner_job_health",
-   "repository_version": "20261225005700",
+   "name": "media_team_setup",
+   "repository_version": "20261225003400",
+   "source": "supabase/migrations/20261225003400_media_team_setup.sql",
    "status": "pending",
-   "source": "supabase/migrations/20261225005700_studio_owner_job_health.sql",
-   "source_sha256": "f37852f3825a6914475c1e91ba9735a9a5254517b7686eae5379c3c48de723f1"
+   "note": "Add sign-in eligibility and project roles to the existing gated Media Team read.",
+   "source_sha256": "b49a97e113f58236fe6eaf6863495ff0566c9c505a9678ea543dac33045bad04"
   }
  ],
  "warning": "Reconcile by hosted version, name and source before applying SQL. Never replay an applied change. If a historical file returns to the tree, move its existing record into entries with the original hosted version. Check both entries and unapplied_repository_migrations for held files. Do not infer current booking state from historical setup records.",

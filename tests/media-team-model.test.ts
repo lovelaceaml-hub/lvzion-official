@@ -5,6 +5,8 @@ import {fromPacific,pacificDisplay,dueThisWeek} from '../lib/media-team/time.ts'
 test('only expected Google Drive URLs, without public sharing keys or redirect data',()=>{
  const good='https://drive.google.com/file/d/FictionalCut0123/view';
  assert.equal(driveLink(good+'?usp=share&resourcekey=example#fragment'),good);
+ assert.equal(driveLink('https://drive.google.com/drive/u/2/folders/FictionalFolder0123/?usp=sharing'),
+  'https://drive.google.com/drive/folders/FictionalFolder0123');
  for(const bad of ['https://drive.google.com.attacker.invalid/file/d/FictionalCut0123/view','https://user@drive.google.com/file/d/FictionalCut0123/view',
   'https://drive.google.com/open?id=FictionalCut0123','javascript:alert(1)','https://docs.google.com/document/d/FictionalCut0123','https://drive.google.com/anything'])assert.equal(driveLink(bad),null);
 });

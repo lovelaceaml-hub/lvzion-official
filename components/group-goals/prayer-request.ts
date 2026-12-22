@@ -26,15 +26,15 @@ export function usePrayerRequest<T>(endpoint:string,read:(value:unknown)=>T,refr
   setState({data:null,busy:false,denied:true,notice:{error:true,text}});
  },[]);
 
- const load=useCallback(async(notice:Notice|null=null,before?:string,append?:(previous:T,next:T)=>T,silent=false)=>{
+ const load=useCallback(async(notice:Notice|null=null,before?:string,append?:(previous:T,next:T)=>T,silent=false,keepSnapshot=false)=>{
   const request=begin();
   saving.current=false;
   recheckAfterSave.current=false;
-  if(!silent)setState(previous=>({data:before?previous.data:null,notice,busy:true,denied:false}));
+  if(!silent)setState(previous=>({data:before||keepSnapshot?previous.data:null,notice,busy:true,denied:false}));
   try{
    const response=await fetch(endpoint+(before?'?before='+encodeURIComponent(before):''),{cache:'no-store',signal:request.signal});
    const value=await response.json().catch(()=>null);
-   if(request.signal.aborted)return;
+   if(request.signal.aborted||document.visibilityState==='hidden')return;
    if([401,403,404].includes(response.status)){
     denied(value?.error??'This prayer is no longer available to you.');
     return;
@@ -43,7 +43,7 @@ export function usePrayerRequest<T>(endpoint:string,read:(value:unknown)=>T,refr
    const next=read(value);
    setState(previous=>({data:append&&previous.data?append(previous.data,next):next,notice:silent?previous.notice:notice,busy:false,denied:false}));
   }catch{
-   if(!request.signal.aborted){
+   if(!request.signal.aborted&&document.visibilityState!=='hidden'){
     setState({data:null,busy:false,denied:false,notice:{error:true,text:notice?
      notice.text+' Prayer details could not be refreshed.':'Prayer details could not load. Try again.'}});
    }
@@ -109,7 +109,7 @@ export function usePrayerRequest<T>(endpoint:string,read:(value:unknown)=>T,refr
    if(!value||typeof value!=='object')throw new Error();
    attempt.current=null;
    onConfirmed?.();
-   await load({error:false,text:success});
+   await load({error:false,text:success},undefined,undefined,false,true);
    return true;
   }catch{
    failure={error:true,text:'The save could not be confirmed. Retry to check the result.'};

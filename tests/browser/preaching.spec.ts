@@ -1,7 +1,7 @@
 // Preaching on the real module route. API calls run the actual SQL in a disposable in-process database
 // (see preaching-route-fixture.ts). Fictional people and places only.
 import {test,expect,type Page} from '@playwright/test';
-import {member,openPreaching} from './preaching-route-fixture';
+import {member,mid,openPreaching} from './preaching-route-fixture';
 import {mondayOf,vegasDay} from '../../lib/preaching/contract';
 
 const shots=process.env.LVZ_SCREENSHOT_DIR;
@@ -93,9 +93,59 @@ test('a member plans with a partner from another group, the leader reviews after
  await expect(sessionSheet(page)).toContainText('3 people preached to');
  await expect(sessionSheet(page).getByRole('button',{name:'Record result'})).toHaveCount(0);
  await expect(sessionSheet(page).getByRole('button',{name:'Correct result'})).toBeVisible();
+ const groupResults=()=>pr.db.query<{member_id:string;people_preached:number}>(
+  'select member_id,people_preached from app_private.gg_logs where preach_session_id=$1 and deleted_at is null order by member_id',[id],
+ ).then(r=>r.rows);
+ expect(await groupResults()).toEqual([
+  {member_id:mid(member.gina),people_preached:3},
+  {member_id:mid(member.hugo),people_preached:3},
+ ]);
+
+ await sessionSheet(page).getByRole('button',{name:'Correct result'}).click();
+ await result.getByRole('button',{name:'Not held'}).click();
+ await result.getByLabel('Why it changes').fill('Fictional correction');
+ await result.getByRole('button',{name:'Save correction'}).click();
+ await expect(status(page)).toContainText('Shared result saved');
+ expect(await groupResults()).toEqual([]);
  const reports=await pr.db.query<{n:number}>('select count(*)::int n from app_private.preach_reports');
- expect(reports.rows[0].n).toBe(1);
+ expect(reports.rows[0].n).toBe(2);
  await pr.close();
+});
+
+test('a leader can maintain a cross-group plan after its place retires',async({page})=>{
+ await page.setViewportSize({width:320,height:700});
+ const pr=await openPreaching(page,{as:member.gina});
+ try{
+  await page.getByRole('button',{name:'Plan a session'}).click();
+  const plan=page.getByRole('dialog',{name:'Plan a session'});
+  await plan.getByLabel('Day').fill(tomorrow);
+  await pick(page,plan,/^Place/,'Fictional Library Lobby · North');
+  await pick(page,plan,/^Partner/,'Hugo Example');
+  await plan.getByRole('button',{name:'Plan it'}).click();
+  await expect(status(page)).toContainText('Planned');
+
+  await pr.db.exec("update app_private.preach_places set active=false where label='Fictional Library Lobby'");
+  await pr.as(member.ava);
+  await page.locator('.app-frame-nav').getByRole('button',{name:'Schedule'}).click();
+  await page.getByRole('button',{name:/Fictional Library Lobby/}).first().click();
+  await sessionSheet(page).getByRole('button',{name:'Change',exact:true}).click();
+
+  const edit=page.getByRole('dialog',{name:'Change the session'});
+  await expect(edit.getByRole('button',{name:'Second member Hugo Example'})).toBeVisible();
+  await expect(edit.getByRole('button',{name:'Place Fictional Library Lobby (retired)'})).toBeVisible();
+  const save=edit.getByRole('button',{name:'Save change'});
+  await expect(save).toBeDisabled();
+  await pick(page,edit,/^Place/,'Fictional Campus Walk · East');
+  await edit.getByLabel('What changed (optional)').fill('Fictional place moved');
+  await page.setViewportSize({width:669,height:951});
+  await page.evaluate(()=>document.documentElement.setAttribute('data-lvz-beside',''));
+  await expect(edit.getByLabel('What changed (optional)')).toHaveValue('Fictional place moved');
+  await expect(edit.getByRole('button',{name:'Second member Hugo Example'})).toBeVisible();
+  await save.click();
+
+  await expect(status(page)).toContainText('Change saved');
+  await expect(page.getByRole('button',{name:/Fictional Campus Walk/}).first()).toContainText('Hugo Example');
+ }finally{await pr.close();}
 });
 
 test('availability is saved and only the member and their leaders see it',async({page})=>{
