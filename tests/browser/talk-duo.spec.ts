@@ -197,13 +197,24 @@ test.describe('Talk v2 on an isolated loopback server',()=>{
    let appointed=true;
    await page.clock.install();
    await page.route('**/api/talk',route=>route.fulfill({json:{spaces:appointed?[board,leader]:[board]}}));
+   // Hold stale shortcut responses while the inbox independently rechecks room access.
+   await page.route('**/api/talk/threads',route=>route.fulfill({json:{newThreads:2,threads:[board,leader].map(space=>({
+    spaceId:space.id,spaceKind:space.kind,spaceName:space.name,message:{replyNew:1},
+   }))}}));
+   await page.route('**/api/talk/saved',route=>route.fulfill({json:{due:2,items:[board,leader].map(space=>({
+    spaceId:space.id,due:true,remindAt:null,
+   }))}}));
    await page.reload();
    const inbox=page.getByRole('navigation',{name:'Talk conversations'});
    const leaderRoom=inbox.getByRole('link',{name:'Fictional Valley leaders',exact:true});
    await expect(leaderRoom).toBeVisible();
+   await expect(inbox.getByRole('link',{name:'Threads, 2 with new replies',exact:true})).toBeVisible();
+   await expect(inbox.getByRole('link',{name:'Saved, 2 reminders due',exact:true})).toBeVisible();
    appointed=false;
    await page.clock.fastForward(60_000);
    await expect(leaderRoom).toHaveCount(0);
+   await expect(inbox.getByRole('link',{name:'Threads, 1 with new replies',exact:true})).toBeVisible();
+   await expect(inbox.getByRole('link',{name:'Saved, 1 reminder due',exact:true})).toBeVisible();
    await expect(inbox.getByRole('link',{name:'Fictional Valley board',exact:true})).toBeVisible();
    appointed=true;
    await page.route('**/api/talk/saved',route=>route.fulfill({json:{due:0,items:appointed?[{
