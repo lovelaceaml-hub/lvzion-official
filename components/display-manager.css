@@ -153,3 +153,6 @@
 
 /* Little open beside the page leaves half the width: one column. */
 html[data-lvz-beside] .cd-fields,html[data-lvz-beside] .cd-actions{grid-template-columns:minmax(0,1fr)}
+
+.cd-stale{display:flex;flex-wrap:wrap;align-items:center;gap:var(--lvz-space-2)}
+.cd-stale>span{flex:1 1 12rem}
