@@ -38,7 +38,9 @@ export default function MyWeek({week:w,agendaMode,activitiesPending=false,activi
   const url=new URL(window.location.href);
   if(url.pathname!=='/members')return;
   if(next==='calendar')url.searchParams.set('mode','calendar');else url.searchParams.delete('mode');
-  window.history.replaceState(window.history.state,'',url.pathname+'?'+url.searchParams+url.hash);
+  // A task link opens the agenda. Clear its fragment when the member switches views.
+  if(url.hash.startsWith('#week-'))url.hash='';
+  window.history.replaceState(window.history.state,'',url.pathname+url.search+url.hash);
  }
  const [asking,setAsking]=useState<WeekItem|null>(null),[reason,setReason]=useState<Reason|null>(null);
  const [confirming,setConfirming]=useState(''),[all,setAll]=useState(false),[hidden,setHidden]=useState<object|null>(null);

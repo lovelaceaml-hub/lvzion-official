@@ -65,10 +65,10 @@ test('a failed activity feed does not claim an empty schedule',async({page})=>{
  await openMyWeek(page,{variant:'empty',waitForWeek:false});
  await page.route('**/api/members/experience',r=>r.fulfill({status:503,json:{}}));
  await page.reload();
- await expect(page.getByRole('alert')).toContainText('App updates could not load');
+ await expect(page.getByRole('alert').filter({hasText:'App updates could not load'})).toBeVisible();
  await expect(page.getByText('Nothing scheduled today.')).toHaveCount(0);
  await page.locator('.lvz-week-entry').getByRole('link',{name:'My Week'}).click();
- await expect(page.getByRole('alert')).toContainText('App updates could not load');
+ await expect(page.getByRole('alert').filter({hasText:'App updates could not load'})).toBeVisible();
  await expect(page.getByText('Nothing scheduled this week.')).toHaveCount(0);
 });
 
