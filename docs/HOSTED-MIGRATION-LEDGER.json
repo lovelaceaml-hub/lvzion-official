@@ -1738,6 +1738,13 @@
    "status": "pending",
    "note": "Add sign-in eligibility and project roles to the existing gated Media Team read.",
    "source_sha256": "b49a97e113f58236fe6eaf6863495ff0566c9c505a9678ea543dac33045bad04"
+  },
+  {
+   "name": "study_rooms_calendar_continuity",
+   "repository_version": "20261225005500",
+   "source": "supabase/migrations/20261225005500_study_rooms_calendar_continuity.sql",
+   "status": "pending",
+   "source_sha256": "93c8ae31089173b0a0866e0459cb7fece1077f121b92887c072bb83b9d695599"
   }
  ],
  "warning": "Reconcile by hosted version, name and source before applying SQL. Never replay an applied change. If a historical file returns to the tree, move its existing record into entries with the original hosted version. Check both entries and unapplied_repository_migrations for held files. Do not infer current booking state from historical setup records.",
