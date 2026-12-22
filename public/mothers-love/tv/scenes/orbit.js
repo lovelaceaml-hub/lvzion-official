@@ -328,7 +328,7 @@ function orbitApplyFit(p, r, d, fit) {
   page.hidden = fit.pages.length < 2;
   if (!page.hidden) page.textContent = `01 / ${String(fit.pages.length).padStart(2, '0')} · CONTINUED`;
   el.dataset.long = String(!smallFits(r));
-  b.reading = { pages: fit.pages, index: 0, at: V.clock, duration: Math.max(9, fit.pages[0].length / 14) };
+  b.reading = { pages: fit.pages, index: 0, at: V.readingClock, duration: Math.max(9, fit.pages[0].length / 14) };
   log('orbit_bubble_fit', { id: r.id, diameter: d, cap: ORBIT_MAX_DIAMETER, softCap: ORBIT_SOFT_CAP, drawnCap: ORBIT_DRAWN_CAP, pages: fit.pages.length, font: fit.font, verbatim: fit.pages.join('') === r.message });
   // Core's own fit pass may already have logged this record's pagination
   // at this moment; log it only once.
@@ -544,7 +544,7 @@ function tickOrbit(dt) {
     p.el.style.opacity = '1';
     b.x = left;
     b.y = top + 84;
-    if (b.reading) tickCirclePages(b, V.clock);
+    if (b.reading) tickCirclePages(b, V.readingClock);
     const cx = b.d / 2;
     const cy = b.d / 2;
     // The medallions revolve on a ring outside the rim: near half in front
@@ -579,7 +579,7 @@ function tickOrbit(dt) {
             b.d = d;
             b.el.innerHTML = `<div class="orb-life">${completeOrb(r, d)}</div>`;
             bindNumbers(b.el);
-            b.reading = fitCircle(b.el, r, d, V.clock);
+            b.reading = fitCircle(b.el, r, d, V.readingClock);
           }
         });
         const moonIds = shownIds(r.ids, ORBIT_PASS_TOKEN);

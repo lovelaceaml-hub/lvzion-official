@@ -198,7 +198,7 @@ function chooseRandom(exclude=[],expressionId=null){
 }
 function recordsChanged(previous,next){if(previous.length!==next.length)return true;const before=new Map(previous.map(r=>[r.id,r]));return next.some(r=>{const old=before.get(r.id);return !old||old.name!==r.name||old.message!==r.message||old.expiresAt!==r.expiresAt||old.ids.join(',')!==r.ids.join(',')})}
 function captureMilestone(threshold){S.milestoneValue=Math.max(0,Math.floor(Number(threshold)||0));S.milestoneContributors=[];}
-let V={root:null,clock:0,actors:[],fx:[],garden:null,planets:[],stream:null,status:[],next:14,serial:0};
+let V={root:null,clock:0,readingClock:0,actors:[],fx:[],garden:null,planets:[],stream:null,status:[],next:14,serial:0};
 
 let playbackRate=1;
 

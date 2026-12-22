@@ -60,3 +60,37 @@ test('transition completion consumes no dwell, and a controlled timeline counts 
  runInContext('coordinator(3)',context);
  assert.equal(S.sceneDwellAge,3);
 });
+
+test('orb text reads every page at its full cadence while physics uses bounded steps',()=>{
+ const {context,step}=runtime();
+ const message={textContent:'Page one'},indicator={textContent:'01 / 03 · CONTINUED'};
+ const actor={life:'steady',reading:{pages:['Page one','Page two','Page three'],index:0,at:0,duration:9},
+  el:{querySelector(selector){return selector==='.message'?message:indicator;}}};
+ Object.assign(context,{
+  V:{clock:0,readingClock:0,root:{isConnected:true},actors:[actor]},
+  integrateFloaters:noop,
+ });
+ for(const file of ['motion','orbs']){
+  runInContext(readFileSync(new URL(`../../public/mothers-love/tv/core/${file}.js`,import.meta.url),'utf8'),context);
+ }
+ runInContext('registerScene(1,{floaters:true});renderFloaters=()=>{};drawSceneFX=()=>{};',context);
+ step(250,35);
+ assert.equal(message.textContent,'Page one');
+ step(250);
+ assert.equal(message.textContent,'Page two');
+ context.S.still=true;
+ step(250,60);
+ assert.equal(message.textContent,'Page two');
+ context.S.still=false;
+ step(250,35);
+ assert.equal(message.textContent,'Page two');
+ step(250);
+ assert.equal(message.textContent,'Page three');
+ assert.equal(indicator.textContent,'03 / 03 · COMPLETE');
+ step(250,35);
+ assert.equal(message.textContent,'Page three');
+ step(250);
+ assert.equal(message.textContent,'Page one');
+ assert.equal(context.V.readingClock,27);
+ assert.ok(context.V.clock<8);
+});
