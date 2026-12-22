@@ -68,7 +68,7 @@ export default function OnboardingDrive({drive,reload}:Props){
     const candidateId=hint&&'memberId' in hint?hint.memberId:undefined;
     const m=members.get(r.memberId??candidateId??'');
     const suggestion=m&&candidateId
-     ?`${hint?.kind==='initial'?'Check surname initial':hint?.kind==='tokens'?'Check name tokens':'Suggested'}: ${m.name} · ${m.place}`
+     ?`${hint?.kind==='initial'?'Check surname initial':hint?.kind==='tokens'?'Check name tokens':hint?.kind==='first'?'Possible match':'Suggested'}: ${m.name} · ${m.place}`
      :hint?.kind==='ambiguous'?'Several records match. Check placement and identity.'
       :hint?.kind==='used'?'Matching record is already used. Verify before sharing it.'
       :'No suggestion';

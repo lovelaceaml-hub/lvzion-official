@@ -1607,6 +1607,14 @@
    "status": "not applied",
    "note": "Checks invitation eligibility before delivery and activation. Apply before authorizing a real invitation rollout.",
    "source_sha256": "74879025f85665d0f5f854d0493be7f43415a3e701070963ece5c9519bbb319b"
+  },
+  {
+   "name": "onboarding_match_placement",
+   "repository_version": "20261224040000",
+   "source": "supabase/migrations/20261224040000_onboarding_match_placement.sql",
+   "status": "not applied",
+   "note": "Adds the current placement category to the existing verifier-only Match list roster. No member records or match decisions are changed.",
+   "source_sha256": "23f4744e11580160a574c7259da48a9166e09d0968e7cacdb7b7d50dfd3892c4"
   }
  ],
  "warning": "Reconcile by hosted version, name and source before applying SQL. Never replay an applied change. If a historical file returns to the tree, move its existing record into entries with the original hosted version. Check both entries and unapplied_repository_migrations for held files. Do not infer current booking state from historical setup records.",

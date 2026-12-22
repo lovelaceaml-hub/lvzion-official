@@ -67,9 +67,11 @@ test('a stale match review starts again with the refreshed row',async({page})=>{
  await expect(page.getByRole('button',{name:'Match to this record',exact:true})).toBeDisabled();
 });
 
-test('a title and surname initial produce a lead that must be chosen explicitly',async({page})=>{
+for(const [source,caption] of [['Sister Ava E.','Check surname initial'],['S. Ava','Possible match']]){
+ test(source+' produces a lead that must be chosen explicitly',async({page})=>{
  const snapshot=drive(false);
- snapshot.rows[1]={...snapshot.rows[1],name:'Sister Ava E.',suggestedId:null};
+ snapshot.rows[1]={...snapshot.rows[1],name:source,suggestedId:null};
+ Object.assign(snapshot.members[0],{placementCategory:'Sisters'});
  const sent:Record<string,unknown>[]=[];
  await page.route('**/api/members',route=>route.fulfill({json:demoWorkspace(initialDemo(),id(4,105))}));
  await page.route('**/api/members/drive',route=>{
@@ -79,8 +81,8 @@ test('a title and surname initial produce a lead that must be chosen explicitly'
  });
  await page.goto('/members/manage?tab=manage&view=drive');
  await page.getByRole('button',{name:/To check/}).click();
- await expect(page.getByText('Check surname initial: Ava Example · Demo Group A · Demo Unit A1')).toBeVisible();
- await page.getByText('Sister Ava E.',{exact:true}).click();
+ await expect(page.getByText(caption+': Ava Example · Demo Group A · Demo Unit A1')).toBeVisible();
+ await page.getByText(source,{exact:true}).click();
  const confirm=page.getByRole('button',{name:'Match to this record',exact:true});
  await expect(confirm).toBeDisabled();
  expect(sent).toHaveLength(0);
@@ -90,7 +92,8 @@ test('a title and surname initial produce a lead that must be chosen explicitly'
  await confirm.click();
  await expect.poll(()=>sent.length).toBe(1);
  expect(sent[0]).toMatchObject({action:'confirm',memberId:id(4,101),expectedVersion:1});
-});
+ });
+}
 
 test('an approved list is locked',async({page})=>{
  await open(page,{approved:true});
