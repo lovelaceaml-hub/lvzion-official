@@ -31,11 +31,15 @@ export function calendarFeed(items:readonly FeedItem[],made=Date.now()):string{
   if(!uidPattern.test(i.uid)||!Number.isFinite(from)||!Number.isFinite(to)||to<=from||!i.title)continue;
   // A whole day is a date, so phones show it as all day in any time zone; its reminder is 6 PM the evening before.
   const when=i.allDay?['DTSTART;VALUE=DATE:'+vegasDate(from),'DTEND;VALUE=DATE:'+vegasDate(to)]:['DTSTART:'+stamp(from),'DTEND:'+stamp(to)];
+  // A Study Rooms booking can be added after its start during the booking grace period.
+  // Keep the event, but do not publish a room alarm whose trigger has already passed.
+  const remind=i.route!=='/modules/study-rooms'||from-3_600_000>made;
   lines.push('BEGIN:VEVENT','UID:'+i.uid+'@lvz.app','DTSTAMP:'+stamp(made),...when,
    'SUMMARY:'+escapeText(i.title.slice(0,150)),...(i.location?['LOCATION:'+escapeText(i.location.slice(0,140))]:[]),
    'DESCRIPTION:'+escapeText(i.app.slice(0,80)),
    ...(i.uid.startsWith('p-')&&i.route&&prayerTeamRoutes.has(i.route)?['URL:https://lvz.app'+i.route]:[]),
-   'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+escapeText(i.title.slice(0,150)),'TRIGGER:'+(i.allDay?'-PT6H':'-PT1H'),'END:VALARM','END:VEVENT');
+   ...(remind?['BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+escapeText(i.title.slice(0,150)),'TRIGGER:'+(i.allDay?'-PT6H':'-PT1H'),'END:VALARM']:[]),
+   'END:VEVENT');
  }
  return [...lines,'END:VCALENDAR'].map(fold).join('\r\n')+'\r\n';
 }

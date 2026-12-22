@@ -160,6 +160,22 @@ select set_config('sw.m2',pg_temp.book(1,1,1080,1140,'other','Fictional study'),
 select pg_temp.book(2,1,1080,1140);
 select pg_temp.book(3,1,1020,1140);
 select pg_temp.book(4,1,1020,1140);
+reset role;
+select pg_temp.login(102);set local role authenticated;
+select set_config('sw.calendar',public.calendar_link_command('{"op":"create"}')->>'token',true);
+select public.notification_command(jsonb_build_object('op','subscribe','endpoint','https://fcm.googleapis.com/fcm/send/fictional',
+ 'p256dh','B'||repeat('a',86),'auth',repeat('c',22),'label','Fictional phone'));
+reset role;
+create function pg_temp.activity_id(p_setting text) returns uuid language sql stable as $$
+ select id from app_private.module_activities where external_reference='study:'||current_setting(p_setting)
+  and module_id='91000000-0000-4000-8000-000000000001'$$;
+create function pg_temp.vegas(p_day integer,p_time time) returns timestamptz language sql stable as $$
+ select (pg_temp.day(p_day)+p_time) at time zone 'America/Los_Angeles'$$;
+select app_private.push_queue_reminders(pg_temp.vegas(0,'18:00'));
+select set_config('sw.old_reminder',(select reference from app_private.push_outbox
+ where split_part(reference,':',2)=pg_temp.activity_id('sw.m1')::text),true);
+select pg_temp.pass(app_private.push_reminder_current('44444444-4444-4444-8444-000000000102',
+ current_setting('sw.old_reminder'),pg_temp.vegas(0,'18:00')),'an upcoming reservation has an eligible reminder');
 reset role;select pg_temp.login(107);set local role authenticated;
 select set_config('sw.p3',pg_temp.send(jsonb_build_object('action','takeover_preview','resourceIds',jsonb_build_array(pg_temp.room(3)),'day',pg_temp.day(1)::text,'start',1020,'end',1140,'purpose','contact'))::text,true);
 select pg_temp.pass(current_setting('sw.p3')::jsonb->'affected'->0 @> '{"outcome":"moved","movesTo":"Room 2"}' and current_setting('sw.p3')::jsonb->'affected'->1 @> '{"outcome":"replaced"}','the first booking moves to a free room; the second has nowhere to go and is replaced');
@@ -197,6 +213,38 @@ select pg_temp.pass(position('Example' in current_setting('sw.feed'))=0 and posi
 select pg_temp.pass(jsonb_array_length(current_setting('sw.feed')::jsonb->'days'->1->'bookings')>=5,'tomorrow''s room bookings are in it');
 select pg_temp.pass(current_setting('sw.feed')::jsonb->'days'->0->'closed' @> '[{"room":"Room 4","start":"10:00","end":"11:00"}]'::jsonb
  and position('carpet' in current_setting('sw.feed'))=0,'a room closure is in the feed as closed time, without its reason');
+
+-- Personal projections follow the same booking through moves and release.
+set local role service_role;
+select set_config('sw.personal',public.calendar_feed(current_setting('sw.calendar'))::text,true);
+reset role;
+create function pg_temp.calendar_item(p_setting text) returns setof jsonb language sql stable as $$
+ select item from jsonb_array_elements(current_setting('sw.personal')::jsonb) item
+ where item->>'uid'='a-'||pg_temp.activity_id(p_setting)$$;
+select pg_temp.pass((select count(*)=1 and bool_and(item->>'location'='Room 2') from pg_temp.calendar_item('sw.m1') item),
+ 'the moved booking has one event with its original UID and current room');
+select pg_temp.pass((select (item->>'endsAt')::timestamptz=pg_temp.vegas(1,'16:30') from pg_temp.calendar_item('sw.r2') item),
+ 'extending a booking updates its existing event');
+select pg_temp.pass((select (item->>'endsAt')::timestamptz=pg_temp.vegas(0,'11:30') from pg_temp.calendar_item('sw.running') item),
+ 'early release keeps the occupied time under the original UID');
+select pg_temp.pass((select (item->>'endsAt')::timestamptz=pg_temp.vegas(0,'12:00') from pg_temp.calendar_item('sw.s1') item),
+ 'priority shortening also keeps only the occupied time');
+select pg_temp.pass(not exists(select 1 from pg_temp.calendar_item('sw.contact'))
+ and not exists(select 1 from pg_temp.calendar_item('sw.other'))
+ and not exists(select 1 from pg_temp.calendar_item('sw.m2')),'cancelled, released before start and replaced bookings disappear');
+select pg_temp.pass(position('Fictional' in current_setting('sw.personal'))=0
+ and not exists(select 1 from jsonb_array_elements(current_setting('sw.personal')::jsonb) item
+  join app_private.module_activities a on item->>'uid'='a-'||a.id
+  where a.recipient_member_id<>'44444444-4444-4444-8444-000000000102'),'the feed shows only the booker''s events and omits private details');
+select pg_temp.pass(not app_private.push_reminder_current('44444444-4444-4444-8444-000000000102',
+ current_setting('sw.old_reminder'),pg_temp.vegas(0,'18:15')),'the old room reminder expires on a move');
+select app_private.push_queue_reminders(pg_temp.vegas(0,'18:15'));
+select app_private.push_queue_reminders(pg_temp.vegas(0,'18:30'));
+select pg_temp.pass((select count(*)=1 and bool_and(detail like '%Room 2') from app_private.push_outbox
+ where split_part(reference,':',2)=pg_temp.activity_id('sw.m1')::text and reference<>current_setting('sw.old_reminder')),
+ 'the new room reminder is queued once');
+select pg_temp.pass(not exists(select 1 from app_private.push_outbox
+ where split_part(reference,':',2)=pg_temp.activity_id('sw.s1')::text),'a same-day grace booking never queues an evening-before reminder');
 
 -- 7. Details are cleared after 56 days by the first change of the day.
 select app_private.test_set_clock(60,'09:00');select pg_temp.login(102);set local role authenticated;

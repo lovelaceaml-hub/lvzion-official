@@ -15,6 +15,18 @@ test('calendar feed: own entries with title, time, place, app and a reminder one
  for(const line of ['UID:'+uid+'@lvz.app','DTSTART:20261220T170000Z','DTEND:20261220T190000Z','SUMMARY:Usher 1','LOCATION:Main hall\\, east door','DESCRIPTION:Worship Duty','TRIGGER:-PT1H','REFRESH-INTERVAL;VALUE=DURATION:PT1H'])
   assert.ok(text.includes(line+'\r\n'),line);
 });
+test('calendar room reservations keep their event when the reminder time has passed',()=>{
+ const reservation={uid,title:'Study Room Reservation · Room 2',location:'Room 2',app:'Study Room Reservation',
+  route:'/modules/study-rooms',startsAt:'2026-12-20T18:00:00Z',endsAt:'2026-12-20T18:30:00Z'};
+ const render=(at:string)=>calendarFeed([reservation],Date.parse('2026-12-20T'+at+'Z'));
+ assert.match(render('16:59:59'),/TRIGGER:-PT1H/);
+ for(const at of ['17:00:00','18:10:00','19:00:00']){
+  assert.ok(render(at).includes('UID:'+uid+'@lvz.app'));
+  assert.match(render(at),/DTEND:20261220T183000Z/);
+  assert.doesNotMatch(render(at),/VALARM/);
+ }
+});
+
 test('calendar subscriptions link only to the assigned Work Mission team in LV Zion',()=>{
  const prayer={uid:'p-'+uid.slice(2),title:'Host morning prayer · Brothers',location:null,app:'Work Mission',
   startsAt:'2026-12-20T15:00:00Z',endsAt:'2026-12-20T16:00:00Z'};
