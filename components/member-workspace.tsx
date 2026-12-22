@@ -20,7 +20,7 @@ import type {InvitationInput} from './onboarding-panel';
 import OrganizationPanel from './organization-panel';
 import PlacementPicker,{MemberFormPicker} from './placement-picker';
 import LeadershipForm from './leadership-form';
-import {placementPath} from '../lib/organization';
+import {groupPath,placementPath,unitPath} from '../lib/organization';
 import {canManage} from '../lib/member-experience';
 import {MANAGE,manageTool,type ManagementTool} from '../lib/home/member-area';
 import type {ModuleFeed} from '../lib/app-runtime';
@@ -40,14 +40,14 @@ type Circle='group'|'departments'|'unassigned';
 
 const roleName=(role:string)=>role.replaceAll('_',' ');
 const plural=(n:number,one:string,many:string)=>n+' '+(n===1?one:many);
-/** "Group · Unit" for a placement, as on Home; the full path stays in forms and the editor. */
-function shortPlace(w:Workspace,unitId?:string|null,groupId?:string|null){
- const unit=w.units.find(u=>u.id===unitId),group=w.groups.find(g=>g.id===(unit?.parentId??groupId));
- return group?[group.name,unit?.name??'No unit'].join(' · '):'Unassigned';
+function appointmentScope(w:Workspace,appointment:Workspace['appointments'][number]){
+ if(appointment.unitId)return w.units.some(u=>u.id===appointment.unitId)?unitPath(w,appointment.unitId):'Unit unavailable';
+ if(appointment.groupId)return w.groups.some(g=>g.id===appointment.groupId)?groupPath(w,appointment.groupId):'Group unavailable';
+ return w.departments.find(d=>d.id===appointment.departmentId)?.name;
 }
 const viewCopy:Record<View,{title:string;lede?:string}>={
  members:{title:'Members'},
- placement:{title:'Placement',lede:'Verify each member before placing them.'},
+ placement:{title:'Placement'},
  departments:{title:'Departments'},
  access:{title:'Access review',lede:'Verify each person before deciding on access.'},
  drive:{title:'Match list',lede:'Match each duty app name to the right member record.'},
@@ -115,8 +115,13 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite,areaPa
  },[manage,tab,unified,w]);
  async function send(action:Action,payload:Record<string,string>){const body=JSON.stringify({action,payload});if(commandRetry.current?.body!==body)commandRetry.current={body,id:crypto.randomUUID()};setBusy(true);setMessage('');try{await execute({action,payload,requestId:commandRetry.current.id});commandRetry.current=null;setMessage(demo?'Fictional change saved for this session.':'Change saved.');if(selected)closeEditor();}catch(e){setMessage(e instanceof Error?e.message:'Change failed.');}finally{setBusy(false);}}
  function submit(e:React.FormEvent<HTMLFormElement>,action:Action,extra:Record<string,string>={}){e.preventDefault();void send(action,{...Object.fromEntries(new FormData(e.currentTarget).entries()) as Record<string,string>,...extra});}
- const placement=shortPlace(w,w.self.unitId,w.self.groupId);const groupName=w.groups.find(g=>g.id===w.self.groupId)?.name;
+ const groupName=w.groups.find(g=>g.id===w.self.groupId)?.name;
  const candidates=[...new Map([...w.directory,...w.managedMembers,...w.departments.flatMap(d=>d.members)].map(m=>[m.id,m])).values()];
+ const waitingMembers=perms.organization?w.unassignedMembers??[]:[];
+ const reviewCount=waitingMembers.length+w.transfers.filter(t=>t.canDecide).length;
+ const placementAction=reviewCount?'Review placement ('+reviewCount+')':'View placement workspace';
+ const endableAppointments=w.appointments.filter(r=>!r.endedAt&&r.memberId!==w.self.id&&
+  ['group_leader','unit_leader','pastoral_staff','member_administrator'].includes(r.role));
  const managedDepartments=w.departments.filter(d=>d.canManage);
  const views=([
   ['members','Members',<UsersRound key="i"/>,perms.memberManagement||perms.organization],
@@ -162,15 +167,15 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite,areaPa
  {tab==='week'&&<div className="member-view"><MyWeek week={week}/></div>}
 
  {tab==='people'&&<div className="member-view member-detail">
-  <SearchField label="Find a name" placeholder="Search your group" value={search} onChange={e=>setSearch(e.target.value)}/>
+  <SearchField label="Find a name" placeholder="Find a name" value={search} onChange={e=>setSearch(e.target.value)}/>
   {circles.length>1&&<Segmented label="Directory view" options={circles} value={circle} onChange={setCircle}/>}
   {circle==='group'&&<Glass tight as="section" aria-label="Your group directory" className="member-group-directory"><ul className="ui-list name-list">{w.directory.filter(p=>matches(p.name)).map(p=>personRow(p))}</ul>
    {!w.directory.some(p=>matches(p.name))&&<EmptyState icon={<UsersRound/>} title={query?'No matching names':'No names yet'}>{query?'Try another spelling.':'Members appear here once they are placed in your group.'}</EmptyState>}</Glass>}
   {circle==='departments'&&w.departments.map(d=><Glass tight as="section" key={d.id} aria-label={d.name} className="member-circle"><SectionHeader level={3} title={d.name} note={plural(d.members.length,'member','members')}/>
    <ul className="ui-list">{d.members.filter(p=>matches(p.name)).map(p=>personRow(p))}</ul></Glass>)}
-  {circle==='unassigned'&&<Glass tight as="section" aria-label="Unassigned signups">{(w.unassignedMembers??[]).filter(m=>matches(m.name)).length?<ul className="ui-list">{(w.unassignedMembers??[]).filter(m=>matches(m.name)).map(m=><li key={m.id}><Row title={m.name} detail="Unassigned · awaiting verification" end={<Tag>Review</Tag>}/></li>)}</ul>
-   :<EmptyState icon={<UsersRound/>} title="No members are waiting">New signups appear here after they confirm their email.</EmptyState>}</Glass>}
-  {manage&&views.some(v=>v[0]==='placement')&&<button type="button" className="ui-button ui-button-secondary ui-button-block member-cta" onClick={openPlacement}>View placement workspace<ChevronRight size={20}/></button>}
+  {circle==='unassigned'&&<Glass tight as="section" aria-label="Unassigned signups">{waitingMembers.some(m=>matches(m.name))?<ul className="ui-list">{waitingMembers.filter(m=>matches(m.name)).map(m=><li key={m.id}><Row title={m.name}/></li>)}</ul>
+   :<EmptyState icon={<UsersRound/>} title={query&&waitingMembers.length?'No matching names':'No members are waiting'}/>}</Glass>}
+  {manage&&views.some(v=>v[0]==='placement')&&<button type="button" className="ui-button ui-button-secondary ui-button-block member-cta" onClick={openPlacement}>{placementAction}<ChevronRight size={20}/></button>}
  </div>}
 
  {unified&&tab==='manage'&&!requestedTool&&<MemberManageOverview workspace={w} feed={areaFeed}
@@ -183,26 +188,42 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite,areaPa
    {perms.memberManagement&&<section className="member-card member-directory" aria-labelledby="members-managed-title">
     <SectionHeader id="members-managed-title" title="Members you manage" note={plural(w.managedMembers.length,'member','members')}/>
     <SearchField label="Find a member" placeholder="Find a member" value={memberSearch} onChange={e=>setMemberSearch(e.target.value)}/>
-    <div className="ui-glass ui-glass-tight"><ul className="ui-list name-list">{matchingMembers.map(p=><li key={p.id}><Row className="member-row" title={p.name} detail={shortPlace(w,p.unitId,p.groupId)} end={statusTag(p)} onClick={()=>openEditor(p.id)}/></li>)}</ul>
+    <div className="ui-glass ui-glass-tight"><ul className="ui-list name-list">{matchingMembers.map(p=><li key={p.id}><Row className="member-row" title={p.name} detail={p.status==='intake'?undefined:placementPath(w,p.groupId,p.unitId)} end={statusTag(p)} onClick={()=>openEditor(p.id)}/></li>)}</ul>
      {!w.managedMembers.length&&<EmptyState icon={<UsersRound/>} title="No members in your scope"/>}
      {!!w.managedMembers.length&&!matchingMembers.length&&<EmptyState icon={<UsersRound/>} title="No matching members"/>}
      <details className="member-disclosure"><summary>{demo?'Add a fictional member':'Add a member record'}</summary><form onSubmit={e=>submit(e,'member.create')}><label>Name<input name="name" required minLength={2} maxLength={120}/></label><PlacementPicker data={w} manageableOnly unitLabel="Primary unit"/><Reason/><button disabled={busy||!(w.units.some(u=>u.canManage)||w.groups.some(g=>g.canManage))}>Create member record</button><p className="fine-print">Creates a member record without a login.</p></form></details>
     </div>
-    {views.some(v=>v[0]==='placement')&&<button type="button" className="ui-button ui-button-secondary ui-button-block member-cta" onClick={openPlacement}>View placement workspace<ChevronRight size={20}/></button>}
+    {views.some(v=>v[0]==='placement')&&<button type="button" className="ui-button ui-button-secondary ui-button-block member-cta" onClick={openPlacement}>{placementAction}<ChevronRight size={20}/></button>}
    </section>}
    {perms.organization&&<Glass className="member-card" aria-labelledby="members-leadership-title"><SectionHeader id="members-leadership-title" title="Organizational leadership"/>
     <details className="member-disclosure"><summary>Appoint organizational leadership</summary><LeadershipForm data={w} busy={busy} onSubmit={e=>submit(e,'role.appoint')}/></details>
-    <details className="member-disclosure"><summary>End an appointment</summary><form onSubmit={e=>submit(e,'role.end')}><MemberFormPicker label="Active appointment" name="id" required disabled={busy} placeholder="No active appointments"
- options={w.appointments.filter(r=>!r.endedAt&&r.memberId!==w.self.id&&!r.departmentId&&r.role!=='technical_admin').map(r=>({value:r.id,label:(w.managedMembers.find(p=>p.id===r.memberId)?.name??'Member')+' · '+roleName(r.role)}))}/><Reason/><button disabled={busy}>End appointment</button></form></details>
+    {endableAppointments.length>0&&<details className="member-disclosure"><summary>End an appointment</summary><form onSubmit={e=>submit(e,'role.end')}>
+     <MemberFormPicker label="Appointment to end" name="id" required disabled={busy} options={[
+      {value:'',label:'Choose an appointment'},
+      ...endableAppointments.map(r=>({value:r.id,label:[managedById.get(r.memberId)?.name??'Member',roleName(r.role),appointmentScope(w,r)].filter(Boolean).join(' · ')})),
+     ]}/><Reason/><button disabled={busy}>End appointment</button></form></details>}
    </Glass>}
   </div>}
   {area==='placement'&&<div className={w.transfers.length||w.unassignedMembers?.length?'member-duo-panes':'member-view'}>
    <div className="member-duo-queue">
    <OnboardingPanel view="placement" data={w} execute={execute} demo={demo} invite={invite??(async()=>{throw new Error('Invitation delivery unavailable.');})}/>
-   {!!w.transfers.length&&<Glass className="member-card" aria-labelledby="members-transfers-title"><SectionHeader id="members-transfers-title" title="Transfers needing attention" note={plural(w.transfers.length,'request','requests')}/>{w.transfers.map(t=><form className="sub-card" key={t.id} onSubmit={e=>submit(e,'transfer.decide',{id:t.id})}><Row title={t.name} detail={'Destination: '+placementPath(w,t.groupId,t.unitId)} end={<Tag tone="warning">{t.status}</Tag>}/><MemberFormPicker label="Decision" name="decision" disabled={busy} options={[
- ...(t.canDecide?[{value:'accepted',label:'Accept into receiving group'},{value:'rejected',label:'Reject request'}]:[]),
- ...(t.requestedBy===w.self.id?[{value:'cancelled',label:'Cancel my request'}]:[]),
- ]}/><Reason/><button disabled={busy||(!t.canDecide&&t.requestedBy!==w.self.id)}>Record decision</button></form>)}</Glass>}
+   {!!w.transfers.length&&<Glass className="member-card" aria-labelledby="members-transfers-title">
+    <SectionHeader id="members-transfers-title" title="Pending transfers" note={plural(w.transfers.length,'request','requests')}/>
+    {w.transfers.map(t=>{
+     const canCancel=t.requestedBy===w.self.id;
+     return <article className="sub-card" key={t.id} aria-label={'Transfer for '+t.name}>
+      <Row title={t.name} detail={'Destination: '+placementPath(w,t.groupId,t.unitId)}/>
+      {!t.canDecide&&<p className="fine-print">Waiting for the receiving group</p>}
+      {(t.canDecide||canCancel)&&<form onSubmit={e=>submit(e,'transfer.decide',{id:t.id})}>
+       <MemberFormPicker label="Transfer decision" name="decision" required disabled={busy} options={[
+        {value:'',label:'Choose a decision'},
+        ...(t.canDecide?[{value:'accepted',label:'Accept into receiving group'},{value:'rejected',label:'Reject request'}]:[]),
+        ...(canCancel?[{value:'cancelled',label:'Cancel my request'}]:[]),
+       ]}/><Reason/><button disabled={busy}>Record decision</button>
+      </form>}
+     </article>;
+    })}
+   </Glass>}
    </div>
    <OrganizationPanel data={w} execute={execute}/>
   </div>}
@@ -226,7 +247,7 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite,areaPa
  {tab==='profile'&&<div className="member-view member-detail">
   <section className="member-profile-summary"><h2>{w.self.name}</h2><Tag>{w.self.status==='inactive'?'Inactive member':'Active member'}</Tag></section>
   <Glass tight><ul className="ui-list">
-   <li><Row lead={<IconBox><MapPin size={22}/></IconBox>} title="My placement" detail={w.self.unitId?placementPath(w,w.self.groupId,w.self.unitId).replaceAll(' / ',' · '):placement}/></li>
+   <li><Row lead={<IconBox><MapPin size={22}/></IconBox>} title="My placement" detail={placementPath(w,w.self.groupId,w.self.unitId)}/></li>
    <li><button type="button" className="ui-row" aria-expanded={contactsOpen} aria-controls="member-contacts" onClick={()=>setContactsOpen(!contactsOpen)}><IconBox><FileText size={22}/></IconBox><span className="ui-row-body"><strong>Contact information</strong><small>{[w.contacts.email,w.contacts.phone].filter(Boolean).join(' · ')||'Add your own private contact details'}</small></span><ChevronRight size={18} className={contactsOpen?'member-chevron-open':undefined}/></button></li>
    <li><Row href="/appearance" lead={<IconBox><Contrast size={22}/></IconBox>} title="Appearance" detail="Light, dark or match this device"/></li>
   </ul></Glass>
@@ -234,9 +255,9 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite,areaPa
   {(w.departments.length>0||w.appointments.some(r=>r.memberId===w.self.id&&!r.endedAt))&&<Glass tight aria-labelledby="member-roles-title" as="section" className="member-roles"><SectionHeader id="member-roles-title" title="Roles and departments"/>
    <ul className="ui-list">
     {w.departments.map(d=><li key={d.id}><Row lead={<IconBox><ClipboardList size={22}/></IconBox>} title={d.name} detail="Department" end={<Tag>{d.canManage?'Management assigned':'Member'}</Tag>}/></li>)}
-    {w.appointments.filter(r=>r.memberId===w.self.id&&!r.endedAt).map(r=><li key={r.id}><Row lead={<IconBox><ShieldCheck size={22}/></IconBox>} title={roleName(r.role)} detail={r.effective?'Active scope':'Outside current scope'}/></li>)}
+    {w.appointments.filter(r=>r.memberId===w.self.id&&!r.endedAt).map(r=><li key={r.id}><Row lead={<IconBox><ShieldCheck size={22}/></IconBox>} title={roleName(r.role)} detail={appointmentScope(w,r)} end={r.effective?undefined:<Tag tone="warning">Inactive scope</Tag>}/></li>)}
    </ul>
-   <p className="fine-print">Appointments stay active until ended. A move can change access. History stays.</p>
+   <p className="fine-print">Leadership follows the scope of each appointment.</p>
   </Glass>}
   {!demo&&<button type="button" className="ui-button ui-button-secondary ui-button-block member-cta" onClick={async()=>{const r=await postJson('/api/auth/sign-out',{});if(r.ok)location.assign('/sign-in');else setMessage('Sign-out failed. Please try again.');}}>Sign out</button>}
  </div>}

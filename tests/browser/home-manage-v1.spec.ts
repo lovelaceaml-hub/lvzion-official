@@ -75,7 +75,9 @@ test('leaders go directly from Home to authorized queues and tools',async({page}
  await page.getByRole('link',{name:/Placement requests/}).click();
  await expect(page).toHaveURL('/members/manage?tab=manage&view=placement');
  await expect(heading(page,'Placement')).toBeVisible();
- await expect(page.getByRole('heading',{name:'Transfers needing attention'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Pending transfers'})).toBeVisible();
+ const transfer=page.getByRole('article',{name:'Transfer for Gina Example'});
+ await expect(transfer.getByRole('button',{name:'Transfer decision Choose a decision'})).toBeVisible();
  await page.getByRole('link',{name:'Back to Manage'}).click();
  await expect(heading(page,'Manage')).toBeVisible();
  await page.goto('/members/manage?view=access');
