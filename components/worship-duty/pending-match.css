@@ -1,0 +1,6 @@
+.wd-pending-match-note{
+ display:flex;align-items:baseline;gap:6px;margin:0 0 var(--lvz-space-2);
+ font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet);overflow-wrap:anywhere;
+}
+.wd-pending-match-note svg,.wd-pending-match-icon{flex:none}
+.wd-pending-match-icon{margin-inline-start:4px;vertical-align:-.12em;color:var(--lvz-ink-quiet)}

@@ -181,7 +181,23 @@ test('a held Schedule duty shows the roster label without a vacancy or cover act
  const day=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',day:'numeric'}).format(new Date(Date.now()+DAY));
  await page.locator('.wdb-cell:not([disabled])').filter({hasText:new RegExp(`^${day}$`)}).click();
  const held=page.locator('.wdb-dayp li').filter({hasText:'Fictional Prior Roster'});
- await expect(held).toContainText('Match pending');
+ await expect(held.locator('.ui-visually-hidden')).toHaveText('Match pending');
+ await expect(held.locator('.wd-pending-match-icon')).toHaveCount(1);
+ await expect(page.locator('.wdb-dayp .wd-pending-match-note')).toHaveCount(1);
  await expect.poll(()=>held.getAttribute('data-open')).toBeNull();
  await expect(held.getByRole('button',{name:'I can cover'})).toHaveCount(0);
+});
+
+test('regular members see the assigned label without match status',async({page})=>{
+ await openWorship(page,'white',{matchPending:true});
+ await dock(page).getByRole('button',{name:'Schedule',exact:true}).click();
+ await showMonthOf(page,4);
+ const day=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',day:'numeric'}).format(new Date(Date.now()+4*DAY));
+ await page.locator('.wdb-cell:not([disabled])').filter({hasText:new RegExp(`^${day}$`)}).click();
+ const pane=page.locator('.wdb-dayp');
+ const held=pane.locator('li').filter({hasText:'Fictional Prior Roster'});
+ await expect(held).toBeVisible();
+ await expect(held).not.toContainText('Match pending');
+ await expect(pane.locator('.wd-pending-match-note, .wd-pending-match-icon')).toHaveCount(0);
+ await expect.poll(()=>held.getAttribute('data-open')).toBeNull();
 });

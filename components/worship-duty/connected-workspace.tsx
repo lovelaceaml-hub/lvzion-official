@@ -20,6 +20,7 @@ import {useSwipeTabs} from '../../lib/use-swipe-tabs';
 import {useUnsavedPlan} from './use-unsaved-plan';
 import MonthlyPlanner from './monthly-planner';
 import Picker from '../picker';
+import {PendingMatch,PendingMatchNote} from './pending-match';
 import ManageBoard from './manage-board';
 import {ASSISTANT_SAVED,WORSHIP_CHANGED,WORSHIP_GOTO} from '../assistant/host';
 import type {AlertItem} from '../../lib/worship-duty/alerts';
@@ -168,16 +169,19 @@ function ServiceDetail({service:s,data,act}:{service:ServiceView;data:Workspace;
  const date=vegasDate(s.startsAt),off=data.daysOff.includes(date);
  const groups=allDepartments().map(d=>[d,s.assignments.filter(a=>departmentOf(a.dutyId)===d)] as const).filter(([,list])=>list.length);
  const mine=s.assignments.filter(a=>a.isMine);
+ const managed=s.assignments.filter(a=>data.manageDepartments.includes(departmentOf(a.dutyId)));
+ const hasPending=managed.some(a=>a.matchPending),mixed=s.assignments.some(a=>!a.matchPending&&a.filled);
  return <>
   <Glass tight className="wd-service-card wd-flat">
    <Strip lead={<Clock3 size={22}/>} end={<Tag tone={STATUS_TONE[s.status]}>{STATUS[s.status]}</Tag>}><span className="wd-nowrap">{serviceClock(s.startsAt)}</span> <small className="wd-until">until {serviceClock(s.endsAt)}</small></Strip>
    {mine.length>0&&<Row lead={<ClipboardList size={18} className="wd-inline-icon" aria-hidden="true"/>} title={mine.map(a=>title(a.dutyId)).join(' and ')} detail="Your duty for this service"/>}
    {!isClosed(s,data.now)&&<div className="ui-row wd-row-action"><CalendarDays size={18} className="wd-inline-icon" aria-hidden="true"/><div className="ui-row-body"><strong>{off?'Marked unavailable':'Available'} on {serviceDay(s.startsAt)}</strong><small>Applies to every service that Las Vegas day. Existing assignments are never removed by an availability change.</small></div><button type="button" className="ui-button ui-button-secondary" onClick={()=>void act({op:'availability',day:date,unavailable:!off,expectedVersion:data.availabilityVersion})}>{off?'Remove day off':'Mark day unavailable'}</button></div>}
   </Glass>
+  {hasPending&&<PendingMatchNote mixed={mixed}/>}
   {groups.length?groups.map(([department,list])=><section key={department} aria-label={departmentLabel(department)}>
    <SectionHeader title={departmentLabel(department)}/>
    <Glass tight className="wd-flat"><ul className="ui-list">{list.map(a=><li key={a.dutyId}><Row title={title(a.dutyId)} detail={a.name}
-    end={a.isMine?<Tag>You</Tag>:a.matchPending&&data.manageDepartments.includes(department)?<Tag>Match pending</Tag>:!a.filled?<Tag tone="warning">Open</Tag>:undefined}/></li>)}</ul></Glass>
+    end={a.isMine?<Tag>You</Tag>:a.matchPending&&data.manageDepartments.includes(department)?<PendingMatch mixed={mixed}/>:!a.filled?<Tag tone="warning">Open</Tag>:undefined}/></li>)}</ul></Glass>
   </section>):<Glass className="wd-state"><EmptyState icon={<UsersRound/>} title="No duties listed">Assignments for this service will appear here.</EmptyState></Glass>}
   <p className="wd-footnote">Other-group names remain hidden unless you manage the relevant duty department.</p>
  </>;

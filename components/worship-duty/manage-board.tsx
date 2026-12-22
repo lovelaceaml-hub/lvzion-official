@@ -15,6 +15,7 @@ import type {CoverOffer,LeaderCover} from '../../lib/worship-duty/cover-contract
 import {serviceClock,vegasDate} from '../../lib/worship-duty/service-time';
 import {ChevronRight,DoorOpen,Heart,Info,MapPin,MessageCircle,Monitor,MoreHorizontal,Music,Search,UsersRound,X} from '../home-icons';
 import Picker from '../picker';
+import {PendingMatch,PendingMatchNote} from './pending-match';
 import {openAssistant} from '../assistant/host';
 
 type Act=(command:Command)=>Promise<boolean>;
@@ -94,9 +95,9 @@ function Actions({row,act,picker,cover}:{row:Row;act:Act;picker:PickerSlot;cover
  </div>;
 }
 
-function Who({row}:{row:Row}){
+function Who({row,mixed=false}:{row:Row;mixed?:boolean}){
  if(row.status==='empty')return <span className="wd-board-empty">Empty</span>;
- return <span className="wd-board-who">{(row.status==='asked'||row.status==='double')&&<i className="wd-dot" data-tone="warning" aria-hidden="true"/>}{row.name}{row.status==='pending'&&<small className="wd-match-pending">Match pending</small>}</span>;
+ return <span className="wd-board-who">{(row.status==='asked'||row.status==='double')&&<i className="wd-dot" data-tone="warning" aria-hidden="true"/>}{row.name}{row.status==='pending'&&<PendingMatch mixed={mixed}/>}</span>;
 }
 
 export default function ManageBoard({data,act,picker,onPlan,loadCover}:{data:Workspace;act:Act;picker:PickerSlot;onPlan:()=>void;loadCover?:()=>Promise<LeaderCover>}){
@@ -125,6 +126,8 @@ export default function ManageBoard({data,act,picker,onPlan,loadCover}:{data:Wor
  const filled=current.rows.filter(r=>r.status!=='empty').length;
  const firstAsked=current.rows.find(r=>r.status==='asked');
  const firstOffer=current.rows.find(r=>r.status==='empty'&&!r.closed&&offersFor(cover,r).length);
+ const hasPending=rows.some(r=>r.status==='pending');
+ const mixed=rows.some(r=>r.status!=='pending'&&r.status!=='empty');
  const serviceOptions=[...new Map(current.rows.map(r=>[r.service.id,r.service])).values()].map(s=>({value:s.id,label:`${short(s.startsAt)} · ${s.period}`}));
  const memberOptions=[...new Set(current.rows.map(r=>r.name).filter(Boolean))].sort().map(n=>({value:n,label:n}));
  const pick=(d:Department)=>{setChosen(d);setView('duties');setOpen('');setAll(false);setServiceFilter('');setMemberFilter('');document.getElementById('wd-board')?.scrollIntoView?.({block:'start'});};
@@ -175,6 +178,7 @@ export default function ManageBoard({data,act,picker,onPlan,loadCover}:{data:Wor
     </div>
     {firstAsked&&!askedOnly&&<p className="wd-callout"><Info size={18}/><span>{firstAsked.name||'A member'} asked off {title(firstAsked.dutyId)} on {short(firstAsked.service.startsAt)}. Open the duty to answer.</span></p>}
     {firstOffer&&<p className="wd-callout"><Info size={18}/><span>{offersFor(cover,firstOffer)[0].name} offered to cover {title(firstOffer.dutyId)} on {short(firstOffer.service.startsAt)}. Open the duty to answer.</span></p>}
+    {hasPending&&<PendingMatchNote mixed={mixed}/>}
     {rows.length===0?<p className="ui-empty-state">{anyFilter?'No duties match these filters.':'No services are coming up for this department.'}</p>:<div className="wd-board-grid">
      {/* Phone: dated step list with bordered rows that open to their actions. */}
      <ol className="wd-steps" aria-label={`${departmentLabel(current.department)} duties by service`}>
@@ -184,7 +188,7 @@ export default function ManageBoard({data,act,picker,onPlan,loadCover}:{data:Wor
         <h3 className="wd-step-title"><span>{s.period}</span><span className="wd-step-time">{short(s.startsAt)} · {serviceClock(s.startsAt)}</span></h3>
         <ul className="wd-step-box">{rows.filter(r=>r.service.id===s.id).map(r=>{const isOpen=open===r.key;return <li key={r.key} className="wd-step-row" data-open={isOpen||undefined}>
          <button type="button" className="wd-step-line" disabled={r.status==='pending'} aria-expanded={isOpen} aria-label={`${title(r.dutyId)}, ${short(s.startsAt)} ${s.period}: ${r.status==='empty'?'Empty':r.name+(r.status==='asked'?', asked off':r.status==='double'?', marked off':r.status==='pending'?', match pending':'')}`} onClick={()=>setOpen(isOpen?'':r.key)}>
-          <ChevronRight size={16} className="wd-step-chevron"/><span>{title(r.dutyId)}</span><Who row={r}/>
+          <ChevronRight size={16} className="wd-step-chevron"/><span>{title(r.dutyId)}</span><Who row={r} mixed={mixed}/>
          </button>
          {isOpen&&<Actions row={r} act={act} picker={picker} cover={cover}/>}
         </li>;})}</ul>
@@ -197,7 +201,7 @@ export default function ManageBoard({data,act,picker,onPlan,loadCover}:{data:Wor
        <thead><tr><th scope="col">Service</th><th scope="col">Duty</th><th scope="col">Member</th><th scope="col">Status</th><th scope="col"><span className="ui-visually-hidden">Actions</span></th></tr></thead>
        <tbody>{tableRows.map(r=>{const isOpen=open===r.key;return [<tr key={r.key} id={anchorFor(r)} data-open={isOpen||undefined}>
         <td>{short(r.service.startsAt)} · {r.service.period}</td><td>{title(r.dutyId)}</td><td>{r.name||<span className="wd-muted">No one yet</span>}</td>
-        <td><span className="wd-status"><i className="wd-dot" data-tone={r.status==='asked'||r.status==='double'?'warning':r.status==='empty'?'muted':'ok'} aria-hidden="true"/>{STATUS[r.status]}</span></td>
+        <td>{r.status==='pending'?<PendingMatch mixed={mixed}/>:<span className="wd-status"><i className="wd-dot" data-tone={r.status==='asked'||r.status==='double'?'warning':r.status==='empty'?'muted':'ok'} aria-hidden="true"/>{STATUS[r.status]}</span>}</td>
         <td><button type="button" className="wd-more" disabled={r.status==='pending'} aria-expanded={isOpen} aria-label={`Actions for ${title(r.dutyId)}, ${short(r.service.startsAt)} ${r.service.period}`} onClick={()=>setOpen(isOpen?'':r.key)}><MoreHorizontal size={18}/></button></td>
        </tr>,isOpen&&<tr key={r.key+':actions'} className="wd-table-actions"><td colSpan={5}><Actions row={r} act={act} picker={picker} cover={cover}/></td></tr>];})}</tbody>
       </table>
