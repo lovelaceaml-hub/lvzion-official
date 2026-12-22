@@ -329,8 +329,8 @@ registerScene(7, {
   expressions_ghost = null;
   tickEducation();
  },
- tickAge(dt){
-  S.eduAge += dt;
+ tickAge(contentDt){
+  S.eduAge += contentDt;
   tickEducation();
  },
  onLeave(root){

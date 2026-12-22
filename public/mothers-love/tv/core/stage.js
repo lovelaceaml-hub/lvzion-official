@@ -123,10 +123,14 @@ function coordinator(dt,dwellDt=dt){
  if(active)tickEvent(dt);
  else if(!transition){
   if(!S.still&&!S.pauseRotation&&!occupied)S.sceneDwellAge+=dwellDt;
-  if(!S.still){S.sceneAge+=dt;sceneDescriptor().tickAge?.(dt);tickSlots(dt,occupied?0:dwellDt);tickSpeech(dt);tickTributes(dt);tickHearts(dt);}
+  if(!S.still){
+   const contentDt=occupied?0:dwellDt;
+   S.sceneAge+=dt;sceneDescriptor().tickAge?.(contentDt);tickSlots(dt,contentDt);
+   tickSpeech(dt,contentDt);tickTributes(dt);tickHearts(dt);
+  }
  }
  if(!active&&!transition&&!S.still&&!S.sceneControlled&&!S.pauseRotation&&S.playlist?.length){const duration=S.dwell?.[S.s]??DWELL[S.s]??30;if(S.sceneDwellAge>=duration){const next=nextPlaylistEntry();if(next)requestScene(next.id)}}
- if(!active&&!transition&&S.milestonePending&&!S.queue.length&&S.sceneAge>=10){captureMilestone(S.milestonePending);S.milestonePending=null;requestScene(11)}
+ if(!active&&!transition&&S.milestonePending&&!S.queue.length&&S.sceneDwellAge>=10){captureMilestone(S.milestonePending);S.milestonePending=null;requestScene(11)}
  tickFeeds(dt);tickNumbers();
  if(!S.still&&!active&&!transition&&heartRenderer&&heartRenderer.canvas.isConnected)heartRenderer.draw(V.clock*.55+6);
  if(Math.floor(S.t/30)!==S.lastHeader)updateHeader();

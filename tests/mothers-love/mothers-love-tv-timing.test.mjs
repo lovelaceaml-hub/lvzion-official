@@ -137,3 +137,32 @@ test('a stale snapshot clears records but recovery restarts the interrupted slid
  runInContext("applySnapshotPayload(null,{status:'quiet'});applySnapshotPayload({},{status:'ready'});",context);
  assert.equal(context.S.s,1);
 });
+
+test('Featured starts its second expression after 15 seconds at 2 FPS',()=>{
+ const {context,step}=runtime();
+ Object.assign(context.S,{s:4,dwell:{4:60},playlist:[{id:4}]});
+ Object.assign(context,{V:{featuredAdvanced:false,flipping:false},advances:0});
+ const featured=readFileSync(new URL('../../public/mothers-love/tv/scenes/featured.js',import.meta.url),'utf8');
+ runInContext(featured+'\nfeaturedAdvance=()=>{advances++;};',context);
+ step(500,29);
+ assert.equal(context.advances,0);
+ step(500);
+ assert.equal(context.advances,1);
+ assert.ok(context.S.sceneAge<2);
+ step(500,29);
+ assert.equal(context.advances,1);
+});
+
+test('speech reading time uses elapsed seconds but its fade keeps bounded steps',()=>{
+ const {context,step}=runtime();
+ const bubble={el:{classList:{add:noop}},duration:6,age:0,phase:'showing',fadeAge:0};
+ context.V={speech:[bubble]};
+ const speech=readFileSync(new URL('../../public/mothers-love/tv/core/speech.js',import.meta.url),'utf8');
+ runInContext(speech,context);
+ step(500,11);
+ assert.equal(bubble.phase,'showing');
+ step(500);
+ assert.equal(bubble.phase,'fading_out');
+ step(500,2);
+ assert.equal(bubble.fadeAge,.13);
+});

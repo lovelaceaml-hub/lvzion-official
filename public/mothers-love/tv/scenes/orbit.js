@@ -559,7 +559,7 @@ function tickOrbit(dt) {
       moon.style.zIndex = mz > 0 ? '4' : '1';
       moon.style.opacity = mz > 0 ? '1' : '.8';
     });
-    if (V.clock - p.lastSwap > 24 && pos.z < -330) {
+    if (V.readingClock - p.lastSwap > 24 && pos.z < -330) {
       // A planet holding a fitting record never trades it for a longer one;
       // a planet holding a longer record (or none) may take another.
       const pick = orbitWithHost((host) => {
@@ -590,7 +590,7 @@ function tickOrbit(dt) {
         });
         log('orbit_backside_replace', { id: r.id });
       }
-      p.lastSwap = V.clock;
+      p.lastSwap = V.readingClock;
     }
   });
 }
