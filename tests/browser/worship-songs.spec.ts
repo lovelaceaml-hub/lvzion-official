@@ -37,6 +37,8 @@ test('Presider: pick the Glory song from one search line, with age circles and h
  await expect(page.getByRole('button',{name:'Choosing the Glory song'})).toBeVisible();
  await page.getByRole('searchbox',{name:'Find a Glory song'}).fill('morning light');
  await expect(page.getByText('a made up line about the morning light')).toBeVisible();
+ await finder.fill('morning light ');
+ await expect(page.getByText('a made up line about the morning light')).toBeVisible();
  await page.getByRole('searchbox',{name:'Find a Glory song'}).fill('two');
  await page.getByRole('button',{name:/^Choose NS 2 Sample Song Two/}).click();
  await expect(page.getByRole('button',{name:'Remove the Glory song'})).toBeVisible();

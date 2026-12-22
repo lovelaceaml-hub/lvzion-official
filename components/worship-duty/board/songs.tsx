@@ -74,7 +74,7 @@ export function SongFinder({book,client,today,label,onPick,chosen=[],statsKeys}:
  return <div className="wds-finder">
   <div className="wds-search-row">
    <Picker label="Song category" hideLabel value={category} options={['All',...categories(book.songs)].map(c=>({value:c,label:c==='All'?'All songs':c}))} onChange={value=>{setCategory(value);setLimit(60);}}/>
-   <input type="search" className="ui-input wds-search" aria-label={label} placeholder={book.lyrics?'Title, #, lyrics':'Title or number'} value={query} onChange={e=>{setQuery(e.target.value);setLookup(undefined);setLimit(60);}} autoComplete="off"/>
+   <input type="search" className="ui-input wds-search" aria-label={label} placeholder={book.lyrics?'Title, #, lyrics':'Title or number'} value={query} onChange={e=>{const next=e.target.value;setQuery(next);if(next.trim()!==q){setLookup(undefined);setLimit(60);}}} autoComplete="off"/>
   </div>
   {results.length>0&&<ol className="wds-list" aria-label="Songs">{results.slice(0,limit).map(m=>row(m.song,m.line))}</ol>}
   {searchLyrics&&!lyrics?<p className="wds-empty" role="status">Searching lyrics…</p>
