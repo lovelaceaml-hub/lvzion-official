@@ -11,9 +11,10 @@ import './talk.css';
 import './lists.css';
 
 /** Loads the threads inbox and refreshes it on return to the page. */
-export function useThreads(){
- const [view,setView]=useState<ThreadsView|null>(null),[error,setError]=useState<{status:number;text:string}|null>(null);
+export function useThreads(accessKey?:string|null){
+ const [snapshot,setView]=useState<{view:ThreadsView;accessKey?:string}|null>(null),[error,setError]=useState<{status:number;text:string}|null>(null);
  const load=useTalkRefresh(useCallback(async(signal:AbortSignal)=>{
+  if(accessKey===null)return false;
   try{
    const response=await fetch('/api/talk/threads',{cache:'no-store',signal});
    const data=await response.json().catch(()=>null);
@@ -23,15 +24,15 @@ export function useThreads(){
     setError({status:response.status,text:data?.error??'Threads could not be opened.'});
     return false;
    }
-   setView(data as ThreadsView);
+   setView({view:data as ThreadsView,accessKey});
    setError(null);
    return true;
   }catch{
    if(!signal.aborted){setView(null);setError({status:0,text:'Check your connection and try again.'});}
    return false;
   }
- },[]));
- return {view,error,load};
+ },[accessKey]));
+ return {view:snapshot?.accessKey===accessKey?snapshot?.view??null:null,error,load};
 }
 
 const when=(iso:string)=>sameDay(iso,new Date().toISOString())?'today '+timeOf(iso):dayDivider(iso);

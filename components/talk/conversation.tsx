@@ -34,7 +34,7 @@ function useSend(onNotice:(text:string)=>void,after:()=>Promise<void>,afterRead?
    if(!response.ok){
     if(response.status<500)pending.current.delete(fingerprint);
     onNotice(result?.error??'This could not be saved.');
-    if(response.status===403||response.status===409)await after();
+    if([401,403,404,409].includes(response.status))await after();
     return null;
    }
    // Without a receipt the save is unconfirmed: keep the request id so trying again cannot post twice.
@@ -402,7 +402,7 @@ export default function TalkConversation({spaceId,header,workspace,back}:{spaceI
    onUnavailable={()=>{reportNotice('This post is no longer available to report.');void load();}}/>}
   <ThreadSheet onAccessCheck={v2||reportingEnabled?checkThreadAccess:undefined}
    reportTarget={reporting&&inThread?reporting:undefined} onReportUnavailable={reportingEnabled?cancelReport:undefined} messageId={thread} spaceId={spaceId} meId={view.me.id} people={people} leader={space.leader} version={version} send={send} notice={notice} onNotice={setNotice}
-   onChanged={()=>void load()} onClose={()=>{setThread(null);setReporting(null);setNotice('');}} onActions={setActions} react={react} openPicker={setPicker}
+   onChanged={load} onClose={()=>{setThread(null);setReporting(null);setNotice('');}} onActions={setActions} react={react} openPicker={setPicker}
    editing={editing} setEditing={setEditing} saveEdit={()=>void saveEdit()} who={who}/>
   <ForwardSheet message={forwarding} spaceId={spaceId} who={forwarding?who(forwarding):''} send={send} notice={forwarding?notice:''} onDone={setNotice} onClose={()=>setForwarding(null)}/>
   <PollSheet open={polling} spaceId={spaceId} send={send} notice={polling?notice:''} onDone={()=>{stick.current=true;}} onClose={()=>setPolling(false)}/>

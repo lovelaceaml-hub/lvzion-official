@@ -11,38 +11,30 @@ import {useScheduled} from './scheduled';
 import {IconBox,Row} from '../ui-kit';
 import {signInFrom} from '../../lib/sign-in-return';
 import TalkListStatus from './list-status';
-import {useLeaderRoomRecheck} from './use-talk-refresh';
+import {useLeaderRoomRecheck,useTalkRefresh} from './use-talk-refresh';
 import './talk.css';
 import './lists.css';
 
 /** Loads the member's spaces (optionally one group's) and refreshes on return. */
-export function useInbox(group:string|null=null,workspace=false){
+export function useInbox(group:string|null=null){
  const [inbox,setInbox]=useState<Inbox|null>(null),[error,setError]=useState<{status:number;text:string}|null>(null);
- const sequence=useRef(0);
- const load=useCallback(async()=>{
-  const current=++sequence.current;
+ const load=useTalkRefresh(useCallback(async(signal:AbortSignal)=>{
   try{
-   const r=await fetch('/api/talk'+(group?'?group='+encodeURIComponent(group):''),{cache:'no-store'});
+   const r=await fetch('/api/talk'+(group?'?group='+encodeURIComponent(group):''),{cache:'no-store',signal});
    const d=await r.json().catch(()=>null);
-   if(current!==sequence.current)return;
+   if(signal.aborted)return false;
    if(!r.ok||!Array.isArray(d?.spaces)){
-    if([401,403,404].includes(r.status))setInbox(previous=>{
-     if(workspace)return null;
-     if(!previous?.spaces.some(space=>isGroupLeaderSpace(space.kind)))return previous;
-     return {...previous,spaces:previous.spaces.filter(space=>!isGroupLeaderSpace(space.kind))};
-    });
-    setError({status:r.status,text:d?.error??'Talk could not be opened.'});return;
+    if([401,403,404].includes(r.status))setInbox(null);
+    setError({status:r.status,text:d?.error??'Talk could not be opened.'});
+    return false;
    }
    setInbox(d as Inbox);setError(null);
-  }catch{if(current===sequence.current)setError({status:0,text:'Could not reach the server. Check your connection and try again.'});}
- },[group,workspace]);
- useEffect(()=>{
-  void load();
-  const refresh=()=>{if(document.visibilityState==='visible')void load();};
-  window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);
-  if(workspace)window.addEventListener('pageshow',refresh);
-  return()=>{sequence.current++;window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('pageshow',refresh);};
- },[load,workspace]);
+   return true;
+  }catch{
+   if(!signal.aborted)setError({status:0,text:'Could not reach the server. Check your connection and try again.'});
+   return false;
+  }
+ },[group]));
  useLeaderRoomRecheck(Boolean(inbox?.spaces.some(space=>isGroupLeaderSpace(space.kind))),load);
  return {inbox,error,load};
 }
@@ -51,19 +43,22 @@ const when=(iso:string|null)=>!iso?'No messages yet':sameDay(iso,new Date().toIS
 
 /** Every space the member can read, their own group first, with unread shown in bold and a count. */
 export default function TalkInbox({navigation}:{navigation?:{selected:string|null;denied:ReadonlySet<string>;revision:number}}={}){
- const {inbox,error,load}=useInbox(null,Boolean(navigation));
+ const {inbox,error,load}=useInbox();
  const revision=navigation?.revision;
- const lastRevision=useRef(revision);
+ const denied=navigation?.denied;
+ const lastRefresh=useRef({revision,denied});
  useEffect(()=>{
-  if(revision===lastRevision.current)return;
-  lastRevision.current=revision;
+  if(revision===lastRefresh.current.revision&&denied===lastRefresh.current.denied)return;
+  lastRefresh.current={revision,denied};
   void load();
- },[load,revision]);
- const {view:threads}=useThreads();
+ },[load,revision,denied]);
+ const spaces=inbox?.spaces.filter(s=>!denied?.has(s.id))??[];
+ const accessible=new Set(spaces.map(space=>space.id));
+ const accessKey=inbox?JSON.stringify([...accessible].sort()):null;
+ const {view:threads}=useThreads(accessKey);
  const {view:saved}=useSaved();
  const {view:scheduled}=useScheduled();
  if(!inbox)return <TalkListStatus label="Talk" error={error} signIn={signInFrom('/talk')} retry={()=>{void load();}}/>;
- const spaces=navigation?inbox.spaces.filter(s=>!navigation.denied.has(s.id)):inbox.spaces;
  if(!spaces.length&&!navigation)return <div className="talk-empty-box"><p>Conversations appear after a leader places you in a group.</p></div>;
  const groups=[...new Map(spaces.map(s=>[s.groupId,s.groupName])).entries()].sort((a,b)=>Number(a[0]===null)-Number(b[0]===null));
  const row=(s:InboxSpace)=>{
@@ -82,15 +77,18 @@ export default function TalkInbox({navigation}:{navigation?:{selected:string|nul
    </Link>:<Row href={href} lead={lead} title={title} detail={detail} end={end} label={label}/>}
   </li>;
  };
- const fresh=threads?.newThreads??0;
+ // The server counts unread threads beyond the page it returns. Only show its total
+ // after the current room list has been rechecked and the visible thread rows agree.
+ const fresh=threads?.threads.every(item=>accessible.has(item.spaceId))?threads.newThreads:0;
+ const due=saved?.items.filter(item=>item.due&&accessible.has(item.spaceId)).length??0;
  const shortcuts=<ul className="ui-list talk-threads-entry"><li data-unread={fresh>0?'true':undefined}>
    <Row href="/talk/threads" lead={<IconBox><CornerDownRight size={20}/></IconBox>} title="Threads"
     end={fresh>0?<span className="talk-ends"><span className="talk-count" aria-hidden="true">{fresh>99?'99+':fresh}</span></span>:undefined}
     label={'Threads'+(fresh?', '+fresh+' with new replies':'')}/></li>
-   <li data-unread={saved?.due?'true':undefined}>
+   <li data-unread={due?'true':undefined}>
    <Row href="/talk/saved" lead={<IconBox><Clock3 size={20}/></IconBox>} title="Saved"
-    end={saved?.due?<span className="talk-ends"><span className="talk-count" aria-hidden="true">{saved.due>99?'99+':saved.due}</span></span>:undefined}
-    label={'Saved'+(saved?.due?', '+saved.due+(saved.due===1?' reminder due':' reminders due'):'')}/></li>
+    end={due?<span className="talk-ends"><span className="talk-count" aria-hidden="true">{due>99?'99+':due}</span></span>:undefined}
+    label={'Saved'+(due?', '+due+(due===1?' reminder due':' reminders due'):'')}/></li>
    {!!scheduled?.items.length&&<li data-unread={scheduled.items.some(i=>i.notSent)?'true':undefined}>
    <Row href="/talk/scheduled" lead={<IconBox><CalendarDays size={20}/></IconBox>} title="Scheduled"
     detail={scheduled.items.length===1?'1 pending':scheduled.items.length+' pending'} label={'Scheduled, '+scheduled.items.length+' waiting'}/></li>}
