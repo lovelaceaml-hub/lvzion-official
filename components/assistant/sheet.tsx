@@ -9,6 +9,7 @@ import {ArrowUp,Check,ChevronRight,Clock3,CornerDownRight,Mic,Paperclip,Plus,X} 
 import {SHEEP_COLOR,type AlertItem,type Alerts,type SheepState} from '../../lib/frame/sheep';
 import {needsLabel} from '../../lib/frame/needs';
 import {AssistantError,DAILY_QUESTIONS,type AssistantTransport,type ChatList,type ChatSummary,type Proposal} from '../../lib/assistant/client';
+import {WORK_MISSION_PATH} from '../../lib/assistant/work-mission';
 import {ATTACHMENT_ACCEPT} from '../../lib/assistant/attachments';
 import {attachmentIssue} from '../../lib/assistant/photo';
 import './assistant.css';
@@ -258,7 +259,8 @@ export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport
   setLines(l=>[...l.map(x=>x.proposal?.status==='pending'?{...x,proposal:{...x.proposal,status:'expired' as const}}:x),{id:nextId(),role:'member',text:message,at:new Date().toISOString()}]);
   setThinking(true);
   try{
-   const r=await transport.ask(message,fresh?undefined:chatId,typeof window==='undefined'?undefined:window.location.pathname,file);
+   const page=typeof window==='undefined'?undefined:window.location.pathname+(window.location.pathname===WORK_MISSION_PATH?window.location.search:'');
+   const r=await transport.ask(message,fresh?undefined:chatId,page,file);
    if(file)setAttachment(null);
    setChatId(r.chatId);setRemaining(r.remaining);
    setLines(l=>[...l,{id:nextId(),role:'assistant',text:r.reply,at:new Date().toISOString(),proposal:r.proposal,fresh:true}]);

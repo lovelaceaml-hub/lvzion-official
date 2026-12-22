@@ -1,6 +1,21 @@
 /* Page frame: one reading column; the top tabs appear from 900px, the dock serves phones. */
 .main{max-width:calc(var(--lvz-reading-max) + 2 * var(--lvz-gutter))}
 .content{min-height:50dvh}
+.teamControl{max-width:calc(var(--lvz-reading-max) + 2 * var(--lvz-gutter));padding-block:0 var(--lvz-space-2)}
+.teamControl :global(.ui-segmented){width:min(100%,18rem)}
+.teamControl :global(.ui-segmented)>button{flex:1 1 0;min-height:var(--lvz-tap);overflow-wrap:anywhere;white-space:normal}
+.overviewWidth{container:wm-overview / inline-size}
+.overviewPanes{display:grid;gap:var(--lvz-space-3);align-items:start}
+.overviewPanes>*{min-width:0}
+.overviewAside{container:wm-overview-aside / inline-size}
+.overviewAside :global(.ui-section-head){margin-top:0}
+@container wm-overview (min-width:580px){
+ .overviewPanes{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--lvz-pane-gap,var(--lvz-space-4))}
+}
+@container wm-overview-aside (max-width:365px){
+ .overviewAside .week :global(.ui-daystrip){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}
+}
+:global(html[data-lvz-beside]) .overviewPanes{grid-template-columns:1fr}
 .screen{display:flex;flex-direction:column;min-width:0}
 .screen>section{margin-bottom:var(--lvz-space-4)}
 .topTabs{display:none}
