@@ -8,6 +8,7 @@ import AssistantHost from './assistant/host';
 import {BookOpen,Film,MapPin,Bell,CalendarDays,ClipboardList,Clock3,Contrast,Grid2X2,Heart,House,Info,LogIn,Menu,Monitor,Music,DoorOpen,UsersRound,UserRound,MoreHorizontal,Search,Sun,Target,MessageCircle,X} from './home-icons';
 import {moduleStyleFor,usesCompactLayout} from '../lib/module-styles';
 import './app-frame.css';
+import {StudioPreviewChip,useStudioPreview} from './studio-preview';
 import {signInFrom} from '../lib/sign-in-return';
 import {clearNeeds} from '../lib/frame/needs';
 import {APPS_OPEN} from '../lib/frame/events';
@@ -93,6 +94,8 @@ export default function AppFrame({children}:{children:ReactNode}){
  // without controls shows Sign in instead. Outside the member pages the member bar waits for a confirmed member.
  const signedOut=publicPage||(session==='signed-out'&&!controls)||(!memberRoute&&session!=='member'&&!controls);
  const moduleKey=controls?.module===undefined?moduleStyleFor(path)?.key:controls.module;
+ const compact=usesCompactLayout(path,moduleKey);
+ const {preview,dismissPreview}=useStudioPreview(path,compact&&!publicPage&&!immersive&&session!=='signed-out');
  // The sheep's Needs you count belongs to one member: a signed-out tab, or one on its way to signing in, forgets it.
  const forgetNeeds=session==='signed-out'||path==='/sign-in'||path==='/sign-up'||path==='/signup'||path.startsWith('/auth');
  useEffect(()=>{if(forgetNeeds)clearNeeds();},[forgetNeeds]);
@@ -184,7 +187,7 @@ export default function AppFrame({children}:{children:ReactNode}){
  }
  const openApps=()=>controls?.onApps?controls.onApps():setApps(true);
  return <Register.Provider value={setRegistration}>
-  {immersive?children:<div className="app-frame" data-route={path} data-lvz-compact={usesCompactLayout(path,moduleKey)||undefined} data-lvz-module={moduleKey??undefined} data-signed-out={signedOut} data-header-content={Boolean(controls?.headerContent)} data-viewport={Boolean(controls?.viewport)} data-dock="icons" data-rail={rail&&!signedOut&&moduleKey!=='concert'?rail:undefined} data-drawer={drawer?'open':undefined}>
+  {immersive?children:<div className="app-frame" data-route={path} data-lvz-compact={compact||undefined} data-studio-density={preview?.density} data-studio-scale={preview?.scale} data-studio-accent={preview?.accent} data-studio-layout={preview?.layout} data-lvz-module={moduleKey??undefined} data-signed-out={signedOut} data-header-content={Boolean(controls?.headerContent)} data-viewport={Boolean(controls?.viewport)} data-dock="icons" data-rail={rail&&!signedOut&&moduleKey!=='concert'?rail:undefined} data-drawer={drawer?'open':undefined}>
    <header className="app-frame-header" aria-label="Application header">
     {signedOut?<>
      <a className="app-frame-heading app-frame-brand" href="/" aria-label={`${title}. Go to Home`}><strong>{title}</strong></a>
@@ -200,6 +203,7 @@ export default function AppFrame({children}:{children:ReactNode}){
     </>}
     {controls?.headerContent?<div className="app-frame-header-content">{controls.headerContent}</div>:null}
    </header>
+   {preview&&<StudioPreviewChip preview={preview} dismiss={dismissPreview} apps={apps&&!signedOut}/>}
    <div className="app-frame-content">{children}</div>
    {signedOut?null:<nav ref={nav} className="app-frame-nav" aria-label="Main navigation">
     <span ref={pill} className="app-frame-pill" aria-hidden="true" data-hidden="true"/>
