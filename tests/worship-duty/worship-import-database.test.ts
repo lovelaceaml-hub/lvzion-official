@@ -244,9 +244,32 @@ test('Worship Duty import: dry run, real run, second run and the side by side ch
    const match=await one<string>("insert into app_private.onboarding_matches(source,source_name,name_key,state,member_id,decided_by,version,created_by) values('worship-duty',$1,app_private.onboarding_name_key($1),'confirmed',$2::uuid,$3::uuid,2,$3::uuid) returning id::text v",[label,member(101),member(104)]);
    const attach=(dryRun:boolean,version=2)=>one<{pastAttached:number;upcomingAttached:number;alreadyAttached:number}>(
     'select public.worship_roster_hold_attach($1::uuid,$2,$3) v',[match,version,dryRun]);
+   const review=(version=2)=>one<{historical:number;upcoming:number;previouslyAttached:number;result:string}>(
+    'select public.worship_roster_match_review($1::uuid,$2) v',[match,version]);
+   await authenticate(109);
+   await denied(()=>review(),'42501');
+   await authenticate(104);
+   await denied(()=>review(1),'40001');
+   await denied(()=>attach(false),'42501');
+   assert.deepEqual(await review(),{historical:2,upcoming:1,previouslyAttached:0,result:'list-approval'});
    await server();await denied(()=>attach(false),'42501');
    await admin();
    await db.query("insert into app_private.onboarding_match_approvals(source,approved_by,row_count,list_digest) values('worship-duty',$1::uuid,1,app_private.onboarding_digest('worship-duty'))",[member(104)]);
+   await db.exec("update app_private.onboarding_match_approvals set list_digest=repeat('0',32)");
+   await authenticate(104);
+   assert.equal((await review()).result,'renew-approval');
+   await admin();
+   await db.exec("update app_private.onboarding_match_approvals set list_digest=app_private.onboarding_digest('worship-duty')");
+   await db.query('insert into app_private.worship_days_off(member_id,day) values($1::uuid,$2::date)',[member(101),date]);
+   await authenticate(104);
+   assert.deepEqual(await review(),{historical:2,upcoming:1,previouslyAttached:0,result:'upcoming-availability'});
+   await admin();
+   assert.equal(await one<number>('select count(*)::int v from app_private.worship_assignments where legacy_held'),3);
+   await db.query('delete from app_private.worship_days_off where member_id=$1::uuid and day=$2::date',[member(101),date]);
+   await authenticate(104);
+   assert.deepEqual(await review(),{historical:2,upcoming:1,previouslyAttached:0,result:'preview-passed'});
+   assert.equal(await count('module_notices'),notices);
+   assert.equal(await count('module_activities'),activities);
    await server();
    await denied(()=>attach(false,1),'40001');
    const preview=await attach(true);
@@ -258,6 +281,7 @@ test('Worship Duty import: dry run, real run, second run and the side by side ch
    assert.deepEqual([applied.pastAttached,applied.upcomingAttached],[2,1]);
    assert.equal((await attach(false)).alreadyAttached,3);
    await authenticate(104);
+   assert.deepEqual(await review(),{historical:0,upcoming:0,previouslyAttached:3,result:'nothing-to-attach'});
    const attached=await historicalPrayer();
    assert.deepEqual([attached?.filled,attached?.matchPending],[true,false]);
    assert.equal(await count('worship_setlist_songs'),songs);

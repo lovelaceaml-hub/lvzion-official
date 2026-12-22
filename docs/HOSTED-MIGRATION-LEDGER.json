@@ -1740,6 +1740,14 @@
    "source_sha256": "b49a97e113f58236fe6eaf6863495ff0566c9c505a9678ea543dac33045bad04"
   },
   {
+   "name": "worship_roster_match_review",
+   "repository_version": "20261225003100",
+   "source": "supabase/migrations/20261225003100_worship_roster_match_review.sql",
+   "status": "not applied",
+   "note": "Owner-only attachment readiness and rollback-only preview. Final attachment stays restricted.",
+   "source_sha256": "6bda954f2702d6dd24ad2ca1e80b641724b224ab0916495105a06b3e6d9b5f0e"
+  },
+  {
    "name": "study_rooms_calendar_continuity",
    "repository_version": "20261225005500",
    "source": "supabase/migrations/20261225005500_study_rooms_calendar_continuity.sql",
