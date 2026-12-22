@@ -1,6 +1,7 @@
 import ConcertPublicCard from '../../../../components/concert/public-card';
 import {after} from 'next/server';
 import {redirect} from 'next/navigation';
+import {concertIsOver} from '../../../../lib/concert/after-event';
 import {ticketTokenFor} from '../../../../lib/concert/server';
 import {deliverConcertMail, namedInvitation} from '../../../../lib/concert/registration-server';
 import {authAdminClient} from '../../../../lib/server/supabase';
@@ -14,12 +15,12 @@ export default async function Page({params}: {params: Promise<{token: string}>})
   const {token} = await params;
   const invitation = await Promise.resolve().then(() => namedInvitation(authAdminClient(),token)).catch(() => null);
   if (!invitation) return <ConcertPublicCard title="This invitation is unavailable">
-    <p className="cc-receipt-note">Ask the person who invited you to send a current link.</p>
+    <p className="cc-receipt-note">Check the original invitation link. For ticket recovery, open the concert page.</p>
     <a className="ui-button cc-receipt-action" href="/concert/rsvp">Open the concert page</a>
   </ConcertPublicCard>;
   if (invitation.confirmedTicket) {
     const ticketId = invitation.confirmedTicket;
-    after(async () => { await Promise.allSettled([
+    if (!concertIsOver(invitation.event.date)) after(async () => { await Promise.allSettled([
       deliverConcertMail('tickets',ticketId), deliverConcertMail('registered',invitation.id),
     ]); });
     redirect('/concert/ticket/'+ticketTokenFor(ticketId));

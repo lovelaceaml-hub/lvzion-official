@@ -13,7 +13,8 @@ export async function POST(request: Request) {
     let input: Record<string, unknown>;
     try {
       const text = await request.text();
-      if (text.length > 4096) throw new Error();
+      // A 1,000-character comment can occupy 6,000 JSON characters when escaped.
+      if (text.length > 8192) throw new Error();
       input = object(JSON.parse(text));
     } catch { throw new ConcertError('Please reload the page and try again.'); }
     const ticketId = feedbackTicket(input.token);

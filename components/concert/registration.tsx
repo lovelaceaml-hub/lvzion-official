@@ -97,11 +97,12 @@ function focusRegistrationStep(heading: HTMLHeadingElement | null) {
   heading?.focus({preventScroll: true});
 }
 
-export default function Registration({eventId, event, hostToken, personal, invitedBy, recoveryOnly = false, mode, showPoster}: {
+export default function Registration({eventId, event, hostToken, personal, invitedBy, recoveryOnly = false, ended = false, mode, showPoster}: {
   eventId: string; event?: PublicEvent; hostToken?: string;
   personal?: PersonalInvite;
   invitedBy?: string;
   recoveryOnly?: boolean;
+  ended?: boolean;
   mode?: 'invite' | 'manage';
   showPoster?: boolean;
 }) {
@@ -121,11 +122,11 @@ export default function Registration({eventId, event, hostToken, personal, invit
     footerSlot={null} managingInvitations active onFindTickets={startLookup} onReset={startLookup}/>;
   return <ConcertDialog
     label={recoveryOnly ? 'Tickets & help' : mode === 'invite' ? 'Create named invitations' : 'Tap here to register'}
-    title={recoveryOnly ? 'Registration help' : festival ? 'The Words of Mother’s Love' : 'Event Invitation and Registration'}
+    title={recoveryOnly ? 'Find your tickets' : festival ? 'The Words of Mother’s Love' : 'Event Invitation and Registration'}
     primary={!recoveryOnly}
     presentation="registration"
     showPoster={showPoster} invitedBy={invitedBy}
-    help={{active:showHelp, toggle:() => setShowHelp(value => !value), recoveryOnly}}
+    help={{active:showHelp, toggle:() => setShowHelp(value => !value), recoveryOnly, showTrigger:ended}}
     onOpen={fromHelp => {setShowHelp(fromHelp || recoveryOnly); setOpen(true);}}
     onClose={() => setOpen(false)}
     footer={<><div className="cc-submit-slot" ref={setFooterSlot}/>{!showPoster && !recoveryOnly && <button
@@ -141,16 +142,16 @@ export default function Registration({eventId, event, hostToken, personal, invit
       <RegistrationFlow festival={festival} key={registrationId} onReset={() => setRegistrationId(id => id+1)} event={event} hostToken={hostToken} footerSlot={footerSlot} eventId={eventId} personal={personal} invitedBy={invitedBy} onFindTickets={startLookup} sendingInvitation={mode === 'invite'} active={open && !showHelp}/>
     </div> : null}
     <div hidden={!showHelp}>
-      <RegistrationFlow festival={festival} key={lookupId} onReset={() => setLookupId(id => id+1)} event={event} footerSlot={footerSlot} eventId={eventId} onFindTickets={startLookup} tools active={open && showHelp}/>
+      <RegistrationFlow festival={festival} key={lookupId} onReset={() => setLookupId(id => id+1)} event={event} footerSlot={footerSlot} eventId={eventId} onFindTickets={startLookup} tools ended={ended} active={open && showHelp}/>
     </div>
   </ConcertDialog>;
 }
 
-function RegistrationFlow({festival, eventId, event, hostToken, footerSlot, personal, invitedBy, tools = false, sendingInvitation = false, managingInvitations = false, onFindTickets, onReset, active}: {
+function RegistrationFlow({festival, eventId, event, hostToken, footerSlot, personal, invitedBy, tools = false, ended = false, sendingInvitation = false, managingInvitations = false, onFindTickets, onReset, active}: {
   festival: boolean; eventId: string; event?: PublicEvent; hostToken?: string; footerSlot: HTMLDivElement | null;
   personal?: PersonalInvite;
   invitedBy?: string;
-  tools?: boolean;
+  tools?: boolean; ended?: boolean;
   sendingInvitation?: boolean;
   managingInvitations?: boolean;
   onFindTickets: () => void;
@@ -503,8 +504,10 @@ function RegistrationFlow({festival, eventId, event, hostToken, footerSlot, pers
       case 'recover': return <>
         {form(<Field label="Registration email"><input className="ui-input" type="email" required maxLength={254} autoComplete="email" value={recoveryEmail} onChange={e => setRecoveryEmail(e.target.value)}/></Field>,
           'Email my tickets', () => emailLinks('tickets'))}
-        <button type="button" className="cc-reg-link" onClick={e => answer(e.currentTarget, () => {setManageOnly(true);next('sender');})}>Manage invitations I sent</button>
-        <a className="cc-reg-link" href="/concert/setup">Set up your LV Zion account</a>
+        {!ended && <>
+          <button type="button" className="cc-reg-link" onClick={e => answer(e.currentTarget, () => {setManageOnly(true);next('sender');})}>Manage invitations I sent</button>
+          <a className="cc-reg-link" href="/concert/setup">Set up your LV Zion account</a>
+        </>}
       </>;
       case 'manage': return invitations.length
         ? <ul className="cc-reg-results cc-status-list cc-invitation-results" aria-label="Your invitations">{invitations.map(item => {

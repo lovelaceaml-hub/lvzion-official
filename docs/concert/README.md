@@ -27,7 +27,7 @@
 
 ## Implementation and operating notes
 
-The production cutoff is active. New ticket and invitation registrations close at midnight after the event in Las Vegas. Existing registration receipts are preserved. The cutoff also applies to staff walk-ins and holds automatic registration receipts for elapsed events. Existing tickets, organizer history, surveys and explicit ticket recovery stay available under their existing rules.
+The production cutoff is active. New ticket and invitation registrations close at midnight after the event in Las Vegas. Existing registration receipts are preserved. The cutoff also applies to staff walk-ins and holds automatic registration receipts for elapsed events. Existing tickets, organizer history, surveys and explicit ticket recovery stay available under their existing rules. The ended invitation offers **Tickets & help**. Use the original registration email to request copies. Open the personal link in the thank-you email to answer the survey or update an earlier response.
 
 After creating invitations, members can tap **Share invitation link** or **Copy link** for each guest. The member’s confirmation email also includes the guest’s personal RSVP link. **View my invitation statuses** opens the share actions directly alongside pending invitations. If an email is missing, **Tickets & help** can email the tickets or a fresh invitation status link.
 

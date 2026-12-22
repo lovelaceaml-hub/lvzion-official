@@ -64,6 +64,7 @@
 .cc-fb-done-note { color: var(--fb-navy) !important; font: italic 1.02rem/1.5 Georgia, serif; }
 .cc-fb-link { margin-top: .4rem; min-height: 44px; padding: 0 1rem; background: none; border: 1px solid var(--fb-line); border-radius: 999px;
   color: var(--fb-navy); font: 600 .95rem/1 Arial, sans-serif; cursor: pointer; }
+.cc-fb-done a.cc-fb-link { display: inline-flex; align-items: center; }
 .cc-fb-note { margin: 0; text-align: center; color: var(--fb-muted); line-height: 1.5; }
 .cc-fb-footer { margin: .75rem auto 0; max-width: 560px; text-align: center; color: var(--fb-muted); font: italic .9rem/1.4 Georgia, serif; }
 @media (max-width: 330px) { .cc-fb-grid { grid-template-columns: 1fr; } }
