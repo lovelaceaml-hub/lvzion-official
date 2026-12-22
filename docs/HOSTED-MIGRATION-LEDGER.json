@@ -6,6 +6,94 @@
  "verification_mode": "The original six foundation/runtime/owner entries have stored normalized definition comparisons. Later entries retain their entry-specific verification scope. The October 16 correction was tested, applied and read back; this update is not a complete re-hash of all hosted migrations.",
  "entries": [
   {
+   "name": "work_mission_team_leaders",
+   "repository_version": "20261224080000",
+   "source": "supabase/migrations/20261224080000_work_mission_team_leaders.sql",
+   "status": "applied",
+   "note": "Enable the owner to appoint leaders to a single team. Appointment requires an active, placed member. Linked sign-in required for leadership actions.",
+   "source_sha256": "489dc0ddf306ff45a2c8a812aab15cef9417e0ecb45a17d2b6153c16f7b0c76c",
+   "hosted_version": "20261222003712",
+   "applied_on": "2026-12-22",
+   "applied_via": "Supabase MCP apply_migration with production approval."
+  },
+  {
+   "name": "study_rooms_appointment_managers",
+   "repository_version": "20261224070000",
+   "source": "supabase/migrations/20261224070000_study_rooms_appointment_managers.sql",
+   "status": "applied",
+   "note": "Current group leaders, unit leaders and pastoral staff with eligible accounts manage Study Rooms. Owner settings stay restricted.",
+   "source_sha256": "45089d2793ebf75753e5557c98a99566139aad94a7c1f63ad9284e8302e2e268",
+   "hosted_version": "20261222003711",
+   "applied_on": "2026-12-22",
+   "applied_via": "Supabase MCP apply_migration with production approval."
+  },
+  {
+   "name": "work_mission_response_team",
+   "repository_version": "20261224061000",
+   "source": "supabase/migrations/20261224061000_work_mission_response_team.sql",
+   "status": "applied",
+   "note": "Return the authorized team in split Work Mission workspace reads. Legacy reads omit it.",
+   "source_sha256": "275b6b778f8dd6dac48b8944cf65baaf356eefbe15a63036a9171af20896537f",
+   "hosted_version": "20261222004240",
+   "applied_on": "2026-12-22",
+   "applied_via": "Supabase MCP apply_migration with production approval."
+  },
+  {
+   "name": "work_mission_team_links",
+   "repository_version": "20261224060000",
+   "source": "supabase/migrations/20261224060000_work_mission_team_links.sql",
+   "status": "applied",
+   "note": "Work Mission links and reminders follow the current team and signed-in member.",
+   "source_sha256": "6e3c8fd9a228cbee7c90fb95228076cb8070c271730bb32dcf04e89b765d6751",
+   "hosted_version": "20261222002123",
+   "applied_on": "2026-12-22",
+   "applied_via": "Supabase MCP apply_migration with production approval."
+  },
+  {
+   "name": "worship_roster_holds",
+   "repository_version": "20261224050000",
+   "source": "supabase/migrations/20261224050000_worship_roster_holds.sql",
+   "status": "applied",
+   "note": "Preserve imported duty labels and occupied slots pending verified matches. No records loaded.",
+   "source_sha256": "f7ba046d5561566559dba27761af26da7b2925657cb4e8afbbe74f8184269b0e",
+   "hosted_version": "20261222002855",
+   "applied_on": "2026-12-22",
+   "applied_via": "Supabase MCP apply_migration with production approval."
+  },
+  {
+   "name": "onboarding_match_placement",
+   "repository_version": "20261224041000",
+   "source": "supabase/migrations/20261224041000_onboarding_match_placement.sql",
+   "status": "applied",
+   "note": "Add current placement category for verifier-only matching suggestions. No decisions made.",
+   "source_sha256": "23f4744e11580160a574c7259da48a9166e09d0968e7cacdb7b7d50dfd3892c4",
+   "hosted_version": "20261222002529",
+   "applied_on": "2026-12-22",
+   "applied_via": "Supabase MCP apply_migration with production approval."
+  },
+  {
+   "name": "concert_elapsed_registration",
+   "repository_version": "20261224040000",
+   "source": "supabase/migrations/20261224040000_concert_elapsed_registration.sql",
+   "status": "applied",
+   "note": "Close new Concert registrations and automatic mail after the event day in Las Vegas.",
+   "source_sha256": "db6b448e1a71d8f5f4a2eadd7be5022a94b8c93bf700ea92904669acde9d24fa",
+   "hosted_version": "20261222001845",
+   "applied_on": "2026-12-22",
+   "applied_via": "Supabase MCP apply_migration with production approval."
+  },
+  {
+   "name": "work_mission_teams",
+   "repository_version": "20261224030000",
+   "source": "supabase/migrations/20261224030000_work_mission_teams.sql",
+   "status": "applied",
+   "note": "Prepare independent schedule, grant and meeting scopes. Team activation is a separate operator step.",
+   "source_sha256": "e5f1b64bdd5488b0d1fb34612f2bc59a3869e060c8570573937c96e218d58f3b",
+   "hosted_version": "20261222001559",
+   "applied_on": "2026-12-22",
+   "applied_via": "Supabase MCP apply_migration with production approval."
+  },
+  {
    "name": "concert_outreach_safe_resume",
    "repository_version": "20261218220404",
    "source": "supabase/migrations/20261218220404_concert_outreach_safe_resume.sql",
@@ -1624,75 +1712,10 @@
   "hosted": "Remove whitespace from each stored statement; these stored statements already omit comments and outer transaction wrappers.",
   "purpose": "Comparison of known migration definitions, not cryptographic attestation or a full semantic/security review."
  },
- "unapplied_repository_migrations": [
-  {
-   "name": "work_mission_response_team",
-   "repository_version": "20261224061000",
-   "source": "supabase/migrations/20261224061000_work_mission_response_team.sql",
-   "status": "not applied",
-   "note": "Return the authorized team in split Work Mission workspace reads. Legacy reads omit it.",
-   "source_sha256": "275b6b778f8dd6dac48b8944cf65baaf356eefbe15a63036a9171af20896537f"
-  },
-  {
-   "name": "onboarding_match_placement",
-   "repository_version": "20261224041000",
-   "source": "supabase/migrations/20261224041000_onboarding_match_placement.sql",
-   "status": "not applied",
-   "note": "Add current placement category for verifier-only matching suggestions. No decisions made.",
-   "source_sha256": "23f4744e11580160a574c7259da48a9166e09d0968e7cacdb7b7d50dfd3892c4"
-  },
-  {
-   "name": "concert_elapsed_registration",
-   "repository_version": "20261224040000",
-   "source": "supabase/migrations/20261224040000_concert_elapsed_registration.sql",
-   "status": "not applied",
-   "note": "Close new Concert registrations and automatic mail after the event day in Las Vegas.",
-   "source_sha256": "db6b448e1a71d8f5f4a2eadd7be5022a94b8c93bf700ea92904669acde9d24fa"
-  },
-  {
-   "name": "work_mission_teams",
-   "repository_version": "20261224030000",
-   "source": "supabase/migrations/20261224030000_work_mission_teams.sql",
-   "status": "not applied",
-   "note": "Prepare independent schedule, grant and meeting scopes. Team activation is a separate operator step.",
-   "source_sha256": "e5f1b64bdd5488b0d1fb34612f2bc59a3869e060c8570573937c96e218d58f3b"
-  },
-  {
-   "name": "work_mission_team_leaders",
-   "repository_version": "20261224080000",
-   "source": "supabase/migrations/20261224080000_work_mission_team_leaders.sql",
-   "status": "not applied",
-   "note": "Prepare owner-only team leader appointments. Activation and appointments are separate from this migration.",
-   "source_sha256": "489dc0ddf306ff45a2c8a812aab15cef9417e0ecb45a17d2b6153c16f7b0c76c"
-  },
-  {
-   "name": "work_mission_team_links",
-   "repository_version": "20261224060000",
-   "source": "supabase/migrations/20261224060000_work_mission_team_links.sql",
-   "status": "not applied",
-   "note": "Adds team-aware private calendar and push reminder projections for assigned hosts. Requires work_mission_teams, calendar_link and notification_claim_access. No data, grants or switches change.",
-   "source_sha256": "6e3c8fd9a228cbee7c90fb95228076cb8070c271730bb32dcf04e89b765d6751"
-  },
-  {
-   "name": "worship_roster_holds",
-   "repository_version": "20261224050000",
-   "source": "supabase/migrations/20261224050000_worship_roster_holds.sql",
-   "status": "not applied",
-   "note": "Preserve imported duty labels and occupied slots pending verified matches. No records loaded.",
-   "source_sha256": "f7ba046d5561566559dba27761af26da7b2925657cb4e8afbbe74f8184269b0e"
-  },
-  {
-   "name": "study_rooms_appointment_managers",
-   "repository_version": "20261224070000",
-   "source": "supabase/migrations/20261224070000_study_rooms_appointment_managers.sql",
-   "status": "not applied",
-   "note": "Current group leaders, unit leaders and pastoral staff with eligible accounts manage Study Rooms. Owner settings stay restricted.",
-   "source_sha256": "45089d2793ebf75753e5557c98a99566139aad94a7c1f63ad9284e8302e2e268"
-  }
- ],
+ "unapplied_repository_migrations": [],
  "warning": "Reconcile by hosted version, name and source before applying SQL. Never replay an applied change. If a historical file returns to the tree, move its existing record into entries with the original hosted version. Check both entries and unapplied_repository_migrations for held files. Do not infer current booking state from historical setup records.",
- "metadata_reconciled_at": "2026-12-22T00:04:22Z",
- "metadata_reconciliation": "All 144 hosted names and versions match. Read back each new statement checksum and checked the deployed functions. The receipt change adds a recorded empty-table guard to its original source.",
+ "metadata_reconciled_at": "2026-12-22T00:43:16Z",
+ "metadata_reconciliation": "All 152 hosted names and versions match. Read back each new statement checksum and checked the deployed functions. The receipt change adds a recorded empty-table guard to its original source.",
  "latest_correction_record": "docs/study-rooms/README.md#fresh-start-correction-october-16-2026",
  "owner_data_steps": [
   {
