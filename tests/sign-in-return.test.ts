@@ -34,6 +34,28 @@ test('Talk returns to its inbox and named views using fixed destinations',()=>{
  assert.equal(signInFrom('/talk/settings/extra'),'/sign-in');
 });
 
+const fixedPages=new Map([
+ ['studio','/studio'],
+ ['members-manage','/members/manage?tab=manage'],
+ ['members-people','/members/manage?tab=people'],
+ ['members-profile','/members/manage?tab=profile'],
+ ['members-help-card','/members/help-card'],
+]);
+test('Studio and account returns resolve only to fixed internal destinations',()=>{
+ for(const [name,destination] of fixedPages){
+  assert.equal(returnPath(name),destination);
+  assert.equal(signInFrom(destination),'/sign-in?continue='+name);
+  assert.ok(existsSync('app'+destination.split('?')[0]+'/page.tsx'),destination);
+  assert.equal(returnPath(destination),null);
+  assert.equal(returnPath([name]),null);
+ }
+ assert.equal(signInFrom('/members/manage'),'/sign-in?continue=members-manage');
+ for(const name of ['Studio','studio/extra','studio?next=//example.invalid','members-manage&tab=profile']){
+  assert.equal(returnPath(name),null);
+ }
+ assert.equal(signInFrom('/studio/extra'),'/sign-in');
+});
+
 test('Work Mission team returns allow only two exact destinations when the split is on',()=>{
  for(const team of ['brothers','sisters']){
   const token='work-mission-'+team;
@@ -60,7 +82,7 @@ test('every sign-in link in an app names a real page on the list',()=>{
   assert.ok(!source.includes('/sign-in?continue='),file+' should use signInTo');
   for(const [,name] of source.matchAll(/signInTo\('([^']*)'\)/g)){
    used.add(name);
-   assert.equal(returnPath(name),talkPages.get(name)??'/modules/'+name,file);
+   assert.equal(returnPath(name),fixedPages.get(name)??talkPages.get(name)??'/modules/'+name,file);
    assert.equal(signInTo(name as ReturnApp),'/sign-in?continue='+name);
  }
  }
@@ -74,5 +96,6 @@ test('every sign-in link in an app names a real page on the list',()=>{
  assert.ok(used.has('talk-activity'));
  assert.ok(!used.has('guidance-teachers'));
  assert.equal(returnPath('guidance-teachers'),'/modules/worship-duty');
- assert.equal(used.size,12);
+ for(const name of ['studio','members-manage','members-help-card'])assert.ok(used.has(name));
+ assert.equal(used.size,15);
 });

@@ -2,6 +2,7 @@ import QRCode from 'qrcode';
 import {redirect} from 'next/navigation';
 import {settings} from '../../../lib/server/config';
 import {requireMember} from '../../../lib/server/supabase';
+import {signInTo} from '../../../lib/sign-in-return';
 import './help-card.css';
 export const metadata={title:'Lobby help card · LV Zion',robots:{index:false,follow:false}};
 export const dynamic='force-dynamic';
@@ -10,7 +11,7 @@ export const dynamic='force-dynamic';
  * new signup, so a member who already has a record is matched to it and no second record is made (ac-d03).
  */
 export default async function HelpCard(){
- if(!await requireMember().catch(()=>null))redirect('/sign-in');
+ if(!await requireMember().catch(()=>null))redirect(signInTo('members-help-card'));
  const url=settings().origin+'/request-access';
  const svg=await QRCode.toString(url,{type:'svg',errorCorrectionLevel:'M',margin:2,color:{dark:'#111111',light:'#ffffff'}});
  return <main className="help-card">
