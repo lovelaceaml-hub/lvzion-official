@@ -48,7 +48,8 @@ test('the owner adds pasted names and cannot approve while names are open',async
 test('a stale match review starts again with the refreshed row',async({page})=>{
  const initial=drive(false);
  const refreshed=drive(false);
- refreshed.rows[1]={...refreshed.rows[1],version:2,suggestedId:id(4,102)};
+ refreshed.rows[1]={...refreshed.rows[1],version:2};
+ refreshed.members.push({...refreshed.members[0],id:id(4,109),place:'Demo Group B'});
  let stale=true;
  await page.route('**/api/members',route=>route.fulfill({json:demoWorkspace(initialDemo(),id(4,105))}));
  await page.route('**/api/members/drive',route=>{
@@ -61,9 +62,34 @@ test('a stale match review starts again with the refreshed row',async({page})=>{
  await page.getByText('Ava Example',{exact:true}).first().click();
  await page.getByRole('button',{name:'Confirm',exact:true}).click();
  await expect(page.getByRole('status').filter({hasText:'This name changed'})).toBeVisible();
- await expect(page.getByText('Suggested: Ben Example · Demo Group A · Demo Unit A2')).toBeVisible();
- await expect(page.getByRole('button',{name:'Confirm',exact:true})).toBeVisible();
- await expect(page.getByRole('button',{name:'Match to this record',exact:true})).toHaveCount(0);
+ await expect(page.getByText('Several records match. Check placement and identity.')).toBeVisible();
+ await expect(page.getByRole('button',{name:'Confirm',exact:true})).toHaveCount(0);
+ await expect(page.getByRole('button',{name:'Match to this record',exact:true})).toBeDisabled();
+});
+
+test('a title and surname initial produce a lead that must be chosen explicitly',async({page})=>{
+ const snapshot=drive(false);
+ snapshot.rows[1]={...snapshot.rows[1],name:'Sister Ava E.',suggestedId:null};
+ const sent:Record<string,unknown>[]=[];
+ await page.route('**/api/members',route=>route.fulfill({json:demoWorkspace(initialDemo(),id(4,105))}));
+ await page.route('**/api/members/drive',route=>{
+  if(route.request().method()==='GET')return route.fulfill({json:snapshot});
+  sent.push(route.request().postDataJSON());
+  return route.fulfill({json:{ok:true}});
+ });
+ await page.goto('/members/manage?tab=manage&view=drive');
+ await page.getByRole('button',{name:/To check/}).click();
+ await expect(page.getByText('Check surname initial: Ava Example · Demo Group A · Demo Unit A1')).toBeVisible();
+ await page.getByText('Sister Ava E.',{exact:true}).click();
+ const confirm=page.getByRole('button',{name:'Match to this record',exact:true});
+ await expect(confirm).toBeDisabled();
+ expect(sent).toHaveLength(0);
+ await page.getByLabel('Find a member record').fill('Demo Unit A1');
+ await page.getByRole('button',{name:/^Member record /}).click();
+ await page.getByRole('option',{name:/^Ava Example/}).click();
+ await confirm.click();
+ await expect.poll(()=>sent.length).toBe(1);
+ expect(sent[0]).toMatchObject({action:'confirm',memberId:id(4,101),expectedVersion:1});
 });
 
 test('an approved list is locked',async({page})=>{
