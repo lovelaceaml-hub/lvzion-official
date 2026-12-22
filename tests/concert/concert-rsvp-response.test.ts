@@ -36,7 +36,10 @@ test('public RSVP opens a new ticket and gives a neutral acknowledgment for a re
       state.writes++;
       return {created:state.created,ticketId:state.created?${JSON.stringify(newId)}:${JSON.stringify(savedId)}};
     }
-    export async function sendTicket(id) { state.receipts.push(id); return state.emailed; }
+    export async function sendTicket(id, options) {
+      if (options?.automatic !== true) throw Error("Expected the automatic-receipt cutoff");
+      state.receipts.push(id); return state.emailed;
+    }
   `,
  };
  const routeUrl = new URL('../../app/api/concert/rsvp/route.ts', import.meta.url).href;

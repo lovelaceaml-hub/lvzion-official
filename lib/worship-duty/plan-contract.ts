@@ -6,7 +6,7 @@ import {fill,fillDuties,doubleDuties,rulesFromCatalog,workload,type FillMode,typ
 import type {Catalog} from './board-contract.ts';
 
 export type PlanMember={memberId:string;name:string;active:boolean;duties:string[];manualOnly:boolean;weeklyAway:string[];unavailable:string[]};
-export type PlanService={id:string;worship:string;period:string;startsAt:string;date:string;status:'draft'|'published';version:number;inRange:boolean;applies:string[];assignments:Record<string,string>};
+export type PlanService={id:string;worship:string;period:string;startsAt:string;date:string;status:'draft'|'published';version:number;inRange:boolean;applies:string[];assignments:Record<string,string>;heldDutyIds?:string[]};
 export type PlanData={now:string;department:string;from:string;to:string;version:number;pairVersion:number;owner:boolean;
  duties:{id:string;label:string;kind:string;active:boolean}[];defaults:Record<string,string>;pairs:string[];roster:PlanMember[];services:PlanService[];
  /** Each service kind's duties filled in the past year (worship in lower case, a bar, the period). */
@@ -24,15 +24,17 @@ export function parsePlan(raw:unknown):PlanData{
   defaults:idMap(o.defaults),pairs:list(o.pairs,200).map(x=>{const s=text(x,90);if(!/^[a-z0-9_]+\|[a-z0-9_]+$/.test(s))fail();return s;}),
   roster:list(o.roster,400).map(x=>{const m=object(x);return{memberId:uuid(m.memberId),name:text(m.name,120),active:bool(m.active),duties:list(m.duties,60).map(dutyId),
    manualOnly:bool(m.manualOnly),weeklyAway:list(m.weeklyAway,10).map(v=>text(v,20)),unavailable:list(m.unavailable,400).map(uuid)};}),
-  services:list(o.services,1200).map(x=>{const s=object(x);return{id:uuid(s.id),worship:text(s.worship,80),period:text(s.period,20),startsAt:instant(s.startsAt),date:day(s.date),
-   status:oneOf(s.status,['draft','published'] as const),version:integer(s.version),inRange:bool(s.inRange),applies:list(s.applies,60).map(dutyId),assignments:idMap(s.assignments)};}),
+  services:list(o.services,1200).map(x=>{const s=object(x),assignments=idMap(s.assignments),heldDutyIds=list(s.heldDutyIds??[],60).map(dutyId);
+   if(new Set(heldDutyIds).size!==heldDutyIds.length||heldDutyIds.some(d=>assignments[d]))fail();
+   return{id:uuid(s.id),worship:text(s.worship,80),period:text(s.period,20),startsAt:instant(s.startsAt),date:day(s.date),
+   status:oneOf(s.status,['draft','published'] as const),version:integer(s.version),inRange:bool(s.inRange),applies:list(s.applies,60).map(dutyId),assignments,heldDutyIds};}),
   usual:o.usual===undefined?{}:Object.fromEntries(Object.entries(object(o.usual)).slice(0,200).map(([k,v])=>[text(k,110),list(v,60).map(dutyId)]))};
 }
 
 /** Fill's input from the plan: the services in range, every known service as history, the department list. */
 export function fillInput(plan:PlanData,catalog:Catalog){
  const rules=rulesFromCatalog(catalog,plan.pairs);
- const services:FillService[]=plan.services.map(s=>({id:s.id,date:s.date,kind:s.worship.trim().toLowerCase()+'|'+s.period,startsAt:Date.parse(s.startsAt),assignments:s.assignments}));
+ const services:FillService[]=plan.services.map(s=>({id:s.id,date:s.date,kind:s.worship.trim().toLowerCase()+'|'+s.period,startsAt:Date.parse(s.startsAt),assignments:s.assignments,heldDutyIds:s.heldDutyIds}));
  const byId=new Map(plan.services.map(s=>[s.id,s]));
  const profiles:FillProfile[]=plan.roster.map(m=>{const away=new Set(m.unavailable);return{key:m.memberId,name:m.name,active:m.active,duties:m.duties,manualOnly:m.manualOnly,available:s=>!away.has(s.id)};});
  const today=plan.now.slice(0,10);
@@ -54,16 +56,16 @@ export function runFill(plan:PlanData,catalog:Catalog,mode:FillMode,random:()=>n
 /** Saves group a service's changes together (worship_batch checks each service's version), at most 40 a call. */
 export type Change={serviceId:string;dutyId:string;memberId:string;expectedVersion:number};
 export function saveChunks(plan:PlanData,proposals:readonly {serviceId:string;duty:string;key:string}[]):Change[][]{
- const version=new Map(plan.services.map(s=>[s.id,s.version]));
+ const version=new Map(plan.services.map(s=>[s.id,s]));
  const byService=new Map<string,Change[]>();
- for(const p of proposals){const list=byService.get(p.serviceId)??[];list.push({serviceId:p.serviceId,dutyId:p.duty,memberId:p.key,expectedVersion:version.get(p.serviceId)??0});byService.set(p.serviceId,list);}
+ for(const p of proposals){const service=version.get(p.serviceId);if(service?.heldDutyIds?.includes(p.duty))continue;const list=byService.get(p.serviceId)??[];list.push({serviceId:p.serviceId,dutyId:p.duty,memberId:p.key,expectedVersion:service?.version??0});byService.set(p.serviceId,list);}
  const chunks:Change[][]=[];let current:Change[]=[];
  for(const changes of byService.values()){if(current.length+changes.length>40){chunks.push(current);current=[];}current.push(...changes);}
  if(current.length)chunks.push(current);
  return chunks;
 }
 
-export type Check={kind:'double'|'empty'|'away';serviceId:string;date:string;startsAt:string;worship:string;period:string;duties:string[];memberId:string|null;name:string|null};
+export type Check={kind:'double'|'empty'|'away'|'pending';serviceId:string;date:string;startsAt:string;worship:string;period:string;duties:string[];memberId:string|null;name:string|null};
 /** Checks for the next four weeks of the department: double duties, empty duties a service usually has, and
  *  members on a duty while marked away. Plus each member's load. */
 export function checks(plan:PlanData,catalog:Catalog){
@@ -77,7 +79,8 @@ export function checks(plan:PlanData,catalog:Catalog){
   const base={serviceId:s.id,date:s.date,startsAt:s.startsAt,worship:s.worship,period:s.period};
   for(const d of doubleDuties(rules,s.assignments))if(d.duties.some(x=>mine.has(x)))list.push({...base,kind:'double',duties:d.duties,memberId:d.key,name:names.get(d.key)??null});
   const fs=services.find(x=>x.id===s.id)!;
-  for(const duty of usual(fs))if(mine.has(duty)&&!s.assignments[duty])list.push({...base,kind:'empty',duties:[duty],memberId:null,name:null});
+  for(const duty of s.heldDutyIds??[])if(mine.has(duty))list.push({...base,kind:'pending',duties:[duty],memberId:null,name:null});
+  for(const duty of usual(fs))if(mine.has(duty)&&!s.assignments[duty]&&!s.heldDutyIds?.includes(duty))list.push({...base,kind:'empty',duties:[duty],memberId:null,name:null});
   for(const [duty,key] of Object.entries(s.assignments)){
    const p=profiles.find(x=>x.key===key);
    if(mine.has(duty)&&p&&!p.available(fs))list.push({...base,kind:'away',duties:[duty],memberId:key,name:p.name});

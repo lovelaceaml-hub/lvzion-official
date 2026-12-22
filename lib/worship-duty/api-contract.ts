@@ -4,7 +4,7 @@ import type {Duty,Department,Period} from './domain.ts';
 import {WorshipError,validators} from './validate.ts';
 export {WorshipError};
 
-export type AssignmentView={dutyId:Duty;filled:boolean;isMine:boolean;memberId:string|null;name:string;availabilityConflict:boolean|null};
+export type AssignmentView={dutyId:Duty;filled:boolean;isMine:boolean;memberId:string|null;name:string;availabilityConflict:boolean|null;matchPending?:boolean};
 export type ServiceView={id:string;worship:string;period:Period;startsAt:string;endsAt:string;status:'draft'|'published'|'cancelled';version:number;canPlan:boolean;assignments:AssignmentView[]};
 export type RequestView={id:string;serviceId:string;dutyId:Duty;isMine:boolean;status:'pending'|'withdrawn'|'approved'|'declined'|'closed';stale:boolean};
 export type ProgramItem={section:'preparation'|'glory'|'thanks'|'choir';position:number;songId:string};
@@ -62,7 +62,13 @@ export function parseWorkspace(raw:unknown):Workspace{
  const o=object(raw);if(o.timezone!=='America/Los_Angeles')fail();
  const services=unique(list(o.services,80).map(raw=>{
   const s=object(raw),startsAt=instant(s.startsAt),endsAt=instant(s.endsAt);if(Date.parse(endsAt)<=Date.parse(startsAt))fail();
-  const assignments=unique(list(s.assignments,Infinity).map(raw=>{const a=object(raw);return{dutyId:duty(a.dutyId),filled:bool(a.filled),isMine:bool(a.isMine),memberId:nullableId(a.memberId),name:text(a.name,120),availabilityConflict:a.availabilityConflict===null?null:bool(a.availabilityConflict)};}),a=>a.dutyId);
+  const assignments=unique(list(s.assignments,Infinity).map(raw=>{
+   const a=object(raw),matchPending=bool(a.matchPending??false),filled=bool(a.filled),memberId=nullableId(a.memberId);
+   if(matchPending&&(!filled||memberId!==null))fail();
+   const name=text(a.name,120);
+   return{dutyId:duty(a.dutyId),matchPending,filled,memberId,name:matchPending?name||'Assigned member':name,
+    isMine:!matchPending&&bool(a.isMine),availabilityConflict:matchPending||a.availabilityConflict===null?null:bool(a.availabilityConflict)};
+  }),a=>a.dutyId);
   return{id:uuid(s.id),worship:text(s.worship,80),period:oneOf(s.period,PERIODS),startsAt,endsAt,status:oneOf(s.status,['draft','published','cancelled'] as const),version:integer(s.version),canPlan:bool(s.canPlan),assignments};
  }),s=>s.id);
  const requests=unique(list(o.requests,100).map(raw=>{const r=object(raw);return{id:uuid(r.id),serviceId:uuid(r.serviceId),dutyId:duty(r.dutyId),isMine:bool(r.isMine),status:oneOf(r.status,['pending','withdrawn','approved','declined','closed'] as const),stale:bool(r.stale)};}),r=>r.id);
