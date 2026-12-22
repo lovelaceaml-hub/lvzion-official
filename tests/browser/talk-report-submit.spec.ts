@@ -126,6 +126,27 @@ for(const v2 of [false,true])test(`members report posts and replies with Talk v2
    await expect(details).toBeFocused();
    expect(requests).toHaveLength(0);
    await details.fill('Fictional extra detail');
+   if(v2){
+    await page.setViewportSize({width:320,height:740});
+    await page.evaluate(()=>{
+     const viewport=window.visualViewport!;
+     Object.defineProperties(viewport,{height:{configurable:true,value:260},offsetTop:{configurable:true,value:44}});
+     viewport.dispatchEvent(new Event('resize'));
+    });
+    const keyboardBox=(await report.boundingBox())!;
+    expect(keyboardBox.y).toBeGreaterThanOrEqual(44);
+    expect(keyboardBox.y+keyboardBox.height).toBeLessThanOrEqual(305);
+    await expect(details).toBeFocused();
+    await expect(details).toHaveValue('Fictional extra detail');
+    await submit.scrollIntoViewIfNeeded();
+    const submitBox=(await submit.boundingBox())!;
+    expect(submitBox.y+submitBox.height).toBeLessThanOrEqual(305);
+    await page.evaluate(()=>{
+     Reflect.deleteProperty(visualViewport!,'height');
+     Reflect.deleteProperty(visualViewport!,'offsetTop');
+     visualViewport!.dispatchEvent(new Event('resize'));
+    });
+   }
    if(v2&&captureDir)await page.screenshot({path:join(captureDir,'talk-report-submission.png')});
    await submit.click();
    await expect(report.getByRole('alert')).toHaveText('Could not submit the report. Try again.');
