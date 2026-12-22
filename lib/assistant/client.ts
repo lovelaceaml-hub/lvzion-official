@@ -1,3 +1,4 @@
+import {WORK_MISSION_PATH,workMissionPageTeam} from './work-mission.ts';
 import {prepareAttachment} from './photo.ts';
 /**
  * Browser client for the Little Assistant API (docs/assistant-api.md). Every
@@ -87,7 +88,12 @@ export function createAssistantTransport(fetcher:typeof fetch=fetch):AssistantTr
  }
  return{
   // page: the route the member is on, so the answer can start from that screen (docs/assistant-api.md).
-  ask:async(message,chatId,page,attachment)=>parseAsk(await send('/ask',{...(chatId?{chatId}:{}),message,...(page&&/^\/[\w\-/]{0,199}$/.test(page)?{page}:{}),...(attachment?{attachment:await readAttachment(attachment)}:{})})),
+  ask:async(message,chatId,page,attachment)=>{
+   const team=workMissionPageTeam(page);
+   const route=team?WORK_MISSION_PATH+'?team='+team:page?.split(/[?#]/,1)[0];
+   return parseAsk(await send('/ask',{...(chatId?{chatId}:{}),message,...(route&&(team||/^\/[\w\-/]{0,199}$/.test(route))?{page:route}:{}),
+    ...(attachment?{attachment:await readAttachment(attachment)}:{})}));
+  },
   confirm:async(proposalId,answer)=>parseConfirm(await send('/confirm',{proposalId,answer})),
   chats:async()=>parseChatList(await send('/chats')),
   chat:async id=>parseChat(await send('/chats/'+encodeURIComponent(id))),
