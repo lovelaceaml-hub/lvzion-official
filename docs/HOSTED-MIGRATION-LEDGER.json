@@ -1586,6 +1586,14 @@
  },
  "unapplied_repository_migrations": [
   {
+   "name": "concert_elapsed_registration",
+   "repository_version": "20261224040000",
+   "source": "supabase/migrations/20261224040000_concert_elapsed_registration.sql",
+   "status": "not applied",
+   "note": "Closes new Concert registrations and holds automatic registration mail after the event day in Las Vegas. Apply only with separate production approval and the matching application release.",
+   "source_sha256": "db6b448e1a71d8f5f4a2eadd7be5022a94b8c93bf700ea92904669acde9d24fa"
+  },
+  {
    "name": "concert_outreach_safe_resume",
    "repository_version": "20261218220404",
    "source": "supabase/migrations/20261218220404_concert_outreach_safe_resume.sql",
