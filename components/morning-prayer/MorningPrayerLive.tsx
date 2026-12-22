@@ -157,7 +157,7 @@ export default function MorningPrayerLive({team=null}:{team?:WorkMissionTeam|nul
       {detailView&&<section className={styles.scheduleDetail} aria-label="Selected gathering">{detailView}</section>}
      </div>
     </div>:detailView??<>
-     {tab==='home'&&<HomeTab {...screen} month={month} myWeek={myWeek} onWeek={setMyWeek} onOpen={openGathering} onDay={openDay}
+     {tab==='home'&&<HomeTab {...screen} paired={team!==null} month={month} myWeek={myWeek} onWeek={setMyWeek} onOpen={openGathering} onDay={openDay}
       onFullSchedule={()=>setTab('schedule')} onAddGathering={()=>{setManageArea('schedule');setTab('manage');}} onMaterials={()=>setTab('materials')}/>}
      {tab==='materials'&&<MaterialsTab {...screen} onOpen={openGathering}/>}
      {tab==='me'&&<MeTab {...screen} onOpen={openGathering}/>}

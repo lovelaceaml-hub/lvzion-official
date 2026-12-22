@@ -557,11 +557,17 @@ test('Work Mission chooses a team before loading, remembers it, and scopes every
   return route.fulfill({json:team==='brothers'?brothers:sisters});
  });
  await page.goto('/modules/work-mission-teams-fixture');
- await expect(page.getByText('Choose Brothers or Sisters to see the schedule.')).toBeVisible();
+ await expect(page.getByText('Choose a team to see its schedule.')).toBeVisible();
  expect(reads).toEqual([]);
- await pick(page,'Team','Brothers');
+ const team=page.getByRole('group',{name:'Team'});
+ const chooseBrothers=team.getByRole('button',{name:'Brothers',exact:true});
+ await expect(team.getByRole('button')).toHaveCount(2);
+ await chooseBrothers.focus();
+ await chooseBrothers.press('Enter');
+ await expect(chooseBrothers).toHaveAttribute('aria-pressed','true');
  await expect(page).toHaveURL(/team=brothers$/);
  await expect(page.getByText('Fictional Brothers Host').first()).toBeVisible();
+ if(process.env.LVZ_SCREENSHOT_DIR)await page.screenshot({path:process.env.LVZ_SCREENSHOT_DIR+'/work-mission-brothers.png',animations:'disabled'});
  await page.setViewportSize({width:951,height:850});
  await page.getByRole('navigation',{name:'Morning Prayer sections'}).getByRole('button',{name:'Me',exact:true}).click();
  await page.getByRole('button',{name:'Confirm hosting'}).click();
@@ -581,21 +587,28 @@ test('Work Mission chooses a team before loading, remembers it, and scopes every
  await schedule.getByRole('button',{name:'Save the schedule'}).click();
  await expect.poll(()=>reads.includes('/api/morning-prayer/import?team=brothers')).toBe(true);
  expect(reads).toContain('/api/morning-prayer/import/preview?team=brothers');
- await pick(page,'Team','Sisters');
+ await page.getByRole('group',{name:'Team'}).getByRole('button',{name:'Sisters',exact:true}).click();
  await expect(page.getByText('Fictional Sisters Host').first()).toBeVisible();
  await expect(page.getByText('Fictional Brothers Host')).toHaveCount(0);
  await expect(page.getByRole('button',{name:'Confirm hosting'})).toHaveCount(0);
- for(const [width,height] of [[390,844],[669,951]]){
+ for(const [width,height] of [[320,780],[390,844],[669,951]]){
   await page.setViewportSize({width,height});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  const gathering=page.getByRole('region',{name:'Your next gathering'});
+  const week=page.getByRole('region',{name:'This week'});
+  const [left,right]=await Promise.all([gathering.boundingBox(),week.boundingBox()]);
+  if(width>=669)expect(right!.x).toBeGreaterThan(left!.x);
+  else expect(right!.x).toBeCloseTo(left!.x,0);
   if(process.env.LVZ_SCREENSHOT_DIR)await page.screenshot({path:process.env.LVZ_SCREENSHOT_DIR+'/work-mission-'+width+'.png',animations:'disabled'});
  }
  await page.goto('/modules/work-mission-teams-fixture');
  await expect(page.getByText('Fictional Sisters Host').first()).toBeVisible();
  await page.goto('/modules/work-mission-teams-fixture?team=brothers');
  await expect(page.getByText('Fictional Brothers Host').first()).toBeVisible();
- await page.goto('/modules/work-mission-teams-fixture?team=invalid');
- await expect(page.getByText('Choose Brothers or Sisters to see the schedule.')).toBeVisible();
+ for(const query of ['team=invalid','team=brothers&team=sisters']){
+  await page.goto('/modules/work-mission-teams-fixture?'+query);
+  await expect(page.getByText('Choose a team to see its schedule.')).toBeVisible();
+ }
 });
 
 test('changing teams clears an open gathering and suppresses an old Zoom response',async({page})=>{
@@ -617,10 +630,10 @@ test('changing teams clears an open gathering and suppresses an old Zoom respons
  await page.getByRole('button',{name:'Join the gathering'}).click();
  const oldJoin=await joinRequested;
  const aborted=page.waitForEvent('requestfailed',{predicate:r=>r===oldJoin});
- await pick(page,'Team','Sisters');
+ await page.getByRole('group',{name:'Team'}).getByRole('button',{name:'Sisters',exact:true}).click();
  await aborted;
  await expect(page.getByRole('heading',{name:'Your next gathering'})).toBeVisible();
- await expect(page.getByRole('button',{name:'Back to Overview'})).toHaveCount(0);
+ await expect(page.getByTestId('actual-gathering')).toHaveCount(0);
  releaseJoin();
  await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>resolve())));
  expect(external.filter(url=>url.includes('zoom.us'))).toEqual([]);

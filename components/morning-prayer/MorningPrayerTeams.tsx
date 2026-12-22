@@ -1,20 +1,21 @@
 'use client';
 
 import {useEffect,useState} from 'react';
-import Picker from '../picker';
+import {Segmented} from '../ui-kit';
 import MorningPrayerLive from './MorningPrayerLive';
 import {parseWorkMissionTeam,type WorkMissionTeam} from './shared';
 import styles from './morning-prayer.module.css';
 
 const preference='lvz:work-mission-team';
-const teams=[{value:'brothers',label:'Brothers'},{value:'sisters',label:'Sisters'}];
+const teams=[['brothers','Brothers'],['sisters','Sisters']] as const;
 
 export default function MorningPrayerTeams({initialTeam=null}:{initialTeam?:WorkMissionTeam|null}){
  const [team,setTeam]=useState(initialTeam);
  useEffect(()=>{
   function readTeam(){
    const params=new URLSearchParams(window.location.search);
-   if(params.has('team')){setTeam(parseWorkMissionTeam(params.get('team')));return;}
+   const values=params.getAll('team');
+   if(values.length){setTeam(values.length===1?parseWorkMissionTeam(values[0]):null);return;}
    try{setTeam(parseWorkMissionTeam(localStorage.getItem(preference)));}catch{setTeam(null);}
   }
   readTeam();
@@ -34,12 +35,12 @@ export default function MorningPrayerTeams({initialTeam=null}:{initialTeam?:Work
  }
 
  return <>
-  <section className={'ui-main '+styles.teamControl} aria-label="Work Mission team">
-   <Picker label="Team" value={team??''} placeholder="Choose a team" options={teams} onChange={select}/>
-  </section>
+  <div className={'ui-main '+styles.teamControl}>
+   <Segmented label="Team" value={team??''} options={teams} onChange={select}/>
+  </div>
   {team?<MorningPrayerLive key={team} team={team}/>:<main className={'ui-main '+styles.main}>
    <h1>Morning Prayer</h1>
-   <p className={styles.quiet}>Choose Brothers or Sisters to see the schedule.</p>
+   <p className={styles.quiet}>Choose a team to see its schedule.</p>
   </main>}
  </>;
 }
