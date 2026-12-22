@@ -2,7 +2,7 @@
 import {expect,test} from '@playwright/test';
 import {openMyWeek} from './my-week-fixture';
 
-const rooms={day:'2026-12-15',today:'2026-12-15',nowMinute:600,open:540,close:1260,step:30,horizon:14,canManage:false,
+const rooms={ready:true,bookingsOpen:true,day:'2026-12-15',today:'2026-12-15',nowMinute:600,open:540,close:1260,step:30,horizon:14,canManage:false,
  resources:[{id:'r1',name:'Room 1',kind:'room'},{id:'r2',name:'Room 2',kind:'room'},{id:'w1',name:'Whiteboard',kind:'whiteboard'}],
  bookings:[{id:'b1',resourceId:'r1',day:'2026-12-15',start:570,end:660,state:'confirmed',mine:false,label:'Booked',hold:false},
   {id:'b2',resourceId:'r2',day:'2026-12-15',start:720,end:810,state:'confirmed',mine:false,label:'Booked',hold:false}],blocks:[]};

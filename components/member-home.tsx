@@ -22,7 +22,7 @@ import './member-home.css';
 import {FrameControls} from './app-frame';
 import MyWeek,{weekRange} from './my-week';
 import {useMyWeek} from '../lib/my-week/use-my-week';
-import {PRAYER_ROUTE} from '../lib/my-week/week';
+import {PRAYER_ROUTE,span} from '../lib/my-week/week';
 import {needsYou,reviewCounts,reviewDestination} from '../lib/home/needs-you';
 import type {NeedRow} from '../lib/home/needs-you';
 import HomeCards from './home/cards';
@@ -142,7 +142,7 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
  const weekComplete=myWeek.settled&&myWeek.isThisWeek&&myWeek.failures.length===0;
  // The app feed (notices and review queues) must have loaded too: an empty feed after a failure proves nothing.
  useEffect(()=>{if(!demo&&weekComplete&&experienceReady)publishNeeds(needsCount);},[demo,weekComplete,experienceReady,needsCount]);
- const weekNext=myWeek.loading?null:myWeek.items.find(i=>i.day>today||(i.day===today&&(!now||i.end>now)))??null;
+ const todayItems=myWeek.items.filter(item=>item.day===today);
  const route=(tab:string)=>manageHref+'?tab='+tab;
  const firstName=w.self.firstName??w.self.name.split(' ')[0];
  function choosePeriod(key:Period){
@@ -175,7 +175,7 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
   if(to&&'section' in to)switchSection('manage');else if(to)window.location.assign(to.href);
  }
  function openNeed(n:NeedRow){
-  if(n.target==='week'){if(unified){window.location.assign(MY_WEEK);return;}choosePeriod('week');myWeek.showToday();window.scrollTo({top:0,behavior:'instant'});return;}
+  if(n.target==='week'){choosePeriod('week');myWeek.showToday();window.scrollTo({top:0,behavior:'instant'});return;}
   if(n.target==='manage'){openReviews();return;}
   const notice=(experience?.notifications??[]).find(x=>x.id===n.noticeId);
   if(notice){void openNotice(notice);return;}
@@ -231,13 +231,11 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
  const reviewEntry=<div className="ui-glass ui-glass-tight lvz-manage-entry" aria-label="To review">
      <Row href={unified?MANAGE:undefined} onClick={unified?undefined:openReviews} lead={<IconBox><ShieldCheck size={22}/></IconBox>} title="To review"
       detail={experienceFailed?'Review queue may be incomplete':reviewTotal?(unified?plural(reviewTotal,'item waiting','items waiting'):reviews.map(r=>r.name+' '+r.count).join(' · ')):'No pending reviews'}
-      end={reviewTotal?<span className="ui-count">{reviewTotal}</span>:undefined}/>
+      end={!unified&&reviewTotal?<span className="ui-count">{reviewTotal}</span>:undefined}/>
     </div>;
  const weekEntry=<div className="ui-glass ui-glass-tight lvz-week-entry">
        <Row href={unified?MY_WEEK:undefined} onClick={unified?undefined:()=>choosePeriod('week')} lead={<IconBox><CalendarDays size={22}/></IconBox>} title="My Week"
-        detail={unified
-         ?weekNext?'Next: '+weekNext.title+(weekNext.prayer?.team?' · '+weekNext.meta:''):myWeek.loading?'Loading your week…':undefined
-         :myWeek.summary.replace(' Las Vegas time.','')}/>
+        detail={unified?undefined:myWeek.summary.replace(' Las Vegas time.','')}/>
       </div>;
  const attention=<>
       {pinned&&<div className="ui-glass ui-glass-tight lvz-pinned-entry">
@@ -246,7 +244,8 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
       {(visibleNeeds.length>0||talkReportNeed)&&<section className="lvz-needs" aria-labelledby="lvz-needs-title">
        <SectionHeader title="Needs you" id="lvz-needs-title" note={visibleNeeds.length?String(visibleNeeds.length):undefined}/>
        <div className="ui-glass ui-glass-tight"><ul className="ui-list">{visibleNeeds.slice(0,5).map(n=><li key={n.key}>
-        <Row onClick={()=>openNeed(n)} lead={<IconBox><Bell size={20}/></IconBox>} title={n.title} detail={n.detail} end={unified?undefined:<span className="lvz-review">{n.action}</span>}/>
+        <Row href={unified&&n.weekRow?MY_WEEK+'#week-'+encodeURIComponent(n.weekRow):undefined}
+         onClick={unified&&n.weekRow?undefined:()=>openNeed(n)} lead={<IconBox><Bell size={20}/></IconBox>} title={n.title} detail={n.detail} end={unified?undefined:<span className="lvz-review">{n.action}</span>}/>
        </li>)}{talkReportNeed&&<li className="lvz-report-need">{talkReportNeed}</li>}</ul></div>
        {visibleNeeds.length>5&&<p className="lvz-hint">{plural(visibleNeeds.length-5,'more item','more items')} in My Week and Notifications.</p>}
       </section>}
@@ -273,7 +272,7 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
   <main className="lvz-body" {...(unified?memberSwipe:{})}>
   {section==='home'&&<div className={period==='week'?undefined:'lvz-home-grid'}>
    <div className="lvz-home-main">
-    {period==='week'?<PageHeading eyebrow={weekRange(myWeek.days)} title="My Week" lede={myWeek.summary}/>
+    {period==='week'?<PageHeading eyebrow={weekRange(myWeek.days)} title="My Week" lede={unified?'Las Vegas time':myWeek.summary}/>
      :<PageHeading eyebrow={formatDay(today,{weekday:'long',month:'long',day:'numeric'})} title={unified?'Home':<>{greeting(now||'09:00')}, {firstName}.</>}
      lede={group==='Unassigned'&&unit==='Unassigned'?'Unassigned':group+' · '+unit}/>}
     {!unified&&(userManages||reviews.length>0)&&period!=='week'&&reviewEntry}
@@ -290,12 +289,19 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
       {unified?hasManage&&reviewEntry:nextActivity()}
       {unified&&!demo&&weekEntry}
       <SectionHeader title={unified?'Today':'Schedule'} id="lvz-period-title"/>
-      {!demo&&!experienceReady&&!experienceFailed?<p role="status">Loading activity…</p>:
-       !experienceFailed||activities.length>0?agenda(emptyDay(today)):null}
+      {unified&&!demo
+       ?!experienceFailed&&(!experienceReady||myWeek.loading)?<p role="status">Loading activity…</p>
+        :todayItems.length?<ul className="ui-list">{todayItems.map(item=><li key={item.key}>
+         <Row href={item.href} title={item.title} detail={[span(item),item.source,item.meta].filter(Boolean).join(' · ')}/>
+        </li>)}</ul>
+        :!experienceFailed&&!myWeek.failures.length?<p className="lvz-hint">Nothing scheduled today.</p>:null
+       :!demo&&!experienceReady&&!experienceFailed?<p role="status">Loading activity…</p>:
+        !experienceFailed||activities.length>0?agenda(emptyDay(today)):null}
+      {unified&&myWeek.failures.length>0&&<p className="lvz-hint" role="status">{myWeek.failures.join(' and ')} could not load. <a href={MY_WEEK}>Open My Week</a></p>}
       {!unified&&!demo&&!myWeek.loading&&weekEntry}
       {unified&&homeCards}
      </>}
-     {period==='week'&&<MyWeek week={myWeek} agendaMode={unified?(calendar?'calendar':'agenda'):undefined}/>}
+     {period==='week'&&<MyWeek week={myWeek} agendaMode={unified?(calendar?'calendar':'agenda'):undefined} activitiesPending={!demo&&!experienceReady&&!experienceFailed} activitiesFailed={experienceFailed}/>}
      {period==='calendar'&&<>
       <div className="ui-glass lvz-month-box" data-no-swipe>
        <div className="lvz-month-nav"><button type="button" className="lvz-round-button" aria-label="Previous month" onClick={()=>setAnchor(nextMonth(anchor,-1))}><ChevronLeft size={20}/></button>

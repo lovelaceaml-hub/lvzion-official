@@ -26,11 +26,14 @@ test('Home, pinned announcement, one My Week agenda, calendar view and old Week 
  expect((await pinned.boundingBox())!.y).toBeLessThan((await needs.boundingBox())!.y);
  await expect(page.locator('.lvz-period-tabs,.member-tabs,.lvz-rail')).toHaveCount(0);
  await expect(page.getByRole('heading',{name:'Today',exact:true})).toBeVisible();
- await expect(page.locator('.lvz-activity',{hasText:'Fictional all-day item'})).toBeVisible();
+ await expect(page.getByText('Fictional all-day item',{exact:true})).toBeVisible();
+ await expect(page.getByRole('link',{name:/Usher Door/})).toHaveCount(1);
  await noOverflow(page);
  await page.screenshot({path:'test-results/home-v1-phone.png',fullPage:true,animations:'disabled'});
- await needs.getByRole('button',{name:/Confirm you are hosting/}).click();
- await expect(page).toHaveURL('/members?view=week');
+ await needs.getByRole('link',{name:/Confirm you are hosting/}).click();
+ await expect(page).toHaveURL(/view=week#week-prayer-/);
+ const hosting=page.locator('.mw-item').filter({hasText:'Host morning prayer'});
+ await expect(hosting).toBeFocused();
  await expect(heading(page,'My Week')).toBeVisible();
  await expect(page.getByRole('button',{name:'Confirm I’m hosting'})).toBeVisible();
  await page.getByRole('group',{name:'My Week view'}).getByRole('button',{name:'Calendar'}).click();
@@ -43,6 +46,17 @@ test('Home, pinned announcement, one My Week agenda, calendar view and old Week 
  await expect(heading(page,'My Week')).toBeVisible();
  await expect(page.getByRole('button',{name:'Confirm I’m hosting'})).toBeVisible();
  await expect(page.locator('.my-week')).toHaveCount(1);
+});
+
+test('a failed activity feed does not claim an empty schedule',async({page})=>{
+ await openMyWeek(page,{variant:'empty',waitForWeek:false});
+ await page.route('**/api/members/experience',r=>r.fulfill({status:503,json:{}}));
+ await page.reload();
+ await expect(page.getByRole('alert')).toContainText('App updates could not load');
+ await expect(page.getByText('Nothing scheduled today.')).toHaveCount(0);
+ await page.locator('.lvz-week-entry').getByRole('link',{name:'My Week'}).click();
+ await expect(page.getByRole('alert')).toContainText('App updates could not load');
+ await expect(page.getByText('Nothing scheduled this week.')).toHaveCount(0);
 });
 
 test('leaders go directly from Home to authorized queues and tools',async({page})=>{
@@ -110,7 +124,7 @@ test('Home cards can be hidden, undone with focus, or restored in Settings',asyn
   id:'fictional-recognition',recipient:'Fictional Friend',message:'Thank you for your help.',expressionIds:[1],firstPublishedAt:'2026-12-15T18:00:00.000Z',
  }]}}));
  await page.route(/\/api\/study-rooms\?day=/,r=>r.fulfill({json:{day:'2026-12-15',today:'2026-12-15',nowMinute:600,
-  open:540,close:1260,step:30,horizon:14,canManage:false,resources:[{id:'r1',name:'Room 1',kind:'room'}],bookings:[],blocks:[]}}));
+  open:540,close:1260,step:30,horizon:14,canManage:false,ready:true,bookingsOpen:true,resources:[{id:'r1',name:'Room 1',kind:'room'}],bookings:[],blocks:[]}}));
  await page.reload();
  for(const card of ['Next duty','Rooms free now',"Mother's Love"]){
   const region=page.getByRole('region',{name:card,exact:true});
@@ -180,6 +194,17 @@ test('Duo inner Little panel, dark layout, keyboard Apps dismissal and compact s
  await expect(page.getByRole('dialog',{name:'Apps',exact:true})).toBeVisible();
  await page.keyboard.press('Escape');
  await expect(open).toBeFocused();
+ await page.locator('.lvz-week-entry').getByRole('link',{name:'My Week'}).click();
+ const weekGrid=page.locator('.mw-grid');
+ const columns=()=>weekGrid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
+ await expect.poll(columns).toBe(2);
+ await sheep.click();
+ await expect(little).toHaveAttribute('data-beside','true');
+ await expect.poll(columns).toBe(1);
+ await noOverflow(page);
+ await page.keyboard.press('Escape');
+ await expect.poll(columns).toBe(2);
+ await nav(page).getByRole('link',{name:'Home',exact:true}).click();
  await page.setViewportSize({width:678,height:466});
  await expect(page.locator('.app-frame')).toHaveAttribute('data-rail','right');
  await page.setViewportSize({width:390,height:844});
@@ -192,8 +217,8 @@ test('Duo inner Little panel, dark layout, keyboard Apps dismissal and compact s
   }
  });
  await enlargeText();
- const columns=await page.getByRole('list',{name:'Quick access apps'}).evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' '));
- expect(columns.length).toBeLessThanOrEqual(2);
+ const quickColumns=await page.getByRole('list',{name:'Quick access apps'}).evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' '));
+ expect(quickColumns.length).toBeLessThanOrEqual(2);
  await page.screenshot({path:'test-results/home-v1-dark-200.png',fullPage:true,animations:'disabled'});
  await noOverflow(page);
  await page.locator('.lvz-week-entry').getByRole('link',{name:/My Week/}).click();

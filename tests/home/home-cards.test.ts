@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {freeRoomsNow,nextDuty,parseHidden} from '../../lib/home/cards.ts';
+import {freeRoomsNow as roomsForDay,nextDuty,parseHidden} from '../../lib/home/cards.ts';
 
-const base={day:'2026-12-15',today:'2026-12-15',nowMinute:600,open:540,close:1260,
+const base={ready:true,bookingsOpen:true,day:'2026-12-15',today:'2026-12-15',nowMinute:600,open:540,close:1260,
  resources:[{id:'a',name:'Room A',kind:'room'},{id:'b',name:'Room B',kind:'room'},{id:'c',name:'Room C',kind:'room',active:false},{id:'t',name:'TV',kind:'tv'}],bookings:[],blocks:[]};
+const freeRoomsNow=(raw:unknown)=>roomsForDay(raw,base.day);
 test('free rooms now: busy, closed, soon-taken and non-rooms are left out',()=>{
  assert.deepEqual(freeRoomsNow(base),[{id:'a',name:'Room A',until:1260},{id:'b',name:'Room B',until:1260}]);
  assert.deepEqual(freeRoomsNow({...base,bookings:[{resourceId:'a',start:590,end:660,state:'confirmed'},{resourceId:'b',start:700,end:760,state:'confirmed'}]}),[{id:'b',name:'Room B',until:700}]);
@@ -16,6 +17,10 @@ test('free rooms now: busy, closed, soon-taken and non-rooms are left out',()=>{
  assert.deepEqual(freeRoomsNow({...base,day:'2026-12-16'}),[]);
  assert.deepEqual(freeRoomsNow({...base,bookingsOpen:false}),[]);
  assert.deepEqual(freeRoomsNow({...base,ready:false}),[]);
+ assert.deepEqual(freeRoomsNow({...base,ready:undefined}),[]);
+ assert.deepEqual(freeRoomsNow({...base,bookingsOpen:undefined}),[]);
+ assert.deepEqual(freeRoomsNow({...base,day:'2026-12-16',today:'2026-12-16'}),[]);
+ assert.deepEqual(freeRoomsNow({...base,bookings:[{resourceIds:['a','b'],resourceId:'a',start:540,end:660,state:'confirmed',hold:true}]}),[]);
  assert.deepEqual(freeRoomsNow({...base,firstDay:'2026-12-16'}),[]);
  assert.deepEqual(freeRoomsNow({...base,bookings:[{resourceId:'a',start:540,end:630,state:'ended'}]}),[{id:'b',name:'Room B',until:1260}]);
  assert.deepEqual(freeRoomsNow({...base,bookings:null}),[]);

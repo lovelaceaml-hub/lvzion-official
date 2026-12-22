@@ -30,7 +30,7 @@ const why=(o:OpenItem)=>o.askedOff?'Someone can’t make it.':'Nobody assigned y
 const dueDay=(due:string)=>new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',weekday:'long'}).format(new Date(due));
 
 type AgendaMode='agenda'|'calendar';
-export default function MyWeek({week:w,agendaMode}:{week:MyWeekState;agendaMode?:AgendaMode}){
+export default function MyWeek({week:w,agendaMode,activitiesPending=false,activitiesFailed=false}:{week:MyWeekState;agendaMode?:AgendaMode;activitiesPending?:boolean;activitiesFailed?:boolean}){
  const [mode,setMode]=useState<AgendaMode>(agendaMode??'agenda');
  const unified=agendaMode!==undefined;
  function changeMode(next:AgendaMode){
@@ -43,6 +43,21 @@ export default function MyWeek({week:w,agendaMode}:{week:MyWeekState;agendaMode?
  const [asking,setAsking]=useState<WeekItem|null>(null),[reason,setReason]=useState<Reason|null>(null);
  const [confirming,setConfirming]=useState(''),[all,setAll]=useState(false),[hidden,setHidden]=useState<object|null>(null);
  const sheet=useRef<HTMLDialogElement>(null),root=useRef<HTMLDivElement>(null);
+ const focusedLink=useRef('');
+ useEffect(()=>{
+  if(!unified||!w.settled||!w.isThisWeek)return;
+  const hash=window.location.hash;
+  if(!hash.startsWith('#week-')||hash===focusedLink.current)return;
+  const row=Array.from(root.current?.querySelectorAll<HTMLElement>('[data-row]')??[])
+   .find(el=>'#week-'+encodeURIComponent(el.dataset.row??'')===hash);
+  if(row){
+   focusedLink.current=hash;
+   row.focus({preventScroll:true});
+   row.scrollIntoView({block:'nearest'});
+  }else if(!all&&w.open?.some(item=>'#week-'+encodeURIComponent(item.key)===hash)){
+   setAll(true);
+  }
+ },[all,unified,w.isThisWeek,w.open,w.settled]);
  // The personal calendar link (Settings > Calendar link) leads once it is switched on; the file stays as a fallback.
  const [subscribe,setSubscribe]=useState(false);
  useEffect(()=>{
@@ -91,17 +106,17 @@ export default function MyWeek({week:w,agendaMode}:{week:MyWeekState;agendaMode?
    <div className="mw-item-body">
     {isNext&&<small className="mw-upcoming">Next · {i.day===w.today?'Today':i.day===addCalendarDays(w.today,1)?'Tomorrow':weekday(i.day)}</small>}
     <small>{span(i)} · {i.source}</small>
-    <strong>{i.href&&!w.demo?<a href={i.href}>{i.title}</a>:i.title}</strong>
+    <strong>{i.href&&!w.demo&&i.kind!=='room'?<a href={i.href}>{i.title}</a>:i.title}</strong>
     {detail&&<p>{detail}</p>}
     {asked&&<Tag tone="warning">{asked.coverOpen?'Asked off':'Change requested'}{asked.reason?' ('+reasonLabel(asked.reason)+')':''}. {asked.coverOpen?'Your leader will find cover':'Waiting for your leader'}</Tag>}
     {host?.requestId&&<Tag tone="warning">Change requested. Waiting for a coordinator</Tag>}
     {host?.confirmed&&!host.requestId&&<Tag tone="success">Confirmed</Tag>}
-    {!started&&(asked||host||i.duty||(i.kind==='room'&&i.href))&&<div className="mw-actions">
+    {!started&&(asked||host||i.duty)&&<div className="mw-actions">
      {(asked||host?.requestId)&&<button type="button" className="ui-button ui-button-secondary" disabled={w.busy} onClick={()=>void run(i.key,w.undoAskOff(i))}>Undo, I can make it</button>}
      {host&&!host.confirmed&&!host.requestId&&<button type="button" className="ui-button" disabled={w.busy} onClick={()=>void run(i.key,w.confirmHost(i))}>Confirm I’m hosting</button>}
      {((i.duty&&!asked)||(host&&!host.requestId))&&<button type="button" className="ui-button ui-button-secondary" disabled={w.busy} aria-label={'I can’t make it to '+i.title} onClick={()=>ask(i)}>I can’t make it</button>}
-     {i.kind==='room'&&i.href&&<a className="ui-button ui-button-secondary" href={i.href} aria-label={'Change or cancel '+i.title}>Change or cancel</a>}
     </div>}
+    {i.kind==='room'&&i.href&&!w.demo&&<div className="mw-actions"><a className="ui-button ui-button-secondary" href={i.href} aria-label={'Open Study Rooms for '+i.title}>Open Study Rooms</a></div>}
    </div>
   </li>;
  }
@@ -155,18 +170,18 @@ export default function MyWeek({week:w,agendaMode}:{week:MyWeekState;agendaMode?
      </button>;})}</div>)}</div>
     <SectionHeader title={(w.day===w.today?'Today, ':'')+weekday(w.day)+' '+Number(w.day.slice(-2))} id="mw-day" note={today.length?plural(today.length,'item','items'):undefined}/>
     {today.length?<ul className="mw-list" aria-labelledby="mw-day">{today.map(itemRow)}</ul>
-     :w.loading?<p className="mw-empty" role="status">Loading week…</p>
-     :w.failures.length?null
+     :w.loading||activitiesPending?<p className="mw-empty" role="status">Loading week…</p>
+     :w.failures.length||activitiesFailed?null
      :w.items.length?<p className="mw-empty">Nothing scheduled on {weekday(w.day)}.</p>
      :<p className="mw-empty">Nothing scheduled this week.</p>}</>}
-    {!displayingDay&&(w.loading?<p className="mw-empty" role="status">Loading week…</p>
+    {!displayingDay&&(w.loading||activitiesPending?<p className="mw-empty" role="status">Loading week…</p>
      :w.items.length?w.days.map(day=>{
       const items=w.items.filter(i=>i.day===day);
       return items.length>0&&<section key={day} aria-labelledby={'agenda-'+day}>
        <SectionHeader title={formatDay(day,{weekday:'long',month:'short',day:'numeric'})} id={'agenda-'+day}/>
        <ul className="mw-list" aria-labelledby={'agenda-'+day}>{items.map(itemRow)}</ul>
       </section>;
-     }):!w.failures.length&&<p className="mw-empty">Nothing scheduled this week.</p>)}
+     }):!w.failures.length&&!activitiesFailed&&<p className="mw-empty">Nothing scheduled this week.</p>)}
 
    </div>
    <aside className="mw-side" aria-label="More this week">
@@ -180,7 +195,7 @@ export default function MyWeek({week:w,agendaMode}:{week:MyWeekState;agendaMode?
      {listed.length>SHOWN&&<TextAction onClick={()=>setAll(v=>!v)}>{all?'Show fewer':'Show all '+listed.length}</TextAction>}
     </section>}
     {w.people&&!w.isPast&&<section aria-labelledby="mw-people"><SectionHeader title="Follow-ups" id="mw-people" note={w.people.length?left+' left':undefined}/>
-     {w.people.length?<ul className="mw-list">{w.people.map(personRow)}</ul>:<p className="mw-empty">No follow-ups this week. Only you can see your Contacts follow-ups.</p>}
+     {w.people.length?<ul className="mw-list">{w.people.map(personRow)}</ul>:<p className="mw-empty">No follow-ups this week.</p>}
     </section>}
     {!w.demo&&(subscribe||w.items.length>0)&&<section aria-labelledby="mw-calendar"><SectionHeader title="Calendar" id="mw-calendar"/>
      {subscribe&&<div className="mw-calendar"><p>Private calendar · Auto-updates · 1-hour reminder</p>

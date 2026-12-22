@@ -81,7 +81,7 @@ function RoomsNowCard({today}:{today:string}){
   const load=()=>{if(document.visibilityState!=='visible')return;
    const request=++latest;
    fetch('/api/study-rooms?day='+today,{cache:'no-store',credentials:'same-origin',signal:controller.signal})
-    .then(r=>r.ok?r.json():null).then(d=>{if(!controller.signal.aborted&&request===latest)setAvailability({day:today,rooms:d?freeRoomsNow(d):[]});})
+    .then(r=>r.ok?r.json():null).then(d=>{if(!controller.signal.aborted&&request===latest)setAvailability({day:today,rooms:d?freeRoomsNow(d,today):[]});})
     .catch(()=>{if(!controller.signal.aborted&&request===latest)setAvailability(null);});};
   load();const t=window.setInterval(load,60000);document.addEventListener('visibilitychange',load);
   return()=>{controller.abort();window.clearInterval(t);document.removeEventListener('visibilitychange',load);};
