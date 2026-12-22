@@ -255,7 +255,7 @@ test('Worship Duty import: dry run, real run, second run and the side by side ch
    await server();await denied(()=>attach(false),'42501');
    await admin();
    await db.query("insert into app_private.onboarding_match_approvals(source,approved_by,row_count,list_digest) values('worship-duty',$1::uuid,1,app_private.onboarding_digest('worship-duty'))",[member(104)]);
-   await db.exec("update app_private.onboarding_match_approvals set list_digest='stale-fixture'");
+   await db.exec("update app_private.onboarding_match_approvals set list_digest=repeat('0',32)");
    await authenticate(104);
    assert.equal((await review()).result,'renew-approval');
    await admin();
