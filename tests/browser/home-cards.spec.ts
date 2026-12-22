@@ -45,7 +45,7 @@ test('Home shows the next duty and free rooms as cards, and a hidden card stays 
  await expect(sw).not.toBeChecked();
  await sw.focus();
  await sw.press('Space');
- await expect(page.getByRole('status').filter({hasText:'Rooms free now shows on Home.'})).toBeVisible();
+ await expect(page.getByRole('status').filter({hasText:'Rooms free now can appear on Home.'})).toBeVisible();
  await page.goto('/members');
  await expect(page.getByRole('region',{name:'Rooms free now'})).toContainText('Room 2');
  await page.locator('.lvz-period-tabs').getByRole('button',{name:'Week',exact:true}).click();
@@ -61,4 +61,18 @@ test('no cards when the apps have nothing to show',async({page})=>{
  await page.locator('.lvz-period-tabs').getByRole('button',{name:'Today',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Schedule'})).toBeVisible();
  await expect(page.locator('.lvz-home-card')).toHaveCount(0);
+});
+
+test('Home card choices follow app access and keep choices for unavailable cards',async({page})=>{
+ await page.setViewportSize({width:320,height:740});
+ await page.addInitScript(()=>localStorage.setItem('lvz:home-cards-hidden','["rooms-now"]'));
+ const worship={id:'44444444-4444-4444-8444-000000000001',name:'Worship Duty',shortName:'Duty',
+  description:'Fictional app.',accent:'#111113',status:'approved',route:'/modules/worship-duty',canManage:false};
+ await page.route('**/api/members/experience',r=>r.fulfill({json:{modules:[worship],notifications:[],favorites:[],favoriteVersion:0,activities:[]}}));
+ await page.goto('/settings/home');
+ await expect(page.getByRole('switch',{name:'Next duty'})).toBeChecked();
+ await expect(page.getByRole('switch',{name:'Rooms free now'})).toHaveCount(0);
+ await page.getByRole('switch',{name:'Next duty'}).click();
+ await expect(page.getByRole('switch',{name:'Next duty'})).not.toBeChecked();
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('lvz:home-cards-hidden')??'[]'))).toEqual(['rooms-now','next-duty']);
 });
