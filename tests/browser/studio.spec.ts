@@ -3,6 +3,7 @@ import {createHmac} from 'node:crypto';
 import {once} from 'node:events';
 import {createServer} from 'node:http';
 import {expect, test} from '@playwright/test';
+import {mockLocalBotChallenge} from './local-bot-challenge';
 import type {StudioSummary} from '../../lib/server/studio-summary';
 
 // Loopback-only UI regression fixture. The database test covers the owner check and aggregate separately.
@@ -73,9 +74,21 @@ test('Studio guards access and keeps the owner snapshot usable beside Little', a
   }).toBe(401);
   expect((await context.request.get(origin + '/api/studio/jobs')).status()).toBe(401);
   expect(reads).toBe(0);
+  await page.setViewportSize({width: 320, height: 740});
   await page.goto(origin + '/studio');
-  await expect(page.getByRole('link', {name: 'Sign in to LV Zion'})).toHaveAttribute('href', '/sign-in');
+  const signIn = page.getByRole('link', {name: 'Sign in to LV Zion'});
+  await expect(signIn).toHaveAttribute('href', '/sign-in?continue=studio');
   await expect(page.locator('.wd-sheep-button')).toHaveCount(0);
+  await mockLocalBotChallenge(page, origin);
+  await page.route('**/api/auth/sign-in', route => route.fulfill({json: {ok: true, next: '/members'}}));
+  await signIn.click();
+  await expect(page).toHaveURL(origin + '/sign-in?continue=studio');
+  await page.getByLabel('Username or email').fill('studio_test');
+  await page.getByLabel('Password', {exact: true}).fill('fictional-password-not-real');
+  await page.getByRole('button', {name: 'Sign in', exact: true}).click();
+  // The mocked response exercises the return only. The signed-in checks below use the loopback session.
+  await expect(page).toHaveURL(origin + '/studio');
+  expect(reads).toBe(0);
 
   const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
   const expires_at = Math.floor(Date.now() / 1000) + 3600;
@@ -94,7 +107,8 @@ test('Studio guards access and keeps the owner snapshot usable beside Little', a
   expect(denied.headers()['cache-control']).toContain('no-store');
   expect(await denied.json()).toEqual({error: 'Studio is available to the LV Zion owner.'});
   expect(reads).toBeGreaterThan(0);
-  await page.goto(origin + '/studio');
+  await page.goto(origin + '/sign-in?continue=studio');
+  await expect(page).toHaveURL(origin + '/studio');
   await expect(page.getByText('Studio is available to the LV Zion owner.')).toBeVisible();
   await expect(page.getByRole('heading', {name: 'Operations'})).toHaveCount(0);
   await expect(page.getByRole('button', {name: 'Copy status'})).toHaveCount(0);

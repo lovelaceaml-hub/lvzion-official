@@ -1,6 +1,7 @@
 'use client';
 import UnassignedMember from '../../../components/unassigned-member';
 import MemberWorkspace from '../../../components/member-workspace';
+import {signInTo} from '../../../lib/sign-in-return';
 import {postJson} from '../../../lib/post-json';
 import {useMemberWorkspace} from '../../../lib/use-member-workspace';
 
@@ -17,7 +18,7 @@ export default function Members({workMissionTeams}:{workMissionTeams?:boolean}) 
   if (!data) return <main className="auth-box">
     <h1>Manage</h1>
     <p role="status">{error || 'Loading…'}</p>
-    {error && <p><a href="/sign-in">Sign in</a></p>}
+    {error && <p><a href={signInTo('members-manage')}>Sign in</a></p>}
   </main>;
   if (data.self.status === 'intake' && !data.permissions.organization) return <UnassignedMember data={data}/>;
   return <MemberWorkspace workMissionTeams={workMissionTeams} key={data.self.id} data={data}

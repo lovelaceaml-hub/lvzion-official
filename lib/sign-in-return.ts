@@ -3,7 +3,14 @@
  * Only these names are accepted, never an address, so a link cannot use sign-in to send anyone elsewhere.
  */
 const APPS=['announcements','concert','contacts','continuous-display','gospel-planning','group-goals','guidance-teachers','media-team','mothers-love','preaching','study-rooms','work-mission-prayer','worship-duty'] as const;
-const TALK_RETURNS=[
+import {MANAGE, MY_GROUP, PROFILE} from './home/member-area.ts';
+
+const PAGE_RETURNS=[
+ ['studio','/studio'],
+ ['members-manage',MANAGE],
+ ['members-people',MY_GROUP],
+ ['members-profile',PROFILE],
+ ['members-help-card','/members/help-card'],
  ['talk','/talk'],
  ['talk-activity','/talk/activity'],
  ['talk-saved','/talk/saved'],
@@ -16,7 +23,7 @@ const WORK_MISSION_RETURNS=[
  ['work-mission-brothers','/modules/work-mission-prayer?team=brothers'],
  ['work-mission-sisters','/modules/work-mission-prayer?team=sisters'],
 ] as const;
-export type ReturnApp=typeof APPS[number]|typeof TALK_RETURNS[number][0]|typeof WORK_MISSION_RETURNS[number][0];
+export type ReturnApp=typeof APPS[number]|typeof PAGE_RETURNS[number][0]|typeof WORK_MISSION_RETURNS[number][0];
 /** The sign-in link for an app's own page. */
 export const signInTo=(app:ReturnApp)=>'/sign-in?continue='+app;
 /** The internal path for a name on the list; null for anything else. */
@@ -27,7 +34,7 @@ export function returnPath(name:unknown,workMissionTeams=false):string|null{
  }
  if(name==='guidance-teachers')return '/modules/worship-duty';
  const app=APPS.find(a=>a===name);
- return app?'/modules/'+app:TALK_RETURNS.find(([key])=>key===name)?.[1]??null;
+ return app?'/modules/'+app:PAGE_RETURNS.find(([key])=>key===name)?.[1]??null;
 }
 /** The Work Mission page forwards only a server-enabled, exact team name. */
 export function workMissionSignInTo(team:unknown,workMissionTeams=false):string{
@@ -37,8 +44,9 @@ export function workMissionSignInTo(team:unknown,workMissionTeams=false):string{
 }
 /** The sign-in link for the page being shown, using only fixed return destinations. */
 export function signInFrom(path:string|null):string{
- const talk=TALK_RETURNS.find(([,destination])=>path===destination);
- if(talk)return signInTo(talk[0]);
+ if(path==='/members/manage')return signInTo('members-manage');
+ const page=PAGE_RETURNS.find(([,destination])=>path===destination);
+ if(page)return signInTo(page[0]);
  const app=APPS.find(a=>path==='/modules/'+a||path?.startsWith('/modules/'+a+'/'));
  return app?signInTo(app):'/sign-in';
 }

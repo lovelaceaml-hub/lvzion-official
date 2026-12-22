@@ -2,7 +2,8 @@
 import type {ReactNode} from 'react';
 import type {Workspace} from '../lib/contracts';
 import {canManage} from '../lib/member-experience';
-import type {MemberLocation} from '../lib/home/member-area';
+import {signInFrom} from '../lib/sign-in-return';
+import {MANAGE, MY_GROUP, PROFILE, type MemberLocation} from '../lib/home/member-area';
 import {postJson} from '../lib/post-json';
 import {useMemberFeed,useMemberWorkspace} from '../lib/use-member-workspace';
 import AuthShell from './auth-shell';
@@ -10,6 +11,8 @@ import MemberAreaFrame from './member-area-frame';
 import MemberHome from './member-home';
 import MemberWorkspace from './member-workspace';
 import UnassignedMember from './unassigned-member';
+
+const returnPages: Partial<Record<MemberLocation['page'], string>> = {manage: MANAGE, people: MY_GROUP, profile: PROFILE};
 
 export default function MemberArea({location,talkActivity,talkReportNeed,workMissionTeams}:{workMissionTeams?:boolean;location:MemberLocation;talkActivity?:ReactNode;talkReportNeed?:ReactNode}){
  const {data,error,refresh}=useMemberWorkspace();
@@ -22,7 +25,7 @@ export default function MemberArea({location,talkActivity,talkReportNeed,workMis
  if(!data)return <AuthShell mark={false} eyebrow="Your community" title="LV Zion">
   <p role="status" className="ui-notice">{error||'Loading…'}</p>
   {error&&<><button className="ui-button ui-button-secondary" onClick={()=>void refresh().catch(()=>{})}>Try again</button>
-   <a className="ui-button ui-button-block lvz-auth-action" href="/sign-in">Sign in</a></>}
+   <a className="ui-button ui-button-block lvz-auth-action" href={signInFrom(returnPages[location.page] ?? null)}>Sign in</a></>}
  </AuthShell>;
  return <MemberAreaContent workMissionTeams={workMissionTeams} key={data.self.id} data={data} location={location} submit={submit} talkActivity={talkActivity} talkReportNeed={talkReportNeed}/>;
 }

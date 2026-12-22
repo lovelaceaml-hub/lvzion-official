@@ -3,6 +3,7 @@ import {MANAGE, PROFILE} from '../../lib/home/member-area';
 import {PageHeading, Row, SectionHeader} from '../../components/ui-kit';
 import {STATUS_ORDER, STATUS_WORDS} from '../../lib/module-switches';
 import {readStudioSummary, type StudioSummary} from '../../lib/server/studio-summary';
+import {signInTo} from '../../lib/sign-in-return';
 import CopyStatus from './copy-status';
 import StudioJobHealth from './job-health';
 import styles from './studio.module.css';
@@ -82,10 +83,9 @@ export default async function StudioPage() {
   {result.status === 200 ? <div className={styles.panes}>
    <Operations summary={result.summary} />
    <AppStatus modules={result.summary.modules} />
-  </div> : result.status === 401 ? <>
-   <p>Sign in, then open LVZ Studio from Manage.</p>
-   <Row title="Sign in to LV Zion" href="/sign-in" />
-  </> : result.status === 403 ? <p>Studio is available to the LV Zion owner.</p> : <>
+  </div> : result.status === 401 ? (
+   <Row title="Sign in to LV Zion" href={signInTo('studio')} />
+  ) : result.status === 403 ? <p>Studio is available to the LV Zion owner.</p> : <>
    <p role="status">Studio status is temporarily unavailable.</p>
    <Row title="Try again" href="/studio" />
   </>}
