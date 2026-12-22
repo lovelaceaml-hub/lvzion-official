@@ -1626,6 +1626,14 @@
  },
  "unapplied_repository_migrations": [
   {
+   "name": "studio_owner_summary",
+   "repository_version": "20261224090000",
+   "source": "supabase/migrations/20261224090000_studio_owner_summary.sql",
+   "status": "not applied",
+   "note": "Read-only owner Studio aggregates. Requires Work Mission teams and team leaders, and the existing Talk reports migration.",
+   "source_sha256": "576a954d1f7642db8451f9e12e42ada9b21e0930c68d2f06be710575de84c3e8"
+  },
+  {
    "name": "work_mission_response_team",
    "repository_version": "20261224061000",
    "source": "supabase/migrations/20261224061000_work_mission_response_team.sql",
