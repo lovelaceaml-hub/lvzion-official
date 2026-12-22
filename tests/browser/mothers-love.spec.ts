@@ -54,14 +54,27 @@ test('an overlapping feed refresh cannot discard the older page',async({page})=>
  await expect(page.locator('.ml-card')).toHaveCount(100);
  let release!:()=>void;
  const held=new Promise<void>(resolve=>{release=resolve;});
- const feedRequest=page.waitForRequest(request=>new URL(request.url()).pathname==='/api/mothers-love');
+ const isHead=(request:{url():string})=>new URL(request.url()).pathname==='/api/mothers-love'&&!new URL(request.url()).search;
+ const feedRequest=page.waitForRequest(isHead);
+ const aborted=page.waitForEvent('requestfailed',isHead);
  await page.route('**/api/mothers-love',async route=>{await held;await route.abort().catch(()=>{});},{times:1});
  await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
  await feedRequest;
  try{
   await page.getByRole('button',{name:'Show older'}).click();
   await expect(page.locator('.ml-card')).toHaveCount(130);
+  await aborted;
  }finally{release();}
+ await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('a failed send-page read can be retried without a reload',async({page})=>{
+ await api(page,fresh({items:[]}));
+ await page.route('**/api/mothers-love',route=>route.fulfill({status:503,json:{error:'Feed unavailable.'}}),{times:1});
+ await page.goto('/mothers-love/send');
+ await expect(page.getByRole('alert')).toHaveText('Feed unavailable.');
+ await page.getByRole('button',{name:'Try again'}).click();
+ await expect(page.getByLabel('Who are you thanking?')).toBeVisible();
  await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
