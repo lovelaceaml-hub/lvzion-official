@@ -113,6 +113,7 @@ export function matchPaste(cells:readonly SheetCell[],plan:PlanData,catalog:Cata
   if(!service){problem(c,options.length?'Two services match; add the Worship column.':'No such service this month.');continue;}
   if(Date.parse(service.startsAt)<=now){problem(c,'This service has started.');continue;}
   if(!service.applies.includes(duty)){problem(c,'This service has no such duty.');continue;}
+  if(service.heldDutyIds?.includes(duty)){problem(c,'Match pending. The existing assignment stays.');continue;}
   const who=matchName(plan.roster,c.member);
   if('reason' in who){problem(c,who.reason==='shared'?'Two people in this department have this name.':'No one in this department has this name.');continue;}
   const m=who.person;

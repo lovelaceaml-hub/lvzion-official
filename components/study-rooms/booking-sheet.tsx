@@ -13,7 +13,7 @@ type Props={booking:Booking|null;schedule:Schedule;submit:(command:BookingComman
  * a room manager also sees the full detail, keeps a private note and can release the booking with a reason.
  */
 export function BookingSheet({booking:b,schedule:s,submit,onClose,onPriority}:Props){
- const dialog=useRef<HTMLDialogElement>(null),requestId=useRef('');
+ const dialog=useRef<HTMLDialogElement>(null),releaseReason=useRef<HTMLInputElement>(null),requestId=useRef('');
  const [note,setNote]=useState(''),[savedNote,setSavedNote]=useState(''),[reason,setReason]=useState(''),[releasing,setReleasing]=useState(false);
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
  useEffect(()=>{
@@ -21,6 +21,7 @@ export function BookingSheet({booking:b,schedule:s,submit,onClose,onPriority}:Pr
   setNote(b.note??'');setSavedNote(b.note??'');setReason('');setReleasing(false);setError('');setMessage('');requestId.current=crypto.randomUUID();
   if(!dialog.current?.open)dialog.current?.showModal();
  },[b]);
+ useEffect(()=>{if(releasing)releaseReason.current?.focus();},[releasing]);
  if(!b)return <dialog ref={dialog} className="ui-sheet sr-dialog" aria-label="Booking" onClose={onClose}/>;
 
  const names=resourceNames(s.resources,bookingResources(b),'Resource');
@@ -60,7 +61,7 @@ export function BookingSheet({booking:b,schedule:s,submit,onClose,onPriority}:Pr
   {canRelease&&!releasing&&<button type="button" className="ui-button ui-button-secondary ui-button-block" disabled={busy} onClick={()=>setReleasing(true)}>Release this booking</button>}
   {canRelease&&releasing&&<div className="sr-release">
    <p className="ui-hint">{b.day===s.today&&b.start<s.nowMinute?'It is under way, so it ends at the next half-hour.':'It is cancelled.'} The member is told, with your reason.</p>
-   <label className="ui-field">Reason<input className="ui-input" required minLength={5} maxLength={240} value={reason} disabled={busy} onChange={e=>setReason(e.target.value)}/></label>
+   <label className="ui-field">Reason<input ref={releaseReason} className="ui-input" required minLength={5} maxLength={240} value={reason} disabled={busy} onChange={e=>setReason(e.target.value)}/></label>
    <div className="sr-sheet-actions">
     <button type="button" className="ui-button ui-button-danger ui-button-block" disabled={busy||!validReason(reason)} onClick={()=>{void release();}}>Confirm release</button>
     <button type="button" className="ui-button ui-button-secondary ui-button-block" disabled={busy} onClick={()=>setReleasing(false)}>Keep booking</button>
@@ -76,15 +77,17 @@ export function BookingSheet({booking:b,schedule:s,submit,onClose,onPriority}:Pr
 /** What happened to your bookings, newest first, until you dismiss it. */
 export function NoticeList({schedule:s,submit,onReserve}:{schedule:Schedule;submit:(command:BookingCommand)=>Promise<void>;onReserve:(day:string)=>void}){
  const [busy,setBusy]=useState('');
+ const [error,setError]=useState<{id:string;message:string}|null>(null);
  const notices=s.notices??[];
  if(!notices.length)return null;
  return <section className="sr-notices" aria-label="Changes to your bookings">
-  {notices.map(n=><article key={n.id} className="ui-notice sr-notice" data-tone="warning" role="status">
+  {notices.map(n=><article key={n.id} className="ui-notice sr-notice" data-tone="warning">
    <p>{noticeSentence(n)}</p>
    {n.reason&&<p className="sr-notice-reason">Reason: {n.reason}</p>}
+   {error?.id===n.id&&<p role="alert" className="sr-notice-reason">{error.message}</p>}
    <div className="sr-notice-actions">
     {n.day>=s.today&&<button type="button" className="ui-button ui-button-secondary" onClick={()=>onReserve(n.day)}>Reserve another time</button>}
-    <button type="button" className="ui-button ui-button-quiet" disabled={busy===n.id} onClick={()=>{setBusy(n.id);void submit({requestId:crypto.randomUUID(),action:'notice_seen',noticeId:n.id}).catch(()=>{/* It stays listed; the next refresh shows it again. */}).finally(()=>setBusy(''));}}>Dismiss</button>
+    <button type="button" className="ui-button ui-button-quiet" disabled={Boolean(busy)} onClick={()=>{setBusy(n.id);setError(null);void submit({requestId:crypto.randomUUID(),action:'notice_seen',noticeId:n.id}).catch(()=>setError({id:n.id,message:'Could not dismiss this notice. Try again.'})).finally(()=>setBusy(''));}}>{busy===n.id?'Dismissing…':'Dismiss'}</button>
    </div>
   </article>)}
  </section>;

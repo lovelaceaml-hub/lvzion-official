@@ -26,8 +26,10 @@ export default function GospelPlan({data,error,week,onWeek,send,busy}:Props){
  const leader=data.me.groupLeader||data.me.unitLeader;
  return <div className="gg-stack">
   <WeekSwitch week={data.week} today={data.today} onWeek={onWeek} busy={busy}/>
-  <GospelReview data={data} leader={leader}/>
-  <PlanSection data={data} send={send} busy={busy}/>
+  <div className="gg-duo">
+   <GospelReview data={data} leader={leader}/>
+   <PlanSection data={data} send={send} busy={busy}/>
+  </div>
   <OverseerRequests data={data} send={send} busy={busy} leader={leader}/>
  </div>;
 }
@@ -38,17 +40,17 @@ function WeekSwitch({week,today,onWeek,busy}:{week:string;today:string;onWeek:(w
   <button type="button" className="gg-round" aria-label="Previous week" disabled={busy} onClick={()=>onWeek(addDays(week,-7))}>‹</button>
   <p><strong>{weekTitle(week,today)}</strong><span>{dayLabel(week)} to {dayLabel(addDays(week,6))}</span></p>
   <button type="button" className="gg-round" aria-label="Next week" disabled={busy} onClick={()=>onWeek(addDays(week,7))}>›</button>
-  {week!==current&&<button type="button" className="ui-button ui-button-secondary gg-small-action" onClick={()=>onWeek(current)}>This week</button>}
+  {week!==current&&<button type="button" className="ui-button ui-button-secondary gg-small-action gg-week-current" disabled={busy} onClick={()=>onWeek(current)}>This week</button>}
  </div>;
 }
 
 function GospelReview({data,leader}:{data:Workspace;leader:boolean}){
  const s=data.weekSummary,published=data.plan?.published;
  const cells:[string,number][]=s?[['Sessions',s.sessions],['Proposed',s.proposed],['Awaiting partner',s.awaiting],['Confirmed',s.confirmed],['Results in',s.resultsRecorded],['Result needed',s.resultsNeeded]]:[];
- return <Section title="Gospel review" note={leader?'This week in Preaching for your group. Counts only, no names.':undefined}>
+ return <Section title="Gospel review" note={leader?'Group totals from Preaching.':undefined}>
   {leader&&s&&<dl className="gg-totals gg-summary" aria-label="Preaching this week">{cells.map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
   {published?.review?<p className="gg-published">{published.review}</p>
-   :<Empty title={leader?'No review has been published for this week.':'Your group has not published a review for this week.'}/>}
+   :<Empty title="No review published this week."/>}
  </Section>;
 }
 
@@ -57,15 +59,15 @@ function PlanSection({data,send,busy}:{data:Workspace;send:(a:Action,p:Record<st
  const [editing,setEditing]=useState(false);
  const [form,setForm]=useState({review:'',plan:'',nextAction:'',responsibleId:''});
  const changed=draft&&draft.version!==draft.publishedVersion;
- return <Section title="Gospel plan" note={plan?.canEdit?'Your draft stays with leaders until it is published to the group.':undefined}
-  action={plan?.canEdit?<CardAction onClick={()=>{setForm({review:draft?.review??'',plan:draft?.plan??'',nextAction:draft?.nextAction??'',responsibleId:draft?.responsibleId??''});setEditing(true);}}>{draft?'Edit draft':'Start draft'}</CardAction>:undefined}>
+ return <Section title="Gospel plan" note={plan?.canEdit?'Drafts stay with leaders until published.':undefined}
+  action={plan?.canEdit?<CardAction disabled={busy} onClick={()=>{setForm({review:draft?.review??'',plan:draft?.plan??'',nextAction:draft?.nextAction??'',responsibleId:draft?.responsibleId??''});setEditing(true);}}>{draft?'Edit draft':'Start draft'}</CardAction>:undefined}>
   {published?<div className="gg-published">
    <p>{published.plan||'No activities listed.'}</p>
    {published.nextAction&&<p><strong>Next:</strong> {published.nextAction}{published.responsible?' · '+published.responsible:''}</p>}
-   <p className="gg-fine">Published {dayLabel(published.publishedAt.slice(0,10))} · version {published.version}</p>
-  </div>:<Empty title="No plan has been published for this week."/>}
+   <p className="gg-fine">Published {dayLabel(published.publishedAt.slice(0,10))}</p>
+  </div>:<Empty title="No plan published this week."/>}
   {draft&&<div className="gg-draft">
-   <p className="gg-fine"><strong>Leader draft</strong> · version {draft.version}{changed?' · not yet published':' · same as published'}</p>
+   <p className="gg-fine"><strong>Leader draft</strong>{changed?' · Unpublished':' · Published'}</p>
    {draft.plan&&<p>{draft.plan}</p>}
    {plan?.canPublish&&changed&&<button type="button" className="ui-button ui-button-block" disabled={busy} onClick={()=>send('plan.publish',{week:data.week,expected:draft.version})}>Publish to group</button>}
    {!plan?.canPublish&&changed&&<p className="gg-fine">A leader with publishing authority publishes the draft.</p>}
@@ -94,8 +96,8 @@ function OverseerRequests({data,send,busy,leader}:{data:Workspace;send:LeaderSen
  const visible=leader||data.me.overseer||data.requests.length>0;
  if(!visible)return null;
  return <Section title="Request for overseer" note="Shared only between the requesting leader and the assigned overseer."
-  action={leader&&reviewers.length?<CardAction onClick={()=>{setReviewerId(reviewers[0].id);setBody('');setCreating(true);}}>New request</CardAction>:undefined}>
-  {leader&&!reviewers.length&&<Empty title="No overseer has been assigned to your group yet."/>}
+  action={leader&&reviewers.length?<CardAction disabled={busy} onClick={()=>{setReviewerId(reviewers[0].id);setBody('');setCreating(true);}}>New request</CardAction>:undefined}>
+  {leader&&!reviewers.length&&<Empty title="No overseer assigned to this group."/>}
   {data.requests.length?<ul className="gg-rows">{data.requests.map(r=><li key={r.id}><button type="button" className="gg-row" onClick={()=>setOpenId(r.id)}>
    <strong>{r.asReviewer?'From '+r.author+' · '+r.groupName:'To '+r.reviewer}</strong>
    <span className="gg-row-meta">{requestStatus[r.status]}{r.nextActor===(r.asReviewer?'reviewer':'requester')?' · your turn':''}</span>
@@ -105,7 +107,7 @@ function OverseerRequests({data,send,busy,leader}:{data:Workspace;send:LeaderSen
    <form className="gg-form" onSubmit={async e=>{e.preventDefault();if(await send('request.create',{week:data.week,reviewerId,body}))setCreating(false);}}>
     <Picker label="Overseer" value={reviewerId} onChange={setReviewerId} options={reviewers.map(r=>({value:r.id,label:r.name}))}/>
     <label className="ui-field">Request<textarea className="ui-input" rows={4} required maxLength={1200} value={body} onChange={e=>setBody(e.target.value)}/></label>
-    <button className="ui-button ui-button-block" disabled={busy||!reviewerId}>Send request</button>
+    <button className="ui-button ui-button-block" disabled={busy||!reviewerId||!body.trim()}>Send request</button>
    </form>
   </Sheet>
   <RequestSheet request={open} send={send} busy={busy} onClose={()=>setOpenId(null)}/>

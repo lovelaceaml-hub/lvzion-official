@@ -99,7 +99,30 @@ test('students, prayer and care, calendar and attendance',async({page})=>{
   await expect(page.locator('.gg-service',{hasText:'Fictional Sabbath Morning'})).toContainText('Church service');
   await capture(page,'our-group-calendar-leader');
   await tab(page,'Overview');
-  await expect(page.getByRole('heading',{name:'Our group at a glance'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Group totals'})).toBeVisible();
   await capture(page,'our-group-overview-leader');
+ }finally{await gg.close();}
+});
+
+test('Our Group uses equal Duo panes and collapses beside Little',async({page})=>{
+ const gg=await openGroupGoals(page,{as:member.isla,gospel:true});
+ try{
+  for(const section of ['Students','Goals','Calendar','Gospel review and plan']){
+   await tab(page,section);
+   const layout=page.locator('#gg-panel .gg-duo');
+   await expect(layout).toBeVisible();
+   for(const [width,height,beside,two] of [
+    [320,720,false,false],[390,844,false,false],[466,678,false,false],
+    [669,951,false,true],[951,669,false,true],[669,951,true,false],
+   ] as const){
+    await page.setViewportSize({width,height});
+    await page.evaluate(value=>document.documentElement.toggleAttribute('data-lvz-beside',value),beside);
+    const columns=await layout.evaluate(node=>getComputedStyle(node).gridTemplateColumns.split(' ').map(parseFloat));
+    expect(columns).toHaveLength(two?2:1);
+    if(two)expect(Math.abs(columns[0]-columns[1])).toBeLessThan(1);
+    expect(await layout.evaluate(node=>node.scrollWidth<=node.clientWidth+1)).toBe(true);
+   }
+   await page.evaluate(()=>document.documentElement.removeAttribute('data-lvz-beside'));
+  }
  }finally{await gg.close();}
 });

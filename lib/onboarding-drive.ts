@@ -6,7 +6,7 @@
  */
 export type MatchState='open'|'confirmed'|'exception'|'skipped';
 export type MatchRow={id:string;name:string;state:MatchState;version:number;note:string|null;decidedAt:string|null;decidedBy:string|null;suggestedId:string|null;memberId:string|null;sharedRecord:boolean};
-export type DriveMember={id:string;name:string;status:'active'|'intake';place:string;hasLogin:boolean};
+export type DriveMember={id:string;name:string;status:'active'|'intake';place:string;hasLogin:boolean;placementCategory?:string|null};
 export type Readiness={activeMembers:number;withLogin:number;placed:number;openInvitations:number;unassigned:number;rows:number;open:number;exceptions:number;confirmed:number;skipped:number;confirmedWithLogin:number;confirmedMembers:number};
 export type Drive={source:'worship-duty';owner:boolean;rows:MatchRow[];members:DriveMember[];approval:{approvedAt:string;approvedBy:string|null;rows:number;current:boolean}|null;readiness:Readiness};
 export type MatchCommand=
@@ -48,7 +48,7 @@ export function parseDrive(value:unknown):Drive{
   return {id:r.id,name:r.name,state:r.state as MatchState,version:r.version as number,note:text(r.note),decidedAt:text(r.decidedAt),decidedBy:text(r.decidedBy),suggestedId:text(r.suggestedId),memberId:text(r.memberId),sharedRecord:r.sharedRecord===true};});
  const members=d.members.map(raw=>{const m=raw as Record<string,unknown>;
   if(typeof m.id!=='string'||typeof m.name!=='string')throw new Error('The match list could not be read.');
-  return {id:m.id,name:m.name,status:m.status==='intake'?'intake' as const:'active' as const,place:typeof m.place==='string'?m.place:'Unassigned',hasLogin:m.hasLogin===true};});
+  return {id:m.id,name:m.name,status:m.status==='intake'?'intake' as const:'active' as const,place:typeof m.place==='string'?m.place:'Unassigned',hasLogin:m.hasLogin===true,placementCategory:text(m.placementCategory)};});
  const r=d.readiness as Record<string,unknown>;
  const readiness:Readiness={activeMembers:n(r.activeMembers),withLogin:n(r.withLogin),placed:n(r.placed),openInvitations:n(r.openInvitations),unassigned:n(r.unassigned),rows:n(r.rows),open:n(r.open),exceptions:n(r.exceptions),confirmed:n(r.confirmed),skipped:n(r.skipped),confirmedWithLogin:n(r.confirmedWithLogin),confirmedMembers:n(r.confirmedMembers)};
  const a=d.approval as Record<string,unknown>|null;

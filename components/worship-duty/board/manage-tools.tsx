@@ -1,4 +1,5 @@
 'use client';
+import {departmentLabel} from '../../../lib/worship-duty/domain';
 /**
  * Manage, Slice 2 (one app plan, thread A1): Fill, Checks and People for one department and month.
  * Fill runs here with the duty app's rules (lib/worship-duty/fill.ts) and proposes; nothing changes until
@@ -47,8 +48,8 @@ export default function ManageTools({departments,client,onSaved}:{departments:st
  return <section className="wdb wdb-manage" aria-label="Fill, checks and people" data-pastel="sky">
   <h2 className="ui-section-title">Fill, checks and people</h2>
   <div className="wdb-manage-bar">
-   {departments.length>1&&<Picker label="Department" hideLabel value={department} options={departments.map(d=>({value:d,label:d}))} onChange={setDepartment}/>}
-   {departments.length===1&&<strong className="wdb-manage-dept">{department}</strong>}
+   {departments.length>1&&<Picker label="Department" hideLabel value={department} options={departments.map(d=>({value:d,label:departmentLabel(d)}))} onChange={setDepartment}/>}
+   {departments.length===1&&<strong className="wdb-manage-dept">{departmentLabel(department)}</strong>}
    <div className="wdb-monthbar wdb-monthbar-small">
     <h3>{monthName(month)}</h3>
     <button type="button" className="wdb-round" aria-label="Previous month" onClick={()=>setMonth(addMonths(month,-1))}><ChevronLeft size={20}/></button>
@@ -65,7 +66,7 @@ export default function ManageTools({departments,client,onSaved}:{departments:st
    {view==='fill'&&<FillView key={plan.department+plan.from} plan={plan} catalog={catalog} act={act} api={api}/>}
    {view==='fill'&&<PasteView key={'paste'+plan.department+plan.from} plan={plan} catalog={catalog} act={act} api={api}/>}
    {view==='checks'&&<ChecksView plan={plan} catalog={catalog}/>}
-   {view==='cover'&&<LeaderCover key={department} client={api} catalog={catalog} department={department}/>}
+   {view==='cover'&&<LeaderCover key={department} client={api} catalog={catalog} department={department} isHeld={(serviceId,dutyId)=>plan.services.some(s=>s.id===serviceId&&s.heldDutyIds?.includes(dutyId))}/>}
    {view==='feedback'&&plan?.owner&&<FeedbackInbox client={api}/>}
    {view==='people'&&<PeopleView plan={plan} catalog={catalog} act={act} api={api}/>}
   </fieldset>}
@@ -140,7 +141,7 @@ function PasteView({plan,catalog,act,api}:{plan:PlanData;catalog:Catalog;act:Act
  };
  return <div className="wdb-paste">
   <h3 className="ui-section-title">From a sheet</h3>
-  {!result&&<><p className="wdb-note">Copy the rows from the duty sheet or an xlsx file (with the header line) and paste them here. Only {plan.department} duties this month are used.</p>
+  {!result&&<><p className="wdb-note">Copy the rows from the duty sheet or an xlsx file (with the header line) and paste them here. Only {departmentLabel(plan.department)} duties this month are used.</p>
    <button type="button" className="ui-button ui-button-secondary" onClick={()=>setOpen(true)}>Paste from a sheet</button></>}
   <Sheet open={open} title="Paste from a sheet" onClose={()=>setOpen(false)}>
    <p className="wdb-note">Columns: Date, Service, Worship, Duty, Member. Dates like Sat, Jan 02. Nothing is saved until you check the list and tap Save.</p>
@@ -169,15 +170,15 @@ function PasteView({plan,catalog,act,api}:{plan:PlanData;catalog:Catalog;act:Act
 
 function ChecksView({plan,catalog}:{plan:PlanData;catalog:Catalog}){
  const {list,load}=checks(plan,catalog);
- const groups=[['double','Double duties'],['empty','Empty duties'],['away','On duty while away']] as const;
+ const groups=[['double','Double duties'],['empty','Empty duties'],['away','On duty while away'],['pending','Match pending']] as const;
  const who=(c:{name:string|null})=>c.name??'A member of another department';
  return <div className="wdb-checks">
   <p className="wdb-note">The next four weeks.</p>
   {list.length===0&&<Glass className="wdb-empty"><EmptyState icon={<Check/>} title="All clear">No double duties, empty duties or members away.</EmptyState></Glass>}
   {groups.map(([kind,title])=>{const rows=list.filter(c=>c.kind===kind);return rows.length>0&&<div key={kind} className="wdb-task-group">
-   <h3 className="ui-section-title">{title} <Tag tone={kind==='empty'?'warning':'danger'}>{rows.length}</Tag></h3>
+   <h3 className="ui-section-title">{title} <Tag tone={kind==='pending'?undefined:kind==='empty'?'warning':'danger'}>{rows.length}</Tag></h3>
    <ul className="wdb-task-list">{rows.map((c,i)=><li key={i}><div><strong>{c.duties.map(d=>dutyName(catalog,d)).join(' and ')}</strong>
-    <small>{dayShort(c.date)} · {vegasClock(c.startsAt)} · {c.worship} {c.period}{c.kind!=='empty'?' · '+who(c):''}</small></div></li>)}</ul>
+    <small>{dayShort(c.date)} · {vegasClock(c.startsAt)} · {c.worship} {c.period}{c.memberId?' · '+who(c):''}</small></div></li>)}</ul>
   </div>;})}
   <h3 className="ui-section-title">Load</h3>
   {load.length===0?<Glass className="wdb-empty"><EmptyState icon={<UsersRound/>} title="No one on the list yet">Members join a department in Organization.</EmptyState></Glass>

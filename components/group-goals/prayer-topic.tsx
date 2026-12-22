@@ -20,7 +20,7 @@ function PrayerAction({children,onClick,disabled}:{children:ReactNode;onClick:()
 export function PrayerTopicPanel({topic,mode,order,close}:{topic:CareItem;mode:'counts'|'replies';order:number;close:()=>void}){
  const title=useRef<HTMLHeadingElement>(null);
  useEffect(()=>{title.current?.focus();},[]);
- return <section id={'prayer-panel-'+topic.id} className="ui-glass gg-prayer-panel" style={{order}}
+ return <section id={'prayer-panel-'+topic.id} className="gg-prayer-panel" style={{order}}
   aria-labelledby={'prayer-title-'+topic.id}>
   <div className="gg-prayer-heading">
    <div><h3 id={'prayer-title-'+topic.id} ref={title} tabIndex={-1}>{mode==='counts'?'Prayer count':'Replies'}</h3>
@@ -69,10 +69,10 @@ function PrayerCountsPanel({topic}:{topic:CareItem}){
  const valid=/^\d+$/.test(value)&&Number.isSafeInteger(count)&&count<=MAX_COUNT;
  const min=vegasDay(new Date(topic.createdAt));
  return <>
-  <div className="gg-prayer-totals" aria-label="Topic totals">
-   <div><strong>You</strong><small>{totals(data.personal.activeDays,data.personal.total)}</small></div>
-   <div><strong>Group</strong><small>{totals(data.group.activeDays,data.group.total)}</small></div>
-  </div>
+  <dl className="gg-prayer-totals" aria-label="Topic totals">
+   <div><dt>You</dt><dd>{totals(data.personal.activeDays,data.personal.total)}</dd></div>
+   <div><dt>Group</dt><dd>{totals(data.group.activeDays,data.group.total)}</dd></div>
+  </dl>
   <form className="gg-form" aria-busy={busy} onSubmit={async event=>{
    event.preventDefault();
    if(!draft||!valid||count===(saved?.count??0)||busy||conflict)return;
@@ -81,7 +81,7 @@ function PrayerCountsPanel({topic}:{topic:CareItem}){
     setDraft(null);
    });
   }}>
-   <label className="ui-field">Date <small>Las Vegas</small>
+   <label className="ui-field"><span className="gg-prayer-date-label">Date <small>{date===data.today?'Today · Las Vegas':'Las Vegas'}</small></span>
     <input className="ui-input" type="date" required min={min} max={data.today} value={date} disabled={busy}
      onChange={event=>{if(event.target.value){setChosenDay(event.target.value);setDraft(null);}}}/>
    </label>
@@ -97,11 +97,11 @@ function PrayerCountsPanel({topic}:{topic:CareItem}){
       onClick={()=>setValue(String(count+1))}>+</button>
     </div>
     <p className="ui-hint" id={'prayer-sharing-'+topic.id}>
-     {data.people!==undefined?'Your group can see your name and prayer counts.':'Your count contributes to the group total.'} Save 0 to clear this date.
+     {data.people!==undefined?'Your group can see your name and prayer counts.':'Your count contributes to the group total.'} Save 0 to clear the day.
     </p>
    </div>
    {conflict?<div className="ui-notice" data-tone="warning" role="alert">
-    <p>The saved count for this date changed to {saved?.count??0}. Review it before making another change.</p>
+    <p>The saved count changed to {saved?.count??0}. Review it before saving.</p>
     <PrayerAction onClick={reviewLatest} disabled={busy}>Review latest count</PrayerAction>
    </div>:<Status notice={notice}/>}
    <button className="ui-button" type="submit" disabled={busy||!draft||conflict||!valid||count===(saved?.count??0)}>{busy?'Saving…':'Save count'}</button>
@@ -120,7 +120,7 @@ function PrayerContributors({people}:{people:PrayerContributor[]}){
     <thead><tr><th scope="col">Las Vegas date</th><th scope="col">Count</th></tr></thead>
     <tbody>{[...person.daily].reverse().map(day=><tr key={day.date}><th scope="row">{dayLabel(day.date,false)}</th><td>{day.count}</td></tr>)}</tbody>
    </table>
-  </details></li>)}</ul>:<p className="ui-hint">No one has logged a count yet.</p>}
+  </details></li>)}</ul>:<p className="ui-hint">No contributors yet.</p>}
  </section>;
 }
 

@@ -23,9 +23,9 @@ export default function HomeCardSettings(){
  },[]);
  return <main className="ui-page"><div className="ui-main ui-narrow appearance-main notify-main">
   <FrameControls {...controls}/>
-  <PageHeading title="Home cards" lede="Choose which cards Home shows on this device. A card appears only when its app is open to you and has something to show."/>
+  <PageHeading title="Home cards" lede="Show on this device when available."/>
   <div className="settings-card notify-card">
-   {HOME_CARD_LIST.map(c=><label key={c.id} className="notify-row notify-switch"><span className="settings-text"><strong>{c.title}</strong><small>{c.detail}</small></span>
+   {HOME_CARD_LIST.map(c=><label key={c.id} className="notify-row notify-switch"><span className="settings-text"><strong>{c.title}</strong></span>
     <input type="checkbox" role="switch" disabled={hidden===null} checked={hidden!==null&&!hidden.includes(c.id)} aria-label={c.title}
      onChange={e=>{const saved=setHidden(c.id,!e.target.checked);setStatus(saved?(e.target.checked?c.title+' shows on Home.':c.title+' is hidden from Home.'):'This browser could not save your choice.');}}/></label>)}
   </div>

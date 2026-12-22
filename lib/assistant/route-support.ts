@@ -1,5 +1,7 @@
 import 'server-only';
 import {authAdminClient,requireMember} from '../server/supabase';
+import {parseModuleFeed} from '../app-runtime';
+import {teamRpc} from '../morning-prayer/server';
 import {body} from '../server/http';
 import {contactsReleaseEnabled} from '../server/contacts';
 import {worshipOperationalEnabled} from '../worship-duty/activation';
@@ -21,9 +23,16 @@ async function authorize():Promise<RpcClient>{
   if(actor.error||typeof actor.data!=='string')throw new Error('Membership access unavailable');
   const access=assistantAccess(process.env,actor.data);
   if(access==='denied')throw new WorshipError('Little Assistant is not turned on for this account.',503,'disabled');
-  return {readOnlyPilot:access==='pilot',rpc:(name,args)=>assistantServerWrites.has(name)
-   ?admin.rpc(name,{...args,p_actor:actor.data})
-   :member.rpc(name,args)};
+  const workMissionTeams=process.env.LVZ_WORK_MISSION_TEAMS_ENABLED==='true';
+  return {readOnlyPilot:access==='pilot',workMissionTeams,rpc:(name,args,team)=>{
+   const workMission=name==='mpg_live_home'||name==='mpg_live_command';
+   if((workMission&&workMissionTeams!==(team!==undefined))||(!workMission&&team!==undefined))
+    return Promise.resolve({data:null,error:{code:'42501'}});
+   if(team)return teamRpc(team,member.rpc(name,args));
+   if(assistantServerWrites.has(name))return admin.rpc(name,{...args,p_actor:actor.data});
+   if(name==='member_module_home')return member.rpc(name,args).then(({data,error})=>({data:error?null:parseModuleFeed(data),error}));
+   return member.rpc(name,args);
+  }};
  }catch(error){if(error instanceof WorshipError)throw error;throw new WorshipError('Sign in to an authorized member account.',401,'session');}
 }
 /** Areas whose module has its own release switch follow it; the rest are gated by their database functions. */

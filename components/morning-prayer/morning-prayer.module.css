@@ -1,56 +1,54 @@
-/*
- * Work Mission Morning Prayer in the shared Liquid Opal material
- * (Atlas mission-home, mission-schedule, mission-session, mission-materials, mission-manage).
- * Built only from styles/lvz-tokens.css and the shared ui- classes; the linen palette comes from
- * the work-mission tokens. No colours, font names or pixel radii are defined here.
- */
-
 /* Page frame: one reading column; the top tabs appear from 900px, the dock serves phones. */
 .main{max-width:calc(var(--lvz-reading-max) + 2 * var(--lvz-gutter))}
 .content{min-height:50dvh}
+.teamControl{max-width:calc(var(--lvz-reading-max) + 2 * var(--lvz-gutter));padding-block:0 var(--lvz-space-2)}
+.teamControl :global(.ui-segmented){width:min(100%,18rem)}
+.teamControl :global(.ui-segmented)>button{flex:1 1 0;min-height:var(--lvz-tap);overflow-wrap:anywhere;white-space:normal}
+.overviewWidth{container:wm-overview / inline-size}
+.overviewPanes{display:grid;gap:var(--lvz-space-3);align-items:start}
+.overviewPanes>*{min-width:0}
+.overviewAside{container:wm-overview-aside / inline-size}
+.overviewAside :global(.ui-section-head){margin-top:0}
+@container wm-overview (min-width:580px){
+ .overviewPanes{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--lvz-pane-gap,var(--lvz-space-4))}
+}
+@container wm-overview-aside (max-width:365px){
+ .overviewAside .week :global(.ui-daystrip){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}
+}
+:global(html[data-lvz-beside]) .overviewPanes{grid-template-columns:1fr}
 .screen{display:flex;flex-direction:column;min-width:0}
-.screen>:global(.ui-glass),.screen>section,.screen>:global(.ui-hero){margin-bottom:var(--lvz-space-4)}
-.screen>section>:global(.ui-glass){margin-bottom:0}
+.screen>section{margin-bottom:var(--lvz-space-4)}
 .topTabs{display:none}
 @media (min-width:900px){.topTabs{display:flex}}
 .state{margin-top:var(--lvz-space-4)}
 
 .quiet{margin:0;color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm)}
-.quietLine{margin:var(--lvz-space-3) 0 0;color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm)}
-.hint{margin:var(--lvz-space-3) 0 0;text-align:center;color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm)}
 .actions{display:flex;flex-wrap:wrap;gap:var(--lvz-space-2);margin-top:var(--lvz-space-4)}
-.actions>*{flex:1 1 auto;white-space:nowrap}
+.actions>*{flex:1 1 auto;min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:center}
 .tags{display:flex;flex-wrap:wrap;gap:var(--lvz-space-2)}
-.cardTitle{margin:0;font:var(--lvz-display-weight) var(--lvz-text-xl)/1.15 var(--lvz-font-display);letter-spacing:-.03em;color:var(--lvz-ink);overflow-wrap:anywhere}
-.card>p:first-child{margin-top:0}
+.cardTitle{margin:0;font:var(--lvz-weight-strong) var(--lvz-text-md)/1.35 var(--lvz-font-sans);color:var(--lvz-ink);overflow-wrap:anywhere}
 .external{margin:var(--lvz-space-2) 0 0;text-align:center;font-size:var(--lvz-text-sm)}
 .back{align-self:flex-start;display:inline-flex;align-items:center;gap:var(--lvz-space-1);min-height:var(--lvz-tap);margin:var(--lvz-space-1) 0 0;padding:0 var(--lvz-space-2) 0 0;border:0;background:none;color:var(--lvz-accent);font-size:var(--lvz-text-sm);font-weight:var(--lvz-weight-bold)}
 .round{flex:none;display:grid;place-items:center;width:var(--lvz-tap);height:var(--lvz-tap);padding:0;border:var(--lvz-glass-border);border-radius:var(--lvz-radius-round);background:var(--lvz-glass-strong);box-shadow:var(--lvz-glass-shadow);color:var(--lvz-accent)}
 .round:hover{background:var(--lvz-accent-soft)}
 
-/* Hero: the one filled gradient card (weekly focus, or the next gathering when there is no focus). */
-.hero{align-items:flex-start}
-.hero :global(.ui-hero-copy){flex:1;gap:var(--lvz-space-2)}
-.hero .heroTag{margin:0;font:var(--lvz-weight-bold) var(--lvz-text-xs)/1.3 var(--lvz-font-sans);letter-spacing:.08em;text-transform:uppercase}
-.heroTitle{margin:var(--lvz-space-1) 0 0;font:var(--lvz-display-weight) var(--lvz-text-2xl)/1.08 var(--lvz-font-display);letter-spacing:-.04em;overflow-wrap:anywhere;text-wrap:balance}
-.hero .heroSummary{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-.hero .tags :global(.ui-tag){background:transparent;border-color:currentColor;color:inherit}
-.heroActions{display:flex;flex-wrap:wrap;gap:var(--lvz-space-2);margin-top:var(--lvz-space-2)}
-.heroWeeks{display:flex;gap:var(--lvz-space-1);align-self:stretch;margin-top:var(--lvz-space-3);padding:var(--lvz-space-1);border:1px solid color-mix(in srgb,var(--lvz-on-accent) 40%,transparent);border-radius:var(--lvz-radius-round);background:color-mix(in srgb,var(--lvz-on-accent) 14%,transparent)}
-.heroWeeks button{flex:1;min-width:0;min-height:var(--lvz-tap);padding:0;border:0;border-radius:var(--lvz-radius-round);background:none;color:inherit;font-size:var(--lvz-text-sm);font-weight:var(--lvz-weight-strong);white-space:nowrap}
-.heroWeeks button[aria-pressed=true]{background:var(--lvz-on-accent);color:var(--lvz-accent-strong);box-shadow:var(--lvz-glass-shadow)}
-.heroWeeks button:focus-visible{outline-color:var(--lvz-on-accent)}
-@media (max-width:359px){.heroTitle{font-size:var(--lvz-text-xl)}}
+/* Overview and member lists share the open canvas and quiet section labels. */
+.compactSection{display:grid;gap:var(--lvz-space-2);min-width:0;padding-block:var(--lvz-space-2)}
+.compactSection>h2{margin:0}
+.compactSection .actions{margin-top:var(--lvz-space-1)}
+.compactSection .actions>*{flex:0 1 auto}
+.compactList :global(.ui-row),.screen .rowWrap{min-height:var(--lvz-tap);padding-block:var(--lvz-space-1)}
+.rowIcon,.screen :global(.ui-icon-box){display:grid;place-items:center;flex:none;width:20px;height:20px;min-width:0;padding:0;border:0;border-radius:0;box-shadow:none;background:none;color:var(--lvz-ink-quiet)}
+.rowIcon svg,.screen :global(.ui-icon-box)>svg{width:18px;height:18px;flex:none}
+.focusWeeks{display:flex;flex-wrap:wrap;gap:var(--lvz-space-1);margin-top:var(--lvz-space-1)}
+.focusWeeks button{min-width:var(--lvz-tap);min-height:var(--lvz-tap);padding:0 var(--lvz-space-2);border:0;border-radius:var(--lvz-radius-md);background:none;color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm);font-weight:var(--lvz-weight-strong)}
+.focusWeeks button[aria-pressed=true]{background:var(--lvz-sunken);color:var(--lvz-ink)}
 
-/* Next gathering glass card: eyebrow, host line, date, status and the primary pill. */
-.nextCard{display:grid;gap:var(--lvz-space-2);padding:var(--lvz-space-6) var(--lvz-space-5)}
-.nextCard>h2{margin:0}
-.nextCard .actions{margin-top:var(--lvz-space-3)}
-.nextCard .actions>*{flex:0 1 auto}
-
-/* Round day chips: a whole week fits across a phone, so nothing hides off screen. */
+/* Keep all date choices visible, including at narrow widths. */
 .week :global(.ui-daystrip){gap:var(--lvz-space-1);padding:var(--lvz-space-1) 0 var(--lvz-space-3)}
-.week :global(.ui-day){flex:1 1 0;min-width:0;min-height:80px;padding-inline:0}
+.week :global(.ui-day){flex:1 1 0;min-width:var(--lvz-tap);min-height:54px;padding:var(--lvz-space-1);gap:0;border:0;background:none;box-shadow:none}
+.week :global(.ui-day)[aria-pressed=true]{background:var(--lvz-action);color:var(--lvz-on-accent)}
+@media (max-width:359px){.week :global(.ui-daystrip){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}}
 .week :global(.ui-day)>small{display:grid;place-items:center}
 @media (min-width:480px){.week :global(.ui-daystrip){gap:var(--lvz-space-2)}}
 .dot{display:block;width:6px;height:6px;border-radius:var(--lvz-radius-round);background:var(--lvz-accent)}
@@ -60,36 +58,35 @@
 .current>:global(.ui-row) strong{color:var(--lvz-accent)}
 .mineButton{margin-top:var(--lvz-space-2);min-height:56px}
 
-/* Month calendar: round cells inside a glass card; scheduled days get a soft tint. */
-.calendar{padding:var(--lvz-space-4) var(--lvz-space-3)}
+/* Month calendar uses a flat grid with visible today and selection states. */
+.calendar{padding-block:var(--lvz-space-2)}
 .weekHead,.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--lvz-space-1)}
 .weekHead span{padding-bottom:var(--lvz-space-2);text-align:center;font-size:var(--lvz-text-xs);font-weight:var(--lvz-weight-strong);color:var(--lvz-ink-quiet)}
-.days button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;min-height:52px;padding:var(--lvz-space-1) 0;border:1px solid var(--lvz-line);border-radius:var(--lvz-radius-md);background:color-mix(in srgb,var(--lvz-accent-soft) 60%,transparent);color:var(--lvz-ink)}
+.days button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;min-height:var(--lvz-tap);padding:var(--lvz-space-1) 0;border:1px solid transparent;border-radius:var(--lvz-radius-sm);background:none;color:var(--lvz-ink)}
 .days button strong{font-size:var(--lvz-text-sm);font-weight:var(--lvz-weight-strong)}
 .days button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--lvz-text-xs);color:var(--lvz-ink-quiet)}
 .days button:disabled{border-color:transparent;background:none;color:var(--lvz-ink-quiet);cursor:default}
 .days button:disabled span{visibility:hidden}
 .days .today strong{color:var(--lvz-accent);text-decoration:underline;text-underline-offset:3px}
-.days .mine{background:var(--lvz-accent-soft);border-color:var(--lvz-accent)}
+.days .mine{background:var(--lvz-accent-soft);border-color:var(--lvz-line-input)}
 .days .mine span{color:var(--lvz-accent);font-weight:var(--lvz-weight-strong)}
 .days .open span{color:var(--lvz-warning);font-weight:var(--lvz-weight-strong)}
-.days .off{background:none;border-style:dashed}
+.days .off{color:var(--lvz-ink-quiet)}
 .days button[aria-pressed=true]{background:var(--lvz-action);border-color:transparent;color:var(--lvz-on-accent);box-shadow:var(--lvz-action-shadow)}
 .days button[aria-pressed=true] span,.days button[aria-pressed=true] strong{color:inherit}
 .calendar :global(.ui-legend){margin-top:var(--lvz-space-3);padding:0;gap:var(--lvz-space-1) var(--lvz-space-3)}
 
 /* Volunteer: open dates as glass rows; the request rides in a floating tray. */
 .choiceList{display:grid;margin-top:var(--lvz-space-2)}
-.choice{position:relative;display:flex;align-items:center;gap:var(--lvz-space-3);min-height:64px;border-bottom:1px solid var(--lvz-line);cursor:pointer}
-.choice:last-child{border-bottom:0}
+.choice{position:relative;display:flex;align-items:center;gap:var(--lvz-space-3);min-height:var(--lvz-tap);padding-block:var(--lvz-space-1);cursor:pointer}
 .choice input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
 .choice:has(input:focus-visible){outline:3px solid var(--lvz-focus);outline-offset:2px;border-radius:var(--lvz-radius-md)}
-.choice:has(input:checked) :global(.ui-icon-box){background:var(--lvz-action);border-color:transparent;color:var(--lvz-on-accent)}
+.choiceMark{display:grid;place-items:center;flex:none;width:20px;height:20px;border:1px solid var(--lvz-line-input);border-radius:var(--lvz-radius-sm)}
+.choice:has(input:checked) .choiceMark{background:var(--lvz-action);border-color:transparent;color:var(--lvz-on-accent)}
 .tray{position:sticky;bottom:calc(var(--frame-bottom,var(--lvz-space-12)) + var(--lvz-space-2));z-index:5;margin-top:var(--lvz-space-3)}
 
 /* Gathering detail (Atlas mission-session). */
-.session{display:grid;gap:var(--lvz-space-3);padding:var(--lvz-space-6) var(--lvz-space-5)}
-.sessionIcon{justify-self:center;display:grid;place-items:center;width:96px;height:96px;margin-bottom:var(--lvz-space-2);border:1px solid var(--lvz-line);border-radius:var(--lvz-radius-lg);background:color-mix(in srgb,var(--lvz-accent-soft) 75%,transparent);color:var(--lvz-accent);box-shadow:inset 0 1px 2px var(--lvz-glint)}
+.session{display:grid;gap:var(--lvz-space-2);padding-block:var(--lvz-space-2);overflow-wrap:anywhere}
 .session :global(.ui-pairs){margin-top:var(--lvz-space-2)}
 .session :global(.ui-notice){margin:0}
 .primary{margin-top:var(--lvz-space-2)}
@@ -99,45 +96,41 @@
 .expand>summary::-webkit-details-marker{display:none}
 .expand>summary::after{content:'';flex:none;width:8px;height:8px;margin:0 var(--lvz-space-1);border-right:2px solid var(--lvz-ink-quiet);border-bottom:2px solid var(--lvz-ink-quiet);transform:rotate(45deg);transition:transform var(--lvz-duration-fast) var(--lvz-ease)}
 .expand[open]>summary::after{transform:rotate(-135deg)}
-.plain>summary::after{display:none}
 .expand[open]>summary{border-bottom:0}
 .expand>summary small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}
 :global(.ui-list)>li:last-child>.expand>summary,:global(.ui-glass)>.expand>summary{border-bottom:0}
-.expand>.material{padding:0 0 var(--lvz-space-4) calc(var(--lvz-tap) + var(--lvz-space-3));border-bottom:1px solid var(--lvz-line)}
+.expand>.material{padding:var(--lvz-space-1) 0 var(--lvz-space-3) calc(20px + var(--lvz-space-3))}
 :global(.ui-list)>li:last-child>.expand>.material,:global(.ui-glass)>.expand>.material{border-bottom:0}
 .material h3{margin:0 0 var(--lvz-space-1);font-size:var(--lvz-text-md);font-weight:var(--lvz-weight-strong)}
 .material p,.material li{margin:0 0 var(--lvz-space-2)}
 .material ul{margin:0 0 var(--lvz-space-2);padding-left:var(--lvz-space-5)}
 
 /* Rows with a time box and an action; the action drops below the text on narrow phones. */
-.boxTime{display:grid;justify-items:center;line-height:1.1;font-size:var(--lvz-text-xs);font-weight:var(--lvz-weight-bold)}
-.boxTime small{font-size:var(--lvz-text-xs);font-weight:var(--lvz-weight-regular)}
 .rowLink{flex:1;min-width:0;display:flex;align-items:center;min-height:var(--lvz-tap);padding:0;border:0;background:none;text-align:left;color:inherit}
 .rowWrap{flex-wrap:wrap}
+.rowWrap>svg{flex:none;color:var(--lvz-ink-quiet)}
 .rowWrap>:global(.ui-button){margin-left:auto}
 .rowWrap>.actions{margin:0 0 0 auto}
-@media (max-width:479px){.rowWrap>:global(.ui-button),.rowWrap>.actions{flex:1 1 100%;margin-left:0}}
+@media (max-width:419px){.rowWrap>:global(.ui-button),.rowWrap>.actions{flex:1 1 100%;margin-left:0}}
 
-/* Manage: month row, glass disclosure cards with forms, and row disclosures inside a glass list. */
+/* Manage: compact disclosure rows expand into the existing forms. */
 .form textarea:global(.ui-input){min-height:96px;resize:vertical}
-.monthRow{display:flex;align-items:center;justify-content:space-between;gap:var(--lvz-space-4);min-height:64px;margin-bottom:var(--lvz-space-3);font-size:var(--lvz-text-sm);font-weight:var(--lvz-weight-strong)}
-.monthRow :global(.ui-input){max-width:200px}
-.disclosure{margin-bottom:var(--lvz-space-3);padding:0 var(--lvz-space-4);border:var(--lvz-glass-border);border-radius:var(--lvz-radius-xl);background:var(--lvz-glass);box-shadow:var(--lvz-glass-shadow)}
-@supports(backdrop-filter:blur(12px)){.disclosure{-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}}
-.disclosure>summary,.rowDisclosure>summary{display:flex;align-items:center;gap:var(--lvz-space-3);min-height:72px;padding:var(--lvz-space-3) 0;list-style:none;cursor:pointer;font-weight:var(--lvz-weight-strong)}
-.summaryTitle{flex:1;min-width:0}
+.monthRow{display:flex;align-items:center;justify-content:space-between;gap:var(--lvz-space-2);min-height:var(--lvz-tap);margin-bottom:var(--lvz-space-3);font-size:var(--lvz-text-sm);font-weight:var(--lvz-weight-strong)}
+.monthRow :global(.ui-input){width:min(100%,200px);min-width:0}
+.monthRow{flex-wrap:wrap;gap:var(--lvz-space-2)}
+.disclosure{margin:0;padding:0;min-width:0}
+/* Shared Picker popovers are fixed to the viewport. Keep these cards out of their containing block. */
+.disclosure>summary,.rowDisclosure>summary{display:flex;align-items:center;gap:var(--lvz-space-3);min-height:var(--lvz-tap);padding:var(--lvz-space-2) 0;list-style:none;cursor:pointer;font-weight:var(--lvz-weight-strong)}
+.summaryTitle{flex:1;min-width:0;overflow-wrap:anywhere}
 .disclosure>summary::-webkit-details-marker,.rowDisclosure>summary::-webkit-details-marker{display:none}
 .disclosure>summary::after,.rowDisclosure>summary::after{content:'';flex:none;width:8px;height:8px;margin:0 var(--lvz-space-1);border-right:2px solid var(--lvz-ink-quiet);border-bottom:2px solid var(--lvz-ink-quiet);transform:rotate(45deg);transition:transform var(--lvz-duration-fast) var(--lvz-ease)}
 .disclosure[open]>summary::after,.rowDisclosure[open]>summary::after{transform:rotate(-135deg)}
 .disclosure>summary small{white-space:nowrap;font-size:var(--lvz-text-sm);font-weight:var(--lvz-weight-regular);color:var(--lvz-ink-quiet)}
-.disclosureBody{padding:var(--lvz-space-4) 0 var(--lvz-space-5);border-top:1px solid var(--lvz-line)}
+.disclosureBody{padding:var(--lvz-space-2) 0 var(--lvz-space-4)}
 .disclosureBody>p:first-child{margin-top:0}
 .disclosureBody>:global(.ui-button),.disclosure form>:global(.ui-button){width:100%}
-.rowDisclosure{border-bottom:1px solid var(--lvz-line)}
-.rowDisclosure:last-child{border-bottom:0}
-.rowDisclosure>summary{min-height:64px;font-weight:var(--lvz-weight-regular)}
-.draft{border-bottom:1px solid var(--lvz-line);padding-bottom:var(--lvz-space-2)}
-.draft:last-child{border-bottom:0}
+.rowDisclosure>summary{font-weight:var(--lvz-weight-regular)}
+.draft{padding-bottom:var(--lvz-space-2)}
 .draft>:global(.ui-row){border-bottom:0}
 .review>summary{min-height:var(--lvz-tap);display:flex;align-items:center;color:var(--lvz-accent);font-weight:var(--lvz-weight-strong);cursor:pointer}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--lvz-space-3)}
@@ -165,16 +158,38 @@
 
 @media (max-width:359px){
  .two{grid-template-columns:1fr}
+ .expand>.material{padding-left:0}
  .days button{min-height:46px}
 }
 .subhead{margin:var(--lvz-space-5) 0 var(--lvz-space-2);font-size:var(--lvz-text-sm);font-weight:600;color:var(--lvz-ink-quiet)}
 .hostAssign{display:grid;gap:var(--lvz-space-3)}
 .changeForm{display:grid;gap:var(--lvz-space-2);flex-basis:100%}
-/* Home PWP card: the two weekly activities and the monthly theme block. */
-.heroList{margin:var(--lvz-space-2) 0 0;padding-left:1.2em;display:grid;gap:var(--lvz-space-1)}
-.heroMonth{display:grid;gap:var(--lvz-space-1);margin-top:var(--lvz-space-3)}
-.heroMonth>h3{margin:0;font:600 var(--lvz-text-sm)/1.3 var(--lvz-font-sans)}
-.heroMonth>p{margin:0}
+/* Weekly activities and monthly context. */
+.focusList{margin:var(--lvz-space-2) 0 0;padding-left:1.2em;display:grid;gap:var(--lvz-space-1)}
+.focusMonth{display:grid;gap:var(--lvz-space-1);margin-top:var(--lvz-space-3)}
+.focusMonth>h3{margin:0;font:600 var(--lvz-text-sm)/1.3 var(--lvz-font-sans)}
+.focusMonth>p{margin:0}
 /* Import review: a scrolling list of the dates that need a look, and the file's problems. */
 .importList{max-height:22rem;overflow:auto}
 .importProblems{margin:0;padding-left:1.2em;display:grid;gap:var(--lvz-space-1);color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm)}
+
+.choice:has(input:disabled){cursor:default}
+.choice:has(input:disabled:not(:checked)){opacity:.68}
+
+
+/* Use the width available inside the frame, so the hinge stays between equal panes. */
+.scheduleWidth{container:wm-schedule / inline-size}
+.scheduleList{min-width:0;container:wm-dates / inline-size}
+.scheduleDetail{min-width:0}
+.schedulePanes[data-detail="open"]>.scheduleList{display:none}
+@media (min-width:640px){.scheduleMain{max-width:1000px}}
+@container wm-schedule (min-width:600px){
+ .schedulePanes[data-detail="open"]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:var(--lvz-space-4) var(--lvz-pane-gap,var(--lvz-space-4))}
+ .schedulePanes[data-detail="open"]>.scheduleList{display:block}
+}
+:global(html[data-lvz-beside]) .schedulePanes[data-detail="open"]{display:block}
+:global(html[data-lvz-beside]) .schedulePanes[data-detail="open"]>.scheduleList{display:none}
+@container wm-dates (max-width:359px){
+ .week :global(.ui-daystrip){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}
+}
+.scheduleList li[aria-current="true"]>:global(.ui-row){background:var(--lvz-sunken);border-radius:var(--lvz-radius-md)}

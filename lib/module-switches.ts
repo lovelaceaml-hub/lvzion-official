@@ -39,7 +39,7 @@ export function parseSwitches(raw:unknown):Switches{
   const at=str(e?.at,40),module=str(e?.module,80),reason=str(e?.reason,300);
   return typeof e?.id==='number'&&at&&module&&reason&&isStatus(e.from)&&isStatus(e.to)?[{id:e.id,at,module,from:e.from,to:e.to,reason}]:[];
  });
- return {modules,log};
+ return {modules:modules.filter(m=>m.key!=='guidance-teachers'),log};
 }
 
 /** The changes offered for a module: every status it does not have now (a draft can only be opened). */

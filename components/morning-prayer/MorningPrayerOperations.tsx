@@ -6,11 +6,12 @@ import {CalendarDays,Clock3,Pencil,ShieldCheck} from '../home-icons';
 import {IconBox,SearchField,initialsOf} from '../ui-kit';
 import css from './morning-prayer.module.css';
 import {CardSummary} from './parts';
-import {dayLabel,lines,postJSON} from './shared';
-import type {Capability,Kind,ManageArea,Material,Occurrence,Workspace} from './shared';
+import {dayLabel,lines,WorkMissionRequestError} from './shared';
+import type {Capability,Kind,ManageArea,Material,Occurrence,WorkMissionRequests,Workspace} from './shared';
 
 type Member={id:string;name:string;status:string;placement:string;enabled:boolean;capabilities:Capability[];hostEligible:boolean;moduleAccess:boolean};
-type Roster={ownerId:string;version:number;members:Member[]};
+type TeamLeader={id:string;name:string;appointed:boolean;canAppoint:boolean;signInReady:boolean;accountLinked:boolean};
+type Roster={ownerId:string;version:number;members:Member[];teamLeaders?:TeamLeader[]};
 const CAPS:Capability[]=['view_schedule','join_gathering','view_materials','volunteer_host','review_requests','manage_schedule','edit_materials','publish_materials'];
 const CAP_LABELS:Record<Capability,string>={
  view_schedule:'View schedule',join_gathering:'Join meetings',view_materials:'Read materials',volunteer_host:'Volunteer to host',
@@ -38,21 +39,18 @@ const WEEKDAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 type Save=(path:string,payload:unknown,success:string)=>Promise<boolean>;
 type Panel={visible:boolean;data:Workspace;busy:boolean;save:Save;future:Occurrence[];versioned:(action:Record<string,unknown>)=>unknown;onNotice:(message:string)=>void};
 
-function useOwnerRoster(version:number){
+function useOwnerRoster(version:number,requests:WorkMissionRequests){
  const [roster,setRoster]=useState<Roster|null>(null),[denied,setDenied]=useState(false),[error,setError]=useState('');
  useEffect(()=>{
   const controller=new AbortController();
   void (async()=>{
    try{
-    const r=await fetch('/api/morning-prayer/access',{cache:'no-store',credentials:'same-origin',signal:controller.signal});
-    if(r.status===403){setDenied(true);setRoster(null);return;}
-    if(!r.ok)throw new Error('Member permissions could not be loaded.');
-    const value=await r.json() as Roster;
+    const value=await requests.get<Roster>('/api/morning-prayer/access',{signal:controller.signal},'Member permissions could not be loaded.');
     if(!controller.signal.aborted){setDenied(false);setError('');setRoster(value);}
-   }catch(e){if(!controller.signal.aborted){setRoster(null);setError(e instanceof Error?e.message:'Permission service unavailable.');}}
+   }catch(e){if(!controller.signal.aborted){setRoster(null);if(e instanceof WorkMissionRequestError&&e.status===403){setDenied(true);setError('');}else setError(e instanceof Error?e.message:'Permission service unavailable.');}}
   })();
   return()=>controller.abort();
- },[version]);
+ },[version,requests]);
  return {roster,denied,error};
 }
 
@@ -60,19 +58,19 @@ function useOwnerRoster(version:number){
  * Owner and manager tools below the main Manage sections. Each panel stays mounted while hidden,
  * so its draft input survives switching between Manage sections.
  */
-export default function MorningPrayerOperations({data,area,onOwnerAccess,onReload,onNotice}:{
- data:Workspace;area?:ManageArea;onOwnerAccess?:(allowed:boolean)=>void;onReload:()=>Promise<boolean>;onNotice:(message:string)=>void;
+export default function MorningPrayerOperations({requests,data,area,onOwnerAccess,onReload,onNotice}:{
+ requests:WorkMissionRequests;data:Workspace;area?:ManageArea;onOwnerAccess?:(allowed:boolean)=>void;onReload:()=>Promise<boolean>;onNotice:(message:string)=>void;
 }){
  const allowed=(cap:Capability)=>data.capabilities.includes(cap);
  const manage=allowed('manage_schedule');
- const {roster,denied,error:rosterError}=useOwnerRoster(data.version);
+ const {roster,denied,error:rosterError}=useOwnerRoster(data.version,requests);
  useEffect(()=>{onOwnerAccess?.(!!roster&&!denied);},[roster,denied,onOwnerAccess]);
  const [busy,setBusy]=useState(false);
  const save:Save=async(path,payload,success)=>{
   if(busy)return false;
   setBusy(true);
   try{
-   await postJSON(path,payload,'Action could not be saved.');
+   await requests.post(path,payload,'Action could not be saved.');
    const refreshed=await onReload();
    onNotice(refreshed?success:'Change accepted. Refresh to confirm the result.');
    return refreshed;
@@ -120,9 +118,8 @@ function BulkSchedule({visible,data,busy,save,onNotice}:Panel){
     <label className="ui-field">Starts (Las Vegas)<input className="ui-input" type="time" value={start} onChange={e=>change(setStart)(e.target.value)}/></label>
     <label className="ui-field">Ends (Las Vegas)<input className="ui-input" type="time" value={end} onChange={e=>change(setEnd)(e.target.value)}/></label>
    </div>
-   <label className="ui-field">Type<select className="ui-input" value={kind} onChange={e=>change(setKind)(e.target.value as Kind)}>
-    <option value="gathering">Zoom gathering</option><option value="app_day">Pray Daily app day, no Zoom</option><option value="cancelled">No gathering / cancelled</option>
-   </select></label>
+   <Picker label="Type" value={kind} disabled={busy} onChange={value=>change(setKind)(value as Kind)}
+    options={[{value:'gathering',label:'Zoom gathering'},{value:'app_day',label:'Pray Daily app day, no Zoom'},{value:'cancelled',label:'No gathering / cancelled'}]}/>
    <button className="ui-button ui-button-secondary" onClick={previewDates}>Preview selected dates</button>
    {planned.length>0&&<div className={css.preview} aria-live="polite">
     <strong>{planned.length} proposed dates</strong>
@@ -153,9 +150,8 @@ function Reschedule({visible,busy,save,future,versioned,onNotice}:Panel){
  return <details className={css.disclosure} data-testid="wm-reschedule">
   <CardSummary icon={<Clock3 size={22}/>} title="Change a gathering time"/><div className={css.disclosureBody}>
    <p className={css.quiet}>Confirm the new time afterward. The host and meeting link will need to be checked again.</p>
-   <label className="ui-field">Scheduled occurrence<select className="ui-input" value={moveId} onChange={e=>change(setMoveId)(e.target.value)}>
-    <option value="">Select a future occurrence</option>{future.map(o=><option key={o.id} value={o.id}>{dayLabel(o.date)} · {o.host}</option>)}
-   </select></label>
+   <Picker label="Scheduled occurrence" value={moveId} disabled={busy} onChange={change(setMoveId)}
+    options={[{value:'',label:'Select a future occurrence'},...future.map(o=>({value:o.id,label:dayLabel(o.date)+' · '+o.host}))]}/>
    <div className={css.two}>
     <label className="ui-field">New Las Vegas date<input className="ui-input" type="date" min={vegasToday()} value={moveDate} onChange={e=>change(setMoveDate)(e.target.value)}/></label>
     <label className="ui-field">New start<input className="ui-input" type="time" value={moveStart} onChange={e=>change(setMoveStart)(e.target.value)}/></label>
@@ -252,9 +248,8 @@ function RevisionEditor({visible,data,busy,save,versioned}:Panel){
  return <details className={css.disclosure} data-testid="wm-revision-editor">
   <CardSummary icon={<Pencil size={22}/>} title="Edit a reading or PWP"/><div className={css.disclosureBody}>
    <p className={css.quiet}>Save a new draft. The current published version stays in place until the replacement is reviewed.</p>
-   <label className="ui-field">Material to revise<select className="ui-input" value={key} onChange={e=>{const m=catalog.find(x=>x.key===e.target.value);if(m)load(m);else setKey('');}}>
-    <option value="">Choose a draft, reading or PWP</option>{catalog.map(m=><option key={m.key} value={m.key}>{m.body.title}</option>)}
-   </select></label>
+   <Picker label="Material to revise" value={key} disabled={busy} onChange={value=>{const material=catalog.find(x=>x.key===value);if(material)load(material);else setKey('');}}
+    options={[{value:'',label:'Choose a draft, reading or PWP'},...catalog.map(m=>({value:m.key,label:m.body.title}))]}/>
    {current&&<>
     <label className="ui-field">Title<input className="ui-input" value={title} maxLength={100} onChange={e=>change(setTitle)(e.target.value)}/></label>
     <label className="ui-field">Source-supported summary<textarea className="ui-input" value={summary} maxLength={400} rows={3} onChange={e=>change(setSummary)(e.target.value)}/></label>
@@ -269,6 +264,36 @@ function RevisionEditor({visible,data,busy,save,versioned}:Panel){
  </details>;
 }
 
+function TeamLeaderAccess({members,ownerId,search,busy,access}:{
+ members:TeamLeader[];ownerId:string;search:string;busy:boolean;access:(action:Record<string,unknown>,success:string)=>void;
+}){
+ const [candidate,setCandidate]=useState('');
+ const available=members.filter(member=>member.canAppoint&&!member.appointed&&
+  (member.id===candidate||member.name.toLocaleLowerCase().includes(search)));
+ const selected=available.find(member=>member.id===candidate);
+ const status=(member:TeamLeader)=>member.id===ownerId?'Owner · Access to both teams':
+  !member.canAppoint?'Active group placement required':
+  member.signInReady?'Sign-in ready':member.accountLinked?'Sign-in unavailable':'Waiting for linked sign-in';
+ return <section aria-labelledby="wm-team-leaders" className={css.compactSection}>
+  <h3 className="ui-section-title" id="wm-team-leaders">Team leaders</h3>
+  <p className={css.quiet}>This team’s leaders manage its schedule, Zoom, host requests, and materials. Access starts after sign-in is linked to the same member record.</p>
+  {members.some(member=>member.appointed)&&<ul className="ui-list">
+   {members.filter(member=>member.appointed).map(member=><li key={member.id} className={'ui-row '+css.rowWrap}>
+    <span className="ui-row-body"><strong>{member.name}</strong><small>{status(member)}</small></span>
+    <button className="ui-text-action" type="button" disabled={busy} aria-label={'Remove team appointment for '+member.name} onClick={()=>{
+     if(window.confirm('Remove the team leader appointment for '+member.name+'?'))
+      access({type:'team_leader_remove',memberId:member.id},'Team appointment removed.');
+    }}>Remove</button>
+   </li>)}
+  </ul>}
+  <Picker label="Appoint team leader" value={selected?.id??''} disabled={busy} placeholder="Choose a member"
+   onChange={setCandidate} options={available.map(member=>({value:member.id,label:member.name+' · '+status(member)}))}/>
+  <button className="ui-button" type="button" disabled={busy||!selected} onClick={()=>{
+   if(selected)access({type:'team_leader_appoint',memberId:selected.id},'Team leader appointed.');
+  }}>Appoint leader</button>
+ </section>;
+}
+
 function MemberAccess({visible,busy,save,versioned,roster,rosterError}:Panel&{roster:Roster|null;rosterError:string}){
  const [chosen,setChosen]=useState(''),[grantCaps,setGrantCaps]=useState<Capability[]>([]),[search,setSearch]=useState('');
  useEffect(()=>{if(!roster)return;const pick=roster.members.find(x=>x.id===chosen&&x.id!==roster.ownerId);if(pick)setGrantCaps(pick.capabilities);},[roster,chosen]);
@@ -277,26 +302,25 @@ function MemberAccess({visible,busy,save,versioned,roster,rosterError}:Panel&{ro
  const selected=roster?.members.find(x=>x.id===chosen);
  const others=(roster?.members||[]).filter(x=>x.id!==roster?.ownerId);
  const query=search.toLocaleLowerCase();
- const listed=others.filter(m=>m.name.toLocaleLowerCase().includes(query)||m.placement.toLocaleLowerCase().includes(query));
+ const listed=others.filter(m=>m.id===chosen||m.name.toLocaleLowerCase().includes(query)||m.placement.toLocaleLowerCase().includes(query));
  const roleLabel=(m:Member)=>m.status==='active'?(m.moduleAccess?'Has module access':'Not assigned'):'Not eligible for new access';
  const access=(action:Record<string,unknown>,success:string)=>void save('/api/morning-prayer/access',versioned(action),success);
  return <section data-testid="wm-member-access" aria-labelledby="wm-people-title">
   <div className="ui-section-head"><h2 id="wm-people-title">People</h2></div>
-  <div className={'ui-glass '+css.card}>
+  <div className={css.compactList}>
   <p className={css.quiet}>Choose who can use Morning Prayer and who can host.</p>
   {rosterError&&<p role="status">{rosterError}</p>}
   {!roster&&!rosterError&&<p>Checking whether your account can manage member access…</p>}
   {roster&&<>
    <SearchField className={css.search} label="Find a member" value={search} placeholder="Find a member by name or group" onChange={e=>setSearch(e.target.value)}/>
-   <label className="ui-field">Member<select className="ui-input" value={chosen} onChange={e=>{setChosen(e.target.value);setGrantCaps(roster.members.find(x=>x.id===e.target.value)?.capabilities||[]);}}>
-    <option value="">Choose an eligible member</option>{listed.map(m=><option key={m.id} value={m.id}>{m.name} · {m.status==='active'?m.placement:'Not active'}</option>)}
-   </select></label>
+   {roster.teamLeaders&&<TeamLeaderAccess members={roster.teamLeaders} ownerId={roster.ownerId} search={query} busy={busy} access={access}/>}
+   <Picker label="Member" value={chosen} disabled={busy} onChange={value=>{setChosen(value);setGrantCaps(roster.members.find(x=>x.id===value)?.capabilities||[]);}}
+    options={[{value:'',label:'Choose an eligible member'},...listed.map(m=>({value:m.id,label:m.name+' · '+(m.status==='active'?m.placement:'Not active')}))]}/>
    {others.length===0&&<p className={css.quiet}>No members to manage yet. Members appear after their enrollment is confirmed.</p>}
    {selected&&<div className={css.person}>
     <div className={css.personHead}><IconBox round>{initialsOf(selected.name)}</IconBox><span className="ui-row-body"><strong>{selected.name}</strong><small>{selected.placement} · {roleLabel(selected)}</small></span></div>
-    <label className="ui-field">Access level<select className="ui-input" value={accessLevel} onChange={e=>setGrantCaps(PRESETS[e.target.value]||[])}>
-     <option value="">Choose an access level</option><option value="Custom" disabled>Custom access</option>{Object.keys(PRESETS).map(p=><option key={p} value={p}>{p}</option>)}
-    </select></label>
+    <Picker label="Access level" value={accessLevel} disabled={busy} onChange={value=>setGrantCaps(PRESETS[value]||[])}
+     options={[{value:'',label:'Choose an access level'},{value:'Custom',label:'Custom access',disabled:true},...Object.keys(PRESETS).map(name=>({value:name,label:name}))]}/>
     <details className={css.review}><summary>Customize access</summary><fieldset className={css.fieldset}><legend>Individual capabilities</legend>{CAPS.map(c=>
      <label key={c} className={css.check+' '+css.permission}><input type="checkbox" checked={grantCaps.includes(c)} onChange={e=>setGrantCaps(v=>e.target.checked?[...v,c]:v.filter(x=>x!==c))}/>
       <span><strong>{CAP_LABELS[c]}</strong><small>{CAP_DESCRIPTIONS[c]}</small></span></label>)}

@@ -69,7 +69,7 @@ export function planForLittle(raw:unknown){
   duties:p.duties.filter(d=>d.active).map(d=>({id:d.id,label:d.label})),
   people:p.roster.filter(m=>m.active).map(m=>({memberId:m.memberId,name:m.name,duties:m.duties,manualOnly:m.manualOnly,weeklyAway:m.weeklyAway,unavailableServices:m.unavailable})),
   services:p.services.filter(s=>s.inRange).map(s=>({id:s.id,date:s.date,startsAt:s.startsAt,worship:s.worship,period:s.period,status:s.status,version:s.version,
-   duties:s.applies,serving:s.applies.map(dutyId=>({dutyId,name:s.assignments[dutyId]?names.get(s.assignments[dutyId])??'someone from another department':null}))}))};
+   duties:s.applies.filter(d=>!s.heldDutyIds?.includes(d)),serving:s.applies.map(dutyId=>({dutyId,name:s.heldDutyIds?.includes(dutyId)?'Assigned member':s.assignments[dutyId]?names.get(s.assignments[dutyId])??'someone from another department':null}))}))};
 }
 
 const when=(iso:string)=>new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).format(new Date(iso));
@@ -83,6 +83,7 @@ export function planCheck(changes:readonly PlanChange[],raw:unknown,now=new Date
   if(!s)return{error:'One change is for a service outside the month you read. Read that month first.'};
   if(Date.parse(s.startsAt)<=now.getTime())return{error:'One change is for a service that has started.'};
   if(!duties.has(c.dutyId)||!s.applies.includes(c.dutyId))return{error:'One change is for a duty this department does not have at that service.'};
+  if(s.heldDutyIds?.includes(c.dutyId))return{error:'One duty is already assigned and its match is pending.'};
   if(c.expectedVersion!==s.version)return{error:'Use each service\'s version from what you read.'};
   if(c.memberId!==null){
    const m=people.get(c.memberId);

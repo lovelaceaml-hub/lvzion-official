@@ -30,7 +30,14 @@ const split=(to:string)=>{const [kind,id]=to.split(':');return {kind:kind as Aud
 
 function Sheet({open,title,busy,onClose,children}:{open:boolean;title:string;busy:boolean;onClose:()=>void;children:ReactNode}){
  const ref=useRef<HTMLDialogElement>(null);
- useEffect(()=>{const node=ref.current;if(open&&!node?.open)node?.showModal();if(!open&&node?.open)node.close();},[open]);
+ useEffect(()=>{
+  const node=ref.current;
+  if(open&&node&&!node.open){
+   node.showModal();
+   node.querySelector<HTMLElement>('[data-an-initial-focus]')?.focus();
+  }
+  if(!open&&node?.open)node.close();
+ },[open]);
  return <dialog ref={ref} className="ui-sheet an-sheet" aria-label={title} onCancel={e=>{if(busy)e.preventDefault();}} onClose={()=>{if(open)onClose();}}>
   {open&&<div className="ui-sheet-body">
    <header className="an-sheet-head"><h2>{title}</h2><button type="button" className="an-close" aria-label={'Close '+title.toLowerCase()} disabled={busy} onClick={onClose}><X size={20}/></button></header>
@@ -45,39 +52,40 @@ function Notice({item,today,manager,busy,acknowledging,ackError,onAcknowledge,on
 }){
  const later=Boolean(item.startsOn&&item.startsOn>today);
  return <li className="an-item" id={'notice-'+item.id} tabIndex={-1}>
-  <div className="an-head"><strong>{item.title}</strong><span>{posted(item.createdAt)}</span></div>
-  <p className="an-audience">{audienceLabel(item)}</p>
-  {item.body&&<p className="an-body">{item.body}</p>}
-  {item.link&&<a className="ui-link an-link" href={item.link} target="_blank" rel="noopener noreferrer">Open link</a>}
+  <strong className="an-title">{item.title}</strong>
   <div className="an-meta">
+   <span>{audienceLabel(item)}</span>
+   <time dateTime={item.createdAt}>{posted(item.createdAt)}</time>
    {later&&<span>Starts {day(item.startsOn!)}</span>}
    {item.endsOn&&<span>Until {day(item.endsOn)}</span>}
-   {manager&&item.public&&<Tag>Public</Tag>}
    {manager&&item.onTv&&<Tag>On the TV</Tag>}
    {item.held&&<Tag tone="warning">Held for review</Tag>}
+  </div>
+  {item.body&&<p className="an-body">{item.body}</p>}
+  {(item.link||item.canAcknowledge||item.canPin||item.canRemove||(manager&&item.acknowledgmentCount!==undefined))&&<div className="an-footer">
+   {item.link&&<a className="ui-link an-link" href={item.link} target="_blank" rel="noopener noreferrer">Open link</a>}
+   {item.canAcknowledge&&<button type="button" className={`ui-button ${item.acknowledged?'ui-button-quiet':'ui-button-secondary'} an-action`}
+    aria-disabled={busy||item.acknowledged||undefined}
+    onClick={()=>{if(!item.acknowledged)onAcknowledge(item);}}>{item.acknowledged?'Acknowledged':acknowledging?'Saving…':'Got it'}</button>}
+   {manager&&item.acknowledgmentCount!==undefined&&<span className="an-ack-status">
+    {item.acknowledgmentCount} {item.acknowledgmentCount===1?'acknowledgment':'acknowledgments'}
+   </span>}
    {(item.canPin||item.canRemove)&&<span className="an-actions">
     {manager&&item.held&&<button type="button" className="ui-button ui-button-quiet an-action" disabled={busy} onClick={()=>onRelease(item)}>Release</button>}
     {item.canPin&&<button type="button" className="ui-button ui-button-quiet an-action" disabled={busy} aria-pressed={item.pinned} onClick={()=>onPin(item)}>{item.pinned?'Unpin':'Pin'}</button>}
     {item.canRemove&&<button type="button" className="ui-button ui-button-quiet an-action" disabled={busy} onClick={()=>onRemove(item)}>Remove</button>}
    </span>}
-  </div>
-  {(item.canAcknowledge||(manager&&item.acknowledgmentCount!==undefined))&&<div className="an-acknowledgment">
-   {item.canAcknowledge&&<>
-    <button type="button" className="ui-button ui-button-secondary an-ack-button"
-     aria-disabled={busy||item.acknowledged||undefined}
-     onClick={()=>{if(!item.acknowledged)onAcknowledge(item);}}>{acknowledging?'Saving…':'Got it'}</button>
-    <span role="status" className="an-ack-status">{item.acknowledged?'Acknowledged':ackError}</span>
-   </>}
-   {manager&&item.acknowledgmentCount!==undefined&&<span className="an-ack-status">
-    {item.acknowledgmentCount} {item.acknowledgmentCount===1?'acknowledgment':'acknowledgments'}
-   </span>}
   </div>}
+  {item.canAcknowledge&&<span role="status" className={ackError&&!item.acknowledged?'an-ack-status':'ui-visually-hidden'}>
+   {item.acknowledged?'Acknowledgment saved.':ackError}
+  </span>}
  </li>;
 }
 
 export default function AnnouncementsWorkspace(){
  const [data,setData]=useState<Workspace|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const [form,setForm]=useState<Form|null>(null),[formError,setFormError]=useState('');
+ const [removeError,setRemoveError]=useState('');
  const [removing,setRemoving]=useState<Item|null>(null),[removeRequest,setRemoveRequest]=useState('');
  const [acknowledging,setAcknowledging]=useState<string|null>(null);
  const [ackError,setAckError]=useState<{id:string;message:string}|null>(null);
@@ -168,7 +176,7 @@ export default function AnnouncementsWorkspace(){
     notice.id===item.id&&notice.canAcknowledge?{...notice,acknowledged:true}:notice)}:current);
    await load();
   }catch{
-   setAckError({id:item.id,message:'Could not confirm the save. Tap Got it to try again.'});
+   setAckError({id:item.id,message:'Could not confirm. Tap Got it to retry.'});
   }finally{
    setBusy(false);
    setAcknowledging(null);
@@ -191,8 +199,9 @@ export default function AnnouncementsWorkspace(){
  }
  async function remove(){
   if(!removing)return;
+  setRemoveError('');
   try{await send({op:'remove',requestId:removeRequest,id:removing.id});setRemoving(null);}
-  catch(e){setRemoving(null);setError(e instanceof Error?e.message:'The announcement could not be removed.');}
+  catch(e){setRemoveError(e instanceof Error?e.message:'Could not remove this announcement. Try again.');}
  }
  const controls=useMemo(()=>({left:{label:'Announcements',icon:'bell' as const,active:true},right:{label:'Refresh',icon:'clock' as const,disabled:busy,onClick:()=>void load()}}),[busy,load]);
  const edit=(patch:Partial<Form>)=>setForm(f=>f&&{...f,...patch,requestId:newRequestId()});
@@ -208,40 +217,48 @@ export default function AnnouncementsWorkspace(){
   <h2 className="ui-section-title">{title}</h2>
   <ul className="an-list">{items.map(item=><Notice key={item.id} item={item} today={today} manager={manager} busy={busy}
     acknowledging={acknowledging===item.id} ackError={ackError?.id===item.id?ackError.message:''}
-    onAcknowledge={i=>void acknowledge(i)} onPin={i=>void pin(i)} onRelease={i=>void release(i)} onRemove={i=>{setRemoveRequest(newRequestId());setRemoving(i);}}/>)}</ul>
+    onAcknowledge={i=>void acknowledge(i)} onPin={i=>void pin(i)} onRelease={i=>void release(i)} onRemove={i=>{setRemoveError('');setRemoveRequest(newRequestId());setRemoving(i);}}/>)}</ul>
  </section>;
 
  return <div className="ui-page an-page">
   <FrameControls title="Announcements" module="announcements" {...controls}/>
   <main className="ui-main ui-narrow">
-   <PageHeading eyebrow="Church notices" title="Announcements" lede="Notices for you, your group and the whole church."/>
+   <PageHeading title="Announcements"/>
    {error&&<p className="ui-notice" data-tone="danger" role="alert">{error}</p>}
    {!data&&!error&&<p className="ui-hint" role="status">Loading announcements…</p>}
-   {data&&(data.items.length?<>{list('Pinned',pinned)}{list('Latest',latest)}{list('Starting later',later)}</>
-    :<EmptyState icon={<Bell/>} title="No announcements">{data.canPost?'Post one and the people it is for see it here.':'New announcements will show here.'}</EmptyState>)}
+   {data&&(data.items.length?<div className="an-notices">
+    {current.length>0&&<div className="an-current" data-paired={pinned.length>0&&latest.length>0||undefined}>
+     {list('Pinned',pinned)}{list('Latest',latest)}
+    </div>}
+    {list('Starting later',later)}
+   </div>:<EmptyState icon={<Bell/>} title="No announcements"/>)}
   </main>
   {data?.canPost&&<div className="ui-primary-dock"><button type="button" className="ui-button" disabled={busy} onClick={()=>{setFormError('');
    setForm({title:'',body:'',link:'',to:options[0]?.value??'',public:false,onTv:false,pinned:false,startsOn:'',endsOn:'',requestId:newRequestId()});}}><Plus size={20}/>New announcement</button></div>}
 
   <Sheet open={Boolean(form)} title="New announcement" busy={busy} onClose={()=>{if(!busy)setForm(null);}}>
    {form&&<>
-    {formError&&<p className="ui-notice" data-tone="danger" role="alert">{formError}</p>}
-    <form onSubmit={e=>{e.preventDefault();if(!invalid)void save();}}>
-     <label className="ui-field">Title<input className="ui-input" required maxLength={120} value={form.title} onChange={e=>edit({title:e.target.value})}/></label>
-     <label className="ui-field">Message (optional)<textarea className="ui-input" rows={4} maxLength={1000} value={form.body} onChange={e=>edit({body:e.target.value})}/></label>
-     <label className="ui-field">Link (optional)<input className="ui-input" type="url" inputMode="url" placeholder="https://" maxLength={500} value={form.link} onChange={e=>edit({link:e.target.value})}/>{linkBad&&<span className="ui-hint">Use a link that starts with https://</span>}</label>
-     <Picker label="Who is it for" value={form.to} options={options} onChange={to=>edit({to,...(to==='everyone:'?{}:{public:false,onTv:false})})}/>
-     <div className="an-dates">
-      <label className="ui-field">First day (optional)<input className="ui-input" type="date" min={today} value={form.startsOn} onChange={e=>edit({startsOn:e.target.value})}/></label>
-      <label className="ui-field">Last day (optional)<input className="ui-input" type="date" min={form.startsOn||today} value={form.endsOn} onChange={e=>edit({endsOn:e.target.value})}/></label>
-     </div>
-     {datesBad&&<p className="ui-hint">Choose a first day from today on, and a last day on or after it.</p>}
-     <label className="an-check"><input type="checkbox" checked={form.pinned} onChange={e=>edit({pinned:e.target.checked})}/><span><strong>Pin to the top</strong><small>It stays above the others until you unpin it or its last day passes.</small></span></label>
-     {manager&&wide&&<>
-      <label className="an-check"><input type="checkbox" checked={form.public} onChange={e=>edit({public:e.target.checked})}/><span><strong>Also show publicly</strong><small>Anyone with the phone widget feed address can read it, without signing in.</small></span></label>
-      <label className="an-check"><input type="checkbox" checked={form.onTv} onChange={e=>edit({onTv:e.target.checked})}/><span><strong>Show on the church TV</strong><small>Church Display can show it in the lobby.</small></span></label>
-     </>}
-     {manager&&wide&&(form.public||form.onTv)&&needsHold(form.title,form.body,form.link)&&<p className="ui-notice" data-tone="warning" role="status">This has words that hold it for review. Members still see it; it reaches the widget and the TV once a manager releases it.</p>}
+    <form className="an-form" aria-busy={busy} onSubmit={e=>{e.preventDefault();if(!invalid)void save();}}>
+     <fieldset disabled={busy}>
+      <label className="ui-field">Title<input data-an-initial-focus className="ui-input" required maxLength={120} value={form.title} onChange={e=>edit({title:e.target.value})}/></label>
+      <label className="ui-field">Message (optional)<textarea className="ui-input" rows={3} maxLength={1000} value={form.body} onChange={e=>edit({body:e.target.value})}/></label>
+      <label className="ui-field">Link (optional)<input className="ui-input" type="url" inputMode="url" aria-invalid={linkBad||undefined} aria-describedby={linkBad?'an-link-error':undefined} maxLength={500} value={form.link} onChange={e=>edit({link:e.target.value})}/>{linkBad&&<span id="an-link-error" className="ui-hint">Use an https:// link.</span>}</label>
+      <Picker label="Who is it for" disabled={busy} value={form.to} options={options} onChange={to=>edit({to,...(to==='everyone:'?{}:{public:false,onTv:false})})}/>
+      <div className="an-dates">
+       <label className="ui-field">First day (optional)<input className="ui-input" type="date" aria-describedby={datesBad?'an-date-error':undefined} min={today} value={form.startsOn} onChange={e=>edit({startsOn:e.target.value})}/></label>
+       <label className="ui-field">Last day (optional)<input className="ui-input" type="date" aria-describedby={datesBad?'an-date-error':undefined} min={form.startsOn||today} value={form.endsOn} onChange={e=>edit({endsOn:e.target.value})}/></label>
+      </div>
+      {datesBad&&<p id="an-date-error" className="ui-hint">Start today or later. End on or after the first day.</p>}
+      <div className="an-delivery">
+       <label className="an-check"><input type="checkbox" checked={form.pinned} onChange={e=>edit({pinned:e.target.checked})}/><span><strong>Pin to the top</strong></span></label>
+       {manager&&wide&&<>
+        <label className="an-check"><input type="checkbox" checked={form.public} onChange={e=>edit({public:e.target.checked})}/><span><strong>Also show publicly</strong><small>Anyone with the widget feed link can read it.</small></span></label>
+        <label className="an-check"><input type="checkbox" checked={form.onTv} onChange={e=>edit({onTv:e.target.checked})}/><span><strong>Show on the church TV</strong><small>Visitors can see it in the lobby.</small></span></label>
+       </>}
+      </div>
+      {manager&&wide&&(form.public||form.onTv)&&needsHold(form.title,form.body,form.link)&&<p className="ui-notice" data-tone="warning" role="status">Members can still read this notice. A manager must release it before it can appear in the public feed or on the TV.</p>}
+     </fieldset>
+     {formError&&<p className="ui-notice" data-tone="danger" role="alert">{formError}</p>}
      <button type="submit" className="ui-button ui-button-block" disabled={busy||invalid}>{busy?'Posting…':'Post announcement'}</button>
     </form>
    </>}
@@ -249,9 +266,11 @@ export default function AnnouncementsWorkspace(){
 
   <Sheet open={Boolean(removing)} title="Remove announcement" busy={busy} onClose={()=>{if(!busy)setRemoving(null);}}>
    {removing&&<div className="an-confirm">
-    <p>Remove “{removing.title}”? The people it is for will no longer see it{removing.public?', and phone widgets drop it within a minute':''}.</p>
+    <p className="an-remove-title">“{removing.title}”</p>
+    <p>This notice will disappear for its audience{removing.public?', and phone widgets will drop it within a minute':''}.</p>
+    {removeError&&<p className="ui-notice" data-tone="danger" role="alert">{removeError}</p>}
     <div className="an-confirm-actions">
-     <button type="button" className="ui-button ui-button-secondary" disabled={busy} onClick={()=>setRemoving(null)}>Keep it</button>
+     <button type="button" data-an-initial-focus className="ui-button ui-button-secondary" disabled={busy} onClick={()=>setRemoving(null)}>Keep it</button>
      <button type="button" className="ui-button" data-tone="danger" disabled={busy} onClick={()=>void remove()}>{busy?'Removing…':'Remove'}</button>
     </div>
    </div>}

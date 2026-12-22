@@ -33,6 +33,7 @@ test('Report post is hidden by default',async({page})=>{
 
 for(const v2 of [false,true])test(`members report posts and replies with Talk v2=${v2}`,async({page})=>{
  test.setTimeout(55000);
+ await page.emulateMedia({reducedMotion:'reduce'});
  const port=await locationFor(),origin='http://127.0.0.1:'+port;
  const server=spawn(process.execPath,['node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port',String(port)],{
   env:{...process.env,LVZ_TALK_MODERATION_ENABLED:'true',LVZ_TALK_V2_ENABLED:String(v2),LVZ_MEMBER_SYSTEM_ENABLED:'false',LVZ_SELF_SERVICE_SIGNUP_ENABLED:'false'},
@@ -81,7 +82,25 @@ for(const v2 of [false,true])test(`members report posts and replies with Talk v2
    const submit=report.getByRole('button',{name:'Submit report'});
    await expect(reason).toBeFocused();
    await expect(report).toContainText('Authorized reviewers can see your identity');
-   await expect(report).toContainText('The post stays visible while they review it');
+   await expect(report.getByText('Required for Something else.')).toHaveCount(0);
+   await expect(report).toContainText('The post stays visible during review');
+   if(v2){
+    for(const [width,height] of [[320,740],[390,844],[466,678],[669,951],[951,669]]){
+     await page.setViewportSize({width,height});
+     const box=(await report.boundingBox())!;
+     expect(box.x).toBeGreaterThanOrEqual(0);
+     expect(box.x+box.width).toBeLessThanOrEqual(width+1);
+     expect(box.y+box.height).toBeLessThanOrEqual(height+1);
+     if(width>=640)expect(box.x).toBeGreaterThanOrEqual(width/2);
+    }
+    await page.setViewportSize({width:669,height:951});
+    await page.evaluate(()=>{document.documentElement.dataset.lvzBeside='';});
+    const beside=(await report.boundingBox())!;
+    expect(beside.x+beside.width).toBeLessThanOrEqual(669/2);
+    await expect(reason).toBeFocused();
+    await page.evaluate(()=>{delete document.documentElement.dataset.lvzBeside;});
+    await page.setViewportSize({width:390,height:844});
+   }
    await page.keyboard.press('ArrowDown');
    await expect(options).toBeFocused();
    await page.keyboard.press('Escape');
@@ -100,6 +119,7 @@ for(const v2 of [false,true])test(`members report posts and replies with Talk v2
    await page.keyboard.press('ArrowDown');
    await page.keyboard.press('Enter');
    await expect(reason).toHaveAccessibleName('Reason Something else');
+   await expect(report.getByText('Required for Something else.')).toBeVisible();
    await expect(reason).toBeFocused();
    await submit.click();
    await expect(report.getByRole('alert')).toHaveText('Add details for Something else.');
@@ -108,7 +128,7 @@ for(const v2 of [false,true])test(`members report posts and replies with Talk v2
    await details.fill('Fictional extra detail');
    if(v2&&captureDir)await page.screenshot({path:join(captureDir,'talk-report-submission.png')});
    await submit.click();
-   await expect(report.getByRole('alert')).toHaveText('The report could not be sent. Try again.');
+   await expect(report.getByRole('alert')).toHaveText('Could not submit the report. Try again.');
    await expect(details).toHaveValue('Fictional extra detail');
    if(v2&&captureDir)await page.screenshot({path:join(captureDir,'talk-report-retry.png')});
    await submit.click();

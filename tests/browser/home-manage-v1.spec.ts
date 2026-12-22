@@ -14,11 +14,15 @@ async function noOverflow(page:Page){
 test('Home, pinned announcement, one My Week agenda, calendar view and old Week links',async({page})=>{
  await page.setViewportSize({width:320,height:690});
  await page.route('**/api/calendar-link',r=>r.fulfill({json:{}}));
- await openMyWeek(page,{path:'/members',waitForWeek:false,pinned:'Fictional winter service schedule',allDay:true});
+ const announcement='Fictional winter service schedule for the volunteer orientation and welcome team';
+ await openMyWeek(page,{path:'/members',waitForWeek:false,pinned:announcement,allDay:true});
  await expect(heading(page,'Home')).toBeVisible();
  const pinned=page.getByRole('button',{name:/Fictional winter service schedule/});
  const needs=page.getByRole('region',{name:'Needs you'});
  await expect(pinned).toBeVisible();await expect(needs).toBeVisible();
+ const title=pinned.getByText(announcement,{exact:true});
+ await expect(title).toHaveCSS('white-space','normal');
+ expect(await title.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
  expect((await pinned.boundingBox())!.y).toBeLessThan((await needs.boundingBox())!.y);
  await expect(page.locator('.lvz-period-tabs,.member-tabs,.lvz-rail')).toHaveCount(0);
  await expect(page.getByRole('heading',{name:'Today',exact:true})).toBeVisible();
@@ -52,17 +56,25 @@ test('leaders go directly from Home to authorized queues and tools',async({page}
  await page.reload();
  await page.getByRole('link',{name:/To review/}).click();
  await expect(heading(page,'Manage')).toBeVisible();
- await expect(page.getByRole('heading',{name:'Tools you can use'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Tools'})).toBeVisible();
  await expect(page.getByRole('link',{name:'Account access'})).toBeVisible();
  await expect(page.getByRole('link',{name:'Duplicates'})).toHaveCount(0);
- await expect(page.getByRole('link',{name:'Open, pause or retire apps'})).toHaveCount(0);
+ await expect(page.getByRole('link',{name:'App access',exact:true})).toHaveCount(0);
  await expect(page.getByRole('link',{name:'Worship Duty tools'})).toHaveAttribute('href','/modules/worship-duty?tab=manage');
  await expect(page.getByText('Open management tools')).toHaveCount(0);
+ await page.setViewportSize({width:669,height:951});
+ const reviews=page.getByRole('region',{name:'To review'});
+ const tools=page.getByRole('region',{name:'Tools'});
+ expect((await tools.boundingBox())!.x).toBeGreaterThan((await reviews.boundingBox())!.x);
  await noOverflow(page);
+ await page.setViewportSize({width:320,height:780});
+ expect((await tools.boundingBox())!.x).toBeCloseTo((await reviews.boundingBox())!.x,0);
+ await noOverflow(page);
+ await page.setViewportSize({width:1280,height:850});
  await page.screenshot({path:'test-results/manage-v1-desktop.png',fullPage:true,animations:'disabled'});
  await page.getByRole('link',{name:/Placement requests/}).click();
  await expect(page).toHaveURL('/members/manage?tab=manage&view=placement');
- await expect(heading(page,'Find the right place.')).toBeVisible();
+ await expect(heading(page,'Placement')).toBeVisible();
  await expect(page.getByRole('heading',{name:'Transfers needing attention'})).toBeVisible();
  await page.getByRole('link',{name:'Back to Manage'}).click();
  await expect(heading(page,'Manage')).toBeVisible();
@@ -88,7 +100,7 @@ test('app managers have their app only, members retain directory, profile and no
  await expect(apps).not.toBeVisible();
  await nav(page).getByRole('link',{name:'Notifications'}).click();
  await expect(heading(page,'Notifications')).toBeVisible();
- await page.getByRole('link',{name:'notification settings'}).click();
+ await page.getByRole('link',{name:'Notification settings'}).click();
  await expect(page).toHaveURL('/settings/notifications');
 });
 
@@ -132,12 +144,14 @@ test('three Quick access favorites leave the Duo fold clear and Home allows pinc
  },FAVORITES_CHANGED);
  await expect(grid.getByRole('button')).toHaveCount(3);
  const columnCount=()=>grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
- expect(await columnCount()).toBe(6);
+ expect(await columnCount()).toBe(2);
+ const home=page.locator('.lvz-home-main'),shortcuts=page.getByRole('complementary',{name:'Quick access and community'});
+ expect((await shortcuts.boundingBox())!.x).toBeGreaterThan((await home.boundingBox())!.x);
  await noOverflow(page);
  await expect(page.locator('.lvz-feature-section')).toHaveCSS('touch-action','pan-y pinch-zoom');
 
  await page.setViewportSize({width:466,height:678});
- expect(await columnCount()).toBe(4);
+ expect(await columnCount()).toBe(2);
  await noOverflow(page);
  for(const destination of ['My Week','Notifications']){
   await nav(page).getByRole('link',{name:destination}).click();
@@ -155,6 +169,8 @@ test('Duo inner Little panel, dark layout, keyboard Apps dismissal and compact s
  await sheep.click();
  const little=page.locator('dialog.wd-assist');
  await expect(little).toHaveAttribute('data-beside','true');
+ await expect(page.locator('html')).toHaveAttribute('data-lvz-beside','true');
+ await expect(page.locator('.lvz-home-grid')).toHaveCSS('display','block');
  await noOverflow(page);
  await page.keyboard.press('Escape');
  await expect(little).not.toBeVisible();
@@ -167,7 +183,7 @@ test('Duo inner Little panel, dark layout, keyboard Apps dismissal and compact s
  await page.setViewportSize({width:678,height:466});
  await expect(page.locator('.app-frame')).toHaveAttribute('data-rail','right');
  await page.setViewportSize({width:390,height:844});
- await page.evaluate(()=>{
+ const enlargeText=()=>page.evaluate(()=>{
   const root=document.documentElement;
   const styles=getComputedStyle(root);
   for(const size of ['xs','sm','md','lg','xl','2xl','3xl']){
@@ -175,9 +191,21 @@ test('Duo inner Little panel, dark layout, keyboard Apps dismissal and compact s
    root.style.setProperty(token,parseFloat(styles.getPropertyValue(token))*2+'px');
   }
  });
+ await enlargeText();
  const columns=await page.getByRole('list',{name:'Quick access apps'}).evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' '));
  expect(columns.length).toBeLessThanOrEqual(2);
  await page.screenshot({path:'test-results/home-v1-dark-200.png',fullPage:true,animations:'disabled'});
+ await noOverflow(page);
+ await page.locator('.lvz-week-entry').getByRole('link',{name:/My Week/}).click();
+ await expect(heading(page,'My Week')).toBeVisible();
+ await enlargeText();
+ await page.getByRole('button',{name:'Calendar',exact:true}).click();
+ const days=page.getByRole('group',{name:'Days this week'});
+ await expect(days.getByRole('button')).toHaveCount(7);
+ const [first,secondRow]=await Promise.all([
+  days.getByRole('button').first().boundingBox(),days.getByRole('button').nth(4).boundingBox(),
+ ]);
+ expect(secondRow!.y).toBeGreaterThan(first!.y);
  await noOverflow(page);
 });
 
@@ -189,7 +217,8 @@ test('an intake account sees Home and its existing pending profile; revoked acce
  await expect(heading(page,'Home')).toBeVisible();
  await expect(page.getByText('Awaiting placement',{exact:true})).toBeVisible();
  await page.goto('/members/manage?tab=profile');
- await expect(page.getByText('Email confirmed',{exact:true})).toBeVisible();
+ await expect(heading(page,'Awaiting placement')).toBeVisible();
+ await expect(page.locator('.unassigned-placement').first().locator('dd')).toHaveText(['Unassigned','Unassigned','Unassigned']);
  await page.route('**/api/members',r=>r.fulfill({status:403,json:{error:'Member access is unavailable.'}}));
  await page.route('**/api/members/avatar',r=>r.fulfill({status:401,json:{}}));
  await page.reload();

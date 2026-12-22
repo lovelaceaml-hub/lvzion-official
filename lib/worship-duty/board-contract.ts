@@ -1,13 +1,14 @@
 // The rebuilt Worship Duty's data as the screens use it (one app plan, thread A1, Slice 1).
 // PostgreSQL decides what each member may see (worship_board); this file only names the shape,
 // checks it on arrival and holds the small pure helpers the screens share.
+import {departmentLabel,roleLabel} from './domain.ts';
 import {WorshipError} from './validate.ts';
 import {validators} from './validate.ts';
 
 export type CatalogDuty={id:string;label:string;kind:string;applies:'always'|'thanks'|'choir';active:boolean};
 export type CatalogDepartment={key:string;label:string;separate:boolean;active:boolean;duties:CatalogDuty[]};
 export type Catalog={version:number;departments:CatalogDepartment[];names:Record<string,string>};
-export type BoardDuty={dutyId:string;department:string;memberId:string|null;name:string|null;isMine:boolean;version:number;
+export type BoardDuty={dutyId:string;department:string;memberId:string|null;name:string|null;isMine:boolean;version:number;matchPending?:boolean;filled?:boolean;
  askedOff:boolean;needsCover:boolean;canCover:boolean;offered:boolean;conflict:boolean};
 export type BoardService={id:string;churchServiceId:string|null;worship:string;period:string;startsAt:string;endsAt:string;place:string;note:string|null;
  status:'draft'|'published'|'cancelled';version:number;canPlan:boolean;duties:BoardDuty[]};
@@ -34,14 +35,23 @@ export function parseCatalog(raw:unknown):Catalog{
 }
 export function parseBoard(raw:unknown):Board{
  const o=object(raw),me=object(o.me),settings=object(o.settings);
+ const placed=bool(me.placed),owner=bool(me.owner),manages=list(me.manages,40).map(x=>text(x,60));
  return{now:instant(o.now),from:day(o.from),to:day(o.to),
-  me:{memberId:uuid(me.memberId),name:text(me.name,120),placed:bool(me.placed),owner:bool(me.owner),manages:list(me.manages,40).map(x=>text(x,60)),departments:list(me.departments,40).map(x=>text(x,60)),songEditor:bool(me.songEditor)},
+  me:{memberId:uuid(me.memberId),name:text(me.name,120),placed,owner,manages,departments:list(me.departments,40).map(x=>text(x,60)),songEditor:bool(me.songEditor)},
   settings:{swaps:bool(settings.swaps),version:integer(settings.version)},catalog:parseCatalog(o.catalog),visibleDepartments:list(o.visibleDepartments??[],40).map(x=>text(x,60)),
   services:list(o.services,400).map(x=>{const s=object(x);return{id:uuid(s.id),churchServiceId:nullable(s.churchServiceId,uuid),worship:text(s.worship,80),period:text(s.period,20),
    startsAt:instant(s.startsAt),endsAt:instant(s.endsAt),place:text(s.place,80),note:nullable(s.note,v=>text(v,300)),status:oneOf(s.status,['draft','published','cancelled'] as const),
    version:integer(s.version),canPlan:bool(s.canPlan),
-   duties:list(s.duties,Infinity).map(y=>{const d=object(y);return{dutyId:id(d.dutyId),department:text(d.department,60),memberId:nullable(d.memberId,uuid),name:nullable(d.name,v=>text(v,120)),
-    isMine:bool(d.isMine),version:integer(d.version),askedOff:bool(d.askedOff),needsCover:bool(d.needsCover),canCover:bool(d.canCover),offered:bool(d.offered),conflict:bool(d.conflict)};})};}),
+   duties:list(s.duties,Infinity).map(y=>{
+    const d=object(y),department=text(d.department,60),memberId=nullable(d.memberId,uuid),name=nullable(d.name,v=>text(v,120));
+    const matchPending=bool(d.matchPending??false),filled=bool(d.filled??(matchPending||memberId!==null||name!==null));
+    if(matchPending&&(memberId!==null||!filled))fail();
+    return{dutyId:id(d.dutyId),department,memberId,filled,matchPending,
+     name:matchPending?((placed||owner||manages.includes(department))&&name?name:'Assigned member'):name,
+     isMine:!matchPending&&bool(d.isMine),version:integer(d.version),askedOff:!matchPending&&bool(d.askedOff),
+     needsCover:!matchPending&&bool(d.needsCover),canCover:!matchPending&&bool(d.canCover),
+     offered:!matchPending&&bool(d.offered),conflict:!matchPending&&bool(d.conflict)};
+   })};}),
   requests:list(o.requests,100).map(x=>{const r=object(x);return{id:uuid(r.id),serviceId:uuid(r.serviceId),dutyId:id(r.dutyId),status:oneOf(r.status,['pending','withdrawn','approved','declined','closed'] as const),
    createdAt:instant(r.createdAt),reason:nullable(r.reason,v=>text(v,20)),coverOpen:bool(r.coverOpen),startsAt:instant(r.startsAt)};}),
   swaps:list(o.swaps,100).map(x=>{const w=object(x);return{id:uuid(w.id),serviceId:uuid(w.serviceId),dutyId:id(w.dutyId),returnServiceId:nullable(w.returnServiceId,uuid),returnDutyId:nullable(w.returnDutyId,id),
@@ -70,11 +80,15 @@ export const addDays=(d:string,n:number)=>new Date(noon(d).getTime()+n*86400000)
 export const addMonths=(m:string,n:number)=>{const [y,mo]=m.split('-').map(Number);return new Date(Date.UTC(y,mo-1+n,1)).toISOString().slice(0,7);};
 
 /** Label for a duty from the catalog, falling back to its key (a duty added after this page loaded). */
-export function dutyName(catalog:Catalog,dutyId:string){
+export function slotName(catalog:Catalog,dutyId:string){
  for(const d of catalog.departments)for(const u of d.duties)if(u.id===dutyId)return u.label;
  return dutyId.replace(/_/g,' ');
 }
-export function departmentName(catalog:Catalog,key:string){return catalog.departments.find(d=>d.key===key)?.label??key;}
+export function dutyName(catalog:Catalog,dutyId:string){return roleLabel(dutyId,slotName(catalog,dutyId));}
+export function departmentName(catalog:Catalog,key:string){
+ const label=catalog.departments.find(d=>d.key===key)?.label??key;
+ return label===key?departmentLabel(key):label;
+}
 export const started=(s:{startsAt:string;status:string},now:string)=>s.status==='cancelled'||Date.parse(s.startsAt)<=Math.max(Date.parse(now),Date.now());
 /** Feasts: any worship name that is not one of the weekly or week-long ones. Color on the timeline means a feast. */
 export function isFeast(worship:string){const w=worship.trim().replace(/\s+/g,' ').toLowerCase();return !!w&&!['sabbath day','third day','prayer week','preaching week'].includes(w);}
@@ -86,10 +100,12 @@ export function myDuties(board:Board){
 export const pendingRequest=(board:Board,serviceId:string,dutyId:string)=>board.requests.find(r=>r.serviceId===serviceId&&r.dutyId===dutyId&&r.status==='pending');
 export const waitingSwap=(board:Board,serviceId:string,dutyId:string)=>board.swaps.find(w=>w.serviceId===serviceId&&w.dutyId===dutyId&&w.fromMe&&(w.status==='pending'||w.status==='accepted'));
 /** Things waiting on this member: swap asks to answer, swaps to approve (leaders), duties they can cover. */
+export const boardDutyFilled=(d:BoardDuty)=>!!(d.matchPending||d.filled||d.memberId||d.name);
+
 export function tasksFor(board:Board){
  const answer=board.swaps.filter(w=>w.toMe&&w.status==='pending');
  const approve=board.swaps.filter(w=>w.leader&&w.status==='accepted');
- const cover=board.services.flatMap(s=>started(s,board.now)?[]:s.duties.filter(d=>d.canCover).map(d=>({service:s,duty:d})));
+ const cover=board.services.flatMap(s=>started(s,board.now)?[]:s.duties.filter(d=>d.canCover&&!d.matchPending).map(d=>({service:s,duty:d})));
  const mine=board.requests.filter(r=>r.status==='pending'&&Date.parse(r.startsAt)>Date.parse(board.now));
  const swaps=board.swaps.filter(w=>w.fromMe&&(w.status==='pending'||w.status==='accepted'));
  return{answer,approve,cover,mine,swaps,count:answer.length+approve.length+cover.filter(c=>!c.duty.offered).length};

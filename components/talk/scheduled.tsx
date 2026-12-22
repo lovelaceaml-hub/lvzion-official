@@ -2,30 +2,38 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {SCHEDULE_DAYS,type ScheduledView,spaceTitle} from '../../lib/talk/contract';
 import {newRequestId} from '../gospel-planning/shared';
-import {Clock3,MessageCircle} from '../home-icons';
-import {EmptyState,IconBox,Row} from '../ui-kit';
+import {Clock3} from '../home-icons';
+import {IconBox,Row} from '../ui-kit';
 import {signInFrom} from '../../lib/sign-in-return';
 import {reminderLabel} from './save';
 import type {Send} from './composer';
+import TalkListStatus from './list-status';
+import {useLeaderRoomRecheck,useTalkRefresh} from './use-talk-refresh';
+import {isGroupLeaderSpace} from './space-kind';
 import './talk.css';
+import './lists.css';
 
 /** Loads the member's scheduled posts, refreshing on return to the page and when the next one goes out. */
 export function useScheduled(){
  const [view,setView]=useState<ScheduledView|null>(null),[error,setError]=useState<{status:number;text:string}|null>(null);
- const load=useCallback(async()=>{
+ const load=useTalkRefresh(useCallback(async(signal:AbortSignal)=>{
   try{
-   const r=await fetch('/api/talk/scheduled',{cache:'no-store'});
-   const d=await r.json().catch(()=>null);
-   if(!r.ok||!Array.isArray(d?.items)){setError({status:r.status,text:d?.error??'Scheduled posts could not be opened.'});return;}
-   setView(d as ScheduledView);setError(null);
-  }catch{setError({status:0,text:'Could not reach the server. Check your connection and try again.'});}
- },[]);
- useEffect(()=>{
-  void load();
-  const refresh=()=>{if(document.visibilityState==='visible')void load();};
-  window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);
-  return()=>{window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);};
- },[load]);
+   const response=await fetch('/api/talk/scheduled',{cache:'no-store',signal});
+   const data=await response.json().catch(()=>null);
+   if(signal.aborted)return false;
+   if(!response.ok||!Array.isArray(data?.items)){
+    setView(null);
+    setError({status:response.status,text:data?.error??'Scheduled posts could not be opened.'});
+    return false;
+   }
+   setView(data as ScheduledView);
+   setError(null);
+   return true;
+  }catch{
+   if(!signal.aborted){setView(null);setError({status:0,text:'Check your connection and try again.'});}
+   return false;
+  }
+ },[]));
  useEffect(()=>{
   const next=Math.min(...(view?.items??[]).filter(i=>!i.notSent).map(i=>Date.parse(i.sendAt)));
   if(!Number.isFinite(next))return;
@@ -41,6 +49,7 @@ const excerpt=(text:string,max=90)=>text.length>max?text.slice(0,max-1).trimEnd(
 /** The Scheduled page: each waiting post with where and when it goes, and Cancel. */
 export default function TalkScheduled(){
  const {view,error,load}=useScheduled();
+ useLeaderRoomRecheck(Boolean(view?.items.some(item=>isGroupLeaderSpace(item.spaceKind))),load);
  const [notice,setNotice]=useState('');
  async function cancel(id:string){
   const r=await fetch('/api/talk/command',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},
@@ -49,12 +58,11 @@ export default function TalkScheduled(){
   setNotice(r?.ok?'':d?.error??'This could not be cancelled.');
   await load();
  }
- if(!view)return <div className="ui-glass talk-empty"><EmptyState icon={<MessageCircle/>} title={error?'Not available right now':'Opening scheduled posts'} role="status"
-  action={error?.status===401?<a className="ui-button" href={signInFrom('/talk/scheduled')}>Sign in</a>:error?<button type="button" className="ui-button" onClick={()=>{void load();}}>Try again</button>:undefined}>{error?.text??'One moment…'}</EmptyState></div>;
- if(!view.items.length)return <div className="talk-empty-box"><p>Nothing scheduled. Write a message, then tap the clock beside it to send it later.</p></div>;
+ if(!view)return <TalkListStatus label="scheduled posts" error={error} signIn={signInFrom('/talk/scheduled')} retry={()=>{void load();}}/>;
+ if(!view.items.length)return <div className="talk-empty-box"><p>No scheduled posts. Use Send later when writing a message.</p></div>;
  return <>
   {notice&&<p role="status" className="ui-notice" data-tone="warning">{notice}</p>}
-  <ul className="ui-list talk-saved" aria-label="Scheduled posts">
+  <ul className="ui-list talk-saved talk-list-actions" aria-label="Scheduled posts">
    {view.items.map(i=>{
     const where=spaceTitle(i.spaceKind,i.spaceName);
     const when=i.notSent==='access'?'Not sent: you can no longer post there':i.notSent==='limit'?'Not sent: the daily limit was reached':'Goes out '+reminderLabel(i.sendAt);
@@ -101,13 +109,13 @@ export function ScheduleSheet({draft,spaceId,send,notice,onDone,onClose}:{
  }
  const option=(value:Choice,label:string)=><label className="talk-forward-option">
   <input type="radio" name="talk-schedule" value={value} checked={choice===value} onChange={()=>setChoice(value)}/><span><strong>{label}</strong></span></label>;
- return <dialog ref={ref} className="ui-sheet talk-forward-sheet" aria-labelledby="talk-schedule-title" onClose={onClose} onClick={e=>{if(e.target===ref.current)onClose();}}>
+ return <dialog ref={ref} className="ui-sheet talk-forward-sheet talk-schedule-sheet" aria-labelledby="talk-schedule-title" onClose={onClose} onClick={e=>{if(e.target===ref.current)onClose();}}>
   {draft&&<form className="ui-sheet-body" onSubmit={e=>{e.preventDefault();void submit();}}>
    <h2 id="talk-schedule-title" className="talk-forward-title">Send later</h2>
    <blockquote className="talk-forward talk-schedule-preview"><p className="talk-body">{excerpt(draft.text,240)}</p></blockquote>
-   <p className="talk-forward-hint">Only you can see it until then, on the Scheduled page in Talk. Pictures, @names and pins are for sending now.</p>
+   <p className="talk-forward-hint">Only you see the post in Scheduled until it sends. Send pictures, mentions and pins right away.</p>
    <fieldset className="talk-forward-to">
-    <legend className="talk-forward-legend">Send it</legend>
+    <legend className="talk-forward-legend">When to send</legend>
     {option('hour','In 1 hour')}
     {evening&&option('evening','This evening, 7 PM')}
     {option('morning','Tomorrow morning, 9 AM')}

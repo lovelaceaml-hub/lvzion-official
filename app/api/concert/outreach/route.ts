@@ -20,14 +20,15 @@ export async function GET(request: Request) {
   if (!authorized(request.headers.get('authorization'))) return json({error: 'Unauthorized.'}, 401);
   const startedAt = new Date().toISOString();
   try {
-    const {claimingExhausted, ...result} = await runConcertOutreach();
+    const {claimingExhausted, waiting, ...result} = await runConcertOutreach();
     const counts = Object.values(result.results).reduce((total, item) => ({
       sent: total.sent + item.sent, failed: total.failed + item.failed
     }), {sent: 0, failed: 0});
     const outcome = concertCronOutcome(result.event, claimingExhausted, counts.failed);
     await recordCronReceipt('concert-outreach', startedAt, outcome, {
       completed: result.event === 'unavailable' ? null : counts.sent,
-      failed: result.event === 'unavailable' ? undefined : counts.failed
+      failed: result.event === 'unavailable' ? undefined : counts.failed,
+      waiting
     });
     return json(result);
   } catch {

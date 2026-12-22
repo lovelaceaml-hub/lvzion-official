@@ -1,21 +1,29 @@
 .talk-settings-page{max-width:64rem}
 .talk-settings-grid{display:grid;gap:var(--lvz-space-4)}
 .talk-settings-grid section{min-width:0;container-type:inline-size}
-.talk-setting-card{padding:var(--lvz-space-3);margin-bottom:var(--lvz-space-2);background:var(--lvz-surface);border-radius:var(--lvz-radius-md)}
+.talk-setting-card{padding-block:var(--lvz-space-1);margin:0 0 var(--lvz-space-2)}
+.talk-setting-space.talk-setting-card{min-height:48px;margin:0}
 .talk-setting-card strong{overflow-wrap:anywhere}
 .talk-setting-card .ui-field{margin-bottom:0}
 .talk-setting-space{display:grid;gap:var(--lvz-space-2);align-items:center}
 .talk-setting-detail,.talk-setting-status{color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm)}
 .talk-setting-detail{margin:0 0 var(--lvz-space-2)}
-.talk-setting-status{min-height:1.5em;margin:0}
+.talk-setting-status{margin:0}
+.talk-setting-status:empty{margin:0}
+.talk-setting-status:not(:empty){margin-block-end:var(--lvz-space-2)}
 .talk-setting-status[data-error]{color:var(--lvz-danger)}
 .talk-setting-toggle{min-height:var(--lvz-tap);display:flex;align-items:center;gap:var(--lvz-space-2);font-weight:var(--lvz-weight-strong)}
 .talk-setting-toggle input{width:1.25rem;height:1.25rem;margin:0;flex:none;accent-color:var(--lvz-accent)}
 .talk-setting-window{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr));gap:var(--lvz-space-2);margin-bottom:var(--lvz-space-3)}
 .talk-setting-window input{width:100%;min-width:0}
-.talk-saved-v2-card{padding:var(--lvz-space-3);margin-bottom:var(--lvz-space-2);border-radius:var(--lvz-radius-md);background:var(--lvz-surface);overflow-wrap:anywhere}
+.talk-saved-v2-card{padding-block:var(--lvz-space-2);overflow-wrap:anywhere}
+.talk-saved-v2-card+.talk-saved-v2-card{border-block-start:1px solid var(--lvz-line)}
 .talk-saved-v2-card h3,.talk-saved-v2-card p{margin:0}
+.talk-saved-v2-card h3{font-size:var(--lvz-text-md)}
 .talk-saved-v2-card p{margin-top:var(--lvz-space-1)}
-.talk-saved-v2-actions{display:flex;flex-wrap:wrap;gap:var(--lvz-space-2);margin-top:var(--lvz-space-3)}
+.talk-saved-v2-actions{display:flex;flex-wrap:wrap;gap:0 var(--lvz-space-2);margin-top:var(--lvz-space-1)}
+.talk-saved-v2-actions .ui-button{min-height:44px;padding-inline:var(--lvz-space-3)}
+.talk-saved-v2-actions .ui-button-secondary{border-color:transparent;background:transparent}
 @container (min-width:18rem){.talk-setting-space{grid-template-columns:minmax(0,1fr) minmax(7.25rem,.75fr)}}
 @media (min-width:640px){.talk-settings-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--lvz-space-6)}}
+.talk-setting-card .ui-text-action{white-space:normal;overflow-wrap:anywhere}

@@ -50,7 +50,7 @@ export const UNFILLED_REASONS:Record<UnfilledReason,readonly [string,string]>={
 };
 
 /** One service: its id, Las Vegas date, kind (worship and period), start (ms) and duty -> member key. */
-export type FillService={id:string;date:string;kind:string;startsAt:number;assignments:Readonly<Record<string,string>>};
+export type FillService={id:string;date:string;kind:string;startsAt:number;assignments:Readonly<Record<string,string>>;heldDutyIds?:readonly string[]};
 /** A department list entry. `key` identifies the member (their id); `name` only breaks Rotation ties. */
 export type FillProfile={key:string;name:string;active:boolean;duties:readonly string[];manualOnly:boolean;available:(service:FillService)=>boolean};
 /** The catalog's rules: duty order, departments, prayers, ushers and which duties one person may hold together. */
@@ -202,7 +202,7 @@ function fillService(rules:FillRules,service:FillService,ctx:{wanted:readonly st
   if(options.length)give(duty,sortBy(options,fair)[0]);
   return options.length>0;
  }).length>0;
- let empty=rules.order.filter(duty=>wanted.includes(duty)&&!state[duty]);
+ let empty=rules.order.filter(duty=>wanted.includes(duty)&&!state[duty]&&!service.heldDutyIds?.includes(duty));
  for(const duty of empty){
   const open=rosterFor(duty).filter(p=>allowedFor(duty)(p)&&canTake(p,service,duty));
   able[duty]=defaults[duty]?open:open.filter(p=>!p.manualOnly);

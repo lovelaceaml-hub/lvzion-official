@@ -32,21 +32,25 @@ export default function Goals({data,send,busy}:Props){
  const invalid=!form||!/^\d{1,6}$/.test(form.target)||Number(form.target)<1||(form.scope==='unit'&&!form.unitId)
   ||(form.period==='custom'&&!form.endsOn)||(Boolean(form.endsOn)&&form.endsOn<form.startsOn);
 
- return <div className="gg-stack">
-  {scopes.length>0&&<div className="ui-primary-dock"><button type="button" className="ui-button" onClick={start}><Plus size={20}/>New goal</button></div>}
-  {groups.map(([scope,title,list])=><Section key={scope} title={title}
-   note={scope==='group'?'Set by the group leader.':scope==='unit'?'Set by unit leaders.':'Each member sets their own.'}>
+ const renderScope=([scope,title,list]:[Scope,string,Goal[]])=><Section key={scope} title={title}
+   note={scope==='group'?'Group leaders set these.':scope==='unit'?'Unit leaders set these.':'Members set their own.'}>
    {list.length?<ul className="gg-goal-list">{list.map(g=><li key={g.id}>
     <div className="gg-goal-line"><strong>{g.title??metricInfo(g.metric).label}</strong>
      <span>{[g.scope==='unit'?g.unitName:g.scope==='personal'?g.memberName:null,periodLabel(g)].filter(Boolean).join(' · ')}</span></div>
     {g.status!=='active'&&<Tag tone={g.status==='finished'?'success':undefined}>{g.status==='finished'?'Finished':'Starts '+dayLabel(g.startsOn,false)}</Tag>}
     <div className="gg-goal-figure">{g.progress} / {g.target} <span>{metricInfo(g.metric).unit}</span></div>
     <ProgressBar progress={g.progress} target={g.target} label={(g.title??metricInfo(g.metric).label)+' progress'}/>
-    {g.canEdit&&<div className="gg-actions"><CardAction onClick={()=>edit(g)}>Edit</CardAction>
-     <CardAction onClick={()=>confirm({title:'End this goal?',message:'It will no longer show.',action:'End goal',run:()=>{void send('goal.end',{goalId:g.id,expectedVersion:g.version});}})}>End goal</CardAction></div>}
-   </li>)}</ul>:<Empty title="No goals yet."/>}
-  </Section>)}
+    {g.canEdit&&<div className="gg-actions gg-goal-actions"><CardAction disabled={busy} onClick={()=>edit(g)}>Edit</CardAction>
+     <CardAction disabled={busy} onClick={()=>confirm({title:'End this goal?',message:'It will no longer show.',action:'End goal',run:()=>{void send('goal.end',{goalId:g.id,expectedVersion:g.version});}})}>End goal</CardAction></div>}
+   </li>)}</ul>:<Empty title={'No '+title.toLowerCase()+'.'}/>}
+  </Section>;
 
+ return <div className="gg-stack">
+  {scopes.length>0&&<div className="ui-primary-dock"><button type="button" className="ui-button" disabled={busy} onClick={start}><Plus size={20}/>New goal</button></div>}
+  <div className="gg-duo">
+   <div className="gg-stack">{groups.slice(0,2).map(renderScope)}</div>
+   {renderScope(groups[2])}
+  </div>
   <Sheet open={form!==null} title={form?.goalId?'Edit goal':'New goal'} onClose={()=>setForm(null)}>
    {form&&<form className="gg-form" onSubmit={e=>{e.preventDefault();if(!invalid)void save();}}>
     {!form.goalId&&scopes.length>1&&<Picker label="Goal for" value={form.scope} onChange={v=>setForm({...form,scope:v as Scope})} options={scopes.map(([k,v])=>({value:k,label:v}))}/>}

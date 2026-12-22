@@ -1,8 +1,16 @@
 # Worship Duty
 
+**December 21.** The song transfer matched 537 catalog entries, 536 lyric records and 2,127 uses across 566 history records, including 368 backfills. The source was checked twice. Keep the song history separate from roster imports to avoid counting past lists twice. The owner loaded 60 duty names for matching. The source schedule remains authoritative during reconciliation.
+
 [Open the app](https://lvz.app/modules/worship-duty)
 
 Service duty scheduling inside LV Zion Official: who serves which duty at each service, change requests, availability and the Presider's song plan. Services, people, qualifications and songs start empty and are created in this app; nothing is imported from any other application. An empty schedule is a valid state.
+
+## Guidance Teacher
+
+A Guidance Teacher sits with the children during worship. Use **Manage** on the same service as every other duty. The two Main Sanctuary positions and two Small Sanctuary positions appear under **Guidance Teachers**. Members see the sanctuary and position in My Duties, Schedule and My Week and can use the regular change and cover actions.
+
+Keep the stored department key `Children's Teachers` and the four existing duty IDs for permissions, imports, pairing rules and history. The October scheduler is obsolete. See the [retirement note](../guidance-teachers/README.md).
 
 ## Current state
 
