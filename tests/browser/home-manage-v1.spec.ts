@@ -1,5 +1,5 @@
 import {expect,test,type Page} from '@playwright/test';
-import {openMyWeek} from './my-week-fixture';
+import {NOW,openMyWeek} from './my-week-fixture';
 import {FAVORITES_CHANGED} from '../../lib/frame/events';
 import {demoWorkspace,id,initialDemo} from '../../lib/demo';
 
@@ -46,6 +46,19 @@ test('Home, pinned announcement, one My Week agenda, calendar view and old Week 
  await expect(heading(page,'My Week')).toBeVisible();
  await expect(page.getByRole('button',{name:'Confirm I’m hosting'})).toBeVisible();
  await expect(page.locator('.my-week')).toHaveCount(1);
+});
+
+test('Home advances its commitments at Monday midnight in Las Vegas',async({page})=>{
+ await page.clock.install({time:new Date(NOW)});
+ await openMyWeek(page,{waitForWeek:false,allDay:'2026-12-21'});
+ await expect(page.getByRole('link',{name:/Usher Door/})).toBeVisible();
+ await page.clock.setFixedTime(new Date('2026-12-21T07:59:00Z'));
+ await page.clock.runFor(60_000);
+ await expect(page.getByText('Nothing scheduled today.')).toBeVisible();
+ await page.clock.setFixedTime(new Date('2026-12-21T08:00:00Z'));
+ await page.clock.runFor(60_000);
+ await expect(page.getByText('Fictional all-day item',{exact:true})).toBeVisible();
+ await expect(page.getByText('Nothing scheduled today.')).toHaveCount(0);
 });
 
 test('a failed activity feed does not claim an empty schedule',async({page})=>{

@@ -49,16 +49,19 @@ async function save(url:string,payload:unknown):Promise<unknown>{
 /** The Contacts endpoint already checked and projected each row (lib/contacts/server-contract.ts). */
 function parsePeople(raw:unknown):WeekFollowUp[]{if(!Array.isArray(raw))throw new Error('Invalid follow-ups');return raw as WeekFollowUp[];}
 
-export function useMyWeek({activities,modules,enabled,demo=false,workMissionTeams=false}:{activities:readonly MemberActivity[];modules:readonly ModuleEntry[];enabled:boolean;demo?:boolean;workMissionTeams?:boolean}){
+export function useMyWeek({activities,modules,enabled,demo=false,workMissionTeams=false,currentWeekOnly=false}:{activities:readonly MemberActivity[];modules:readonly ModuleEntry[];enabled:boolean;demo?:boolean;workMissionTeams?:boolean;currentWeekOnly?:boolean}){
  const [today,setToday]=useState(()=>localDay()),[now,setNow]=useState(()=>localTime());
- const [monday,setMonday]=useState(()=>mondayOf(localDay())),[day,setDay]=useState(()=>localDay());
- const [parts,setParts]=useState<Parts>(LOADING),[busy,setBusy]=useState(false);
+ const [browsedMonday,setMonday]=useState(()=>mondayOf(localDay())),[selectedDay,setDay]=useState(()=>localDay());
+ const [loadedParts,setParts]=useState<Parts>(LOADING),[busy,setBusy]=useState(false);
  // The week the loaded parts belong to: null while loading, so an aborted or stale load never counts as an answer.
  const [loadedFor,setLoadedFor]=useState<string|null>(null);
  const [message,setMessage]=useState<{text:string;problem:boolean}|null>(null),[done,setDone]=useState<string[]>([]);
  const run=useRef(0),request=useRef<AbortController|null>(null),saving=useRef(false);
  const retry=useRef(new Map<string,string>()); // a follow-up retried after a dropped connection keeps its request ID
- const days=useMemo(()=>weekDays(monday),[monday]),thisWeek=mondayOf(today),active=enabled&&!demo;
+ const thisWeek=mondayOf(today),active=enabled&&!demo;
+ const monday=currentWeekOnly?thisWeek:browsedMonday,day=currentWeekOnly?today:selectedDay;
+ const days=useMemo(()=>weekDays(monday),[monday]);
+ const parts=loadedFor===monday?loadedParts:LOADING;
 
  useEffect(()=>{const tick=()=>{setToday(localDay());setNow(localTime());};const timer=setInterval(tick,60000);return()=>clearInterval(timer);},[]);
  const load=useCallback(async()=>{

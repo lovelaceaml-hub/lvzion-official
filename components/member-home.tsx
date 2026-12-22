@@ -127,7 +127,7 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
   window.addEventListener('focus',again);
   return()=>{controller.abort();window.removeEventListener('focus',again);};
  },[hasAnnouncements,section]);
- const myWeek=useMyWeek({activities:allActivities,modules:apps,enabled:section==='home'&&period!=='calendar',demo,workMissionTeams});
+ const myWeek=useMyWeek({activities:allActivities,modules:apps,enabled:section==='home'&&period!=='calendar',demo,workMissionTeams,currentWeekOnly:period==='today'});
  // Needs you (hm-d01 a) and the manager review card (hm-s05): only things with one clear action.
  const managedApps=(experience?.modules??[]).filter(m=>m.canManage);
  const reviews=reviewCounts({leadership:actionNotices(w).length,notices:experience?.notifications??[],modules:managedApps});
@@ -142,7 +142,7 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
  const weekComplete=myWeek.settled&&myWeek.isThisWeek&&myWeek.failures.length===0;
  // The app feed (notices and review queues) must have loaded too: an empty feed after a failure proves nothing.
  useEffect(()=>{if(!demo&&weekComplete&&experienceReady)publishNeeds(needsCount);},[demo,weekComplete,experienceReady,needsCount]);
- const todayItems=myWeek.items.filter(item=>item.day===today);
+ const todayItems=myWeek.items.filter(item=>item.day===myWeek.today);
  const route=(tab:string)=>manageHref+'?tab='+tab;
  const firstName=w.self.firstName??w.self.name.split(' ')[0];
  function choosePeriod(key:Period){
