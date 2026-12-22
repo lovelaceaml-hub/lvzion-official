@@ -287,7 +287,7 @@ export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport
    setLines(l=>[...l,{id:nextId(),role:'assistant',text:r.reply,at:new Date().toISOString(),proposal:r.proposal,fresh:true}]);
    if(!isOpen.current)onReplyWhileClosed?.();
   }catch(e){fail(e);}
-  finally{setThinking(false);if(isOpen.current&&document.activeElement===document.body)requestAnimationFrame(()=>{if(isOpen.current&&document.activeElement===document.body)input.current?.focus();});}
+  finally{setThinking(false);}
  }
  async function answer(line:Line,choice:'yes'|'no'){
   if(!line.proposal||busy)return;

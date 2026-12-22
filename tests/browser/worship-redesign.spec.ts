@@ -93,9 +93,9 @@ test('assistant: welcome, question, Yes saves and No does not',async({page})=>{
  await expect(sheet.getByText('29 questions left today')).toBeVisible();
  const loads=mock.workspaceLoads;
  await sheet.getByRole('button',{name:'Yes',exact:true}).click();
+ await expect.poll(()=>mock.confirms).toEqual([{proposalId:'p1',answer:'yes'}]);
  await expect(sheet.getByText('Done. Your leader has your request.')).toBeVisible();
  await expect(sheet.getByText('Saved',{exact:true})).toBeVisible();
- expect(mock.confirms).toEqual([{proposalId:'p1',answer:'yes'}]);
  await expect.poll(()=>mock.workspaceLoads).toBeGreaterThan(loads);
 
  await sheet.getByRole('textbox',{name:'Ask Little'}).fill('Take me off Sunday too');
