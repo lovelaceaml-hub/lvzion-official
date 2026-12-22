@@ -105,6 +105,8 @@ for(const [size,viewport] of sizes)test.describe(size,()=>{
   await capture(page,`contacts-list-${size}`);
   await toEnd(page);
   expect((await box(add)).y).toBeCloseTo(before.y,0);
-  await apart(add,page.getByText(/^12 people shown/));
+  const lastFilter=page.getByRole('group',{name:'By stage'}).getByRole('button',{name:/^Do not contact/});
+  await expect(lastFilter).toBeInViewport({ratio:1});
+  await apart(add,lastFilter);
  });
 });
