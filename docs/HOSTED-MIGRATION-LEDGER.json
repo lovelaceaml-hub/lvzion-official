@@ -1712,7 +1712,16 @@
   "hosted": "Remove whitespace from each stored statement; these stored statements already omit comments and outer transaction wrappers.",
   "purpose": "Comparison of known migration definitions, not cryptographic attestation or a full semantic/security review."
  },
- "unapplied_repository_migrations": [],
+ "unapplied_repository_migrations": [
+  {
+   "name": "studio_owner_summary",
+   "repository_version": "20261224090000",
+   "source": "supabase/migrations/20261224090000_studio_owner_summary.sql",
+   "status": "not applied",
+   "note": "Read-only owner Studio aggregates. Requires Work Mission teams and team leaders, Worship roster holds, and Talk reports.",
+   "source_sha256": "d736e6d2876ec99c15b0562857c86c7474dd579b123f09243719e04f8f5a483b"
+  }
+ ],
  "warning": "Reconcile by hosted version, name and source before applying SQL. Never replay an applied change. If a historical file returns to the tree, move its existing record into entries with the original hosted version. Check both entries and unapplied_repository_migrations for held files. Do not infer current booking state from historical setup records.",
  "metadata_reconciled_at": "2026-12-22T00:43:16Z",
  "metadata_reconciliation": "All 152 hosted names and versions match. Read back each new statement checksum and checked the deployed functions. The receipt change adds a recorded empty-table guard to its original source.",
