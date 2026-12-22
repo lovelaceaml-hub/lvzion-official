@@ -536,3 +536,93 @@ test('Duo keeps the schedule beside an open gathering and phones keep one pane',
  await expect(pane).toHaveCount(0);
  await expect(secondRow).toBeFocused();
 });
+
+test('Work Mission chooses a team before loading, remembers it, and scopes every request',async({page})=>{
+ const reads:string[]=[];
+ const brothers=fixture(true),sisters=fixture(false);
+ brothers.upcoming[0]={...brothers.upcoming[0],host:'Fictional Brothers Host'};
+ sisters.upcoming[0]={...sisters.upcoming[0],host:'Fictional Sisters Host'};
+ await page.route('**/api/morning-prayer**',async route=>{
+  const url=new URL(route.request().url()),team=url.searchParams.get('team');
+  expect(['brothers','sisters']).toContain(team);
+  reads.push(url.pathname+'?team='+team);
+  if(url.pathname.endsWith('/access'))return route.fulfill({status:403,json:{error:'Access denied'}});
+  if(url.pathname.endsWith('/import/preview')){
+   const rows=route.request().postDataJSON().rows as {date:string}[];
+   return route.fulfill({json:{version:1,missing:[],rows:rows.map(({date})=>({date,status:'new',kind:'gathering',
+    hostName:null,match:null,losesHost:false,eventLabel:null,movedTo:null,reviewKey:'fixture-date'}))}});
+  }
+  if(url.pathname.endsWith('/import'))return route.fulfill({json:{version:2,added:1}});
+  if(url.pathname.endsWith('/command')||url.pathname.endsWith('/meeting'))return route.fulfill({json:{version:2}});
+  return route.fulfill({json:team==='brothers'?brothers:sisters});
+ });
+ await page.goto('/modules/work-mission-teams-fixture');
+ await expect(page.getByText('Choose Brothers or Sisters to see the schedule.')).toBeVisible();
+ expect(reads).toEqual([]);
+ await pick(page,'Team','Brothers');
+ await expect(page).toHaveURL(/team=brothers$/);
+ await expect(page.getByText('Fictional Brothers Host').first()).toBeVisible();
+ await page.setViewportSize({width:951,height:850});
+ await page.getByRole('navigation',{name:'Morning Prayer sections'}).getByRole('button',{name:'Me',exact:true}).click();
+ await page.getByRole('button',{name:'Confirm hosting'}).click();
+ await expect.poll(()=>reads.includes('/api/morning-prayer/command?team=brothers')).toBe(true);
+ await page.getByRole('navigation',{name:'Morning Prayer sections'}).getByRole('button',{name:'Manage',exact:true}).click();
+ await expect.poll(()=>reads.includes('/api/morning-prayer/access?team=brothers')).toBe(true);
+ const meeting=page.getByTestId('wm-meeting-access');
+ await meeting.locator('summary').click();
+ await meeting.getByRole('button',{name:'Save joining window'}).click();
+ await expect.poll(()=>reads.includes('/api/morning-prayer/meeting?team=brothers')).toBe(true);
+ const schedule=page.getByTestId('wm-schedule-import');
+ await schedule.locator('summary').click();
+ await schedule.getByLabel('Schedule file (CSV)').setInputFiles({name:'fictional.csv',mimeType:'text/csv',
+  buffer:Buffer.from('Date,Host,Event,Daily Reading,Chapter Link,Chapter Title\n2027-01-04,VOLUNTEER,,,,')});
+ await schedule.getByRole('button',{name:'Review 1 dates'}).click();
+ await schedule.getByLabel('I checked these dates and hosts against the official schedule.').check();
+ await schedule.getByRole('button',{name:'Save the schedule'}).click();
+ await expect.poll(()=>reads.includes('/api/morning-prayer/import?team=brothers')).toBe(true);
+ expect(reads).toContain('/api/morning-prayer/import/preview?team=brothers');
+ await pick(page,'Team','Sisters');
+ await expect(page.getByText('Fictional Sisters Host').first()).toBeVisible();
+ await expect(page.getByText('Fictional Brothers Host')).toHaveCount(0);
+ await expect(page.getByRole('button',{name:'Confirm hosting'})).toHaveCount(0);
+ for(const [width,height] of [[390,844],[669,951]]){
+  await page.setViewportSize({width,height});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  if(process.env.LVZ_SCREENSHOT_DIR)await page.screenshot({path:process.env.LVZ_SCREENSHOT_DIR+'/work-mission-'+width+'.png',animations:'disabled'});
+ }
+ await page.goto('/modules/work-mission-teams-fixture');
+ await expect(page.getByText('Fictional Sisters Host').first()).toBeVisible();
+ await page.goto('/modules/work-mission-teams-fixture?team=brothers');
+ await expect(page.getByText('Fictional Brothers Host').first()).toBeVisible();
+ await page.goto('/modules/work-mission-teams-fixture?team=invalid');
+ await expect(page.getByText('Choose Brothers or Sisters to see the schedule.')).toBeVisible();
+});
+
+test('changing teams clears an open gathering and suppresses an old Zoom response',async({page})=>{
+ const date=vegasToday();
+ const data=fixture(true,date);
+ data.meetingStates[0]={occurrenceId:id(1),ready:true,configured:true};
+ let releaseJoin!:()=>void;
+ const holdJoin=new Promise<void>(resolve=>{releaseJoin=resolve;});
+ const external:string[]=[];
+ await page.route('https://**',r=>{external.push(r.request().url());return r.abort();});
+ await page.route('**/api/morning-prayer?**',r=>r.fulfill({json:data}));
+ await page.route('**/api/morning-prayer/join?team=brothers',async r=>{
+  await holdJoin;
+  await r.fulfill({json:{joinUrl:'https://example.zoom.us/j/123456789'}}).catch(()=>{});
+ });
+ await page.goto('/modules/work-mission-teams-fixture?team=brothers');
+ await page.getByRole('button',{name:'View gathering'}).first().click();
+ const joinRequested=page.waitForRequest(r=>r.url().includes('/api/morning-prayer/join?team=brothers'));
+ await page.getByRole('button',{name:'Join the gathering'}).click();
+ const oldJoin=await joinRequested;
+ const aborted=page.waitForEvent('requestfailed',{predicate:r=>r===oldJoin});
+ await pick(page,'Team','Sisters');
+ await aborted;
+ await expect(page.getByRole('heading',{name:'Your next gathering'})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Back to Overview'})).toHaveCount(0);
+ releaseJoin();
+ await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>resolve())));
+ expect(external.filter(url=>url.includes('zoom.us'))).toEqual([]);
+ await expect(page).toHaveURL(/team=sisters$/);
+});

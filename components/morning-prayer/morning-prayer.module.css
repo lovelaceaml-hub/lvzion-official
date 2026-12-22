@@ -1,6 +1,8 @@
 /* Page frame: one reading column; the top tabs appear from 900px, the dock serves phones. */
 .main{max-width:calc(var(--lvz-reading-max) + 2 * var(--lvz-gutter))}
 .content{min-height:50dvh}
+.teamControl{max-width:calc(var(--lvz-reading-max) + 2 * var(--lvz-gutter));padding-block:var(--lvz-space-2)}
+.teamControl :global(.ui-picker-field){width:min(100%,18rem)}
 .screen{display:flex;flex-direction:column;min-width:0}
 .screen>section{margin-bottom:var(--lvz-space-4)}
 .topTabs{display:none}
