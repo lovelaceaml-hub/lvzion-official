@@ -42,7 +42,11 @@ export default function OnboardingPanel({data:w,execute,invite,demo,view}:Props)
  const openInvitation=(memberId:string)=>data.invitations.find(i=>i.memberId===memberId&&!i.consumedAt&&!i.revokedAt&&new Date(i.expiresAt).getTime()>Date.now());
  const visibleMembers=[...new Map([...w.directory,...w.departments.flatMap(d=>d.members)].map(m=>[m.id,m])).values()]
   .filter(m=>m.id!==w.self.id).map(m=>({value:m.id,label:m.name}));
- const pending=data.requests.filter(r=>r.status==='pending'),reviewed=data.requests.filter(r=>r.status!=='pending').slice(0,10);
+ const pending=data.requests.filter(r=>r.status==='pending');
+ const unlinkedIds=new Set(unlinked.map(m=>m.id));
+ const awaitingSignIn=data.requests.filter(r=>r.status==='approved'&&r.memberId&&unlinkedIds.has(r.memberId));
+ const awaitingReviewIds=new Set(awaitingSignIn.map(r=>r.id));
+ const reviewed=[...awaitingSignIn,...data.requests.filter(r=>r.status!=='pending'&&!awaitingReviewIds.has(r.id)).slice(0,10)];
  const status=message&&<p role="status" className="ui-notice member-message">{message}</p>;
  if(view==='placement')return <EnrollmentPanel data={w} execute={execute} demo={demo}/>;
  if(view==='departments')return <>

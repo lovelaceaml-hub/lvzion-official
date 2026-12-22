@@ -43,7 +43,7 @@ export default function RequestAccess(){
   </ul>}>
   {state==='received'?<section aria-label="Request receipt">
    <p role="status" className="ui-notice">Request received for review.</p>
-   <p>Tell your group leader you submitted a request, especially if an appointment is waiting for sign-in. A reviewer will verify your identity and match your existing record in Manage › Access.</p>
+   <p>Tell your group leader you submitted a request, especially if an appointment is waiting for sign-in. Pastoral staff or a member administrator will verify your identity and match your existing record.</p>
    <p>After the match, an authorized leader can invite you. Open the newest invitation email to finish setting up sign-in.</p>
   </section>:<>
    <form className="lvz-auth-form" onSubmit={submit}>

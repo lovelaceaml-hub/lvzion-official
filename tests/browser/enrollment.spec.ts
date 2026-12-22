@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {mockLocalBotChallenge} from './local-bot-challenge';
 import {unassignedPreview} from '../../lib/enrollment-demo';
 test('signup shows the activation boundary and accessible password manager fields',async({page,request})=>{
  await page.goto('/sign-up');await expect(page.getByRole('heading',{name:'Create your account.'})).toBeVisible();
