@@ -38,7 +38,16 @@ test('Media Team authorized workflow, versioned reviews, retries and outsider de
   }
   await db.query('insert into app_private.bootstrap_receipts(auth_user_id) values($1)',[aid(101)]);
   await db.query("insert into app_private.role_assignments(member_id,role_key,appointed_at) values($1,'technical_admin',now()-interval '1 day')",[mid(101)]);
-  assert.equal((await view(101)).owner,true);
+  // First setup starts from no team grants or events. A member record alone is
+  // insufficient for the roster picker.
+  const empty=await view(101);
+  assert.equal(empty.owner,true);
+  assert.deepEqual(empty.events,[]);
+  assert.ok(empty.roster.every(member=>!member.enabled));
+  assert.equal(empty.roster.find(member=>member.id===mid(102))?.can_sign_in,true);
+  await db.query("update auth.users set email_confirmed_at=null where id=$1",[aid(104)]);
+  assert.equal((await view(101)).roster.find(member=>member.id===mid(104))?.can_sign_in,false);
+  await db.query("update auth.users set email_confirmed_at=now() where id=$1",[aid(104)]);
   assert.ok((await tiles(101)).modules.some(m=>m.route==='/modules/media-team'));
   assert.ok(!(await tiles(104)).modules.some(m=>m.route==='/modules/media-team'));
   await denied(()=>view(104));
@@ -53,6 +62,8 @@ test('Media Team authorized workflow, versioned reviews, retries and outsider de
   assert.ok(event);
   assert.equal((await command(102,'create',info,request)).event,event);
   assert.equal((await view(102)).events.length,1);
+  assert.equal((await view(102,event)).events[0].drive_url,info.drive);
+  assert.equal((await view(102,event)).people[0].access_role,'manager');
   await denied(()=>command(102,'create',{...info,title:'other'},request),'22023');
   const other=(await command(101,'create',{...info,title:'Fictional other project'})).event!;
   await denied(()=>view(102,other));
@@ -63,6 +74,8 @@ test('Media Team authorized workflow, versioned reviews, retries and outsider de
   await command(102,'person',{event,person:mid(103)});
   await command(102,'person',{event,person:mid(105)});
   assert.deepEqual((await view(103)).events.map(e=>e.id),[event]);
+  assert.equal((await view(102,event)).people.find(person=>person.id===mid(103))?.access_role,'participant');
+  assert.equal((await view(103,event)).people.find(person=>person.id===mid(102))?.access_role,undefined);
   await denied(()=>view(103,other));
   await denied(()=>command(103,'discussion',{event:other,body:'No.'}));
   await denied(()=>command(104,'discussion',{event,body:'No.'}));
