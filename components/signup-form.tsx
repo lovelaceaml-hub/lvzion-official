@@ -134,8 +134,9 @@ export default function SignupForm({enabled,local,siteKey}:{enabled:boolean;loca
     <li><a className="ui-link" href="/reset-password">Reset your password</a></li>
    </ul>
    <p>Have an invitation? Open the newest invitation email.</p>
+   <p>New profiles stay <strong>Unassigned</strong> until a leader verifies you.</p>
   </div>}>
-  <p className="lvz-auth-note">Already on the church roster or unsure? <a className="ui-link" href="/request-access">Request access</a>.</p>
+  <p className="lvz-auth-note">On the roster or unsure? <a className="ui-link" href="/request-access">Request access</a>.</p>
   {!enabled&&<p role="status" className="ui-notice lvz-auth-closed" data-tone="warning">Account signup will open once email delivery is ready. Please check back soon.</p>}
   <form className="lvz-auth-form" onSubmit={submit}>
    <fieldset disabled={!enabled||busy} className="signup-fields">
@@ -152,7 +153,6 @@ export default function SignupForm({enabled,local,siteKey}:{enabled:boolean;loca
      <input className="ui-input" id="new-password" name="password" type={show?'text':'password'} autoComplete="new-password" minLength={6} maxLength={128} required aria-describedby="password-help"/></div>
     <p id="password-help" className="lvz-auth-help">Use at least 6 characters.</p>
     <label className="signup-new-profile"><input type="checkbox" name="newMember" required/> I need a new member profile.</label>
-    <p className="lvz-auth-note"><strong>Unassigned</strong> until a leader verifies you.</p>
     <div hidden aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off"/></label></div>
     {enabled&&!local&&<CaptchaChallenge siteKey={siteKey} onToken={setCaptcha} onError={()=>setError('Verification unavailable. Reload and try again.')} resetVersion={resetVersion}/>}
     <button type="submit" className="ui-button ui-button-block" disabled={!enabled||busy||(!local&&!captcha)}>{busy?'Creating account…':<>Create account <ArrowRight size={20}/></>}</button>

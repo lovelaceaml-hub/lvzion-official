@@ -225,7 +225,7 @@ test('existing member can retry a failed access request across Duo layouts',asyn
  const email=page.getByLabel('Personal email');
  await email.fill('member@example.invalid');
  await page.getByRole('button',{name:'Submit for review'}).click();
- await expect(page.getByRole('alert')).toHaveText('Review is temporarily unavailable. Try again.');
+ await expect(page.locator('main.lvz-auth').getByRole('alert')).toHaveText('Review is temporarily unavailable. Try again.');
  await email.focus();
  await page.setViewportSize({width:768,height:430});
  await page.evaluate(()=>document.documentElement.setAttribute('data-lvz-beside','true'));
