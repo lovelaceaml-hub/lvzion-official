@@ -34,8 +34,7 @@ Nothing was deleted, and the old address `/modules/gospel-planning` redirects in
 - Little: the Gospel plan area now opens on Our Group, and its guide names follow-ups in Care.
 
 Database: `supabase/migrations/20261219020000_group_merge.sql` (depends on `20261218220000_preaching_module`; independent of
-`20261218010000_our_group_receipt_digest`). **Not applied to the hosted database**; release it together with the app build that
-carries these screens. Rollback: redeploy the previous build and run the reverse steps listed at the top of the migration.
+`20261218010000_our_group_receipt_digest`). Applied and released December 18. To roll back, redeploy the previous build and follow the reverse steps in the migration.
 
 Checks (fictional data only): `tests/group-merge-database.test.ts` (30), `tests/group/group-goals-database.test.ts`,
 `tests/group/group-hub-database.test.ts`, `tests/gospel-planning/gospel-planning-database.test.ts` (leader parts, 58), `tests/gospel-planning/gospel-planning.test.ts`,
@@ -152,11 +151,7 @@ receipts), rewrites the two command functions to compare and store it, and drops
 recommended option assumed: purge now, fingerprint from then on). Retries of earlier requests still match. Results never held text.
 Nothing else changes.
 
-Status: written and tested on fictional data only (`tests/group-receipt-digest-database.test.ts`). **Not applied to the hosted
-database.** It is a production data correction and waits for Anthony's yes. After applying: run
-`vacuum (full) app_private.gg_receipts;` on its own so the removed text is not left in dead rows, read back that the `command`
-column is gone and every row has a fingerprint, then record the date, row count and result here and in the migration ledger.
-Copies inside Supabase's own backups age out on Supabase's schedule.
+Applied on December 21 UTC under a lock that required an empty table. The table had zero receipts before and after the rewrite. The separate full vacuum completed. Readback confirmed the command text column is absent, the digest functions are installed and row security remains active. See the [migration ledger](../HOSTED-MIGRATION-LEDGER.json).
 
 ## Checks (December 2, 2026, fictional data only)
 

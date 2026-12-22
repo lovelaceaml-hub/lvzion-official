@@ -1,5 +1,7 @@
 # Mother's Love (The Words of Mother's Love)
 
+**December 21.** The [LVZ feed](https://lvz.app/mothers-love) is open. Send and review on the original site until the [handover](SWITCH-PLAN.md). The first import passed rehearsal and field comparison with 496 recognitions, 1,211 expression selections, 3,492 hearts, 496 contributions, four review actions and 62 daily totals. The LVZ collection switch remains closed. The Church Display source is unchanged.
+
 The campaign app rebuilt inside lvz.app (one app plan, build thread A2). Anyone can thank someone with a recognition that names some of the nine expressions; it appears at once unless it has bad language, which holds it for a reviewer. Members find it in Apps, visitors use the public address, and the church TV shows it as a Church Display slide. Nothing here reads from or links to the old site (mothers-love.vercel.app); the old records come over once, by a copy tool, as a named request.
 
 Plan tab: `mothers-love` in the one app plan. Review of the old app: the project's `integration/mothers-love-review.md`.
@@ -30,7 +32,7 @@ Plan tab: `mothers-love` in the one app plan. Review of the old app: the project
 | 2 | Public pages and the member page | Merged (PR #183) |
 | 3 | Manage and the QR poster | Merged (PR #185) |
 | 4 | TV slide in Church Display | Merged (PR #191; migration `20261218223500_mothers_love_tv`, applied December 18, 2026 (released with dpl_2N9Ji1jvQqZ2dUoHyyB4BuhCfgNn)) |
-| 5 | Copy tool and one by one comparison | Merged (PR #191), rehearsed on fictional records only |
+| 5 | Copy tool and one by one comparison | Merged (PR #191), first real copy verified December 21 |
 | 6 | Home card and share as a picture | Merged (PR #193): each recognition card has a share button that makes a picture (1080 by 1350, warm look, recipient, message, expressions, no sender) and opens the phone's share sheet or downloads it; the Home card shows the newest published recognition to members only while Mother's Love is live and in Normal mode. |
 | 7 | Reviewer notices (s03, s09) | Daily waiting count and monthly totals through the shared notifications, and the waiting count on the sheep (migration `20261219050000_mothers_love_notices`, applied December 18, 2026). See below. |
 

@@ -8,8 +8,8 @@ Scheduling and hosting for the Las Vegas Work Mission morning prayer gatherings,
 
 - Live since 2026-10-14 (R3 to R6), restyled in Liquid Opal on 2026-10-24 (#73). One series, "Las Vegas Work Mission · Morning Prayer", in America/Los_Angeles.
 - The schedule starts empty. Real dates, hosts, materials, meeting links and grants are entered by the owner; nothing is inferred from the old app. Empty schedules are valid and show a neutral empty state.
-- Last hosted readback (2026-10-18): 15 private tables with row level security, one owner grant, zero occurrences, zero publications, zero meeting links. Not rechecked since.
-- Never yet verified: a real owner save, a member joining a real meeting, and a physical phone.
+- December 21. The owner reviewed and published the two official PWP weeks covering December 20 to 31. The older calendar and shared Zoom meeting were left in place on the separate site.
+- The 2027 schedules start fresh inside LVZ. Brothers and Sisters have separate schedules, leaders and recurring Zoom links. Do not copy the shared meeting or infer assignments. The split is in development. A real join and a physical phone check are still outstanding.
 - **Getting ready for 2027 (December 2026).** The separate Morning Prayer Gathering app has no dates after 2026-12-31, so this module is being made ready to carry the schedule from Monday 2027-01-04. Plan and status: [Ready for 2027](#ready-for-2027) below.
 
 ## What members see
