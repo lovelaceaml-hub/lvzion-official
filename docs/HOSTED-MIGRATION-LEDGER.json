@@ -1656,6 +1656,14 @@
    "status": "not applied",
    "note": "Adds team-aware private calendar and push reminder projections for assigned hosts. Requires work_mission_teams, calendar_link and notification_claim_access. No data, grants or switches change.",
    "source_sha256": "6e3c8fd9a228cbee7c90fb95228076cb8070c271730bb32dcf04e89b765d6751"
+  },
+  {
+   "name": "worship_roster_holds",
+   "repository_version": "20261224050000",
+   "source": "supabase/migrations/20261224050000_worship_roster_holds.sql",
+   "status": "not applied",
+   "note": "Preserve imported duty labels and occupied slots pending verified matches. No records loaded.",
+   "source_sha256": "f7ba046d5561566559dba27761af26da7b2925657cb4e8afbbe74f8184269b0e"
   }
  ],
  "warning": "Reconcile by hosted version, name and source before applying SQL. Never replay an applied change. If a historical file returns to the tree, move its existing record into entries with the original hosted version. Check both entries and unapplied_repository_migrations for held files. Do not infer current booking state from historical setup records.",
