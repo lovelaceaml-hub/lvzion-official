@@ -1626,6 +1626,14 @@
  },
  "unapplied_repository_migrations": [
   {
+   "name": "onboarding_match_placement",
+   "repository_version": "20261224041000",
+   "source": "supabase/migrations/20261224041000_onboarding_match_placement.sql",
+   "status": "not applied",
+   "note": "Add current placement category for verifier-only matching suggestions. No decisions made.",
+   "source_sha256": "23f4744e11580160a574c7259da48a9166e09d0968e7cacdb7b7d50dfd3892c4"
+  },
+  {
    "name": "concert_elapsed_registration",
    "repository_version": "20261224040000",
    "source": "supabase/migrations/20261224040000_concert_elapsed_registration.sql",
@@ -1650,11 +1658,19 @@
    "source_sha256": "6e3c8fd9a228cbee7c90fb95228076cb8070c271730bb32dcf04e89b765d6751"
   },
   {
+   "name": "worship_roster_holds",
+   "repository_version": "20261224050000",
+   "source": "supabase/migrations/20261224050000_worship_roster_holds.sql",
+   "status": "not applied",
+   "note": "Preserve imported duty labels and occupied slots pending verified matches. No records loaded.",
+   "source_sha256": "f7ba046d5561566559dba27761af26da7b2925657cb4e8afbbe74f8184269b0e"
+  },
+  {
    "name": "study_rooms_appointment_managers",
    "repository_version": "20261224070000",
    "source": "supabase/migrations/20261224070000_study_rooms_appointment_managers.sql",
    "status": "not applied",
-   "note": "sr-d10 for Study Rooms only: active group leaders, unit leaders and pastoral staff gain manager access from their appointments. Owner settings and writer cutover remain separate.",
+   "note": "Current group leaders, unit leaders and pastoral staff with eligible accounts manage Study Rooms. Owner settings stay restricted.",
    "source_sha256": "45089d2793ebf75753e5557c98a99566139aad94a7c1f63ad9284e8302e2e268"
   }
  ],

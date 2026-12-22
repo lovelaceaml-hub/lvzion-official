@@ -26,6 +26,8 @@ select pg_temp.pass((pg_temp.drive(105)->>'owner')='false','pastoral staff open 
 select pg_temp.pass((pg_temp.drive(104)->>'owner')='true','the owner opens the list as owner');
 select pg_temp.pass(jsonb_array_length(pg_temp.drive(104)->'rows')=0,'the list starts empty');
 select pg_temp.pass(not exists(select 1 from jsonb_array_elements(pg_temp.drive(103)->'members') e where e ? 'email' or e ? 'phone'),'the picker carries no contact details');
+select pg_temp.pass((select e->>'placementCategory' from jsonb_array_elements(pg_temp.drive(103)->'members') e
+ where e->>'id'=pg_temp.m(101)::text)='Demo Age Category','the verifier roster includes the current placement category');
 select pg_temp.pass(not exists(select 1 from jsonb_array_elements(pg_temp.drive(103)->'members') e where e->>'id'=pg_temp.m(106)::text),'inactive records are not offered');
 reset role;select pg_temp.login(104);
 select pg_temp.denied($q$select public.onboarding_drive('another-app')$q$,'22023','only the duty list exists');

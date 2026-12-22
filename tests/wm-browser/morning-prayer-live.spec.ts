@@ -639,3 +639,18 @@ test('changing teams clears an open gathering and suppresses an old Zoom respons
  expect(external.filter(url=>url.includes('zoom.us'))).toEqual([]);
  await expect(page).toHaveURL(/team=sisters$/);
 });
+
+
+test('an expired team view offers to sign back in to the same team',async({page})=>{
+ let expired=false;
+ await page.route('**/api/morning-prayer?**',route=>{
+  expect(new URL(route.request().url()).searchParams.get('team')).toBe('sisters');
+  return expired?route.fulfill({status:401,json:{error:'Sign in to continue.'}}):route.fulfill({json:fixture(true)});
+ });
+ await page.goto('/modules/work-mission-teams-fixture?team=sisters');
+ await expect(page.getByRole('heading',{name:'Your next gathering'})).toBeVisible();
+ expired=true;
+ await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+ await expect(page.locator('main').getByRole('link',{name:'Sign in',exact:true})).toHaveAttribute('href','/sign-in?continue=work-mission-sisters');
+ await expect(page.getByRole('heading',{name:'Your next gathering'})).toHaveCount(0);
+});

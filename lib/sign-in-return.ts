@@ -12,14 +12,28 @@ const TALK_RETURNS=[
  ['talk-settings','/talk/settings'],
  ['talk-reports','/talk/reports'],
 ] as const;
-export type ReturnApp=typeof APPS[number]|typeof TALK_RETURNS[number][0];
+const WORK_MISSION_RETURNS=[
+ ['work-mission-brothers','/modules/work-mission-prayer?team=brothers'],
+ ['work-mission-sisters','/modules/work-mission-prayer?team=sisters'],
+] as const;
+export type ReturnApp=typeof APPS[number]|typeof TALK_RETURNS[number][0]|typeof WORK_MISSION_RETURNS[number][0];
 /** The sign-in link for an app's own page. */
 export const signInTo=(app:ReturnApp)=>'/sign-in?continue='+app;
 /** The internal path for a name on the list; null for anything else. */
-export function returnPath(name:unknown):string|null{
+export function returnPath(name:unknown,workMissionTeams=false):string|null{
+ if(workMissionTeams){
+  const team=WORK_MISSION_RETURNS.find(([key])=>key===name);
+  if(team)return team[1];
+ }
  if(name==='guidance-teachers')return '/modules/worship-duty';
  const app=APPS.find(a=>a===name);
  return app?'/modules/'+app:TALK_RETURNS.find(([key])=>key===name)?.[1]??null;
+}
+/** The Work Mission page forwards only a server-enabled, exact team name. */
+export function workMissionSignInTo(team:unknown,workMissionTeams=false):string{
+ if(workMissionTeams&&team==='brothers')return signInTo(WORK_MISSION_RETURNS[0][0]);
+ if(workMissionTeams&&team==='sisters')return signInTo(WORK_MISSION_RETURNS[1][0]);
+ return signInTo('work-mission-prayer');
 }
 /** The sign-in link for the page being shown, using only fixed return destinations. */
 export function signInFrom(path:string|null):string{
