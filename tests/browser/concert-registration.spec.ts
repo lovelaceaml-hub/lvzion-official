@@ -910,7 +910,7 @@ test('the lobby offers a neutral walk-in review before confirmation', async ({pa
   await page.route('**/api/qr/session', route => route.fulfill({json:{station:'Fictional Lobby'}}));
   await page.route('**/api/qr/station', route => {
     if (route.request().method() === 'GET') return route.fulfill({json:{
-      event:{title:'Fictional concert',date:'2030-12-06'}, station:'Fictional Lobby', expected:2, arrived:0, guests:[
+      event:{id:'fictional',title:'Fictional concert',date:'2030-12-06'}, station:'Fictional Lobby', expected:2, arrived:0, guests:[
         {id:'listed',name:'Fictional Listed Guest',partySize:1,checkedInAt:null,vip:false},
         {id:'another',name:'Another Fictional Guest',partySize:1,checkedInAt:null,vip:false},
       ],
