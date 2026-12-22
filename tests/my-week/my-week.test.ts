@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {buildWeek,calendarFile,hasStarted,isOver,nextItem,openItems,span,urgentOpen,weekSummary} from '../../lib/my-week/week.ts';
+import {buildWeek,calendarFile,hasStarted,isOver,nextItem,openItems,parsePrayerWeek,prayerCommandScope,span,urgentOpen,weekSummary} from '../../lib/my-week/week.ts';
 import {parseCoverCommand,parseCoverWeek} from '../../lib/worship-duty/cover-contract.ts';
 import {handleCoverRequest} from '../../lib/worship-duty/cover-handler.ts';
 import {handleContactsRequest} from '../../lib/contacts/http-service.ts';
@@ -105,4 +105,29 @@ test('sitting with children uses a regular worship service, duty and change requ
   assert.equal(item.href,'/modules/worship-duty?goto=soon&service='+service.id);
   assert.deepEqual(item.duty,{serviceId:service.id,dutyId,version:service.version});
  }
+});
+
+test('team hosting rows and actions keep separate keys, requests, links and versions',()=>{
+ const route='/modules/work-mission-prayer';
+ const prayerModule={id:id(4),name:'Morning Prayer',route};
+ const occurrence={id:id(51),date:'2026-12-17',startsAt:'2026-12-17T13:00:00Z',endsAt:'2026-12-17T13:40:00Z',kind:'gathering',isMine:true,hostConfirmed:false};
+ const brothers={team:'brothers' as const,version:7,hosting:[occurrence],requests:[]};
+ const sisters={team:'sisters' as const,version:52,hosting:[occurrence],requests:[{id:id(71),occurrenceId:occurrence.id,kind:'change',status:'pending',isMine:true}]};
+ const input={days,modules:[...modules,prayerModule],activities:[activity(90,prayerModule.id,'Legacy hosting projection')]};
+ const items=buildWeek({...input,prayerTeams:[brothers,sisters]});
+ assert.deepEqual(items.map(i=>[i.key,i.href,i.meta,i.prayer?.requestId]),[
+  ['prayer-brothers-'+occurrence.id,route+'?team=brothers','Brothers',undefined],
+  ['prayer-sisters-'+occurrence.id,route+'?team=sisters','Sisters',id(71)],
+ ]);
+ assert.deepEqual(buildWeek({...input,prayerTeams:[sisters]}),[items[1]],'a failed team does not remove the other team');
+ assert.deepEqual(buildWeek({...input,prayerTeams:[]}),[],'split mode never falls back to the old projection');
+ assert.deepEqual(prayerCommandScope(true,'brothers',brothers),{url:'/api/morning-prayer/command?team=brothers',expectedVersion:7});
+ assert.deepEqual(prayerCommandScope(true,'sisters',sisters),{url:'/api/morning-prayer/command?team=sisters',expectedVersion:52});
+ assert.equal(prayerCommandScope(true,undefined,brothers),null);
+ assert.equal(prayerCommandScope(true,'brothers',null),null);
+ assert.equal(prayerCommandScope(false,'brothers',brothers),null);
+ assert.deepEqual(prayerCommandScope(false,undefined,brothers),{url:'/api/morning-prayer/command',expectedVersion:7});
+ assert.deepEqual(parsePrayerWeek({team:'brothers',version:7,occurrences:[occurrence]},'brothers'),{version:7,hosting:[occurrence],requests:[]});
+ assert.throws(()=>parsePrayerWeek({version:7,occurrences:[occurrence]},'brothers'),/different team/);
+ assert.throws(()=>parsePrayerWeek({team:'sisters',version:7,occurrences:[occurrence]},'brothers'),/different team/);
 });

@@ -32,7 +32,7 @@ import {postJson} from '../lib/post-json';
 import {EmptyState,Glass,IconBox,PageHeading,QuickGrid,Row,SearchField,SectionHeader,Segmented,Tag} from './ui-kit';
 import {ChevronRight,ClipboardCheck,ClipboardList,Contrast,FileText,MapPin,ShieldCheck,UsersRound} from './home-icons';
 
-type Props={data:Workspace;execute:(command:Command)=>Promise<void>;demo?:boolean;invite?:(p:InvitationInput)=>Promise<void>;
+type Props={data:Workspace;workMissionTeams?:boolean;execute:(command:Command)=>Promise<void>;demo?:boolean;invite?:(p:InvitationInput)=>Promise<void>;
  areaPage?:'people'|'manage'|'profile';requestedTool?:ManagementTool;frame?:ReactNode;areaFeed?:ModuleFeed;areaFeedReady?:boolean;areaFeedFailed?:boolean};
 type Tab='week'|'people'|'manage'|'profile';
 type View=ManagementTool;
@@ -54,7 +54,7 @@ const viewCopy:Record<View,{title:string;lede?:string}>={
  duplicates:{title:'Duplicates'},
 };
 
-export default function MemberWorkspace({data:w,execute,demo=false,invite,areaPage,requestedTool,frame,areaFeed,areaFeedReady=false,areaFeedFailed=false}:Props){
+export default function MemberWorkspace({data:w,execute,demo=false,invite,areaPage,requestedTool,frame,areaFeed,areaFeedReady=false,areaFeedFailed=false,workMissionTeams=false}:Props){
  const unified=areaPage!==undefined;
  const [legacyTab,setTab]=useState<Tab>('week');const tab=areaPage??legacyTab;const [selectedId,setSelectedId]=useState<string|null>(null);const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');
  const [search,setSearch]=useState('');const [memberSearch,setMemberSearch]=useState('');const [circle,setCircle]=useState<Circle>('group');
@@ -62,7 +62,7 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite,areaPa
  const selected=w.managedMembers.find(person=>person.id===selectedId);
  const [feed]=useMemberFeed(demo||unified?null:w);
  const [opened,setOpened]=useState(false); // the address decides the first tab, so My Week waits for it
- const week=useMyWeek({activities:feed.activities,modules:feed.modules,enabled:opened&&tab==='week',demo});
+ const week=useMyWeek({activities:feed.activities,modules:feed.modules,enabled:opened&&tab==='week',demo,workMissionTeams});
  const commandRetry=useRef<{body:string;id:string}|null>(null);
  // The onboarding match list: shown only when the database says this person verifies it.
  const [drive,setDrive]=useState<Drive|null>(null);

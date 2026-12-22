@@ -22,6 +22,7 @@ import './member-home.css';
 import {FrameControls} from './app-frame';
 import MyWeek,{weekRange} from './my-week';
 import {useMyWeek} from '../lib/my-week/use-my-week';
+import {PRAYER_ROUTE} from '../lib/my-week/week';
 import {needsYou,reviewCounts,reviewDestination} from '../lib/home/needs-you';
 import type {NeedRow} from '../lib/home/needs-you';
 import HomeCards from './home/cards';
@@ -35,7 +36,7 @@ import type {FavoritesDetail} from './app-switcher';
 import {MANAGE,MEMBER_HOME,MY_GROUP,MY_WEEK,NOTIFICATIONS} from '../lib/home/member-area';
 
 type Props={
- workspace:Workspace;
+ workspace:Workspace;workMissionTeams?:boolean;
  /** Fictional content for the concept preview only (lib/demo-home.ts); the live Home passes nothing. */
  sample?:SampleHome;manageHref:string;experience?:ModuleFeed;experienceReady?:boolean;experienceFailed?:boolean;
  frame?:ReactNode;talkActivity?:ReactNode;talkReportNeed?:ReactNode;areaPage?:'home'|'week'|'notifications';openWeek?:boolean;calendar?:boolean;
@@ -58,7 +59,7 @@ function nextMonth(day:string,offset:number){
 const longDay=(day:string)=>formatDay(day,{weekday:'long',month:'long',day:'numeric'});
 const plural=(n:number,one:string,many:string)=>n+' '+(n===1?one:many);
 
-export default function MemberHome({workspace:w,sample,manageHref,experience,experienceReady=false,experienceFailed=false,frame,talkActivity,talkReportNeed,areaPage,openWeek=false,calendar,onModuleNoticeRead}:Props){
+export default function MemberHome({workspace:w,sample,manageHref,experience,experienceReady=false,experienceFailed=false,frame,talkActivity,talkReportNeed,areaPage,openWeek=false,calendar,onModuleNoticeRead,workMissionTeams=false}:Props){
  const demo=sample!==undefined;
  const[section,setSection]=useState<Section>(areaPage==='notifications'?'notifications':'home');
  const[period,setPeriod]=useState<Period>(openWeek||areaPage==='week'?'week':'today');
@@ -87,9 +88,11 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
  },[demo]);
  useEffect(()=>{if(selectedEvent&&!activitySheet.current?.open)activitySheet.current?.showModal();},[selectedEvent]);
  useEffect(()=>{if(selectedApp&&!moduleSheet.current?.open)moduleSheet.current?.showModal();},[selectedApp]);
- const allActivities=useMemo(()=>(sample?sample.activities(today):experience?.activities??[]).slice().sort(byStart),[sample,today,experience?.activities]);
  // Future module services MUST scope this list server-side; no unapproved module is live.
  const apps=useMemo(()=>sample?sample.modules:experience?.modules??[],[sample,experience?.modules]);
+ const prayerModuleId=workMissionTeams?apps.find(app=>app.route===PRAYER_ROUTE)?.id:undefined;
+ const allActivities=useMemo(()=>(sample?sample.activities(today):experience?.activities??[])
+  .filter(activity=>!prayerModuleId||activity.moduleId!==prayerModuleId).sort(byStart),[sample,today,experience?.activities,prayerModuleId]);
  const homeCardRoutes=useMemo(()=>new Set(apps.flatMap(app=>app.status==='approved'&&app.route?[app.route]:[])),[apps]);
  const saved=cleanFavorites(favorites,apps);
  const favoriteApps=saved.map(x=>apps.find(a=>a.id===x)).filter((a):a is ModuleEntry=>Boolean(a));
@@ -124,7 +127,7 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
   window.addEventListener('focus',again);
   return()=>{controller.abort();window.removeEventListener('focus',again);};
  },[hasAnnouncements,section]);
- const myWeek=useMyWeek({activities:allActivities,modules:apps,enabled:section==='home'&&period!=='calendar',demo});
+ const myWeek=useMyWeek({activities:allActivities,modules:apps,enabled:section==='home'&&period!=='calendar',demo,workMissionTeams});
  // Needs you (hm-d01 a) and the manager review card (hm-s05): only things with one clear action.
  const managedApps=(experience?.modules??[]).filter(m=>m.canManage);
  const reviews=reviewCounts({leadership:actionNotices(w).length,notices:experience?.notifications??[],modules:managedApps});
@@ -233,7 +236,7 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
  const weekEntry=<div className="ui-glass ui-glass-tight lvz-week-entry">
        <Row href={unified?MY_WEEK:undefined} onClick={unified?undefined:()=>choosePeriod('week')} lead={<IconBox><CalendarDays size={22}/></IconBox>} title="My Week"
         detail={unified
-         ?weekNext?'Next: '+weekNext.title:myWeek.loading?'Loading your week…':undefined
+         ?weekNext?'Next: '+weekNext.title+(weekNext.prayer?.team?' · '+weekNext.meta:''):myWeek.loading?'Loading your week…':undefined
          :myWeek.summary.replace(' Las Vegas time.','')}/>
       </div>;
  const attention=<>
