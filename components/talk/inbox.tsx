@@ -52,11 +52,13 @@ export default function TalkInbox({navigation}:{navigation?:{selected:string|nul
   lastRefresh.current={revision,denied};
   void load();
  },[load,revision,denied]);
- const {view:threads}=useThreads();
+ const spaces=inbox?.spaces.filter(s=>!denied?.has(s.id))??[];
+ const accessible=new Set(spaces.map(space=>space.id));
+ const accessKey=inbox?JSON.stringify([...accessible].sort()):null;
+ const {view:threads}=useThreads(accessKey);
  const {view:saved}=useSaved();
  const {view:scheduled}=useScheduled();
  if(!inbox)return <TalkListStatus label="Talk" error={error} signIn={signInFrom('/talk')} retry={()=>{void load();}}/>;
- const spaces=navigation?inbox.spaces.filter(s=>!navigation.denied.has(s.id)):inbox.spaces;
  if(!spaces.length&&!navigation)return <div className="talk-empty-box"><p>Conversations appear after a leader places you in a group.</p></div>;
  const groups=[...new Map(spaces.map(s=>[s.groupId,s.groupName])).entries()].sort((a,b)=>Number(a[0]===null)-Number(b[0]===null));
  const row=(s:InboxSpace)=>{
@@ -75,11 +77,9 @@ export default function TalkInbox({navigation}:{navigation?:{selected:string|nul
    </Link>:<Row href={href} lead={lead} title={title} detail={detail} end={end} label={label}/>}
   </li>;
  };
- const accessible=new Set(spaces.map(space=>space.id));
- // Shortcut reads can finish before the inbox learns that a room is gone.
- const unreadThreads=threads?.threads.filter(item=>item.message.replyNew>0)??[];
- const fresh=navigation?.denied.size||unreadThreads.some(item=>!accessible.has(item.spaceId))
-  ?unreadThreads.filter(item=>accessible.has(item.spaceId)).length:threads?.newThreads??0;
+ // The server counts unread threads beyond the page it returns. Only show its total
+ // after the current room list has been rechecked and the visible thread rows agree.
+ const fresh=threads?.threads.every(item=>accessible.has(item.spaceId))?threads.newThreads:0;
  const due=saved?.items.filter(item=>item.due&&accessible.has(item.spaceId)).length??0;
  const shortcuts=<ul className="ui-list talk-threads-entry"><li data-unread={fresh>0?'true':undefined}>
    <Row href="/talk/threads" lead={<IconBox><CornerDownRight size={20}/></IconBox>} title="Threads"

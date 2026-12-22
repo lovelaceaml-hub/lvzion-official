@@ -195,10 +195,11 @@ test.describe('Talk v2 on an isolated loopback server',()=>{
     unread:0,forYou:0,lastAt:null};
    const leader={...board,id:'10000000-0000-4000-8000-000000000002',kind:'group_leaders',name:'Fictional Valley leaders'};
    let appointed=true;
+   let threadsRechecked=false;
    await page.clock.install();
    await page.route('**/api/talk',route=>route.fulfill({json:{spaces:appointed?[board,leader]:[board]}}));
    // Hold stale shortcut responses while the inbox independently rechecks room access.
-   await page.route('**/api/talk/threads',route=>route.fulfill({json:{newThreads:2,threads:[board,leader].map(space=>({
+   await page.route('**/api/talk/threads',route=>route.fulfill({json:{newThreads:threadsRechecked?60:61,threads:(threadsRechecked?[board]:[board,leader]).map(space=>({
     spaceId:space.id,spaceKind:space.kind,spaceName:space.name,message:{replyNew:1},
    }))}}));
    await page.route('**/api/talk/saved',route=>route.fulfill({json:{due:2,items:[board,leader].map(space=>({
@@ -208,13 +209,16 @@ test.describe('Talk v2 on an isolated loopback server',()=>{
    const inbox=page.getByRole('navigation',{name:'Talk conversations'});
    const leaderRoom=inbox.getByRole('link',{name:'Fictional Valley leaders',exact:true});
    await expect(leaderRoom).toBeVisible();
-   await expect(inbox.getByRole('link',{name:'Threads, 2 with new replies',exact:true})).toBeVisible();
+   await expect(inbox.getByRole('link',{name:'Threads, 61 with new replies',exact:true})).toBeVisible();
    await expect(inbox.getByRole('link',{name:'Saved, 2 reminders due',exact:true})).toBeVisible();
    appointed=false;
    await page.clock.fastForward(60_000);
    await expect(leaderRoom).toHaveCount(0);
-   await expect(inbox.getByRole('link',{name:'Threads, 1 with new replies',exact:true})).toBeVisible();
+   await expect(inbox.getByRole('link',{name:'Threads',exact:true})).toBeVisible();
    await expect(inbox.getByRole('link',{name:'Saved, 1 reminder due',exact:true})).toBeVisible();
+   threadsRechecked=true;
+   await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+   await expect(inbox.getByRole('link',{name:'Threads, 60 with new replies',exact:true})).toBeVisible();
    await expect(inbox.getByRole('link',{name:'Fictional Valley board',exact:true})).toBeVisible();
    appointed=true;
    await page.route('**/api/talk/saved',route=>route.fulfill({json:{due:0,items:appointed?[{
