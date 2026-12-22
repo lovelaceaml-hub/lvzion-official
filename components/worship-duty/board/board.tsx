@@ -7,6 +7,7 @@
  */
 import {useCallback,useEffect,useMemo,useRef,useState,type CSSProperties,type ReactNode} from 'react';
 import {addDays,addMonths,boardDutyFilled,dayLong,dayShort,departmentName,dutyName,slotName,isFeast,monthName,myDuties,pendingRequest,started,tasksFor,vegasClock,vegasDay,waitingSwap,weekdayShort,WorshipError} from '../../../lib/worship-duty/board-contract';
+import {PendingMatch,PendingMatchNote} from '../pending-match';
 import type {Board,BoardDuty,BoardService,BoardSwap,SwapOptions} from '../../../lib/worship-duty/board-contract';
 import {guidanceDepartment,guidanceRole,isGuidanceDuty} from '../../../lib/worship-duty/domain';
 import {REASONS} from '../../../lib/worship-duty/cover-contract';
@@ -207,8 +208,13 @@ function Schedule({board,month,today,act}:{board:Board;month:string;today:string
 
 function DayPane({board,date,services,filter,act}:{board:Board;date:string;services:BoardService[];filter:(d:BoardDuty)=>boolean;act:Act}){
  const off=board.daysOff.includes(date),future=date>=vegasDay(board.now);
+ const maySeePending=(d:BoardDuty)=>board.me.owner||board.me.manages.includes(d.department);
+ const visible=services.flatMap(s=>s.duties.filter(filter));
+ const hasPending=visible.some(d=>d.matchPending&&maySeePending(d));
+ const mixed=visible.some(d=>!d.matchPending&&boardDutyFilled(d));
  return <section className="wdb-dayp" aria-label={dayLong(date)}>
   <h2 className="wdb-day-title">{dayLong(date)}</h2>
+  {hasPending&&<PendingMatchNote mixed={mixed}/>}
   {services.map(s=>{const shown=s.duties.filter(filter),groups=[...new Set(shown.map(d=>d.department))];
    return <article key={s.id} className="wdb-service">
     <header className="wdb-service-head"><div><h3>{s.worship}</h3><small>{s.period} · {s.place}</small></div><span className="wdb-time-chip">{vegasClock(s.startsAt)}</span>
@@ -220,7 +226,7 @@ function DayPane({board,date,services,filter,act}:{board:Board;date:string;servi
      {g===guidanceDepartment&&<p className="wdb-note">{guidanceRole}</p>}
      <ul className="wdb-team">{shown.filter(d=>d.department===g).map(d=><li key={d.dutyId} data-mine={d.isMine||undefined} data-open={!boardDutyFilled(d)||undefined}>
       <span>{slotName(board.catalog,d.dutyId)}</span>
-      <strong>{d.isMine?'You':d.name??(boardDutyFilled(d)?'Assigned member':'Open')}{d.matchPending&&(board.me.owner||board.me.manages.includes(d.department))&&<small>Match pending</small>}</strong>
+      <strong>{d.isMine?'You':d.name??(boardDutyFilled(d)?'Assigned member':'Open')}{d.matchPending&&maySeePending(d)&&<PendingMatch mixed={mixed}/>}</strong>
       {d.canCover&&!d.matchPending&&!started(s,board.now)&&(d.offered
        ?<button type="button" className="wdb-text-button" onClick={()=>void act('cover',{op:'take_back',serviceId:s.id,dutyId:d.dutyId},'Offer taken back.')}>Take back</button>
        :<button type="button" className="wdb-text-button" onClick={()=>void act('cover',{op:'offer',serviceId:s.id,dutyId:d.dutyId},'Offer sent. The leader decides.')}>I can cover</button>)}

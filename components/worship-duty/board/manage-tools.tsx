@@ -177,6 +177,7 @@ function ChecksView({plan,catalog}:{plan:PlanData;catalog:Catalog}){
   {list.length===0&&<Glass className="wdb-empty"><EmptyState icon={<Check/>} title="All clear">No double duties, empty duties or members away.</EmptyState></Glass>}
   {groups.map(([kind,title])=>{const rows=list.filter(c=>c.kind===kind);return rows.length>0&&<div key={kind} className="wdb-task-group">
    <h3 className="ui-section-title">{title} <Tag tone={kind==='pending'?undefined:kind==='empty'?'warning':'danger'}>{rows.length}</Tag></h3>
+   {kind==='pending'&&<p className="wdb-note">These duties stay assigned while the member matches are verified.</p>}
    <ul className="wdb-task-list">{rows.map((c,i)=><li key={i}><div><strong>{c.duties.map(d=>dutyName(catalog,d)).join(' and ')}</strong>
     <small>{dayShort(c.date)} · {vegasClock(c.startsAt)} · {c.worship} {c.period}{c.memberId?' · '+who(c):''}</small></div></li>)}</ul>
   </div>;})}
