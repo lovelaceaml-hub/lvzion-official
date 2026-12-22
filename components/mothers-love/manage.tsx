@@ -8,7 +8,7 @@ import {EmptyState,PageHeading,SearchField,Segmented,StatGrid,StatTile,Tag} from
 import {EXPRESSIONS,MAX_MESSAGE,MAX_NAME} from '../../lib/mothers-love/catalog';
 import {REASONS,REASON_LABELS,TV_SCENE_LABELS,type TvEntry,type TvMotion,type TvSettings,type AdminItem,type Detail,type Insights,type ListPage,type Overview,type Reason,type Report,type Settings} from '../../lib/mothers-love/contract';
 import {countGraphemes} from '../../lib/public-kit/graphemes';
-import {ExpressionChips,readJSON,when} from './parts';
+import {ExpressionChips,readJSON,RequestError,when} from './parts';
 import {signInTo} from '../../lib/sign-in-return';
 import {ML_CHANGED} from '../../lib/mothers-love/frame';
 
@@ -37,6 +37,8 @@ function Row({item,open,onOpen}:{item:AdminItem;open:boolean;onOpen:(event:Mouse
 function DetailPane({id,onChanged,onClose}:{id:string;onChanged:()=>void;onClose:()=>void}){
  const [d,setD]=useState<Detail|null>(null),[canDelete,setCanDelete]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const back=useRef<HTMLButtonElement>(null);
+ const pending=useRef<{payload:string;id:string}|null>(null);
+ const [editVersion,setEditVersion]=useState<number|null>(null);
  useEffect(()=>{if(back.current?.getClientRects().length)back.current.focus();},[]);
  const [reason,setReason]=useState<Reason|''>(''),[editing,setEditing]=useState<{submittedName:string;recipient:string;message:string;expressionIds:number[]}|null>(null);
  // Only the answer for the recognition still selected may fill the pane (a slow earlier answer is dropped).
@@ -47,14 +49,25 @@ function DetailPane({id,onChanged,onClose}:{id:string;onChanged:()=>void;onClose
  },[id]);
  useEffect(()=>{setD(null);setEditing(null);setReason('');setError('');void load();},[load]);
  async function act(op:string,extra:Record<string,unknown>={}){
-  if(!d)return;setBusy(true);setError('');
-  try{await command({op,id:d.id,expectedVersion:d.version,...(reason?{reason}:{}),...extra});setEditing(null);setReason('');
-   if(op==='delete'){onChanged();onClose();return;}await load();onChanged();}
-  catch(e){setError(e instanceof Error?e.message:'That did not work.');await load();}
+  if(!d||busy||(op==='edit'&&editVersion!==d.version))return;
+  setBusy(true);setError('');
+  const input={op,id:d.id,expectedVersion:d.version,...(reason?{reason}:{}),...extra};
+  const payload=JSON.stringify(input);
+  const request=pending.current?.payload===payload?pending.current:{payload,id:crypto.randomUUID()};
+  pending.current=request;
+  try{
+   await command({...input,requestId:request.id});
+   pending.current=null;setEditing(null);setReason('');
+   if(op==='delete'){onChanged();onClose();return;}
+   await load();onChanged();
+  }catch(e){
+   setError(e instanceof Error?e.message:'That did not work.');
+   if(e instanceof RequestError&&[404,409].includes(e.status)){await load();onChanged();}
+  }
   finally{setBusy(false);}
  }
  const backButton=<button ref={back} type="button" className="ui-button ui-button-quiet mlm-back" onClick={onClose}>Back to the list</button>;
- if(!d)return <article className="mlm-detail">{backButton}{error?<p className="ui-notice" data-tone="danger" role="alert">{error}</p>:<p className="ui-hint" role="status">Loading recognition…</p>}</article>;
+ if(!d)return <article className="mlm-detail">{backButton}{error?<><p className="ui-notice" data-tone="danger" role="alert">{error}</p><button type="button" className="ui-button ui-button-quiet" onClick={()=>{setError('');void load();}}>Try again</button></>:<p className="ui-hint" role="status">Loading recognition…</p>}</article>;
  const needsReason=(op:string)=>['hide','invalidate','restore','delete','edit'].includes(op);
  const btn=(op:string,label:string,quiet=true)=><button type="button" className={'ui-button'+(quiet?' ui-button-quiet':'')} disabled={busy||(needsReason(op)&&!reason)} onClick={()=>{
   if(op==='delete'&&!window.confirm('Delete this recognition for good? Its counts come off the totals. This cannot be undone.'))return;void act(op);}}>{label}</button>;
@@ -68,11 +81,10 @@ function DetailPane({id,onChanged,onClose}:{id:string;onChanged:()=>void;onClose
    <p className="ml-message">{d.message}</p>
    <ExpressionChips ids={d.expressionIds}/>
    <dl className="mlm-facts">
-    <dt>From</dt><dd>{d.submittedName}{d.fromMember?' (signed-in member)':''}{d.origin==='copied'?' (copied from the old site)':''}</dd>
+    <dt>From</dt><dd>{d.submittedName}{d.fromMember?' (signed-in member)':''}{d.origin==='copied'?' (imported from the original campaign)':''}</dd>
     <dt>Sent</dt><dd>{when(d.createdAt)}</dd>
     {d.firstPublishedAt&&<><dt>First published</dt><dd>{when(d.firstPublishedAt)}</dd></>}
-    <dt>Hearts</dt><dd>{d.hearts} ({d.heartsBySource.visitor} visitors, {d.heartsBySource.member} members{d.heartsBySource.legacy?`, ${d.heartsBySource.legacy} from the old site`:''})</dd>
-    <dt>Version</dt><dd>{d.version}</dd>
+    <dt>Hearts</dt><dd>{d.hearts} ({d.heartsBySource.visitor} visitors, {d.heartsBySource.member} members{d.heartsBySource.legacy?`, ${d.heartsBySource.legacy} imported`:''})</dd>
    </dl>
    <h3 className="ui-section-title">Actions</h3>
    <Picker label="Reason" value={reason} placeholder="Choose a reason" options={REASONS.map(r=>({value:r,label:REASON_LABELS[r]}))} onChange={v=>setReason(v as Reason)}/>
@@ -83,7 +95,7 @@ function DetailPane({id,onChanged,onClose}:{id:string;onChanged:()=>void;onClose
     {d.status!=='invalid'&&btn('invalidate','Invalidate')}
     {(d.status==='hidden'||d.status==='invalid')&&btn('restore','Restore')}
     {d.status==='published'&&(d.featured?btn('unfeature','Stop featuring'):btn('feature','Feature'))}
-    <button type="button" className="ui-button ui-button-quiet" disabled={busy} onClick={()=>setEditing({submittedName:d.submittedName,recipient:d.recipient,message:d.message,expressionIds:d.expressionIds})}>Edit</button>
+    <button type="button" className="ui-button ui-button-quiet" disabled={busy} onClick={()=>{setEditVersion(d.version);setEditing({submittedName:d.submittedName,recipient:d.recipient,message:d.message,expressionIds:d.expressionIds});}}>Edit</button>
    </div>
    {canDelete&&<div className="mlm-actions mlm-destructive">{btn('delete','Delete for good')}</div>}
   </>:<form className="ml-form" onSubmit={e=>{e.preventDefault();void act('edit',{fields:{submittedName:editing.submittedName,recipient:editing.recipient,message:editing.message,expressionIds:editing.expressionIds}});}}>
@@ -94,8 +106,9 @@ function DetailPane({id,onChanged,onClose}:{id:string;onChanged:()=>void;onClose
     <img src={`/mothers-love/icons/icon${e.id}.png`} alt="" width={22} height={22}/><span><strong>{e.name}</strong></span></label>)}</fieldset>
    <label className="ml-field"><span>Message</span><textarea rows={6} value={editing.message} onChange={e=>setEditing({...editing,message:e.target.value})}/><small>{edited!.msgLeft>=0?`${edited!.msgLeft} characters left`:`${-edited!.msgLeft} too many`}</small></label>
    <Picker label="Reason" value={reason} placeholder="Choose a reason" options={REASONS.map(r=>({value:r,label:REASON_LABELS[r]}))} onChange={v=>setReason(v as Reason)}/>
-   <div className="mlm-actions"><button type="button" className="ui-button ui-button-quiet" disabled={busy} onClick={()=>setEditing(null)}>Cancel</button>
-    <button type="submit" className="ui-button" disabled={busy||!reason||!editing.expressionIds.length||edited!.nameLeft<0||edited!.toLeft<0||edited!.msgLeft<0}>Save changes</button></div>
+   {editVersion!==d.version&&<p className="ui-hint">This recognition changed while you were editing. Cancel and reopen Edit to use the latest version.</p>}
+   <div className="mlm-actions"><button type="button" className="ui-button ui-button-quiet" disabled={busy} onClick={()=>{setEditing(null);setError('');}}>Cancel</button>
+    <button type="submit" className="ui-button" disabled={busy||editVersion!==d.version||!reason||!editing.submittedName.trim()||!editing.recipient.trim()||!editing.message.trim()||!editing.expressionIds.length||edited!.nameLeft<0||edited!.toLeft<0||edited!.msgLeft<0}>Save changes</button></div>
   </form>}
   <h3 className="ui-section-title">History</h3>
   {d.history.length?<ul className="mlm-history">{d.history.map((h,i)=><li key={i}><strong>{h.action}</strong>{h.reason?` (${REASON_LABELS[h.reason as Reason]??h.reason})`:''} · {h.by} · {when(h.at)}</li>)}</ul>:<p className="ui-hint">No reviewer actions yet.</p>}
@@ -245,7 +258,7 @@ export default function MothersLoveManage(){
       <SearchField label="Search names and messages" placeholder="Search names and messages" value={search} maxLength={100} onChange={e=>{setSearch(e.target.value);setPage(1);}}/>
       <Picker label="Status" value={status} onChange={v=>{setStatus(v);setPage(1);}} options={[{value:'',label:'Any status'},...Object.entries(STATUS_LABEL).map(([value,label])=>({value,label}))]}/>
       <Picker label="Expression" value={expression} onChange={v=>{setExpression(v);setPage(1);}} options={[{value:'',label:'Any expression'},...EXPRESSIONS.map(e=>({value:String(e.id),label:e.name}))]}/>
-      <Picker label="Order" value={sort} onChange={v=>setSort(v as 'oldest'|'newest')} options={[{value:'oldest',label:'Oldest first'},{value:'newest',label:'Newest first'}]}/>
+      <Picker label="Order" value={sort} onChange={v=>{setSort(v as 'oldest'|'newest');setPage(1);}} options={[{value:'oldest',label:'Oldest first'},{value:'newest',label:'Newest first'}]}/>
      </div>}
      {tab==='review'&&overview&&!overview.held.length&&<EmptyState icon={<ClipboardList/>} title="Nothing waiting"/>}
      {tab==='all'&&list&&!list.items.length&&<EmptyState icon={<Heart/>} title="No recognitions match"/>}

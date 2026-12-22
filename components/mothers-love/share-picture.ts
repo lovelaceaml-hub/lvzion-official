@@ -64,14 +64,14 @@ export async function recognitionPicture(item:FeedItem):Promise<Blob>{
  return await new Promise<Blob>((ok,no)=>canvas.toBlob(b=>b?ok(b):no(Error('The picture could not be made.')),'image/png'));
 }
 /** Opens the share sheet with the picture, or saves it. Returns what happened, for a short notice. */
-export async function shareRecognition(item:FeedItem):Promise<'shared'|'saved'|'cancelled'>{
- const blob=await recognitionPicture(item);
- const file=new File([blob],'mothers-love.png',{type:'image/png'});
+export async function shareRecognition(file:File):Promise<'shared'|'saved'|'cancelled'|'ready'>{
  if(navigator.canShare?.({files:[file]})){
+  // Rendering the image may outlast the browser's permission to open a share sheet.
+  if(navigator.userActivation?.isActive===false)return 'ready';
   try{await navigator.share({files:[file],title:CAMPAIGN_TITLE});return 'shared';}
   catch(e){if(e instanceof DOMException&&e.name==='AbortError')return 'cancelled';}
  }
- const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='mothers-love.png';a.click();
+ const url=URL.createObjectURL(file);const a=document.createElement('a');a.href=url;a.download=file.name;a.click();
  setTimeout(()=>URL.revokeObjectURL(url),1000);
  return 'saved';
 }

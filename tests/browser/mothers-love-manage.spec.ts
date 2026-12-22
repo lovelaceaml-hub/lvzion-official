@@ -14,8 +14,17 @@ test('a pastoral reviewer publishes a waiting recognition and sees the totals mo
   const pane=page.getByRole('article',{name:/Recognition number/});
   await expect(pane.getByText('Fictional Sender 3')).toBeVisible();
   await expect(pane.getByRole('button',{name:'Hide'})).toBeDisabled();
+  const requestIds:string[]=[];
+  await page.route('**/api/mothers-love/command',async route=>{
+   requestIds.push(route.request().postDataJSON().requestId);
+   if(requestIds.length===1)return route.fulfill({status:503,json:{error:'Try again shortly.'}});
+   return route.fallback();
+  });
+  await pane.getByRole('button',{name:'Publish'}).click();
+  await expect(pane.getByRole('alert')).toHaveText('Try again shortly.');
   await pane.getByRole('button',{name:'Publish'}).click();
   await expect(pane.getByText('Published',{exact:true})).toBeVisible();
+  expect(requestIds).toEqual([requestIds[0],requestIds[0]]);
   await expect(pane.locator('.mlm-history')).toContainText('publish');
   await pane.getByRole('button',{name:'Back to the list'}).click();
   await expect(page.getByText('Nothing waiting')).toBeVisible();

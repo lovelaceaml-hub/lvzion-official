@@ -7,6 +7,7 @@ export default function PublicSend({memberName}:{memberName?:string}){
  return <section className="ml-send" aria-labelledby="ml-send-title">
   <h2 id="ml-send-title" className="ml-section">Send a recognition</h2>
   {error&&<p className="ml-error" role="alert">{error}</p>}
+  {error&&!feed&&<button type="button" className="ml-secondary" onClick={()=>void reload()}>Try again</button>}
   {feed&&<SendForm mode={memberName?'member':'public'} memberName={memberName} open={feed.settings.collectionOpen} recent={items} onSent={()=>void reload()}/>}
  </section>;
 }

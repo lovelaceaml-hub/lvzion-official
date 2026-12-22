@@ -4,13 +4,16 @@ import {EXPRESSIONS,MAX_MESSAGE,MAX_NAME,expressionById} from '../../lib/mothers
 import {parseFeed,type Feed,type FeedItem} from '../../lib/mothers-love/contract';
 import {countGraphemes} from '../../lib/public-kit/graphemes';
 import {needsHold} from '../../lib/public-kit/hold';
-import {shareRecognition} from './share-picture';
+import {recognitionPicture,shareRecognition} from './share-picture';
 
 export type Mode='public'|'member';
 const base=(mode:Mode)=>mode==='member'?'/api/mothers-love/member':'/api/mothers-love';
+export class RequestError extends Error{
+ constructor(message:string,readonly status:number){super(message);}
+}
 export async function readJSON(response:Response){
  let data:unknown;try{data=await response.json();}catch{throw Error('The server answer could not be read. Try again.');}
- if(!response.ok){const p=data as {error?:unknown};throw Error(typeof p?.error==='string'?p.error:'That did not work. Try again.');}
+ if(!response.ok){const p=data as {error?:unknown};throw new RequestError(typeof p?.error==='string'?p.error:'That did not work. Try again.',response.status);}
  return data;
 }
 const post=(url:string,body:unknown)=>fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}).then(readJSON);
@@ -31,18 +34,28 @@ function HeartButton({item,onToggle,disabled}:{item:FeedItem;onToggle:()=>void;d
   <span>{item.hearts}</span></button>;
 }
 function ShareButton({item}:{item:FeedItem}){
- const [state,setState]=useState<''|'busy'|'saved'|'failed'>('');
- return <button type="button" className="ml-share" disabled={state==='busy'} aria-label={`Share the recognition to ${item.recipient} as a picture`}
-  onClick={async()=>{setState('busy');try{const r=await shareRecognition(item);setState(r==='saved'?'saved':'');}catch{setState('failed');}}}>
+ const [state,setState]=useState<''|'busy'|'saved'|'failed'|'ready'>('');
+ const prepared=useRef<File|null>(null);
+ async function share(){
+  setState('busy');
+  try{
+   const file=prepared.current??new File([await recognitionPicture(item)],'mothers-love.png',{type:'image/png'});
+   const result=await shareRecognition(file);
+   prepared.current=result==='ready'?file:null;
+   setState(result==='saved'||result==='ready'?result:'');
+  }catch{setState('failed');}
+ }
+ return <button type="button" className="ml-share" disabled={state==='busy'} aria-label={state==='ready'?`Open share menu for the recognition to ${item.recipient}`:`Share the recognition to ${item.recipient} as a picture`}
+  onClick={()=>void share()}>
   <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>
-  <span role="status">{state==='busy'?'Preparing…':state==='saved'?'Saved':state==='failed'?'Retry share':'Share'}</span></button>;
+  <span role="status">{state==='busy'?'Preparing…':state==='saved'?'Saved':state==='failed'?'Retry share':state==='ready'?'Open share menu':'Share'}</span></button>;
 }
 export function RecognitionCard({item,onHeart,busy,preview=false}:{item:FeedItem;onHeart?:(item:FeedItem)=>void;busy?:boolean;preview?:boolean}){
  return <article className="ml-card" data-featured={item.featured||undefined}>
   <header><p className="ml-to">To <strong>{item.recipient}</strong></p>{item.featured&&<span className="ml-featured">Featured</span>}</header>
   <p className="ml-message">{item.message}</p>
   <ExpressionChips ids={item.expressionIds} small/>
-  {!preview&&<footer><time dateTime={item.firstPublishedAt}>{when(item.firstPublishedAt)}</time><span className="ml-card-actions"><ShareButton item={item}/>{onHeart&&<HeartButton item={item} disabled={busy} onToggle={()=>onHeart(item)}/>}</span></footer>}
+  {!preview&&<footer><time dateTime={item.firstPublishedAt}>{when(item.firstPublishedAt)}</time><span className="ml-card-actions"><ShareButton key={JSON.stringify([item.recipient,item.message,item.expressionIds])} item={item}/>{onHeart&&<HeartButton item={item} disabled={busy} onToggle={()=>onHeart(item)}/>}</span></footer>}
  </article>;
 }
 
@@ -50,39 +63,69 @@ export function RecognitionCard({item,onHeart,busy,preview=false}:{item:FeedItem
 export function useFeed(mode:Mode){
  const [feed,setFeed]=useState<Feed|null>(null),[older,setOlder]=useState<FeedItem[]>([]),[error,setError]=useState(''),[end,setEnd]=useState(false),[busy,setBusy]=useState('');
  const olderCount=useRef(0);olderCount.current=older.length;
- const page=useCallback(async(after?:FeedItem)=>parseFeed(await readJSON(await fetch(after?`${base(mode)}?beforeAt=${encodeURIComponent(after.firstPublishedAt)}&beforeId=${after.id}`:base(mode),{cache:'no-store'}))),[mode]);
- // Every refresh checks the older pages already shown too, so a hidden, edited or Neutral feed never lingers,
- // and Show older comes back when the feed grows past one page.
+ const refresh=useRef<AbortController|null>(null),operation=useRef('');
+ const page=useCallback(async(after?:FeedItem,signal?:AbortSignal)=>parseFeed(await readJSON(await fetch(after?`${base(mode)}?beforeAt=${encodeURIComponent(after.firstPublishedAt)}&beforeId=${after.id}`:base(mode),{cache:'no-store',signal}))),[mode]);
+ // A page or heart action cancels an older refresh so it cannot overwrite the result.
  const load=useCallback(async()=>{
+  if(operation.current)return;
+  refresh.current?.abort();
+  const controller=new AbortController();
+  refresh.current=controller;
+  const {signal}=controller;
   try{
-   const f=await page();
+   const f=await page(undefined,signal);
    let rest:FeedItem[]=[],last=f.items.length===100?f.items[99]:undefined,done=f.items.length<100;
-   while(!done&&last&&rest.length<olderCount.current){const n=await page(last);rest=[...rest,...n.items];done=n.items.length<100;last=n.items[n.items.length-1];}
-   setFeed(f);setOlder(rest);setEnd(done);setError('');
+   try{
+    while(!done&&last&&rest.length<olderCount.current){
+     const n=await page(last,signal);
+     if(n.settings.version!==f.settings.version){rest=[];break;}
+     rest=[...rest,...n.items];done=n.items.length<100;last=n.items.at(-1);
+    }
+   }catch(e){
+    // Keep the fresh head visible even when an older page cannot be checked.
+    if(!signal.aborted){setFeed(f);setOlder([]);setEnd(f.items.length<100);}
+    throw e;
+   }
+   if(!signal.aborted){setFeed(f);setOlder(rest);setEnd(done);setError('');}
   }
-  catch(e){setError(e instanceof Error?e.message:'Recognitions could not be loaded.');}
+  catch(e){if(!signal.aborted)setError(e instanceof Error?e.message:'Recognitions could not be loaded.');}
+  finally{if(refresh.current===controller)refresh.current=null;}
  },[page]);
  useEffect(()=>{
   void load();
-  const tick=()=>{if(document.visibilityState==='visible')void load();};
+  const tick=()=>{if(document.visibilityState==='visible'&&!refresh.current)void load();};
   const t=window.setInterval(tick,10000);document.addEventListener('visibilitychange',tick);
-  return()=>{window.clearInterval(t);document.removeEventListener('visibilitychange',tick);};
+  return()=>{window.clearInterval(t);document.removeEventListener('visibilitychange',tick);refresh.current?.abort();};
  },[load]);
  const items=feed?[...feed.items,...older.filter(o=>!feed.items.some(i=>i.id===o.id))]:[];
+ function begin(action:string){
+  if(operation.current)return false;
+  operation.current=action;refresh.current?.abort();setBusy(action);setError('');
+  return true;
+ }
+ function finish(){operation.current='';setBusy('');}
  async function more(){
-  const last=items[items.length-1];if(!last)return;setBusy('older');
-  try{const f=await page(last);
-   setOlder(o=>[...o,...f.items]);setEnd(f.items.length<100);}
+  const last=items.at(-1);if(!last||!feed||!begin('older'))return;
+  let refreshNeeded=false;
+  try{
+   const f=await page(last);
+   if(f.settings.version!==feed.settings.version){
+    setFeed({...f,items:[]});setOlder([]);setEnd(true);refreshNeeded=true;
+   }else{
+    const seen=new Set(items.map(i=>i.id));
+    setOlder(o=>[...o,...f.items.filter(i=>!seen.has(i.id))]);setEnd(f.items.length<100);
+   }
+  }
   catch(e){setError(e instanceof Error?e.message:'Older recognitions could not be loaded.');}
-  finally{setBusy('');}
+  finally{finish();if(refreshNeeded)void load();}
  }
  async function heart(item:FeedItem){
-  setBusy(item.id);
+  if(!begin(item.id))return;
   const apply=(liked:boolean,hearts:number)=>{const f=(i:FeedItem)=>i.id===item.id?{...i,liked,hearts}:i;setFeed(x=>x&&{...x,items:x.items.map(f)});setOlder(o=>o.map(f));};
   apply(!item.liked,item.hearts+(item.liked?-1:1));
   try{const r=await post(`${base(mode)}/heart`,{id:item.id,liked:!item.liked}) as {liked:boolean;hearts:number};apply(r.liked,r.hearts);}
   catch(e){apply(item.liked,item.hearts);setError(e instanceof Error?e.message:'The heart could not be saved.');}
-  finally{setBusy('');}
+  finally{finish();}
  }
  return {feed,items,error,end:end||items.length===0,busy,more,heart,reload:load};
 }
@@ -95,7 +138,7 @@ const fresh=():Draft=>({submittedName:'',recipient:'',message:'',expressionIds:[
  * expressions and a message up to 500 characters, then a preview, then a receipt. A half-written
  * recognition stays in this tab across a reload. A retry after a poor connection never sends twice.
  */
-export function SendForm({mode,memberName,open,onSent,recent}:{mode:Mode;memberName?:string;open:boolean;onSent?:()=>void;recent?:FeedItem[]}){
+export function SendForm({mode,memberName,open,onSent,onSending,recent}:{mode:Mode;memberName?:string;open:boolean;onSent?:()=>void;onSending?:(sending:boolean)=>void;recent?:FeedItem[]}){
  const [d,setD]=useState<Draft|null>(null),[step,setStep]=useState<'edit'|'preview'|'sending'|'done'>('edit'),[error,setError]=useState(''),[result,setResult]=useState<'published'|'held'|null>(null);
  const first=useRef(true);
  const messageLimit=useId();
@@ -109,19 +152,20 @@ export function SendForm({mode,memberName,open,onSent,recent}:{mode:Mode;memberN
  },[step]);
  useEffect(()=>{try{const s=sessionStorage.getItem(DRAFT);setD(s?{...fresh(),...JSON.parse(s)}:fresh());}catch{setD(fresh());}},[]);
  useEffect(()=>{if(!d)return;if(first.current){first.current=false;return;}try{sessionStorage.setItem(DRAFT,JSON.stringify(d));}catch{/* private mode */}},[d]);
- if(!d)return null;
+ if(!d)return <p className="ml-hint" role="status">Loading form…</p>;
  if(!open&&step!=='done')return <div className="ml-closed" role="status">Sending is closed.</div>;
  const edit=(patch:Partial<Draft>)=>{setD({...d,...patch,requestKey:crypto.randomUUID()});setError('');};
  const nameLeft=MAX_NAME-countGraphemes(d.submittedName.trim()),toLeft=MAX_NAME-countGraphemes(d.recipient.trim()),msgLeft=MAX_MESSAGE-countGraphemes(d.message.trim());
  const ready=(mode==='member'||(d.submittedName.trim()&&nameLeft>=0))&&d.recipient.trim()&&toLeft>=0&&d.message.trim()&&msgLeft>=0&&d.expressionIds.length>0;
  const willHold=needsHold(mode==='member'?memberName:d.submittedName,d.recipient,d.message);
  async function send(){
-  setStep('sending');setError('');
+  setStep('sending');setError('');onSending?.(true);
   try{
    const r=await post(mode==='member'?'/api/mothers-love/member/send':'/api/mothers-love/send',
     {...(mode==='public'?{submittedName:d!.submittedName}:{}),recipient:d!.recipient,message:d!.message,expressionIds:d!.expressionIds,requestKey:d!.requestKey}) as {status:'published'|'held'};
    setResult(r.status);setStep('done');try{sessionStorage.removeItem(DRAFT);}catch{/* ignore */}onSent?.();
   }catch(e){setError(e instanceof Error?e.message:'It could not be sent. Try again.');setStep('preview');}
+  finally{onSending?.(false);}
  }
  if(step==='done')return <div className="ml-receipt">
   <h3 ref={heading} tabIndex={-1}>Thank you</h3>
