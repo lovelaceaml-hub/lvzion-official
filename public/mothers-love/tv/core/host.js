@@ -10,15 +10,20 @@ function preserveRuntimeState(next,previous,nextById){
 }
 // lvz.app opens this TV with ?welcome=<id> when a recognition was just published: on the first
 // usable snapshot, that recognition plays its normal arrival once (published within 15 minutes).
-let welcomeHandled=false;
+let welcomeHandled=false,suspendedScene=null;
 function applySnapshotPayload(snapshot,control={}){
  const previous=S,previousReady=previous.mode==='normal'&&previous.snapshotRevision!==null,previousIds=new Set(previous.arrivalIds||[]),wasSafe=previous.mode!=='normal';
  const usable=usableSnapshot(snapshot),next=setStateFromSnapshot(usable?snapshot:null,{...control,status:usable?control.status:'unavailable'});
  const replayed=previous.replayKey!==null&&control.replayKey!==undefined&&control.replayKey!==previous.replayKey;
  next.replayKey=control.replayKey??null;
  if(next.mode!=='normal'){
+  // A stale feed must clear all recognitions. Only retain the slot in the rotation.
+  if(control.status==='quiet'||next.mode==='neutral')suspendedScene=null;
+  else if(previousReady&&!previous.sceneControlled)suspendedScene=previous.s;
   S=next;clearPresentation();renderNow(1);initFeed();updateHeader();applyStill();return;
  }
+ if(wasSafe&&previous.mode==='offline'&&!next.sceneControlled&&next.playlist.some(entry=>entry.id===suspendedScene))next.s=suspendedScene;
+ suspendedScene=null;
  const sceneChanged=next.s!==previous.s,previousPool=Array.isArray(previous.pool)?previous.pool:[],nextById=new Map(next.pool.map(record=>[record.id,record])),removedIds=previousPool.filter(record=>!nextById.has(record.id)).map(record=>record.id);let activeAffected=false;preserveRuntimeState(next,previous,nextById);next.slotCounter=previous.slotCounter||0;next.sceneAge=wasSafe||sceneChanged||replayed?0:previous.sceneAge;next.sceneDwellAge=wasSafe||sceneChanged||replayed?0:previous.sceneDwellAge;next.eduAge=wasSafe||sceneChanged||replayed?0:previous.eduAge;next.queue=replayed?[]:(previous.queue||[]).filter(id=>next.pool.some(r=>r.id===id));next.queueStart=previous.queueStart||0;
  if(active){const activeItems=active.items.map(item=>nextById.get(item.id)).filter(Boolean);activeAffected=activeItems.length!==active.items.length||active.items.some((item,index)=>{const replacement=activeItems[index];return !replacement||replacement.name!==item.name||replacement.message!==item.message||replacement.expiresAt!==item.expiresAt||replacement.ids.join(',')!==item.ids.join(',')});if(!activeAffected)active.items=activeItems}
  const currentArrivals=Array.isArray(snapshot?.arrivals)?snapshot.arrivals:[],newRecords=[];
@@ -47,7 +52,7 @@ function applySnapshotPayload(snapshot,control={}){
 }
 function postReady(){if(!parentPort)return;parentPort.postMessage({version:COLOR_POLISH_VERSION,type:'color-polish:ready',nonce:bootstrapNonce,sequence:0})}
 function validEnvelope(value,type,sequence){return !!value&&typeof value==='object'&&!Array.isArray(value)&&value.version===COLOR_POLISH_VERSION&&value.type===type&&value.nonce===bootstrapNonce&&Number.isSafeInteger(value.sequence)&&value.sequence===sequence}
-function receivePortMessage(event){const value=event?.data;if(!validEnvelope(value,'color-polish:update',expectedSequence+1))return;expectedSequence=value.sequence;try{applySnapshotPayload(value.snapshot??null,value.control&&typeof value.control==='object'?value.control:{})}catch{const safe=blankState();S=safe;clearPresentation();renderNow(1);initFeed();}}
+function receivePortMessage(event){const value=event?.data;if(!validEnvelope(value,'color-polish:update',expectedSequence+1))return;expectedSequence=value.sequence;try{applySnapshotPayload(value.snapshot??null,value.control&&typeof value.control==='object'?value.control:{})}catch{suspendedScene=null;const safe=blankState();S=safe;clearPresentation();renderNow(1);initFeed();}}
 function receiveBootstrap(event){const value=event?.data;if(initialized||window.parent===window||event.source!==window.parent||event.origin==='null'||!validBootstrap(value)||event.ports.length!==1)return;parentOrigin=event.origin;bootstrapNonce=value.nonce;parentPort=event.ports[0];initialized=true;expectedSequence=0;$('tv').style.visibility='';parentPort.onmessage=receivePortMessage;parentPort.start?.();postReady()}
 function validBootstrap(value){return !!value&&typeof value==='object'&&!Array.isArray(value)&&value.version===COLOR_POLISH_VERSION&&value.type==='color-polish:bootstrap'&&typeof value.nonce==='string'&&/^[A-Za-z0-9._:-]{16,128}$/.test(value.nonce)&&value.sequence===0}
 

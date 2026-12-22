@@ -28,7 +28,7 @@ window.colorPolishRuntime={
  setPlaying:value=>{if(S.playing!==(value===true))lastFrame=performance.now();S.playing=value===true;S.still=motionStill(S.motion,!S.playing);applyStill()},
  setClock:ms=>{if(finiteNumber(ms)&&ms>=0){S.t=ms/1000;S.clockControlled=true;updateHeader();tickNumbers()}},
  step:stepRuntime,
- clear:()=>{S=blankState();bubbleClaims.clear();clearPresentation()},
+ clear:()=>{suspendedScene=null;S=blankState();bubbleClaims.clear();clearPresentation()},
  catalog:catalog.map(item=>({...item}))
 };
 

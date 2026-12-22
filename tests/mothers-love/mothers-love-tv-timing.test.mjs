@@ -94,3 +94,46 @@ test('orb text reads every page at its full cadence while physics uses bounded s
  assert.equal(context.V.readingClock,27);
  assert.ok(context.V.clock<8);
 });
+
+test('the full configured eleven-scene rotation wraps only after the last slide',()=>{
+ const {context:{S},step}=runtime();
+ const order=[1,2,4,5,8,6,7,9,10,11,12];
+ S.playlist=order.map(id=>({id}));
+ for(const id of order)S.dwell[id]=id===2?180:60;
+ for(const [index,id] of order.entries()){
+  assert.equal(S.s,id);
+  step(250,S.dwell[id]*4-1);
+  assert.equal(S.s,id);
+  step(250);
+  assert.equal(S.s,order[(index+1)%order.length]);
+  S.sceneDwellAge=0; // requestScene stub records the new scene without its DOM work.
+ }
+});
+
+test('a stale snapshot clears records but recovery restarts the interrupted slide',()=>{
+ const {context}=runtime();
+ const {S}=context;
+ Object.assign(S,{s:5,sceneDwellAge:37,sceneControlled:false,snapshotRevision:1,pool:[{id:'fictional'}]});
+ const playlist=[{id:1},{id:5},{id:8}];
+ Object.assign(context,{usableSnapshot:value=>!!value,
+  setStateFromSnapshot:(snapshot,control)=>({mode:snapshot?'normal':control.status==='quiet'?'neutral':'offline',
+   s:snapshot&&playlist.some(entry=>entry.id===context.S.s)?context.S.s:1,
+   sceneControlled:false,snapshotRevision:snapshot?1:null,playlist,pool:snapshot?[{id:'fictional'}]:[],queue:[],t:0}),
+  initFeed:noop,applyStill:noop,refreshNumbers:noop,renderQueue:noop,$:()=>null,performance:{now:()=>1},
+  feedLanes:[],V:{actors:[],planets:[]},
+ });
+ const host=readFileSync(new URL('../../public/mothers-love/tv/core/host.js',import.meta.url),'utf8');
+ runInContext(host+`
+ clearPresentation=()=>{S.pool=[];};
+ renderNow=id=>{S.s=id;S.sceneDwellAge=0;};
+ applySnapshotPayload(null,{status:'unavailable'});
+ applySnapshotPayload(null,{status:'unavailable'});
+ `,context);
+ assert.equal(context.S.mode,'offline');
+ assert.equal(context.S.pool.length,0);
+ runInContext("applySnapshotPayload({},{status:'ready'});",context);
+ assert.equal(context.S.s,5);
+ assert.equal(context.S.sceneDwellAge,0);
+ runInContext("applySnapshotPayload(null,{status:'quiet'});applySnapshotPayload({},{status:'ready'});",context);
+ assert.equal(context.S.s,1);
+});
