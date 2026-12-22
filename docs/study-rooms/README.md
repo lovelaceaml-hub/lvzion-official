@@ -2,7 +2,7 @@
 
 [Open Study Rooms](https://lvz.app/modules/study-rooms) · [Who can book](https://lvz.app/modules/study-rooms/members)
 
-Members reserve study rooms, whiteboards and TVs inside LV Zion Official. The module uses this app's own sign-in, inventory, calendar, reservations and permissions. It has no connection to any other scheduler (the separate lvrooms.web.app reads nothing from it).
+Members reserve study rooms, whiteboards and TVs inside LV Zion Official. The module uses this app's own sign-in, inventory, calendar, reservations and permissions. The separate lvrooms.web.app scheduler reads nothing from it.
 
 **December 21.** The [legacy server](https://github.com/lovelaceaml-hub/study-room-scheduler/actions/runs/50929416638), [Firebase Hosting](https://github.com/lovelaceaml-hub/study-room-scheduler/actions/runs/50931067470) and [third scheduler](https://github.com/lovelaceaml-hub/preaching/pull/22) have cutoff guards. LVZ’s first and last booking dates are both unset. The current booking site still accepts requests and supplies the lobby TV.
 
@@ -47,7 +47,7 @@ Every change needs a reason, is audited and is checked against the current versi
 
 Target switch: January 1, 2027 (Anthony's plan choice sr-d08). Go or no-go check: December 29, 2026. Nothing switches by itself, and each step marked (yes) needs Anthony's yes for that step.
 
-**Two guards** (migration `20261218120000_study_rooms_switch_ready.sql`, applied and released December 18, 2026): booking here stays shut, for managers and the owner too, until the owner has set both the **first day to book here** and the **old booking page's last day**, and the last day is earlier than the first day. Until then the page says "Booking here opens soon. For now, keep using the current booking page." Cancel, End early and Release keep working. Both are set under Manage bookings, Study Rooms settings.
+**Two guards** (migration `20261218120000_study_rooms_switch_ready.sql`, applied and released December 18, 2026): booking here stays shut, for managers and the owner too, until the owner has set both the **first day to book here** and the **old booking page's last day**, and the last day is earlier than the first day. While LVZ booking is waiting for the switch or the selected day is before the native start, **Open booking calendar** takes members to the [current calendar](https://lvrooms.web.app/). That calendar starts or resumes its own browser session and checks which days it still accepts. A booking pause removes the calendar action. Cancel, End early and Release keep working. Both are set under Manage bookings, Study Rooms settings.
 
 **Before the December 29 review.** January 1 normally opens for reservations at 00:00 Pacific on December 29. Check the deployed special-opening rules for January 1 and later dates first. Finish the readiness decision before the earliest opening, by the end of December 28 at the latest. If the checks or approvals are missing, keep the old calendar authoritative and defer the switch.
 

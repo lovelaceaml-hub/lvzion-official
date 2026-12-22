@@ -9,12 +9,43 @@ import type {StudySettings} from '../../lib/study-rooms/settings';
 const room=(n:number)=>`92000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
 const other=(over:Partial<Booking>):Booking=>({id:'93000000-0000-4000-8000-000000000010',resourceId:room(3),day:vegasDay(),start:780,end:840,state:'confirmed',mine:false,label:'Reserved',hold:false,version:1,...over});
 
-test('before both switch dates are set, booking here says it opens soon and nothing can be reserved',async({page})=>{
+test('the current calendar is the booking action before the switch, on a phone and beside Little',async({page})=>{
+ await page.setViewportSize({width:320,height:740});
  await openStudyRoute(page,{ready:false});
+ const name='Open booking calendar',destination='https://lvrooms.web.app/';
+ const calendar=page.getByRole('link',{name});
  await expect(page.getByText('Booking here opens soon.')).toBeVisible();
- await expect(page.getByRole('button',{name:'Booking not open yet'})).toBeDisabled();
+ await expect(calendar).toHaveAttribute('href',destination);
+ await expect(calendar).toBeInViewport();
+ await expect(page.getByRole('button',{name:'Reserve',exact:true})).toHaveCount(0);
  await expect(page.locator('.sr-scroll button[data-available="true"]')).toHaveCount(0);
+
+ await page.setViewportSize({width:669,height:951});
+ await page.evaluate(()=>{
+  document.documentElement.setAttribute('data-lvz-beside','');
+  document.documentElement.style.fontSize='200%';
+ });
+ await page.emulateMedia({colorScheme:'dark'});
+ await expect(calendar).toBeInViewport();
+ const action=await calendar.boundingBox();
+ expect(action&&action.x>=0&&action.x+action.width<=335&&action.height>=44).toBeTruthy();
+
+ // Intercept external navigation so this test cannot create a live session.
+ await page.route(destination,route=>route.fulfill({body:'Calendar destination'}));
+ await calendar.press('Enter');
+ await expect(page).toHaveURL(destination);
+ await expect(page.getByText('Calendar destination')).toBeVisible();
 });
+
+for(const ready of [false,true]){
+ test(`a booking pause suppresses booking actions when readiness is ${ready}`,async({page})=>{
+  await openStudyRoute(page,{ready,bookingsOpen:false,firstDay:addDay(vegasDay(),1)});
+  await expect(page.getByText('Bookings are paused.')).toBeVisible();
+  await expect(page.getByRole('link',{name:'Open booking calendar'})).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Reserve',exact:true})).toHaveCount(0);
+  await expect(page.locator('.sr-scroll button[data-available="true"]')).toHaveCount(0);
+ });
+}
 
 test('a placed member taps a booking to see the short name and purpose, and reads a notice with Reserve another time',async({page})=>{
  const today=vegasDay(),tomorrow=addDay(today,1);

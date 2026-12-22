@@ -79,6 +79,8 @@
 .sr-selection-summary strong{font-size:var(--lvz-text-md);line-height:1.25}
 .sr-reserve-dock>.ui-hint{flex:1 1 7rem;min-width:0;margin:0;font-size:var(--lvz-text-xs);line-height:1.3;overflow-wrap:anywhere}
 .sr-reserve-dock>.ui-button{flex:none;min-width:104px;padding:0 var(--lvz-space-3) 0 var(--lvz-space-4)}
+.sr-reserve-dock>.sr-booking-calendar{flex:0 1 auto;min-width:0;max-width:100%;margin-inline-start:auto;text-align:center}
+.sr-booking-calendar>svg{flex:none}
 
 /* Wide screens put the date and reservation controls beside the grid. */
 .sr-rail{display:none}

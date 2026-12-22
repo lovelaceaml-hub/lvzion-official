@@ -61,7 +61,9 @@ export default function Reservations({schedule:s,changeDay,submit,preview,refres
  useEffect(()=>{if(view==='managed'&&!s.canManage)setView('mine');},[s.canManage,view]);
  useEffect(()=>{setSelectedSlot(null);},[s.day,kind]);
 
- const shut=notReady(s),closed=s.bookingsOpen===false||shut,early=notOpenYet(s);
+ const shut=notReady(s),paused=s.bookingsOpen===false,closed=paused||shut,early=notOpenYet(s);
+ // The current calendar enforces its own last booking day.
+ const showBookingCalendar=!paused&&(shut||early);
  const tabs:View[]=s.canManage?['schedule','mine','more','managed','history']:['schedule','mine','more','history'];
  const swipe=useSwipeTabs(tabs,view,setView);
  const resources=s.resources.filter(r=>r.kind===kind&&r.active!==false),times=Array.from({length:(s.close-s.open)/s.step},(_,i)=>s.open+i*s.step);
@@ -187,18 +189,20 @@ export default function Reservations({schedule:s,changeDay,submit,preview,refres
   </table>
   {s.day===s.today&&nowTop!==null&&<div className="sr-now-marker" role="img" style={{top:nowTop}} aria-label={`Current time ${clock(s.nowMinute)}, Las Vegas`}><span>{clock(s.nowMinute).replace(/ [AP]M$/,'')}</span></div>}
   </div></div>
-  {!early&&<ul className="ui-legend sr-legend" aria-label="Legend">
+  {!closed&&!early&&<ul className="ui-legend sr-legend" aria-label="Legend">
    <li><Plus size={14}/>Available</li><li><Check size={14}/>Selected</li><li><i className="sr-legend-booked" aria-hidden="true"/>Reserved</li>
   </ul>}
  </>;
 
  const tray=<aside className="sr-reserve-dock" aria-label="Reservation action">
   {showSelection&&<div className="sr-selection-summary" role="status"><strong>{selectedResource?.name??'Resource'}</strong><small>{shortRange(selectedSlot!.time,selectedSlot!.time+s.step)}</small></div>}
-  {!selectedSlot&&!closed&&!early&&<p className="sr-reserve-prompt"><strong>Choose an open time</strong></p>}
-  {early&&!closed&&<p className="sr-reserve-prompt"><strong>Not open yet</strong></p>}
-  {closed&&<p className="sr-reserve-prompt"><strong>{shut?'Opening soon':'Bookings paused'}</strong></p>}
-  {selectedSlot&&!selectedAvailable&&!closed&&!early&&<p role="status" className="ui-hint">That time is no longer available. Choose another open time.</p>}
-  <button type="button" className="ui-button" aria-label={closed?(shut?'Booking not open yet':'Bookings paused'):undefined} disabled={busy||closed||early||Boolean(selectedSlot&&!selectedAvailable)} onClick={()=>open(selectedSlot?.id,selectedSlot?.time)}>{closed?(shut?'Not open':'Paused'):'Reserve'}<ArrowRight size={18}/></button>
+  {showBookingCalendar
+   ?<a className="ui-button sr-booking-calendar" href="https://lvrooms.web.app/" referrerPolicy="no-referrer">Open booking calendar<ArrowRight size={18} aria-hidden="true"/></a>
+   :<>
+    {!selectedSlot&&<p className="sr-reserve-prompt"><strong>Choose an open time</strong></p>}
+    {selectedSlot&&!selectedAvailable&&<p role="status" className="ui-hint">That time is no longer available. Choose another open time.</p>}
+    <button type="button" className="ui-button" disabled={busy||Boolean(selectedSlot&&!selectedAvailable)} onClick={()=>open(selectedSlot?.id,selectedSlot?.time)}>Reserve<ArrowRight size={18}/></button>
+   </>}
  </aside>;
 
  const rail=<aside className="sr-rail" aria-label="Schedule date">
@@ -262,11 +266,11 @@ export default function Reservations({schedule:s,changeDay,submit,preview,refres
    <div className="sr-layout">
     <section className="sr-primary-column" aria-label="Reservations">
      {heading}
-     {shut&&<p role="status" className="ui-notice sr-gate" data-tone="warning"><strong>Booking here opens soon.</strong> For now, keep using the current booking page.</p>}
-     {closed&&!shut&&<p role="status" className="ui-notice sr-gate" data-tone="warning"><strong>Bookings are paused.</strong></p>}
+     {paused&&<p role="status" className="ui-notice sr-gate" data-tone="warning"><strong>Bookings are paused.</strong></p>}
+     {shut&&!paused&&<p role="status" className="ui-notice sr-gate" data-tone="warning"><strong>Booking here opens soon.</strong></p>}
      {view==='schedule'&&!!s.notices?.length&&<p role="status" className="ui-notice sr-gate" data-tone="warning"><strong>{s.notices.length===1?'A booking of yours changed.':`${s.notices.length} of your bookings changed.`}</strong> <button type="button" className="ui-link sr-notice-link" onClick={()=>setView('mine')}>See what happened</button></p>}
      {view==='mine'&&<NoticeList schedule={s} submit={submit} onReserve={day=>{setView('schedule');changeDay(day);}}/>}
-     {s.firstDay&&!closed&&(view!=='schedule'||early)&&<p role="status" className="ui-notice sr-gate" data-tone="warning"><strong>Booking here starts {longDay(s.firstDay)}.</strong> For earlier days, keep using the current booking page.</p>}
+     {s.firstDay&&!closed&&(view!=='schedule'||early)&&<p role="status" className="ui-notice sr-gate" data-tone="warning"><strong>Booking here starts {longDay(s.firstDay)}.</strong></p>}
      {message&&<p role="status" className="ui-notice sr-success" data-tone="success">{message}</p>}
      {view==='schedule'&&status}
      {view==='managed'&&viewTabs}
@@ -292,7 +296,7 @@ export default function Reservations({schedule:s,changeDay,submit,preview,refres
       </>}
      </div>
     </section>
-    {view==='schedule'&&resources.length>0&&tray}
+    {view==='schedule'&&(showBookingCalendar||(!closed&&!early&&resources.length>0))&&tray}
 
     {view==='schedule'&&resources.length>0&&rail}
     {s.canManage&&view==='managed'&&<aside className="sr-side" aria-label="Manager tools">

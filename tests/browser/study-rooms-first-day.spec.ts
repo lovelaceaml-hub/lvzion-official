@@ -11,18 +11,19 @@ const longDay=(date:string)=>new Date(date+'T12:00:00Z').toLocaleDateString('en-
 const notice='Booking here starts';
 
 test('earlier days read not open yet; the first day books as usual',async({page})=>{
- const first=addDay(today,2),route=await openStudyRoute(page,{nowMinute:700,firstDay:first});
- await expect(page.getByRole('status').filter({hasText:notice})).toHaveText(`Booking here starts ${longDay(first)}. For earlier days, keep using the current booking page.`);
- await expect(page.getByRole('status').filter({hasText:notice}).getByRole('link')).toHaveCount(0);
+ const first=addDay(today,2),route=await openStudyRoute(page,{nowMinute:700,firstDay:first,ready:true});
+ await expect(page.getByRole('status').filter({hasText:notice})).toHaveText(`Booking here starts ${longDay(first)}.`);
  await expect(page.getByRole('button',{name:'Room 1, 10:00 AM, not open yet'})).toBeDisabled();
  await expect(page.getByRole('button',{name:'Room 1, 5:00 PM, not open yet'})).toBeDisabled();
  await expect(page.getByRole('button',{name:/, (past|available)$/})).toHaveCount(0);
- await expect(page.getByRole('button',{name:'Reserve',exact:true})).toBeDisabled();
+ await expect(page.getByRole('link',{name:'Open booking calendar'})).toHaveAttribute('href','https://lvrooms.web.app/');
+ await expect(page.getByRole('button',{name:'Reserve',exact:true})).toHaveCount(0);
  // The notice leaves room for the timetable on a phone, and steps aside on a day that can be booked.
  expect(await page.locator('.sr-scroll').evaluate(e=>e.clientHeight)).toBeGreaterThan(90);
  await page.locator(`.sr-day[data-date="${first}"]`).click();
  await page.getByRole('button',{name:'Room 1, 10:00 AM, available'}).click();
  await expect(page.getByText(notice)).toHaveCount(0);
+ await expect(page.getByRole('link',{name:'Open booking calendar'})).toHaveCount(0);
  await page.getByRole('button',{name:'Reserve',exact:true}).click();
  await page.getByLabel('Contact name').fill('Fictional contact');
  await page.getByRole('button',{name:'Review reservation'}).click();
