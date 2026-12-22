@@ -63,6 +63,10 @@ const teamReads = [
   '/api/morning-prayer/access?team=sisters',
 ];
 
+const studioHeading = '<header><h1>LVZ Studio</h1></header>';
+const studioSignIn = (href:string) => `<a class="ui-row" href="${href}">Sign in to LV Zion</a>`;
+const signedOutStudio = studioHeading + studioSignIn('/sign-in');
+
 function combinedResponse(url:string) {
   const {hostname,pathname,searchParams} = new URL(url);
   if (hostname === 'www.lvz.app') return expected(url);
@@ -90,7 +94,7 @@ function combinedResponse(url:string) {
     return new Response(null,{headers});
   }
   if (pathname === '/studio') {
-    return new Response('<p>Sign in, then reopen LVZ Studio from Codex.</p>',{headers});
+    return new Response(signedOutStudio,{headers});
   }
   if (pathname.startsWith('/api/') && pathname !== '/api/mothers-love' && pathname !== '/api/mothers-love/tv') {
     return new Response(pathname === '/api/studio/owner' ? '{"owner":false}' : '{"error":"Sign in."}',{status:401,headers});
@@ -151,7 +155,7 @@ test('combined rejects status, redirect, Studio disclosure, cache and framing re
         return new Response('{"private-value":true}',{headers});
       case 'studio-denial':
         return pathname === '/studio'
-          ? new Response('<p>Sign in, then reopen LVZ Studio from Codex.</p><div id="studio-app-status">private-value</div>',{headers})
+          ? new Response(signedOutStudio + '<div id="studio-app-status">private-value</div>',{headers})
           : new Response('{"owner":false,"private-value":true}',{status:401,headers});
       case 'vary':
         headers.set('vary','RSC');
@@ -182,4 +186,39 @@ test('combined production includes the www redirect and still refuses invalid st
   assert.ok(report.results.some(({origin,status}) => origin === 'https://www.lvz.app' && status === 308));
   await assert.rejects(checkRelease(['--staged',stage + '?token=flag','--combined'],
     () => assert.fail('Unexpected network request')),/exact/);
+});
+
+test('Studio denial passes with either sign-in return and does not rely on the message copy', async () => {
+  for (const body of [
+    studioHeading + '<p>Sign in, then reopen LVZ Studio from Codex.</p>' + studioSignIn('/sign-in'),
+    studioHeading + '<p>Sign in, then open LVZ Studio from Manage.</p>' + studioSignIn('/sign-in'),
+    studioHeading + studioSignIn('/sign-in?continue=studio'),
+  ]) {
+    const report = await checkRelease(combined,url => {
+      const response = combinedResponse(url);
+      return new URL(url).pathname === '/studio' ? new Response(body,{headers:response.headers}) : response;
+    });
+    assert.equal(report.passed,true);
+  }
+});
+
+test('Studio requires its own rendered sign-in action and no owner controls', async () => {
+  for (const body of [
+    '<a class="app-frame-session" href="/sign-in">Sign in</a>' + studioHeading,
+    studioHeading + `<script>${studioSignIn('/sign-in')}</script>`,
+    studioHeading + studioSignIn('https://other.example/sign-in'),
+    studioHeading + studioSignIn('/sign-in?continue=members-manage'),
+    '<header><h1>LVZ Studio</h1><button>Copy status</button></header>' + studioSignIn('/sign-in'),
+    signedOutStudio + '<section aria-labelledby="studio-operations"></section>',
+  ]) {
+    const report = await checkRelease(combined,url => {
+      const response = combinedResponse(url);
+      return new URL(url).pathname === '/studio' ? new Response(body,{headers:response.headers}) : response;
+    });
+    assert.equal(report.passed,false);
+    const studio = report.results.find(({path}) => path === '/studio');
+    assert.equal(studio?.result,'unexpected-response');
+    assert.ok(studio && 'failedCheck' in studio);
+    assert.equal(studio.failedCheck,'studio-denial');
+  }
 });
