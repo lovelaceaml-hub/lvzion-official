@@ -8,7 +8,8 @@ Status as of December 22, 2026 UTC. [AGENTS.md](../AGENTS.md) holds the standing
 
 - **App delivery.** All 28 implementation threads and both review fixes in #449 through #478 are merged and live. The existing-record signup path, Work Mission setup, Room calendar continuity, Worship Duty year review, prayer drafts by date, contact draft isolation, role-scoped Media Team setup, owner job health, navigation and the Duo hinge fixes are included.
 - **Final corrections.** Little keeps its confirmation buttons stable when a reply arrives. An owner can open a confirmed Match list row and review how many duties it covers. Review never attaches a duty. A reason typed for one identity is cleared before editing another.
-- **Verification.** All 36 staged and 37 live route checks passed. The signed-out roster review returned 401 after both aliases moved. The native TV source and campaign audio matched. The [post-transfer backup and restore](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/50948479554) passed. The [combined full-suite run](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/50954762013) uses the same Git tree as production.
+- **Verification.** All 36 staged and 37 live route checks passed. The signed-out roster review returned 401 after both aliases moved. The native TV source and campaign audio matched. The [post-transfer backup and restore](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/50948479554) passed. [The implementation record](DELIVERY-2026-12-22.md) links every app change to its review and merge.
+- **Full suite.** The [full rerun](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/50956636702) passed on the same Git tree as `accbc753` after [#480](https://github.com/lovelaceaml-hub/lvzion-official/pull/480). The production build, 1,107 Node tests, database checks, 616 browser executions across seven configurations and nine concurrency cases passed. The main browser run skipped 57 cases and the two Talk runs skipped six and one respectively. Counts include repeated coverage under different settings.
 - **Sequence.** The first app batch ran on `dpl_FqsiCSkv45SRdrYwCLsSs9KtgmUo` (`809774a0`). The second ran on `dpl_4RnuEoAVvMTPWBN1VeGJqtaBkbKc` (`4e741c7f`). Both passed live route checks. Retain the recorded data transfers and changes through application rollback.
 
 - **[LVZ Studio](https://lvz.app/studio).** The site verifies the signed-in owner before showing any operational counts or activating a temporary layout preview. Both APIs reject signed-out reads. App permissions, stored preferences and campaign designs are unchanged. See [Studio](PLATFORM.md#lvz-studio).
@@ -88,7 +89,7 @@ Before any release, identify the exact candidate and reconcile the [ledger](HOST
 
 ## Live apps
 
-Every approved app is open to every signed-in member, including Unassigned members; managing needs an explicit `manager` grant, and the owner manages everything (Anthony, 2026-10-24). Schedules and content start empty and are entered by the owner or managers.
+Signed-in members can open approved apps, including members awaiting placement. Each app checks which records and tools the member can use. The owner manages every approved app. Manager grants and current appointments determine other management access. Check the [current release](#current-release) for the active booking and scheduling sources.
 
 | App (Apps list name) | Route | Live since | Guide | Never yet checked |
 |---|---|---|---|---|
@@ -97,9 +98,9 @@ Every approved app is open to every signed-in member, including Unassigned membe
 | Work Mission · Morning Prayer | [/modules/work-mission-prayer](https://lvz.app/modules/work-mission-prayer) | 2026-10-14 | [Work Mission](morning-prayer/README.md) | A member joining a real meeting |
 | Church Display | [/modules/continuous-display](https://lvz.app/modules/continuous-display), TV at [/display](https://lvz.app/display) | 2026-10-14; pictures, videos, rooms and Mother's Love since 2026-11-13; Announcements and Serving today slides released 2026-12-18 | [Church Display](continuous-display/README.md) | A paired physical TV |
 | Worship Duty | [/modules/worship-duty](https://lvz.app/modules/worship-duty) | 2026-10-24 | [Worship Duty](worship-duty/README.md) | A member reading an assigned duty in LVZ |
-| Groups & Gospel Planning | [/modules/gospel-planning](https://lvz.app/modules/gospel-planning) | 2026-10-24 | [Gospel Planning](gospel-planning/README.md) | Signed-in redirect to Our Group after the December 18 merge |
+| Groups & Gospel Planning (retired) | [/modules/gospel-planning](https://lvz.app/modules/gospel-planning) | Merged into Our Group on December 18 | [Gospel Planning](gospel-planning/README.md) | Signed-in redirect to Our Group after the December 18 merge |
 | Event Invitation and Registration | [/modules/concert](https://lvz.app/modules/concert), public [/concert/rsvp](https://lvz.app/concert/rsvp) | 2026-11-12 | [Concert](concert/README.md) | Whether the thank-you and survey went out after the December 6 concert |
-| Mother’s Love | [Feed](https://lvz.app/mothers-love) and [app](https://lvz.app/modules/mothers-love) | Handover complete December 22 UTC | [Mother’s Love](mothers-love/README.md) | Live sending on LVZ and a physical TV |
+| Mother’s Love | [Feed](https://lvz.app/mothers-love) and [app](https://lvz.app/modules/mothers-love) | Handover complete December 22 UTC | [Mother’s Love](mothers-love/README.md) | A real recognition submitted after the switch and a physical TV |
 | Media Team | [/modules/media-team](https://lvz.app/modules/media-team) | Restored 2026-12-18 | [Media Team](media-team/README.md) | A live task and review with different participants |
 | Our Group | [/modules/group-goals](https://lvz.app/modules/group-goals) | 2026-12-02 | [Our Group](group-goals/README.md) | A real group using it |
 | Preaching | [/modules/preaching](https://lvz.app/modules/preaching) | 2026-12-18 | [Preaching](preaching/README.md) | Signed-in plan, leader review and group results |
@@ -190,9 +191,9 @@ Thread B1 of the one app plan. Our Group and the group parts of Groups & Gospel 
 
 ## Production
 
-**Earlier on December 22, 2026 UTC (December 21 Pacific).** Both production domains serve [`7bc4a6ad`](https://github.com/lovelaceaml-hub/lvzion-official/commit/7bc4a6ad502f4d47f95cb199f030ddec2cb7d302) on READY deployment `dpl_7cPhkCE1aHfVWT615qtgSTZCQrq6`. The rollback is `dpl_DvYgkm3mufke7VAMNoQbdH97699E` ([`590440f5`](https://github.com/lovelaceaml-hub/lvzion-official/commit/590440f5cbeb96875197f09875ed3346d0ac3383)). All 153 hosted changes match the [migration ledger](HOSTED-MIGRATION-LEDGER.json).
-
 See [Current release](#current-release) for the live deployment and module status. The entries below are earlier release receipts.
+
+**Earlier on December 22, 2026 UTC (December 21 Pacific).** Both production domains served [`7bc4a6ad`](https://github.com/lovelaceaml-hub/lvzion-official/commit/7bc4a6ad502f4d47f95cb199f030ddec2cb7d302) on READY deployment `dpl_7cPhkCE1aHfVWT615qtgSTZCQrq6`. The rollback is `dpl_DvYgkm3mufke7VAMNoQbdH97699E` ([`590440f5`](https://github.com/lovelaceaml-hub/lvzion-official/commit/590440f5cbeb96875197f09875ed3346d0ac3383)). All 153 changes installed at that time matched the migration ledger.
 
 **Earlier production, December 21 Pacific.** [`88686ce`](https://github.com/lovelaceaml-hub/lvzion-official/commit/88686ce119ef6efa145d855fe6e5c8a85164877c) runs on [`dpl_4yaH7n6GFCJrzWC3D3mKMJBdjXJk`](https://vercel.com/lvzion/lvzion-official/4yaH7n6GFCJrzWC3D3mKMJBdjXJk). Anthony requested activation of ready features and the data transfers. [Encrypted backup and restore test](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/50926095470) passed before the moves. All 144 hosted migration names and versions matched the [ledger](HOSTED-MIGRATION-LEDGER.json) on December 22 UTC.
 

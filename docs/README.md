@@ -7,6 +7,7 @@ Start with [AGENTS.md](../AGENTS.md) (standing rules and Anthony's dated decisio
 | Document | What it covers |
 |---|---|
 | [HANDOFF.md](HANDOFF.md) | Current status, live apps, open items, release history |
+| [December 22 delivery](DELIVERY-2026-12-22.md) | App changes, merged pull requests, verification and remaining handovers |
 | [PLATFORM.md](PLATFORM.md) | Hosting targets, releasing, sign-in and signup, settings, checks, security advisor notes |
 | [PRODUCT-DECISIONS.md](PRODUCT-DECISIONS.md) | Anthony's product decisions by topic |
 | [ORGANIZATION-WORKFLOW.md](ORGANIZATION-WORKFLOW.md) | Age categories, groups, units, placement, leadership and who may change what |
