@@ -5,8 +5,8 @@ import {dueTag} from '../../lib/contacts/presentation';
 import {lessonsLabel,phoneHref,progressLine,quietLabel,startedCourses} from '../../lib/contacts/ministry';
 import {FrameControls} from '../app-frame';
 import {useSwipeTabs} from '../../lib/use-swipe-tabs';
-import {BookOpen,CalendarDays,ChevronRight,Clock3,MessageCircle,Phone,Plus,Search,UsersRound} from '../home-icons';
-import {ConfirmSheet,Empty,Heading,Section,Stat,StatusTag,When,initialsOf,plural} from './bits';
+import {BookOpen,CalendarDays,ChevronRight,MessageCircle,Phone,Plus,Search,UsersRound} from '../home-icons';
+import {ConfirmSheet,Empty,Heading,Section,StatusTag,When,initialsOf,plural} from './bits';
 import type {Confirm} from './bits';
 import {DetailsForm,LogForm,QuietForm,ScheduleForm,ShareForm} from './forms';
 import RecordPane from './record-pane';
@@ -31,9 +31,8 @@ const formTitles={create:'Add contact',edit:'Edit details',log:'Log something',s
 type Called={id:string;kind:'call'|'text'};
 
 function rowDetail(c:ContactCard){
- if(c.archived)return 'Archived';
- if(c.doNotContact)return 'Do not contact';
- const parts=[c.lifecycle==='paused'?'Paused':c.lifecycle==='closed'?'Closed':'Quiet '+quietLabel(c.quietDays).toLowerCase(),progressLine(c.progress)];
+ if(c.archived||c.doNotContact)return null;
+ const parts=[c.lifecycle==='paused'?'Paused':c.lifecycle==='closed'?'Closed':quietLabel(c.quietDays)+' quiet',progressLine(c.progress)];
  if(c.role==='shared')parts.push('Shared by '+c.ownerName);else if(c.sharedCount)parts.push('Shared with '+plural(c.sharedCount,'person','people'));
  return parts.join(' · ');
 }
@@ -47,7 +46,7 @@ export default function ContactsLiveWorkspace(){
  const [confirm,setConfirm]=useState<Confirm|null>(null),[duplicates,setDuplicates]=useState<{id:string;name:string}[]|null>(null);
  const [called,setCalled]=useState<Called|null>(null);
  const requests=useRef(new Set<AbortController>()),epoch=useRef(0),pending=useRef<Packet|null>(null),submitting=useRef(false),calledRef=useRef<Called|null>(null),recordTurn=useRef(0),viewRef=useRef<View>('today');
- const paneHeading=useRef<HTMLHeadingElement>(null),first=useRef(true);
+ const pane=useRef<HTMLElement>(null),paneHeading=useRef<HTMLHeadingElement>(null),first=useRef(true);
  useEffect(()=>{calledRef.current=called;},[called]);
  useEffect(()=>{viewRef.current=view;},[view]);
 
@@ -111,7 +110,13 @@ export default function ContactsLiveWorkspace(){
   const timer=setTimeout(()=>void loadList(query,filter),250);
   return()=>clearTimeout(timer);
  },[query,filter,loadList]);
- useEffect(()=>{if(record||form){paneHeading.current?.focus({preventScroll:true});if(window.matchMedia('(max-width: 639px)').matches||document.documentElement.dataset.lvzBeside)window.scrollTo({top:0});}},[record?.id,form?.kind]);
+ useEffect(()=>{
+  if(!record&&!form)return;
+  // The right pane stays mounted when selecting another contact or opening its form.
+  if(pane.current)pane.current.scrollTop=0;
+  paneHeading.current?.focus({preventScroll:true});
+  if(window.matchMedia('(max-width: 639px)').matches||document.documentElement.hasAttribute('data-lvz-beside'))window.scrollTo({top:0});
+ },[record?.id,form?.kind]);
 
  async function more(){
   if(!list?.more||busy)return;const last=list.contacts[list.contacts.length-1];const version=epoch.current;
@@ -164,9 +169,9 @@ export default function ContactsLiveWorkspace(){
  const paneOpen=Boolean(list&&(record||form));
  const add=list?.canCreate?<button type="button" className="ui-button ct-add" disabled={busy} onClick={()=>{setRecord(null);setNotice('');setError('');setForm({kind:'create'});}}><Plus size={20}/>Add contact</button>:null;
  const logAny=list&&list.contacts.length>0?<button type="button" className="ui-button ct-add" disabled={busy} onClick={()=>{setRecord(null);setNotice('');setError('');setForm({kind:'log'});}}><Plus size={20}/>Log something</button>:add;
- const callLinks=(c:{id:string;phone:string|null})=>{const tel=phoneHref('tel',c.phone),sms=phoneHref('sms',c.phone);return <span className="ct-row-actions">
-  {tel&&<a className="ui-button ui-button-quiet ct-icon-button" href={tel} aria-label="Call" onClick={()=>setCalled({id:c.id,kind:'call'})}><Phone size={18}/></a>}
-  {sms&&<a className="ui-button ui-button-quiet ct-icon-button" href={sms} aria-label="Text" onClick={()=>setCalled({id:c.id,kind:'text'})}><MessageCircle size={18}/></a>}
+ const callLinks=(c:{id:string;name:string;phone:string|null})=>{const tel=phoneHref('tel',c.phone),sms=phoneHref('sms',c.phone);return <span className="ct-row-actions">
+  {tel&&<a className="ui-button ui-button-quiet ct-icon-button" href={tel} aria-label={`Call ${c.name}`} onClick={()=>setCalled({id:c.id,kind:'call'})}><Phone size={18}/></a>}
+  {sms&&<a className="ui-button ui-button-quiet ct-icon-button" href={sms} aria-label={`Text ${c.name}`} onClick={()=>setCalled({id:c.id,kind:'text'})}><MessageCircle size={18}/></a>}
  </span>;};
 
  return <div className="ui-page ct-page">
@@ -182,71 +187,70 @@ export default function ContactsLiveWorkspace(){
     <section className="ct-list-pane" aria-label="Contacts" {...swipe}>
      {view==='today'&&<>
       <Heading eyebrow={new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',weekday:'long',month:'long',day:'numeric'}).format(new Date())} title="Today"/>
-      <div className="ui-stats ct-stats ct-stats-3" role="group" aria-label="Your last 7 days">
-       <Stat label="Studies" value={today?.week.studies??'·'} note="7 days"/>
-       <Stat label="Calls" value={today?.week.reachOuts??'·'} note="And texts"/>
-       <Stat label="Open" value={list.counts.open} note="People" onClick={()=>showFilter('open')}/>
+      <div className="ct-today-summary">
+       {today&&<p>Last 7 days · {plural(today.week.studies,'study','studies')} · {today.week.reachOuts} calls and texts</p>}
+       <button type="button" className="ui-button ui-button-quiet" onClick={()=>showFilter('open')}>Open people <span>{list.counts.open}</span></button>
       </div>
-      <Section title="Next steps" note={today?.next.length?plural(today.next.length,'planned','planned'):undefined}>
-       <div className="ui-glass ct-card">{today&&today.next.length?<ul className="ui-list">{today.next.map(n=>{const tag=dueTag(n.due);const lessons=n.course&&n.lessons?lessonsLabel(n.lessons.map(lesson=>({course:n.course!,lesson}))):'';return <li key={n.id}>
+      {!today&&!error&&<p className="ct-loading" role="status">Loading agenda…</p>}
+      {today&&today.next.length===0&&today.quiet.length===0&&<p className="ct-empty">No next steps or quiet contacts.</p>}
+      {today&&today.next.length>0&&<Section title="Next steps">
+       <div className="ct-card"><ul className="ui-list">{today.next.map(n=>{const tag=dueTag(n.due);const lessons=n.course&&n.lessons?lessonsLabel(n.lessons.map(lesson=>({course:n.course!,lesson}))):'';return <li key={n.id}>
         <button type="button" className="ui-row ct-contact" aria-current={record?.id===n.contactId?'true':undefined} onClick={()=>void openRecord(n.contactId)}>
          <span className="ui-icon-box" aria-hidden="true">{n.kind==='study'?<BookOpen size={22}/>:<CalendarDays size={22}/>}</span>
          <span className="ui-row-body"><strong>{n.name}</strong><small>{tag&&<span className="ct-due" data-tone={tag==='Overdue'?'warning':undefined}>{tag} · </span>}{n.action}{lessons?' · '+lessons:''} · <When at={n.due}/></small></span>
          <ChevronRight size={18}/>
-        </button></li>;})}</ul>
-        :<Empty icon={<CalendarDays/>} title="Nothing planned in the next two weeks">Plan a study or follow-up from a person's page.</Empty>}</div>
-      </Section>
-      <Section title={`Quiet ${today?.quietSetting??7}+ days`} note={today?.quiet.length?plural(today.quiet.length,'person','people'):undefined}>
-       <div className="ui-glass ct-card">{today&&today.quiet.length?<ul className="ui-list">{today.quiet.map(c=><li key={c.id} className="ct-row-wrap">
+        </button></li>;})}</ul></div>
+      </Section>}
+      {today&&today.quiet.length>0&&<Section title={`Quiet ${today.quietSetting}+ days`}>
+       <div className="ct-card"><ul className="ui-list">{today.quiet.map(c=><li key={c.id} className="ct-row-wrap">
         <button type="button" className="ui-row ct-contact" aria-current={record?.id===c.id?'true':undefined} onClick={()=>void openRecord(c.id)}>
          <span className="ui-icon-box" aria-hidden="true">{initialsOf(c.name)}</span>
          <span className="ui-row-body"><strong>{c.name}</strong><small>{quietLabel(c.quietDays)} quiet{c.role==='shared'?' · shared by '+c.ownerName:''}</small></span>
-        </button>{callLinks(c)}</li>)}</ul>
-        :<Empty icon={<Clock3/>} title="Nobody is quiet">Everyone has been reached within {today?.quietSetting??7} days.</Empty>}</div>
-      </Section>
-      <p className="ct-legend">Quiet means nothing logged for that many days. Change the number in More, Quiet days reminder.</p>
+        </button>{callLinks(c)}</li>)}</ul></div>
+      </Section>}
       {logAny&&<div className="ui-primary-dock">{logAny}</div>}
      </>}
 
      {view==='people'&&<>
-      <Heading eyebrow="Contacts" title="People"/>
+      <Heading title="People"/>
       <label className="ui-search ct-search"><Search size={20}/><span className="ui-visually-hidden">Search people</span><input type="search" maxLength={120} autoComplete="off" value={query} placeholder="Search names or phone numbers" onChange={e=>setQuery(e.target.value)}/></label>
       <div className="ui-segmented ct-segments" role="group" aria-label="Show people">
        {segments.map(([value,label])=><button key={value} type="button" aria-pressed={filter===value} onClick={()=>setFilter(value)}>{label} <span className="ct-seg-count">{list.counts[value]}</span></button>)}
       </div>
       {!segments.some(([v])=>v===filter)&&<p className="ct-filter-note">Showing {filterNames[filter]} only. <button type="button" className="ui-text-action" onClick={()=>setFilter('open')}>Show all open</button></p>}
-      {list.contacts.length>0&&<div className="ui-glass ct-card"><ul className="ui-list">{list.contacts.map(c=><li key={c.id}>
+      {list.contacts.length>0&&<div className="ct-card"><ul className="ui-list">{list.contacts.map(c=>{const detail=rowDetail(c);return <li key={c.id}>
        <button type="button" className="ui-row ct-contact" aria-current={record?.id===c.id?'true':undefined} onClick={()=>void openRecord(c.id)} disabled={busy}>
         <span className="ui-icon-box" aria-hidden="true">{initialsOf(c.name)}</span>
-        <span className="ui-row-body"><strong>{c.name}</strong><small>{rowDetail(c)}</small></span>
+        <span className="ui-row-body"><strong>{c.name}</strong>{detail&&<small>{detail}</small>}</span>
         {(c.doNotContact||c.archived||c.lifecycle==='new')&&<StatusTag contact={c}/>}<ChevronRight size={18}/>
-       </button></li>)}</ul></div>}
-      {!list.contacts.length&&<div className="ui-glass ct-card">{list.counts.all
-       ?<Empty icon={<Search/>} title="No one matches" action={add}>Change the search or the filter.</Empty>
-       :<Empty icon={<UsersRound/>} title="No contacts yet" action={add}>People you add appear here with their next step.</Empty>}</div>}
+       </button></li>;})}</ul></div>}
+      {!list.contacts.length&&<div className="ct-card"><Empty title={list.counts.all?'No one matches':'No contacts yet'} action={add}>{list.counts.all?'Change the search or the filter.':'People you add appear here with their next step.'}</Empty></div>}
       {add&&list.contacts.length>0&&<div className="ui-primary-dock">{add}</div>}
       {list.more&&<button type="button" className="ui-button ui-button-secondary ct-block" disabled={busy} onClick={()=>void more()}>Load next 100</button>}
-      <div className="ui-stats ct-stats ct-stats-3 ct-overview" role="group" aria-label="By stage">
-       {(['new','active','paused','closed','archived','dnc'] as const).map(f=><Stat key={f} label={filterNames[f]} value={list.counts[f]} pressed={filter===f} onClick={()=>setFilter(f)}/>)}
+      <div className="ct-overview" role="group" aria-label="By stage">
+       {(['new','active','paused','closed','archived','dnc'] as const).map(f=><button key={f} type="button" className="ui-button ui-button-quiet" aria-pressed={filter===f} onClick={()=>setFilter(f)}>{filterNames[f]} <span>{list.counts[f]}</span></button>)}
       </div>
-      <p className="ct-legend">{plural(list.contacts.length,'person','people')} shown. Search covers all your contacts and contacts shared with you: names, or phone numbers when you type digits. Notes are never searched.</p>
+      <p className="ct-legend">{plural(list.contacts.length,'person','people')} shown. Search excludes notes.</p>
      </>}
 
      {view==='studies'&&<>
-      <Heading eyebrow="Contacts" title="Studies" lede="Studies and church visits in the last 30 days, and lesson progress."/>
+      <Heading eyebrow="Contacts" title="Studies"/>
+      {!studies&&!error&&<p className="ct-loading" role="status">Loading studies…</p>}
+      {studies&&<>
       <Section title="Last 30 days">
-       <div className="ui-glass ct-card">{studies&&studies.recent.length?<ul className="ui-list">{studies.recent.map(s=><li key={s.id}>
+       <div className="ct-card">{studies.recent.length?<ul className="ui-list">{studies.recent.map(s=><li key={s.id}>
         <button type="button" className="ui-row ct-contact" onClick={()=>void openRecord(s.contactId)}>
          <span className="ui-icon-box" aria-hidden="true">{s.kind==='study'?<BookOpen size={22}/>:<UsersRound size={22}/>}</span>
          <span className="ui-row-body"><strong>{s.name}</strong><small>{s.kind==='church'?'Came to church':(lessonsLabel(s.lessons)||'Study')+(s.mode==='virtual'?' · online':'')} · <When at={s.at} dateOnly/> · {s.authorName}</small></span><ChevronRight size={18}/>
-        </button></li>)}</ul>:<Empty icon={<BookOpen/>} title={studies?'No studies in the last 30 days':'Loading…'}>{studies?'Log a study from a person\'s page.':null}</Empty>}</div>
+        </button></li>)}</ul>:<p className="ct-empty">No studies or visits in the last 30 days</p>}</div>
       </Section>
-      <Section title="Progress">
-       <div className="ui-glass ct-card">{studies&&studies.progress.length?studies.progress.map(p=><button key={p.contactId} type="button" className="ct-progress-row" onClick={()=>void openRecord(p.contactId)}>
+      {studies.progress.length>0&&<Section title="Progress">
+       <div className="ct-card">{studies.progress.map(p=><button key={p.contactId} type="button" className="ct-progress-row" onClick={()=>void openRecord(p.contactId)}>
         <strong>{p.name}{p.archived?' (archived)':''}</strong>
         {startedCourses(p.progress).map(c=><span key={c.key} className="ct-course"><span className="ct-course-head"><span>{c.short}</span><span>{c.done}/{c.total}</span></span><span className="ct-bar" aria-hidden="true"><span style={{width:`${Math.round(c.done/c.total*100)}%`}}/></span><small>{c.complete?'Complete':`Next ${c.short} ${c.next}`}</small></span>)}
-       </button>):<Empty icon={<BookOpen/>} title="No lessons yet">Progress appears once a study is logged with its lessons.</Empty>}</div>
-      </Section>
+       </button>)}</div>
+      </Section>}
+      </>}
      </>}
 
      {view==='reminder'&&<>
@@ -255,19 +259,18 @@ export default function ContactsLiveWorkspace(){
      </>}
     </section>
 
-    <section className="ct-record-pane" aria-label={form?formTitles[form.kind]:record?record.name:'Contact'}>
-     {!record&&!form&&<div className="ct-pane-empty"><Empty icon={<UsersRound/>} title="Choose a person">Their next step, lessons and history open here.</Empty></div>}
+    <section ref={pane} className="ct-record-pane" aria-label={form?formTitles[form.kind]:record?record.name:'Contact'}>
+     {!record&&!form&&<div className="ct-pane-empty"><p className="ct-empty">Choose a person</p></div>}
      {record&&!form&&<RecordPane record={record} memberId={memberId} busy={busy} headingRef={paneHeading} justCalled={called?.id===record.id?called.kind:null}
       onBack={closePane} onForm={(kind,extra)=>{setError('');setNotice('');pending.current=null;setForm(kind==='log'?{kind,activity:extra?.kind}:kind==='schedule'?{kind,reschedule:extra?.reschedule}:{kind});}}
       onChange={(op,data,then)=>change(op,data??{},record,then)} onConfirm={setConfirm} onCalled={kind=>setCalled({id:record.id,kind})} onDismissCalled={()=>setCalled(null)}
       onDuplicates={()=>void showDuplicates()} duplicates={duplicates} onOpen={id=>void openRecord(id)}/>}
      {form&&<div className="ct-form">
-      <button type="button" className="ui-button ui-button-quiet ct-back ct-back-always" onClick={()=>{setForm(null);pending.current=null;}}>Cancel</button>
       <Heading level={2} headingRef={paneHeading} eyebrow={record?.name??'Contacts'} title={formTitles[form.kind]}/>
-      {(form.kind==='create'||form.kind==='edit')&&<DetailsForm record={form.kind==='edit'?record:null} busy={busy} error={setError} onCancel={()=>setForm(null)} onSubmit={(op,data)=>void change(op,data,op==='create'?null:record)}/>}
-      {form.kind==='log'&&<LogForm key={record?.id??'none'} record={record} people={list.contacts} initialKind={form.activity} busy={busy} error={setError} onCancel={()=>setForm(null)} onPick={id=>void openRecord(id,true)} onSubmit={(op,data)=>void change(op,data,record)}/>}
-      {form.kind==='schedule'&&record&&<ScheduleForm record={record} memberId={memberId} reschedule={form.reschedule?{id:form.reschedule}:undefined} busy={busy} error={setError} onCancel={()=>setForm(null)} onSubmit={(op,data)=>void change(op,data,record)}/>}
-      {form.kind==='share'&&record&&<ShareForm record={record} busy={busy} find={findPeople} onCancel={()=>setForm(null)}
+      {(form.kind==='create'||form.kind==='edit')&&<DetailsForm record={form.kind==='edit'?record:null} busy={busy} error={setError} onCancel={()=>{setForm(null);pending.current=null;}} onSubmit={(op,data)=>void change(op,data,op==='create'?null:record)}/>}
+      {form.kind==='log'&&<LogForm key={record?.id??'none'} record={record} people={list.contacts} initialKind={form.activity} busy={busy} error={setError} onCancel={()=>{setForm(null);pending.current=null;}} onPick={id=>void openRecord(id,true)} onSubmit={(op,data)=>void change(op,data,record)}/>}
+      {form.kind==='schedule'&&record&&<ScheduleForm record={record} memberId={memberId} reschedule={form.reschedule?{id:form.reschedule}:undefined} busy={busy} error={setError} onCancel={()=>{setForm(null);pending.current=null;}} onSubmit={(op,data)=>void change(op,data,record)}/>}
+      {form.kind==='share'&&record&&<ShareForm record={record} busy={busy} find={findPeople} onCancel={()=>{setForm(null);pending.current=null;}}
        onShare={p=>setConfirm({title:`Share with ${p.name}?`,message:`${p.name} will see the phone number, notes and everything logged for ${record.name}, and can log calls and studies. You can remove them at any time.`,action:'Share',run:()=>void change('share',{target:p.id},record).then(()=>setForm({kind:'share'}))})}
        onRemove={s=>setConfirm({title:`Remove ${s.name}?`,message:`${s.name} stops seeing ${record.name} at once, and any next step assigned to them is cancelled.`,action:'Remove',danger:true,run:()=>void change('revoke',{target:s.member},record).then(()=>setForm({kind:'share'}))})}/>}
      </div>}

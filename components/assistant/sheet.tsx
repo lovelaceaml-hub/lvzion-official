@@ -8,7 +8,8 @@ import {Fragment,useCallback,useEffect,useRef,useState,type CSSProperties,type F
 import {ArrowUp,Check,ChevronRight,Clock3,CornerDownRight,Mic,Paperclip,Plus,X} from '../home-icons';
 import {SHEEP_COLOR,type AlertItem,type Alerts,type SheepState} from '../../lib/frame/sheep';
 import {needsLabel} from '../../lib/frame/needs';
-import {AssistantError,DAILY_QUESTIONS,TOPIC_LABEL,type AssistantTransport,type ChatList,type ChatSummary,type Proposal} from '../../lib/assistant/client';
+import {AssistantError,DAILY_QUESTIONS,type AssistantTransport,type ChatList,type ChatSummary,type Proposal} from '../../lib/assistant/client';
+import {WORK_MISSION_PATH} from '../../lib/assistant/work-mission';
 import {ATTACHMENT_ACCEPT} from '../../lib/assistant/attachments';
 import {attachmentIssue} from '../../lib/assistant/photo';
 import './assistant.css';
@@ -94,10 +95,11 @@ const speech=()=>{if(typeof window==='undefined')return null;const w=window as u
 /** True when a pointer is outside the dialog's box, i.e. on its dimmed backdrop. */
 const outside=(node:HTMLElement,e:{clientX:number;clientY:number})=>{const b=node.getBoundingClientRect();return e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom;};
 const BESIDE='(min-width:640px) and (max-width:899px) and (min-height:600px) and (pointer:coarse)';
+const SHEET='(max-width:899px), (max-width:1024px) and (orientation:landscape) and (pointer:coarse) and (max-height:760px)';
 export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport,canPreside,canManage=false,onSaved,onGoTo,request,context='LV Zion'}:AssistantProps){
  const dialog=useRef<HTMLDialogElement>(null),scroller=useRef<HTMLDivElement>(null),input=useRef<HTMLInputElement>(null);
  const [lines,setLines]=useState<Line[]>([]),[chatId,setChatId]=useState<string|undefined>();
- const fileInput=useRef<HTMLInputElement>(null);
+ const fileInput=useRef<HTMLInputElement>(null),historyClose=useRef<HTMLButtonElement>(null),historyTrigger=useRef<HTMLButtonElement|null>(null),plusTrigger=useRef<HTMLButtonElement>(null);
  const [attachment,setAttachment]=useState<File|null>(null),[attachmentError,setAttachmentError]=useState('');
  const [draft,setDraft]=useState(''),[thinking,setThinking]=useState(false),[busy,setBusy]=useState('');
  const [remaining,setRemaining]=useState<number|null>(null),[blocked,setBlocked]=useState<''|'disabled'|'session'>('');
@@ -107,6 +109,15 @@ export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport
  const isOpen=useRef(open);isOpen.current=open;
  useEffect(()=>{setCanDictate(!!speech());},[]);
  const limitReached=remaining===0;
+ const swapping=useRef(0);
+ const backdropDown=useRef(false),swallow=useRef(false),drag=useRef<{id:number;y:number;t:number;dy:number}|null>(null);
+ function resetDrag(node:HTMLDialogElement){
+  const id=drag.current?.id;
+  drag.current=null;
+  if(id!==undefined&&node.hasPointerCapture(id))node.releasePointerCapture(id);
+  node.style.translate='';
+ }
+
 
  // iPhone Duo inner screen and tablets: Little opens beside the page (not over it), so the member can see what
  // they are asking about. Phones and computers keep the modal sheet and panel.
@@ -120,75 +131,88 @@ export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport
   if(!open)delete root.dataset.lvzBeside;
  },[open]);
  useEffect(()=>()=>{delete document.documentElement.dataset.lvzBeside;},[]);
- // Phones: the keyboard shrinks what is visible but not the layout, and iOS pans the view to keep the text box in
- // sight. While the keyboard is up the sheet fills exactly the visible area, and the page behind never scrolls
- // while Little is open (Anthony, 2026-12-19: "The screen gets all messed up when I try to message assistant").
+ // Size against the visual viewport. Only modal touch sheets hold the page still.
  useEffect(()=>{
   if(!open)return;
   const node=dialog.current,view=window.visualViewport;if(!node)return;
-  const phone=()=>window.matchMedia('(max-width:899px)').matches&&!node.dataset.beside;
-  // The lock follows the mode: folding or unfolding the phone swaps sheet and beside panel, and the page beside
-  // Little must scroll again.
-  const body=document.body;let lockedAt:number|null=null;
+  const root=document.documentElement,body=document.body,modes=window.matchMedia(BESIDE),sheets=window.matchMedia(SHEET);
+  let locked:{y:number;position:string;top:string;left:string;right:string}|null=null;
   const hold=(on:boolean)=>{
-   if(on&&lockedAt===null){lockedAt=window.scrollY;Object.assign(body.style,{position:'fixed',top:`${-lockedAt}px`,left:'0',right:'0'});}
-   else if(!on&&lockedAt!==null){const y=lockedAt;lockedAt=null;Object.assign(body.style,{position:'',top:'',left:'',right:''});window.scrollTo({top:y,behavior:'instant'});}
+   if(on&&!locked){
+    const {position,top,left,right}=body.style;
+    locked={y:window.scrollY,position,top,left,right};
+    Object.assign(body.style,{position:'fixed',top:`-${locked.y}px`,left:'0',right:'0'});
+   }else if(!on&&locked){
+    const {y,...style}=locked;locked=null;
+    Object.assign(body.style,style);window.scrollTo({top:y,behavior:'instant'});
+   }
+  };
+  const fit=()=>{
+   const beside=node.dataset.beside==='true';
+   hold(sheets.matches&&!beside);
+   const keyboard=view&&(sheets.matches||beside)&&Math.abs(view.scale-1)<.01&&window.innerHeight-view.height>120;
+   if(keyboard){
+    node.dataset.keyboard='true';
+    if(view.height<300)node.dataset.keyboardCompact='true';
+    else delete node.dataset.keyboardCompact;
+    node.style.setProperty('--assist-top',`${Math.round(view.offsetTop+6)}px`);
+    node.style.setProperty('--assist-height',`${Math.round(Math.max(0,view.height-12))}px`);
+   }else{delete node.dataset.keyboard;delete node.dataset.keyboardCompact;}
   };
   let timer=0;
-  const fit=()=>{
-   hold(phone());
-   if(!view)return;
-   const keyboard=phone()&&window.innerHeight-view.height>120;
-   if(keyboard){node.dataset.keyboard='true';node.style.setProperty('--assist-top',`${Math.round(view.offsetTop+6)}px`);node.style.setProperty('--assist-height',`${Math.round(Math.max(180,view.height-12))}px`);}
-   else delete node.dataset.keyboard;
-  };
   const soon=()=>{window.clearTimeout(timer);fit();timer=window.setTimeout(fit,350);};
-  const modes=window.matchMedia(BESIDE);
-  view?.addEventListener('resize',fit);view?.addEventListener('scroll',fit);modes.addEventListener('change',soon);
+  const changeMode=()=>{
+   resetDrag(node);backdropDown.current=false;swallow.current=false;
+   const beside=modes.matches;
+   if(node.open&&beside!==(node.dataset.beside==='true')){
+    const focused=document.activeElement;
+    swapping.current++;node.close();
+    if(beside){node.dataset.beside='true';root.dataset.lvzBeside='true';node.show();}
+    else{delete node.dataset.beside;delete root.dataset.lvzBeside;node.showModal();}
+    if(focused instanceof HTMLElement&&node.contains(focused))focused.focus({preventScroll:true});
+   }
+   soon();
+  };
+  view?.addEventListener('resize',fit);view?.addEventListener('scroll',fit);
+  const resize=()=>{
+   if(drag.current){resetDrag(node);swallow.current=true;}
+   fit();
+  };
+  window.addEventListener('resize',resize);
+  modes.addEventListener('change',changeMode);sheets.addEventListener('change',changeMode);
   node.addEventListener('focusin',soon);node.addEventListener('focusout',soon);
   fit();
   return()=>{
    window.clearTimeout(timer);
-   view?.removeEventListener('resize',fit);view?.removeEventListener('scroll',fit);modes.removeEventListener('change',soon);
+   view?.removeEventListener('resize',fit);view?.removeEventListener('scroll',fit);
+   window.removeEventListener('resize',resize);
+   modes.removeEventListener('change',changeMode);sheets.removeEventListener('change',changeMode);
    node.removeEventListener('focusin',soon);node.removeEventListener('focusout',soon);
-   delete node.dataset.keyboard;
+   resetDrag(node);delete node.dataset.keyboard;delete node.dataset.keyboardCompact;
    hold(false);
   };
  },[open]);
- // Folding or turning the phone while Little is open switches between beside and the modal sheet.
- // node.close() fires a close event; swapping marks it so the sheet does not tell the page it was dismissed.
- const swapping=useRef(false);
- useEffect(()=>{
-  if(!open)return;
-  const query=window.matchMedia(BESIDE);
-  const swap=()=>{
-   const node=dialog.current,root=document.documentElement;if(!node||!node.open)return;
-   const beside=query.matches;if(beside===(node.dataset.beside==='true'))return;
-   swapping.current=true;node.close();
-   if(beside){node.dataset.beside='true';root.dataset.lvzBeside='true';node.show();}
-   else{delete node.dataset.beside;delete root.dataset.lvzBeside;node.showModal();}
-  };
-  query.addEventListener('change',swap);
-  return()=>query.removeEventListener('change',swap);
- },[open]);
- // Phones: a tap on the dimmed page above the sheet, or a drag of its header down past a third (or a quick flick),
- // puts Little away (Anthony, 2026-12-19). A short drag springs back.
- const backdropDown=useRef(false),swallow=useRef(false),drag=useRef<{id:number;y:number;t:number;dy:number}|null>(null);
+ // A tap on the backdrop or a downward header drag dismisses the touch sheet.
  const startDrag=(e:ReactPointerEvent<HTMLDialogElement>)=>{
   swallow.current=false;
   const node=e.currentTarget;
-  if(node.dataset.beside||!e.isPrimary||topics||!window.matchMedia('(max-width:899px)').matches)return;
+  if(node.dataset.beside||!e.isPrimary||topics||!window.matchMedia(SHEET).matches)return;
   if(!(e.target instanceof Element)||!e.target.closest('.wd-assist-header'))return;
   drag.current={id:e.pointerId,y:e.clientY,t:performance.now(),dy:0};
  };
  const moveDrag=(e:ReactPointerEvent<HTMLDialogElement>)=>{
   const d=drag.current;if(!d||e.pointerId!==d.id)return;
   d.dy=Math.max(0,e.clientY-d.y);
-  if(d.dy>8)e.currentTarget.style.translate=`0 ${d.dy}px`;
+  if(d.dy>8){
+   const node=e.currentTarget;
+   if(!node.hasPointerCapture(d.id))node.setPointerCapture(d.id);
+   node.style.translate=`0 ${d.dy}px`;
+  }else e.currentTarget.style.translate='';
  };
  const endDrag=(e:ReactPointerEvent<HTMLDialogElement>)=>{
   const d=drag.current;if(!d||e.pointerId!==d.id)return;
-  drag.current=null;const node=e.currentTarget;
+  const node=e.currentTarget;
+  drag.current=null;
   if(d.dy<=8){node.style.translate='';return;}
   swallow.current=true;
   const fast=d.dy>40&&d.dy/Math.max(1,performance.now()-d.t)>0.6;
@@ -201,6 +225,16 @@ export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport
   catch(e){const err=e instanceof AssistantError?e:null;if(err?.code==='disabled')setBlocked('disabled');else if(err?.code==='session')setBlocked('session');else setHistoryError(err?.message??'History is unavailable right now.');}
  },[transport]);
  useEffect(()=>{if(open)void refreshHistory();},[open,refreshHistory]);
+ useEffect(()=>{
+  if(topics){historyClose.current?.focus();return;}
+  if(open)historyTrigger.current?.focus();
+  historyTrigger.current=null;
+ },[open,topics]);
+ const openHistory=(trigger:HTMLButtonElement)=>{
+  historyTrigger.current=trigger;
+  setPlus(false);setTopics(true);void refreshHistory();
+ };
+ const closePlus=()=>{setPlus(false);plusTrigger.current?.focus();};
  const lastRequest=useRef(0);
  useEffect(()=>{
   if(!request||request.n===lastRequest.current)return;
@@ -225,7 +259,8 @@ export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport
   setLines(l=>[...l.map(x=>x.proposal?.status==='pending'?{...x,proposal:{...x.proposal,status:'expired' as const}}:x),{id:nextId(),role:'member',text:message,at:new Date().toISOString()}]);
   setThinking(true);
   try{
-   const r=await transport.ask(message,fresh?undefined:chatId,typeof window==='undefined'?undefined:window.location.pathname,file);
+   const page=typeof window==='undefined'?undefined:window.location.pathname+(window.location.pathname===WORK_MISSION_PATH?window.location.search:'');
+   const r=await transport.ask(message,fresh?undefined:chatId,page,file);
    if(file)setAttachment(null);
    setChatId(r.chatId);setRemaining(r.remaining);
    setLines(l=>[...l,{id:nextId(),role:'assistant',text:r.reply,at:new Date().toISOString(),proposal:r.proposal,fresh:true}]);
@@ -259,7 +294,7 @@ export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport
   const file=element.files?.[0];element.value='';
   if(!file)return;
   const issue=attachmentIssue(file);
-  if(issue){setAttachment(null);setAttachmentError(issue);return;}
+  if(issue){setAttachmentError(issue);plusTrigger.current?.focus();return;}
   setAttachment(file);setAttachmentError('');input.current?.focus();
  }
  function submit(e:FormEvent){e.preventDefault();setPlus(false);void ask(draft,false,attachment??undefined);}
@@ -276,43 +311,41 @@ export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport
  const [path,setPath]=useState('');
  useEffect(()=>{setPath(window.location.pathname);},[open]);
  const suggestions=suggestionsFor(path,canPreside,canManage);
- const lastMember=lines.map(l=>l.role).lastIndexOf('member');
- const status=thinking?'Little is on it!':busy&&busy!=='chat'?'Saving…':'';
- const whatsNew=alerts.items.length>0&&<section className="wd-assist-new" aria-labelledby="wd-assist-new-title">
-  <h3 id="wd-assist-new-title">A little update</h3>
+ const topicLabel={reminder:'Reminder',insight:'Insight',update:'Update'};
+ const status=thinking?'Little is on it!':busy==='chat'?'Opening chat…':busy?'Saving…':'';
+ const whatsNew=(titleId:string)=>alerts.items.length>0&&<section className="wd-assist-new" aria-labelledby={titleId}>
+  <h3 id={titleId}>Updates</h3>
   <ul>{alerts.items.map(item=><li key={item.key}><button type="button" onClick={()=>onGoTo(item)}>
-   <span className="wd-assist-new-text">{item.state==='bell'&&<em className="wd-assist-flag">A little reminder</em>}<strong>{item.title}</strong><small>{item.detail}</small></span>
-   <span className="wd-assist-new-tile"><Sheep state={item.state} size={30}/></span>
+   <span className="wd-assist-new-text"><strong>{item.title}</strong>{item.detail&&<small>{item.detail}</small>}</span>
+   <ChevronRight size={18} aria-hidden="true"/>
   </button></li>)}</ul>
  </section>;
 
- return <dialog ref={dialog} className="wd-assist" aria-label="Little Assistant" onClose={()=>{if(swapping.current){swapping.current=false;return;}onClose();}} onCancel={e=>{if(topics){e.preventDefault();setTopics(false);}}} onKeyDown={e=>{if(e.key!=='Escape'||!dialog.current?.dataset.beside)return;e.preventDefault();if(topics)setTopics(false);else dialog.current.close();}} onPointerDown={e=>{backdropDown.current=e.target===e.currentTarget&&outside(e.currentTarget,e);startDrag(e);}} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} onClickCapture={e=>{if(swallow.current){swallow.current=false;e.preventDefault();e.stopPropagation();}}} onClick={e=>{if(backdropDown.current&&e.target===e.currentTarget&&outside(e.currentTarget,e)){backdropDown.current=false;onClose();}}}>
+ return <dialog ref={dialog} className="wd-assist" aria-label="Little Assistant" onClose={()=>{if(swapping.current){swapping.current--;return;}onClose();}} onCancel={e=>{if(topics||plus){e.preventDefault();if(topics)setTopics(false);else closePlus();}}} onKeyDown={e=>{if(e.key!=='Escape'||!dialog.current?.dataset.beside)return;e.preventDefault();if(topics)setTopics(false);else if(plus)closePlus();else dialog.current.close();}} onPointerDown={e=>{backdropDown.current=e.target===e.currentTarget&&outside(e.currentTarget,e);startDrag(e);}} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} onLostPointerCapture={e=>{if(e.target===e.currentTarget)endDrag(e);}} onClickCapture={e=>{if(swallow.current){swallow.current=false;e.preventDefault();e.stopPropagation();}}} onClick={e=>{if(backdropDown.current&&e.target===e.currentTarget&&outside(e.currentTarget,e)){backdropDown.current=false;onClose();}}}>
   <div className="wd-assist-frame" data-thinking={thinking||undefined} data-welcome={!blocked&&lines.length===0||undefined}>
-   <header className="wd-assist-header">
-    <button type="button" className="wd-assist-round wd-assist-history" aria-label="History and a little update" aria-expanded={topics} onClick={()=>{setTopics(true);void refreshHistory();}}><Clock3 size={20}/></button>
-    <button type="button" className="wd-assist-name" aria-label="Little Assistant: history and a little update" onClick={()=>{setTopics(true);void refreshHistory();}}>
-     <Sheep state="white" size={58} className="wd-assist-header-sheep"/>
+   <header className="wd-assist-header" inert={topics}>
+    <button type="button" className="wd-assist-round wd-assist-history" aria-label="Chat history" aria-controls="wd-assist-chat-history" aria-expanded={topics} onClick={e=>openHistory(e.currentTarget)}><Clock3 size={20}/></button>
+    <button type="button" className="wd-assist-name" aria-label="Little Assistant chat history" aria-controls="wd-assist-chat-history" aria-expanded={topics} onClick={e=>openHistory(e.currentTarget)}>
+     <Sheep state="white" size={32} className="wd-assist-header-sheep"/>
      <span className="wd-assist-pill"><strong>Little Assistant</strong><span className="wd-assist-status" role="status">{status}</span></span>
     </button>
     <button type="button" className="wd-assist-round wd-assist-close" aria-label="Close Little Assistant" onClick={onClose}><X size={20}/></button>
    </header>
 
-   <div className="wd-assist-scroll" ref={scroller}>
+   <div className="wd-assist-scroll" ref={scroller} inert={topics}>
     {blocked?<div className="wd-assist-blocked">
-     <Sheep state="white" size={96} className="wd-assist-float"/>
      <h2>{blocked==='disabled'?'Little Assistant is not turned on yet':'Sign in to use Little Assistant'}</h2>
      <p>{blocked==='disabled'?'Your duties and requests still work as usual in Worship Duty.':'Your session ended. Sign in again, then reopen the assistant.'}</p>
     </div>:lines.length===0?<div className="wd-assist-welcome">
      <WordHeading text="What can I help with?"/>
-     <p className="wd-assist-tagline">Always here to lend a little help.</p>
-     {whatsNew}
-     {!limitReached&&<><h3 className="wd-assist-insight">A little insight</h3><ul className="wd-assist-suggest" aria-label="A little insight">{suggestions.map((s,i)=><li key={s} style={{animationDelay:`${300+i*60}ms`}}><button type="button" onClick={()=>void ask(s)}>{s}<CornerDownRight size={18}/></button></li>)}</ul></>}
+      {whatsNew('wd-assist-new-title')}
+     {!limitReached&&<ul className="wd-assist-suggest" aria-label="Suggested questions">{suggestions.map((s,i)=><li key={s} style={{animationDelay:`${300+i*60}ms`}}><button type="button" disabled={!!busy} onClick={()=>void ask(s)}>{s}<CornerDownRight size={18}/></button></li>)}</ul>}
     </div>:<ol className="wd-assist-thread" aria-label="Conversation">
      {lines.map((line,i)=>{
       const showDay=i===0||day(lines[i-1].at)!==day(line.at);
       return <li key={line.id} className="wd-assist-line" data-role={line.role}>
-       {showDay&&<time className="wd-assist-day" dateTime={line.at}>{day(line.at)} {time(line.at)}</time>}
-       {line.role==='member'?<><p className="wd-assist-bubble">{line.text}</p>{i===lastMember&&!thinking&&<span className="wd-assist-seen">Seen</span>}</>
+       {showDay&&<time className="wd-assist-day" dateTime={line.at}>{day(line.at)}</time>}
+       {line.role==='member'?<p className="wd-assist-bubble">{line.text}</p>
        :line.role==='note'?<p className="wd-assist-note" role="alert">{line.text}</p>
        :<div className="wd-assist-answer">
         {line.saved&&<span className="wd-assist-burst" aria-hidden="true"><Check size={16}/></span>}
@@ -333,9 +366,8 @@ export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport
    </div>
 
    {!blocked&&(limitReached?<div className="wd-assist-limit" role="status">
-    <Sheep state="white" size={56} className="wd-assist-float"/>
-    <div><strong>That’s all {DAILY_QUESTIONS} questions for today</strong><p>They come back at midnight. Your chats stay in History, and Yes or No on a waiting answer still works.</p></div>
-   </div>:<form className="wd-assist-composer" onSubmit={submit} data-focused={focused||plus||!!draft||undefined} onFocus={()=>setFocused(true)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))setFocused(false);}}>
+    <div><strong>That’s all {DAILY_QUESTIONS} questions for today</strong><p>Questions reset at midnight in Las Vegas. History and pending Yes or No actions stay available.</p></div>
+   </div>:<form inert={topics} className="wd-assist-composer" onSubmit={submit} data-focused={focused||plus||!!draft||undefined} onFocus={()=>setFocused(true)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))setFocused(false);}}>
     <div className="wd-assist-chips" aria-label="Context"><span className="wd-assist-chip">{context}</span><span className="wd-assist-chip">Las Vegas time</span></div>
     <input ref={fileInput} type="file" hidden aria-label="Choose an image or file" accept={ATTACHMENT_ACCEPT} onChange={e=>selectAttachment(e.currentTarget)}/>
     {attachment&&<div className="wd-assist-attachment">
@@ -344,42 +376,44 @@ export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport
     </div>}
     {attachmentError&&<p className="wd-assist-foot" role="alert">{attachmentError}</p>}
     <div className="wd-assist-input">
-     <button type="button" className="wd-assist-icon" aria-label="Attachments and suggestions" aria-expanded={plus} onClick={()=>setPlus(v=>!v)}><Plus size={20}/></button>
+     <button ref={plusTrigger} type="button" className="wd-assist-icon" aria-label="Attachments and suggestions" aria-expanded={plus} aria-controls="wd-assist-composer-options" disabled={thinking||!!busy} onClick={()=>setPlus(v=>!v)}><Plus size={20}/></button>
      <label htmlFor="wd-assist-message" className="ui-visually-hidden">Ask Little</label>
      <input ref={input} id="wd-assist-message" value={draft} maxLength={500} autoComplete="off" placeholder="Ask Little" onChange={e=>setDraft(e.target.value)} disabled={thinking}/>
-     <span className="wd-assist-model" aria-hidden="true">Little Assistant</span>
-     {canDictate&&<button type="button" className="wd-assist-icon" aria-label={listening?'Stop dictation':'Dictate'} aria-pressed={listening} onClick={dictate} data-listening={listening||undefined}><Mic size={20}/></button>}
-     <button type="submit" className="wd-assist-send" aria-label="Send message" disabled={(!draft.trim()&&!attachment)||thinking||!!busy} data-ready={!!draft.trim()||!!attachment||undefined}><ArrowUp size={20}/></button>
+     {canDictate&&<button type="button" className="wd-assist-icon wd-assist-dictation" aria-label={listening?'Stop dictation':'Dictate'} aria-pressed={listening} onClick={dictate} data-listening={listening||undefined}><Mic size={20}/></button>}
+     <button type="submit" className="wd-assist-send" aria-label="Send message" aria-describedby={attachment?'wd-assist-attachment-disclosure':undefined} disabled={(!draft.trim()&&!attachment)||thinking||!!busy} data-ready={!!draft.trim()||!!attachment||undefined}><ArrowUp size={20}/></button>
     </div>
-    {plus&&<div className="ui-picker-pop wd-assist-plus">
+    {plus&&<div id="wd-assist-composer-options" className="ui-picker-pop wd-assist-plus">
      <button type="button" className="ui-picker-add" disabled={thinking||!!busy} onClick={()=>{setPlus(false);fileInput.current?.click();}}><Paperclip size={18}/>Attach image or file</button>
-     <ul className="wd-assist-suggestions" role="listbox" aria-label="Suggestions">{suggestions.map(x=><li key={x} role="option" aria-selected="false" tabIndex={0} onClick={()=>{setPlus(false);void ask(x);}} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setPlus(false);void ask(x);}}}><span>{x}</span></li>)}</ul></div>}
-    <p className="wd-assist-foot">{attachment?"The file goes to OpenAI. Little keeps your question and reply in History and may use them in later answers.":"Little Assistant asks before it saves anything."}{remaining!==null&&<> <span className="wd-assist-remaining">{remaining} {remaining===1?'question':'questions'} left today</span></>}</p>
+     <ul className="wd-assist-suggestions" aria-label="Suggested questions">{suggestions.map(x=><li key={x}><button type="button" className="ui-picker-add" disabled={thinking||!!busy} onClick={()=>{setPlus(false);void ask(x);}}>{x}</button></li>)}</ul>
+    </div>}
+
+    {attachment&&<p id="wd-assist-attachment-disclosure" className="wd-assist-attachment-disclosure" tabIndex={0}>The file goes to OpenAI. Little keeps your question and reply in History and may use them later.</p>}
+    {(!attachment||remaining!==null)&&<p className="wd-assist-foot">{!attachment&&'Changes need your Yes.'}{remaining!==null&&<> <span className="wd-assist-remaining">{remaining} {remaining===1?'question':'questions'} left today</span></>}</p>}
    </form>)}
 
    {topics&&<div className="wd-assist-topics-scrim" onClick={e=>{if(e.target===e.currentTarget)setTopics(false);}}>
-    <section className="wd-assist-topics" aria-label="History and a little update">
+    <section id="wd-assist-chat-history" className="wd-assist-topics" aria-label="Chat history">
      <div className="wd-assist-topics-head">
-      <button type="button" className="wd-assist-round" aria-label="Close history" onClick={()=>setTopics(false)}><X size={20}/></button>
-      <div className="wd-assist-topics-title"><Sheep state="white" size={56} className="wd-assist-wobble-slow"/><strong>Little Assistant</strong></div>
-      <button type="button" className="wd-assist-new-chat" onClick={newChat}>New chat</button>
+      <button ref={historyClose} type="button" className="wd-assist-round" aria-label="Close history" onClick={()=>setTopics(false)}><X size={20}/></button>
+      <strong className="wd-assist-topics-title">Chat history</strong>
+      <button type="button" className="wd-assist-new-chat" disabled={thinking||!!busy} onClick={newChat}>New chat</button>
      </div>
      <div className="wd-assist-topics-body">
-      {whatsNew}
+      {whatsNew('wd-assist-history-updates-title')}
       {history&&history.topics.length>0&&<section aria-labelledby="wd-assist-topics-title" className="wd-assist-new">
        <h3 id="wd-assist-topics-title">For you</h3>
        <ul>{history.topics.map((t,i)=><li key={i}><button type="button" disabled={!t.ask||limitReached} onClick={()=>void ask(t.ask)}>
-        <span className="wd-assist-new-text"><em className="wd-assist-flag" data-kind={t.kind}>{TOPIC_LABEL[t.kind]}{t.flag?` · ${t.flag}`:''}</em><strong>{t.title}</strong>{t.detail&&<small>{t.detail}</small>}</span>
+        <span className="wd-assist-new-text"><em className="wd-assist-flag" data-kind={t.kind}>{topicLabel[t.kind]}{t.flag?` · ${t.flag}`:''}</em><strong>{t.title}</strong>{t.detail&&<small>{t.detail}</small>}</span>
         <ChevronRight size={18}/>
        </button></li>)}</ul>
       </section>}
       <section aria-labelledby="wd-assist-recent-title">
        <h3 id="wd-assist-recent-title">Last 3 days</h3>
-       {historyError?<p className="wd-assist-empty">{historyError}</p>:!history?<p className="wd-assist-empty">Loading…</p>:history.recent.length?<ul className="wd-assist-chats">{history.recent.map(c=><li key={c.id}><button type="button" onClick={()=>void openChat(c)}><span><strong>{c.title}</strong><small>{day(c.updatedAt)}, {time(c.updatedAt)}</small></span><ChevronRight size={18}/></button></li>)}</ul>:<p className="wd-assist-empty">No chats in the last 3 days.</p>}
+       {historyError?<div className="wd-assist-empty"><p role="alert">{historyError}</p><button type="button" className="wd-assist-new-chat" onClick={()=>{historyClose.current?.focus();setHistoryError('');void refreshHistory();}}>Retry</button></div>:!history?<p className="wd-assist-empty">Loading…</p>:history.recent.length?<ul className="wd-assist-chats">{history.recent.map(c=><li key={c.id}><button type="button" disabled={thinking||!!busy} onClick={()=>void openChat(c)}><span><strong>{c.title}</strong><small>{day(c.updatedAt)}, {time(c.updatedAt)}</small></span><ChevronRight size={18}/></button></li>)}</ul>:<p className="wd-assist-empty">No recent chats.</p>}
       </section>
-      {history&&<details className="wd-assist-archive">
+      {!!history?.archived.length&&<details className="wd-assist-archive">
        <summary><h3>Archive</h3><span>{history.archived.length}</span></summary>
-       {history.archived.length?<ul className="wd-assist-chats">{history.archived.map(c=><li key={c.id}><button type="button" onClick={()=>void openChat(c)}><span><strong>{c.title}</strong><small>{day(c.updatedAt)}</small></span><ChevronRight size={18}/></button></li>)}</ul>:<p className="wd-assist-empty">Older chats are kept here.</p>}
+       <ul className="wd-assist-chats">{history.archived.map(c=><li key={c.id}><button type="button" disabled={thinking||!!busy} onClick={()=>void openChat(c)}><span><strong>{c.title}</strong><small>{day(c.updatedAt)}</small></span><ChevronRight size={18}/></button></li>)}</ul>
       </details>}
      </div>
     </section>

@@ -1,10 +1,98 @@
 {
  "project_ref": "otecqlkqirncotytbfns",
  "applied_via": "Supabase MCP apply_migration",
- "verified_on": "2026-12-18",
+ "verified_on": "2026-12-22",
  "fresh_start_verified_on": "2026-10-16",
  "verification_mode": "The original six foundation/runtime/owner entries have stored normalized definition comparisons. Later entries retain their entry-specific verification scope. The October 16 correction was tested, applied and read back; this update is not a complete re-hash of all hosted migrations.",
  "entries": [
+  {
+   "name": "concert_outreach_safe_resume",
+   "repository_version": "20261218220404",
+   "source": "supabase/migrations/20261218220404_concert_outreach_safe_resume.sql",
+   "status": "applied",
+   "note": "Recovered Concert outreach retry safeguards. Service-only access verified. Past reminders remain outside the sending window.",
+   "source_sha256": "72a8dc32d768767fd529190ab8f3628f6026e902c457665cccd75c513f28d150",
+   "hosted_version": "20261221235733",
+   "applied_on": "2026-12-21",
+   "applied_via": "Supabase MCP apply_migration with production approval."
+  },
+  {
+   "name": "notification_sender_schedule",
+   "repository_version": "20261218202500",
+   "source": "supabase/migrations/20261218202500_notification_sender_schedule.sql",
+   "status": "applied",
+   "note": "Dedicated Web Push dispatcher installed and authenticated. Empty dispatch and the first four scheduled runs succeeded.",
+   "hosted_version": "20261221234015",
+   "source_sha256": "17ad8f07cc496ee0524374ada0dc55341053c3895a268c637e56ccf32e7c5822",
+   "applied_on": "2026-12-21",
+   "applied_via": "Supabase MCP apply_migration with production approval."
+  },
+  {
+   "name": "member_invitation_eligibility",
+   "repository_version": "20261224020000",
+   "source": "supabase/migrations/20261224020000_member_invitation_eligibility.sql",
+   "status": "applied",
+   "note": "Invitation eligibility checked before delivery and activation. The production function matched the source. No invitations sent.",
+   "source_sha256": "74879025f85665d0f5f854d0493be7f43415a3e701070963ece5c9519bbb319b",
+   "hosted_version": "20261221233951",
+   "applied_on": "2026-12-21",
+   "applied_via": "Supabase MCP apply_migration with production approval."
+  },
+  {
+   "name": "worship_retire_guidance_app",
+   "repository_version": "20261224010000",
+   "source": "supabase/migrations/20261224010000_worship_retire_guidance_app.sql",
+   "source_sha256": "c2e34c991c1d4ab80c97d950bad899f1d1ee8d185be4429c4e03ecea6f627bba",
+   "status": "applied",
+   "note": "Retired the separate Guidance Teachers scheduler. Zero legacy services and assignments. Four active Worship Duty positions preserved. Authenticated execution of all six obsolete public and private functions was removed.",
+   "hosted_version": "20261221230156",
+   "applied_on": "2026-12-21",
+   "applied_via": "Supabase MCP apply_migration with production approval. The hosted statement checksum matched the reviewed SQL."
+  },
+  {
+   "name": "media_team_availability",
+   "repository_version": "20261223190000",
+   "source": "supabase/migrations/20261223190000_media_team_availability.sql",
+   "source_sha256": "1a3cb8b5eaac21768fea3c9b24fb31ccecb6de008e9bd2a8607805f8e3b07e81",
+   "status": "applied",
+   "note": "Gates Media Team reads and writes through module_allowed before private data or receipts are returned. Requires the historical Media Team and module switches migrations. Apply with the matching application release.",
+   "hosted_version": "20261221064331",
+   "applied_on": "2026-12-21",
+   "applied_via": "Supabase MCP apply_migration with production approval. Verified stored SQL against the repository checksum."
+  },
+  {
+   "name": "worship_swap_review_guards",
+   "repository_version": "20261223200000",
+   "source": "supabase/migrations/20261223200000_worship_swap_review_guards.sql",
+   "status": "applied",
+   "note": "Preserves existing duties in one-way swap eligibility and rejects approval if either locked service is no longer published. Requires worship_board and separate hosted approval.",
+   "source_sha256": "ae9d93187227cb88318452273d9a8ea15562b426fe2754c46851184398f4fb55",
+   "hosted_version": "20261221064334",
+   "applied_on": "2026-12-21",
+   "applied_via": "Supabase MCP apply_migration with production approval. Verified stored SQL against the repository checksum."
+  },
+  {
+   "name": "mothers_love_review_retry",
+   "repository_version": "20261223220000",
+   "source": "supabase/migrations/20261223220000_mothers_love_review_retry.sql",
+   "status": "applied",
+   "source_sha256": "1610e07e96c82b8f1ae0e13694fece5313a78801764fefa7fb386e35c71f4a9b",
+   "note": "Serialize concurrent reviewer requests for the same actor and request ID before reading the existing receipt.",
+   "hosted_version": "20261221064337",
+   "applied_on": "2026-12-21",
+   "applied_via": "Supabase MCP apply_migration with production approval. Verified stored SQL against the repository checksum."
+  },
+  {
+   "name": "assistant_refund_lock_order",
+   "repository_version": "20261223230000",
+   "source": "supabase/migrations/20261223230000_assistant_refund_lock_order.sql",
+   "status": "applied",
+   "source_sha256": "73af177bf1384f97cd6fc83d2ac21f74ab366758b6611b37c4de7a420b0f189c",
+   "note": "Uses the same lock order for existing-chat reservations and refunds. Requires assistant_confirm_binding. Verified with fictional database checks.",
+   "hosted_version": "20261221064341",
+   "applied_on": "2026-12-21",
+   "applied_via": "Supabase MCP apply_migration with production approval. Verified stored SQL against the repository checksum."
+  },
   {
    "name": "duty_assistant",
    "repository_version": "20261211120000",
@@ -700,10 +788,17 @@
    "name": "our_group_receipt_digest",
    "repository_version": "20261218010000",
    "source": "supabase/migrations/20261218010000_our_group_receipt_digest.sql",
-   "status": "pending",
+   "status": "applied",
    "requires": "Anthony's yes for this hosted data correction (it permanently removes the stored copies of typed text in app_private.gg_receipts)",
    "after_apply": "Run vacuum (full) app_private.gg_receipts on its own; read back that the command column is gone, every row has a 64-character command_digest, and both command functions compare command_digest; record the row count and date here and in docs/group-goals/README.md.",
-   "local_verification": "tests/group-receipt-digest-database.test.ts on PGlite with fictional data, 2026-12-18"
+   "local_verification": "tests/group-receipt-digest-database.test.ts on PGlite with fictional data, 2026-12-18",
+   "hosted_version": "20261221233958",
+   "source_sha256": "d68fb9c9a3d64fd4f2a37b0229c6c7d3d01d223aa5ca302cbe381f6177e28f45",
+   "applied_on": "2026-12-21",
+   "applied_via": "Supabase MCP apply_migration with production approval.",
+   "note": "Our Group receipt digests installed under an exclusive lock after a zero-row check. Both receipt functions and row security verified. Table rewritten after the change.",
+   "hosted_sha256": "6f3eb8310772d90973f2e0dc89c18a053fde8bb6180a16868ea909abfa80f466",
+   "hosted_guard_after_begin": "set local lock_timeout = '3s';\nset local statement_timeout = '20s';\nlock table app_private.gg_receipts in access exclusive mode;\ndo $empty$ begin\n if exists(select 1 from app_private.gg_receipts) then raise exception 'Receipts exist, stop without modifying data'; end if;\nend $empty$;"
   },
   {
    "name": "talk_engine",
@@ -1531,48 +1626,65 @@
  },
  "unapplied_repository_migrations": [
   {
-   "name": "media_team_availability",
-   "repository_version": "20261223190000",
-   "source": "supabase/migrations/20261223190000_media_team_availability.sql",
-   "source_sha256": "1a3cb8b5eaac21768fea3c9b24fb31ccecb6de008e9bd2a8607805f8e3b07e81",
+   "name": "onboarding_match_placement",
+   "repository_version": "20261224041000",
+   "source": "supabase/migrations/20261224041000_onboarding_match_placement.sql",
    "status": "not applied",
-   "note": "Gates Media Team reads and writes through module_allowed before private data or receipts are returned. Requires the historical Media Team and module switches migrations. Apply with the matching application release."
+   "note": "Add current placement category for verifier-only matching suggestions. No decisions made.",
+   "source_sha256": "23f4744e11580160a574c7259da48a9166e09d0968e7cacdb7b7d50dfd3892c4"
   },
   {
-   "name": "notification_sender_schedule",
-   "repository_version": "20261218202500",
-   "source": "supabase/migrations/20261218202500_notification_sender_schedule.sql",
+   "name": "concert_elapsed_registration",
+   "repository_version": "20261224040000",
+   "source": "supabase/migrations/20261224040000_concert_elapsed_registration.sql",
    "status": "not applied",
-   "note": "Enables pg_cron and pg_net and schedules app_private.push_wake every 5 minutes plus a wake after each queued message. Does nothing until the Vault secrets lvz_push_dispatch_url and lvz_push_dispatch_secret exist. Apply only when phone notifications are switched on. Not testable in PGlite (no-op there)."
+   "note": "Close new Concert registrations and automatic mail after the event day in Las Vegas.",
+   "source_sha256": "db6b448e1a71d8f5f4a2eadd7be5022a94b8c93bf700ea92904669acde9d24fa"
   },
   {
-   "name": "worship_swap_review_guards",
-   "repository_version": "20261223200000",
-   "source": "supabase/migrations/20261223200000_worship_swap_review_guards.sql",
-   "status": "pending",
-   "note": "Preserves existing duties in one-way swap eligibility and rejects approval if either locked service is no longer published. Requires worship_board and separate hosted approval.",
-   "source_sha256": "ae9d93187227cb88318452273d9a8ea15562b426fe2754c46851184398f4fb55"
-  },
-  {
-   "name": "mothers_love_review_retry",
-   "repository_version": "20261223220000",
-   "source": "supabase/migrations/20261223220000_mothers_love_review_retry.sql",
-   "status": "pending",
-   "source_sha256": "1610e07e96c82b8f1ae0e13694fece5313a78801764fefa7fb386e35c71f4a9b",
-   "note": "Serialize concurrent reviewer requests for the same actor and request ID before reading the existing receipt."
-  },
-  {
-   "name": "assistant_refund_lock_order",
-   "repository_version": "20261223230000",
-   "source": "supabase/migrations/20261223230000_assistant_refund_lock_order.sql",
+   "name": "work_mission_teams",
+   "repository_version": "20261224030000",
+   "source": "supabase/migrations/20261224030000_work_mission_teams.sql",
    "status": "not applied",
-   "source_sha256": "73af177bf1384f97cd6fc83d2ac21f74ab366758b6611b37c4de7a420b0f189c",
-   "note": "Uses the same lock order for existing-chat reservations and refunds. Requires assistant_confirm_binding. Verified with fictional database checks."
+   "note": "Prepare independent schedule, grant and meeting scopes. Team activation is a separate operator step.",
+   "source_sha256": "e5f1b64bdd5488b0d1fb34612f2bc59a3869e060c8570573937c96e218d58f3b"
+  },
+  {
+   "name": "work_mission_team_leaders",
+   "repository_version": "20261224080000",
+   "source": "supabase/migrations/20261224080000_work_mission_team_leaders.sql",
+   "status": "not applied",
+   "note": "Prepare owner-only team leader appointments. Activation and appointments are separate from this migration.",
+   "source_sha256": "489dc0ddf306ff45a2c8a812aab15cef9417e0ecb45a17d2b6153c16f7b0c76c"
+  },
+  {
+   "name": "work_mission_team_links",
+   "repository_version": "20261224060000",
+   "source": "supabase/migrations/20261224060000_work_mission_team_links.sql",
+   "status": "not applied",
+   "note": "Adds team-aware private calendar and push reminder projections for assigned hosts. Requires work_mission_teams, calendar_link and notification_claim_access. No data, grants or switches change.",
+   "source_sha256": "6e3c8fd9a228cbee7c90fb95228076cb8070c271730bb32dcf04e89b765d6751"
+  },
+  {
+   "name": "worship_roster_holds",
+   "repository_version": "20261224050000",
+   "source": "supabase/migrations/20261224050000_worship_roster_holds.sql",
+   "status": "not applied",
+   "note": "Preserve imported duty labels and occupied slots pending verified matches. No records loaded.",
+   "source_sha256": "f7ba046d5561566559dba27761af26da7b2925657cb4e8afbbe74f8184269b0e"
+  },
+  {
+   "name": "study_rooms_appointment_managers",
+   "repository_version": "20261224070000",
+   "source": "supabase/migrations/20261224070000_study_rooms_appointment_managers.sql",
+   "status": "not applied",
+   "note": "Current group leaders, unit leaders and pastoral staff with eligible accounts manage Study Rooms. Owner settings stay restricted.",
+   "source_sha256": "45089d2793ebf75753e5557c98a99566139aad94a7c1f63ad9284e8302e2e268"
   }
  ],
  "warning": "Reconcile by hosted version, name and source before applying SQL. Never replay an applied change. If a historical file returns to the tree, move its existing record into entries with the original hosted version. Check both entries and unapplied_repository_migrations for held files. Do not infer current booking state from historical setup records.",
- "metadata_reconciled_at": "2026-12-18T23:16:40Z",
- "metadata_reconciliation": "All 135 hosted versions are recorded. The three Little Assistant migrations were applied and their tables, binding and grants were read back on December 18. The Our Group receipt digest and notification sender schedule remain held.",
+ "metadata_reconciled_at": "2026-12-22T00:04:22Z",
+ "metadata_reconciliation": "All 144 hosted names and versions match. Read back each new statement checksum and checked the deployed functions. The receipt change adds a recorded empty-table guard to its original source.",
  "latest_correction_record": "docs/study-rooms/README.md#fresh-start-correction-october-16-2026",
  "owner_data_steps": [
   {

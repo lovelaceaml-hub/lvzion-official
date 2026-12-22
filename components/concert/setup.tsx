@@ -44,12 +44,12 @@ export default function ConcertSetup() {
   return <main className="ui-main ui-narrow cc-page cc-public">
     <section className="cc-panel cc-public-head">
       <h1>{proof?'Create your password':'Set up your LV Zion account'}</h1>
-      {sent?<p role="status">{message}</p>:<form className="cc-reg-form" onSubmit={submit}>
+      {sent?<p role="status">{message}</p>:<form className="cc-reg-form" aria-busy={busy} onSubmit={submit}>
         {proof?<label className="ui-field">New password<input className="ui-input" type="password" name="password" autoComplete="new-password" minLength={6} maxLength={128} required/></label>:<>
           <label className="ui-field">Email address<input className="ui-input" type="email" name="email" autoComplete="email" required/></label>
           <label className="ui-field">Setup PIN<input className="ui-input" type="password" name="pin" inputMode="numeric" maxLength={12} required/></label>
         </>}
-        <button className="ui-button" disabled={busy}>{busy?'Please wait…':proof?'Create password':'Email a verification link'}</button>
+        <button className="ui-button" disabled={busy}>{busy?(proof?'Creating password…':'Sending link…'):proof?'Create password':'Email a verification link'}</button>
       </form>}
       {error?<p className="cc-error" role="alert">{error}</p>:null}
       <div className="cc-reg-tools"><a href="/sign-in">Sign in</a><a href="/reset-password">Reset password</a><a href="/concert/rsvp">Concert page</a></div>

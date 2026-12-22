@@ -4,6 +4,7 @@ import {registerHooks} from 'node:module';
 
 test('dispatch expires reminders, keeps retry tags stable and retries only the report',async t=>{
  const mockUrl='data:text/javascript,'+encodeURIComponent(`
+  export const NextResponse=Response;
   export const fixture={calls:[],sent:[],batch:[],reportFails:0,talkClaimError:false,talkPayload:null};
   export const settings=()=>({origin:'https://push.example.invalid'});
   export const authAdminClient=()=>({rpc:async(op,args)=>{
@@ -20,6 +21,10 @@ test('dispatch expires reminders, keeps retry tags stable and retries only the r
  `);
  const source=new URL('../../lib/server/push.ts',import.meta.url).href;
  const hook=registerHooks({resolve(specifier,context,next){
+  if(context.parentURL?.endsWith('/app/api/notifications/dispatch/route.ts')){
+   if(specifier==='next/server')return next(mockUrl,context);
+   if(specifier.endsWith('/server/push'))return next(specifier+'.ts',context);
+  }
   if(context.parentURL===source){
    if(specifier==='server-only')return next('data:text/javascript,',context);
    if(['web-push','./supabase','./config'].includes(specifier))return next(mockUrl,context);
@@ -106,4 +111,28 @@ test('dispatch expires reminders, keeps retry tags stable and retries only the r
  fixture.calls.length=0;
  assert.deepEqual(await dispatchPush(),{claimed:0,delivered:0,gone:0,failed:0});
  assert.deepEqual(fixture.calls,[]);
+
+ const endpoint=await import('../../app/api/notifications/dispatch/route.ts');
+ const legacy='fictional-legacy'.repeat(3),dedicated='fictional-dedicated'.repeat(3);
+ for(const key of ['CRON_SECRET','LVZ_PUSH_DISPATCH_SECRET']){
+  const previous=process.env[key];
+  t.after(()=>{if(previous===undefined)delete process.env[key];else process.env[key]=previous;});
+ }
+ const request=(secret:string)=>new Request('https://push.example.invalid/api/notifications/dispatch',{
+  method:'POST',headers:{authorization:'Bearer '+secret}
+ });
+ process.env.CRON_SECRET=legacy;
+ delete process.env.LVZ_PUSH_DISPATCH_SECRET;
+ assert.equal((await endpoint.POST(request(legacy))).status,200,'legacy only when the dedicated setting is absent');
+
+ process.env.LVZ_PUSH_DISPATCH_SECRET=dedicated;
+ assert.equal((await endpoint.POST(request(legacy))).status,401,'the legacy credential cannot authorize a configured sender');
+ assert.equal((await endpoint.POST(request(dedicated))).status,200);
+ for(const invalid of ['', 'short', dedicated+' with a space',dedicated+'\n',dedicated+'sécret']){
+  process.env.LVZ_PUSH_DISPATCH_SECRET=invalid;
+  assert.equal((await endpoint.POST(request(legacy))).status,401,'an invalid configured value cannot fall back');
+  assert.equal((await endpoint.POST(request(dedicated))).status,401);
+ }
+ assert.deepEqual(fixture.calls,[],'authentication checks with sending off never reach the database');
+
 });

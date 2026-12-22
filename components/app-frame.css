@@ -116,7 +116,7 @@ html{scroll-padding-top:calc(76px + env(safe-area-inset-top,0px));scroll-padding
 
 /* More sheet as one grouped card of rows (December 2026 Settings board). */
 .app-frame-menu .ui-sheet-body{display:flex;flex-direction:column}
-.app-frame-menu .ui-sheet-body>div:not(.app-frame-menu-heading)>*,.app-frame-menu .ui-sheet-body>a{margin-top:0;border-radius:0;border-top:1px solid var(--lvz-line);min-height:56px}
+.app-frame-menu .ui-sheet-body>div:not(.app-frame-menu-heading)>*,.app-frame-menu .ui-sheet-body>a{margin-top:0;border-radius:14px;border-top:0;min-height:56px}
 .app-frame-menu .ui-sheet-body>div:nth-child(2)>*{margin-top:var(--lvz-space-3);border-top:0}
 .app-frame-menu .ui-sheet-body>div:not(.app-frame-menu-heading)>* svg,.app-frame-menu .ui-sheet-body>a svg{box-sizing:content-box;width:18px;height:18px;padding:8px;border-radius:10px;background:var(--lvz-sunken);color:var(--lvz-ink)}
 
@@ -188,4 +188,106 @@ html{scroll-padding-top:calc(76px + env(safe-area-inset-top,0px));scroll-padding
  /* Listed with the rail selectors so this wins over their left offset in both rail directions. */
  .ui-primary-dock,.app-frame[data-rail] .ui-primary-dock,.app-frame[data-rail="left"] .ui-primary-dock{left:calc(env(viewport-segment-left 1 0,50vw) + 16px)}
  .ui-sheet{margin-inline:env(viewport-segment-left 1 0,auto) 0;max-width:min(560px,env(viewport-segment-width 1 0,100vw))}
+}
+
+.app-frame-drawer :is(button.app-frame-drawer-label,.app-frame-drawer-more,.whats-new-try){min-height:var(--lvz-tap)}
+.app-frame-drawer :is(.app-frame-drawer-avatar,.whats-new-bell){width:var(--lvz-tap);height:var(--lvz-tap);flex-shrink:0}
+.app-frame-drawer-row:not(.app-frame-drawer-chat)>span{white-space:normal;overflow-wrap:anywhere;line-height:1.3;padding-block:6px}
+.app-frame-drawer .app-frame-drawer-empty{color:var(--lvz-ink-quiet)}
+.app-frame-drawer .app-frame-drawer-search:focus-within{outline-color:var(--lvz-focus)}
+@media(max-width:350px){.app-frame-drawer-top{gap:6px;padding-inline:12px}.app-frame-drawer-brand{font-size:22px}}
+
+/* Match the Apps list while keeping the header and four primary tabs intact. */
+.app-frame[data-lvz-compact] .app-frame-menu .ui-sheet-body>div:not(.app-frame-menu-heading)>*,
+.app-frame[data-lvz-compact] .app-frame-menu .ui-sheet-body>a{
+ min-height:var(--lvz-row-height);padding:6px 2px;gap:14px;line-height:1.35;overflow-wrap:anywhere
+}
+.app-frame[data-lvz-compact] .app-frame-menu .ui-sheet-body>div:not(.app-frame-menu-heading)>* svg,
+.app-frame[data-lvz-compact] .app-frame-menu .ui-sheet-body>a svg{
+ flex:none;padding:0;background:none;width:var(--lvz-row-icon);height:var(--lvz-row-icon);border-radius:0
+}
+.app-frame[data-lvz-compact] .app-frame-menu .ui-sheet-body>div:nth-child(2)>*{margin-top:4px}
+.app-frame[data-lvz-compact] .whats-new-pop .settings-tile{background:none;width:20px;height:22px;color:var(--lvz-ink-quiet)}
+.app-frame[data-lvz-compact] .app-frame-drawer-label{margin-top:8px;font-size:var(--lvz-text-sm)}
+.app-frame[data-lvz-compact] .app-frame-drawer-row{min-height:var(--lvz-row-height);border-radius:8px}
+/* Leave the title enough space between the menu and the three header actions. */
+@media(max-width:480px){
+ .app-frame[data-lvz-compact][data-signed-out="false"]:not([data-rail])>.app-frame-header{
+  column-gap:4px;padding-inline:max(8px,env(safe-area-inset-left,0px)) max(8px,env(safe-area-inset-right,0px))
+ }
+ .app-frame[data-lvz-compact] .app-frame-heading:not(.app-frame-brand){padding-inline:2px}
+ .app-frame[data-lvz-compact] .app-frame-heading:not(.app-frame-brand) strong{
+  font-size:14px;line-height:1.15;text-align:center;text-wrap:balance;white-space:normal;overflow-wrap:anywhere
+ }
+ .app-frame[data-lvz-compact] :is(.app-frame-glass,.app-frame-glass-group){box-shadow:none}
+}
+
+/* Constrain What's new to the actual drawer, including short landscape screens. */
+.app-frame[data-lvz-compact] .app-frame-drawer-top{position:relative;z-index:1}
+.app-frame[data-lvz-compact] .app-frame-drawer-top .whats-new{position:static}
+.app-frame[data-lvz-compact] .whats-new-pop{
+ inset-inline:12px;top:100%;width:auto;max-height:calc(100dvh - 88px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+ overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere
+}
+.app-frame[data-lvz-compact] .whats-new-pop li>div{min-width:0}
+
+/* More uses the same compact rhythm as Apps. Size to the sheet, not the device. */
+.app-frame[data-lvz-compact] .app-frame-menu{container:more / inline-size}
+@media(min-width:640px){
+ .app-frame[data-lvz-compact] .app-frame-menu{max-width:min(720px,100% - 24px)}
+}
+@container more (min-width:600px){
+ .app-frame-menu .ui-sheet-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px;align-items:start}
+ .app-frame-menu .app-frame-menu-heading{grid-column:1/-1}
+ .app-frame-menu .ui-sheet-body>div:not(.app-frame-menu-heading)>*{text-align:start}
+ .app-frame[data-lvz-compact] .app-frame-menu .ui-sheet-body>div:nth-child(2)>*{margin-top:0}
+}
+
+/* Keep the member title in the leading pane and the app controls in the
+   trailing pane. Little leaves only a phone-width toolbar for the page. */
+@media(min-width:640px) and (max-width:899px){
+ html:not([data-lvz-beside]) .app-frame[data-lvz-compact][data-signed-out="false"] .app-frame-heading{justify-self:start}
+ html[data-lvz-beside] .app-frame[data-lvz-compact]>.app-frame-header{column-gap:4px}
+ html[data-lvz-beside] .app-frame[data-lvz-compact] .app-frame-heading{padding-inline:2px}
+ html[data-lvz-beside] .app-frame[data-lvz-compact] .app-frame-heading strong{
+  font-size:14px;line-height:1.15;white-space:normal;overflow-wrap:anywhere;text-wrap:balance;text-align:center
+ }
+}
+@media(horizontal-viewport-segments:2){
+ .app-frame[data-lvz-compact]{--drawer-w:min(340px,env(viewport-segment-width 0 0,50vw))}
+ .app-frame[data-lvz-compact][data-signed-out="false"]>.app-frame-header .app-frame-heading{
+  justify-self:start;max-width:min(100%,calc(env(viewport-segment-width 0 0,50vw) - 96px))
+ }
+ /* Anchor both edges. The global sheet and route-specific dialog rules
+    can load in either order, including when navigating into a reply. */
+ .app-frame[data-lvz-compact] dialog.ui-sheet{
+  inset-inline:var(--lvz-next-start) 0;margin-inline:auto;
+  max-width:min(560px,env(viewport-segment-width 1 0,50vw))
+ }
+ html[data-lvz-beside] .app-frame[data-lvz-compact] dialog.ui-sheet{
+  inset-inline:0 calc(100vw - var(--lvz-first-end));margin-inline:auto;
+  max-width:min(560px,var(--lvz-first-end))
+ }
+ html[data-lvz-beside] .app-frame[data-lvz-compact] .ui-primary-dock{left:12px}
+ html[data-lvz-beside] .app-frame[data-lvz-compact][data-rail="left"] .ui-primary-dock{left:calc(var(--rail-w) + var(--rail-inset) + 8px)}
+}
+
+/* Two equal panes need clearance on both sides of the *reported* crease.
+   Keep the usual per-app gaps on flat screens. Allow for asymmetric segments. */
+@media(horizontal-viewport-segments:2){
+ .app-frame[data-lvz-compact]{
+  --lvz-first-end:env(viewport-segment-right 0 0,50vw);
+  --lvz-next-start:env(viewport-segment-left 1 0,50vw);
+  --lvz-pane-gap:calc(24px + 2 * max(50vw - var(--lvz-first-end),var(--lvz-next-start) - 50vw));
+ }
+ html[data-lvz-beside] .app-frame[data-lvz-compact]:not([data-rail]){
+  --beside-w:calc(100vw - var(--lvz-next-start));
+  padding-right:calc(100vw - var(--lvz-first-end));
+ }
+ html[data-lvz-beside] .app-frame[data-lvz-compact]:not([data-rail])>:is(.app-frame-header,.app-frame-nav){
+  right:calc(100vw - var(--lvz-first-end))
+ }
+ html[data-lvz-beside] .app-frame[data-lvz-compact]:not([data-rail]) .ui-primary-dock{
+  right:calc(100vw - var(--lvz-first-end) + 12px)
+ }
 }

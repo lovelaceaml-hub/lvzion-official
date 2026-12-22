@@ -51,8 +51,9 @@ test('without a pinned notice no announcement line shows',async({page})=>{
 test('an all-day item says All day on Home and in My Week',async({page})=>{
  await openMyWeek(page,{allDay:true});
  await page.locator('.lvz-period-tabs').getByRole('button',{name:'Today',exact:true}).click();
- // The all-day item leads Home as the next activity and sits in today's timeline.
- await expect(page.locator('.lvz-next')).toContainText('Today · All day');
+ // Today’s next activity is the agenda entry itself, never a second tile.
+ await expect(page.locator('.lvz-next')).toContainText('Fictional all-day item');
+ await expect(page.getByText('Fictional all-day item',{exact:true})).toHaveCount(1);
  const row=page.locator('.lvz-activity',{hasText:'Fictional all-day item'});
  await expect(row).toContainText('All');await expect(row).toContainText('day');
  await page.screenshot({path:'test-results/home-all-day.png'});
@@ -99,6 +100,12 @@ test('one Apps sheet: pinning from the header saves favorites and Quick access f
  await page.route('**/api/members/experience/favorites',async r=>{saved=r.request().postDataJSON();const ids=(saved as {moduleIds:string[]}).moduleIds;await r.fulfill({json:{favorites:ids,favoriteVersion:1}});});
  await page.getByRole('banner').getByRole('button',{name:'Open apps'}).click();
  const sheet=page.getByRole('dialog',{name:'Apps',exact:true});
+ const row=sheet.locator('.lvz-app-row').filter({hasText:'Contacts'});
+ await expect(row).toHaveCount(1);
+ await expect(row.locator('small')).toHaveCount(0);
+ const height=await row.evaluate(el=>el.getBoundingClientRect().height);
+ expect(height).toBeGreaterThanOrEqual(44);
+ expect(height).toBeLessThanOrEqual(52);
  await sheet.getByRole('button',{name:'Pin Contacts'}).click();
  await expect(sheet.getByRole('button',{name:'Unpin Contacts'})).toHaveAttribute('aria-pressed','true');
  expect(saved).toEqual({moduleIds:[expect.any(String)],expectedVersion:0});

@@ -66,6 +66,7 @@ export default function TalkReports(){
  const dialog=useRef<HTMLDialogElement>(null);
  const removeButton=useRef<HTMLButtonElement>(null);
  const detailHeading=useRef<HTMLHeadingElement>(null);
+ const reportCard=useRef<HTMLElement>(null);
  const queueHeading=useRef<HTMLHeadingElement>(null);
  const queuePanel=useRef<HTMLElement>(null);
  const previousSelection=useRef<string|null>(null);
@@ -77,6 +78,12 @@ export default function TalkReports(){
  const queue=current?.queue??null;
 
  const load=useTalkRefresh(useCallback(async(signal:AbortSignal)=>{
+  // Keep focus on the stable heading when a fresh read conceals the case or closes its confirmation.
+  const sheet=dialog.current;
+  if(sheet?.open||reportCard.current?.contains(document.activeElement)){
+   sheet?.close();
+   detailHeading.current?.focus();
+  }
   setLoaded(null);
   setConfirm(false);
   setMessage(null);
@@ -177,7 +184,7 @@ export default function TalkReports(){
   <div className="talk-reports-layout" data-case-open={selection!==null||undefined}>
    <section className="talk-report-queue" aria-labelledby="talk-queue-title" ref={queuePanel}>
     <h2 className="ui-section-title" id="talk-queue-title" tabIndex={-1} ref={queueHeading}>Queue</h2>
-    {!current?<p className="talk-empty-box" role="status">Checking Talk reports…</p>:!queue?
+    {!current?<p className="talk-empty-box" role="status">Loading reports…</p>:!queue?
      <div className="talk-empty-box" role="status">
       {current.queueStatus===401?<a href={signInFrom(route)}>Sign in to see Talk reports</a>:
        denied(current.queueStatus)?<p>Talk reports are unavailable for your account.</p>:<><p>Talk reports could not be opened.</p>{retry}</>}
@@ -193,12 +200,12 @@ export default function TalkReports(){
    <section className="talk-report-panel" aria-labelledby="talk-report-title">
     {selection!==null&&<Link className="talk-back" href={route} prefetch={false} scroll={false}><ChevronLeft size={18}/>All reports</Link>}
     <h2 className="ui-section-title" id="talk-report-title" tabIndex={-1} ref={detailHeading}>{detail?.closedAt?'Closed case':detail?'Open case':'Case'}</h2>
-    {selection===null?<p className="talk-empty-box">Choose a report.</p>:!current?<p className="talk-empty-box" role="status">Checking this case…</p>:
+    {selection===null?(queue?.cases.length?<p className="talk-empty-box">Choose a report.</p>:null):!current?<p className="talk-empty-box" role="status">Loading case…</p>:
      !detail?<div className="talk-empty-box" role="status">
       {current.queueStatus===401||current.detailStatus===401?<a href={signInFrom(route)}>Sign in to see Talk reports</a>:
        !selected||denied(current.queueStatus)||denied(current.detailStatus)?<p>This report is unavailable for your account.</p>:
         <><p>This report could not be opened.</p>{retry}</>}
-     </div>:<article className="talk-report-card">
+     </div>:<article className="talk-report-card" ref={reportCard}>
       <h3>{detail.outcome?labels[detail.outcome]:'Reported post'}</h3>
       {detail.closedAt===null&&<blockquote>{detail.text??'This post has no text to display.'}</blockquote>}
       <CaseFacts detail={detail}/>
@@ -217,7 +224,7 @@ export default function TalkReports(){
    onClick={event=>{if(event.target===event.currentTarget)closeConfirm();}}>
    <div className="ui-sheet-body">
     <h2 id="talk-report-confirm-title">Remove this post?</h2>
-    <p>This removes the reported post and closes this case. Other messages stay in the conversation.</p>
+    <p>This removes only the reported post and closes the case.</p>
     <div className="talk-report-actions">
      <button type="button" className="ui-button ui-button-secondary" onClick={closeConfirm}>Cancel</button>
      <button type="button" className="ui-button" onClick={()=>{void resolve('removed');}}>Confirm removal</button>

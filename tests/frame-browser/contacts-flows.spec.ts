@@ -15,7 +15,7 @@ test('a quiet person on Today: open, log a call with no answer in four taps',asy
  const api=await contactsApi(page,[card(1,{quietDays:12})]);
  await page.goto('/modules/contacts');
  await expect(page.getByRole('heading',{name:'Quiet 7+ days'})).toBeVisible();
- await expect(page.getByRole('link',{name:'Call'})).toHaveAttribute('href','tel:5550101');
+ await expect(page.getByRole('link',{name:'Call Example Person 1'})).toHaveAttribute('href','tel:5550101');
  await page.getByRole('button',{name:/Example Person 1/}).click();
  await page.getByRole('button',{name:'Log',exact:true}).click();
  await page.getByRole('button',{name:'Called',exact:true}).click();
@@ -34,9 +34,14 @@ test('plan a study: it starts at the next lesson and is assigned to me',async({p
  await openPerson(page,'Example Person 1');
  await expect(page.getByText('Next: EA 3')).toBeVisible();
  await page.getByRole('button',{name:'Plan a next step'}).click();
+ const tomorrow=new Date(Date.now()+86400000);
+ const date=[tomorrow.getFullYear(),tomorrow.getMonth()+1,tomorrow.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
+ await page.getByLabel('Date',{exact:true}).fill(date);
+ await page.getByLabel('Time',{exact:true}).fill('18:30');
  await page.getByRole('button',{name:'Save',exact:true}).click();
  const sent=api.commands.at(-1)!;
  expect(sent.operation).toBe('schedule');
+ expect(sent.data.due).toBe(await page.evaluate(day=>new Date(day+'T18:30').toISOString(),date));
  expect(sent.data).toMatchObject({target:ME,kind:'study',mode:'in_person',course:'ea',lessons:'3',text:'Bible study'});
 });
 
@@ -45,11 +50,16 @@ test('share with a chosen member after a warning in the app sheet',async({page})
  await page.goto('/modules/contacts');
  await openPerson(page,'Example Person 1');
  await page.getByRole('button',{name:'Share',exact:true}).click();
- await expect(page.getByText('Nobody yet. Only you can see this contact.')).toBeVisible();
+ await expect(page.getByText('Only you can see this contact.')).toBeVisible();
  await page.getByLabel('Find a member').fill('Ex');
- await page.getByRole('button',{name:'Share',exact:true}).click();
+ await page.getByRole('button',{name:'Share with Example Member',exact:true}).click();
  const sheet=page.getByRole('dialog',{name:'Share with Example Member?'});
  await expect(sheet).toContainText('will see the phone number, notes and everything logged');
+ await expect(sheet.getByRole('button',{name:'Cancel'})).toBeFocused();
+ await page.keyboard.press('Escape');
+ await expect(sheet).not.toBeVisible();
+ expect(api.commands).toHaveLength(0);
+ await page.getByRole('button',{name:'Share with Example Member',exact:true}).click();
  await sheet.getByRole('button',{name:'Share',exact:true}).click();
  await expect.poll(()=>api.commands.at(-1)?.operation).toBe('share');
  expect(api.commands.at(-1)!.data).toEqual({target:PARTNER});
@@ -147,6 +157,137 @@ test('coming back to the app on Studies reads Studies again',async({page})=>{
   set(false);document.dispatchEvent(new Event('visibilitychange'));
  });
  await again;
- await expect(page.getByText('No studies in the last 30 days')).toBeVisible();
+ await expect(page.getByText('No studies or visits in the last 30 days')).toBeVisible();
  await expect(page.getByRole('heading',{name:'Studies',exact:true})).toBeVisible();
+});
+
+test('member search hides obsolete results and retries a failed lookup',async({page})=>{
+ await contactsApi(page,[card(1)],{members:[{id:PARTNER,name:'Example Member'}]});
+ let fail=true;
+ await page.route('**/api/contacts/people',r=>{
+  if(JSON.parse(r.request().postData()??'{}').query==='Exa'&&fail){
+   fail=false;
+   return r.fulfill({status:503,json:{error:'Unavailable'}});
+  }
+  return r.fallback();
+ });
+ await page.goto('/modules/contacts');
+ await openPerson(page,'Example Person 1');
+ await page.getByRole('button',{name:'Share',exact:true}).click();
+ const search=page.getByRole('searchbox',{name:'Find a member'});
+ const share=page.getByRole('button',{name:'Share with Example Member'});
+ await search.fill('Ex');
+ await expect(share).toBeVisible();
+ await search.fill('Exa');
+ await expect(share).toHaveCount(0);
+ await expect(page.getByRole('region',{name:'Share',exact:true}).getByRole('alert')).toHaveText('Member search is unavailable.');
+ await page.getByRole('button',{name:'Retry search'}).click();
+ await expect(share).toBeVisible();
+});
+
+for(const width of [320,390,669]){
+ test(`the study handoff stays readable at ${width}px with large text`,async({page})=>{
+  const person=card(1,{name:'Fictional Alexandria Estrella Montgomery-Washington'});
+  await page.setViewportSize({width,height:860});
+  await page.addInitScript(id=>sessionStorage.setItem('lvz-contacts-open',JSON.stringify({id,log:'study'})),person.id);
+  await contactsApi(page,[person]);
+  await page.goto('/modules/contacts');
+  const form=page.getByRole('region',{name:'Log something'});
+  await expect(form.getByRole('heading',{name:'Log something'})).toBeFocused();
+  await expect(form.getByText(person.name)).toBeVisible();
+  await page.addStyleTag({content:'.ct-form-card :is(button,label, input, textarea,legend){font-size:1.5rem} .ct-heading .ui-eyebrow{font-size:1.5rem}'});
+  await page.evaluate(()=>document.documentElement.setAttribute('data-lvz-scheme','dark'));
+  await form.getByRole('button',{name:/Course/}).focus();
+  await page.keyboard.press('Enter');
+  const options=page.getByRole('listbox');
+  await expect(options).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(options).toBeHidden();
+  await expect(form.getByRole('button',{name:'Save',exact:true})).toBeVisible();
+  expect(await form.locator('.ct-form-card').evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+ });
+}
+
+test('compact Contacts keeps people and stage filters reachable on a 320px phone',async({page})=>{
+ await page.setViewportSize({width:320,height:820});
+ const people=[card(1),card(2,{name:'Fictional Alexandria Estrella Montgomery-Washington'})];
+ await contactsApi(page,people);
+ await page.goto('/modules/contacts');
+ await nav(page).getByRole('button',{name:'People',exact:true}).click();
+ const first=page.getByRole('button',{name:/Example Person 1/});
+ const row=await first.boundingBox();
+ expect(row?.height).toBeGreaterThanOrEqual(44);
+ expect(row?.height).toBeLessThanOrEqual(54);
+ const longName=page.getByText(people[1].name,{exact:true});
+ await expect(longName).toBeVisible();
+ expect(await longName.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+ await first.focus();
+ await page.keyboard.press('Enter');
+ const record=page.getByRole('region',{name:'Example Person 1'});
+ await expect(record.getByRole('heading',{name:'Example Person 1'})).toBeFocused();
+ await expect(record.getByRole('heading',{name:'Courses'})).toHaveCount(0);
+ await expect(record.getByRole('heading',{name:'History'})).toHaveCount(0);
+ await expect(record.getByRole('button',{name:'Plan a next step'})).toBeVisible();
+ await record.getByRole('button',{name:'Back'}).click();
+ await page.getByRole('group',{name:'By stage'}).getByRole('button',{name:/^Active/}).click();
+ await expect(page.getByRole('group',{name:'By stage'}).getByRole('button',{name:/^Active/})).toHaveAttribute('aria-pressed','true');
+});
+
+for(const [width,height] of [[669,951],[951,669]]){
+ test(`Duo ${width}×${height} keeps the list action clear and resets a switched record`,async({page})=>{
+  await page.setViewportSize({width,height});
+  const first=card(1),second=card(2,{name:'Fictional Alexandria Estrella Montgomery-Washington'});
+  const api=await contactsApi(page,[first,second]);
+  api.records.set(first.id,recordOf(first,{notes:Array.from({length:20},(_,i)=>({
+   id:pid(100+i),author:ME,authorName:'Me',at:'2026-12-20T18:00:00.000Z',text:'Fictional note '+i
+  }))}));
+  await page.goto('/modules/contacts');
+  await openPerson(page,first.name);
+  const pane=page.locator('.ct-record-pane');
+  const add=page.getByRole('button',{name:'Add contact'});
+  const addBox=await add.boundingBox(),paneBox=await pane.boundingBox();
+  expect(addBox&&paneBox).toBeTruthy();
+  expect(addBox!.x+addBox!.width).toBeLessThanOrEqual(paneBox!.x);
+  await pane.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+  expect(await pane.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
+  const next=page.getByRole('button',{name:new RegExp(second.name)});
+  await next.focus();
+  await page.keyboard.press('Enter');
+  const heading=pane.getByRole('heading',{name:second.name});
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport();
+  expect(await pane.evaluate(el=>el.scrollTop)).toBe(0);
+ });
+}
+
+test('a study draft survives Little beside Contacts and the Duo outer screen',async({page})=>{
+ await page.setViewportSize({width:669,height:951});
+ const person=card(1,{name:'Fictional Alexandria Estrella Montgomery-Washington'});
+ await contactsApi(page,[person]);
+ await page.goto('/modules/contacts');
+ await openPerson(page,person.name);
+ await page.getByRole('button',{name:'Log',exact:true}).click();
+ await page.getByRole('button',{name:'Studied',exact:true}).click();
+ const list=page.getByRole('region',{name:'Contacts',exact:true});
+ const form=page.getByRole('region',{name:'Log something'});
+ const note=form.getByRole('textbox',{name:/Note/});
+ await note.fill('A fictional study draft');
+ await expect(list).toBeVisible();
+ await page.evaluate(()=>{
+  document.documentElement.setAttribute('data-lvz-beside','');
+  document.querySelector<HTMLElement>('.ct-page')!.style.width='calc(100vw - 320px)';
+ });
+ await expect(list).toBeHidden();
+ await expect(note).toHaveValue('A fictional study draft');
+ expect(await form.locator('.ct-form-card').evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+ await page.evaluate(()=>{
+  document.documentElement.removeAttribute('data-lvz-beside');
+  document.querySelector<HTMLElement>('.ct-page')!.style.removeProperty('width');
+ });
+ await page.setViewportSize({width:466,height:678});
+ await expect(list).toBeHidden();
+ await expect(note).toHaveValue('A fictional study draft');
+ await page.setViewportSize({width:669,height:951});
+ await expect(list).toBeVisible();
+ await expect(note).toHaveValue('A fictional study draft');
 });

@@ -1,5 +1,7 @@
 # Notifications, calendar link and Home's Needs you
 
+**Live December 21.** Calendar links, shared push, Talk composer delivery and the five-minute fallback are enabled. Dedicated dispatch authentication returned 200 with an empty queue and 401 without authorization. Four scheduled runs succeeded. No personal feed or device subscription was created for testing.
+
 Shared services from the one app plan (tabs shared-services and home; build thread A3, December 18, 2026). Every module uses these instead of building its own. Privacy rules: [PRIVACY.md](PRIVACY.md) (written first, sent to the project coordinator before any channel goes on).
 
 ## What members get
@@ -36,7 +38,8 @@ For module builders:
 
 1. Apply `notification_channels` and `calendar_link` (in that order). Nothing is sent and no link exists until members act.
 2. Calendar link: set `LVZ_CALENDAR_LINK_ENABLED=true` in Vercel production and redeploy.
-3. Phone notifications: create the VAPID key pair once (`npx web-push generate-vapid-keys`), set `LVZ_VAPID_PUBLIC_KEY`, `LVZ_VAPID_PRIVATE_KEY` and `LVZ_PUSH_ENABLED=true` in Vercel production, redeploy. Then add two Vault secrets in Supabase (`lvz_push_dispatch_url` = `https://lvz.app/api/notifications/dispatch`, `lvz_push_dispatch_secret` = the value of `CRON_SECRET`) and apply `notification_sender_schedule`.
+3. Phone notifications: with sending and the Talk producer off, create the VAPID pair once and store `LVZ_VAPID_PUBLIC_KEY` and `LVZ_VAPID_PRIVATE_KEY` in Vercel production. Generate a separate random dispatch secret (32 random bytes encoded as hex is suitable) and store it as the server-only `LVZ_PUSH_DISPATCH_SECRET`. Leave the existing `CRON_SECRET` in place for other jobs. In Supabase Vault, store the same dedicated value as `lvz_push_dispatch_secret` and set `lvz_push_dispatch_url` to `https://lvz.app/api/notifications/dispatch`. Deploy compatible code with sending still off. Verify only presence and the target, then apply `notification_sender_schedule` after approval. Before enabling `LVZ_PUSH_ENABLED=true` and redeploying, recheck pending rows and subscriptions. Keep Talk delivery and its producer off until shared push has passed the named phone check.
+   A configured dedicated value must be valid. Legacy deployments use `CRON_SECRET` only when the dedicated setting is absent.
 4. Check: Settings › Notifications on a phone, Turn on, Send a test.
 
 Turning off: remove the setting and redeploy. Dispatch stops accepting new deliveries, and a disabled calendar link returns 404. When rolling back push, stop the schedule and the insert wake trigger. Provider-accepted payloads can still be delivered until they expire.
@@ -63,6 +66,6 @@ Notification settings, phones, outbox, audit and the calendar link stay on the o
 
 The composer producer and Talk sender have separate switches. The producer records ordinary context for eligible plain composer posts and replies under a current ordinary root. Outbox rows contain a generic title, generic body and source reference. Eligible composer posts with attachments, protected roots or leader-room context stay generic. Polls, forwards, scheduled posts, prayer replies and linked module posts use separate source paths. An edit invalidates the recorded preview revision. A retry of a post that was saved before the producer was enabled does not enqueue it.
 
-The December 18 release applied Talk alert preferences `20261221080000`, Talk delivery `20261221110100` and the composer producer `20261221160100`. The sender schedule remains unapplied. Reconcile prerequisites in the migration ledger and apply only pending versions in order. Leave the producer database setting, `LVZ_TALK_PUSH_ENABLED` and shared push off. In a disposable environment, verify new composer posts, generic protected contexts, both stored preview settings, quiet-hour boundaries, role and device revocation, and repeated requests. Check that the two Talk switches and the shared push switch are still off after the release.
+The December 18 preferences, delivery and composer migrations and the December 21 sender schedule are applied. Both the database producer and the Talk sender are on. Shared push is on.
 
-Activation is separate. Verify the exact app and schema and approve the named device test and rollback before opening either Talk switch. Record the producer gate and the Talk sender gate separately. The Talk-specific rollback first disables the sender and redeploys, then turns off the producer's database setting. Preserve messages, preferences and receipts. Review or retire pending Talk rows before any later re-enable. A full push rollback also stops both shared scheduler wake paths. Already accepted provider messages can remain in delivery until expiry.
+For rollback, stop the Talk sender and redeploy, then disable the composer producer. Preserve messages, preferences and receipts. Review queued rows before restarting. Stop both wake paths for a full rollback. A provider can still deliver a previously accepted message until expiry.

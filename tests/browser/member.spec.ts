@@ -1,5 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {mockLocalBotChallenge} from './local-bot-challenge';
+import {demoWorkspace,initialDemo} from '../../lib/demo';
 const member=(n:number)=>`44444444-4444-4444-8444-${String(n).padStart(12,'0')}`;
 test('phone member preview fits viewport and ordinary directory is names only',async({page})=>{await page.goto('/member-preview');await page.getByLabel('Fictional account',{exact:true}).selectOption(member(107));await page.locator('.member-tabs').getByRole('button',{name:'My Group',exact:true}).click();await expect(page.locator('.name-list')).toContainText('Gina Example');await expect(page.locator('.name-list')).not.toContainText('Cara Example');await expect(page.getByRole('button',{name:'Manage',exact:true})).toHaveCount(0);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();});
 test('authorized name edit creates visible audit entry',async({page})=>{await page.goto('/member-preview');await page.getByRole('button',{name:'Manage',exact:true}).click();await page.getByRole('button',{name:/Gina Example/}).click();const dialog=page.getByRole('dialog');await dialog.getByLabel('Official display name').fill('Gina Corrected');await dialog.getByLabel('Reason for this change').first().fill('Verified fictional spelling correction');await dialog.getByRole('button',{name:'Save name'}).click();await expect(page.getByRole('dialog')).toHaveCount(0);await expect(page.getByRole('button',{name:/Gina Corrected/})).toBeVisible();await expect(page.locator('.audit-row')).toContainText('Verified fictional spelling correction');});
@@ -23,14 +24,32 @@ test('request approval requires choosing the existing member before simulating a
  await page.getByRole('button',{name:'Manage',exact:true}).click();
  await page.getByRole('button',{name:'Access',exact:true}).click();
  const requests=page.locator('section').filter({has:page.getByRole('heading',{name:'Account access requests',exact:true})});
- const target=requests.getByLabel('Existing unlinked member');
- await expect(target).toHaveValue('');
- await requests.getByLabel('Identity verified').selectOption('yes');
+ const target=requests.getByRole('button',{name:/^Existing unlinked member /});
+ const decision=requests.getByRole('button',{name:/^Decision /});
+ const form=requests.locator('form');
+ await expect(target).toHaveText('Choose the verified member');
+ await decision.click();
+ await requests.getByRole('option',{name:'Reject request',exact:true}).click();
+ await expect(target).toBeDisabled();
+ expect(await form.evaluate((el:HTMLFormElement)=>new FormData(el).has('memberId'))).toBe(false);
+ await decision.click();
+ await requests.getByRole('option',{name:'Approve after verification',exact:true}).click();
+ await requests.getByRole('button',{name:/^Identity verified /}).click();
+ await requests.getByRole('option',{name:"I independently verified this person's identity",exact:true}).click();
  await requests.getByLabel('Reason for this change').fill('Independently verified fictional member');
  await requests.getByRole('button',{name:'Record review'}).click();
  await expect(target).toBeFocused();
  await expect(requests.getByRole('button',{name:'Record review'})).toBeVisible();
- await target.selectOption(member(109));
+ await target.press('ArrowDown');
+ const options=requests.getByRole('listbox',{name:'Existing unlinked member'});
+ await expect(options).toBeFocused();
+ await options.press('Escape');
+ await expect(target).toBeFocused();
+ await target.press('ArrowDown');
+ await expect(options).toBeFocused();
+ await options.press('Enter');
+ await expect(target).toBeFocused();
+ expect(await form.evaluate((el:HTMLFormElement)=>new FormData(el).get('memberId'))).toBe(member(109));
  await requests.getByRole('button',{name:'Record review'}).click();
  await expect(requests).toContainText('approved');
 
@@ -44,3 +63,32 @@ test('request approval requires choosing the existing member before simulating a
 test('technical controls list account usernames without ministry management',async({page})=>{await page.goto('/member-preview');await page.getByLabel('Fictional account',{exact:true}).selectOption(member(104));await page.getByRole('button',{name:'Manage',exact:true}).click();await expect(page.getByRole('heading',{name:'Sign-in account controls',exact:true})).toBeVisible();await expect(page.getByRole('heading',{name:'Members you manage',exact:true})).toHaveCount(0);await expect(page.getByRole('heading',{name:'Account access requests',exact:true})).toHaveCount(0);});
 test('legacy confirmation GET does not verify an account',async({request})=>{const response=await request.get('/auth/confirm?token_hash=synthetic&type=recovery',{maxRedirects:0});expect(response.status()).toBe(307);expect(response.headers().location).toContain('use-current-confirmation');});
 
+
+test('the access picker can find and submit a member in a long roster',async({page})=>{
+ const workspace=demoWorkspace(initialDemo(),member(105));
+ const template=workspace.managedMembers.find(m=>m.id===member(109))!;
+ const last=member(229);
+ for(let n=200;n<=229;n++)workspace.managedMembers.push({...template,id:member(n),name:'Fictional roster member '+n,status:'active'});
+ await page.route('**/api/members',route=>route.fulfill({json:workspace}));
+ let payload:Record<string,string>|undefined;
+ await page.route('**/api/members/command',async route=>{
+  payload=route.request().postDataJSON().payload;
+  await route.fulfill({json:{ok:true}});
+ });
+ await page.setViewportSize({width:320,height:740});
+ await page.goto('/members/manage');
+ await page.getByRole('button',{name:'Access',exact:true}).click();
+ const requests=page.getByRole('region',{name:'Account access requests'});
+ const search=requests.getByRole('searchbox',{name:'Search existing unlinked member'});
+ await search.fill('229');
+ await search.press('Enter');
+ expect(payload).toBeUndefined();
+ await requests.getByRole('button',{name:/^Existing unlinked member /}).click();
+ await expect(requests.getByRole('option')).toHaveCount(1);
+ await requests.getByRole('option',{name:'Fictional roster member 229',exact:true}).click();
+ await requests.getByRole('button',{name:/^Identity verified /}).click();
+ await requests.getByRole('option',{name:"I independently verified this person's identity",exact:true}).click();
+ await requests.getByLabel('Reason for this change').fill('Verified fictional member near the end of the roster');
+ await requests.getByRole('button',{name:'Record review'}).click();
+ await expect.poll(()=>payload).toMatchObject({memberId:last,decision:'approved',verified:'yes'});
+});

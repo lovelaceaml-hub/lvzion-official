@@ -51,15 +51,15 @@ export function OwnerSettings({today,changes,onSaved}:{today:string;/** Grows wi
  const gated=data.ready!==undefined,oldLast=data.oldLastDay??null,chosenLast=lastDay??oldLast??'',stored=data.firstDaySet??firstDay;
 
  return <section className="sr-section sr-owner" aria-labelledby="sr-owner-title">
-  <header className="ui-heading sr-sub-heading"><p className="ui-eyebrow">Owner only</p><h2 id="sr-owner-title">Study Rooms settings</h2></header>
+  <header className="ui-heading sr-sub-heading"><h2 id="sr-owner-title">Study Rooms settings</h2></header>
   {error&&<p role="alert" className="ui-notice sr-error" data-tone="danger">{error}</p>}
   {message&&<p role="status" className="ui-notice sr-success" data-tone="success">{message}</p>}
-  <div className="ui-glass ui-glass-tight"><ul className="ui-list">
+  <ul className="ui-list">
    <Switch label="Members can book" detail={data.bookingsOpen?'Booking is open.':'Booking is paused. Cancel and End early still work.'} on={data.bookingsOpen} busy={busy} change={on=>{void save({action:'booking.set',on},on?'Booking is open.':'Booking is paused.');}}/>
    <Switch label="20-minute grace" detail="A free time can still be reserved for 20 minutes after it starts." on={data.startGrace>0} busy={busy} change={on=>{void save({action:'grace.set',on},on?'The 20-minute grace is on.':'The 20-minute grace is off.');}}/>
    {data.takeover!==undefined&&<Switch label="Priority booking" detail="When every room is taken, a Contact booking can take the time from a New Member or Other booking, and New Member from Other. The other booking moves to a free room if it can; its member is told." on={data.takeover} busy={busy} change={on=>{void save({action:'takeover.set',on},on?'Priority booking is on.':'Priority booking is off.');}}/>}
-  </ul></div>
-  {data.firstDay!==undefined&&<div className="ui-glass sr-section">
+  </ul>
+  {data.firstDay!==undefined&&<div className="sr-section">
    <h2>First day to book here</h2>
    <p className="ui-hint">{firstDay?`Booking here starts ${longDay(firstDay)}. Earlier days are refused for everyone, you included. Cancel and End early still work.`:gated?(data.ready&&stored?`Booking here started ${longDay(stored)}.`:'No day is set, so booking here stays shut.'):'No day is set, so every open day can be booked here.'}</p>
    {firstDay&&early>0&&<p role="status" className="ui-notice" data-tone="warning"><strong>{early===1?'1 booking here is':`${early} bookings here are`} for an earlier day.</strong> Check each one with the member, then cancel it here.</p>}
@@ -69,7 +69,7 @@ export function OwnerSettings({today,changes,onSaved}:{today:string;/** Grows wi
     {firstDay&&<button type="button" className="ui-button ui-button-quiet" disabled={busy} onClick={()=>{if(!clearing){setClearing(true);return;}void save({action:'firstDay.set',day:null},gated?'The first day is cleared. Booking here is shut.':'Every open day can be booked here again.');}}>{clearing?(gated?'Confirm: shut booking here':'Confirm: open every day'):'Clear first day'}</button>}
    </form>
   </div>}
-  {gated&&<div className="ui-glass sr-section">
+  {gated&&<div className="sr-section">
    <h2>Old booking page's last day</h2>
    <p className="ui-hint">Set the last day on the old booking page first, then confirm the same day here. Booking here opens only when this day is before the first day to book here, so no room is booked in two places.</p>
    <p role="status" className="ui-notice" data-tone={data.ready?'success':'warning'}>{data.ready?<><strong>Booking here is ready.</strong> The old page stops after {longDay(oldLast!)}; this page starts {stored?longDay(stored):'now'}.</>:<><strong>Booking here is shut.</strong> {!stored?'Set the first day to book here.':!oldLast?'Confirm the old page\'s last day.':'The old page\'s last day must be before the first day here.'}</>}</p>
@@ -78,7 +78,7 @@ export function OwnerSettings({today,changes,onSaved}:{today:string;/** Grows wi
     <button className="ui-button ui-button-secondary" disabled={busy||!chosenLast||chosenLast===oldLast}>Confirm last day</button>
    </form>
   </div>}
-  <div className="ui-glass sr-section">
+  <div className="sr-section">
    <h2>Who manages Study Rooms</h2>
    <p className="ui-hint">Managers see who booked, place holds, and change or cancel any reservation. You always manage.</p>
    {data.managers.length>0&&<ul className="ui-list">{data.managers.map(m=><li key={m.id} className="ui-row">

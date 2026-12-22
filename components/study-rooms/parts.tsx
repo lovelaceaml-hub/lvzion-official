@@ -1,7 +1,6 @@
 'use client';
 /**
- * Small Liquid Opal pieces shared by the Study Rooms screens: resource-kind
- * icons, the calendar date block of a reservation card and time formatting.
+ * Resource icons, reservation time formatting, and compact callouts.
  */
 import type {ReactNode,SVGProps} from 'react';
 import {DoorOpen,Monitor} from '../home-icons';
@@ -31,17 +30,7 @@ export function duration(minutes:number){
  return [h?h+' hr':'',m?m+' min':''].filter(Boolean).join(' ');
 }
 
-/** Month, day number and weekday stacked in a tinted rounded block. */
-export function DateBlock({date}:{date:string}){
- const d=utc(date);
- return <div className="sr-date-block" aria-hidden="true">
-  <span>{d.toLocaleDateString('en-US',{month:'short',timeZone:'UTC'})}</span>
-  <strong>{d.getUTCDate()}</strong>
-  <small>{d.toLocaleDateString('en-US',{weekday:'short',timeZone:'UTC'})}</small>
- </div>;
-}
-
-/** A frosted card holding an icon, one bold line and one sentence. */
+/** An icon and a short explanation. */
 export function Callout({icon,title,children}:{icon:ReactNode;title:ReactNode;children:ReactNode}){
- return <div className="ui-glass sr-callout"><span className="sr-callout-icon" aria-hidden="true">{icon}</span><div><strong>{title}</strong><p>{children}</p></div></div>;
+ return <div className="sr-callout"><span className="sr-callout-icon" aria-hidden="true">{icon}</span><div><strong>{title}</strong><p>{children}</p></div></div>;
 }

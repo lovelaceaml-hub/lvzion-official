@@ -13,8 +13,8 @@ export type ScheduleView='week'|'month';
  * round date chips over a glass list of gatherings, or the month calendar. Weeks
  * are shown within the loaded month, so every chip reflects data that was read.
  */
-export default function ScheduleTab({data,rows,today,busy,cap,post,month,day,view,onView,onDay,onOpen,onMonth,onMine}:Screen&{
- month:string;day:string;view:ScheduleView;onView:(view:ScheduleView)=>void;onDay:(date:string)=>void;onOpen:(o:Occurrence)=>void;onMonth:(month:string)=>void;onMine:()=>void;
+export default function ScheduleTab({data,rows,today,busy,cap,post,month,day,view,onView,onDay,onOpen,onMonth,onMine,detailId}:Screen&{
+ month:string;day:string;view:ScheduleView;detailId:string|null;onView:(view:ScheduleView)=>void;onDay:(date:string)=>void;onOpen:(o:Occurrence)=>void;onMonth:(month:string)=>void;onMine:()=>void;
 }){
  const inMonth=(date:string)=>date.slice(0,7)===month;
  // The selected day always lies in the loaded month.
@@ -33,7 +33,7 @@ export default function ScheduleTab({data,rows,today,busy,cap,post,month,day,vie
  function moveMonth(delta:number){const next=shiftMonth(month,delta);onMonth(next);onDay(today.slice(0,7)===next?today:next+'-01');}
  const range=segment.length?formatDate(segment[0],{month:'short',day:'numeric'})+(segment.length>1?' – '+formatDate(segment[segment.length-1],{day:'numeric'}):''):'';
  return <div className={styles.screen}>
-  <PageHeading eyebrow={monthLabel(month)} title="Host schedule" lede="Gathering dates and hosts, in Las Vegas time."/>
+  <PageHeading title="Host schedule" lede="Las Vegas time"/>
   <Segmented label="Schedule view" value={view} onChange={onView} options={[['week','Week'],['month','Month']]}/>
 
   {view==='week'&&<>
@@ -51,15 +51,15 @@ export default function ScheduleTab({data,rows,today,busy,cap,post,month,day,vie
       selected:date===selected,onClick:()=>onDay(date)};
     })}/>
    </div>
-   {weekRows.length?<div className="ui-glass ui-glass-tight"><ul className="ui-list" aria-label="Gatherings this week">{weekRows.map(o=>{
+   {weekRows.length?<div className={styles.compactList}><ul className="ui-list" aria-label="Gatherings this week">{weekRows.map(o=>{
     const tag=statusTag(o);
-    return <li key={o.id} className={o.date===selected?styles.current:undefined}>
+    return <li key={o.id} aria-current={detailId===o.id?'true':undefined} className={o.date===selected?styles.current:undefined}>
      <Row onClick={()=>onOpen(o)} lead={<IconBox><Sun size={22}/></IconBox>}
       title={formatDate(o.date,{weekday:'short'})+' '+Number(o.date.slice(-2))+' · '+(o.kind==='gathering'?(o.host==='Host needed'?'Open host':o.host):o.kind==='app_day'?'Pray Daily app day':'No gathering')}
       detail={o.kind==='gathering'?clockTime(o.startsAt)+' · '+(o.eventLabel?o.eventLabel+' · ':'')+(o.verified?'Date confirmed':'To be confirmed'):o.kind==='app_day'?'No Zoom gathering':'Cancelled'}
       end={<Tag tone={tag.tone}>{tag.label}</Tag>} chevron={false}/>
     </li>;})}</ul></div>
-   :<div className="ui-glass"><EmptyState icon={<CalendarDays/>} title="Nothing scheduled this week">Scheduled gatherings will appear here.</EmptyState></div>}
+   :<div className={styles.state}><EmptyState icon={<CalendarDays/>} title="No gatherings this week"/></div>}
   </>}
 
   {view==='month'&&<>
@@ -69,10 +69,10 @@ export default function ScheduleTab({data,rows,today,busy,cap,post,month,day,vie
     <button type="button" className={styles.round} aria-label="Next month" onClick={()=>moveMonth(1)}><ChevronRight size={20}/></button>
    </div>
    <MonthCalendar month={month} rows={rows} today={today} selected={selected} onSelect={onOpen}/>
-   {rows.length===0&&<div className="ui-glass"><EmptyState icon={<CalendarDays/>} title="No gatherings this month">Scheduled gatherings will appear on this calendar.</EmptyState></div>}
+   {rows.length===0&&<div className={styles.state}><EmptyState icon={<CalendarDays/>} title="No gatherings this month"/></div>}
   </>}
 
-  {cap('volunteer_host')&&<VolunteerCard month={month} rows={data.openDates??rows} today={today} busy={busy} onSubmit={ids=>post({type:'volunteer',occurrenceIds:ids})}/>}
+  {cap('volunteer_host')&&<VolunteerCard key={month} rows={data.openDates??rows} today={today} busy={busy} onSubmit={ids=>post({type:'volunteer',occurrenceIds:ids})}/>}
 
   <button type="button" className={'ui-button ui-button-secondary ui-button-block '+styles.mineButton} onClick={onMine}>My upcoming gatherings <CalendarDays size={20}/></button>
  </div>;

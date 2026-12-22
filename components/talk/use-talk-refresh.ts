@@ -29,3 +29,14 @@ export function useTalkRefresh(read:(signal:AbortSignal)=>Promise<boolean>){
 
  return refresh;
 }
+
+/** Appointment changes can revoke a visible private-room cache without a browser focus event. */
+export function useLeaderRoomRecheck(hasPrivateRooms:boolean,refresh:()=>Promise<unknown>){
+ useEffect(()=>{
+  if(!hasPrivateRooms)return;
+  const timer=window.setInterval(()=>{
+   if(document.visibilityState==='visible')void refresh();
+  },60_000);
+  return()=>window.clearInterval(timer);
+ },[hasPrivateRooms,refresh]);
+}

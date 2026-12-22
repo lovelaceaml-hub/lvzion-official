@@ -9,7 +9,7 @@ export default function TalkScheduledPage(){
   <header className="ui-heading talk-heading">
    <a className="talk-back" href="/talk"><ChevronLeft size={18}/>Talk</a>
    <h1>Scheduled</h1>
-   <p>Your posts waiting to go out. Only you can see them until then.</p>
+   <p>Only you can see posts before they’re sent.</p>
   </header>
   <TalkScheduled/>
  </main>;

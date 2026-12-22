@@ -34,13 +34,19 @@ export async function openConcert(page:Page,{as,event=true,featured=false}:{as:n
  const call=async(sql:string,params:unknown[]=[])=>db.transaction(async tx=>{
   await tx.query(`select set_config('request.jwt.claim.sub',$1,true),set_config('request.jwt.claims',$2,true)`,
    ['99999999-9999-4999-8999-'+String(actor).padStart(12,'0'),JSON.stringify({session_id:'aaaaaaaa-aaaa-4aaa-8aaa-'+String(actor).padStart(12,'0')})]);
-  return (await tx.query<{value:unknown}>(sql,params)).rows[0].value;
+  const value = (await tx.query<{value:unknown}>(sql,params)).rows[0].value;
+  // The themed artwork is keyed to the historical date. Keep the fictional
+  // database event open for write checks and use the theme date in read views.
+  if (featured && value && typeof value === 'object' && 'event' in value && value.event && typeof value.event === 'object' && 'date' in value.event) {
+    value.event.date = '2026-12-06';
+  }
+  return value;
  });
  const origin=new URL(page.context().pages()[0]?.url()||'http://127.0.0.1:3017').origin;
  const fail=(e:unknown)=>{const x=e instanceof ConcertError?e:databaseError((e as {code?:string}).code);return {status:x.status,json:{error:x.message,code:x.code}};};
  const signedOut={status:401,json:{error:'Sign in to your LV Zion account.',code:'session'}};
  if(event){
-  const schedule=featured?{title:'The Words of Mother’s Love Healing Concert',date:'2026-12-06',startTime:'16:30',doorsTime:null}
+  const schedule=featured?{title:'The Words of Mother’s Love Healing Concert',date:'2030-12-06',startTime:'16:30',doorsTime:null}
    :{title:'Healing Concert',date:'2030-12-06',startTime:'18:00',doorsTime:'17:30'};
   actor=member.devin;
   await call('select public.concert_command($1::jsonb) as value',[JSON.stringify({op:'create',...schedule,venue:'Fictional Main Hall',details:'Free entry. Fictional test event.',capacity:120,rsvpOpen:true})]);

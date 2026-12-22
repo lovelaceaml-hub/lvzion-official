@@ -27,23 +27,34 @@ test('Unassigned member shows own profile and no group navigation at phone size'
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 test('leader must choose the hierarchy and explicitly verify before assigning',async({page})=>{
- await page.goto('/enrollment-preview');await page.getByLabel('Fictional signup lifecycle').selectOption('leader');
+ await page.goto('/enrollment-preview');await page.getByRole('button',{name:/Fictional signup lifecycle/}).click();await page.getByRole('option',{name:'Authorized membership leader'}).click();
  await page.getByRole('button',{name:'Manage',exact:true}).click();
  await page.getByRole('button',{name:'Placement',exact:true}).click();
  const queue=page.locator('section').filter({has:page.getByRole('heading',{name:'Unassigned members',exact:true})});
- await queue.getByLabel('Age category').selectOption({label:'Demo Age Category'});
- await queue.getByLabel('Group').selectOption({label:'Demo Group A'});
- await queue.getByLabel('Unit').selectOption({label:'Demo Unit A1'});
+ const pick=(label:RegExp,option:string)=>queue.getByRole('button',{name:label}).click()
+  .then(()=>queue.getByRole('option',{name:option,exact:true}).click());
+ await expect(queue.getByRole('button',{name:/^Group /})).toBeDisabled();
+ await pick(/^Age category /,'Demo Age Category');
+ await pick(/^Group /,'Demo Group A');
+ const unit=queue.getByRole('button',{name:/^Unit /});
+ const submit=queue.getByRole('button',{name:'Verify and assign member'});
+ const form=queue.locator('form').filter({has:page.getByRole('button',{name:'Verify and assign member'})});
+ expect(await form.evaluate((el:HTMLFormElement)=>new FormData(el).has('unitId'))).toBe(false);
  await queue.getByLabel('Verification and placement reason').fill('Independently verified fictional identity');
- await queue.getByRole('button',{name:'Verify and assign member'}).click();
+ await submit.click();
+ await expect(queue.getByRole('alert')).toHaveText('Choose an option for unit.');
+ await expect(unit).toBeFocused();
+ await pick(/^Unit /,'Demo Unit A1');
+ await expect(queue.locator('.placement-path')).toContainText('Demo Unit A1');
+ await submit.click();
  await expect(queue.getByText('Verify membership and choose an authorized unit.')).toBeVisible();
- await queue.getByLabel('Membership and identity verified').selectOption('yes');
+ await pick(/^Membership and identity verified /,'I independently verified membership and identity');
  await queue.getByRole('button',{name:'Verify and assign member'}).click();
  await expect(queue.getByText('No members are waiting for initial placement.')).toBeVisible();
  await expect(page.getByText('enrollment / assign',{exact:true})).toBeVisible();
 });
 test('leader can decline an unverified signup with retained history',async({page})=>{
- await page.goto('/enrollment-preview');await page.getByLabel('Fictional signup lifecycle').selectOption('leader');await page.getByRole('button',{name:'Manage',exact:true}).click();await page.getByRole('button',{name:'Placement',exact:true}).click();
+ await page.goto('/enrollment-preview');await page.getByRole('button',{name:/Fictional signup lifecycle/}).click();await page.getByRole('option',{name:'Authorized membership leader'}).click();await page.getByRole('button',{name:'Manage',exact:true}).click();await page.getByRole('button',{name:'Placement',exact:true}).click();
  await page.getByText('Decline this signup',{exact:true}).click();await page.getByLabel('Reason for declining').fill('Verified fictional duplicate profile');await page.getByRole('button',{name:'Decline signup',exact:true}).click();
  await expect(page.getByText('enrollment / reject',{exact:true})).toBeVisible();
 });
@@ -119,3 +130,74 @@ for (const path of ['/members', '/members/manage']) {
   await expect(page.getByRole('heading', {name: 'My placement'})).toHaveCount(0);
  });
 }
+
+for (const width of [320,390,768]) {
+ test('account entry stays within the viewport at '+width+'px',async({page})=>{
+  await page.setViewportSize({width,height:width===768?430:740});
+  await page.emulateMedia({colorScheme:width===390?'light':'dark',reducedMotion:'reduce'});
+  for(const path of ['/sign-in','/sign-up','/reset-password','/request-access','/activate','/auth/continue','/signup/confirm']){
+   await page.goto(path);
+   const surface=page.locator('main.lvz-auth');
+   await expect(surface.getByRole('heading',{level:1})).toBeVisible();
+   await page.evaluate(()=>{
+    const root=document.documentElement;
+    const style=getComputedStyle(root);
+    for(const size of ['xs','sm','md','lg','xl','2xl','3xl']){
+     const token='--lvz-text-'+size;
+     root.style.setProperty(token,`${parseFloat(style.getPropertyValue(token))*2}px`);
+    }
+   });
+   expect(await surface.evaluate(el=>el.scrollWidth<=el.clientWidth+1),path).toBe(true);
+  }
+ });
+}
+
+test('activation exposes valid username rules and pending feedback',async({page})=>{
+ let release!:()=>void;
+ const hold=new Promise<void>(resolve=>{release=resolve;});
+ await page.route('**/api/auth/activate',async route=>{
+  await hold;
+  await route.fulfill({status:400,json:{error:'Use the newest fictional invitation.'}});
+ });
+ await page.goto('/activate');
+ const username=page.getByLabel('Choose a username');
+ await username.fill('a?z');
+ expect(await username.evaluate((field:HTMLInputElement)=>field.validity.patternMismatch)).toBe(true);
+ await username.fill('a-z');
+ expect(await username.evaluate((field:HTMLInputElement)=>field.validity.valid)).toBe(true);
+ const password=page.getByLabel('New password');
+ await username.press('Tab');
+ await expect(password).toBeFocused();
+ await password.fill('fictional-password');
+ try {
+  await password.press('Enter');
+  await expect(page.getByRole('button',{name:'Activating…'})).toBeDisabled();
+ }finally{release();}
+ await expect(page.locator('.lvz-auth-card').getByRole('status')).toHaveText('Use the newest fictional invitation.');
+});
+
+test('recovery feedback stays next to the form that sent the request',async({page})=>{
+ await page.route('**/api/auth/recover',route=>route.fulfill({json:{message:'Fictional recovery request received.'}}));
+ await page.goto('/reset-password');
+ const recovery=page.locator('main.lvz-auth details');
+ await recovery.getByText('Request a recovery email').click();
+ await recovery.getByLabel('Username or verified email').fill('sample@example.invalid');
+ await recovery.getByRole('button',{name:'Request recovery instructions'}).click();
+ await expect(recovery.getByRole('status')).toHaveText('Fictional recovery request received.');
+});
+
+test('signup on the closed Duo clears Safari’s floating toolbar at normal text size',async({page})=>{
+ // Safari reserves a side rail on the 466 by 678 outer screen. The test
+ // deployment has an extra closure notice that the open signup form omits.
+ await page.setViewportSize({width:380,height:678});
+ await page.goto('/sign-up');
+ await expect(page.locator('.lvz-auth-closed')).toBeVisible();
+ await page.addStyleTag({content:'.lvz-auth-closed{display:none}'});
+ const button=page.getByRole('button',{name:'Create account',exact:true});
+ const box=await button.boundingBox();
+ expect(box).not.toBeNull();
+ expect(box!.height).toBeGreaterThanOrEqual(44);
+ expect(box!.y+box!.height).toBeLessThanOrEqual(678-90);
+ await expect(page.getByText('Use at least 6 characters.',{exact:true})).toBeVisible();
+ await expect(page.getByText('Unassigned',{exact:true})).toBeVisible();
+});

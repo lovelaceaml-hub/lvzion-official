@@ -2,12 +2,15 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {type SavedView,spaceTitle} from '../../lib/talk/contract';
 import {newRequestId} from '../gospel-planning/shared';
-import {Bell,Clock3,MessageCircle} from '../home-icons';
-import {EmptyState,IconBox,Row} from '../ui-kit';
+import {Bell,Clock3} from '../home-icons';
+import {IconBox,Row} from '../ui-kit';
 import {signInFrom} from '../../lib/sign-in-return';
 import {reminderLabel} from './save';
-import {useTalkRefresh} from './use-talk-refresh';
+import {useLeaderRoomRecheck,useTalkRefresh} from './use-talk-refresh';
+import {isGroupLeaderSpace} from './space-kind';
+import TalkListStatus from './list-status';
 import './talk.css';
+import './lists.css';
 import './settings.css';
 
 /** Loads the member's saved messages and refreshes on return to the page. */
@@ -68,6 +71,7 @@ export default function TalkSaved({v2=false}:{v2?:boolean}={}){
   }
  },[]);
  const {view,error,load,conceal}=useSaved(checkWrite);
+ useLeaderRoomRecheck(Boolean(view?.items.some(item=>isGroupLeaderSpace(item.spaceKind))),load);
  useEffect(()=>()=>write.current?.controller.abort(),[]);
  useEffect(()=>{
   if(!pending&&view&&focusNotice.current){
@@ -102,8 +106,7 @@ export default function TalkSaved({v2=false}:{v2?:boolean}={}){
    }
   }
  }
- if(!view)return <div className="ui-glass talk-empty"><EmptyState icon={<MessageCircle/>} title={error?'Not available right now':'Opening saved messages'} role="status"
-  action={error?.status===401?<a className="ui-button" href={signInFrom('/talk/saved')}>Sign in</a>:error?<button type="button" className="ui-button" onClick={()=>{void load();}}>Try again</button>:undefined}>{error?.text??'One moment…'}</EmptyState></div>;
+ if(!view)return <TalkListStatus label="saved messages" error={error} signIn={signInFrom('/talk/saved')} retry={()=>{void load();}}/>;
  if(v2)return <>
   <p className="talk-setting-status" role="status" tabIndex={-1} ref={status}>{pending?'Saving…':notice}</p>
   {!view.items.length?<div className="talk-empty-box"><p>Save a message in Talk to find it here.</p></div>:
@@ -116,7 +119,7 @@ export default function TalkSaved({v2=false}:{v2?:boolean}={}){
       const what=excerpt(m.body)||(m.forward?'Forwarded message':'Picture or file');
       const where=spaceTitle(spaceKind,spaceName);
       return <article className="talk-saved-v2-card" key={m.id}>
-       <h3>{what}</h3><p className="talk-setting-detail">{where}{remindAt?' · '+(due?'Reminder due':reminderLabel(remindAt)):''}</p>
+       <h3>{what}</h3><p className="talk-setting-detail">{where}{remindAt&&!due?' · '+reminderLabel(remindAt):''}</p>
        <div className="talk-saved-v2-actions">
         {due&&<button type="button" className="ui-button" disabled={pending} onClick={()=>{void save(m.id,true);}}
          aria-label={'Done with the reminder for '+what}>Done</button>}
@@ -133,7 +136,7 @@ export default function TalkSaved({v2=false}:{v2?:boolean}={}){
  if(!view.items.length)return <div className="talk-empty-box"><p>Nothing saved. Press and hold a message and choose Save for later.</p></div>;
  return <>
   {notice&&<p role="status" className="ui-notice" data-tone="warning">{notice}</p>}
-  <ul className="ui-list talk-saved" aria-label="Saved messages">
+  <ul className="ui-list talk-saved talk-list-actions" aria-label="Saved messages">
    {view.items.map(({spaceId,spaceKind,spaceName,remindAt,due,message:m})=>{
     const where=spaceTitle(spaceKind,spaceName);
     const what=(m.mine?'You':m.authorName??'Member')+': '+(excerpt(m.body)||(m.forward?'Forwarded message':'Picture or file'));

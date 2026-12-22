@@ -7,6 +7,22 @@ export const privateHeaders={
  'Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'
 };
 export const errorReply=(status:number,error:string)=>NextResponse.json({error},{status,headers:privateHeaders});
+type WorkMissionTeam='brothers'|'sisters';
+
+/** Null keeps the legacy series selector. Undefined means the supplied selector is invalid. */
+export function readWorkMissionTeam(request:Request):WorkMissionTeam|null|undefined{
+ const values=new URL(request.url).searchParams.getAll('team');
+ if(!values.length)return null;
+ return values.length===1&&(values[0]==='brothers'||values[0]==='sisters')?values[0]:undefined;
+}
+
+export const invalidWorkMissionTeam=()=>errorReply(400,'Choose Brothers or Sisters once.');
+
+export function teamRpc<T extends {setHeader(name:string,value:string):T}>(team:WorkMissionTeam|null,rpc:T):T{
+ // The header belongs to this RPC builder. Incoming request headers never select a team.
+ return team===null?rpc:rpc.setHeader('x-lvz-work-mission-team',team);
+}
+
 export function badDatabaseReply(code?:string){
  if(code==='42501')return errorReply(403,'This operation is not permitted or the gathering is unavailable.');
  if(code==='23505'||code==='40001')return errorReply(409,'The schedule changed. Refresh and retry.');

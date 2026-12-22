@@ -35,7 +35,6 @@ Last updated: December 11, 2026.
 | `/modules/contacts` | Contacts | Yes (pinned "Add contact") | Yes (frame harness). The page itself opens only in production by design. | No |
 | `/modules/group-goals` | Our Group | Yes (pinned "New goal", "Add student") | Yes (fixture: every tab) | `routes/our-group-*`, `list-goals-*` |
 | `/modules/gospel-planning` | Gospel Planning | Yes | Yes, signed in (stand-in) and fixture (both tabs) | `routes/gospel-planning-*` |
-| `/modules/guidance-teachers` | Guidance Teachers | Yes (own palette removed) | Yes, signed in (stand-in) | `routes/guidance-teachers-*` |
 | `/modules/work-mission-prayer` | Morning Prayer | Yes | Yes (Morning Prayer harness; stand-in shows its "not assigned" state) | `routes/morning-prayer-*` |
 | `/modules/continuous-display` | Church Display management | Yes | Yes, signed in (stand-in) | `routes/church-display-*` |
 | `/display-operations-review` | Fictional Church Display management | Yes | Yes | `routes/display-operations-review-*` |

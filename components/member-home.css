@@ -1,5 +1,5 @@
 /*
- * Member Home in the Liquid Opal material (Atlas main-home, main-week,
+ * Member Home (Atlas main-home, main-week,
  * main-inbox and main-apps). Composed from the ui- kit in styles/lvz-ui.css;
  * this file only lays the pieces out. Values come only from styles/lvz-tokens.css.
  */
@@ -11,7 +11,7 @@
 
 .lvz-demo-banner{display:flex;gap:var(--lvz-space-2);align-items:flex-start;max-width:var(--lvz-content-max);margin:var(--lvz-space-2) var(--lvz-gutter) 0;padding:var(--lvz-space-3) var(--lvz-space-4);border-radius:var(--lvz-radius-lg);background:var(--lvz-warning-soft);color:var(--lvz-warning);font-size:var(--lvz-text-sm)}
 .lvz-demo-banner svg{flex:none;margin-top:2px}
-.lvz-body{width:100%;max-width:var(--lvz-content-max);margin:0 auto;padding:0 var(--lvz-gutter) var(--lvz-space-10)}
+.lvz-body{container:lvz-member-body / inline-size;width:100%;max-width:var(--lvz-content-max);margin:0 auto;padding:0 var(--lvz-gutter) var(--lvz-space-10)}
 .lvz-body .ui-heading{margin-bottom:var(--lvz-space-4)}
 .lvz-body .ui-heading .ui-eyebrow{color:var(--lvz-ink-quiet)}
 .lvz-hint{margin-top:var(--lvz-space-3);font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet)}
@@ -22,16 +22,25 @@
 .lvz-manage-entry .ui-row-body strong{color:var(--lvz-accent)}
 
 /* Day view: pill segmented control, then the period content. */
-.lvz-feature-section{touch-action:pan-y;min-width:0}
+.lvz-feature-section{touch-action:pan-y pinch-zoom;min-width:0}
 .lvz-feature-section>.ui-segmented{margin:var(--lvz-space-2) 0 var(--lvz-space-5)}
 .lvz-feature-section .ui-section-head h3{font-size:var(--lvz-text-lg)}
-.lvz-next{margin-bottom:var(--lvz-space-2)}
-.lvz-next .ui-hero-copy{gap:var(--lvz-space-2)}
-.lvz-next .ui-tag{text-transform:uppercase;letter-spacing:.08em}
-
-/* Quick access tiles: the kit tile, a little taller for app names. */
-.lvz-favorite-grid .ui-quick{width:100%;min-height:100px;padding-left:var(--lvz-space-1);padding-right:var(--lvz-space-1);font-size:var(--lvz-text-xs);justify-content:flex-start;padding-top:var(--lvz-space-4)}
-.lvz-favorite-grid .ui-quick span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+/* The next item and the week are whole-row targets. */
+.lvz-next-day{margin:12px 0 4px}
+.lvz-next-day h2{color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm);font-weight:500}
+.lvz-next-day .ui-row{min-height:52px;padding:4px 0}
+.lvz-next-day .ui-row-body strong{font-size:var(--lvz-text-lg);font-weight:650;letter-spacing:-.02em}
+.lvz-next-day .ui-row-body small{font-size:var(--lvz-text-sm)}
+.lvz-experience .lvz-favorite-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.lvz-favorite-grid .ui-quick.lvz-favorite-item{
+ display:flex;flex-direction:row;justify-content:flex-start;align-items:center;gap:9px;
+ width:100%;min-height:var(--lvz-tap);padding:6px 0;border:0;border-radius:8px;box-shadow:none;
+ background:none;font-size:var(--lvz-text-sm);font-weight:500;line-height:1.3;text-align:left;
+}
+.lvz-favorite-item span{min-width:0;white-space:normal;overflow-wrap:anywhere}
+.lvz-favorite-grid .lvz-favorite-item svg{width:18px;height:18px;color:var(--lvz-ink-quiet)}
+@media(hover:hover){.lvz-favorite-grid .ui-quick.lvz-favorite-item:hover{background:var(--lvz-sunken)}}
+@media(min-width:700px) and (max-width:899px){.lvz-experience .lvz-favorite-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 
 /* Agenda card: the kit timeline inside glass, each row opens the activity sheet. */
 .lvz-agenda{padding:var(--lvz-space-5) var(--lvz-space-4) var(--lvz-space-2)}
@@ -59,7 +68,7 @@
 /* Month: round day cells in a glass card; the selected day is the filled chip. */
 .lvz-month-box{padding:var(--lvz-space-4) var(--lvz-space-3)}
 .lvz-month-nav{display:flex;align-items:center;justify-content:space-between;gap:var(--lvz-space-2);margin-bottom:var(--lvz-space-3)}
-.lvz-month-nav strong{font-size:var(--lvz-text-md)}
+.lvz-month-nav h2{margin:0;min-width:0;overflow-wrap:anywhere;text-align:center;font-size:var(--lvz-text-md)}
 .lvz-month-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}
 .lvz-weekday{padding:var(--lvz-space-1) 0;font-size:var(--lvz-text-xs);font-weight:var(--lvz-weight-strong);color:var(--lvz-ink-quiet)}
 .lvz-day{position:relative;display:grid;justify-items:center;align-content:center;gap:2px;min-width:0;min-height:var(--lvz-tap);padding:0;border:0;border-radius:var(--lvz-radius-round);background:none;color:var(--lvz-ink);font-size:var(--lvz-text-sm);font-variant-numeric:tabular-nums}
@@ -72,12 +81,8 @@
 .lvz-day.lvz-day-active i{background:var(--lvz-on-accent)}
 
 /* Community rail: below the day on phones, a side column on wide screens. */
-.lvz-home-side{margin-top:var(--lvz-space-6)}
+.lvz-home-side{margin-top:12px}
 .lvz-rail{padding:var(--lvz-space-5)}
-.lvz-rail h2{margin-top:var(--lvz-space-2);font:var(--lvz-display-weight) var(--lvz-text-xl)/1.15 var(--lvz-font-display);letter-spacing:-.03em;overflow-wrap:anywhere}
-.lvz-rail-lede{margin-top:var(--lvz-space-1);color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm)}
-.lvz-rail-art{display:none}
-.lvz-rail-list{margin-top:var(--lvz-space-3);border-top:1px solid var(--lvz-line)}
 
 /* Manage and Notifications views */
 .lvz-management,.lvz-notifications{max-width:var(--lvz-reading-max);padding-top:var(--lvz-space-2)}
@@ -90,7 +95,7 @@
 .lvz-review{font-size:var(--lvz-text-sm);font-weight:var(--lvz-weight-bold);color:var(--lvz-accent)}
 .lvz-primary-link{margin-top:var(--lvz-space-5)}
 .lvz-notifications .ui-section-head>span,.lvz-management .ui-section-head>span{display:inline-grid;place-items:center;min-width:24px;height:24px;margin-right:auto;padding:0 var(--lvz-space-2);border-radius:var(--lvz-radius-round);background:var(--lvz-action);color:var(--lvz-on-accent);font-size:var(--lvz-text-xs);font-weight:var(--lvz-weight-bold)}
-.lvz-notice-list .ui-row{min-height:72px;align-items:center}
+.lvz-notice-list .ui-row{min-height:52px;align-items:center}
 .lvz-notice-list .ui-row>svg:last-child{display:none}
 .lvz-notice-list .ui-row>.ui-tag{align-self:flex-start;margin-top:var(--lvz-space-1)}
 .lvz-notice-list .ui-row-body strong{font-size:var(--lvz-text-md)}
@@ -111,7 +116,6 @@
 .lvz-module-mark{display:grid;place-items:center;width:64px;height:64px;margin:var(--lvz-space-3) 0;border-radius:var(--lvz-radius-lg);background:var(--lvz-action);color:var(--lvz-on-accent);box-shadow:var(--lvz-action-shadow)}
 
 @media (max-width:350px){
- .lvz-favorite-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
  .lvz-activity{grid-template-columns:54px 14px minmax(0,1fr) 18px}
  .lvz-now{grid-template-columns:54px 1fr}
  .lvz-management .ui-stats{grid-template-columns:minmax(0,1fr)}
@@ -122,13 +126,8 @@
  .lvz-experience{padding-bottom:0}
  .lvz-demo-banner{margin:var(--lvz-space-2) auto 0;max-width:calc(var(--lvz-content-max) - 2 * var(--lvz-gutter))}
  .lvz-home-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:var(--lvz-space-8);align-items:start}
- .lvz-home-side{position:sticky;top:calc(96px + env(safe-area-inset-top,0px));margin-top:var(--lvz-space-3)}
- .lvz-rail{padding:var(--lvz-space-6)}
- .lvz-rail-art{display:grid;place-items:center;width:132px;height:132px;margin:var(--lvz-space-5) 0 var(--lvz-space-4);border:1px solid var(--lvz-line);border-radius:50%;background:color-mix(in srgb,var(--lvz-accent-soft) 70%,transparent);color:var(--lvz-accent)}
- .lvz-rail-art svg{width:64px;height:64px;stroke-width:1.1}
- .lvz-rail h2{font-size:var(--lvz-text-2xl)}
- .lvz-favorite-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--lvz-space-3)}
- .lvz-favorite-grid .ui-quick{min-height:112px;font-size:var(--lvz-text-sm)}
+ .lvz-home-side{margin-top:var(--lvz-space-3)}
+ .lvz-rail{padding:0}
 }
 /* Needs you and the My Week line on Home (plan hm-d01 a, hm-f09). */
 .lvz-needs{margin-bottom:var(--lvz-space-4)}
@@ -137,7 +136,11 @@
 .lvz-needs:has(.lvz-report-need:not(:empty))>.ui-section-head>span{display:none}
 .lvz-week-entry{margin-top:var(--lvz-space-3)}
 .lvz-pinned-entry{margin-bottom:var(--lvz-space-3)}
-.lvz-pinned-entry .ui-row-body strong{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+/* The classic pinned line opens the full notice. The unified Home shows its full title. */
+.lvz-pinned-entry .ui-row-body strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-member-area] .lvz-pinned-entry .ui-row-body strong{white-space:normal;overflow-wrap:anywhere}
+.lvz-feed-problem{display:flex;flex-wrap:wrap;align-items:center;gap:var(--lvz-space-3);margin-bottom:var(--lvz-space-3)}
+.lvz-feed-problem span{flex:1 1 12em}
 .lvz-notifications .ui-page-lede a,.lvz-notifications p a{color:inherit;text-decoration:underline}
 
 /* Approved Home and Manage v1. Legacy pages still use their period strip and community rail. */
@@ -152,16 +155,14 @@
  container:lvz-quick-access / inline-size;
  font-size:var(--lvz-text-sm);
 }
-/* Keep an even number of tracks at the Duo fold. Measure against tile text and the available pane. */
+/* Keep an even number of columns based on the width available for app names. */
 [data-member-area] .lvz-member-shortcuts .lvz-favorite-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-@container lvz-quick-access (min-width:20em){
+@container lvz-quick-access (min-width:42em){
  [data-member-area] .lvz-member-shortcuts .lvz-favorite-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
-@container lvz-quick-access (min-width:42em){
+@container lvz-quick-access (min-width:64em){
  [data-member-area] .lvz-member-shortcuts .lvz-favorite-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
 }
-[data-member-area] .lvz-favorite-grid .ui-quick{min-height:76px;justify-content:center;padding:var(--lvz-space-2)}
-[data-member-area] .lvz-favorite-grid .ui-quick span{display:block;overflow:visible;overflow-wrap:anywhere}
 [data-member-area] .lvz-agenda{padding-block:var(--lvz-space-2)}
 [data-member-area] .lvz-activity{grid-template-columns:minmax(44px,auto) minmax(0,1fr) 18px;gap:var(--lvz-space-3)}
 [data-member-area] .lvz-activity .ui-timeline-mark,[data-member-area] .lvz-now{display:none}
@@ -179,3 +180,71 @@
 [data-member-area] .lvz-home-card>.ui-glass-tight{padding:0 var(--lvz-space-3)}
 [data-member-area] .lvz-feature-section .ui-glass-tight .ui-row,
 [data-member-area] .lvz-member-shortcuts .ui-glass-tight .ui-row{min-height:56px;padding-block:var(--lvz-space-2)}
+
+/* Use the page itself as the surface instead of stacking panels. */
+.lvz-body .ui-heading{gap:4px;margin-bottom:10px}
+.lvz-body .ui-heading h1{font-size:var(--lvz-text-xl);letter-spacing:-.035em}
+.lvz-body .ui-heading p{font-size:var(--lvz-text-sm)}
+.lvz-body .lvz-period-tabs{margin:4px 0 10px}
+.lvz-body .ui-section-head{margin:14px 0 2px}
+.lvz-body .ui-section-head:has(.ui-text-action){margin-top:6px}
+.lvz-body .ui-section-head h2{font-size:var(--lvz-text-sm)}
+.lvz-body :is(.lvz-agenda,.lvz-rail,.lvz-week-entry,.lvz-pinned-entry,.lvz-talk-activity-entry,.lvz-manage-entry),
+.lvz-body :is(.lvz-member-shortcuts,.lvz-home-card,.lvz-needs,.lvz-notifications,.lvz-management)>.ui-glass{
+ padding:0;border:0;background:transparent;box-shadow:none;border-radius:0;
+}
+.lvz-experience .lvz-body .lvz-week-entry,.lvz-experience .lvz-body .lvz-manage-entry{padding:0;margin:0}
+.lvz-body :is(.lvz-week-entry,.lvz-manage-entry,.lvz-pinned-entry,.lvz-needs,.lvz-home-card,.lvz-member-shortcuts,.lvz-notifications) .ui-row{padding:6px 0;min-height:46px;gap:12px}
+.lvz-body .lvz-week-entry .ui-row-body{flex-flow:row wrap;align-items:baseline;gap:3px 12px}
+.lvz-body :is(.lvz-feature-section,.lvz-member-shortcuts,.lvz-notifications,.lvz-management) .ui-icon-box{background:none;width:20px;height:22px;color:var(--lvz-ink-quiet)}
+.lvz-body .lvz-activity{min-height:56px;align-items:center;padding:6px 0}
+.lvz-experience:not([data-member-area]) .lvz-activity{grid-template-columns:clamp(48px,3.3em,34%) 14px minmax(0,1fr) 18px}
+.lvz-body .lvz-now{margin:2px 0 4px;font-size:var(--lvz-text-xs);grid-template-columns:auto minmax(0,1fr)}
+.lvz-body .lvz-now i{height:1px}
+.lvz-body .lvz-activity.lvz-next .ui-timeline-mark:before{background:var(--lvz-ink);border-color:var(--lvz-ink)}
+.lvz-body .lvz-activity.lvz-next strong{font-weight:650}
+.lvz-body .lvz-period-tabs{background:none;justify-content:flex-start;gap:20px;border-radius:0;padding:0;min-height:44px}
+.lvz-experience .lvz-period-tabs>button{position:relative;flex:0 0 auto;min-width:44px;padding:0;border-radius:0;background:none;box-shadow:none}
+.lvz-experience .lvz-period-tabs>button[aria-pressed=true]::after{content:"";position:absolute;bottom:1px;left:0;right:0;height:2px;border-radius:2px;background:currentColor}
+.lvz-body .lvz-feature-section>.ui-section-head:first-of-type{margin-top:6px}
+.lvz-body .lvz-feature-section .lvz-week-entry{margin-top:8px}
+.lvz-body .lvz-activity .ui-timeline-body{padding:0;overflow-wrap:anywhere}
+.lvz-body .lvz-activity .ui-timeline-mark:before{margin-top:7px;width:8px;height:8px}
+.lvz-body .lvz-activity .ui-timeline-mark:after{top:17px;bottom:-12px}
+.lvz-body .lvz-activity .ui-timeline-mark{min-height:34px}
+.lvz-body .lvz-activity-body strong{font-weight:550}
+.lvz-body .lvz-activity-body small{font-size:var(--lvz-text-sm)}
+.lvz-body .lvz-activity .lvz-time-group{padding:0}
+.lvz-body .lvz-next-day .ui-row:hover,.lvz-body .lvz-activity:hover{background:var(--lvz-sunken)}
+
+.lvz-body .lvz-rail .ui-icon-box{background:none;width:20px;height:22px;color:var(--lvz-ink-quiet)}
+.lvz-body .lvz-rail .ui-row{padding:6px 0;min-height:46px}
+.lvz-body .lvz-rail .ui-row-body{gap:2px}
+.lvz-body .lvz-rail .ui-row-body small{line-height:1.35}
+:root[data-lvz-scheme=dark] .lvz-experience .lvz-period-tabs>button[aria-pressed=true]{background:transparent;box-shadow:none}
+@media(max-width:359px){
+ .lvz-experience .lvz-favorite-grid{grid-template-columns:1fr}
+ .lvz-favorite-grid .ui-quick.lvz-favorite-item{padding-right:56px}
+}
+
+/* Use the occupied page width so Little or the navigation rail can narrow it. */
+.lvz-home-side{min-width:0}
+.lvz-management{max-width:none}
+.lvz-manage-columns{display:grid;gap:var(--lvz-space-3)}
+.lvz-manage-columns>div{min-width:0}
+@container lvz-member-body (min-width:580px){
+ .lvz-manage-columns{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--lvz-space-6) var(--lvz-pane-gap,var(--lvz-space-6))}
+ .lvz-manage-columns .lvz-primary-link{margin-top:var(--lvz-space-3)}
+}
+@media (min-width:640px) and (max-width:899px), (min-width:640px) and (max-height:760px) and (orientation:landscape){
+ @container lvz-member-body (min-width:580px){
+  .lvz-experience .lvz-home-grid,.lvz-experience[data-member-area] .lvz-home-grid{
+   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--lvz-space-6) var(--lvz-pane-gap,var(--lvz-space-6));align-items:start;
+  }
+ }
+}
+html[data-lvz-beside] .lvz-experience .lvz-home-grid{display:block}
+
+@media(horizontal-viewport-segments:2) and (min-width:640px){
+ html:not([data-lvz-beside]) .lvz-demo-banner{max-inline-size:calc(var(--lvz-first-end) - var(--lvz-gutter) - 12px)}
+}

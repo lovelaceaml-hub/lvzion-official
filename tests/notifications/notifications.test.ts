@@ -15,6 +15,21 @@ test('calendar feed: own entries with title, time, place, app and a reminder one
  for(const line of ['UID:'+uid+'@lvz.app','DTSTART:20261220T170000Z','DTEND:20261220T190000Z','SUMMARY:Usher 1','LOCATION:Main hall\\, east door','DESCRIPTION:Worship Duty','TRIGGER:-PT1H','REFRESH-INTERVAL;VALUE=DURATION:PT1H'])
   assert.ok(text.includes(line+'\r\n'),line);
 });
+test('calendar subscriptions link only to the assigned Work Mission team in LV Zion',()=>{
+ const prayer={uid:'p-'+uid.slice(2),title:'Host morning prayer · Brothers',location:null,app:'Work Mission',
+  startsAt:'2026-12-20T15:00:00Z',endsAt:'2026-12-20T16:00:00Z'};
+ const render=(route?:string,id=prayer.uid)=>calendarFeed([{...prayer,uid:id,route}]).replace(/\r\n /g,'');
+ for(const team of ['brothers','sisters']){
+  assert.match(render('/modules/work-mission-prayer?team='+team),
+   new RegExp('URL:https://lvz.app/modules/work-mission-prayer\\?team='+team+'\r\n'));
+ }
+ for(const route of [undefined,'/modules/work-mission-prayer','https://example.invalid/meeting',
+  '/modules/work-mission-prayer?team=brothers&token=fictional','/modules/work-mission-prayer?team=sisters\r\nX-PRIVATE:yes']){
+  assert.doesNotMatch(render(route),/\r\nURL:|X-PRIVATE:|token=fictional/);
+ }
+ assert.doesNotMatch(render('/modules/work-mission-prayer?team=brothers',uid),/\r\nURL:/);
+});
+
 test('calendar feed skips anything malformed instead of breaking the calendar',()=>{
  const bad=[{uid:'x',title:'A',location:null,app:'B',startsAt:'2026-12-20T17:00:00Z',endsAt:'2026-12-20T18:00:00Z'},
   {uid,title:'A',location:null,app:'B',startsAt:'nope',endsAt:'2026-12-20T18:00:00Z'},
@@ -110,6 +125,10 @@ test('the service worker shows pushed text as is and opens only pages of this ap
  let task:Promise<void>|undefined;
  handlers.notificationclick({notification:{close:()=>{},data:{url:'/modules/study-rooms'}},waitUntil:(p:Promise<void>)=>task=p});await task;
  assert.deepEqual(opened,['https://lvz.test/modules/study-rooms']);
+ await push({title:'Work Mission · Sisters',body:'Fictional hosting reminder',url:'/modules/work-mission-prayer?team=sisters'});
+ const assigned=shown.at(-1)!.options.data;
+ handlers.notificationclick({notification:{close:()=>{},data:assigned},waitUntil:(p:Promise<void>)=>task=p});await task;
+ assert.equal(opened.at(-1),'https://lvz.test/modules/work-mission-prayer?team=sisters');
 });
 
 test('To review leads leaders to Manage and app-only managers to their app', async ()=>{

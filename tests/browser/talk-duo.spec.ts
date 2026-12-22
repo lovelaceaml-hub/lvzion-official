@@ -63,11 +63,36 @@ test('Talk v2 is off by default and keeps the existing conversation route',async
   await board.click();
   await expect(page.getByRole('heading',{name:'Demo Group A board'})).toBeVisible();
   await expect(page.getByPlaceholder('Message Demo Group A')).toBeVisible();
-  await expect(board).toHaveCount(0);
   await page.getByPlaceholder('Message Demo Group A').fill('Fictional leader room example');
+  await page.getByPlaceholder('Message Demo Group A').focus();
+  await page.evaluate(()=>{
+   const viewport=visualViewport!;
+   Object.defineProperty(viewport,'height',{configurable:true,value:innerHeight-250});
+   viewport.dispatchEvent(new Event('resize'));
+  });
+  await expect(page.locator('.talk[data-talk-keyboard] .talk-dock')).toHaveCSS('bottom','250px');
+  const send=page.getByRole('button',{name:'Send',exact:true});
+  const target=(await send.boundingBox())!;
   const refresh=page.waitForResponse(r=>r.url().includes('/api/talk/space/')&&r.ok());
-  await page.getByRole('button',{name:'Send',exact:true}).click();
-  await checkLeaderRoom(page,page.url(),await (await refresh).json());
+  await page.mouse.move(target.x+target.width/2,target.y+target.height/2);
+  await page.mouse.down();
+  try{
+   await expect(send).toBeFocused();
+   await expect(page.locator('.talk[data-talk-keyboard] .talk-dock')).toHaveCSS('bottom','250px');
+   expect((await send.boundingBox())!.y).toBeCloseTo(target.y,0);
+  }finally{await page.mouse.up();}
+  const room=(await refresh).json();
+  await expect(page.getByText('Fictional leader room example',{exact:true})).toBeVisible();
+
+  await page.evaluate(()=>{
+   const viewport=visualViewport!;
+   Reflect.deleteProperty(viewport,'height');
+   viewport.dispatchEvent(new Event('resize'));
+  });
+  await expect(page.locator('.talk[data-talk-keyboard]')).toHaveCount(0);
+
+  await expect(board).toHaveCount(0);
+  await checkLeaderRoom(page,page.url(),await room);
  }finally{await fixture.close();}
 });
 
@@ -121,6 +146,132 @@ test.describe('Talk v2 on an isolated loopback server',()=>{
    await refreshed;
    await expect(board).toBeVisible();
    await expect(board).toHaveAccessibleName('Demo Group A board');
+  }finally{await fixture.close();}
+ });
+
+ test('long room names and both unread counts fit the Talk inbox',async({page})=>{
+  const fixture=await openGroupGoals(page,{as:member.ben,path:origin+'/talk'});
+  try{
+   const name='Fictional North Valley Weekend Welcome and Visitor Orientation Team';
+   const roomId='10000000-0000-4000-8000-000000000099';
+   const inbox=page.getByRole('navigation',{name:'Talk conversations'});
+   await page.route('**/api/talk',route=>route.fulfill({json:{spaces:[{
+    id:roomId,kind:'unit',name,groupId:roomId,groupName:'Fictional North Valley',unitId:roomId,leader:true,
+    unread:125,forYou:102,lastAt:'2026-12-18T20:00:00Z',
+   }]}}));
+   await page.reload();
+   const room=inbox.getByRole('link',{name:name+' chat, 125 new, 102 for you'});
+   await expect(room).toBeVisible();
+   for(const width of [320,390,720]){
+    await page.setViewportSize({width,height:950});
+    await expect.poll(()=>room.evaluate(element=>element.scrollWidth<=element.clientWidth+1)).toBe(true);
+    const [mention,unread]=await room.locator('.talk-count').all();
+    const [first,second]=await Promise.all([mention.boundingBox(),unread.boundingBox()]);
+    if(width===320)expect(first!.x).toBeLessThan(second!.x);
+    else expect(first!.y).toBeLessThan(second!.y);
+    await room.focus();
+    await expect(room).toBeFocused();
+    if(process.env.LVZ_SCREENSHOT_DIR)await page.screenshot({path:process.env.LVZ_SCREENSHOT_DIR+'/talk-inbox-'+width+'.png'});
+   }
+   await page.setViewportSize({width:320,height:850});
+   await page.evaluate(()=>{
+    document.documentElement.dataset.lvzScheme='dark';
+    for(const size of ['xs','sm','md','lg']){
+     const key='--lvz-text-'+size;
+     const value=getComputedStyle(document.documentElement).getPropertyValue(key);
+     document.documentElement.style.setProperty(key,parseFloat(value)*2+'px');
+    }
+   });
+   await expect.poll(()=>room.evaluate(element=>element.scrollWidth<=element.clientWidth+1)).toBe(true);
+   await expect.poll(()=>room.locator('.talk-count').evaluateAll(counts=>counts.every(count=>count.scrollHeight<=count.clientHeight+1))).toBe(true);
+  }finally{await fixture.close();}
+ });
+
+ test('idle Talk lists drop leader-room items after appointment loss',async({page})=>{
+  const fixture=await openGroupGoals(page,{as:member.isla,path:origin+'/talk'});
+  try{
+   const board={id:'10000000-0000-4000-8000-000000000001',kind:'group',name:'Fictional Valley',
+    groupId:'10000000-0000-4000-8000-000000000099',groupName:'Fictional Valley',unitId:null,leader:true,
+    unread:0,forYou:0,lastAt:null};
+   const leader={...board,id:'10000000-0000-4000-8000-000000000002',kind:'group_leaders',name:'Fictional Valley leaders'};
+   let appointed=true;
+   await page.clock.install();
+   await page.route('**/api/talk',route=>route.fulfill({json:{spaces:appointed?[board,leader]:[board]}}));
+   await page.reload();
+   const inbox=page.getByRole('navigation',{name:'Talk conversations'});
+   const leaderRoom=inbox.getByRole('link',{name:'Fictional Valley leaders',exact:true});
+   await expect(leaderRoom).toBeVisible();
+   appointed=false;
+   await page.clock.fastForward(60_000);
+   await expect(leaderRoom).toHaveCount(0);
+   await expect(inbox.getByRole('link',{name:'Fictional Valley board',exact:true})).toBeVisible();
+   appointed=true;
+   await page.route('**/api/talk/saved',route=>route.fulfill({json:{due:0,items:appointed?[{
+    spaceId:leader.id,spaceKind:leader.kind,spaceName:leader.name,due:false,remindAt:null,savedAt:leader.lastAt,
+    message:{id:'10000000-0000-4000-8000-000000000003',body:'Fictional private saved message'},
+   }]:[]}}));
+   await page.goto(origin+'/talk/saved');
+   const saved=page.getByRole('heading',{name:'Fictional private saved message'});
+   await expect(saved).toBeVisible();
+   appointed=false;
+   await page.clock.fastForward(60_000);
+   await expect(saved).toHaveCount(0);
+  }finally{await fixture.close();}
+ });
+
+ test('Talk panes and draft stay usable through folding, the side rail and the keyboard',async({page})=>{
+  const fixture=await openGroupGoals(page,{as:member.ben,path:origin+'/talk'});
+  try{
+   const inbox=page.locator('nav.talk-workspace-inbox');
+   const detail=page.getByRole('region',{name:'Conversation',exact:true});
+   await page.getByRole('navigation',{name:'Talk conversations'}).getByRole('link',{name:/Demo Group A board/}).click();
+   const input=detail.getByPlaceholder('Message Demo Group A');
+   const dock=detail.locator('.talk-dock');
+   await input.fill('Fictional draft across poses');
+   for(const [width,height] of [[320,680],[390,844],[466,678],[669,951],[951,669]]){
+    await page.setViewportSize({width,height});
+    // The persistent inbox stays mounted even when a compact conversation hides it from the accessibility tree.
+    await expect(inbox).toHaveCount(1);
+    if(width>=640)await expect(inbox).toBeVisible();else await expect(inbox).toBeHidden();
+    await expect(input).toHaveValue('Fictional draft across poses');
+    await expect.poll(async()=>{
+     const [box,pane]=await Promise.all([dock.boundingBox(),detail.boundingBox()]);
+     return width<640?box!.x>=0&&box!.x+box!.width<=width:box!.x>=pane!.x-1&&box!.x+box!.width<=pane!.x+pane!.width+1;
+    }).toBe(true);
+   }
+   await page.setViewportSize({width:669,height:951});
+   await page.locator('.wd-sheep-button').click();
+   const little=page.getByRole('dialog',{name:'Little Assistant'});
+   await expect(little).toHaveAttribute('data-beside','true');
+   await expect(inbox).toHaveCount(1);
+   await expect(inbox).toBeHidden();
+   await input.focus();
+   await expect(input).toBeFocused();
+   const [composer,assistant]=await Promise.all([dock.boundingBox(),little.boundingBox()]);
+   expect(composer!.x+composer!.width).toBeLessThanOrEqual(assistant!.x+1);
+
+   // Emulate the software keyboard shrinking the visual viewport without resizing the layout viewport.
+   await page.evaluate(()=>{
+    const viewport=visualViewport!;
+    Object.defineProperty(viewport,'height',{configurable:true,value:innerHeight-300});
+    viewport.dispatchEvent(new Event('resize'));
+   });
+   await expect(page.locator('.talk-workspace')).toHaveAttribute('data-talk-keyboard','');
+   await expect.poll(async()=>{const box=(await dock.boundingBox())!;return box.y+box.height;}).toBeLessThanOrEqual(652);
+   await page.evaluate(()=>{
+    const viewport=visualViewport!;
+    Reflect.deleteProperty(viewport,'height');
+    viewport.dispatchEvent(new Event('resize'));
+   });
+   await expect(page.locator('.talk-workspace[data-talk-keyboard]')).toHaveCount(0);
+   await little.getByRole('button',{name:'Close Little Assistant'}).click();
+   await expect(inbox).toBeVisible();
+   await expect(input).toHaveValue('Fictional draft across poses');
+   await page.evaluate(()=>{
+    document.documentElement.dataset.lvzScheme='dark';
+    document.documentElement.style.setProperty('--lvz-text-md','32px');
+   });
+   await expect.poll(()=>detail.evaluate(node=>node.scrollWidth<=node.clientWidth+1)).toBe(true);
   }finally{await fixture.close();}
  });
 
@@ -182,10 +333,15 @@ test.describe('Talk v2 on an isolated loopback server',()=>{
    await page.goto(threadLink);
    const thread=page.getByRole('dialog',{name:'Replies'});
    await expect(thread.getByText('Fictional Duo welcome message')).toBeVisible();
-   await thread.getByRole('button',{name:'Stop telling me about this'}).click();
-   await expect(thread.getByRole('button',{name:'Tell me about replies again'})).toBeVisible();
+   const replyDock=thread.locator('.talk-thread-dock');
+   await expect.poll(async()=>{
+    const [panel,dock]=await Promise.all([thread.boundingBox(),replyDock.boundingBox()]);
+    return Math.abs(panel!.y+panel!.height-dock!.y-dock!.height);
+   }).toBeLessThan(24);
+   await thread.getByRole('button',{name:'Mute thread'}).click();
+   await expect(thread.getByRole('button',{name:'Unmute thread'})).toBeVisible();
    await page.reload();
-   await expect(thread.getByRole('button',{name:'Tell me about replies again'})).toBeVisible();
+   await expect(thread.getByRole('button',{name:'Unmute thread'})).toBeVisible();
    await thread.getByRole('button',{name:'Close replies view'}).click();
    await message.getByRole('button',{name:'Seen by 1'}).click();
    const seen=page.getByRole('dialog',{name:'Seen by'});

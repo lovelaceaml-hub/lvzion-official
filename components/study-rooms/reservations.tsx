@@ -3,7 +3,7 @@ import {useRef,useState,useEffect} from 'react';
 import type {ReactNode} from 'react';
 import {FrameControls} from '../app-frame';
 import {ArrowRight,CalendarDays,Check,ChevronLeft,Clock3,Contrast,FileText,Plus,Settings,ShieldCheck,X} from '../home-icons';
-import {EmptyState,IconBox,PageHeading,Row,SectionHeader} from '../ui-kit';
+import {EmptyState,PageHeading,Row,SectionHeader} from '../ui-kit';
 import {useSwipeTabs} from '../../lib/use-swipe-tabs';
 import {addDay,clock,notOpenYet,notReady,startOptions,endOptions,purposes,validRange,takeoverRange,takeoverSentence,bookingResources,kindLabels,purposeLabel,resourceNames} from '../../lib/study-rooms/domain';
 import type {Booking,Schedule,Kind,Purpose,BookingCommand,TakeoverPreview} from '../../lib/study-rooms/domain';
@@ -11,9 +11,10 @@ import {BookingSheet,NoticeList} from './booking-sheet';
 import './reservations.css';
 import {BookingChanges,ResourceManagement} from './changes';
 import {ResourceExtras} from './resource-extras';
+import {RoomPicker,timeChoices} from './room-picker';
 import {ReservationHistory} from './history';
 import {ResourceInventory} from './inventory';
-import {Callout,DateBlock,KindIcon,duration,longDay,shortRange,timeRange} from './parts';
+import {Callout,KindIcon,duration,longDay,shortRange,timeRange} from './parts';
 import type {HistoryPage,HistoryQuery} from '../../lib/study-rooms/history';
 import type {AdminCommand,AdminData} from '../../lib/study-rooms/admin';
 
@@ -31,12 +32,30 @@ export default function Reservations({schedule:s,changeDay,submit,preview,refres
  const [start,setStart]=useState<number|null>(null),[end,setEnd]=useState<number|null>(null),[step,setStep]=useState(0),[hold,setHold]=useState(false);
  const [busy,setBusy]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState('');
  const [selectedSlot,setSelectedSlot]=useState<{id:string;time:number;day:string}|null>(null);
+ const bookingLayout=useRef<HTMLDivElement>(null);
+ const [twoPanes,setTwoPanes]=useState(false),[bookingId,setBookingId]=useState<string|null>(null);
+ useEffect(()=>{
+  if(view!=='mine'){setTwoPanes(false);return;}
+  const layout=bookingLayout.current;
+  if(!layout)return;
+  const root=document.documentElement,wide=window.matchMedia('(min-width:640px)');
+  function update(){
+   setTwoPanes(Boolean(layout&&wide.matches&&layout.clientWidth>=576&&!root.hasAttribute('data-lvz-beside')));
+  }
+  const size=new ResizeObserver(update),beside=new MutationObserver(update);
+  size.observe(layout);
+  beside.observe(root,{attributes:true,attributeFilter:['data-lvz-beside']});
+  wide.addEventListener('change',update);
+  update();
+  return ()=>{size.disconnect();beside.disconnect();wide.removeEventListener('change',update);};
+ },[view]);
  const [sheet,setSheet]=useState<Booking|null>(null),[tapped,setTapped]=useState<{id:string;time:number}|null>(null);
  const [priority,setPriority]=useState(false),[plan,setPlan]=useState<TakeoverPreview|null>(null);
  const scheduleScroll=useRef<HTMLDivElement>(null),scheduleCanvas=useRef<HTMLDivElement>(null);
  const positionedSchedule=useRef(''),autoScroll=useRef<number|null>(null);
  const [nowTop,setNowTop]=useState<number|null>(null);
- const dialog=useRef<HTMLDialogElement>(null),requestId=useRef('');
+ const dialog=useRef<HTMLDialogElement>(null),dialogTitle=useRef<HTMLHeadingElement>(null),requestId=useRef('');
+ useEffect(()=>{if(dialog.current?.open)dialogTitle.current?.focus();},[step]);
  const cancelDialog=useRef<HTMLDialogElement>(null),[cancelId,setCancelId]=useState(''),[cancelVersion,setCancelVersion]=useState(1),[reason,setReason]=useState('');
  useEffect(()=>{if(cancelId)cancelDialog.current?.showModal();},[cancelId]);
  useEffect(()=>{if(view==='managed'&&!s.canManage)setView('mine');},[s.canManage,view]);
@@ -141,7 +160,7 @@ export default function Reservations({schedule:s,changeDay,submit,preview,refres
   <div className="sr-date-days">{shownDays.map(date=>{
    const value=new Date(date+'T12:00:00Z'),special=[2,6].includes(value.getUTCDay()),chosen=date===s.day,today=date===s.today;
    return <button type="button" key={date} className="sr-day" data-date={date} data-today={today} data-special={special} aria-label={longDay(date)+(today?', today':'')} aria-pressed={chosen} onClick={()=>changeDay(date)}>
-    <span>{value.toLocaleDateString('en-US',{weekday:'short',timeZone:'UTC'})}</span><strong>{value.getUTCDate()}</strong><small>{today?'Today':chosen?'Selected':value.toLocaleDateString('en-US',{month:'short',timeZone:'UTC'})}</small>{special&&<i aria-hidden="true"/>}
+    <span>{value.toLocaleDateString('en-US',{weekday:'short',timeZone:'UTC'})}</span><strong>{value.getUTCDate()}</strong><small>{today?'Today':value.toLocaleDateString('en-US',{month:'short',timeZone:'UTC'})}</small>{special&&<i aria-hidden="true"/>}
    </button>;
   })}</div>
   <button type="button" className="sr-date-arrow" aria-label="Next day" disabled={s.day>=lastDay} onClick={()=>changeDay(addDay(s.day,1))}><ChevronLeft className="sr-next" size={20}/></button>
@@ -174,33 +193,28 @@ export default function Reservations({schedule:s,changeDay,submit,preview,refres
  </>;
 
  const tray=<aside className="sr-reserve-dock" aria-label="Reservation action">
-  {showSelection&&<div className="sr-selection-summary" role="status"><small>Selected</small><strong>{selectedResource?.name??'Resource'} · {shortRange(selectedSlot!.time,selectedSlot!.time+s.step)}</strong></div>}
-  {!selectedSlot&&!closed&&!early&&<p className="sr-reserve-prompt"><small>Selected</small><strong>Choose an open time</strong></p>}
+  {showSelection&&<div className="sr-selection-summary" role="status"><strong>{selectedResource?.name??'Resource'}</strong><small>{shortRange(selectedSlot!.time,selectedSlot!.time+s.step)}</small></div>}
+  {!selectedSlot&&!closed&&!early&&<p className="sr-reserve-prompt"><strong>Choose an open time</strong></p>}
   {early&&!closed&&<p className="sr-reserve-prompt"><strong>Not open yet</strong></p>}
-  {closed&&<p className="sr-reserve-prompt"><small>{shut?'Opening soon':'Bookings paused'}</small><strong>{shut?'Booking here has not opened yet':'Reservations are paused'}</strong></p>}
+  {closed&&<p className="sr-reserve-prompt"><strong>{shut?'Opening soon':'Bookings paused'}</strong></p>}
   {selectedSlot&&!selectedAvailable&&!closed&&!early&&<p role="status" className="ui-hint">That time is no longer available. Choose another open time.</p>}
   <button type="button" className="ui-button" aria-label={closed?(shut?'Booking not open yet':'Bookings paused'):undefined} disabled={busy||closed||early||Boolean(selectedSlot&&!selectedAvailable)} onClick={()=>open(selectedSlot?.id,selectedSlot?.time)}>{closed?(shut?'Not open':'Paused'):'Reserve'}<ArrowRight size={18}/></button>
  </aside>;
 
- const rail=<aside className="ui-glass sr-rail" aria-label="Selected resource">
-  <span className="ui-eyebrow">{showSelection?'Selected resource':kinds.find(([id])=>id===kind)?.[1]}</span>
-  <span className="sr-rail-art" aria-hidden="true"><KindIcon kind={showSelection?selectedResource?.kind:kind} size={64}/></span>
-  <h2>{showSelection?selectedResource?.name:early?'Not open yet':'Choose an open time'}</h2>
-  <p>{showSelection?`${kindLabels[selectedResource?.kind??kind]} · reserved in 30-minute steps.`:`${resources.length} ${resources.length===1?'resource':'resources'} on this date. ${early?`Booking here starts ${longDay(s.firstDay!)}.`:'Select a tile to start a reservation.'}`}</p>
-  <div className="sr-rail-divider"/>
-  <Row lead={<IconBox><Clock3 size={18}/></IconBox>} title={showSelection?shortRange(selectedSlot!.time,selectedSlot!.time+s.step):'Las Vegas time'} detail={longDay(s.day)}/>
+ const rail=<aside className="sr-rail" aria-label="Schedule date">
+  <CalendarDays size={18} aria-hidden="true"/>
+  <div><strong>{longDay(s.day)}</strong><small>Las Vegas time</small></div>
  </aside>;
 
- function card(b:Booking){
+ function bookingName(b:Booking){return resourceNames(s.resources,bookingResources(b),'Resource');}
+
+ function bookingDetails(b:Booking){
   const upcoming=b.day>s.today||b.start>s.nowMinute,running=b.day===s.today&&b.start<=s.nowMinute&&b.end>s.nowMinute;
   const when=view==='managed'?b.label:running?'In progress':upcoming?'Upcoming':'Earlier';
-  const names=resourceNames(s.resources,bookingResources(b),'Resource');
-  return <li key={b.id}><article className="ui-glass sr-item sr-booking" data-state={b.state}>
-   <DateBlock date={b.day}/>
+  return <article key={b.id} className="sr-item sr-booking" data-state={b.state}>
    <div className="sr-item-body">
-    <span className="ui-eyebrow">{when}</span>
-    <h3>{names}</h3>
-    <p className="sr-booking-time">{timeRange(b.start,b.end)} · {duration(b.end-b.start)}</p>
+    <h3>{bookingName(b)}</h3>
+    <p className="sr-booking-time">{timeRange(b.start,b.end)} · {when}</p>
     <p className="sr-meta"><span className="ui-tag sr-state" data-state={b.state} data-tone={stateTone(b)}>{stateLabel(b)}</span>{b.version&&<span className="sr-revision">Revision {b.version}</span>}</p>
     {b.purpose&&<p>{purposeLabel(b.purpose)}{b.detail?' · '+b.detail:''}</p>}
     {b.hold&&b.detail&&<p>Reason · {b.detail}</p>}
@@ -212,18 +226,35 @@ export default function Reservations({schedule:s,changeDay,submit,preview,refres
     {s.canManage&&!b.mine&&!b.hold&&<button type="button" className="ui-button ui-button-quiet" onClick={()=>{setTapped(null);setSheet(b);}}>Note or release</button>}
     {b.state==='confirmed'&&(b.mine||b.hold)&&(!b.hold||s.canManage)&&(s.day>s.today||b.end>s.nowMinute)&&<button type="button" className="ui-button ui-button-quiet sr-cancel" onClick={()=>{requestId.current=crypto.randomUUID();setError('');setReason('');setCancelVersion(b.version??1);setCancelId(b.id);}}>Cancel {b.hold?'hold':'reservation'}</button>}
    </div>
-  </article></li>;
+  </article>;
  }
 
- const list=<>
-  <ul className="ui-list sr-my-list">{listed.map(card)}</ul>
-  {!listed.length&&<div className="ui-glass sr-empty-card"><EmptyState icon={<CalendarDays/>} title="No reservations for this date." action={view==='mine'?<button type="button" className="ui-button" onClick={()=>setView('schedule')}>Find an open time<ArrowRight size={18}/></button>:undefined}>{view==='mine'?'Choose another date above, or reserve an open time.':'No member has reserved a resource on this date.'}</EmptyState></div>}
- </>;
+ const selectedBooking=listed.find(b=>b.id===bookingId)??listed[0];
+ // Keep the selected booking under the same keyed list when the device folds.
+ // BookingChanges owns a live dialog and draft, including on the narrow layout.
+ const paired=view==='mine'&&twoPanes;
+ const list=listed.length?(
+  <div className={paired?'sr-booking-panes':undefined}>
+   {paired&&<ul className="ui-list sr-booking-choices" aria-label="Bookings for this date">
+    {listed.map(b=><li key={b.id}>
+     <button type="button" className="ui-row sr-booking-choice" aria-pressed={b.id===selectedBooking.id} aria-controls="sr-selected-booking" onClick={()=>setBookingId(b.id)}>
+      <span className="ui-row-body"><strong>{bookingName(b)}</strong><small>{timeRange(b.start,b.end)} · {stateLabel(b)}</small></span>
+      <ChevronLeft size={18} className="sr-next" aria-hidden="true"/>
+     </button>
+    </li>)}
+   </ul>}
+   <section className={paired?'sr-booking-detail':undefined} id="sr-selected-booking" aria-label={paired?'Selected booking':undefined}>
+    <ul className="ui-list sr-my-list">{(paired?[selectedBooking]:listed).map(b=>
+     <li key={b.id} onClickCapture={()=>setBookingId(b.id)} onFocusCapture={()=>setBookingId(b.id)}>{bookingDetails(b)}</li>
+    )}</ul>
+   </section>
+  </div>
+ ):<EmptyState icon={<CalendarDays/>} title="No reservations for this date." action={view==='mine'?<button type="button" className="ui-button" onClick={()=>setView('schedule')}>Find an open time<ArrowRight size={18}/></button>:undefined}/>;
 
- const heading=view==='schedule'?<PageHeading eyebrow="A place to focus" title="Study Rooms" lede="Choose a resource, day and available time."/>
-  :view==='mine'?<PageHeading eyebrow="Your reserved spaces" title="My reservations" lede={longDay(s.day)+', Las Vegas time'}/>
-  :view==='managed'?<PageHeading eyebrow="Authorized management" title="Manage bookings" lede="Oversee reservations, resources and the service calendar."/>
-  :view==='more'?<PageHeading eyebrow="Study Rooms" title="More" lede="History, management and settings."/>:null;
+ const heading=view==='schedule'?<PageHeading title="Study Rooms"/>
+  :view==='mine'?<PageHeading title="My reservations" lede={longDay(s.day)+', Las Vegas time'}/>
+  :view==='managed'?<PageHeading title="Manage bookings"/>
+  :view==='more'?<PageHeading title="More"/>:null;
 
  return <div className="ui-page sr-app" data-view={view} data-selection={Boolean(showSelection&&view==='schedule')} data-early={early&&!closed}>
   <FrameControls left={{label:'Schedule',icon:'calendar',onClick:()=>setView('schedule'),active:view==='schedule'}} right={{label:'Bookings',icon:'clock',onClick:()=>setView('mine'),active:view==='mine'}} onMore={()=>setView('more')} moreActive={['more','managed','history'].includes(view)} viewport={view==='schedule'}/>
@@ -232,7 +263,7 @@ export default function Reservations({schedule:s,changeDay,submit,preview,refres
     <section className="sr-primary-column" aria-label="Reservations">
      {heading}
      {shut&&<p role="status" className="ui-notice sr-gate" data-tone="warning"><strong>Booking here opens soon.</strong> For now, keep using the current booking page.</p>}
-     {closed&&!shut&&<p role="status" className="ui-notice sr-gate" data-tone="warning"><strong>Bookings are paused.</strong> Availability and reservations are managed within LV Zion Official.</p>}
+     {closed&&!shut&&<p role="status" className="ui-notice sr-gate" data-tone="warning"><strong>Bookings are paused.</strong></p>}
      {view==='schedule'&&!!s.notices?.length&&<p role="status" className="ui-notice sr-gate" data-tone="warning"><strong>{s.notices.length===1?'A booking of yours changed.':`${s.notices.length} of your bookings changed.`}</strong> <button type="button" className="ui-link sr-notice-link" onClick={()=>setView('mine')}>See what happened</button></p>}
      {view==='mine'&&<NoticeList schedule={s} submit={submit} onReserve={day=>{setView('schedule');changeDay(day);}}/>}
      {s.firstDay&&!closed&&(view!=='schedule'||early)&&<p role="status" className="ui-notice sr-gate" data-tone="warning"><strong>Booking here starts {longDay(s.firstDay)}.</strong> For earlier days, keep using the current booking page.</p>}
@@ -241,24 +272,22 @@ export default function Reservations({schedule:s,changeDay,submit,preview,refres
      {view==='managed'&&viewTabs}
      {view==='schedule'&&resourceTabs}
      {view!=='more'&&view!=='history'&&dates}
-     <div className={view==='schedule'?'ui-glass sr-panel sr-planner':'sr-panel'} {...swipe}>
+     <div className={view==='schedule'?'sr-panel sr-planner':'sr-panel'} {...swipe}>
       {view==='more'?<section className="sr-more" aria-label="More">
-       <div className="ui-glass ui-glass-tight"><ul className="ui-list">
-        <li><Row lead={<IconBox><Clock3/></IconBox>} title="Reservation history" detail="Past, ended and cancelled reservations" label="Reservation history" onClick={()=>setView('history')}/></li>
-        {s.canManage&&<li><Row lead={<IconBox><Settings/></IconBox>} title="Manage bookings & resources" detail="Holds, inventory and the service calendar" label="Manage bookings & resources" onClick={()=>setView('managed')}/></li>}
-        <li><Row lead={<IconBox><Contrast/></IconBox>} title="Appearance" detail="Light, Dark or System" label="Appearance" href="/appearance"/></li>
-        <li><Row lead={<IconBox><CalendarDays/></IconBox>} title="Refresh availability" detail="Reload this date from the server" label="Refresh availability" onClick={refresh}/></li>
-       </ul></div>
+       <ul className="ui-list">
+        <li><Row lead={<Clock3 size={18} aria-hidden="true"/>} title="Reservation history" label="Reservation history" onClick={()=>setView('history')}/></li>
+        {s.canManage&&<li><Row lead={<Settings size={18} aria-hidden="true"/>} title="Manage bookings & resources" detail="Holds, inventory and the service calendar" label="Manage bookings & resources" onClick={()=>setView('managed')}/></li>}
+        <li><Row lead={<Contrast size={18} aria-hidden="true"/>} title="Appearance" label="Appearance" href="/appearance"/></li>
+        <li><Row lead={<CalendarDays size={18} aria-hidden="true"/>} title="Refresh availability" label="Refresh availability" onClick={refresh}/></li>
+       </ul>
       </section>
       :view==='history'?<ReservationHistory today={s.today} canManage={s.canManage} resources={s.resources} read={loadHistory} tabs={viewTabs}/>
       :view==='schedule'?(resources.length?planner:<EmptyState icon={<KindIcon kind={kind} size={30}/>} title={`No ${kindLabels[kind].toLowerCase()} available.`}>Choose another resource type.</EmptyState>)
       :<>
-       {view==='managed'&&<SectionHeader title="Authorized reservations" note={`${listed.length} on this date`} action={<button type="button" onClick={refresh} className="ui-button ui-button-quiet">Refresh</button>}/>}
-       {list}
+       {view==='managed'&&<SectionHeader title="Reservations" note={`${listed.length} on this date`} action={<button type="button" onClick={refresh} className="ui-button ui-button-quiet">Refresh</button>}/>}
+       {view==='mine'?<div ref={bookingLayout}>{list}</div>:list}
        {view==='mine'&&<>
-        <SectionHeader title="Plan ahead"/>
-        <div className="ui-glass ui-glass-tight"><ul className="ui-list"><li><Row lead={<IconBox><KindIcon kind="room"/></IconBox>} title="Find another space" detail="See the availability planner" onClick={()=>setView('schedule')}/></li></ul></div>
-        <Callout icon={<ShieldCheck size={22}/>} title="Who sees what">Members placed in a group see your first name and the purpose. A contact's or new member's name stays with you and room managers. The lobby screen and the rooms feed show only the room and time.</Callout>
+        <Callout icon={<ShieldCheck size={22}/>} title="Booking privacy">Members placed in a group see your first name and the purpose. A contact's or new member's name stays with you and room managers. The lobby screen and the rooms feed show only the room and time.</Callout>
        </>}
       </>}
      </div>
@@ -267,9 +296,9 @@ export default function Reservations({schedule:s,changeDay,submit,preview,refres
 
     {view==='schedule'&&resources.length>0&&rail}
     {s.canManage&&view==='managed'&&<aside className="sr-side" aria-label="Manager tools">
-     <section className="ui-glass sr-section">
+     <section className="sr-section">
       <h2>Manage resources</h2>
-      <p className="ui-hint">Place a resource hold or cancel an authorized booking. Neither action deletes its history.</p>
+      <p className="ui-hint">Holds and cancellations stay in history.</p>
       {early&&!closed&&<p className="ui-hint">Holds can be placed from {longDay(s.firstDay!)}. Choose that day or later first.</p>}
       <button type="button" className="ui-button" disabled={closed||early} onClick={()=>open(undefined,undefined,true)}>Place a hold</button>
      </section>
@@ -283,40 +312,38 @@ export default function Reservations({schedule:s,changeDay,submit,preview,refres
 
   <dialog ref={dialog} className="ui-sheet sr-dialog" aria-label="Reserve a resource" onCancel={e=>{if(busy)e.preventDefault();}}><div className="ui-sheet-body">
    <div className="sr-sheet-head">
-    <p className="ui-eyebrow">{step===0?(hold?'Resource hold':priority?'Priority booking':'New reservation'):'One more step'} · step {step===0?1:2} of 2</p>
+    <p className="ui-eyebrow">Step {step===0?1:2} of 2</p>
     <button type="button" disabled={busy} className="ui-button ui-button-quiet sr-close" aria-label="Close reservation" onClick={()=>dialog.current?.close()}><X/></button>
    </div>
-   <h2>{step===0?(hold?'Keep this resource free':priority?'Ask for a booked time':'Reserve a space'):'Review your reservation'}</h2>
+   <h2 ref={dialogTitle} tabIndex={-1}>{step===0?(hold?'Place a hold':priority?'Ask for a booked time':'Reserve a space'):'Review your reservation'}</h2>
    {step===0&&priority&&<p className="ui-hint sr-dialog-lede">For a Contact or New Member. A lower booking gives way only when every {kindLabels[s.resources.find(r=>r.id===resource)?.kind??'room'].toLowerCase()} is taken, and you see exactly what happens before you confirm.</p>}
-   {step===1&&<p className="ui-hint sr-dialog-lede">Check the details before you reserve.</p>}
    {error&&<p role="alert" className="ui-notice sr-error" data-tone="danger">{error}</p>}
    {step===0?<form onSubmit={e=>{e.preventDefault();void review();}}>
-    <div className="ui-glass sr-form-card">
-     <label className="ui-field">Resource<select className="ui-input" aria-label="Resource" value={resource} required onChange={e=>{setResource(e.target.value);setExtras(extras.filter(id=>s.resources.find(r=>r.id===id)?.kind!==s.resources.find(r=>r.id===e.target.value)?.kind));setStart(null);setEnd(null);}}>{s.resources.filter(r=>r.active!==false).map(r=><option key={r.id} value={r.id}>{r.name} · {kindLabels[r.kind]}</option>)}</select></label>
+    <div className="sr-form-card">
+     <RoomPicker label="Resource" value={resource} placeholder="Choose a resource" onChange={value=>{setResource(value);setExtras(extras.filter(id=>s.resources.find(r=>r.id===id)?.kind!==s.resources.find(r=>r.id===value)?.kind));setStart(null);setEnd(null);}} options={s.resources.filter(r=>r.active!==false).map(r=>({value:r.id,label:r.name.toLowerCase().split(/\s+/).includes(kindLabels[r.kind].toLowerCase())?r.name:r.name+' · '+kindLabels[r.kind]}))}/>
      {!priority&&<ResourceExtras resources={s.resources} primary={resource} value={extras} onChange={ids=>{setExtras(ids);setStart(null);setEnd(null);}}/>}
     </div>
-    <div className="ui-glass sr-form-card">
-     {!hold&&<label className="ui-field">Purpose<select className="ui-input" aria-label="Purpose" value={purpose} onChange={e=>{setPurpose(e.target.value as Purpose);setDetail('');}}>{purposes.filter(p=>!priority||p.id!=='other').map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label>}
+    <div className="sr-form-card">
+     {!hold&&<RoomPicker label="Purpose" value={purpose} onChange={value=>{setPurpose(value as Purpose);setDetail('');}} options={purposes.filter(p=>!priority||p.id!=='other').map(p=>({value:p.id,label:p.label}))}/>}
      <label className="ui-field">{hold?'Hold reason':purposes.find(p=>p.id===purpose)?.detail}<input className="ui-input" value={detail} onChange={e=>setDetail(e.target.value)} required minLength={hold?5:1} maxLength={hold||purpose==='other'?240:120}/></label>
      <p className="ui-hint sr-field-note">{hold?'Private to room managers.':purpose==='other'?'Members placed in a group can see this purpose.':'Private to you and room managers.'}</p>
     </div>
-    <div className="ui-glass sr-form-card">
+    <div className="sr-form-card">
      <div className="sr-two">
-      <label className="ui-field">Start<select className="ui-input" aria-label="Start" value={start??''} required onChange={e=>{setStart(Number(e.target.value));setEnd(null);}}><option value="" disabled>Select start</option>{startChoices.map(n=><option key={n} value={n}>{clock(n)}</option>)}</select></label>
-      <label className="ui-field">End<select className="ui-input" aria-label="End" value={end??''} required disabled={start===null} onChange={e=>setEnd(Number(e.target.value))}><option value="" disabled>Select end</option>{ends.map(n=><option key={n} value={n}>{clock(n)}</option>)}</select></label>
+      <RoomPicker label="Start" value={start===null?'':String(start)} placeholder="Select start" onChange={value=>{setStart(Number(value));setEnd(null);}} options={timeChoices(startChoices)}/>
+      <RoomPicker label="End" value={end===null?'':String(end)} placeholder="Select end" disabled={start===null} onChange={value=>setEnd(Number(value))} options={timeChoices(ends)}/>
      </div>
      {!startChoices.length&&<p role="status" className="ui-hint">No available times. Choose a different resource or date.</p>}
     </div>
     <button className="ui-button ui-button-block" disabled={busy||!rangeOk||!detail.trim()}>{busy?'Checking…':'Review reservation'}<ArrowRight size={18}/></button>
    </form>:<>
-    <div className="ui-glass sr-review">
-     <span className="sr-review-icon" aria-hidden="true"><KindIcon kind={s.resources.find(r=>r.id===resource)?.kind} size={40}/></span>
+    <div className="sr-review">
      <h3>{resourceNames(s.resources,priority&&plan?plan.resourceIds:selection)}</h3>
      <p>{longDay(s.day)}, Las Vegas</p>
      <dl className="ui-pairs sr-summary"><dt>Time</dt><dd>{clock(start!)} to {clock(end!)}</dd><dt>Duration</dt><dd>{duration(end!-start!)}</dd><dt>{hold?'Hold reason':'Purpose'}</dt><dd>{hold?detail:purposeLabel(purpose)}</dd></dl>
     </div>
     {priority&&plan?<Callout icon={<FileText size={22}/>} title={plan.affected.length?'What happens to the other booking':'This time is free'}>{plan.affected.length?plan.affected.map(takeoverSentence).join(' '):'Nothing else changes.'}</Callout>
-    :<Callout icon={<FileText size={22}/>} title="Ready when you are">The server rechecks availability when you confirm.</Callout>}
+    :<p className="ui-hint">Availability is checked when you confirm.</p>}
     <div className="sr-sheet-actions">
      <button type="button" className="ui-button ui-button-block" disabled={busy} onClick={()=>{void confirm();}}>{busy?'Saving…':'Confirm reservation'}</button>
      <button type="button" className="ui-button ui-button-secondary ui-button-block" disabled={busy} onClick={revise}>Back to edit</button>

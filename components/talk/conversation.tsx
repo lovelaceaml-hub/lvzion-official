@@ -71,6 +71,38 @@ export default function TalkConversation({spaceId,header,workspace,back}:{spaceI
  const stick=useRef(true),readSent=useRef(''),olderRef=useRef<Message[]>([]);
  const scrollPane=useCallback(()=>v2&&window.matchMedia('(min-width:640px)').matches?
   root.current?.closest<HTMLElement>('.talk-workspace-detail')??null:null,[v2]);
+ // The visual viewport can shrink without resizing the page when the software keyboard opens.
+ const hasView=Boolean(view);
+ useEffect(()=>{
+  const room=root.current,viewport=window.visualViewport;
+  if(!room||!viewport)return;
+  const scope=room.closest<HTMLElement>('.talk-workspace')??room;
+  let keyboardComposer:Element|null=null;
+  const reset=()=>{
+   keyboardComposer=null;
+   delete scope.dataset.talkKeyboard;
+   for(const name of ['--talk-keyboard-bottom','--talk-visible-top','--talk-visible-height'])scope.style.removeProperty(name);
+  };
+  const fit=()=>{
+   const focused=document.activeElement;
+   const composer=focused?.closest('.talk-composer');
+   if(!room.contains(focused)||!composer||viewport.scale!==1||window.innerHeight-viewport.height<120){reset();return;}
+   // Focusing Send or an attachment button must not move the composer before pointer-up.
+   if(focused?.matches('.talk-input'))keyboardComposer=composer;
+   if(composer!==keyboardComposer){reset();return;}
+   scope.dataset.talkKeyboard='';
+   scope.style.setProperty('--talk-keyboard-bottom',Math.max(0,window.innerHeight-viewport.height-viewport.offsetTop)+'px');
+   scope.style.setProperty('--talk-visible-top',viewport.offsetTop+'px');
+   scope.style.setProperty('--talk-visible-height',viewport.height+'px');
+  };
+  viewport.addEventListener('resize',fit);viewport.addEventListener('scroll',fit);
+  const focusOut=(event:FocusEvent)=>{if(!room.contains(event.relatedTarget as Node))reset();};
+  room.addEventListener('focusin',fit);room.addEventListener('focusout',focusOut);
+  return()=>{
+   viewport.removeEventListener('resize',fit);viewport.removeEventListener('scroll',fit);
+   room.removeEventListener('focusin',fit);room.removeEventListener('focusout',focusOut);reset();
+  };
+ },[hasView]);
  const scrollHeight=()=>scrollPane()?.scrollHeight??document.documentElement.scrollHeight;
  const bottom=useCallback((behavior:ScrollBehavior='auto')=>{
   const pane=scrollPane();
@@ -183,15 +215,22 @@ export default function TalkConversation({spaceId,header,workspace,back}:{spaceI
  // Stay at the newest message unless the member has scrolled up to read.
  useLayoutEffect(()=>{if(stick.current)bottom();},[messages.length,view,bottom]);
  useEffect(()=>{
-  const onScroll=()=>{
+  const onScroll=(event:Event)=>{
    const pane=scrollPane();
+   if(pane?event.target!==pane:event.target!==document&&event.target!==window)return;
    const gap=pane?pane.scrollHeight-pane.scrollTop-pane.clientHeight:document.documentElement.scrollHeight-window.scrollY-window.innerHeight;
    stick.current=gap<120;setAtEnd(gap<120);setAway(gap>400);
   };
   // A wide conversation scrolls inside the workspace. Capture that scroll as well as the phone page's.
   window.addEventListener('scroll',onScroll,{capture:v2,passive:true});
-  return()=>window.removeEventListener('scroll',onScroll,v2);
- },[scrollPane,v2]);
+  // Opening Little or folding the device changes the viewport without changing the message data.
+  const pane=root.current?.closest<HTMLElement>('.talk-workspace-detail');
+  const resized=()=>{if(stick.current)bottom();};
+  const observer=pane?new ResizeObserver(resized):null;
+  if(pane)observer?.observe(pane);
+  window.addEventListener('resize',resized);
+  return()=>{window.removeEventListener('scroll',onScroll,v2);window.removeEventListener('resize',resized);observer?.disconnect();};
+ },[bottom,hasView,scrollPane,v2]);
  useEffect(()=>{const d=sheet.current;if(!d)return;if(actions&&!d.open)d.showModal();if(!actions&&d.open)d.close();},[actions]);
 
  async function loadOlder(){
@@ -287,7 +326,7 @@ export default function TalkConversation({spaceId,header,workspace,back}:{spaceI
    {error?.status===401&&<a className="ui-button" href={signInFrom('/talk/'+spaceId)}>Sign in</a>}
   </div>:<div className="ui-glass talk-empty"><EmptyState icon={<MessageCircle/>} title={error?'Not available right now':'Opening the conversation'} role="status"
    action={error&&error.status!==403&&error.status!==401?<button type="button" className="ui-button" onClick={()=>{void load();}}>Try again</button>:error?.status===401?<a className="ui-button" href={signInFrom('/talk/'+spaceId)}>Sign in</a>:undefined}>
-   {error?.text??'One moment…'}</EmptyState></div>}
+   {error?.text}</EmptyState></div>}
  </div>;
 
  const space=view.space;
@@ -302,7 +341,7 @@ export default function TalkConversation({spaceId,header,workspace,back}:{spaceI
    {view.pinned.slice(0,3).map(m=><a key={m.id} href={'#m-'+m.id} className="talk-pin" onClick={e=>void openPin(e,m.id)}><Pin size={16}/><span><strong>{who(m)}</strong> {m.body??(m.forward?'Forwarded message':'Picture or file')}</span></a>)}
   </section>}
   {hasOlder&&<button type="button" className="ui-text-action talk-older" onClick={()=>{void loadOlder();}}>Show earlier messages</button>}
-  {messages.length===0?<div className="talk-empty-box"><p>No messages yet. Say hello to {space.kind==='group'?'your group':space.kind==='unit'?'your unit':leaderRoom?'your fellow leaders':'your department'}.</p></div>:
+  {messages.length===0?<div className="talk-empty-box"><p>No messages yet.</p></div>:
   <ol ref={list} className="talk-list" aria-label={'Messages in '+space.name}>
    {messages.map((m,i)=>{
     const prev=messages[i-1],first=startsGroup(prev,m);
@@ -332,6 +371,7 @@ export default function TalkConversation({spaceId,header,workspace,back}:{spaceI
 
   <dialog ref={sheet} className="ui-sheet talk-actions" aria-label="Message actions" onClose={()=>setActions(null)} onClick={e=>{if(e.target===sheet.current)setActions(null);}}>
    {actions&&<div className="ui-sheet-body">
+    <header className="talk-sheet-head"><h2>Message actions</h2></header>
     <div className="talk-quick" role="group" aria-label="React">
      {QUICK.map(e=><button key={e} type="button" aria-label={'React with '+e} aria-pressed={actions.reactions.some(r=>r.emoji===e&&r.mine)} onClick={()=>{react(actions,e);setActions(null);}}>{e}</button>)}
      <button type="button" aria-label="More emoji" onClick={()=>{setPicker(actions);setActions(null);}}><Smile size={22}/></button>
@@ -347,8 +387,8 @@ export default function TalkConversation({spaceId,header,workspace,back}:{spaceI
      {actions.canPin&&<button type="button" onClick={()=>{void send('message.pin',{messageId:actions.id,pinned:!actions.pinned});setActions(null);}}>{actions.pinned?'Unpin':'Pin as an announcement'}</button>}
      {actions.poll?.canClose&&<button type="button" onClick={()=>{const m=actions;setActions(null);if(window.confirm('Close this poll? Nobody can vote after that.'))void send('poll.close',{messageId:m.id});}}>Close poll</button>}
      {actions.canClose&&<button type="button" onClick={()=>{void send('thread.close',{messageId:actions.id,closed:!actions.repliesClosed});setActions(null);}}>{actions.repliesClosed?'Open replies':'Close replies'}</button>}
-     {!actions.parentId&&actions.muted&&<button type="button" onClick={()=>{void send('thread.mute',{messageId:actions.id,muted:false});setActions(null);}}>Tell me about replies again</button>}
-     {!actions.parentId&&!actions.muted&&(actions.mine||actions.forMe||actions.replyNew>0)&&<button type="button" onClick={()=>{void send('thread.mute',{messageId:actions.id,muted:true});setActions(null);}}>Stop telling me about this</button>}
+     {!actions.parentId&&actions.muted&&<button type="button" onClick={()=>{void send('thread.mute',{messageId:actions.id,muted:false});setActions(null);}}>Unmute thread</button>}
+     {!actions.parentId&&!actions.muted&&(actions.mine||actions.forMe||actions.replyNew>0)&&<button type="button" onClick={()=>{void send('thread.mute',{messageId:actions.id,muted:true});setActions(null);}}>Mute thread</button>}
      {reportingEnabled&&actions.kind==='message'&&!actions.removed&&<button type="button" onClick={()=>{
       sheet.current?.close();setActions(null);setNotice('');setReporting(actions.id);
      }}>Report post</button>}

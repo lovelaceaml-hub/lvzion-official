@@ -16,14 +16,13 @@ export default async function AuthorizedModuleLanding({params}:{params:Promise<{
  return <div className="ui-page">
   <AppHeader homeHref="/members"/>
   <main className="ui-main ui-narrow">
-   <p className="ui-kicker">Authorized app</p>
    <h1 className="ui-title">{module.name}</h1>
-   <p className="ui-lede">{module.description||'Module description is not available.'}</p>
+   {module.description&&<p className="ui-lede">{module.description}</p>}
    <section className="ui-notice">
-    <strong>Module integration pending</strong>
-    <p>The app is explicitly assigned to your account, but its individual functions have not yet been implemented in this shared platform. No personal records are displayed here.</p>
+    <strong>Coming soon</strong>
+    <p>You have access to this app. Its tools aren’t available in LV Zion yet.</p>
    </section>
-   <a className="ui-link" href="/members">Back to Home</a>
+   <a className="ui-button" href="/members">Back to Home</a>
   </main>
  </div>;
 }

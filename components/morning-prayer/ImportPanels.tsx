@@ -3,7 +3,7 @@ import {useRef,useState} from 'react';
 import {ArrowUp,FileText} from '../home-icons';
 import styles from './morning-prayer.module.css';
 import {CardSummary} from './parts';
-import {dayLabel,postJSON} from './shared';
+import {dayLabel,type WorkMissionRequests} from './shared';
 import {IMPORT_PART,parsePwp,parseSchedule,parts} from '../../lib/morning-prayer/import';
 import type {PwpWeek,ScheduleRow} from '../../lib/morning-prayer/import';
 
@@ -12,7 +12,7 @@ type PlanRow={date:string;status:'new'|'unchanged'|'update'|'conflict';kind:'gat
 /** sent: the exact rows this review covers; Save sends these, never a file chosen later. */
 type Preview={rows:PlanRow[];missing:string[];version:number;sent:ScheduleRow[]};
 type Saved={version:number;added?:number;updated?:number;unchanged?:number;kept?:string[];published?:number};
-type Props={busy:boolean;version:number;onReload:()=>Promise<boolean>;onNotice:(message:string)=>void};
+type Props={requests:WorkMissionRequests;busy:boolean;version:number;onReload:()=>Promise<boolean>;onNotice:(message:string)=>void};
 
 const STATUS:Record<PlanRow['status'],string>={new:'New',unchanged:'Same',update:'Changes',conflict:'Kept: changed in the app'};
 const hostWords=(r:PlanRow)=>r.kind==='app_day'?'Pray Daily app day':!r.hostName?'Open':
@@ -20,10 +20,10 @@ const hostWords=(r:PlanRow)=>r.kind==='app_day'?'Pray Daily app day':!r.hostName
 const readFile=(file:File)=>file.text();
 
 /** Saves parts one after another, each on the version the last one returned. */
-async function saveParts<T>(version:number,chunks:T[][],action:(chunk:T[])=>Record<string,unknown>){
+async function saveParts<T>(requests:WorkMissionRequests,version:number,chunks:T[][],action:(chunk:T[])=>Record<string,unknown>){
  const total:Required<Omit<Saved,'version'|'published'>>={added:0,updated:0,unchanged:0,kept:[]};
  for(const chunk of chunks){
-  const saved=await postJSON<Saved>('/api/morning-prayer/import',{key:crypto.randomUUID(),expectedVersion:version,action:action(chunk)},'The import could not be saved.');
+  const saved=await requests.post<Saved>('/api/morning-prayer/import',{key:crypto.randomUUID(),expectedVersion:version,action:action(chunk)},'The import could not be saved.');
   version=saved.version;total.added+=saved.added||0;total.updated+=saved.updated||0;total.unchanged+=saved.unchanged||0;total.kept.push(...(saved.kept||[]));
  }
  return total;
@@ -33,7 +33,7 @@ async function saveParts<T>(version:number,chunks:T[][],action:(chunk:T[])=>Reco
  * The year's schedule: choose the CSV, review what each date becomes, tick that it matches the
  * official schedule, then save. Dates changed in the app are kept; dates the file leaves out stay.
  */
-export function ScheduleImport({busy,onReload,onNotice}:Props){
+export function ScheduleImport({requests,busy,onReload,onNotice}:Props){
  const [rows,setRows]=useState<ScheduleRow[]>([]),[problems,setProblems]=useState<string[]>([]);
  const [preview,setPreview]=useState<Preview|null>(null),[checked,setChecked]=useState(false),[working,setWorking]=useState(false);
  const pick=useRef(0); // each file choice starts a new review; an older answer is dropped
@@ -48,7 +48,7 @@ export function ScheduleImport({busy,onReload,onNotice}:Props){
  async function review(){
   const mine=pick.current,sent=rows;
   setWorking(true);
-  try{const p=await postJSON<Omit<Preview,'sent'>>('/api/morning-prayer/import/preview',{rows:sent},'The file could not be reviewed.');
+  try{const p=await requests.post<Omit<Preview,'sent'>>('/api/morning-prayer/import/preview',{rows:sent},'The file could not be reviewed.');
    if(mine===pick.current)setPreview({...p,sent});}
   catch(e){if(mine===pick.current)onNotice(e instanceof Error?e.message:'The file could not be reviewed.');}
   finally{setWorking(false);}
@@ -58,7 +58,7 @@ export function ScheduleImport({busy,onReload,onNotice}:Props){
   setWorking(true);
   try{
    const paired=preview.sent.map((row,i)=>({row,key:preview.rows[i].reviewKey}));
-   const done=await saveParts(preview.version,parts(paired,IMPORT_PART),chunk=>({type:'schedule_import',rows:chunk.map(p=>p.row),reviewed:chunk.map(p=>p.key),checked:true}));
+   const done=await saveParts(requests,preview.version,parts(paired,IMPORT_PART),chunk=>({type:'schedule_import',rows:chunk.map(p=>p.row),reviewed:chunk.map(p=>p.key),checked:true}));
    await onReload();setPreview(null);setChecked(false);setRows([]);
    onNotice('Schedule saved: '+done.added+' added, '+done.updated+' changed, '+done.unchanged+' already the same'+
     (done.kept.length?'; '+done.kept.length+' kept because they were changed in the app.':'.'));
@@ -96,7 +96,7 @@ export function ScheduleImport({busy,onReload,onNotice}:Props){
 }
 
 /** PWP weeks from the PWP sheet: saved as checked drafts with their days, then published in one step. */
-export function PwpImport({busy,version,onReload,onNotice,canEdit,canPublish}:Props&{canEdit:boolean;canPublish:boolean}){
+export function PwpImport({requests,busy,version,onReload,onNotice,canEdit,canPublish}:Props&{canEdit:boolean;canPublish:boolean}){
  const [weeks,setWeeks]=useState<PwpWeek[]>([]),[problems,setProblems]=useState<string[]>([]),[checked,setChecked]=useState(false),[working,setWorking]=useState(false);
  const pick=useRef(0); // only the latest file choice may fill the list
  async function choose(file:File|undefined){
@@ -109,7 +109,7 @@ export function PwpImport({busy,version,onReload,onNotice,canEdit,canPublish}:Pr
  async function save(){
   setWorking(true);
   try{
-   const done=await saveParts(version,parts(weeks,60),chunk=>({type:'pwp_import',weeks:chunk,checked:true}));
+   const done=await saveParts(requests,version,parts(weeks,60),chunk=>({type:'pwp_import',weeks:chunk,checked:true}));
    await onReload();setWeeks([]);setChecked(false);
    onNotice('PWP weeks saved as drafts: '+done.added+' new, '+done.updated+' changed, '+done.unchanged+' already the same.');
   }catch(e){onNotice(e instanceof Error?e.message:'The PWP import stopped.');await onReload();}
@@ -117,7 +117,7 @@ export function PwpImport({busy,version,onReload,onNotice,canEdit,canPublish}:Pr
  }
  async function publish(){
   setWorking(true);
-  try{const done=await postJSON<Saved>('/api/morning-prayer/import',{key:crypto.randomUUID(),expectedVersion:version,action:{type:'publish_checked'}},'Publishing failed.');
+  try{const done=await requests.post<Saved>('/api/morning-prayer/import',{key:crypto.randomUUID(),expectedVersion:version,action:{type:'publish_checked'}},'Publishing failed.');
    await onReload();onNotice(done.published?'Published '+done.published+' drafts.':'Nothing was waiting to be published.');}
   catch(e){onNotice(e instanceof Error?e.message:'Publishing failed.');}
   finally{setWorking(false);}

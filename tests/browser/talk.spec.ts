@@ -146,7 +146,7 @@ test('replies one level deep, @mentions with a picker, for-you counts, closing r
   await page.getByRole('link',{name:/Demo Group A board/}).click();
   await ask.getByRole('button',{name:'1 reply, 1 new'}).click();
   await expect(thread.locator('.talk-msg').filter({hasText:'six chairs'})).toBeVisible();
-  await expect(thread.getByRole('button',{name:'Stop telling me about this'})).toBeVisible();
+  await expect(thread.getByRole('button',{name:'Mute thread'})).toBeVisible();
   await expect(thread.getByRole('button',{name:'Close replies',exact:true})).toHaveCount(0);
   await thread.getByRole('button',{name:'Close replies view'}).click();
   await expect(ask.getByRole('button',{name:'1 reply'})).toBeVisible();
@@ -573,4 +573,66 @@ test('duty department space: the next service, a live cover card with I can cove
   await expect(page.getByRole('link',{name:/Demo Group/}).first()).toBeVisible();
   await expect(page.getByRole('link',{name:/Usher Brothers team/})).toHaveCount(0);
  }finally{await gg.close();}
+});
+
+test('conversation controls fit a crowded phone and keep a failed attachment identifiable',async({page})=>{
+ await page.setViewportSize({width:320,height:650});
+ const fixture=await openGroupGoals(page,{as:member.isla,path:'/talk'});
+ try{
+  await page.getByRole('link',{name:/Demo Group A board/}).click();
+  const empty=page.locator('.talk > .talk-empty-box');
+  await expect(empty).toHaveText('No messages yet.');
+  expect(await empty.evaluate(node=>getComputedStyle(node).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
+  const composer=page.locator('.talk-dock .talk-composer');
+  const draft=composer.getByPlaceholder('Message Demo Group A');
+  await draft.fill('Fictional setup update');
+  await draft.focus();
+  await expect(draft).toBeFocused();
+  await expect(composer.getByRole('button',{name:'Send later'})).toBeVisible();
+  await composer.getByRole('button',{name:'Send later'}).click();
+  const schedule=page.getByRole('dialog',{name:'Send later'});
+  const choices=schedule.getByRole('group',{name:'When to send'});
+  await expect(choices.getByRole('radio',{name:'Tomorrow morning, 9 AM'})).toBeChecked();
+  const timeRow=choices.getByText('Tomorrow morning, 9 AM',{exact:true}).locator('xpath=ancestor::label');
+  expect((await timeRow.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await page.evaluate(()=>document.documentElement.style.setProperty('--lvz-text-md','32px'));
+  const [row,caption]=await Promise.all([
+   timeRow.boundingBox(),timeRow.getByText('Tomorrow morning, 9 AM',{exact:true}).boundingBox(),
+  ]);
+  expect(row!.height).toBeGreaterThanOrEqual(caption!.height);
+  await page.evaluate(()=>document.documentElement.style.removeProperty('--lvz-text-md'));
+  await schedule.getByRole('radio',{name:'Pick a time'}).check();
+  await expect(schedule.getByLabel('Date and time')).toBeVisible();
+  await schedule.getByRole('button',{name:'Cancel'}).click();
+  await expect(draft).toHaveValue('Fictional setup update');
+  await page.route('**/__test-upload/**',route=>route.fulfill({status:503}));
+  const name='Fictional-setup-file-with-a-long-name.png';
+  await composer.locator('input[type=file]').setInputFiles({name,mimeType:'image/png',buffer:PNG});
+  const attachments=composer.getByRole('list',{name:'Attachments'});
+  await expect(attachments.getByText(name,{exact:true})).toBeVisible();
+  await expect(attachments.getByText('Upload failed')).toBeVisible();
+  const remove=attachments.getByRole('button',{name:'Remove '+name});
+  await expect(remove).toBeVisible();
+  for(const control of await composer.getByRole('button').all()){
+   const box=(await control.boundingBox())!;
+   expect(box.width).toBeGreaterThanOrEqual(44);
+   expect(box.x+box.width).toBeLessThanOrEqual(321);
+  }
+  await remove.press('Enter');
+  await expect(composer.getByRole('button',{name:'Add pictures or files'})).toBeFocused();
+  await expect(draft).toHaveValue('Fictional setup update');
+  await composer.getByRole('button',{name:'Send',exact:true}).click();
+  await page.getByRole('button',{name:/Actions for/}).click();
+  const actions=page.getByRole('dialog',{name:'Message actions'});
+  await expect(actions.getByRole('heading',{name:'Message actions'})).toBeVisible();
+  const reactions=actions.getByRole('group',{name:'React'});
+  for(const control of await reactions.getByRole('button').all()){
+   const box=(await control.boundingBox())!;
+   expect(box.width).toBeGreaterThanOrEqual(44);
+   expect(box.x+box.width).toBeLessThanOrEqual(321);
+  }
+  await page.keyboard.press('Escape');
+  await expect(actions).toBeHidden();
+  await expect(page.getByRole('button',{name:/Actions for/})).toBeFocused();
+ }finally{await fixture.close();}
 });

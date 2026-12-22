@@ -1,16 +1,17 @@
 'use client';
+import {MY_WEEK} from '../lib/home/member-area';
 import {createContext,useContext,useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {usePathname} from 'next/navigation';
 import AppSwitcher from './app-switcher';
 import FrameDrawer from './frame-drawer';
 import AssistantHost from './assistant/host';
-import {Bell,CalendarDays,ClipboardList,Clock3,Contrast,Grid2X2,Heart,House,Info,LogIn,Menu,Monitor,Music,DoorOpen,UsersRound,UserRound,MoreHorizontal,Search,Sun,Target,MessageCircle,X} from './home-icons';
-import {moduleStyleFor} from '../lib/module-styles';
+import {BookOpen,Film,MapPin,Bell,CalendarDays,ClipboardList,Clock3,Contrast,Grid2X2,Heart,House,Info,LogIn,Menu,Monitor,Music,DoorOpen,UsersRound,UserRound,MoreHorizontal,Search,Sun,Target,MessageCircle,X} from './home-icons';
+import {moduleStyleFor,usesCompactLayout} from '../lib/module-styles';
 import './app-frame.css';
 import {signInFrom} from '../lib/sign-in-return';
 import {clearNeeds} from '../lib/frame/needs';
 import {APPS_OPEN} from '../lib/frame/events';
-const icons={home:House,calendar:CalendarDays,clock:Clock3,apps:Grid2X2,people:UsersRound,user:UserRound,display:Monitor,room:DoorOpen,bell:Bell,info:Info,more:MoreHorizontal,sun:Sun,contrast:Contrast,heart:Heart,music:Music,clipboard:ClipboardList,target:Target,chat:MessageCircle};
+const icons={location:MapPin,book:BookOpen,film:Film,home:House,calendar:CalendarDays,clock:Clock3,apps:Grid2X2,people:UsersRound,user:UserRound,display:Monitor,room:DoorOpen,bell:Bell,info:Info,more:MoreHorizontal,sun:Sun,contrast:Contrast,heart:Heart,music:Music,clipboard:ClipboardList,target:Target,chat:MessageCircle};
 type IconName=keyof typeof icons;
 /** short: an optional shorter visible dock label; the accessible name stays label. */
 export type FrameAction={label:string;short?:string;icon:IconName;onClick?:()=>void;href?:string;active?:boolean;disabled?:boolean};
@@ -36,11 +37,11 @@ export function FrameControls(props:Controls){
 const publicRoutes=['/sign-in','/sign-up','/signup','/reset-password','/request-access','/activate','/auth','/install','/concert','/mothers-love'];
 export const isPublicRoute=(path:string)=>path==='/'||publicRoutes.some(r=>path===r||path.startsWith(r+'/'));
 function routeDetails(path:string):{title:string;icon:IconName}{
- if(path==='/appearance')return{title:'Appearance',icon:'contrast'};
+ if(path==='/appearance')return{title:'LV Zion',icon:'contrast'};
  const style=moduleStyleFor(path);
  if(style)return{title:style.title,icon:style.icon};
  if(path.startsWith('/modules/'))return{title:path.split('/')[2].split('-').filter(Boolean).map(s=>s[0].toUpperCase()+s.slice(1)).join(' ')||'Apps',icon:'apps'};
- if(path==='/install')return{title:'Install LV Zion',icon:'apps'};
+ if(path==='/install')return{title:'LV Zion',icon:'apps'};
  return{title:'LV Zion',icon:'home'};
 }
 /**
@@ -148,6 +149,11 @@ export default function AppFrame({children}:{children:ReactNode}){
   window.addEventListener(APPS_OPEN,show);
   return()=>window.removeEventListener(APPS_OPEN,show);
  },[]);
+ const left:FrameAction=controls?.left??{label:'My Week',icon:'calendar' as const,href:MY_WEEK};
+ const right:FrameAction=controls?.right??{label:'Profile',icon:'user' as const,href:'/members/manage?tab=profile'};
+ // Only remeasure for a different selection or layout. A module may register
+ // fresh callbacks on every keystroke without moving any of the tabs.
+ const home:FrameAction=controls?.home??{label:'Home',icon:'home' as const,onClick:controls?.onHome,href:controls?.onHome?undefined:'/members',active:path==='/members'};
  // One pill element slides (transform) to the active dock item; it hides when nothing in the dock is current.
  // The same pill moves down the side rail when the tabs stand vertically (iPhone Duo and phones on their side).
  useLayoutEffect(()=>{
@@ -164,10 +170,8 @@ export default function AppFrame({children}:{children:ReactNode}){
   const watch=typeof ResizeObserver==='undefined'||!nav.current?null:new ResizeObserver(place);
   if(watch&&nav.current)watch.observe(nav.current);
   return()=>{window.removeEventListener('resize',place);watch?.disconnect();};
- });
+ },[signedOut,immersive,path,rail,moduleKey,home.active,home.label,home.short,left.active,left.label,left.short,right.active,right.label,right.short,controls?.moreActive]);
  useEffect(()=>{if(more)menu.current?.showModal();else menu.current?.close();},[more]);
- const left=controls?.left??{label:'My Week',icon:'calendar' as const,href:'/members'};
- const right=controls?.right??{label:'Profile',icon:'user' as const,href:'/members/manage?tab=profile'};
  const avatar=controls?.name?initials(controls.name):name;
  const title=controls?.title??details.title;
  function action(item:FrameAction,dock=false){const Symbol=icons[item.icon];const inner=<><Symbol size={22}/><span>{item.short??item.label}</span></>;const name=item.short&&item.short!==item.label?item.label:undefined;const tip=dock?item.label:undefined;
@@ -180,7 +184,7 @@ export default function AppFrame({children}:{children:ReactNode}){
  }
  const openApps=()=>controls?.onApps?controls.onApps():setApps(true);
  return <Register.Provider value={setRegistration}>
-  {immersive?children:<div className="app-frame" data-route={path} data-lvz-module={moduleKey??undefined} data-signed-out={signedOut} data-header-content={Boolean(controls?.headerContent)} data-viewport={Boolean(controls?.viewport)} data-dock="icons" data-rail={rail&&!signedOut&&moduleKey!=='concert'?rail:undefined} data-drawer={drawer?'open':undefined}>
+  {immersive?children:<div className="app-frame" data-route={path} data-lvz-compact={usesCompactLayout(path,moduleKey)||undefined} data-lvz-module={moduleKey??undefined} data-signed-out={signedOut} data-header-content={Boolean(controls?.headerContent)} data-viewport={Boolean(controls?.viewport)} data-dock="icons" data-rail={rail&&!signedOut&&moduleKey!=='concert'?rail:undefined} data-drawer={drawer?'open':undefined}>
    <header className="app-frame-header" aria-label="Application header">
     {signedOut?<>
      <a className="app-frame-heading app-frame-brand" href="/" aria-label={`${title}. Go to Home`}><strong>{title}</strong></a>
@@ -199,7 +203,7 @@ export default function AppFrame({children}:{children:ReactNode}){
    <div className="app-frame-content">{children}</div>
    {signedOut?null:<nav ref={nav} className="app-frame-nav" aria-label="Main navigation">
     <span ref={pill} className="app-frame-pill" aria-hidden="true" data-hidden="true"/>
-    {action(controls?.home??{label:'Home',icon:'home',onClick:controls?.onHome,href:controls?.onHome?undefined:'/members',active:path==='/members'},true)}
+    {action(home,true)}
     {action(left,true)}
     {action(right,true)}
     <button type="button" title="More" aria-current={controls?.moreActive?'page':undefined} aria-haspopup={controls?.onMore?undefined:'dialog'} onClick={()=>controls?.onMore?controls.onMore():setMore(true)}><MoreHorizontal size={24}/><span>More</span></button>
