@@ -10,9 +10,11 @@ function swapSlot(b){
  }
  b.next=r.id;b.phase='pop';b.since=S.t;b.el?.querySelector('.orb-life')?.classList.add('orb-pop');emit(b.x+b.d/2,b.y+b.d/2,16,catalog[r.ids[0]-1].color);log('bubble_pop',{scene:S.s,id:b.id,age:S.t-b.born})
 }
-function tickSlots(dt){
+function tickSlots(dt,readingDt){
  if(!V.root?.isConnected||active||transition||S.still||['offline','neutral','empty'].includes(S.mode))return;
  V.clock+=dt;
+ // Keep readable page durations independent of the physics step.
+ V.readingClock+=readingDt;
  const d=sceneDescriptor();
  if(d.tick){d.tick(dt);return}
  if(!d.floaters)return;
@@ -20,7 +22,7 @@ function tickSlots(dt){
  for(const a of [...V.actors]){
   if(!a.reading)a.reading=slots.find(b=>b.key===a.key)?.reading;
   if(a.reading)a.minRead=a.reading.pages.reduce((n,p)=>n+Math.max(9,p.length/14),0);
-  if(a.life==='steady')tickCirclePages(a,V.clock);
+  if(a.life==='steady')tickCirclePages(a,V.readingClock);
   const age=V.clock-a.lifeAt;
   if(a.life==='swelling'&&age>=.72){
    const kind=d.burst;burstAt(a.screenX,a.screenY,kind,44,a.d*.48);
@@ -123,7 +125,7 @@ function installNext(a){
  let r=S.pool.find(r=>r.id===a.nextId);if(!eligible(r)){a.nextId=null;a.life='steady';return}
  a.id=r.id;S.lastShown.set(r.id,S.t);markShown(r.id);a.el.dataset.recordId=r.id;a.el.style.setProperty('--tint',catalog[r.ids[0]-1].color);
  // Larger messages keep a circle, using automatic verbatim page composition.
- a.el.innerHTML=`<div class="orb-life">${completeOrb(r,a.d)}</div>`;bindNumbers(a.el);a.reading=fitCircle(a.el,r,a.d,V.clock);
+ a.el.innerHTML=`<div class="orb-life">${completeOrb(r,a.d)}</div>`;bindNumbers(a.el);a.reading=fitCircle(a.el,r,a.d,V.readingClock);
  const b=slots.find(x=>x.key===a.key);if(b){b.id=r.id;b.reading=a.reading;b.born=S.t}
  a.nextId=null;a.born=V.clock;a.retireAt=V.clock+26+a.rng()*8;
  a.homeX=clamp(a.x,180,1620);a.homeY=clamp(a.y,210,460);

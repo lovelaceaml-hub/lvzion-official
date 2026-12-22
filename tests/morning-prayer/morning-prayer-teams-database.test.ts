@@ -88,6 +88,55 @@ test('Work Mission teams preserve legacy reads before cutover and isolate data a
    assert.equal(roster.members.find(m=>m.id===member(102))?.moduleAccess,false);
   }
   await assert.rejects(home(104,null),forbidden);
+  const appointments=(team:Team)=>as<{teamLeaders:{id:string;appointed:boolean;signInReady:boolean;accountLinked:boolean}[]}>(101,team,'select public.mpg_owner_roster() v');
+  const appointAt=(actor:number,team:Team,version:number,id:string,type='team_leader_appoint',key=randomUUID())=>
+   as<{version:number}>(actor,team,'select public.mpg_owner_access($1,$2,$3) v',[version,key,{type,memberId:id}]);
+  const appoint=async(team:Team,id:string,type?:string)=>appointAt(101,team,(await home(101,team)).version,id,type);
+  const unlinked=member(105);
+  const before=(await appointments('brothers')).teamLeaders.find(row=>row.id===unlinked);
+  assert.deepEqual([before?.accountLinked,before?.signInReady],[false,false]);
+  const v=(await home(101,'brothers')).version;
+  await assert.rejects(appointAt(104,'brothers',v,unlinked),forbidden);
+  const key=randomUUID();
+  const saved=await appointAt(101,'brothers',v,unlinked,'team_leader_appoint',key);
+  assert.deepEqual(await appointAt(101,'brothers',v,unlinked,'team_leader_appoint',key),saved);
+  await assert.rejects(appointAt(101,'brothers',v,member(101)),{code:'40001'});
+  const pending=(await appointments('brothers')).teamLeaders.find(row=>row.id===unlinked);
+  assert.deepEqual([pending?.appointed,pending?.signInReady],[true,false]);
+  await assert.rejects(home(105,'brothers'),forbidden);
+  await appoint('sisters',member(101));
+  await appoint('sisters',member(101),'team_leader_remove');
+  assert.equal((await home(101,'sisters')).capabilities.includes('manage_schedule'),true);
+
+  await db.exec(`
+   insert into auth.users(id,email,email_confirmed_at) values('${auth(105)}','later@example.invalid',now());
+   insert into auth.sessions(id,user_id,created_at) values('${session(105)}','${auth(105)}',now());
+   insert into app_private.account_links(member_id,auth_user_id,username) values('${unlinked}','${auth(105)}','later_signup');`);
+  for(const capability of ['manage_schedule','review_requests','edit_materials','publish_materials']){
+   assert.equal((await home(105,'brothers')).capabilities.includes(capability),true);
+   assert.equal((await home(105,'sisters')).capabilities.includes(capability),false);
+  }
+  await assert.rejects(as(105,'brothers','select public.mpg_owner_roster() v'),forbidden);
+  await setMeeting(105,'brothers',{type:'set_series_meeting',url:'https://zoom.us/j/10000000004'});
+  await assert.rejects(setMeeting(105,'sisters',{type:'set_series_meeting',url:'https://zoom.us/j/10000000004'}),forbidden);
+  await db.query('update app_private.account_links set technical_enabled=false where member_id=$1',[unlinked]);
+  await assert.rejects(home(105,'brothers'),forbidden);
+  await db.query('update app_private.account_links set technical_enabled=true where member_id=$1',[unlinked]);
+  const placement=await one<string>('select id v from public.member_placements where member_id=$1 and ended_at is null',[unlinked]);
+  await db.transaction(async tx=>{
+   await tx.query("update public.members set status='intake' where id=$1",[unlinked]);
+   await tx.query('update public.member_placements set ended_at=clock_timestamp() where id=$1',[placement]);
+  });
+  assert.equal((await home(105,'brothers')).capabilities.includes('manage_schedule'),false);
+  await db.transaction(async tx=>{
+   await tx.query('update public.member_placements set ended_at=null where id=$1',[placement]);
+   await tx.query("update public.members set status='active' where id=$1",[unlinked]);
+  });
+  await appoint('sisters',unlinked);
+  await appoint('brothers',unlinked,'team_leader_remove');
+  assert.equal((await home(105,'brothers')).capabilities.includes('manage_schedule'),false);
+  assert.equal((await home(105,'sisters')).capabilities.includes('manage_schedule'),true);
+
   await assert.rejects(as(101,null,'select public.mpg_live_setup(1,gen_random_uuid(),$1) v',[{type:'create_occurrence'}]),forbidden);
   await assert.rejects(as(101,'brothers',"select public.mpg_workspace($1,'2026-12-01','2026-12-02') v",[sisters]),forbidden);
   await assert.rejects(as(101,'brothers','select public.mpg_command($1,1,gen_random_uuid(),$2) v',[sisters,{type:'assign'}]),forbidden);

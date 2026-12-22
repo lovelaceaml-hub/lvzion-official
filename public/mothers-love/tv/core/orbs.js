@@ -80,7 +80,7 @@ function rightBubbles(){
  return drawSlots(chosen,ps,{readerBounds:{maxW:1786,maxH:623}});
 }
 function safeScene(){const label=S.mode==='neutral'?'Recognitions paused':'Connection not verified';return `<div class="safe-panel"><div class="eyebrow">${label}</div><h1>The Words of<br>${shimmer('Mother’s Love')}</h1><p>${S.mode==='neutral'?'The operator has selected a neutral display.':'Names and messages stay hidden until display access is verified.'}</p><p class="serif">Where a mother’s love resides, peace abides.</p></div>`}
-function checkFullFits(){slots.forEach(b=>{const r=S.pool.find(x=>x.id===b.id);if(!r||!b.el)return;b.reading=fitCircle(b.el,r,b.d,V.clock);b.el.dataset.long=String(!smallFits(r))})}
+function checkFullFits(){slots.forEach(b=>{const r=S.pool.find(x=>x.id===b.id);if(!r||!b.el)return;b.reading=fitCircle(b.el,r,b.d,V.readingClock);b.el.dataset.long=String(!smallFits(r))})}
 function fullReader(r,w,h){return completeOrb(r,Math.min(w,h))}
 function fitCircle(el,r,d,clock=0,growBudget=null){
  const content=el.querySelector('.orb-content'),msg=el.querySelector('.message');if(!content||!msg)return null;

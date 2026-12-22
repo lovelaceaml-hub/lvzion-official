@@ -12,7 +12,7 @@ function init(){
  document.addEventListener('keydown',manualAdvanceKey);
  if(typeof window.matchMedia==='function'){
   const reduceMotionQuery=window.matchMedia('(prefers-reduced-motion: reduce)');
-  const updateReducedMotion=()=>{reducedMotionPreferred=reduceMotionQuery.matches;S.still=motionStill(S.motion,!S.playing);applyStill()};
+  const updateReducedMotion=()=>{lastFrame=performance.now();reducedMotionPreferred=reduceMotionQuery.matches;S.still=motionStill(S.motion,!S.playing);applyStill()};
   updateReducedMotion();
   reduceMotionQuery.addEventListener?.('change',updateReducedMotion);
  }
@@ -25,10 +25,10 @@ window.colorPolishRuntime={
  getState:runtimeState,
  visualState,
  setScene:id=>{if(S.mode==='normal')requestScene(sceneNumber(id),{force:true})},
- setPlaying:value=>{S.playing=value===true;S.still=motionStill(S.motion,!S.playing);applyStill()},
+ setPlaying:value=>{if(S.playing!==(value===true))lastFrame=performance.now();S.playing=value===true;S.still=motionStill(S.motion,!S.playing);applyStill()},
  setClock:ms=>{if(finiteNumber(ms)&&ms>=0){S.t=ms/1000;S.clockControlled=true;updateHeader();tickNumbers()}},
  step:stepRuntime,
- clear:()=>{S=blankState();bubbleClaims.clear();clearPresentation()},
+ clear:()=>{suspendedScene=null;S=blankState();bubbleClaims.clear();clearPresentation()},
  catalog:catalog.map(item=>({...item}))
 };
 

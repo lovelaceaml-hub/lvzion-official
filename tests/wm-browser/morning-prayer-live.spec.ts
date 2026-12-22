@@ -645,7 +645,7 @@ test('an expired team view offers to sign back in to the same team',async({page}
  let expired=false;
  await page.route('**/api/morning-prayer?**',route=>{
   expect(new URL(route.request().url()).searchParams.get('team')).toBe('sisters');
-  return expired?route.fulfill({status:401,json:{error:'Sign in to continue.'}}):route.fulfill({json:fixture(true)});
+  return expired?route.fulfill({status:401,json:{error:'Sign in to continue.'}}):route.fulfill({json:{...fixture(true),team:'sisters'}});
  });
  await page.goto('/modules/work-mission-teams-fixture?team=sisters');
  await expect(page.getByRole('heading',{name:'Your next gathering'})).toBeVisible();
@@ -653,4 +653,51 @@ test('an expired team view offers to sign back in to the same team',async({page}
  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
  await expect(page.locator('main').getByRole('link',{name:'Sign in',exact:true})).toHaveAttribute('href','/sign-in?continue=work-mission-sisters');
  await expect(page.getByRole('heading',{name:'Your next gathering'})).toHaveCount(0);
+});
+
+test('the owner can appoint and remove a team leader who has no sign-in yet',async({page})=>{
+ const records={brothers:{...fixture(true),team:'brothers'},sisters:{...fixture(true),team:'sisters'}};
+ const appointments={brothers:false,sisters:false};
+ const writes:{team:string;type:string;memberId:string}[]=[];
+ await page.route('**/api/morning-prayer**',route=>{
+  const url=new URL(route.request().url());
+  const value=url.searchParams.get('team');
+  if(value!=='brothers'&&value!=='sisters')return route.fulfill({status:400});
+  const workspace=records[value];
+  if(!url.pathname.endsWith('/access'))return route.fulfill({json:workspace});
+  if(route.request().method()==='GET')return route.fulfill({json:{ownerId:id(10),version:workspace.version,members:[],
+   teamLeaders:[{id:id(11),name:'Fictional Future Leader',appointed:appointments[value],canAppoint:true,accountLinked:false,signInReady:false}],
+  }});
+  const {action}=route.request().postDataJSON();
+  writes.push({team:value,...action});
+  appointments[value]=action.type==='team_leader_appoint';
+  workspace.version++;
+  return route.fulfill({json:{version:workspace.version}});
+ });
+ await page.setViewportSize({width:951,height:850});
+ await page.goto('/modules/work-mission-teams-fixture?team=brothers');
+ const openPeople=async()=>{
+  await page.getByRole('navigation',{name:'Morning Prayer sections'}).getByRole('button',{name:'Manage',exact:true}).click();
+  await page.getByRole('button',{name:'People',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Team leaders'})).toBeVisible();
+ };
+ await openPeople();
+ await pick(page,'Appoint team leader','Fictional Future Leader · Waiting for linked sign-in');
+ await page.getByRole('button',{name:'Appoint leader',exact:true}).click();
+ const remove=page.getByRole('button',{name:'Remove team appointment for Fictional Future Leader'});
+ await expect(remove).toBeVisible();
+ expect(writes).toEqual([{team:'brothers',type:'team_leader_appoint',memberId:id(11)}]);
+
+ await page.getByRole('group',{name:'Team'}).getByRole('button',{name:'Sisters',exact:true}).click();
+ await openPeople();
+ await expect(remove).toHaveCount(0);
+ await page.getByRole('group',{name:'Team'}).getByRole('button',{name:'Brothers',exact:true}).click();
+ await openPeople();
+ await expect(remove).toBeVisible();
+ page.once('dialog',dialog=>dialog.accept());
+ await remove.click();
+ await expect(remove).toHaveCount(0);
+ expect(writes.at(-1)).toEqual({team:'brothers',type:'team_leader_remove',memberId:id(11)});
+ await page.setViewportSize({width:320,height:780});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });

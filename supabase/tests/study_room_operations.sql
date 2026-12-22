@@ -3,15 +3,15 @@ begin;
 insert into auth.users(id,email,email_confirmed_at)
  select ('99999999-9999-4999-8999-'||lpad(n::text,12,'0'))::uuid,
   'ops-'||n||'@example.invalid',now()-interval '1 day'
- from unnest(array[101,103])n;
+ from unnest(array[101,108])n;
 insert into auth.sessions(id,user_id,created_at)
  select ('aaaaaaaa-aaaa-4aaa-8aaa-'||lpad(n::text,12,'0'))::uuid,
   ('99999999-9999-4999-8999-'||lpad(n::text,12,'0'))::uuid,now()-interval '1 hour'
- from unnest(array[101,103])n;
+ from unnest(array[101,108])n;
 insert into app_private.account_links(member_id,auth_user_id,username)
  select ('44444444-4444-4444-8444-'||lpad(n::text,12,'0'))::uuid,
   ('99999999-9999-4999-8999-'||lpad(n::text,12,'0'))::uuid,'ops_'||n
- from unnest(array[101,103])n;
+ from unnest(array[101,108])n;
 create function pg_temp.login(n integer) returns void language plpgsql as $$
 begin
  perform set_config('request.jwt.claim.sub','99999999-9999-4999-8999-'||lpad(n::text,12,'0'),true);
@@ -46,8 +46,8 @@ insert into app_private.module_access_grants(member_id,module_id,permission,reas
   '91000000-0000-4000-8000-000000000001',
   case when n=101 then 'manager' else 'viewer' end,
   'Fictional operations test grant',now()-interval '1 day'
- from unnest(array[101,103])n;
-select pg_temp.login(103);set local role authenticated;
+ from unnest(array[101,108])n;
+select pg_temp.login(108);set local role authenticated;
 select pg_temp.denied('select public.study_room_operations(null)','42501','ordinary viewer cannot read manager calendar');
 select pg_temp.denied($q$select public.study_room_operations('{"action":"resource.add"}')$q$,'42501','viewer cannot mutate inventory');
 select pg_temp.denied('select * from app_private.study_special_days','42501','private special-day rows inaccessible');
