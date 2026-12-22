@@ -1,6 +1,7 @@
 // Every part of lvz.app Little Assistant can read or propose changes in. Each area reuses the module's
 // own database functions and command parser, exactly as the module's own routes do, and always runs as
 // the signed-in member, so each module's existing permission checks decide what is visible and allowed.
+import {isWorkMissionTeam,type WorkMissionTeam} from './work-mission.ts';
 import type {ProjectedArea} from './field-lists.ts';
 import {parseCommand as parseWorship} from '../worship-duty/api-contract.ts';
 import {parseBookingCommand} from '../study-rooms/domain.ts';
@@ -13,8 +14,8 @@ import {parseCommand as parseMember} from '../contracts.ts';
 import {parseFeedbackCommand} from '../worship-duty/feedback-contract.ts';
 import {planForLittle,songsForLittle} from './worship-little.ts';
 
-export type RpcCall={rpc:string;args:Record<string,unknown>};
-export type ReadOptions={today:string;date?:string;query?:string};
+export type RpcCall={rpc:string;args:Record<string,unknown>;workMissionTeam?:WorkMissionTeam};
+export type ReadOptions={today:string;date?:string;query?:string;workMissionTeam?:WorkMissionTeam};
 export type Area={
  id:ProjectedArea;label:string;
  /** Routes that belong to this area, for the optional `page` field. */
@@ -99,8 +100,14 @@ export const AREAS:Area[]=[
   write:c=>{const x=parsePreaching(c);return{rpc:'preaching_command',args:{p_action:x.action,p_payload:x.payload,p_request_id:x.requestId}};}},
  {id:'morning-prayer',idKey:'key',label:'Work Mission Prayer',pages:['/modules/work-mission-prayer'],
   guide:'Morning prayer meetings for the next two weeks and the member\'s part in them. command is {key, expectedVersion, action} as the prayer app sends it.',
-  read:o=>{const from=day(o.date,o.today);return{rpc:'mpg_live_home',args:{p_from:from,p_to:plus(from,14)}};},
-  write:c=>{const x=parsePrayer(c);return{rpc:'mpg_live_command',args:{p_expected:x.expectedVersion,p_key:x.key,p_action:x.action}};}},
+  read:o=>{const from=day(o.date,o.today);return{rpc:'mpg_live_home',args:{p_from:from,p_to:plus(from,14)},...(o.workMissionTeam?{workMissionTeam:o.workMissionTeam}:{})};},
+  write:c=>{
+   if(!c||typeof c!=='object'||Array.isArray(c))throw new Error('Invalid Morning Prayer command');
+   const {team,...input}=c as Record<string,unknown>;
+   if(team!==undefined&&!isWorkMissionTeam(team))throw new Error('Invalid Morning Prayer team');
+   const x=parsePrayer(input);
+   return{rpc:'mpg_live_command',args:{p_expected:x.expectedVersion,p_key:x.key,p_action:x.action},...(team?{workMissionTeam:team}:{})};
+  }},
  {id:'contacts',idKey:'requestId',label:'Contacts',pages:['/modules/contacts'],
   guide:'Count items in the member\'s nameless agenda for their own contacts. Provide no names or due dates. Offer to add a new contact only, with {operation:"create",data:{name,preferred?,phone?,met_at?,met_with?,met_on?}}. Direct changes to an existing contact, notes and follow-ups to Contacts.',
   read:()=>({rpc:'contacts_little_agenda_r1',args:{}}),

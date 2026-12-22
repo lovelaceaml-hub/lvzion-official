@@ -4,10 +4,11 @@ import {WorshipError,validators} from '../worship-duty/validate.ts';
 import {answerQuestion,outcomeText,proposalCall,worshipTopics} from './planner.ts';
 import {CONTACTS_COMMAND,isContactReceipt,savedContact} from './contacts.ts';
 import {parseWorkspace} from '../worship-duty/api-contract.ts';
+import type {WorkMissionTeam} from './work-mission.ts';
 import type {Ai,HistoryItem,MemberRpc} from './planner.ts';
 import {ATTACHMENT_BODY_LIMIT,ATTACHMENT_ERROR,parseAttachment,type Attachment} from './attachments.ts';
 
-export type RpcClient={readOnlyPilot?:boolean;rpc:(name:string,args?:Record<string,unknown>)=>PromiseLike<{data:unknown;error:{code?:string}|null}>};
+export type RpcClient={readOnlyPilot?:boolean;workMissionTeams?:boolean;rpc:(name:string,args?:Record<string,unknown>,team?:WorkMissionTeam)=>PromiseLike<{data:unknown;error:{code?:string}|null}>};
 export type AssistantDependencies={authorize:()=>Promise<RpcClient>;readBody:(request:Request,maxBytes?:number)=>Promise<Record<string,unknown>>;ai:Ai;
  attachmentAi?:(message:string,attachment:Attachment)=>Promise<string>;
  /** App areas switched on for this deployment (each module's own release switch). */
@@ -31,7 +32,7 @@ async function call(client:RpcClient,name:string,args?:Record<string,unknown>){
 }
 const record=(v:unknown)=>(v&&typeof v==='object'&&!Array.isArray(v)?v:{}) as Record<string,unknown>;
 const remainingOf=(v:unknown)=>{const n=record(v).remaining;return typeof n==='number'&&Number.isInteger(n)&&n>=0&&n<=30?n:0;};
-const memberRpc=(client:RpcClient):MemberRpc=>async c=>{try{const {data,error}=await client.rpc(c.rpc,c.args);return{data,code:error?error.code??'XX000':null};}catch{return{data:null,code:'XX000'};}};
+const memberRpc=(client:RpcClient):MemberRpc=>async c=>{try{const {data,error}=await client.rpc(c.rpc,c.args,c.workMissionTeam);return{data,code:error?error.code??'XX000':null};}catch{return{data:null,code:'XX000'};}};
 /** A route inside lvz.app, e.g. /modules/worship-duty. Only used to pick which area to read first. */
 const page=(v:unknown)=>{if(v===undefined||v===null)return null;const s=trimmed(v,200);if(!/^\/[A-Za-z0-9\-._~\/?=&%#]*$/.test(s))fail();return s;};
 
@@ -53,7 +54,7 @@ async function ask(client:RpcClient,input:Record<string,unknown>,deps:AssistantD
  let answer:Awaited<ReturnType<typeof answerQuestion>>;
  try{
   if(attachment&&deps.attachmentAi)answer={reply:await deps.attachmentAi(message,attachment)};
-  else answer=await answerQuestion({question:message,page:currentPage,history,enabled:deps.areas(client.readOnlyPilot),readOnlyPilot:client.readOnlyPilot,ai:deps.ai,rpc:memberRpc(client),now:deps.now?.()});
+  else answer=await answerQuestion({question:message,page:currentPage,history,enabled:deps.areas(client.readOnlyPilot),readOnlyPilot:client.readOnlyPilot,workMissionTeams:client.workMissionTeams,ai:deps.ai,rpc:memberRpc(client),now:deps.now?.()});
  }catch{
   const released=await client.rpc('assistant_release_v2',questionArgs).then(result=>record(result.data),()=>({refunded:false}));
   throw new WorshipError(released.refunded===true?
@@ -84,7 +85,7 @@ async function confirm(client:RpcClient,input:Record<string,unknown>,deps:Assist
   const alreadyRunning=()=>new WorshipError('This change is already being checked. Open the app to see whether it was saved.',409,'stale');
   if(answer!=='yes')throw alreadyRunning();
   let command:ReturnType<typeof proposalCall>|undefined;
-  try{command=proposalCall(claimed.command,deps.areas());}catch{code='22023';}
+  try{command=proposalCall(claimed.command,deps.areas(),client.workMissionTeams);}catch{code='22023';}
   const recovering=claimed.claimed!==true;
   if(recovering){
    if(!command||command.rpc!==CONTACTS_COMMAND)throw alreadyRunning();
@@ -92,7 +93,7 @@ async function confirm(client:RpcClient,input:Record<string,unknown>,deps:Assist
    code=null;
   }else if(command){
    try{
-    const {data,error}=await client.rpc(command.rpc,command.args);
+    const {data,error}=await client.rpc(command.rpc,command.args,command.workMissionTeam);
     if(error&&!/^[0-9A-Z]{5}$/.test(error.code??''))throw uncertain();
     if(!error&&command.rpc===CONTACTS_COMMAND&&!isContactReceipt(data,command.args))throw uncertain();
     code=error?.code??null;
