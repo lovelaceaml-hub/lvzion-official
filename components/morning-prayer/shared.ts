@@ -32,7 +32,8 @@ export function parseWorkMissionTeam(value:unknown):WorkMissionTeam|null{
 }
 
 export class WorkMissionRequestError extends Error{
- constructor(message:string,readonly status:number){super(message);}
+ readonly status:number;
+ constructor(message:string,status:number){super(message);this.status=status;}
 }
 
 /** A request scope belongs to one mounted series, including every step of a bulk import. */
