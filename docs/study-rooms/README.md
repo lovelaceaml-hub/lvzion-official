@@ -45,7 +45,7 @@ Every change needs a reason, is audited and is checked against the current versi
 
 ## Getting ready to replace the old booking page
 
-Target switch: January 1, 2027 (Anthony's plan choice sr-d08). Decide before the earliest legacy opening, no later than the end of December 28, 2026 Pacific. Each step marked (yes) needs Anthony's approval.
+Target switch: January 1, 2027 (Anthony's plan choice sr-d08). Decide before the earliest legacy opening, no later than the end of December 28, 2026 Pacific. Anthony makes three decisions: the booking dates (steps 3 and 5 together), closing the separate legacy Rooms writer (step 4), and changing the lobby TV source (step 6).
 
 **Two guards** (migration `20261218120000_study_rooms_switch_ready.sql`, applied and released December 18, 2026): booking here stays shut, for managers and the owner too, until the owner has set both the **first day to book here** and the **old booking page's last day**, and the last day is earlier than the first day. Cancel, End early and Release keep working. Both are set under Manage bookings, Study Rooms settings.
 
@@ -59,12 +59,12 @@ Switch checklist:
 
 1. Done December 18, 2026: migration `20261218120000` applied and the app released (deployment `dpl_C8njnk9CqdLaJjc87EQoDTic3K5C`). Booking here is shut until both LVZ dates are set in step 5.
 2. The owner verifies the weekly service times and manager coverage. Check eligible group leaders, unit leaders and pastoral staff with working sign-ins, alongside explicit managers.
-3. (yes) Set the main legacy scheduler's last day to December 31, 2026. Verify the deployed guard and reconcile any later reservations and holds before opening LVZ.
-4. (yes) Close the separate legacy LV Zion app's Rooms writes for January 1 onward and verify the deployed cutoff and write flags. Its `/rooms/tv` is a separate player. Check which URL the church's physical lobby TV actually uses before changing its source.
-5. (yes) Record December 31, 2026 as the old booking page's last day in LVZ and January 1, 2027 as the first day to book here. Review any earlier bookings or holds reported by the settings card. Verify the two calendars allow no overlapping booking dates.
-6. (yes) On the switch day set `LVZ_ROOMS_TV_SOURCE=lvz` in Vercel and redeploy, so the Church Display rooms slide shows these bookings. For a TV rollback, remove the setting and redeploy after confirming the old feed still reflects the authoritative calendar.
-7. (yes) Repoint the iPhone Rooms widget to `https://lvz.app/api/study-rooms/feed`. The native feed groups bookings and closures by day. Confirm the installed widget supports that format, then verify the day, room times, closures and refresh on the phone.
-8. (yes) Turn on **Priority booking** in the settings once members are booking here.
+3. **Booking dates.** Set the main legacy scheduler's last day to December 31, 2026. Verify the deployed guard and reconcile any later reservations and holds before opening LVZ.
+4. **Separate legacy closure.** Close the separate legacy LV Zion app's Rooms writes for January 1 onward and verify the deployed cutoff and write flags. Its `/rooms/tv` is a separate player. Check which URL the church's physical lobby TV actually uses before changing its source.
+5. **Booking dates, continued.** Record December 31, 2026 as the old booking page's last day in LVZ and January 1, 2027 as the first day to book here. Review any earlier bookings or holds reported by the settings card. Verify the two calendars allow no overlapping booking dates.
+6. **Lobby TV source.** On the switch day set `LVZ_ROOMS_TV_SOURCE=lvz` in Vercel and redeploy, so the Church Display rooms slide shows these bookings. For a TV rollback, remove the setting and redeploy after confirming the old feed still reflects the authoritative calendar.
+7. Repoint the iPhone Rooms widget to `https://lvz.app/api/study-rooms/feed`. The native feed groups bookings and closures by day. Confirm the installed widget supports that format, then verify the day, room times, closures and refresh on the phone.
+8. Turn on **Priority booking** in the settings once members are booking here.
 9. Members need an lvz.app account to book directly. A manager can place a hold for someone without an account and record the reason in Manage bookings.
 
 **Rooms feed:** `GET /api/study-rooms/feed` (public, cached 60 seconds, open to any origin) returns today and the next three days: rooms, each booking's room and times, and closed times (service times and closures; a closed time without a room covers every room). No names, purposes or member details. It reads `study_rooms_feed()`, which only the server can call.
