@@ -11,10 +11,10 @@ test('a concert is over from the Las Vegas day after its date',()=>{
 });
 
 test('after-concert wording thanks guests and says registration is closed',()=>{
- const body=afterConcert.body('Sunday, December 6, 2026');
- assert.match(afterConcert.heading,/Thank you/);
- assert.match(body,/December 6/);assert.match(body,/registration is closed/);
- assert.doesNotMatch(body+afterConcert.heading+afterConcert.banner,/—/);
+ assert.match(afterConcert.banner,/Thank you/);
+ assert.match(afterConcert.status,/has ended/);
+ assert.match(afterConcert.status,/registration is closed/i);
+ assert.doesNotMatch(afterConcert.status+afterConcert.banner,/—/);
 });
 
 test('public concert pages stop registration and keep ticket recovery once the concert is over',()=>{

@@ -10,7 +10,7 @@ const workspace: Workspace = {
   canManage:false, myTicket:null, invitedCount:0, inviteUrl:'/concert/rsvp',
   event:{
     id:'10000000-0000-4000-8000-000000000002', title:'The Words of Mother’s Love Healing Concert',
-    date:'2099-12-06', startTime:'16:30', doorsTime:null, venue:'Fictional Hall',
+    date:'2026-12-06', startTime:'16:30', doorsTime:null, venue:'Fictional Hall',
     details:'', capacity:null, seatsTaken:0, publicRsvp:true, rsvpOpen:true, version:1, program:[],
   },
 };
@@ -29,6 +29,7 @@ async function openRegistration(page: Page) {
 }
 
 test.beforeEach(async ({page, baseURL}) => {
+  await page.clock.setFixedTime(new Date('2026-12-01T18:00:00Z'));
   await mockLocalBotChallenge(page, baseURL);
 });
 
@@ -700,7 +701,8 @@ for (const state of ['closed','full','ended'] as const) {
   test('featured member can recover tickets while registration is '+state, async ({page}) => {
     await page.emulateMedia({reducedMotion:'reduce'});
     await page.setViewportSize({width:320,height:568});
-    await mockConcert(page, {...workspace.event!,date:state === 'ended' ? '2026-12-06' : workspace.event!.date,rsvpOpen:state !== 'closed',capacity:2,seatsTaken:state === 'full' ? 2 : 0});
+    if (state === 'ended') await page.clock.setFixedTime(new Date('2026-12-07T08:00:00Z'));
+    await mockConcert(page, {...workspace.event!,rsvpOpen:state !== 'closed',capacity:2,seatsTaken:state === 'full' ? 2 : 0});
     await page.route('**/api/concert/registration', route => {
       const input = route.request().postDataJSON();
       if (input.op === 'emailLinks' && input.kind === 'tickets') return route.fulfill({json:{ok:true}});

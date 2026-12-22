@@ -5,7 +5,7 @@ import Registration from './registration';
 import {FrameControls} from '../app-frame';
 import {EmptyState,IconBox,Row,SearchField,SectionHeader,StatGrid,StatTile} from '../ui-kit';
 import {Check,Music,UsersRound} from '../home-icons';
-import {MAX_PARTY,formatDate,formatStamp,parseAttendance,parseProgramEntries,seatsLeft,type Attendance,type ConcertEvent,type ProgramEntry,type PublicEvent,type Workspace} from '../../lib/concert/domain';
+import {MAX_PARTY,formatStamp,parseAttendance,parseProgramEntries,seatsLeft,type Attendance,type ConcertEvent,type ProgramEntry,type PublicEvent,type Workspace} from '../../lib/concert/domain';
 import {concertDetails,concertDisplayTitle,concertWhen,isPeaceConcert,PEACE_CONCERT_ITINERARY,PEACE_CONCERT_START} from '../../lib/concert/branding';
 import {ConcertHero,ConcertSectionHeading} from './event-design';
 import ConcertDialog from './concert-dialog';
@@ -30,7 +30,7 @@ function FeaturedRegistration({event, eventId, open, full}: {event: PublicEvent;
  const ended=concertIsOver(event.date);
  const canRegister=open&&!full&&!ended;
  return <>
-  {ended ? <div className="cc-after-event" role="status"><p className="cc-after-event-title">{afterConcert.heading}</p><p>{afterConcert.body(formatDate(event.date))}</p></div>
+  {ended ? <p className="cc-after-event" role="status">{afterConcert.status}</p>
    : !canRegister && <p role="status">{open ? 'The concert is full.' : 'Registration is closed.'}</p>}
   <Registration key={canRegister ? 'register' : 'recover'} event={event} eventId={eventId} recoveryOnly={!canRegister} ended={ended} showPoster/>
  </>;

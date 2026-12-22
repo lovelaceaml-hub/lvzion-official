@@ -26,6 +26,7 @@ const setup=`begin;
  commit;`;
 
 export async function openConcert(page:Page,{as,event=true,featured=false}:{as:number|null;event?:boolean;featured?:boolean}){
+ if (featured) await page.clock.setFixedTime(new Date('2026-12-01T18:00:00Z'));
  const db=new PGlite();
  const migrations=(await readdir('supabase/migrations')).filter(p=>p.endsWith('.sql')&&p!=='20261014224708_contacts_private_owner_pilot_v1.sql'&&!/worship_duty_(live_activation|live_setup|operations)/.test(p)).sort();
  for(const path of ['supabase/tests/bootstrap.sql',...migrations.map(p=>'supabase/migrations/'+p),'supabase/seed/fictional_members.sql'])await db.exec(await readFile(path,'utf8'));
