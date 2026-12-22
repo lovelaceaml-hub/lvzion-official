@@ -1632,6 +1632,14 @@
    "status": "not applied",
    "note": "Prepare independent schedule, grant and meeting scopes. Team activation is a separate operator step.",
    "source_sha256": "e5f1b64bdd5488b0d1fb34612f2bc59a3869e060c8570573937c96e218d58f3b"
+  },
+  {
+   "name": "work_mission_team_links",
+   "repository_version": "20261224060000",
+   "source": "supabase/migrations/20261224060000_work_mission_team_links.sql",
+   "status": "not applied",
+   "note": "Adds team-aware private calendar and push reminder projections for assigned hosts. Requires work_mission_teams, calendar_link and notification_claim_access. No data, grants or switches change.",
+   "source_sha256": "6e3c8fd9a228cbee7c90fb95228076cb8070c271730bb32dcf04e89b765d6751"
   }
  ],
  "warning": "Reconcile by hosted version, name and source before applying SQL. Never replay an applied change. If a historical file returns to the tree, move its existing record into entries with the original hosted version. Check both entries and unapplied_repository_migrations for held files. Do not infer current booking state from historical setup records.",
