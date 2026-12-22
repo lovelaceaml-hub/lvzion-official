@@ -108,6 +108,7 @@ const rosterReviewMessages:Record<RosterReview['result'],string>={
  'nothing-to-attach':'No held duties to attach for this match.',
  'different-member':'An earlier attachment points to a different member. Ask the coordinator to reconcile it.',
  'list-approval':'Finish the remaining matches and approve the list before running the attachment check.',
+ 'renew-approval':'Withdraw the outdated approval, review the list and approve it again.',
  'module-unavailable':'Worship Duty must be available to the approving owner before attachment.',
  'preview-passed':'Dry run passed. The coordinator can review this match for final attachment.',
  'service-unpublished':'A held service is no longer published. Review its status with the coordinator.',

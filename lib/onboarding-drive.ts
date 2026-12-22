@@ -87,7 +87,7 @@ export function readinessLines(r:Readiness){
 }
 
 const ROSTER_REVIEW_RESULTS=[
- 'nothing-to-attach','different-member','list-approval','module-unavailable','preview-passed',
+ 'nothing-to-attach','different-member','list-approval','renew-approval','module-unavailable','preview-passed',
  'service-unpublished','upcoming-overlap','upcoming-eligibility','upcoming-availability','upcoming-conflict','slot-conflict',
 ] as const;
 

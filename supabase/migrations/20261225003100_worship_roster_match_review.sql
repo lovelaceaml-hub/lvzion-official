@@ -10,11 +10,12 @@ declare
  historical integer;
  upcoming integer;
  attached integer;
+ preview jsonb;
  result text;
 begin
  perform pg_advisory_xact_lock(741085);
  actor:=app_private.organization_member_id();
- if actor is null or not app_private.is_owner(actor) then
+ if not coalesce(app_private.is_owner(actor),false) then
   raise exception 'Not authorized' using errcode='42501';
  end if;
 
@@ -41,15 +42,20 @@ begin
  else
   select * into approval from app_private.onboarding_match_approvals
   where source='worship-duty' and withdrawn_at is null;
-  if not found or approval.list_digest is distinct from app_private.onboarding_digest('worship-duty')
-     or not app_private.is_owner(approval.approved_by) then
+  if not found then
    result:='list-approval';
+  elsif approval.list_digest is distinct from app_private.onboarding_digest('worship-duty')
+     or not app_private.is_owner(approval.approved_by) then
+   result:='renew-approval';
   elsif not app_private.module_allowed(approval.approved_by,app_private.worship_module_id()) then
    result:='module-unavailable';
   else
    begin
     -- The existing transaction checks every slot and rolls back its assignments and notices.
-    perform app_private.worship_roster_hold_attach(picked.id,picked.version,true);
+    preview:=app_private.worship_roster_hold_attach(picked.id,picked.version,true);
+    historical:=(preview->>'pastAttached')::integer;
+    upcoming:=(preview->>'upcomingAttached')::integer;
+    attached:=(preview->>'alreadyAttached')::integer;
     result:='preview-passed';
    exception when check_violation then
     result:=case sqlerrm

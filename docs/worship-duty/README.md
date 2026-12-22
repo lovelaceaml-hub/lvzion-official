@@ -126,7 +126,7 @@ Five of 60 roster entries were matched. The copy preserved source labels and ass
 
 ### Review a confirmed roster match
 
-In **Manage › Match list › Done**, the owner can open a confirmed row and check its held duties. Historical and upcoming counts appear before list approval. After current owner approval, the same check runs the attachment transaction and rolls it back. Historical duties use the history rules, and upcoming duties must pass availability, eligibility and conflict checks. A failed check leaves the full row staged and the slots occupied.
+In **Manage › Match list › Done**, the owner can open a confirmed row and check its held duties. Historical and upcoming counts appear before list approval. After current owner approval, the same check runs the attachment transaction and rolls it back. Historical duties use the history rules, and upcoming duties must pass availability, eligibility and conflict checks. A failed check leaves the full row staged and the slots occupied. The owner-only review uses `POST /api/members/drive/roster`.
 
 Final attachment remains a coordinator operation through `scripts/worship-roster-holds.mjs attach`. Dry-run the current row version again and use `--apply` only after approval for the actual run. The stored attachment records the approval, match row and version for each slot.
 

@@ -11,7 +11,7 @@
    "source": "supabase/migrations/20261225003100_worship_roster_match_review.sql",
    "status": "pending",
    "note": "Owner-only Match list readiness and rollback-only preview. Final attachment remains service-role-only.",
-   "source_sha256": "744a88b42f46cadd01ddd4f5dd6c493cd9c9fe142d7095b74bb1d0a8033d5095"
+   "source_sha256": "6bda954f2702d6dd24ad2ca1e80b641724b224ab0916495105a06b3e6d9b5f0e"
   },
   {
    "name": "studio_owner_summary",
