@@ -6,19 +6,19 @@
  * A suggestion is only a name lead: names alone never prove who someone is.
  */
 import {matchListHints,type MatchHint} from '../lib/onboarding-match-hints';
-import {useMemo,useRef,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import Picker from './picker';
 import {EmptyState,Glass,Row,SearchField,SectionHeader,Tag} from './ui-kit';
 import {ShieldCheck,UsersRound} from './home-icons';
 import {postJson} from '../lib/post-json';
-import {loadBatches,namesFromPaste,readinessLines,type Drive,type MatchCommand,type MatchRow} from '../lib/onboarding-drive';
+import {loadBatches,namesFromPaste,parseRosterReview,readinessLines,type Drive,type MatchCommand,type MatchRow,type RosterReview} from '../lib/onboarding-drive';
 
 type Props={drive:Drive;reload:()=>Promise<void>};
 type Filter='todo'|'queue'|'done';
 const stateTag=(r:MatchRow)=>r.state==='confirmed'?<Tag tone="success">Matched</Tag>:r.state==='exception'?<Tag tone="warning">In the queue</Tag>:r.state==='skipped'?<Tag>Left out</Tag>:<Tag>To check</Tag>;
 
 export default function OnboardingDrive({drive,reload}:Props){
- const [filter,setFilter]=useState<Filter>(drive.readiness.exceptions?'queue':'todo');
+ const [filter,setFilter]=useState<Filter>(drive.approval?'done':drive.readiness.exceptions?'queue':'todo');
  const [search,setSearch]=useState('');const [openId,setOpenId]=useState<string|null>(null);
  const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');const [paste,setPaste]=useState('');
  const retry=useRef<{body:string;id:string}|null>(null);
@@ -27,6 +27,8 @@ export default function OnboardingDrive({drive,reload}:Props){
  const locked=Boolean(drive.approval);
  const query=search.trim().toLowerCase();
  const rows=drive.rows.filter(r=>(filter==='queue'?r.state==='exception':filter==='todo'?r.state==='open':r.state==='confirmed'||r.state==='skipped')&&(!query||r.name.toLowerCase().includes(query)||(r.memberId&&members.get(r.memberId)?.name.toLowerCase().includes(query))));
+
+ const selected=drive.owner?rows.find(r=>r.id===openId&&r.state==='confirmed'):undefined;
 
  /** One request id per change; tapping again after a dropped connection resends the same request. */
  async function send(command:MatchCommand,done?:string){
@@ -63,6 +65,7 @@ export default function OnboardingDrive({drive,reload}:Props){
     <div className="ui-segmented drive-filter" role="group" aria-label="Show">{([['todo',`To check · ${ready.open}`],['queue',`Queue · ${ready.exceptions}`],['done',`Done · ${ready.confirmed+ready.skipped}`]] as [Filter,string][]).map(([k,l])=><button type="button" key={k} aria-pressed={filter===k} onClick={()=>{setFilter(k);setOpenId(null);}}>{l}</button>)}</div>
     <SearchField label="Find a name" placeholder="Find a name" value={search} onChange={e=>setSearch(e.target.value)}/>
    </>}
+   <div className="member-duo-panes">
    {rows.length?<ul className="ui-list drive-rows">{rows.map(r=>{
     const hint=hints.get(r.id);
     const candidateId=hint&&'memberId' in hint?hint.memberId:undefined;
@@ -75,10 +78,18 @@ export default function OnboardingDrive({drive,reload}:Props){
     return <li key={r.id}>
      <Row title={r.name}
       detail={r.state==='confirmed'&&m?`${m.name} · ${m.place}${m.hasLogin?'':' · no login yet'}`:r.note??(r.state==='open'?suggestion:undefined)}
-      end={<>{r.sharedRecord&&<Tag tone="warning">Shares a record</Tag>}{stateTag(r)}</>} onClick={locked?undefined:()=>setOpenId(openId===r.id?null:r.id)}/>
-     {openId===r.id&&!locked&&<RowEditor key={r.version+':'+(candidateId??hint?.kind??'')} row={r} hint={hint} drive={drive} busy={busy} onSend={async c=>{if(await send(c,'Saved.'))setOpenId(null);}}/>}
+      end={<>{r.sharedRecord&&<Tag tone="warning">Shares a record</Tag>}{stateTag(r)}</>} onClick={locked&&!(drive.owner&&r.state==='confirmed')?undefined:()=>setOpenId(openId===r.id?null:r.id)}/>
+     {openId===r.id&&!locked&&selected?.id!==r.id&&<RowEditor key={r.version+':'+(candidateId??hint?.kind??'')} row={r} hint={hint} drive={drive} busy={busy} onSend={async c=>{if(await send(c,'Saved.'))setOpenId(null);}}/>}
     </li>;})}</ul>
     :<EmptyState icon={<UsersRound/>} title={drive.rows.length?'Nothing here':'No names yet'}>{drive.rows.length?(query?'Try another spelling.':filter==='queue'?'No names are waiting in the queue.':filter==='todo'?'Every name has been checked.':'Nothing has been decided yet.'):drive.owner?'Add duty app names to start.':'The owner adds the duty app names. They appear here to check.'}</EmptyState>}
+   {selected&&<section aria-labelledby="roster-review-title">
+    <RosterReviewPanel key={`${selected.id}:${selected.version}:${drive.approval?.approvedAt}:${drive.approval?.current}`} row={selected} reload={reload}/>
+    {!locked&&<details>
+     <summary className="ui-button ui-button-secondary">Review identity match</summary>
+     <RowEditor key={selected.version} row={selected} drive={drive} busy={busy} onSend={async c=>{if(await send(c,'Saved.'))setOpenId(null);}}/>
+    </details>}
+   </section>}
+   </div>
   </section>
 
   {drive.owner&&!locked&&<section aria-labelledby="drive-owner-title"><SectionHeader id="drive-owner-title" title="Owner"/>
@@ -91,6 +102,62 @@ export default function OnboardingDrive({drive,reload}:Props){
    </Glass>
   </section>}
  </div>;
+}
+
+const rosterReviewMessages:Record<RosterReview['result'],string>={
+ 'nothing-to-attach':'No held duties to attach for this match.',
+ 'different-member':'An earlier attachment points to a different member. Ask the coordinator to reconcile it.',
+ 'list-approval':'Finish the remaining matches and approve the list before running the attachment check.',
+ 'module-unavailable':'Worship Duty must be available to the approving owner before attachment.',
+ 'preview-passed':'Dry run passed. The coordinator can review this match for final attachment.',
+ 'service-unpublished':'A held service is no longer published. Review its status with the coordinator.',
+ 'upcoming-overlap':'Upcoming conflict. The member already serves at an overlapping service.',
+ 'upcoming-eligibility':'Upcoming conflict. Check the member’s duty qualifications and roster placement.',
+ 'upcoming-availability':'Upcoming conflict. Check the member’s availability for the service.',
+ 'upcoming-conflict':'Upcoming conflict. Review the member’s other duties on the service.',
+ 'slot-conflict':'A held duty did not pass validation. Ask the coordinator to review the affected services.',
+};
+
+function RosterReviewPanel({row,reload}:{row:MatchRow;reload:()=>Promise<void>}){
+ const heading=useRef<HTMLHeadingElement>(null);
+ const [review,setReview]=useState<RosterReview|null>(null);
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState('');
+ useEffect(()=>{heading.current?.focus();},[]);
+
+ async function check(){
+  setBusy(true);setError('');setReview(null);
+  try{
+   const response=await postJson('/api/members/drive/roster',{id:row.id,expectedVersion:row.version});
+   const data=await response.json();
+   if(!response.ok){
+    setError(typeof data.error==='string'?data.error:'Roster review is unavailable. Try again.');
+    if(response.status===409)await reload();
+    return;
+   }
+   const result=parseRosterReview(data);
+   if(result)setReview(result);
+   else setError('Roster review is unavailable. Try again.');
+  }catch{setError('Roster review is unavailable. Try again.');}
+  finally{setBusy(false);}
+ }
+
+ return <>
+  <h2 id="roster-review-title" ref={heading} tabIndex={-1}>Roster review</h2>
+  <p>{row.name}</p>
+  <div className="drive-actions">
+   <button type="button" className="ui-button ui-button-secondary" disabled={busy} onClick={()=>void check()}>{busy?'Checking…':'Check held duties'}</button>
+  </div>
+  <div role="status" className="fine-print">
+   {busy?'Checking held duties…':error}
+   {review&&<>
+    <p>Held duties · {review.historical} historical · {review.upcoming} upcoming</p>
+    {review.previouslyAttached>0&&<p>Previously attached · {review.previouslyAttached}</p>}
+    <p>{rosterReviewMessages[review.result]}</p>
+    {review.historical+review.upcoming>0&&<p>Held slots stay occupied until final attachment.</p>}
+   </>}
+  </div>
+ </>;
 }
 
 function RowEditor({row,hint,drive,busy,onSend}:{row:MatchRow;hint?:MatchHint;drive:Drive;busy:boolean;onSend:(c:MatchCommand)=>Promise<void>}){

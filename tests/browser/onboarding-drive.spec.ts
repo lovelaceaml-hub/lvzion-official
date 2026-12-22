@@ -112,3 +112,59 @@ test('the lobby help card is for signed-in members only',async({page})=>{
  expect(new URL(page.url()).pathname).toBe('/sign-in');
  expect(response?.ok()).toBe(true);
 });
+
+test('owner reviews held slots on a narrow phone and retains the result beside Little',async({page})=>{
+ await page.setViewportSize({width:320,height:760});
+ const requests:unknown[]=[];
+ await page.route('**/api/members/drive/roster',route=>{
+  requests.push(route.request().postDataJSON());
+  return route.fulfill({json:{historical:16,upcoming:3,previouslyAttached:0,result:'list-approval'}});
+ });
+ await open(page);
+ await page.getByRole('button',{name:/Done/}).click();
+ const match=page.getByRole('button',{name:/Ben Example/});
+ await match.focus();
+ await page.keyboard.press('Enter');
+ const review=page.getByRole('region',{name:'Roster review'});
+ await expect(review.getByRole('heading')).toBeFocused();
+ await review.getByRole('button',{name:'Check held duties'}).click();
+ await expect(review.getByText('Held duties · 16 historical · 3 upcoming')).toBeVisible();
+ await expect(review.getByText(/Finish the remaining matches and approve the list/)).toBeVisible();
+ expect(requests).toEqual([{id:id(7,3),expectedVersion:1}]);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+
+ await page.setViewportSize({width:669,height:951});
+ const list=page.locator('.drive-rows');
+ expect((await review.boundingBox())!.x).toBeGreaterThanOrEqual((await list.boundingBox())!.x+(await list.boundingBox())!.width-1);
+ await page.locator('.wd-sheep-button').click();
+ const little=page.getByRole('dialog',{name:'Little Assistant'});
+ await expect(little).toHaveAttribute('data-beside','true');
+ const [left,detail,assistant]=await Promise.all([list.boundingBox(),review.boundingBox(),little.boundingBox()]);
+ expect(detail!.y).toBeGreaterThanOrEqual(left!.y+left!.height);
+ expect(detail!.x+detail!.width).toBeLessThanOrEqual(assistant!.x+1);
+ await little.getByRole('button',{name:'Close Little Assistant'}).click();
+ await expect(review.getByText('Held duties · 16 historical · 3 upcoming')).toBeVisible();
+ expect(requests).toHaveLength(1);
+});
+
+test('approved match stays locked while the owner can review an upcoming conflict',async({page})=>{
+ await page.route('**/api/members/drive/roster',route=>route.fulfill({
+  json:{historical:16,upcoming:3,previouslyAttached:1,result:'upcoming-overlap'},
+ }));
+ await open(page,{approved:true});
+ await page.getByRole('button',{name:/Ben Example/}).click();
+ const review=page.getByRole('region',{name:'Roster review'});
+ await review.getByRole('button',{name:'Check held duties'}).click();
+ await expect(review.getByText('Upcoming conflict. The member already serves at an overlapping service.')).toBeVisible();
+ await expect(review.getByText('Previously attached · 1')).toBeVisible();
+ await expect(review.getByText('Held slots stay occupied until final attachment.')).toBeVisible();
+ await expect(review.getByText('Review identity match')).toHaveCount(0);
+});
+
+test('verifiers can open a confirmed row without seeing owner roster controls',async({page})=>{
+ await open(page,{owner:false});
+ await page.getByRole('button',{name:/Done/}).click();
+ await page.getByRole('button',{name:/Ben Example/}).click();
+ await expect(page.getByRole('button',{name:'Start over'})).toBeVisible();
+ await expect(page.getByRole('region',{name:'Roster review'})).toHaveCount(0);
+});

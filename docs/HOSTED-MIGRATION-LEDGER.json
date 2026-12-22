@@ -6,6 +6,14 @@
  "verification_mode": "The original six foundation/runtime/owner entries have stored normalized definition comparisons. Later entries retain their entry-specific verification scope. The October 16 correction was tested, applied and read back; this update is not a complete re-hash of all hosted migrations.",
  "entries": [
   {
+   "name": "worship_roster_match_review",
+   "repository_version": "20261225003100",
+   "source": "supabase/migrations/20261225003100_worship_roster_match_review.sql",
+   "status": "pending",
+   "note": "Owner-only Match list readiness and rollback-only preview. Final attachment remains service-role-only.",
+   "source_sha256": "744a88b42f46cadd01ddd4f5dd6c493cd9c9fe142d7095b74bb1d0a8033d5095"
+  },
+  {
    "name": "studio_owner_summary",
    "repository_version": "20261224090000",
    "source": "supabase/migrations/20261224090000_studio_owner_summary.sql",

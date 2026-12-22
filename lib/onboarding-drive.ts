@@ -85,3 +85,27 @@ export function readinessLines(r:Readiness){
   {label:'Matched and signed in',value:`${r.confirmedWithLogin} of ${r.confirmedMembers}`,note:'matched people who can sign in'},
  ];
 }
+
+const ROSTER_REVIEW_RESULTS=[
+ 'nothing-to-attach','different-member','list-approval','module-unavailable','preview-passed',
+ 'service-unpublished','upcoming-overlap','upcoming-eligibility','upcoming-availability','upcoming-conflict','slot-conflict',
+] as const;
+
+type RosterReviewResult=typeof ROSTER_REVIEW_RESULTS[number];
+export type RosterReview={historical:number;upcoming:number;previouslyAttached:number;result:RosterReviewResult};
+
+export function parseRosterReviewRequest(value:unknown){
+ const row=value as Record<string,unknown>|null;
+ if(!row||typeof row.id!=='string'||!ID.test(row.id)||typeof row.expectedVersion!=='number'||
+    !Number.isInteger(row.expectedVersion)||row.expectedVersion<1||row.expectedVersion>2147483647)throw new Error('Invalid match row.');
+ return {id:row.id,expectedVersion:row.expectedVersion};
+}
+
+export function parseRosterReview(value:unknown):RosterReview|null{
+ if(!value||typeof value!=='object')return null;
+ const review=value as Record<string,unknown>;
+ const {historical,upcoming,previouslyAttached,result}=review;
+ if(![historical,upcoming,previouslyAttached].every(count=>typeof count==='number'&&Number.isSafeInteger(count)&&count>=0)||
+    !ROSTER_REVIEW_RESULTS.includes(result as RosterReviewResult))return null;
+ return {historical,upcoming,previouslyAttached,result} as RosterReview;
+}
