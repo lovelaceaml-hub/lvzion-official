@@ -50,7 +50,7 @@ A notice for everyone switched to **Also show publicly** or **Show on the church
 
 ## Church TV list (server only)
 
-`lib/announcements/tv.ts` `tvAnnouncements()` returns current notices for everyone marked **Show on the church TV**, pinned first, in the same shape as the widget feed (plan suggestion an-s05). There is deliberately no public route for it: a TV notice need not be public. Church Display reads it on the server when it builds the TV's slides; until that wiring lands (Display thread, plan step an-p07), the TV keeps its own typed announcement slides.
+`lib/announcements/tv.ts` `tvAnnouncements()` returns current notices for everyone marked **Show on the church TV**, pinned first, in the same shape as the widget feed (plan suggestion an-s05). There is deliberately no public route for it: a TV notice need not be public. Church Display reads it on the server for published Announcements slides. The display gets the notice title and message. Managers see **TV scheduled** before the first day and **Held for review** while an outside notice is on hold.
 
 ## Home
 
@@ -59,15 +59,15 @@ Plan suggestion an-s02 is built: when a notice the member can read is pinned and
 ## Database
 
 - `20261216140000_announcements.sql`: tables `app_private.announcements` and `app_private.announcement_receipts` (RLS on, no browser grants), the approved module row, `announcements_workspace()`, `announcements_command(jsonb)` and `public_announcements()`.
-- `20261218204700_announcements_audiences.sql`: members-only default, `audience` with `group_id`, `unit_id` or `department_id`, `on_tv`, `pinned` (with who and when), `starts_on`; table checks that only a notice for everyone can be public or on the TV; `announcement_visible` and `announcement_poster` (who reads, who posts); new `pin` command; `tv_announcements()` for the server only. Not applied to the hosted database yet ([ledger](../HOSTED-MIGRATION-LEDGER.json)); production held 0 announcements on December 18, 2026, so no existing post needs review (plan step an-p02). Count again just before release.
+- `20261218204700_announcements_audiences.sql`: members-only default, `audience` with `group_id`, `unit_id` or `department_id`, `on_tv`, `pinned` (with who and when), `starts_on`; table checks that only a notice for everyone can be public or on the TV; `announcement_visible` and `announcement_poster` (who reads, who posts); new `pin` command; `tv_announcements()` for the server only. Applied in the December 18 batch ([ledger](../HOSTED-MIGRATION-LEDGER.json)).
 
-- `20261219013000_announcements_hold.sql`: `public_review` (clear or held, with who released it and when), the hold trigger, `announcements_release(jsonb)` (managers only) and both outside lists skipping held notices. Needs `20261218213000_mothers_love` (the shared word list) first. Not applied yet.
+- `20261219013000_announcements_hold.sql`: `public_review` (clear or held, with who released it and when), the hold trigger, `announcements_release(jsonb)` (managers only) and both outside lists skipping held notices. Needs `20261218213000_mothers_love` (the shared word list) first. Applied in the December 18 batch.
 
 Commands (`POST /api/announcements/command`, idempotent by `requestId`): `post` (`title`, `body`, `link`, `audience {kind,id}`, `public`, `onTv`, `pinned`, `startsOn`, `endsOn`), `pin` (`id`, `pinned`), `remove` (`id`), `release` (`id`, managers only). A post without `audience` is for everyone.
 
 ## Not built yet
 
-- Church Display switching to the TV list (an-p07) and Our Group's board pins renamed "Pinned on the board": other threads' screens.
+- Our Group's board pins renamed "Pinned on the board": other threads' screens.
 - Duty and room notices (an-f14) and other modules posting through the same rules (an-p09): after the Worship Duty and Study Rooms switches.
 - Little drafting a notice for a manager to check (an-f15): after Little's field list for this module is approved.
 - Notice to phones (an-s01), notice kinds (an-s07), weekly digest (an-s08), share to GroupMe (an-s09): later.
@@ -85,6 +85,6 @@ Commands (`POST /api/announcements/command`, idempotent by `requestId`): `post` 
 
 The December 18 release applied the acknowledgment migration, which adds two authenticated functions. `announcements_acknowledgment_workspace()` preserves the signed-in workspace order and adds `canAcknowledge` and `acknowledged` per item. Only an Announcements manager or the owner receives `acknowledgmentCount`. The count is the number of recorded member acknowledgments, including receipts accepted before a member later left the audience. No recipient list, percentage, or identities are returned.
 
-`announcements_acknowledge(p_announcement_id uuid)` accepts only the signed-in member’s own acknowledgment of a current notice addressed to them. Manager and author access alone does not qualify. Replaying the same member and notice returns the same success while the notice remains eligible, with one receipt and the original timestamp. A revoked member cannot acknowledge using an earlier view. The Announcements screen requests the acknowledgment workspace. While the migration is absent, it falls back to the existing workspace and omits acknowledgment controls. Home, the widget and the TV continue to use their existing reads.
+`announcements_acknowledge(p_announcement_id uuid)` accepts only the signed-in member’s own acknowledgment of a current notice addressed to them. Manager and author access alone does not qualify. Replaying the same member and notice returns the same success while the notice remains eligible, with one receipt and the original timestamp. A revoked member cannot acknowledge using an earlier view. The Announcements screen requests the acknowledgment workspace. While the migration is absent, it falls back to the existing workspace and omits acknowledgment controls. Talk Activity links to the notice while it is awaiting acknowledgment for that member. The destination focuses the notice when it is available or shows an unavailable message when it has expired, been removed or moved out of the member’s audience. Home, the widget and the TV continue to use their existing reads.
 
 A signed-in browser opened the workspace after release. Acknowledgment of a real post remains unverified. To roll back, remove the acknowledgment UI and callers. If the RPCs must also be disabled, revoke authenticated execution through a reviewed follow-up migration and retain the receipts.
