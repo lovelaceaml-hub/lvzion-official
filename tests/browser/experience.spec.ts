@@ -59,16 +59,33 @@ test('live member shell fails closed without approved authenticated deployment',
  await expect(page.getByText(/Sign in to continue|Member workspace unavailable|Sign in required/)).toBeVisible();
  await expect(page.locator('.lvz-activity')).toHaveCount(0);
 });
-test('member roster preview links to home and honors profile/directory deep links',async({page})=>{
+test('member roster preview links to Home and opens the fictional profile from its menu',async({page})=>{
  await page.goto('/member-preview');
- await page.getByRole('link',{name:/next-generation Home/}).click();
- await expect(page).toHaveURL(/experience-preview/);
+ await page.getByRole('link',{name:'Preview Home and My Week →',exact:true}).click();
+ await expect(page).toHaveURL('/experience-preview');
+ await expect(page.getByRole('heading',{name:/^Good (morning|afternoon|evening), /})).toBeVisible();
+ await expect(page.getByText('Fictional content only. No official activities or apps are connected.')).toBeVisible();
+
  await page.getByRole('button',{name:'Open menu'}).click();
- await page.getByRole('dialog',{name:'Menu'}).getByRole('link',{name:'My profile'}).click();
- await expect(page).toHaveURL(/tab=profile/);
- await expect(page.getByRole('heading',{name:'My profile'})).toBeVisible();
+ await page.getByRole('dialog',{name:'Menu'}).getByRole('link',{name:'My profile',exact:true}).click();
+ await expect(page).toHaveURL('/member-preview?tab=profile');
+ await expect(page.getByRole('heading',{name:'My profile',level:1,exact:true})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Eira Example',exact:true})).toBeVisible();
+ await expect(page.getByText('Demo Age Category / Demo Group A / Demo Unit A1',{exact:true})).toBeVisible();
 });
 
+test('member roster preview opens the group-scoped directory from a deep link',async({page})=>{
+ await page.goto('/member-preview?tab=people');
+ await expect(page.getByRole('heading',{name:'Member directory',level:1,exact:true})).toBeVisible();
+ const navigation=page.getByRole('navigation',{name:'Member navigation'});
+ await expect(navigation.getByRole('button',{name:'My Group',exact:true})).toHaveAttribute('aria-current','page');
+ const directory=page.getByRole('region',{name:'Your group directory'});
+ await expect(directory.getByText('Ben Example',{exact:true})).toBeVisible();
+ await expect(directory.getByText('Cara Example',{exact:true})).toHaveCount(0);
+ await page.getByRole('searchbox',{name:'Find a name'}).fill('Ben');
+ await expect(directory.getByRole('listitem')).toHaveCount(1);
+ await expect(directory.getByText('Ben Example',{exact:true})).toBeVisible();
+});
 
 test('Apps keeps search results and favorite actions in reach on a narrow phone',async({page})=>{
  await page.setViewportSize({width:320,height:700});
