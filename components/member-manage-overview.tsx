@@ -4,7 +4,7 @@ import type {ModuleFeed} from '../lib/app-runtime';
 import {actionNotices} from '../lib/member-experience';
 import {reviewCounts} from '../lib/home/needs-you';
 import {MEMBER_HOME,manageTool,type ManagementTool} from '../lib/home/member-area';
-import {Check,ShieldCheck} from './home-icons';
+import {Check,Grid2X2,ShieldCheck} from './home-icons';
 import ModuleIcon from './module-icon';
 import {EmptyState,Glass,IconBox,Row,SectionHeader} from './ui-kit';
 import './member-manage-overview.css';
@@ -54,6 +54,7 @@ export default function MemberManageOverview({workspace,feed,tools,owner,loading
     {anyTools?<ul className="ui-list">
      {tools.map(tool=><li key={tool.id}><Row href={manageTool(tool.id)} lead={<IconBox>{tool.icon}</IconBox>} title={tool.id==='access'?'Account access':tool.label}/></li>)}
      {owner&&<li><Row href="/settings/apps" lead={<IconBox><ShieldCheck size={20}/></IconBox>} title="App access"/></li>}
+     {owner&&<li><Row href="/studio" lead={<IconBox><Grid2X2 size={20}/></IconBox>} title="LVZ Studio"/></li>}
      {modules.map(m=><li key={m.id}><Row href={moduleTool(m.route)} lead={<IconBox><ModuleIcon route={m.route} size={20}/></IconBox>} label={m.name+' tools'} title={m.name}/></li>)}
     </ul>:<EmptyState icon={<ShieldCheck/>} title={checking?'Loading tools…':feedFailed?'Tools unavailable':'No management tools available'}
      role={checking?'status':undefined} action={!checking&&<a className="ui-button ui-button-secondary" href={MEMBER_HOME}>Home</a>}/>}

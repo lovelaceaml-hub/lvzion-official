@@ -81,7 +81,7 @@ export default async function StudioPage() {
    <Operations summary={result.summary} />
    <AppStatus modules={result.summary.modules} />
   </div> : result.status === 401 ? <>
-   <p>Sign in, then reopen LVZ Studio from Codex.</p>
+   <p>Sign in, then open LVZ Studio from Manage.</p>
    <Row title="Sign in to LV Zion" href="/sign-in" />
   </> : result.status === 403 ? <p>Studio is available to the LV Zion owner.</p> : <>
    <p role="status">Studio status is temporarily unavailable.</p>
