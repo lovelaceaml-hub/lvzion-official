@@ -1,8 +1,8 @@
 -- Fictional identities only. All application and identity writes roll back.
 begin;
-insert into auth.users(id,email,email_confirmed_at) select ('99999999-9999-4999-8999-'||lpad(n::text,12,'0'))::uuid,'study-'||n||'@example.invalid',now()-interval '1 day' from unnest(array[101,103,104,105,107])n;
-insert into auth.sessions(id,user_id,created_at) select ('aaaaaaaa-aaaa-4aaa-8aaa-'||lpad(n::text,12,'0'))::uuid,('99999999-9999-4999-8999-'||lpad(n::text,12,'0'))::uuid,now()-interval '1 hour' from unnest(array[101,103,104,105,107])n;
-insert into app_private.account_links(member_id,auth_user_id,username) select ('44444444-4444-4444-8444-'||lpad(n::text,12,'0'))::uuid,('99999999-9999-4999-8999-'||lpad(n::text,12,'0'))::uuid,'study_'||n from unnest(array[101,103,104,105,107])n;
+insert into auth.users(id,email,email_confirmed_at) select ('99999999-9999-4999-8999-'||lpad(n::text,12,'0'))::uuid,'study-'||n||'@example.invalid',now()-interval '1 day' from unnest(array[101,108,104,105,107])n;
+insert into auth.sessions(id,user_id,created_at) select ('aaaaaaaa-aaaa-4aaa-8aaa-'||lpad(n::text,12,'0'))::uuid,('99999999-9999-4999-8999-'||lpad(n::text,12,'0'))::uuid,now()-interval '1 hour' from unnest(array[101,108,104,105,107])n;
+insert into app_private.account_links(member_id,auth_user_id,username) select ('44444444-4444-4444-8444-'||lpad(n::text,12,'0'))::uuid,('99999999-9999-4999-8999-'||lpad(n::text,12,'0'))::uuid,'study_'||n from unnest(array[101,108,104,105,107])n;
 create function pg_temp.login(n integer) returns void language plpgsql as $$begin
  perform set_config('request.jwt.claim.sub','99999999-9999-4999-8999-'||lpad(n::text,12,'0'),true);
  perform set_config('request.jwt.claims',jsonb_build_object('session_id','aaaaaaaa-aaaa-4aaa-8aaa-'||lpad(n::text,12,'0'))::text,true);
@@ -12,7 +12,7 @@ create function pg_temp.denied(stmt text,expected text,label text) returns void 
 create function pg_temp.tomorrow() returns date language sql stable as $$select (now() at time zone 'America/Los_Angeles')::date+1$$;
 create function pg_temp.command(req uuid,resource integer,s integer,e integer) returns jsonb language sql stable as $$select jsonb_build_object('requestId',req,'action','reserve','resourceId','92000000-0000-4000-8000-'||lpad(resource::text,12,'0'),'day',pg_temp.tomorrow()::text,'start',s,'end',e,'purpose','contact','detail','Private Example Contact')$$;
 update app_private.app_modules set status='approved',approved_at=now() where module_key='study-rooms';
-insert into app_private.module_access_grants(member_id,module_id,permission,granted_at,reason) select ('44444444-4444-4444-8444-'||lpad(n::text,12,'0'))::uuid,'91000000-0000-4000-8000-000000000001',case n when 101 then 'manager' else 'viewer' end,now()-interval '1 day','Fictional study-module test grant' from unnest(array[101,103,107])n;
+insert into app_private.module_access_grants(member_id,module_id,permission,granted_at,reason) select ('44444444-4444-4444-8444-'||lpad(n::text,12,'0'))::uuid,'91000000-0000-4000-8000-000000000001',case n when 101 then 'manager' else 'viewer' end,now()-interval '1 day','Fictional study-module test grant' from unnest(array[101,108,107])n;
 
 create function pg_temp.bundle(req integer,resources integer[],s integer default 780,e integer default 840) returns jsonb language sql stable as $$
  select (pg_temp.command(('98000000-0000-4000-8000-'||lpad(req::text,12,'0'))::uuid,resources[1],s,e)-'resourceId')||jsonb_build_object('resourceIds',(select jsonb_agg('92000000-0000-4000-8000-'||lpad(n::text,12,'0')) from unnest(resources)n))
@@ -35,10 +35,10 @@ select pg_temp.pass((select count(*)=3 from app_private.study_booking_resources)
 select pg_temp.pass((select count(*)=6 from app_private.study_slots),'bundle claims exact half-hour slots');
 select pg_temp.pass((select count(*)=1 from app_private.study_request_receipts),'retry creates no duplicate receipt');
 select pg_temp.pass((select rowsecurity from pg_tables where schemaname='app_private' and tablename='study_booking_resources'),'bundle membership has RLS');
-select pg_temp.login(103);set local role authenticated;
+select pg_temp.login(108);set local role authenticated;
 select pg_temp.pass(exists(select 1 from jsonb_array_elements(public.study_room_schedule(pg_temp.tomorrow())->'bookings')b where b->>'id'=current_setting('test.bid') and b->>'label'<>'Reserved' and b->>'shared'='true' and (b->>'purpose'='other' or not(b?'detail'))),'a placed member sees a short name and purpose on a bundle, never a contact''s name');
 select pg_temp.pass(public.study_room_history(pg_temp.tomorrow(),pg_temp.tomorrow())->>'total'='0','ordinary history excludes other owners');
-select pg_temp.denied('select public.study_room_history(pg_temp.tomorrow(),pg_temp.tomorrow(),0,true)','42501','history oversight needs explicit manager grant');
+select pg_temp.denied('select public.study_room_history(pg_temp.tomorrow(),pg_temp.tomorrow(),0,true)','42501','history oversight needs Rooms manager access');
 select pg_temp.denied($q$select public.study_room_command(jsonb_build_object('requestId',gen_random_uuid(),'action','cancel','bookingId',current_setting('test.bid'),'expectedVersion',1,'reason','Another owner attempt'))$q$,'42501','another member cannot cancel a bundle');
 select pg_temp.denied('select public.study_room_command(pg_temp.bundle(2,array[2,11,22]))','23505','busy accessory rejects entire new reservation');
 select public.study_room_command(pg_temp.bundle(3,array[12,22]));
@@ -49,7 +49,7 @@ select pg_temp.login(107);set local role authenticated;
 select pg_temp.denied('select public.study_room_command(pg_temp.bundle(4,array[3,4]))','22023','two resources of the same kind rejected');
 select pg_temp.denied('select public.study_room_command(pg_temp.bundle(5,array[3,3]))','22023','duplicate resource rejected');
 select pg_temp.denied('select public.study_room_command(pg_temp.bundle(6,array[3,99]))','22023','unknown accessory rejected');
-select pg_temp.denied($q$select public.study_room_command(pg_temp.bundle(7,array[3,13])||jsonb_build_object('memberId','44444444-4444-4444-8444-000000000103'))$q$,'22023','bundle cannot impersonate a different member');
+select pg_temp.denied($q$select public.study_room_command(pg_temp.bundle(7,array[3,13])||jsonb_build_object('memberId','44444444-4444-4444-8444-000000000108'))$q$,'22023','bundle cannot impersonate a different member');
 select pg_temp.denied($q$select public.study_room_command(pg_temp.bundle(8,array[2,12,23])||jsonb_build_object('action','reschedule','bookingId',current_setting('test.bid'),'expectedVersion',1,'reason','Accessory conflict test'))$q$,'23505','failed reschedule leaves original bundle');
 select pg_temp.pass(exists(select 1 from jsonb_array_elements(public.study_room_schedule(pg_temp.tomorrow())->'bookings')b where b->>'id'=current_setting('test.bid') and b->>'version'='1' and b->'resourceIds' ? '92000000-0000-4000-8000-000000000001'),'failed move retains identity version and old primary');
 select set_config('test.move',(pg_temp.bundle(9,array[2,13,23])||jsonb_build_object('action','reschedule','bookingId',current_setting('test.bid'),'expectedVersion',1,'reason','Move all resources together'))::text,true);
@@ -84,13 +84,13 @@ select pg_temp.pass((select count(*)=0 from app_private.study_slots where bookin
 select pg_temp.pass((select count(*)=3 from app_private.study_booking_resources where booking_id=current_setting('test.bid')::uuid),'ended bundle retains full membership history');
 select pg_temp.login(107);set local role authenticated;
 select pg_temp.pass(exists(select 1 from jsonb_array_elements(public.study_room_history(pg_temp.tomorrow(),pg_temp.tomorrow())->'bookings')b where b->>'id'=current_setting('test.bid') and b->>'originalEnd'='840' and b->>'end'='810' and b->>'state'='ended'),'history preserves original and released end times');
-reset role;select pg_temp.login(103);set local role authenticated;
+reset role;select pg_temp.login(108);set local role authenticated;
 select set_config('test.cancelbid',(public.study_room_history(pg_temp.tomorrow(),pg_temp.tomorrow())->'bookings'->0->>'id'),true);
 select public.study_room_command(jsonb_build_object('requestId',gen_random_uuid(),'action','cancel','bookingId',current_setting('test.cancelbid'),'expectedVersion',1,'reason','Fictional cancellation of bundle'));
 reset role;
 select pg_temp.pass((select count(*)=0 from app_private.study_slots where booking_id=current_setting('test.cancelbid')::uuid),'cancellation frees every bundled resource');
 select pg_temp.pass((select count(*)=2 from app_private.study_booking_resources where booking_id=current_setting('test.cancelbid')::uuid),'cancellation preserves bundled inventory history');
-select pg_temp.login(103);set local role authenticated;
+select pg_temp.login(108);set local role authenticated;
 select pg_temp.pass((public.study_room_history(pg_temp.tomorrow(),pg_temp.tomorrow())->'bookings'->0->>'cancelReason')='Fictional cancellation of bundle','owner can read cancellation detail');
 reset role;select pg_temp.login(104);set local role authenticated;
 -- Open access (2026-10-24): any signed-in member reads history, but only their own bookings.
