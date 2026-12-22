@@ -701,3 +701,106 @@ test('the owner can appoint and remove a team leader who has no sign-in yet',asy
  await page.setViewportSize({width:320,height:780});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
+
+test('first gathering setup opens the right controls and keeps team readiness separate',async({page})=>{
+ const teams=['brothers','sisters'] as const;
+ type Team=typeof teams[number];
+ const today=vegasToday(),date=new Date(Date.UTC(+today.slice(0,4),+today.slice(5,7),4)).toISOString().slice(0,10);
+ const version:Record<Team,number>={brothers:1,sisters:20};
+ const booked=new Set<Team>(),confirmed=new Set<Team>(),linked=new Set<Team>();
+ let canManage=true;
+ const writes:{team:Team;type:string}[]=[];
+ await page.route('**/api/morning-prayer**',async route=>{
+  const url=new URL(route.request().url()),team=url.searchParams.get('team') as Team;
+  expect(teams).toContain(team);
+  const path=url.pathname.split('/').at(-1);
+  if(path==='access'||(!canManage&&route.request().method()==='POST'))return route.fulfill({status:403,json:{error:'Access denied'}});
+  const base=fixture(canManage,date),occ={...base.occurrences[0],verified:confirmed.has(team)};
+  if(path==='morning-prayer'){
+   const inMonth=url.searchParams.get('from')===date.slice(0,7)+'-01';
+   return route.fulfill({json:{...base,team,version:version[team],ownHosting:[],upcoming:booked.has(team)?[occ]:[],
+    occurrences:booked.has(team)&&inMonth?[occ]:[],seriesMeeting:canManage?{set:linked.has(team),setAt:null}:null}});
+  }
+  const payload=route.request().postDataJSON();
+  expect(payload.expectedVersion).toBe(version[team]);
+  if(path==='batch'){
+   expect(payload.occurrences).toHaveLength(1);
+   expect(payload.occurrences[0].date).toBe(date);
+   booked.add(team);
+  }else if(path==='command'){
+   expect(payload.action).toEqual({type:'schedule',occurrenceId:occ.id,mode:'verify'});
+   confirmed.add(team);
+  }else if(path==='meeting'){
+   expect(payload.action).toEqual({type:'set_series_meeting',url:'https://zoom.us/j/'+(team==='brothers'?'12345678901':'12345678902')});
+   linked.add(team);
+  }else throw new Error('Unexpected write: '+path);
+  writes.push({team,type:path!});
+  return route.fulfill({json:{version:++version[team]}});
+ });
+ await page.setViewportSize({width:320,height:800});
+ await page.goto('/modules/work-mission-teams-fixture?team=brothers');
+ const selectTeam=(team:Team)=>page.getByRole('group',{name:'Team'}).getByRole('button',{name:team==='brothers'?'Brothers':'Sisters',exact:true}).click();
+ const home=async()=>{
+  await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'More',exact:true}).click();
+  await page.getByRole('dialog',{name:'More options'}).getByRole('button',{name:'Overview',exact:true}).click();
+ };
+ for(const team of teams){
+  if(team==='sisters')await selectTeam(team);
+  await expect(page.getByText('No gatherings scheduled yet')).toBeVisible();
+  await page.getByRole('button',{name:'Add a gathering',exact:true}).click();
+  const add=page.locator('#wm-add-gathering');
+  await expect(add.locator('summary')).toBeFocused();
+  await expect(add.getByLabel('Date',{exact:true})).toHaveValue('');
+  const save=add.getByRole('button',{name:'Save gathering'});
+  await expect(save).toBeDisabled();
+  await add.getByLabel('Date',{exact:true}).fill(date);
+  await save.click();
+  const row=page.locator('#wm-managed-'+date);
+  await expect(row.locator('summary')).toBeFocused();
+  await expect(page.getByLabel('Month',{exact:true})).toHaveValue(date.slice(0,7));
+  await row.getByRole('button',{name:'Confirm date'}).click();
+  await expect(row.locator('summary')).toContainText('Open');
+  await home();
+  await page.getByRole('button',{name:'Recurring Zoom link needed'}).click();
+  const meeting=page.getByTestId('wm-meeting-access'),link=meeting.getByLabel('Recurring Zoom join link');
+  await expect(meeting.locator('summary')).toBeFocused();
+  await expect(meeting.getByTestId('wm-series-state')).toHaveText('Not set.');
+  await expect(link).toHaveValue('');
+  const value='https://zoom.us/j/'+(team==='brothers'?'12345678901':'12345678902');
+  await link.fill(value);
+  await page.setViewportSize({width:669,height:951});
+  await page.locator('.wd-sheep-button').click();
+  const little=page.locator('dialog.wd-assist');
+  await expect(little).toHaveAttribute('data-beside','true');
+  await expect(link).toHaveValue(value);
+  const [fieldBox,littleBox]=await Promise.all([link.boundingBox(),little.boundingBox()]);
+  expect(fieldBox!.x+fieldBox!.width).toBeLessThanOrEqual(littleBox!.x);
+  await little.getByRole('button',{name:'Close Little Assistant'}).click();
+  await page.setViewportSize({width:320,height:800});
+  await expect(link).toHaveValue(value);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
+  await meeting.getByLabel("I checked this is the gathering's current Zoom link.").check();
+  await meeting.getByRole('button',{name:'Save recurring link'}).click();
+  await expect(meeting.getByTestId('wm-series-state')).toHaveText(/Set\. Used/);
+  await expect(link).toHaveValue('');
+ }
+ await selectTeam('brothers');
+ await expect(page.getByRole('heading',{name:'Your next gathering'})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Recurring Zoom link needed'})).toHaveCount(0);
+ expect(writes).toEqual(teams.flatMap(team=>['batch','command','meeting'].map(type=>({team,type}))));
+
+ canManage=false;
+ booked.clear();
+ linked.clear();
+ await page.reload();
+ for(const team of teams){
+  if(team==='sisters')await selectTeam(team);
+  await expect(page.getByText('No gatherings scheduled yet')).toBeVisible();
+  await expect(page.getByRole('button',{name:'Add a gathering',exact:true})).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Recurring Zoom link needed'})).toHaveCount(0);
+  await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'More',exact:true}).click();
+  const more=page.getByRole('dialog',{name:'More options'});
+  await expect(more.getByRole('button',{name:'Manage',exact:true})).toHaveCount(0);
+  await more.getByRole('button',{name:'Overview',exact:true}).click();
+ }
+});

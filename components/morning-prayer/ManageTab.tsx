@@ -1,6 +1,6 @@
 'use client';
 import {useState} from 'react';
-import {vegasInstant,vegasToday} from '../../lib/morning-prayer/time';
+import {validDate,vegasInstant,vegasToday} from '../../lib/morning-prayer/time';
 import {CalendarDays,ClipboardList,FileText,Plus,ShieldCheck,UsersRound} from '../home-icons';
 import {EmptyState,IconBox,PageHeading,SectionHeader,Segmented,Tag} from '../ui-kit';
 import styles from './morning-prayer.module.css';
@@ -20,7 +20,7 @@ const AREA_HEADINGS:Record<ManageArea,[string,string?]>={
 
 // Form state lives in the shell so drafts survive tab switches and month reloads.
 export function useGatheringForm(){
- const [form,setForm]=useState(()=>({date:vegasToday(),start:'07:00',end:'07:30',kind:'gathering' as Kind}));
+ const [form,setForm]=useState(()=>({date:'',start:'07:00',end:'07:30',kind:'gathering' as Kind}));
  return {...form,set:(patch:Partial<typeof form>)=>setForm(f=>({...f,...patch}))};
 }
 type MaterialFields={kind:'pwp'|'reading';month:string;week:number;readingKey:string;title:string;summary:string;items:string;sourceLabel:string;sourceChecked:boolean};
@@ -95,7 +95,7 @@ export default function ManageTab(props:Screen&{
  monthDraft:string;onMonthDraft:(value:string)=>void;onMonth:(month:string)=>void;
  gathering:ReturnType<typeof useGatheringForm>;material:ReturnType<typeof useMaterialForm>;
  hostSelection:string;onHostSelection:(id:string)=>void;readingSelection:string;onReadingSelection:(key:string)=>void;
- onReload:()=>Promise<boolean>;onNotice:(message:string)=>void;
+ onReload:()=>Promise<boolean>;onNotice:(message:string)=>void;onCreatedDate:(date:string)=>void;
 }){
  const {data,rows,today,published,busy,cap,post,canManage,ownerAccess,gathering:g,material:m}=props;
  if(!canManage)return <div className={styles.screen}>
@@ -110,8 +110,14 @@ export default function ManageTab(props:Screen&{
  const area=areas.includes(props.area)?props.area:areas[0];
  const readings=published.filter(x=>x.kind==='reading');
  const pending=(data.requests||[]).filter(r=>r.status==='pending');
- function saveGathering(){
-  try{void post({type:'create_occurrence',date:g.date,startsAt:vegasInstant(g.date,g.start),endsAt:vegasInstant(g.date,g.end),timezone:ZONE,kind:g.kind},true);}
+ async function saveGathering(){
+  if(!validDate(g.date)||g.date<today)return;
+  try{
+   const startsAt=vegasInstant(g.date,g.start),endsAt=vegasInstant(g.date,g.end);
+   if(Date.parse(endsAt)<=Date.parse(startsAt))throw new Error('End time must follow start time.');
+   const saved=await post({type:'create_occurrence',date:g.date,startsAt,endsAt,timezone:ZONE,kind:g.kind});
+   if(saved){g.set({date:''});props.onCreatedDate(g.date);}
+  }
   catch(e){props.onNotice(e instanceof Error?e.message:'Check the time.');}
  }
  function saveMaterial(){
@@ -128,19 +134,18 @@ export default function ManageTab(props:Screen&{
 
   {area==='schedule'&&<label className={styles.monthRow}><span>Month</span><input className={input} type="month" value={props.monthDraft} placeholder="YYYY-MM" pattern="[0-9]{4}-(0[1-9]|1[0-2])" onChange={e=>{
    const value=e.target.value;props.onMonthDraft(value);
-   if(MONTH_PATTERN.test(value)){props.onMonth(value);g.set({date:value===vegasToday().slice(0,7)?vegasToday():value+'-01'});}
+   if(MONTH_PATTERN.test(value))props.onMonth(value);
   }}/></label>}
 
-  {area==='schedule'&&cap('manage_schedule')&&<details className={styles.disclosure}><CardSummary icon={<Plus size={22}/>} title="Add a gathering"/><div className={styles.disclosureBody}>
-   <p className={styles.quiet}>Enter the date and Las Vegas time. Confirm the date after saving.</p>
-   <label className={field}>Date<input className={input} type="date" value={g.date} onChange={e=>g.set({date:e.target.value})}/></label>
+  {area==='schedule'&&cap('manage_schedule')&&<details id="wm-add-gathering" className={styles.disclosure}><CardSummary icon={<Plus size={22}/>} title="Add a gathering"/><div className={styles.disclosureBody}>
+   <label className={field}>Date<input className={input} type="date" min={today} disabled={busy} value={g.date} onChange={e=>g.set({date:e.target.value})}/></label>
    <div className={styles.two}>
-    <label className={field}>Start (Las Vegas)<input className={input} type="time" value={g.start} onChange={e=>g.set({start:e.target.value})}/></label>
-    <label className={field}>End (Las Vegas)<input className={input} type="time" value={g.end} onChange={e=>g.set({end:e.target.value})}/></label>
+    <label className={field}>Start (Las Vegas)<input className={input} type="time" disabled={busy} value={g.start} onChange={e=>g.set({start:e.target.value})}/></label>
+    <label className={field}>End (Las Vegas)<input className={input} type="time" disabled={busy} value={g.end} onChange={e=>g.set({end:e.target.value})}/></label>
    </div>
-   <Picker label="Occurrence type" value={g.kind} disabled={busy} onChange={value=>g.set({kind:value as Kind})}
+   <Picker label="Type" value={g.kind} disabled={busy} onChange={value=>g.set({kind:value as Kind})}
     options={[{value:'gathering',label:'Live gathering'},{value:'app_day',label:'Pray Daily app day'},{value:'cancelled',label:'Cancelled occurrence'}]}/>
-   <button type="button" disabled={busy} className="ui-button ui-button-block" onClick={saveGathering}>Save gathering</button>
+   <button type="button" disabled={busy||!validDate(g.date)||g.date<today} className="ui-button ui-button-block" onClick={()=>void saveGathering()}>Save gathering</button>
   </div></details>}
 
   {area==='schedule'&&cap('manage_schedule')&&<ScheduleImport requests={props.requests} busy={busy} version={data.version} onReload={props.onReload} onNotice={props.onNotice}/>}
@@ -162,8 +167,8 @@ export default function ManageTab(props:Screen&{
 
   {area==='schedule'&&cap('manage_schedule')&&rows.length>0&&<section aria-labelledby="wm-gatherings-title">
    <SectionHeader id="wm-gatherings-title" title="Gatherings this month"/>
-   {rows.some(o=>o.date>=today)?<div className={styles.compactList}>{rows.filter(o=>o.date>=today).map(o=>{const tag=statusTag(o);return <details key={o.id} className={styles.rowDisclosure}>
-    <summary><IconBox><CalendarDays size={22}/></IconBox><span className="ui-row-body"><strong>{dayLabel(o.date)}</strong><small>{o.kind==='gathering'?o.host:o.kind==='app_day'?'Pray Daily app day':'Cancelled'}</small></span><Tag tone={tag.tone}>{o.verified?tag.label:'To confirm'}</Tag></summary>
+   {rows.some(o=>o.date>=today)?<div className={styles.compactList}>{rows.filter(o=>o.date>=today).map(o=>{const tag=statusTag(o);return <details key={o.id} id={'wm-managed-'+o.date} className={styles.rowDisclosure}>
+    <summary><IconBox><CalendarDays size={22}/></IconBox><span className="ui-row-body"><strong>{dayLabel(o.date)}</strong><small>{o.kind==='gathering'?o.host:o.kind==='app_day'?'Pray Daily app day':'Cancelled'}</small></span><Tag tone={tag.tone}>{o.kind==='gathering'&&!o.verified?'To confirm':tag.label}</Tag></summary>
     <div className={styles.disclosureBody}>
      <div className={styles.actions}>
       <button type="button" className="ui-button" disabled={busy||o.verified||o.kind!=='gathering'} onClick={()=>void post({type:'schedule',occurrenceId:o.id,mode:'verify'})}>Confirm date</button>
