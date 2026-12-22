@@ -5,9 +5,9 @@ export function concertIsOver(eventDate: string, today: string = vegasToday()): 
   return eventDate < today;
 }
 
-/** Draft wording for after the concert (option A in the pull request; option B is there too). */
+/** Copy shared by the public and member invitation. */
 export const afterConcert = {
   heading: 'Thank you for joining us',
-  body: (dateLabel: string) => `The Healing Concert on ${dateLabel} has ended, and registration is closed. Thank you to everyone who shared this evening of Mother’s love and peace with us.`,
-  banner: 'Thank you for coming',
+  body: (dateLabel: string) => `The Healing Concert on ${dateLabel} has ended and registration is closed.`,
+  banner: 'Concert ended',
 };

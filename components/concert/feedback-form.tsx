@@ -51,6 +51,7 @@ export default function FeedbackForm({token, name, saved, initialRating}: {token
     <p>Your answers help us prepare each event with care.</p>
     <p className="cc-fb-done-note">{future ? 'We’ll let you know about future events.' : 'We won’t send you event updates.'}</p>
     <button type="button" className="cc-fb-link" onClick={() => setState('idle')}>Change my answers</button>
+    <a className="cc-fb-link" href="/concert/rsvp">Back to the concert</a>
   </div>;
 
   return <form className="cc-fb-form" onSubmit={submit} noValidate>

@@ -28,7 +28,7 @@ export default function ConcertRsvpPage({entry, event, open, full, invitedBy, pe
     ? <p className="cc-warning" role="status">{open ? 'The concert is full' : 'Registration is closed'}</p>
     : eventId ? <Registration event={event} hostToken={'invite' in entry ? entry.invite : undefined} eventId={eventId} personal={personal} invitedBy={invitedBy} showPoster={peace}/>
       : <GuestRsvp entry={entry} invitedBy={invitedBy} showPoster={peace}/>;
-  const recovery = !canRegister && !over && eventId ? <Registration event={event} hostToken={'invite' in entry ? entry.invite : undefined} eventId={eventId} recoveryOnly showPoster={peace}/> : undefined;
+  const recovery = !canRegister && eventId ? <Registration event={event} hostToken={'invite' in entry ? entry.invite : undefined} eventId={eventId} recoveryOnly ended={over} showPoster={peace}/> : undefined;
   if (peace) {
     return <main className="cc-page"><MotionInvitation event={event} media={concertPromoMedia()} action={action} over={over}
       extra={recovery}/></main>;

@@ -17,10 +17,10 @@ test('after-concert wording thanks guests and says registration is closed',()=>{
  assert.doesNotMatch(body+afterConcert.heading+afterConcert.banner,/—/);
 });
 
-test('public concert pages stop registration and hide ticket recovery once the concert is over',()=>{
+test('public concert pages stop registration and keep ticket recovery once the concert is over',()=>{
  const page=readFileSync('components/concert/rsvp-page.tsx','utf8');
  assert.match(page,/const canRegister = open && !full && !over;/);
- assert.match(page,/!canRegister && !over && eventId/);
+ assert.match(page,/!canRegister && eventId .*recoveryOnly ended=\{over\}/);
  assert.match(readFileSync('components/concert/motion-invitation.tsx','utf8'),/over \? <div className="ml-countdown">/);
 });
 
