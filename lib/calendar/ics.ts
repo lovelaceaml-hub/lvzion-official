@@ -2,7 +2,7 @@
  * The personal calendar link's file (docs/notifications/PRIVACY.md section 3). Pure, so tests and the route share it.
  * Each entry: title, time, place and the app's name, with a reminder one hour before (plan suggestion ss-s01).
  */
-export type FeedItem={uid:string;title:string;location:string|null;app:string;startsAt:string;endsAt:string;allDay?:boolean};
+export type FeedItem={uid:string;title:string;location:string|null;app:string;startsAt:string;endsAt:string;allDay?:boolean;route?:string};
 /** The Las Vegas calendar date of an instant, as YYYYMMDD. */
 const vegasDate=(ms:number)=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(ms)).replace(/-/g,'');
 
@@ -21,6 +21,7 @@ export function fold(line:string):string{
  return parts.join('\r\n ');
 }
 const uidPattern=/^[ap]-[0-9a-f-]{36}$/;
+const prayerTeamRoutes=new Set(['/modules/work-mission-prayer?team=brothers','/modules/work-mission-prayer?team=sisters']);
 
 export function calendarFeed(items:readonly FeedItem[],made=Date.now()):string{
  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//LV Zion//My calendar//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH',
@@ -33,6 +34,7 @@ export function calendarFeed(items:readonly FeedItem[],made=Date.now()):string{
   lines.push('BEGIN:VEVENT','UID:'+i.uid+'@lvz.app','DTSTAMP:'+stamp(made),...when,
    'SUMMARY:'+escapeText(i.title.slice(0,150)),...(i.location?['LOCATION:'+escapeText(i.location.slice(0,140))]:[]),
    'DESCRIPTION:'+escapeText(i.app.slice(0,80)),
+   ...(i.uid.startsWith('p-')&&i.route&&prayerTeamRoutes.has(i.route)?['URL:https://lvz.app'+i.route]:[]),
    'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+escapeText(i.title.slice(0,150)),'TRIGGER:'+(i.allDay?'-PT6H':'-PT1H'),'END:VALARM','END:VEVENT');
  }
  return [...lines,'END:VCALENDAR'].map(fold).join('\r\n')+'\r\n';
