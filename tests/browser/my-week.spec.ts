@@ -62,7 +62,7 @@ test('an ordinary week shows each app once and what is next',async({page})=>{
  await expect(page.getByText('7:30 PM to 9:30 PM · Worship Duty')).toHaveCount(1);
  await day(page,'Saturday, December 19').click();
  await expect(page.getByText('3 items')).toBeVisible();
- await expect(page.getByRole('link',{name:'Change or cancel Room 4'})).toHaveAttribute('href','/modules/study-rooms');
+ await expect(page.getByRole('link',{name:'Open Study Rooms for Room 4'})).toHaveAttribute('href','/modules/study-rooms');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 test('I can\'t make it sends one request that also offers the duty for cover, and can be undone',async({page})=>{

@@ -14,7 +14,7 @@ export type Options={variant?:Variant;actor?:number;migrated?:boolean;fail?:('wo
  /** A pinned announcement title: adds the Announcements app with that notice pinned. */
  pinned?:string;
  /** Adds a fictional all-day item today. */
- allDay?:boolean;
+ allDay?:boolean|string;
  /** Adds the approved Mother's Love app to Home. */
  mothersLove?:boolean; prayerTeams?:boolean; failedPrayerTeam?:'brothers'|'sisters'};
 const uid=(n:number)=>'30000000-0000-4000-8000-'+String(n).padStart(12,'0');
@@ -88,7 +88,7 @@ export async function openMyWeek(page:Page,{variant='ordinary',actor=107,migrate
   {id:uid(41),moduleId:uid(1),title:'Study Room Reservation · Room 2',date:'2026-12-16',startTime:'18:30',endTime:'20:00',context:'90-minute reservation',location:'Room 2',source:'approved-module'},
   {id:uid(42),moduleId:uid(1),title:'Study Room Reservation · Room 4',date:'2026-12-19',startTime:'12:30',endTime:'14:00',context:'90-minute reservation',location:'Room 4',source:'approved-module'},
   {id:uid(43),moduleId:uid(2),title:'Usher Door',date:'2026-12-15',startTime:'19:30',endTime:'21:30',context:'Third Day · Evening',location:null,source:'approved-module'},
-  ...(allDay?[{id:uid(44),moduleId:uid(3),title:'Fictional all-day item',date:'2026-12-15',startTime:'00:00',endTime:'00:00',context:'Example',location:null,source:'approved-module',allDay:true}]:[])]:[]}}));
+  ...(allDay?[{id:uid(44),moduleId:uid(3),title:'Fictional all-day item',date:typeof allDay==='string'?allDay:'2026-12-15',startTime:'00:00',endTime:'00:00',context:'Example',location:null,source:'approved-module',allDay:true}]:[])]:[]}}));
  await page.route(/\/api\/assistant\//,r=>r.fulfill({status:503,json:{error:'Little Assistant is not turned on.',code:'disabled'}}));
  await page.route(/\/api\/worship-duty(\?.*)?$/,r=>fail.includes('worship')?r.fulfill({status:503,json:{error:'Unavailable.',code:'unavailable'}}):answer(r,q=>handleWorshipRequest(q,worship)));
  await page.route(/\/api\/worship-duty\/cover(\?.*)?$/,r=>answer(r,q=>handleCoverRequest(q,worship)));

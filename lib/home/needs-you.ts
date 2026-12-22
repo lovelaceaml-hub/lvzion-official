@@ -7,7 +7,7 @@ import type {ModuleNotice,AuthorizedModule} from '../app-runtime.ts';
 import type {OpenItem,WeekItem} from '../my-week/week.ts';
 import {clock,hasStarted} from '../my-week/week.ts';
 
-export type NeedRow={key:string;title:string;detail:string;action:string;href?:string;target?:'week'|'manage'|'notice';noticeId?:string};
+export type NeedRow={key:string;title:string;detail:string;action:string;href?:string;target?:'week'|'manage'|'notice';noticeId?:string;weekRow?:string};
 export type ReviewCount={key:string;name:string;count:number;route?:string};
 
 const dayName=(day:string,today:string,tomorrow:string)=>day===today?'Today':day===tomorrow?'Tomorrow':
@@ -23,10 +23,10 @@ export function needsYou({notices,open,items,today,tomorrow,now='00:00',reviewTo
  const rows:NeedRow[]=[];
  // Hosting this member still has to confirm.
  for(const i of items)if(i.prayer&&!i.prayer.confirmed&&!i.prayer.requestId&&i.day>=today&&!hasStarted(i,today,now))
-  rows.push({key:'host-'+i.key,title:'Confirm you are hosting',detail:dayName(i.day,today,tomorrow)+' · '+clock(i.start)+' · Morning Prayer'+(i.prayer.team?' · '+i.meta:''),action:'Confirm',target:'week'});
+  rows.push({key:'host-'+i.key,title:'Confirm you are hosting',detail:dayName(i.day,today,tomorrow)+' · '+clock(i.start)+' · Morning Prayer'+(i.prayer.team?' · '+i.meta:''),action:'Confirm',target:'week',weekRow:i.key});
  // Duties this member is trained for that still need someone, from today on, not yet offered.
  for(const o of open??[])if(!o.offered&&o.day>=today&&!(o.day===today&&o.start<=now))
-  rows.push({key:'cover-'+o.key,title:'Can you cover '+o.title+'?',detail:dayName(o.day,today,tomorrow)+' · '+clock(o.start)+' · '+o.meta,action:'Answer',target:'week'});
+  rows.push({key:'cover-'+o.key,title:'Can you cover '+o.title+'?',detail:dayName(o.day,today,tomorrow)+' · '+clock(o.start)+' · '+o.meta,action:'Answer',target:'week',weekRow:o.key});
  // Module notices that ask for an action and are not read yet.
  for(const n of notices)if(n.requiresAction&&n.readAt===null&&!managed.has(n.moduleId))
   rows.push({key:'notice-'+n.id,title:n.title,detail:n.description,action:'Open',href:n.route,target:'notice',noticeId:n.id});
