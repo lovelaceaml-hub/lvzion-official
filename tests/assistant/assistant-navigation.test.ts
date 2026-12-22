@@ -61,6 +61,7 @@ test('assistant transport preserves the native Gospel section and strips unrelat
  });
  await transport.ask('What is the plan?',undefined,assistantPage('/modules/group-goals?section=plan&other=ignored'));
  await transport.ask('Which roles are available?',undefined,'/modules/gospel-planning?tab=manage&other=ignored');
+ await transport.ask('How is my group doing?',undefined,'/modules/group-goals?section=goals&other=ignored');
  await transport.ask('What is this page?',undefined,'//invalid.example/modules/group-goals?section=plan');
- assert.deepEqual(pages,['/modules/group-goals?section=plan','/modules/group-goals?section=roles',undefined]);
+ assert.deepEqual(pages,['/modules/group-goals?section=plan','/modules/group-goals?section=roles','/modules/group-goals',undefined]);
 });
