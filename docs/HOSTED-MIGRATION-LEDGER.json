@@ -1650,6 +1650,14 @@
    "source_sha256": "e5f1b64bdd5488b0d1fb34612f2bc59a3869e060c8570573937c96e218d58f3b"
   },
   {
+   "name": "work_mission_team_leaders",
+   "repository_version": "20261224080000",
+   "source": "supabase/migrations/20261224080000_work_mission_team_leaders.sql",
+   "status": "not applied",
+   "note": "Prepare owner-only team leader appointments. Activation and appointments are separate from this migration.",
+   "source_sha256": "489dc0ddf306ff45a2c8a812aab15cef9417e0ecb45a17d2b6153c16f7b0c76c"
+  },
+  {
    "name": "work_mission_team_links",
    "repository_version": "20261224060000",
    "source": "supabase/migrations/20261224060000_work_mission_team_links.sql",
