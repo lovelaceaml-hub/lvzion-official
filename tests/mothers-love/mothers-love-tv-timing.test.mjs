@@ -166,3 +166,35 @@ test('speech reading time uses elapsed seconds but its fade keeps bounded steps'
  step(500,2);
  assert.equal(bubble.fadeAge,.13);
 });
+
+test('Featured completes both CSS animation events before the fallback timers',()=>{
+ const {context}=runtime();
+ const classes=new Set(),listeners=new Set(),timers=new Set();
+ const panel={
+  isConnected:true,closest:()=>null,
+  classList:{add:name=>classes.add(name),remove:name=>classes.delete(name)},
+  addEventListener:(_,fn)=>listeners.add(fn),
+  removeEventListener:(_,fn)=>listeners.delete(fn),
+ };
+ const finish=target=>[...listeners].forEach(fn=>fn({target}));
+ Object.assign(context.S,{s:4,sceneAge:15,sceneDwellAge:15});
+ Object.assign(context,{
+  V:{actors:[],flipping:false},sceneRoot:{querySelector:()=>panel},
+  log:noop,slots:[],chooseRandom:()=>null,
+  setTimeout:fn=>{timers.add(fn);return fn;},clearTimeout:fn=>timers.delete(fn),
+ });
+ const featured=readFileSync(new URL('../../public/mothers-love/tv/scenes/featured.js',import.meta.url),'utf8');
+ runInContext(featured+'\nfeaturedUpdatePanelContent=()=>{};featuredUpdateEyebrow=()=>{};featuredAdvance();',context);
+ assert.ok(classes.has('flip-out'));
+ finish({}); // A child animation must not end the panel's current phase.
+ assert.ok(classes.has('flip-out'));
+ finish(panel);
+ assert.ok(classes.has('flip-in'));
+ assert.equal(timers.size,1);
+ finish(panel);
+ assert.equal(context.V.flipping,false);
+ assert.equal(classes.size,0);
+ assert.equal(timers.size,0);
+ assert.equal(listeners.size,0);
+ assert.equal(runInContext('FEATURED_FLIP_CANCEL',context),null);
+});
