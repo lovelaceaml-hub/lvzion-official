@@ -78,6 +78,7 @@ Names only; values live in Vercel and Supabase, never in Git. `.env.example` lis
 | `LVZ_QR_STATION_PIN` | Lobby check-in stations (also needs the concert token secret) |
 | `LVZ_PUSH_ENABLED`, `LVZ_VAPID_PUBLIC_KEY`, `LVZ_VAPID_PRIVATE_KEY` | Phone notifications (off unless all three are set; [notifications guide](notifications/README.md)). The database wakes the sender with the Vault secrets `lvz_push_dispatch_url` and `lvz_push_dispatch_secret` (= `CRON_SECRET`) |
 | `LVZ_CALENDAR_LINK_ENABLED` | Members' private calendar links at `/api/calendar/<code>.ics` (off unless `true`) |
+| `LVZ_WORK_MISSION_TEAMS_ENABLED` | `true` selects separate Brothers and Sisters schedules. Keep the hosted series configuration aligned when rolling back. See the [Work Mission guide](morning-prayer/README.md). |
 | `LVZ_HOME_MANAGE_V1` | `true` enables the approved Home and Manage v1 on the member routes. Defaults off. See the [Home and Manage approval and checks](design/home-manage-preview/README.md). |
 | `LVZ_TALK_V2_ENABLED` | Enables the approved Talk layout, Settings and Activity. Defaults off. Home Activity requires both this and Home v1. |
 | `LVZ_GROUP_PRAYERS_ENABLED` | Enables shared prayer history and replies after their migrations. Defaults off. |

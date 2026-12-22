@@ -3,6 +3,10 @@
 Anthony uses an iPhone Duo (December 17, 2026: "start designing for iphone duo since I use that"; "Yes everything").
 This note is how lvz.app fits both of its screens. It sits on top of the December 2026 redesign rules in AGENTS.md.
 
+## How to review a change
+
+Start closed on the busiest authorized screen, open it and rotate. Give each side a related task and keep text and touch targets clear of the hinge. Open Little and check the remaining app fits in a single pane. Start an edit and check the on-screen keyboard, focus, Back, scroll position, selected record and draft while folding. Use the native Duo simulator when available. Report what was simulated and what was seen on hardware separately.
+
 ## The device (checked December 18, 2026)
 
 | | Outer screen (closed) | Inner screen (open) |
