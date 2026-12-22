@@ -12,12 +12,12 @@ function drive(owner:boolean,approved=false){
   members:[{id:id(4,101),name:'Ava Example',status:'active',place:'Demo Group A · Demo Unit A1',hasLogin:true},{id:id(4,102),name:'Ben Example',status:'active',place:'Demo Group A · Demo Unit A2',hasLogin:false}],
   readiness:{activeMembers:8,withLogin:3,placed:8,openInvitations:1,unassigned:0,rows:3,open:1,exceptions:1,confirmed:1,skipped:0,confirmedWithLogin:0,confirmedMembers:1}};
 }
-async function open(page:Page,{owner=true,approved=false,driveStatus=200}={}){
+async function open(page:Page,{owner=true,approved=false,driveStatus=200,snapshot=drive(owner,approved)}={}){
  const sent:Record<string,unknown>[]=[];
  await page.route('**/api/members',r=>r.fulfill({json:demoWorkspace(initialDemo(),id(4,105))}));
  await page.route('**/api/members/drive',async r=>{
   if(r.request().method()==='POST'){sent.push(r.request().postDataJSON());return r.fulfill({json:{ok:true}});}
-  return driveStatus===200?r.fulfill({json:drive(owner,approved)}):r.fulfill({status:driveStatus,json:{error:'Only group leaders and the owner check the match list.'}});
+  return driveStatus===200?r.fulfill({json:snapshot}):r.fulfill({status:driveStatus,json:{error:'Only group leaders and the owner check the match list.'}});
  });
  await page.goto('/members/manage?tab=manage&view=drive');
  return sent;
@@ -167,4 +167,24 @@ test('verifiers can open a confirmed row without seeing owner roster controls',a
  await page.getByRole('button',{name:/Ben Example/}).click();
  await expect(page.getByRole('button',{name:'Start over'})).toBeVisible();
  await expect(page.getByRole('region',{name:'Roster review'})).toHaveCount(0);
+});
+
+
+test('switching confirmed matches with the same version clears the identity reason',async({page})=>{
+ const snapshot=drive(true);
+ snapshot.rows[1]=row(2,'Ava Example','confirmed',{memberId:id(4,101)});
+ Object.assign(snapshot.readiness,{open:0,confirmed:2,confirmedMembers:2,confirmedWithLogin:1});
+ const sent=await open(page,{snapshot});
+ await page.getByRole('button',{name:/Done/}).click();
+ await page.getByRole('button',{name:/Ava Example/}).click();
+ const review=page.getByRole('region',{name:'Roster review'});
+ await review.getByText('Review identity match').click();
+ const reason=review.getByRole('textbox',{name:'Reason'});
+ await reason.fill('Reason for the first match');
+ await expect(review.getByRole('button',{name:'Leave out'})).toBeEnabled();
+
+ await page.getByRole('button',{name:/Ben Example/}).click();
+ await expect(reason).toHaveValue('');
+ await expect(review.getByRole('button',{name:'Leave out'})).toBeDisabled();
+ expect(sent).toHaveLength(0);
 });

@@ -86,7 +86,7 @@ export default function OnboardingDrive({drive,reload}:Props){
     <RosterReviewPanel key={`${selected.id}:${selected.version}:${drive.approval?.approvedAt}:${drive.approval?.current}`} row={selected} reload={reload}/>
     {!locked&&<details>
      <summary className="ui-button ui-button-secondary">Review identity match</summary>
-     <RowEditor key={selected.version} row={selected} drive={drive} busy={busy} onSend={async c=>{if(await send(c,'Saved.'))setOpenId(null);}}/>
+     <RowEditor key={`${selected.id}:${selected.version}`} row={selected} drive={drive} busy={busy} onSend={async c=>{if(await send(c,'Saved.'))setOpenId(null);}}/>
     </details>}
    </section>}
    </div>
