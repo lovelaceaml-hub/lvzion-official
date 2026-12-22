@@ -30,7 +30,7 @@ function renderNow(id,{keepAge=false}={}){
  const el=document.createElement('div');el.className='scene';el.dataset.scene=id;sceneRoot=el;
  el.innerHTML=['offline','neutral'].includes(S.mode)?safeScene():S.mode==='empty'?emptyPanel():sceneDescriptor(id).markup();
  $('stage').replaceChildren(el);transition=null;transitionCleanup();
- if(!keepAge){S.sceneAge=0;S.eduAge=0}
+ if(!keepAge){S.sceneAge=0;S.sceneDwellAge=0;S.eduAge=0}
  postRender();
 }
 function postRender(){
@@ -54,7 +54,7 @@ function postRender(){
 function requestScene(id,{force=false}={}){
  id=sceneNumber(id);if(active&&!force){S.pendingScene=id;return}if(transition){S.pendingScene=id;return}if(id===S.s&&!force)return;
  if(id===7){S.bloomIndex=S.bloomNext;S.bloomNext=S.bloomIndex%9+1}
- const old=sceneRoot,prev=S.s;S.s=id;S.sceneAge=0;S.eduAge=0;slots=[];eduCards=[];hearts=[];tributes=[];
+ const old=sceneRoot,prev=S.s;S.s=id;S.sceneAge=0;S.sceneDwellAge=0;S.eduAge=0;slots=[];eduCards=[];hearts=[];tributes=[];
  const el=document.createElement('div');el.className='scene';el.dataset.scene=id;sceneRoot=el;
  el.innerHTML=['offline','neutral'].includes(S.mode)?safeScene():S.mode==='empty'?emptyPanel():sceneDescriptor(id).markup();
  $('stage').append(el);postRender();
@@ -111,19 +111,21 @@ function tickTransition(dt){
 }
 
 function changeWeek(){}
-function coordinator(dt){
+function coordinator(dt,dwellDt=dt){
  if(frozen||document.hidden||!S.playing||S.mode!=='normal')return;
  if(!S.clockControlled)S.t+=dt;
  changeWeek();
  if(S.t>=S.privacyAt){mandatoryPrune();S.privacyAt=S.t+1}
+ const occupied=!!(active||transition);
  tickBubbleEntrance(dt);
  if(transition)tickTransition(dt);
  else if(!active&&S.queue.length&&S.t>=(S.queueStart??0)&&!['offline','neutral','empty'].includes(S.mode))beginEvent();
  if(active)tickEvent(dt);
  else if(!transition){
+  if(!S.still&&!S.pauseRotation&&!occupied)S.sceneDwellAge+=dwellDt;
   if(!S.still){S.sceneAge+=dt;sceneDescriptor().tickAge?.(dt);tickSlots(dt);tickSpeech(dt);tickTributes(dt);tickHearts(dt);}
  }
- if(!active&&!transition&&!S.still&&!S.sceneControlled&&!S.pauseRotation&&S.playlist?.length){const duration=S.dwell?.[S.s]??DWELL[S.s]??30;if(S.sceneAge>=duration){const next=nextPlaylistEntry();if(next)requestScene(next.id)}}
+ if(!active&&!transition&&!S.still&&!S.sceneControlled&&!S.pauseRotation&&S.playlist?.length){const duration=S.dwell?.[S.s]??DWELL[S.s]??30;if(S.sceneDwellAge>=duration){const next=nextPlaylistEntry();if(next)requestScene(next.id)}}
  if(!active&&!transition&&S.milestonePending&&!S.queue.length&&S.sceneAge>=10){captureMilestone(S.milestonePending);S.milestonePending=null;requestScene(11)}
  tickFeeds(dt);tickNumbers();
  if(!S.still&&!active&&!transition&&heartRenderer&&heartRenderer.canvas.isConnected)heartRenderer.draw(V.clock*.55+6);
@@ -139,8 +141,10 @@ function applyStill(){
 }
 function size(){const f=$('frame').getBoundingClientRect(),scale=Math.min(f.width/1920,f.height/1080);$('tv').style.transform=`scale(${scale})`;$('tv').style.left=(f.width-1920*scale)/2+'px';$('tv').style.top=(f.height-1080*scale)/2+'px'}
 let drawAccum=0;function frame(t){
- const dt=lastFrame?Math.min(.065,(t-lastFrame)/1000):0;lastFrame=t;
- coordinator(dt*playbackRate);drawAccum+=dt;
+ const elapsed=lastFrame?Math.max(0,(t-lastFrame)/1000):0;lastFrame=t;
+ const dt=Math.min(.065,elapsed);
+ // Animation stays bounded. A host-driven timeline advances separately on snapshots.
+ coordinator(dt*playbackRate,S.clockControlled?0:elapsed*playbackRate);drawAccum+=dt;
  if(drawAccum>=1/25){if(!frozen)drawAtmosphere(drawAccum*playbackRate);drawAccum=0}requestAnimationFrame(frame);
 }
 
@@ -154,4 +158,4 @@ function stepRuntime(ms){
  let remaining=Math.min(120000,ms)/1000;while(remaining>0){const dt=Math.min(.02,remaining);coordinator(dt);remaining-=dt}
  S.clockControlled=wasControlled;S.playing=wasPlaying;frozen=wasFrozen;applyStill();drawAtmosphere(0);drawSceneFX(0);if(V.garden)drawGarden();if(V.stream)drawStream();
 }
-function runtimeState(){return{version:COLOR_POLISH_VERSION,initialized,scene:S.s,sceneAge:S.sceneAge,clock:S.t,playing:S.playing,still:S.still,mode:S.mode,queueLength:S.queue.length,active:active?{kind:active.kind,phase:active.phase,style:active.style,hold:active.hold,page:active.page,ids:active.items.map(r=>r.id)}:null,transition:transition?{age:transition.age,duration:transition.duration}:null,bubbleEntrance:bubbleEntrance?{age:bubbleEntrance.age,end:bubbleEntrance.end,delays:bubbleEntrance.items.map(item=>item.delay)}:null,slots:slots.map(({el,...slot})=>slot),visual:visualState(),log:[...qaLog]}}
+function runtimeState(){return{version:COLOR_POLISH_VERSION,initialized,scene:S.s,sceneAge:S.sceneAge,sceneDwellAge:S.sceneDwellAge,clock:S.t,playing:S.playing,still:S.still,mode:S.mode,queueLength:S.queue.length,active:active?{kind:active.kind,phase:active.phase,style:active.style,hold:active.hold,page:active.page,ids:active.items.map(r=>r.id)}:null,transition:transition?{age:transition.age,duration:transition.duration}:null,bubbleEntrance:bubbleEntrance?{age:bubbleEntrance.age,end:bubbleEntrance.end,delays:bubbleEntrance.items.map(item=>item.delay)}:null,slots:slots.map(({el,...slot})=>slot),visual:visualState(),log:[...qaLog]}}

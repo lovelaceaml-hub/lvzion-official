@@ -181,7 +181,7 @@ function pipTaken(actor) {
 // end, so there is no limit.
 function pipTimeLeft() {
   if (S.pauseRotation || S.sceneControlled || !S.playlist?.length) return Infinity;
-  return (S.dwell?.[S.s] ?? DWELL[S.s] ?? 0) - S.sceneAge;
+  return (S.dwell?.[S.s] ?? DWELL[S.s] ?? 0) - S.sceneDwellAge;
 }
 
 // core/motion.js tickSlots()'s own reading time for a message.

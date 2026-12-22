@@ -31,3 +31,36 @@ test('only lvz.app may frame the TV; every other page refuses framing',async({re
  const other=await request.get('/mothers-love');
  expect(other.headers()['content-security-policy']).toContain("frame-ancestors 'none'");
 });
+
+test('a slow TV renderer plays the configured slide dwell in visible time',async({page})=>{
+ await page.addInitScript(()=>{
+  if(!location.pathname.endsWith('/mothers-love/tv/renderer.html'))return;
+  const callbacks:FrameRequestCallback[]=[];
+  let time=0;
+  window.requestAnimationFrame=callback=>callbacks.push(callback);
+  Object.assign(window,{advanceTvFrames:(count:number)=>{
+   time=Math.max(time,performance.now());
+   for(let i=0;i<count;i++){
+    time+=250;
+    for(const callback of callbacks.splice(0))callback(time);
+   }
+  }});
+ });
+ const ml=await openManage(page,{as:member.gina,path:'/mothers-love/tv'});
+ try{
+  await ml.send(3,{ids:[2]});
+  await ml.open();
+  const frame=page.frame({url:/\/mothers-love\/tv\/renderer\.html/}) ??
+   await page.waitForEvent('framenavigated',{predicate:f=>f.url().endsWith('/mothers-love/tv/renderer.html')});
+  const first=frame.locator('#stage .scene[data-scene="1"]');
+  await expect(first).toBeVisible();
+  const advance=(count:number)=>frame.evaluate(count=>{
+   (window as unknown as {advanceTvFrames:(count:number)=>void}).advanceTvFrames(count);
+  },count);
+  await advance(233);
+  await expect(first).toBeVisible();
+  await expect(frame.locator('#scene-countdown-number')).toHaveText(/^[1-3]$/);
+  await advance(10);
+  await expect(frame.locator('#stage .scene[data-scene="2"]')).toBeAttached();
+ }finally{await ml.close();}
+});
