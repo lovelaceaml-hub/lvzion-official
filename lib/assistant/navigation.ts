@@ -10,7 +10,9 @@ type CatalogEntry={route:string;name:string;shortName:string};
 const normalize=(text:string)=>text.trim().toLowerCase().replace(/\s+/g,' ');
 
 /** Pass only routing context Little uses, without arbitrary queries, fragments or record IDs. */
-export function assistantPage(path:string,search:string):string{
+export function assistantPage(page:string|null|undefined):string|undefined{
+ const [path,search]=page?.split('#',1)[0].split('?')??[];
+ if(!path||!/^\/(?!\/)[\w\-/]{0,199}$/.test(path))return undefined;
  const params=new URLSearchParams(search);
  if(path===OLD_GUIDANCE)return WORSHIP;
  if(path===OLD_GOSPEL)return OUR_GROUP+(params.get('tab')==='manage'?'?section=roles':'?section=plan');
@@ -19,7 +21,7 @@ export function assistantPage(path:string,search:string):string{
   if(section==='plan'||section==='roles')return path+'?section='+section;
  }
  if(path===WORK_MISSION_PATH){
-  const team=workMissionPageTeam(path+search);
+  const team=workMissionPageTeam(path+(search?'?'+search:''));
   if(team)return path+'?team='+team;
  }
  return path;
@@ -32,7 +34,7 @@ export function navigationRequest(message:string):string|undefined{
  return /^(?:open|go to) (\S.*)$/.exec(text)?.[1];
 }
 
-export function navigationDestination(target:string,modules:readonly CatalogEntry[],page:string):Destination|undefined{
+export function navigationDestination(target:string,modules:readonly CatalogEntry[],page:string|undefined):Destination|undefined{
  const teamRequest=/^work mission (brothers|sisters)$/.exec(target)?.[1];
  const currentTeam=workMissionPageTeam(page);
  const mission=teamRequest||['work mission','work mission prayer','morning prayer','morning prayer gathering'].includes(target);

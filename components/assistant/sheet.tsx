@@ -258,7 +258,7 @@ export function AssistantSheet({open,onClose,onReplyWhileClosed,alerts,transport
  async function ask(text:string,fresh=false,file?:File){
   const message=text.trim().slice(0,500)||(file?'Summarize this attachment.':'');
   if(!message||thinking||busy||limitReached||blocked)return;
-  const page=assistantPage(window.location.pathname,window.location.search);
+  const page=assistantPage(window.location.pathname+window.location.search);
   const target=file?undefined:navigationRequest(message);
   setDraft('');setTopics(false);setAttachmentError('');
   if(target){

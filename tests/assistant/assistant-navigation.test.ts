@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {createAssistantTransport} from '../../lib/assistant/client.ts';
 import {AREAS,areaForPage} from '../../lib/assistant/areas.ts';
 import {assistantPage,navigationDestination,navigationRequest} from '../../lib/assistant/navigation.ts';
 
@@ -29,13 +30,13 @@ test('explicit navigation uses the authorized catalog and current native destina
 });
 
 test('Work Mission links use the open team, with an explicit team taking precedence',()=>{
- const page=assistantPage('/modules/work-mission-prayer','?team=sisters&other=discarded');
+ const page=assistantPage('/modules/work-mission-prayer?team=sisters&other=discarded');
  assert.deepEqual(navigationDestination('work mission',modules,page),{
   route:'/modules/work-mission-prayer',label:'Work Mission · Sisters',query:'team=sisters',
  });
  assert.equal(navigationDestination('work mission brothers',modules,page)?.query,'team=brothers');
  assert.equal(navigationDestination('work mission',modules,'/members')?.query,undefined);
- assert.equal(assistantPage('/modules/work-mission-prayer','?team=sisters&team=brothers'),'/modules/work-mission-prayer');
+ assert.equal(assistantPage('/modules/work-mission-prayer?team=sisters&team=brothers'),'/modules/work-mission-prayer');
 });
 
 test('page context resolves merged sections and matches native nested routes',()=>{
@@ -48,4 +49,18 @@ test('page context resolves merged sections and matches native nested routes',()
  assert.equal(areaForPage('/talk/example-space',enabled)?.id,'talk');
  assert.equal(areaForPage('/modules/worship-duty/setup',enabled)?.id,'worship-duty');
  assert.equal(areaForPage('/modules/worship-duty-other',enabled),undefined);
+});
+
+
+test('assistant transport preserves the native Gospel section and strips unrelated query data',async()=>{
+ const pages:(string|undefined)[]=[];
+ const transport=createAssistantTransport(async(_url,options)=>{
+  const body=JSON.parse(String(options?.body));
+  pages.push(body.page);
+  return Response.json({chatId:'example',reply:'Example answer',remaining:29});
+ });
+ await transport.ask('What is the plan?',undefined,assistantPage('/modules/group-goals?section=plan&other=ignored'));
+ await transport.ask('Which roles are available?',undefined,'/modules/gospel-planning?tab=manage&other=ignored');
+ await transport.ask('What is this page?',undefined,'//invalid.example/modules/group-goals?section=plan');
+ assert.deepEqual(pages,['/modules/group-goals?section=plan','/modules/group-goals?section=roles',undefined]);
 });

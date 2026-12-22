@@ -212,8 +212,7 @@ export async function answerQuestion({question,page,history,enabled:available,ai
  /** The song book for the repeat warning (sl-s03): already read in this question, or read now; none if refused. */
  const songBook=async()=>{if(readable.has('worship-songs'))return readable.get('worship-songs');const r=await rpc({rpc:'worship_song_book',args:{}});return r.code?null:r.data;};
  const here=areaForPage(page,enabled);
- const [pathname,search]=page?.split('#',1)[0].split('?')??[];
- const path=pathname?assistantPage(pathname,search?'?'+search:''):undefined;
+ const path=assistantPage(page);
  const modelPage=here?.pages.find(route=>path===route||(route!=='/'&&(path?.startsWith(route+'/')||path?.startsWith(route+'?'))));
  const opening:Record<string,unknown>={today,...(here?{page:modelPage,pageArea:here.id}:{}),
   history:(readOnlyPilot?[]:history).slice(0,-1).slice(-20).map(h=>`[${when(h.at)}] ${h.role==='member'?'Member':'Assistant'}: ${h.text.slice(0,700)}`),question};

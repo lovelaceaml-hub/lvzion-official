@@ -127,9 +127,8 @@ export const AREAS:Area[]=[
 export const areaById=(id:string,enabled:ReadonlySet<string>)=>AREAS.find(a=>a.id===id&&enabled.has(a.id));
 /** The area for the member's current screen, longest matching route first. */
 export function areaForPage(page:string|null,enabled:ReadonlySet<string>):Area|undefined{
- if(!page)return undefined;
- const [pathname,search]=page.split('#',1)[0].split('?');
- const path=assistantPage(pathname,search?'?'+search:'');
+ const path=assistantPage(page);
+ if(!path)return undefined;
  return AREAS.filter(a=>enabled.has(a.id)).flatMap(a=>a.pages.map(p=>({a,p}))).filter(({p})=>p==='/'?path==='/':path===p||path.startsWith(p+'/')||(!p.includes('?')&&path.startsWith(p+'?')))
   .sort((x,y)=>y.p.length-x.p.length)[0]?.a;
 }
