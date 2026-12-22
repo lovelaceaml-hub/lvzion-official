@@ -92,6 +92,16 @@ test('Settings shows the effective preview state when the saved Talk opt-in is p
  showDetails=true;
  await foreground(page);
  await expect(optIn).toHaveAccessibleDescription(/Ordinary message previews are on/);
+
+ const levels=page.getByRole('region',{name:'Space levels'});
+ const alerts=page.getByRole('region',{name:'Phone alerts'});
+ await page.setViewportSize({width:669,height:951});
+ expect((await alerts.boundingBox())!.x).toBeGreaterThan((await levels.boundingBox())!.x);
+ await optIn.focus();
+ await page.evaluate(()=>{document.documentElement.dataset.lvzBeside='';});
+ expect((await alerts.boundingBox())!.x).toBe((await levels.boundingBox())!.x);
+ await expect(optIn).toBeFocused();
+ await expect(optIn).toBeChecked();
 });
 
 test('Saved stays cleared when an older successful read arrives after a denied focus refresh',async({page})=>{
