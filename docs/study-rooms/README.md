@@ -47,7 +47,9 @@ Every change needs a reason, is audited and is checked against the current versi
 
 Target switch: January 1, 2027 (Anthony's plan choice sr-d08). Go or no-go check: December 29, 2026. Nothing switches by itself, and each step marked (yes) needs Anthony's yes for that step.
 
-**Two guards** (migration `20261218120000_study_rooms_switch_ready.sql`, applied and released December 18, 2026): booking here stays shut, for managers and the owner too, until the owner has set both the **first day to book here** and the **old booking page's last day**, and the last day is earlier than the first day. Until then the page says "Booking here opens soon. For now, keep using the current booking page." Cancel, End early and Release keep working. Both are set under Manage bookings, Study Rooms settings.
+**Two guards** (migration `20261218120000_study_rooms_switch_ready.sql`, applied and released December 18, 2026): booking here stays shut, for managers and the owner too, until the owner has set both the **first day to book here** and the **old booking page's last day**, and the last day is earlier than the first day. Cancel, End early and Release keep working. Both are set under Manage bookings, Study Rooms settings.
+
+During the handoff, the LVZ schedule tells members when new reservations still use the current Study Rooms calendar and when booking starts here. **Bookings** still opens existing LVZ reservations. When the native switch is unconfigured or booking is paused, the owner can open **Study Rooms settings** directly from the schedule.
 
 **Before the December 29 review.** January 1 normally opens for reservations at 00:00 Pacific on December 29. Check the deployed special-opening rules for January 1 and later dates first. Finish the readiness decision before the earliest opening, by the end of December 28 at the latest. If the checks or approvals are missing, keep the old calendar authoritative and defer the switch.
 
