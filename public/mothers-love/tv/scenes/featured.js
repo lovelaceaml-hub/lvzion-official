@@ -255,6 +255,19 @@ function featuredAdvance() {
     if (typeof V !== 'undefined' && V) V.flipping = false;
   };
 
+  let inDone = false;
+  function onFlipInEnd() {
+    if (inDone) return;
+    if (!panel.isConnected || S.s !== 4) return;
+    inDone = true;
+    panel.removeEventListener('animationend', onFlipInAnim);
+    clearTimeout(inTimer);
+    inTimer = null;
+    panel.classList.remove('flip-in');
+    V.flipping = false;
+    FEATURED_FLIP_CANCEL = null;
+  }
+
   let swapped = false;
   function onFlipOutEnd() {
     if (swapped) return;
@@ -271,18 +284,6 @@ function featuredAdvance() {
     panel.classList.remove('flip-out');
     panel.classList.add('flip-in');
 
-    let inDone = false;
-    function onFlipInEnd() {
-      if (inDone) return;
-      if (!panel.isConnected || S.s !== 4) return;
-      inDone = true;
-      panel.removeEventListener('animationend', onFlipInAnim);
-      clearTimeout(inTimer);
-      inTimer = null;
-      panel.classList.remove('flip-in');
-      V.flipping = false;
-      FEATURED_FLIP_CANCEL = null;
-    }
     panel.addEventListener('animationend', onFlipInAnim);
     inTimer = setTimeout(onFlipInEnd, 520);
     V.flipInFinisher = onFlipInEnd;
