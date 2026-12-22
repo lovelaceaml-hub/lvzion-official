@@ -166,3 +166,67 @@ test('Duo gives member and placement work two panes until Little takes half', as
  await expect(panes.getByRole('region',{name:'Organization setup'})).toBeVisible();
  expect(await panes.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(2);
 });
+
+test('placement review is actionable from the directory and distinguishes a group-only member',async({page})=>{
+ const state=initialDemo();
+ const workspace=demoWorkspace(state,actor);
+ const member=workspace.managedMembers.find(p=>p.id===id(4,102))!;
+ member.name='Fictional'+'VeryLongName'.repeat(8);
+ delete member.unitId;
+ workspace.unassignedMembers=enrollmentLeaderPreview().unassignedMembers;
+ await page.route('**/api/members',r=>r.fulfill({json:workspace}));
+ await page.setViewportSize({width:320,height:740});
+ await page.goto('/members/manage');
+ const row=page.getByRole('button',{name:new RegExp(member.name)});
+ await expect(row).toContainText('Demo Age Category / Demo Group A / No unit');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await page.locator('.member-tabs').getByRole('button',{name:'My Group',exact:true}).click();
+ await page.getByRole('button',{name:'Unassigned',exact:true}).click();
+ const review=page.getByRole('button',{name:/^Review placement/});
+ await expect(review).toHaveText('Review placement (1)');
+ await review.focus();
+ await page.keyboard.press('Enter');
+ await expect(page.getByRole('heading',{name:'Unassigned members'})).toBeVisible();
+});
+
+test('ending an appointment requires an explicit scope selection',async({page})=>{
+ const state=initialDemo();
+ const memberId=id(4,102);
+ const homeRole=id(8,30),outsideRole=id(8,31);
+ state.roles.push({id:homeRole,memberId,role:'group_leader',groupId:groupA,effective:true},
+  {id:outsideRole,memberId,role:'group_leader',groupId:groupB,effective:true});
+ let workspace=demoWorkspace(state,actor);
+ const commands:Command[]=[];
+ await page.route('**/api/members',r=>r.fulfill({json:workspace}));
+ await page.route('**/api/members/command',async r=>{
+  const command=r.request().postDataJSON() as Command;
+  commands.push(command);
+  workspace={...workspace,appointments:workspace.appointments.filter(a=>a.id!==command.payload.id)};
+  await r.fulfill({json:{ok:true}});
+ });
+ await page.goto('/members/manage');
+ await page.getByText('End an appointment',{exact:true}).click();
+ const form=page.locator('form').filter({has:page.getByRole('button',{name:'End appointment',exact:true})});
+ await form.getByLabel('Reason for this change').fill('Fictional appointment review');
+ await form.getByRole('button',{name:'End appointment'}).click();
+ await expect(picker(form,'Appointment to end')).toBeFocused();
+ await expect(form.getByRole('alert')).toBeVisible();
+ expect(commands).toHaveLength(0);
+ await choose(form,'Appointment to end','Ben Example · group leader · Demo Age Category / Demo Group B');
+ await form.getByRole('button',{name:'End appointment'}).click();
+ await expect.poll(()=>commands[0]?.payload.id).toBe(outsideRole);
+ await expect(picker(form,'Appointment to end')).toContainText('Choose an appointment');
+});
+
+test('placement identifies a transfer awaiting another group without showing unusable controls',async({page})=>{
+ const workspace=demoWorkspace(initialDemo(),id(4,103));
+ workspace.transfers=[{id:id(9,1),memberId:id(4,104),name:'Devin Example',status:'pending',
+  groupId:groupA,unitId:null,requestedBy:id(4,105),canDecide:false}];
+ await page.route('**/api/members',r=>r.fulfill({json:workspace}));
+ await page.goto('/members/manage');
+ await openPlacement(page);
+ const transfer=page.getByRole('article',{name:'Transfer for Devin Example'});
+ await expect(transfer).toContainText('Demo Age Category / Demo Group A / No unit');
+ await expect(transfer).toContainText('Waiting for the receiving group');
+ await expect(transfer.getByRole('button')).toHaveCount(0);
+});
