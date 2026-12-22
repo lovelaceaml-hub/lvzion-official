@@ -10,7 +10,7 @@ const item=(n:number,extra:Record<string,unknown>={})=>({id:id(n),title:`Fiction
  startsOn:null,endsOn:null,createdAt:'2026-12-16T18:00:00Z',audience:{kind:'everyone',id:null,name:null},canRemove:true,canPin:true,...extra});
 const workspace=(manager:boolean,acknowledgments=false)=>({today:'2026-12-18',canPost:true,canPostEveryone:manager,
  groups:[{id:GROUP,name:'Demo Group A',units:[{id:UNIT,name:'Demo Unit A1'}]}],departments:manager?[{id:'66666666-6666-4666-8666-000000000001',name:'Demo Hospitality'}]:[],
- items:[item(1,{pinned:true,public:true,onTv:true,link:'https://example.invalid/notice',...(acknowledgments?{canAcknowledge:true}:{})}),item(2,{audience:{kind:'group',id:GROUP,name:'Demo Group A'}}),item(3,{startsOn:'2026-12-25'}),item(4,{public:true,held:manager})]});
+ items:[item(1,{pinned:true,public:true,onTv:true,link:'https://example.invalid/notice',...(acknowledgments?{canAcknowledge:true}:{})}),item(2,{audience:{kind:'group',id:GROUP,name:'Demo Group A'}}),item(3,{startsOn:'2026-12-25',public:manager,onTv:manager}),item(4,{public:true,onTv:manager,held:manager})]});
 
 async function open(page:Page,manager:boolean,sent:unknown[],acknowledgments=false){
  await page.route('**/api/members/avatar',r=>r.fulfill({json:{initials:'FE'}}));
@@ -35,6 +35,13 @@ for(const [size,viewport] of [['phone',{width:390,height:664}],['duo-inner',{wid
   await expect(pinned.getByText('Everyone and public',{exact:true})).toBeVisible();
   await expect(pinned.getByText('Public',{exact:true})).toHaveCount(0);
   await expect(pinned.getByText('On the TV',{exact:true})).toBeVisible();
+  await expect(pinned.getByRole('link',{name:'Open link'})).toHaveAttribute('href','https://example.invalid/notice');
+  const scheduled=page.getByRole('region',{name:'Starting later'});
+  await expect(scheduled.getByText('TV scheduled',{exact:true})).toBeVisible();
+  await expect(scheduled.getByText('Everyone and public',{exact:true})).toHaveCount(0);
+  const held=page.locator('#notice-'+id(4));
+  await expect(held.getByText('On the TV',{exact:true})).toHaveCount(0);
+  await expect(held.getByText('Everyone and public',{exact:true})).toHaveCount(0);
   for(const target of [
    page.getByRole('link',{name:'Open link'}),
    page.getByRole('button',{name:'Got it',exact:true}).first(),
@@ -142,11 +149,24 @@ test('Got it retries a lost response, confirms once, and clears a notice after a
  await expect(page.getByRole('button',{name:'Acknowledged',exact:true})).toHaveAttribute('aria-disabled','true');
  await expect(page.getByRole('status').filter({hasText:'Acknowledgment saved.'})).toHaveCount(1);
  expect(requests).toEqual([{op:'acknowledge',id:id(1)},{op:'acknowledge',id:id(1)}]);
+ // Reopen the notice from the same destination Talk Activity links to.
+ await page.goto('/modules/announcements#notice-'+id(1));
+ await page.reload();
+ const linked=page.locator('#notice-'+id(1));
+ await expect(linked).toBeFocused();
+ await expect(linked.getByRole('button',{name:'Acknowledged'})).toBeDisabled();
+ expect(requests).toHaveLength(2);
  await expect(page.getByText('14 acknowledgments')).toHaveCount(0);
  await page.locator('#notice-'+id(2)).getByRole('button',{name:'Got it',exact:true}).click();
  await expect(page.getByText('Fictional notice 2',{exact:true})).toHaveCount(0);
  await expect(page.getByRole('main').getByRole('alert')).toHaveText('That announcement is no longer available for acknowledgment.');
  expect(requests.at(-1)).toEqual({op:'acknowledge',id:id(2)});
+ await page.goto('/modules/announcements#notice-'+id(2));
+ await page.reload();
+ await expect(page.getByRole('status').filter({hasText:'This announcement is no longer available.'})).toBeVisible();
+ await page.goto('/modules/announcements#notice-'+id(1));
+ await expect(linked).toBeFocused();
+ await expect(page.getByText('This announcement is no longer available.')).toHaveCount(0);
 });
 
 test('Got it counts stay within the current manager workspace and missing migration hides controls',async({page})=>{

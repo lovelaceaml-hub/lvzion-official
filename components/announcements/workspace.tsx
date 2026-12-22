@@ -51,21 +51,22 @@ function Notice({item,today,manager,busy,acknowledging,ackError,onAcknowledge,on
  onAcknowledge:(item:Item)=>void;onPin:(item:Item)=>void;onRemove:(item:Item)=>void;onRelease:(item:Item)=>void;
 }){
  const later=Boolean(item.startsOn&&item.startsOn>today);
+ const titleId='notice-title-'+item.id;
  return <li className="an-item" id={'notice-'+item.id} tabIndex={-1}>
-  <strong className="an-title">{item.title}</strong>
+  <strong className="an-title" id={titleId}>{item.title}</strong>
   <div className="an-meta">
-   <span>{audienceLabel(item)}</span>
+   <span>{audienceLabel({...item,public:item.public&&!later&&!item.held})}</span>
    <time dateTime={item.createdAt}>{posted(item.createdAt)}</time>
    {later&&<span>Starts {day(item.startsOn!)}</span>}
    {item.endsOn&&<span>Until {day(item.endsOn)}</span>}
-   {manager&&item.onTv&&<Tag>On the TV</Tag>}
+   {manager&&item.onTv&&!item.held&&<Tag>{later?'TV scheduled':'On the TV'}</Tag>}
    {item.held&&<Tag tone="warning">Held for review</Tag>}
   </div>
   {item.body&&<p className="an-body">{item.body}</p>}
   {(item.link||item.canAcknowledge||item.canPin||item.canRemove||(manager&&item.acknowledgmentCount!==undefined))&&<div className="an-footer">
-   {item.link&&<a className="ui-link an-link" href={item.link} target="_blank" rel="noopener noreferrer">Open link</a>}
+   {item.link&&<a className="ui-link an-link" href={item.link} target="_blank" rel="noopener noreferrer" aria-describedby={titleId}>Open link</a>}
    {item.canAcknowledge&&<button type="button" className={`ui-button ${item.acknowledged?'ui-button-quiet':'ui-button-secondary'} an-action`}
-    aria-disabled={busy||item.acknowledged||undefined}
+    aria-disabled={busy||item.acknowledged||undefined} aria-describedby={titleId}
     onClick={()=>{if(!item.acknowledged)onAcknowledge(item);}}>{item.acknowledged?'Acknowledged':acknowledging?'Saving…':'Got it'}</button>}
    {manager&&item.acknowledgmentCount!==undefined&&<span className="an-ack-status">
     {item.acknowledgmentCount} {item.acknowledgmentCount===1?'acknowledgment':'acknowledgments'}
@@ -89,14 +90,16 @@ export default function AnnouncementsWorkspace(){
  const [removing,setRemoving]=useState<Item|null>(null),[removeRequest,setRemoveRequest]=useState('');
  const [acknowledging,setAcknowledging]=useState<string|null>(null);
  const [ackError,setAckError]=useState<{id:string;message:string}|null>(null);
+ const [missingNotice,setMissingNotice]=useState(false);
  const loadVersion=useRef(0);
  const noticeTarget=useRef('');
  useEffect(()=>{
   if(!data)return;
   const open=()=>{
-   const hash=window.location.hash;
-   const id=hash.toLowerCase();
-   const target=/^#notice-[0-9a-f-]{36}$/.test(id)?document.getElementById(id.slice(1)):null;
+   const id=window.location.hash.toLowerCase();
+   const noticeLink=/^#notice-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id);
+   const target=noticeLink?document.getElementById(id.slice(1)):null;
+   setMissingNotice(noticeLink&&!target);
    if(!target){noticeTarget.current='';return;}
    if(noticeTarget.current===id)return;
    noticeTarget.current=id;
@@ -113,7 +116,7 @@ export default function AnnouncementsWorkspace(){
   setForm(null);
   setRemoving(null);
  },[]);
- const load=useCallback(async()=>{
+ const load=useCallback(async(feedback='')=>{
   const version=++loadVersion.current;
   setError('');
   try{
@@ -127,6 +130,7 @@ export default function AnnouncementsWorkspace(){
    const next=parseWorkspace(await readJSON(response));
    if(version!==loadVersion.current)return;
    setData(next);
+   if(feedback)setError(feedback);
    if(!next.canPost)setForm(null);
    setRemoving(open=>open?next.items.find(item=>item.id===open.id&&item.canRemove)??null:null);
   }catch(e){
@@ -166,8 +170,7 @@ export default function AnnouncementsWorkspace(){
    if(response.status===404){
     loadVersion.current++;
     setData(current=>current?{...current,items:current.items.filter(notice=>notice.id!==item.id)}:current);
-    await load();
-    setError('That announcement is no longer available for acknowledgment.');
+    await load('That announcement is no longer available for acknowledgment.');
     return;
    }
    const receipt=await readJSON(response) as {ok?:boolean;id?:string}|null;
@@ -225,6 +228,7 @@ export default function AnnouncementsWorkspace(){
   <main className="ui-main ui-narrow">
    <PageHeading title="Announcements"/>
    {error&&<p className="ui-notice" data-tone="danger" role="alert">{error}</p>}
+   {data&&!error&&missingNotice&&<p className="ui-notice" role="status">This announcement is no longer available.</p>}
    {!data&&!error&&<p className="ui-hint" role="status">Loading announcements…</p>}
    {data&&(data.items.length?<div className="an-notices">
     {current.length>0&&<div className="an-current" data-paired={pinned.length>0&&latest.length>0||undefined}>
