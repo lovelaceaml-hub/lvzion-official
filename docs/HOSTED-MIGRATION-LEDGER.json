@@ -1626,6 +1626,22 @@
  },
  "unapplied_repository_migrations": [
   {
+   "name": "work_mission_response_team",
+   "repository_version": "20261224061000",
+   "source": "supabase/migrations/20261224061000_work_mission_response_team.sql",
+   "status": "not applied",
+   "note": "Return the authorized team in split Work Mission workspace reads. Legacy reads omit it.",
+   "source_sha256": "275b6b778f8dd6dac48b8944cf65baaf356eefbe15a63036a9171af20896537f"
+  },
+  {
+   "name": "onboarding_match_placement",
+   "repository_version": "20261224041000",
+   "source": "supabase/migrations/20261224041000_onboarding_match_placement.sql",
+   "status": "not applied",
+   "note": "Add current placement category for verifier-only matching suggestions. No decisions made.",
+   "source_sha256": "23f4744e11580160a574c7259da48a9166e09d0968e7cacdb7b7d50dfd3892c4"
+  },
+  {
    "name": "concert_elapsed_registration",
    "repository_version": "20261224040000",
    "source": "supabase/migrations/20261224040000_concert_elapsed_registration.sql",
@@ -1650,12 +1666,12 @@
    "source_sha256": "6e3c8fd9a228cbee7c90fb95228076cb8070c271730bb32dcf04e89b765d6751"
   },
   {
-   "name": "work_mission_response_team",
-   "repository_version": "20261224061000",
-   "source": "supabase/migrations/20261224061000_work_mission_response_team.sql",
+   "name": "worship_roster_holds",
+   "repository_version": "20261224050000",
+   "source": "supabase/migrations/20261224050000_worship_roster_holds.sql",
    "status": "not applied",
-   "note": "Return the actual authorized Work Mission team in scoped workspace reads. Requires work_mission_teams. Legacy workspace responses omit the team field.",
-   "source_sha256": "275b6b778f8dd6dac48b8944cf65baaf356eefbe15a63036a9171af20896537f"
+   "note": "Preserve imported duty labels and occupied slots pending verified matches. No records loaded.",
+   "source_sha256": "f7ba046d5561566559dba27761af26da7b2925657cb4e8afbbe74f8184269b0e"
   }
  ],
  "warning": "Reconcile by hosted version, name and source before applying SQL. Never replay an applied change. If a historical file returns to the tree, move its existing record into entries with the original hosted version. Check both entries and unapplied_repository_migrations for held files. Do not infer current booking state from historical setup records.",
