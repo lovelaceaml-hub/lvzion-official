@@ -190,3 +190,71 @@ test('Saved conceals private rows during tab restore and after an unavailable re
   await expect(page.getByText(room,{exact:false})).toHaveCount(0);
  }finally{late.release();}
 });
+
+test('Studio preview blocks Talk keyboard writes, form submission, paste and links until exit',async({page})=>{
+ test.skip(!v2);
+ await ignoreTransportCancellation(page);
+ const path='/talk/settings';
+ const hash='#lvz-studio='+Buffer.from(JSON.stringify({
+  v:1,path,theme:'dark',density:'inherit',scale:100,accent:'brand',layout:'auto',
+ })).toString('base64url');
+ const writes:Record<string,unknown>[]=[];
+ const current={...settings,quietHours:{enabled:true,start:'21:00',end:'07:00'}};
+ await page.route('**/api/studio/owner',route=>route.fulfill({json:{owner:true}}));
+ await page.route('**/api/talk/settings',async route=>{
+  if(route.request().method()==='POST')writes.push(route.request().postDataJSON());
+  await route.fulfill({json:current});
+ });
+ await page.route('**/api/talk/command',async route=>{
+  writes.push(route.request().postDataJSON());
+  await route.fulfill({json:{ok:true}});
+ });
+ await page.goto(path);
+ const save=page.getByRole('button',{name:'Save quiet hours'});
+ const from=page.getByLabel('From',{exact:true});
+ await from.fill('22:00');
+ await expect(save).toBeEnabled();
+ await page.evaluate(value=>{location.hash=value;},hash);
+ const exit=page.getByRole('button',{name:'Exit read-only Studio preview'});
+ await expect(exit).toBeVisible();
+ await expect(page.locator('html')).toHaveAttribute('data-lvz-scheme','dark');
+ await exit.focus();
+ await page.keyboard.press('Tab');
+ await expect(exit).not.toBeFocused();
+
+ const picker=page.getByRole('button',{name:new RegExp(room)});
+ await picker.press('ArrowDown');
+ await expect(picker).toHaveAttribute('aria-expanded','false',{timeout:1500});
+ await page.keyboard.press('ArrowDown');
+ await page.keyboard.press('Enter');
+ await save.press('Enter');
+ await save.evaluate(button=>button.closest('form')?.requestSubmit());
+ const pasteAllowed=await from.evaluate(input=>{
+  const clipboardData=new DataTransfer();
+  clipboardData.setData('text/plain','23:00');
+  return input.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData}));
+ });
+ expect(pasteAllowed).toBe(false);
+ await expect(from).toHaveValue('22:00');
+ const link=page.getByRole('link',{name:'Notifications settings',exact:true});
+ await link.press('Enter');
+ await expect(page).toHaveURL(/\/talk\/settings$/);
+ expect(writes).toEqual([]);
+
+ await exit.press('Enter');
+ await expect(exit).toHaveCount(0);
+ await expect(page.locator('html[data-lvz-scheme]')).toHaveCount(0);
+ await expect(from).toHaveValue('22:00');
+ await picker.press('ArrowDown');
+ const options=page.getByRole('listbox');
+ await expect(options).toBeFocused();
+ await options.press('End');
+ await options.press('Enter');
+ await expect.poll(()=>writes.map(write=>write.op)).toEqual(['space.level']);
+ await expect(save).toBeEnabled();
+ await save.press('Enter');
+ await expect.poll(()=>writes.map(write=>write.op)).toEqual(['space.level','quiet-hours']);
+ expect(writes[1]).toMatchObject({enabled:true,start:'22:00',end:'07:00'});
+ await link.press('Enter');
+ await expect(page).toHaveURL(/\/settings\/notifications$/);
+});

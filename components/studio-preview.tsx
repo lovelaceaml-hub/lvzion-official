@@ -117,7 +117,10 @@ export function useStudioPreview(path: string, enabled: boolean) {
   return {preview, dismissPreview: () => dismiss.current()};
 }
 
-const blockedEvents = ['click', 'auxclick', 'submit', 'beforeinput', 'input', 'change', 'drop'] as const;
+const blockedEvents = [
+  'click', 'auxclick', 'keydown', 'keypress', 'keyup', 'submit',
+  'beforeinput', 'input', 'change', 'paste', 'cut', 'drop',
+] as const;
 
 export function StudioPreviewChip({preview, dismiss, apps}: {
   preview: StudioPreview;
@@ -134,7 +137,12 @@ export function StudioPreviewChip({preview, dismiss, apps}: {
     const unsubscribe = scheme && subscribeToAppearance(scheme.refresh);
     function blockAction(event: Event) {
       if (event.target instanceof Element && event.target.closest('.studio-preview-chip')) return;
-      event.preventDefault();
+      // Custom controls handle keys directly. Preserve native Tab traversal, Escape
+      // for a modal, and document scrolling without delivering keys to the app.
+      const nativeKeyBehavior = event instanceof KeyboardEvent &&
+        (event.key === 'Tab' || event.key === 'Escape' ||
+          event.target === document.body || event.target === document.documentElement);
+      if (!nativeKeyBehavior) event.preventDefault();
       event.stopImmediatePropagation();
     }
     for (const event of blockedEvents) window.addEventListener(event, blockAction, true);
