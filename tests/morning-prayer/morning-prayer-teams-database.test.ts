@@ -20,7 +20,7 @@ test('Work Mission teams preserve legacy reads before cutover and isolate data a
   await tx.exec('set local role authenticated');
   return (await tx.query<{v:T}>(sql,args)).rows[0].v;
  });
- const home=(actor:number,team:string|null)=>as<{version:number;occurrences:unknown[];materials:{key:string}[];capabilities:string[]}>(
+ const home=(actor:number,team:string|null)=>as<{team?:Team;version:number;occurrences:unknown[];materials:{key:string}[];capabilities:string[]}>(
   actor,team,"select public.mpg_live_home('2026-12-01','2026-12-31') v");
  const setMeeting=async(actor:number,team:Team|null,action:object)=>{
   const {version}=await home(actor,team);
@@ -63,7 +63,9 @@ test('Work Mission teams preserve legacy reads before cutover and isolate data a
    )
    insert into mpg_private.material_publications(material_id,version_id,published_by)
     select material_id,id,$2 from versions`,[legacy,member(101)]);
-  assert.equal((await home(104,null)).materials.length,2);
+  const unscoped=await home(104,null);
+  assert.equal(unscoped.materials.length,2);
+  assert.equal(Object.hasOwn(unscoped,'team'),false);
   await setMeeting(101,null,{type:'set_series_meeting',url:'https://zoom.us/j/10000000001'});
   await assert.rejects(home(104,'brothers'),forbidden);
   await assert.rejects(home(104,'BROTHERS'),forbidden);
@@ -77,7 +79,9 @@ test('Work Mission teams preserve legacy reads before cutover and isolate data a
   assert.equal(await one<number>('select count(*)::int v from mpg_private.occurrences where series_id in ($1,$2)',[brothers,sisters]),0);
   assert.equal(await one<number>('select count(*)::int v from mpg_private.series where id in ($1,$2) and meeting_secret_id is not null',[brothers,sisters]),0);
   for(const team of ['brothers','sisters'] as const){
-   assert.equal((await home(104,team)).materials.length,2);
+   const view=await home(104,team);
+   assert.equal(view.materials.length,2);
+   assert.equal(view.team,team);
    assert.equal((await home(104,team)).capabilities.includes('manage_schedule'),false);
    assert.equal((await home(101,team)).capabilities.includes('manage_schedule'),true);
    const roster=await as<{members:{id:string;moduleAccess:boolean}[]}>(101,team,'select public.mpg_owner_roster() v');
@@ -146,6 +150,13 @@ test('Work Mission teams preserve legacy reads before cutover and isolate data a
   const grantBoth=await Promise.all([grant('brothers','grant'),grant('sisters','grant')]);
   assert.equal(grantBoth.length,2);
   const brosDate=await createDate(brothers),sisDate=await createDate(sisters);
+  for(const [team,ownDate,otherDate] of [['brothers',brosDate,sisDate],['sisters',sisDate,brosDate]] as const){
+   const scoped=await as<{team:Team;occurrences:{id:string}[]}>(104,team,
+    "select public.mpg_live_home((now() at time zone 'America/Los_Angeles')::date,(now() at time zone 'America/Los_Angeles')::date) v");
+   assert.equal(scoped.team,team);
+   assert.ok(scoped.occurrences.some(item=>item.id===ownDate));
+   assert.ok(!scoped.occurrences.some(item=>item.id===otherDate));
+  }
   const date=await one<string>("select ((now() at time zone 'America/Los_Angeles')::date+7)::text v");
   const rows=[{date,host:{kind:'open'},eventLabel:'',readingRef:'',readingTitle:'',readingUrl:''}];
   const preview=(team:Team)=>as<{version:number;rows:{reviewKey:string}[]}>(102,team,'select public.mpg_import_preview($1) v',[JSON.stringify(rows)]);
@@ -189,6 +200,7 @@ test('Work Mission teams preserve legacy reads before cutover and isolate data a
   assert.equal(roster.members.find(m=>m.id===member(102))?.moduleAccess,true);
 
   await operator(legacy,false);
+  assert.equal(Object.hasOwn(await home(104,null),'team'),false);
   assert.equal((await join(null,legacyDate)).joinUrl,'https://zoom.us/j/10000000001');
   const rolledBack=JSON.stringify(await calendar());
   assert.match(rolledBack,new RegExp(legacyDate));

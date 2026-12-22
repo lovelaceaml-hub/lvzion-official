@@ -96,3 +96,35 @@ test('every Morning Prayer API method selects its team on its own RPC builder',a
   });
  }
 });
+
+test('a scoped member read rejects missing or mismatched database team identity',async t=>{
+ const {workMissionRequests}=await import('../../components/morning-prayer/shared.ts');
+ const windowBefore=Object.getOwnPropertyDescriptor(globalThis,'window');
+ Object.defineProperty(globalThis,'window',{value:{location:{origin}},configurable:true});
+ t.after(()=>{
+  if(windowBefore)Object.defineProperty(globalThis,'window',windowBefore);
+  else Reflect.deleteProperty(globalThis,'window');
+ });
+ let result:object={team:'sisters',version:2};
+ const selected:(string|null)[]=[];
+ t.mock.method(globalThis,'fetch',async(input:Parameters<typeof fetch>[0])=> {
+  const url=String(input);
+  assert.match(url,/^\/api\/morning-prayer\?from=/);
+  const params=new URL(url,origin).searchParams;
+  assert.ok(params.getAll('team').length<=1);
+  selected.push(params.get('team'));
+  return Response.json(result);
+ });
+ const scope=()=>new AbortController().signal;
+ const path='/api/morning-prayer?from=2027-01-01&to=2027-01-07';
+ const brothers=workMissionRequests('brothers',scope);
+ await assert.rejects(brothers.get(path+'&team=sisters'),/could not be verified/);
+ result={version:2};
+ await assert.rejects(brothers.get(path),/could not be verified/);
+ assert.deepEqual(await workMissionRequests(null,scope).get(path),result);
+ result={team:'brothers',version:7};
+ assert.deepEqual(await brothers.get(path),result);
+ result={team:'sisters',version:19};
+ assert.deepEqual(await workMissionRequests('sisters',scope).get(path),result);
+ assert.deepEqual(selected,['brothers','brothers',null,'brothers','sisters']);
+});

@@ -554,7 +554,7 @@ test('Work Mission chooses a team before loading, remembers it, and scopes every
   }
   if(url.pathname.endsWith('/import'))return route.fulfill({json:{version:2,added:1}});
   if(url.pathname.endsWith('/command')||url.pathname.endsWith('/meeting'))return route.fulfill({json:{version:2}});
-  return route.fulfill({json:team==='brothers'?brothers:sisters});
+  return route.fulfill({json:{...(team==='brothers'?brothers:sisters),team}});
  });
  await page.goto('/modules/work-mission-teams-fixture');
  await expect(page.getByText('Choose a team to see its schedule.')).toBeVisible();
@@ -619,7 +619,7 @@ test('changing teams clears an open gathering and suppresses an old Zoom respons
  const holdJoin=new Promise<void>(resolve=>{releaseJoin=resolve;});
  const external:string[]=[];
  await page.route('https://**',r=>{external.push(r.request().url());return r.abort();});
- await page.route('**/api/morning-prayer?**',r=>r.fulfill({json:data}));
+ await page.route('**/api/morning-prayer?**',r=>r.fulfill({json:{...data,team:new URL(r.request().url()).searchParams.get('team')}}));
  await page.route('**/api/morning-prayer/join?team=brothers',async r=>{
   await holdJoin;
   await r.fulfill({json:{joinUrl:'https://example.zoom.us/j/123456789'}}).catch(()=>{});
@@ -645,7 +645,7 @@ test('an expired team view offers to sign back in to the same team',async({page}
  let expired=false;
  await page.route('**/api/morning-prayer?**',route=>{
   expect(new URL(route.request().url()).searchParams.get('team')).toBe('sisters');
-  return expired?route.fulfill({status:401,json:{error:'Sign in to continue.'}}):route.fulfill({json:fixture(true)});
+  return expired?route.fulfill({status:401,json:{error:'Sign in to continue.'}}):route.fulfill({json:{...fixture(true),team:'sisters'}});
  });
  await page.goto('/modules/work-mission-teams-fixture?team=sisters');
  await expect(page.getByRole('heading',{name:'Your next gathering'})).toBeVisible();
@@ -656,7 +656,7 @@ test('an expired team view offers to sign back in to the same team',async({page}
 });
 
 test('the owner can appoint and remove a team leader who has no sign-in yet',async({page})=>{
- const records={brothers:fixture(true),sisters:fixture(true)};
+ const records={brothers:{...fixture(true),team:'brothers'},sisters:{...fixture(true),team:'sisters'}};
  const appointments={brothers:false,sisters:false};
  const writes:{team:string;type:string;memberId:string}[]=[];
  await page.route('**/api/morning-prayer**',route=>{

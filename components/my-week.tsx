@@ -197,7 +197,7 @@ export default function MyWeek({week:w,agendaMode}:{week:MyWeekState;agendaMode?
   <dialog ref={sheet} className="ui-sheet mw-sheet" aria-labelledby="mw-ask" onClose={()=>setAsking(null)} onClick={e=>{if(e.target===e.currentTarget)sheet.current?.close();}} data-no-swipe>
    {asking&&<div className="ui-sheet-body">
     <h2 id="mw-ask">Can’t make it?</h2>
-    <p>{asking.title}, {weekday(asking.day)} at {clock(asking.start)}. {asking.prayer?'A coordinator gets your note and finds another host. You stay the host until they answer.'
+    <p>{asking.title}{asking.prayer?.team?' · '+asking.meta:''}, {weekday(asking.day)} at {clock(asking.start)}. {asking.prayer?'A coordinator gets your note and finds another host. You stay the host until they answer.'
      :w.canOffer?'Your leader gets your note and can find cover. Trained teammates see that this duty needs someone, but only the leaders of this duty see your reason. You stay on the duty until your leader says yes.'
      :'Your leader gets your request. You stay on the duty until they answer.'}</p>
     {(asking.prayer||w.canOffer)&&<div className="mw-reasons" role="group" aria-label="Reason, optional">{REASONS.map(([key,text])=><button type="button" key={key} aria-pressed={reason===key} onClick={()=>setReason(reason===key?null:key)}>{text}</button>)}</div>}

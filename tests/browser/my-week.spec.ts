@@ -1,6 +1,9 @@
 // My Week with fictional data (my-week-fixture.ts): an ordinary week, asking off, covering, an empty week and failures.
 import {expect,test,type Page} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
+import {spawn,type ChildProcess} from 'node:child_process';
+import {once} from 'node:events';
+import {createServer} from 'node:net';
 import {openMyWeek} from './my-week-fixture';
 import {openWorship} from './worship-route-fixture';
 import {OTHER,rid,sid} from './worship-fixture';
@@ -189,4 +192,66 @@ test.describe('pictures',()=>{
    await page.screenshot({style:'nextjs-portal{display:none}',path:folder+'/'+[state,size,scheme].join('-')+'.png'});
    await context.close();
   });
+});
+
+
+test.describe('My Week with separate Work Mission teams',()=>{
+ let server:ChildProcess|undefined,origin:string;
+ test.beforeAll(async()=>{
+  const listener=createServer();
+  const ready=once(listener,'listening');
+  listener.listen(0,'127.0.0.1');
+  await ready;
+  const address=listener.address();
+  if(!address||typeof address==='string')throw new Error('Expected a loopback port.');
+  await new Promise<void>((resolve,reject)=>listener.close(error=>error?reject(error):resolve()));
+  origin='http://127.0.0.1:'+address.port;
+  server=spawn(process.execPath,['node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port',String(address.port)],{
+   env:{...process.env,LVZ_HOME_MANAGE_V1:'false',LVZ_WORK_MISSION_TEAMS_ENABLED:'true',LVZ_MEMBER_SYSTEM_ENABLED:'false',LVZ_SELF_SERVICE_SIGNUP_ENABLED:'false'},
+   stdio:'ignore',
+  });
+  await expect.poll(()=>fetch(origin+'/members').then(r=>r.ok).catch(()=>false),{timeout:20_000}).toBe(true);
+ });
+ test.afterAll(async()=>{
+  if(server&&server.exitCode===null&&server.signalCode===null){
+   const done=once(server,'exit');server.kill();await done;
+  }
+ });
+ test('Home and My Week show both teams once and send actions with the matching versions',async({page})=>{
+  const {sent,prayerReads}=await openMyWeek(page,{path:origin+'/members',waitForWeek:false,prayerTeams:true});
+  const needs=page.getByRole('region',{name:'Needs you'});
+  await expect(needs.getByText(/Morning Prayer · Brothers/)).toHaveCount(1);
+  await expect(needs.getByText(/Morning Prayer · Sisters/)).toHaveCount(1);
+  await page.getByRole('group',{name:'Activity time view'}).getByRole('button',{name:'Week',exact:true}).click();
+  await day(page,'Thursday, December 17').click();
+  const brothers=page.locator('.mw-item').filter({hasText:'Brothers'});
+  const sisters=page.locator('.mw-item').filter({hasText:'Sisters'});
+  await expect(brothers.getByRole('link',{name:'Host morning prayer'})).toHaveAttribute('href','/modules/work-mission-prayer?team=brothers');
+  await expect(sisters.getByRole('link',{name:'Host morning prayer'})).toHaveAttribute('href','/modules/work-mission-prayer?team=sisters');
+  await sisters.getByRole('button',{name:'Confirm I’m hosting'}).click();
+  await expect(sisters.getByText('Confirmed',{exact:true})).toBeVisible();
+  await expect(brothers.getByText('Confirmed',{exact:true})).toHaveCount(0);
+  await brothers.getByRole('button',{name:'I can’t make it to Host morning prayer'}).click();
+  const sheet=page.getByRole('dialog',{name:'Can’t make it?'});
+  await expect(sheet).toContainText('Brothers');
+  await sheet.getByRole('button',{name:'Send to the coordinator'}).click();
+  await expect(brothers.getByText(/Change requested/)).toBeVisible();
+  await brothers.getByRole('button',{name:'Undo, I can make it'}).click();
+  await expect(brothers.getByText(/Change requested/)).toHaveCount(0);
+  expect(sent.map(s=>[s.url,s.body.expectedVersion,(s.body.action as {type:string}).type])).toEqual([
+   ['/api/morning-prayer/command?team=sisters',31,'confirm_host'],
+   ['/api/morning-prayer/command?team=brothers',7,'request_change'],
+   ['/api/morning-prayer/command?team=brothers',8,'withdraw'],
+  ]);
+  expect(new Set(prayerReads)).toEqual(new Set(['brothers','sisters']));
+ });
+ test('one team’s failure leaves the other team available',async({page})=>{
+  const {prayerReads}=await openMyWeek(page,{path:origin+'/members?view=week',waitForWeek:false,prayerTeams:true,failedPrayerTeam:'sisters'});
+  await expect(page.getByText('Sisters’ Morning Prayer could not load.')).toBeVisible();
+  await day(page,'Thursday, December 17').click();
+  const rows=page.locator('.mw-item').filter({hasText:'Host morning prayer'});
+  await expect(rows).toHaveCount(1);
+  await expect(rows.getByRole('link')).toHaveAttribute('href','/modules/work-mission-prayer?team=brothers');
+  expect(new Set(prayerReads)).toEqual(new Set(['brothers','sisters']));
+ });
 });

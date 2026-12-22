@@ -11,7 +11,7 @@ import MemberHome from './member-home';
 import MemberWorkspace from './member-workspace';
 import UnassignedMember from './unassigned-member';
 
-export default function MemberArea({location,talkActivity,talkReportNeed}:{location:MemberLocation;talkActivity?:ReactNode;talkReportNeed?:ReactNode}){
+export default function MemberArea({location,talkActivity,talkReportNeed,workMissionTeams}:{workMissionTeams?:boolean;location:MemberLocation;talkActivity?:ReactNode;talkReportNeed?:ReactNode}){
  const {data,error,refresh}=useMemberWorkspace();
  async function submit(path:string,input:unknown,fallback:string){
   const response=await postJson(path,input);
@@ -24,10 +24,10 @@ export default function MemberArea({location,talkActivity,talkReportNeed}:{locat
   {error&&<><button className="ui-button ui-button-secondary" onClick={()=>void refresh().catch(()=>{})}>Try again</button>
    <a className="ui-button ui-button-block lvz-auth-action" href="/sign-in">Sign in</a></>}
  </AuthShell>;
- return <MemberAreaContent key={data.self.id} data={data} location={location} submit={submit} talkActivity={talkActivity} talkReportNeed={talkReportNeed}/>;
+ return <MemberAreaContent workMissionTeams={workMissionTeams} key={data.self.id} data={data} location={location} submit={submit} talkActivity={talkActivity} talkReportNeed={talkReportNeed}/>;
 }
 
-function MemberAreaContent({data,location,submit,talkActivity,talkReportNeed}:{data:Workspace;location:MemberLocation;submit:(path:string,input:unknown,fallback:string)=>Promise<void>;talkActivity?:ReactNode;talkReportNeed?:ReactNode}){
+function MemberAreaContent({data,location,submit,talkActivity,talkReportNeed,workMissionTeams}:{workMissionTeams?:boolean;data:Workspace;location:MemberLocation;submit:(path:string,input:unknown,fallback:string)=>Promise<void>;talkActivity?:ReactNode;talkReportNeed?:ReactNode}){
  const [feed,setFeed,ready,failed]=useMemberFeed(data);
  const open=canManage(data);
  const canManageArea=open||feed.modules.some(m=>m.canManage);
@@ -37,11 +37,11 @@ function MemberAreaContent({data,location,submit,talkActivity,talkReportNeed}:{d
  const frame=<MemberAreaFrame page={page} name={data.self.name} hasGroup={hasGroup} canManage={canManageArea}/>;
  if(data.self.status==='intake'&&!data.permissions.organization&&(page==='profile'||page==='people'))
   return <UnassignedMember data={data} frame={frame}/>;
- if(page==='people'||page==='profile'||page==='manage')return <MemberWorkspace data={data} areaPage={page} requestedTool={tool}
+ if(page==='people'||page==='profile'||page==='manage')return <MemberWorkspace workMissionTeams={workMissionTeams} data={data} areaPage={page} requestedTool={tool}
   frame={frame} areaFeed={feed} areaFeedReady={ready} areaFeedFailed={failed}
   invite={input=>submit('/api/members/invitations',input,'Invitation rejected.')}
   execute={command=>submit('/api/members/command',command,'Change rejected.')}/>;
- return <MemberHome workspace={data} manageHref="/members/manage" frame={frame} areaPage={page} calendar={location.calendar} talkActivity={talkActivity} talkReportNeed={talkReportNeed}
+ return <MemberHome workMissionTeams={workMissionTeams} workspace={data} manageHref="/members/manage" frame={frame} areaPage={page} calendar={location.calendar} talkActivity={talkActivity} talkReportNeed={talkReportNeed}
   experience={feed} experienceReady={ready} experienceFailed={failed}
   onModuleNoticeRead={async noticeId=>{
    const response=await postJson('/api/members/experience/notices',{noticeId});

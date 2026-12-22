@@ -21,13 +21,31 @@ export const OFFER_FOR_COVER_WHEN_ASKING_OFF=true;
 export type PrayerOccurrence={id:string;date:string;startsAt:string;endsAt:string;kind:string;isMine:boolean;hostConfirmed:boolean};
 export type PrayerRequest={id:string;occurrenceId:string;kind:string;status:string;isMine:boolean};
 export type PrayerWeek={version:number;hosting:PrayerOccurrence[];requests:PrayerRequest[]};
+export const PRAYER_TEAMS=['brothers','sisters'] as const;
+export type PrayerTeam=typeof PRAYER_TEAMS[number];
+export const prayerTeamName=(team:PrayerTeam)=>team==='brothers'?'Brothers':'Sisters';
+export type TeamPrayerWeek=PrayerWeek&{team:PrayerTeam};
+export function parsePrayerWeek(raw:unknown,expectedTeam?:PrayerTeam):PrayerWeek{
+ const o=raw as {team?:unknown;version:number;occurrences?:PrayerWeek['hosting'];ownHosting?:PrayerWeek['hosting'];requests?:PrayerWeek['requests']};
+ if(!Number.isSafeInteger(o?.version)||!Array.isArray(o.occurrences))throw new Error('Invalid prayer week');
+ if(expectedTeam&&o.team!==expectedTeam)throw new Error('Morning Prayer returned a different team');
+ const mine=[...o.occurrences,...(o.ownHosting??[])].filter(x=>x.isMine);
+ return {version:o.version,hosting:[...new Map(mine.map(x=>[x.id,x])).values()],requests:o.requests??[]};
+}
+
+export function prayerCommandScope(teamsEnabled:boolean,team:PrayerTeam|undefined,week:PrayerWeek|null){
+ return teamsEnabled!==Boolean(team)||!week?null:{
+  url:'/api/morning-prayer/command'+(team?'?team='+team:''),
+  expectedVersion:week.version,
+ };
+}
 export type Kind='duty'|'room'|'prayer'|'other';
 export type WeekItem={
  key:string;kind:Kind;source:string;day:string;start:string;end:string;title:string;meta:string;href?:string;
  /** Whole day: start and end are 00:00. */
  allDay?:boolean;
  duty?:{serviceId:string;dutyId:Duty;version:number;asked?:{requestId:string;reason:Reason|null;coverOpen:boolean}};
- prayer?:{occurrenceId:string;confirmed:boolean;requestId?:string};
+ prayer?:{occurrenceId:string;confirmed:boolean;requestId?:string;team?:PrayerTeam};
 };
 export const WORSHIP_ROUTE='/modules/worship-duty',ROOMS_ROUTE='/modules/study-rooms',PRAYER_ROUTE='/modules/work-mission-prayer';
 const ROOM_PREFIX='Study Room Reservation · ';
@@ -37,14 +55,14 @@ export const span=(i:{start:string;end:string;allDay?:boolean})=>i.allDay?'All d
 export const clock=(time:string)=>{const [h,m]=time.split(':').map(Number);return ((h+11)%12+1)+':'+String(m).padStart(2,'0')+(h>=12?' PM':' AM');};
 const vegas=(iso:string)=>{const t=localTime(Date.parse(iso));return{day:t.slice(0,10),time:t.slice(11,16)};};
 
-export function buildWeek({days,activities,modules,worship,cover,prayer}:{
+export function buildWeek({days,activities,modules,worship,cover,prayer,prayerTeams}:{
  days:readonly string[];activities:readonly MemberActivity[];modules:readonly {id:string;name:string;route?:string}[];
- worship?:Workspace|null;cover?:CoverWeek|null;prayer?:PrayerWeek|null;
+ worship?:Workspace|null;cover?:CoverWeek|null;prayer?:PrayerWeek|null;prayerTeams?:readonly TeamPrayerWeek[];
 }):WeekItem[]{
  const items:WeekItem[]=[],inWeek=(day:string)=>days.includes(day);
  for(const a of activities){
   const app=modules.find(m=>m.id===a.moduleId);
-  if(!inWeek(a.date)||(worship&&app?.route===WORSHIP_ROUTE))continue; // the duty itself, with its actions, comes from Worship Duty below
+  if(!inWeek(a.date)||(worship&&app?.route===WORSHIP_ROUTE)||(prayerTeams&&app?.route===PRAYER_ROUTE))continue; // the duty itself, with its actions, comes from Worship Duty below
   const kind:Kind=app?.route===ROOMS_ROUTE?'room':app?.route===WORSHIP_ROUTE?'duty':'other';
   const title=kind==='room'&&a.title.startsWith(ROOM_PREFIX)?a.title.slice(ROOM_PREFIX.length):a.title;
   items.push({key:'activity-'+a.id,kind,source:app?.name??'Activity',day:a.date,start:a.startTime,end:a.endTime,title,
@@ -60,11 +78,16 @@ export function buildWeek({days,activities,modules,worship,cover,prayer}:{
     duty:{serviceId:s.id,dutyId:a.dutyId,version:s.version,...(request?{asked:{requestId:request.id,reason:note?.reason??null,coverOpen:note?.coverOpen??false}}:{})}});
   }
  }
- for(const o of prayer?.hosting??[]){
-  if(o.kind!=='gathering'||!o.isMine||!inWeek(o.date))continue;
-  const request=prayer!.requests.find(r=>r.isMine&&r.kind==='change'&&r.status==='pending'&&r.occurrenceId===o.id);
-  items.push({key:'prayer-'+o.id,kind:'prayer',source:'Morning Prayer',day:o.date,start:vegas(o.startsAt).time,end:vegas(o.endsAt).time,
-   title:'Host morning prayer',meta:'Las Vegas Work Mission',href:PRAYER_ROUTE,prayer:{occurrenceId:o.id,confirmed:o.hostConfirmed,...(request?{requestId:request.id}:{})}});
+ const prayerWeeks:readonly (PrayerWeek&{team?:PrayerTeam})[]=prayerTeams??(prayer?[prayer]:[]);
+ for(const week of prayerWeeks){
+  const team=week.team;
+  for(const o of week.hosting){
+   if(o.kind!=='gathering'||!o.isMine||!inWeek(o.date))continue;
+   const request=week.requests.find(r=>r.isMine&&r.kind==='change'&&r.status==='pending'&&r.occurrenceId===o.id);
+   items.push({key:'prayer-'+(team?team+'-':'')+o.id,kind:'prayer',source:'Morning Prayer',day:o.date,start:vegas(o.startsAt).time,end:vegas(o.endsAt).time,
+    title:'Host morning prayer',meta:team?prayerTeamName(team):'Las Vegas Work Mission',href:PRAYER_ROUTE+(team?'?team='+team:''),
+    prayer:{occurrenceId:o.id,confirmed:o.hostConfirmed,...(team?{team}:{}),...(request?{requestId:request.id}:{})}});
+  }
  }
  return items.sort((a,b)=>(a.day+a.start+a.title).localeCompare(b.day+b.start+b.title));
 }

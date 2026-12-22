@@ -1626,6 +1626,14 @@
  },
  "unapplied_repository_migrations": [
   {
+   "name": "work_mission_response_team",
+   "repository_version": "20261224061000",
+   "source": "supabase/migrations/20261224061000_work_mission_response_team.sql",
+   "status": "not applied",
+   "note": "Return the authorized team in split Work Mission workspace reads. Legacy reads omit it.",
+   "source_sha256": "275b6b778f8dd6dac48b8944cf65baaf356eefbe15a63036a9171af20896537f"
+  },
+  {
    "name": "onboarding_match_placement",
    "repository_version": "20261224041000",
    "source": "supabase/migrations/20261224041000_onboarding_match_placement.sql",
