@@ -221,7 +221,8 @@ reset role;
 create function pg_temp.calendar_item(p_setting text) returns setof jsonb language sql stable as $$
  select item from jsonb_array_elements(current_setting('sw.personal')::jsonb) item
  where item->>'uid'='a-'||pg_temp.activity_id(p_setting)$$;
-select pg_temp.pass((select count(*)=1 and bool_and(item->>'location'='Room 2') from pg_temp.calendar_item('sw.m1') item),
+select pg_temp.pass((select count(*)=1 and bool_and(item->>'location'='Room 2' and item->>'uid'='a-'||split_part(current_setting('sw.old_reminder'),':',2))
+ from pg_temp.calendar_item('sw.m1') item),
  'the moved booking has one event with its original UID and current room');
 select pg_temp.pass((select (item->>'endsAt')::timestamptz=pg_temp.vegas(1,'16:30') from pg_temp.calendar_item('sw.r2') item),
  'extending a booking updates its existing event');
@@ -243,6 +244,10 @@ select app_private.push_queue_reminders(pg_temp.vegas(0,'18:30'));
 select pg_temp.pass((select count(*)=1 and bool_and(detail like '%Room 2') from app_private.push_outbox
  where split_part(reference,':',2)=pg_temp.activity_id('sw.m1')::text and reference<>current_setting('sw.old_reminder')),
  'the new room reminder is queued once');
+select pg_temp.pass(not exists(select 1 from app_private.push_outbox
+ where split_part(reference,':',2)=pg_temp.activity_id('sw.m1')::text
+  and app_private.push_reminder_current(member_id,reference,pg_temp.vegas(1,'00:01'))),
+ 'even the updated reminder expires at Las Vegas midnight');
 select pg_temp.pass(not exists(select 1 from app_private.push_outbox
  where split_part(reference,':',2)=pg_temp.activity_id('sw.s1')::text),'a same-day grace booking never queues an evening-before reminder');
 
