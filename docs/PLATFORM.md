@@ -32,6 +32,28 @@ The app is self-contained (AGENTS.md, Anthony 2026-10-16): its own routes, data 
 4. Complete relevant feature-specific checks for the exact candidate, and document any checks not exercised. Before [promoting the same production deployment ID](https://vercel.com/docs/deployments/promoting-a-deployment), recheck approval and that the production aliases haven't moved since staging. Do not rebuild from Preview or change global project settings. If the tested build fails any required check, do not promote.
 5. After promotion, confirm both production aliases belong to that deployment in Vercel. Run `node scripts/check-release-smoke.mjs --production`, including the www-to-canonical redirect, and recheck affected routes. Then start the [Live check](#signed-in-check) for the signed-in pages and phone-size screens. Record SHA, deployment ID, route checks and uncovered cases in [HANDOFF.md](HANDOFF.md) and reconcile the migration ledger. On regression use the verified schema-compatible rollback path above; a code rollback does not undo SQL.
 
+### Cloud release build
+
+The [Staged release build](../.github/workflows/release-staged.yml) workflow does steps 2 and 3 on GitHub instead of Anthony's Mac. Start it by hand on `main` with the full commit. It lists the database changes the commit still needs, builds with `vercel deploy --prod --skip-domain`, confirms lvz.app still serves the same deployment, and runs the staged checks. It never promotes. After the release is approved, promote that deployment ID with the Vercel connector and continue at step 5.
+
+**Status, December 23, 2026: awaiting authorization.** The workflow has never run. It stores no Vercel key; it needs two one-time settings in Vercel, both access changes that need Anthony's yes:
+
+1. **OIDC policy** (Team settings, Build and Deployment, OIDC Policies). Issuer `https://token.actions.githubusercontent.com`; claims `aud=https://github.com/lovelaceaml-hub`, `repository=lovelaceaml-hub/lvzion-official`, `ref=refs/heads/main`; command `deploy`; project `lvzion-official` only.
+2. **Trusted source** on the project's Deployment Protection, with the same issuer and claims, so the checks can open the protected build. Vercel's documents do not say whether staged production addresses are covered. If they are not, the last step fails and step 3 stays a signed-in check.
+
+Vercel's documents also do not say that `deploy` permission excludes going live, so treat a change to this workflow like a change to production. Until both settings exist and one staged build has passed, build from the Mac as in step 2.
+
+Database changes already run from the cloud: the Supabase connector's `apply_migration`, one file at a time, after the same approval, then the [ledger](HOSTED-MIGRATION-LEDGER.json). Large files that time out there still go through the Supabase CLI.
+
+### Private details check
+
+This repository is public. [Private details check](../.github/workflows/private-details.yml) reads the lines each pull request adds and fails on emails, phone numbers, Zoom meeting links, Signal group ids, titled names (such as `S. Leah`), secrets, and file types that often hold member data. The log names the file, line and kind, never the text. `worship-duty-app` and `study-room-scheduler` call the same file, so change the patterns only here.
+
+- Read everything: `node scripts/check-private-details.mjs --all`.
+- A made-up name in a test: add the first name to `.github/private-check-names.txt`. Never add a real member's name.
+- Another wanted match: end the line with `private-check: allow <reason>`.
+- Limits: it runs after the push, so a real detail is already public on that branch and must be removed from its history too. It does not read pictures, spreadsheets, commit messages or author addresses, and it cannot know a real name written without a title. A failure does not block a merge by itself.
+
 ## Accounts and sign-in
 
 - The front door is sign-in (username or email plus password). Self-service signup is on: it needs a confirmed email and creates exactly one member who is **Unassigned** (no age category, group or unit). Authorized leaders then place the member (group, optional unit) or decline the signup; history is kept.

@@ -1,0 +1,34 @@
+# Made-up first names and words that may follow a title (S. Leah, Brother Sam) in tests and guides.
+# Never add a real member's name. Read by the private details check in lvzion-official.
+Ada
+Adam
+Amos
+Ava
+Bea
+Boaz
+Cal
+Caleb
+Cora
+Dan
+Dina
+Eli
+Esther
+Eva
+Example
+Ezra
+Fay
+Fictional
+Gad
+Grace
+Joseph
+Kim
+Leah
+Logic
+Martha
+Miriam
+Naomi
+One
+Paul
+Ruth
+Saul
+Show

@@ -1,0 +1,36 @@
+name: Private details check
+# Every pull request: looks for personal details and secrets in the lines it adds. Guide: docs/PLATFORM.md.
+# The church's other public repositories call this same file, so there is one set of patterns.
+# This repository is public: the log shows file, line and kind, never the text that was found.
+on:
+  pull_request:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  scan:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Get the shared check
+        if: github.repository != 'lovelaceaml-hub/lvzion-official'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: lovelaceaml-hub/lvzion-official
+          ref: main
+          path: .private-check
+          sparse-checkout: scripts/check-private-details.mjs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Look for private details in the added lines
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          script=scripts/check-private-details.mjs
+          [ -d .private-check ] && script=.private-check/$script
+          node "$script" --base "$BASE_SHA"
