@@ -155,3 +155,12 @@ test('a registered device can be turned off during a delivery pause, and a faile
  await expect(page.getByRole('status').filter({hasText:'Phone notifications are off for this phone.'})).toBeVisible();
  await expect(off).toHaveCount(0);
 });
+
+test('settings pages have one Home tab and a My Week tab that opens the week',async({page})=>{
+ for(const path of ['/settings/notifications','/settings/calendar','/settings/home','/settings/apps']){
+  await page.goto(path);
+  const nav=page.getByRole('navigation',{name:'Main navigation'});
+  await expect(nav.getByRole('link',{name:'Home',exact:true})).toHaveCount(1);
+  await expect(nav.getByRole('link',{name:'My Week',exact:true})).toHaveAttribute('href','/members?view=week');
+ }
+});

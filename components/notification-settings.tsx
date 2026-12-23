@@ -7,8 +7,9 @@ import {KINDS,deviceLabel,endpointKey,keyBytes,needsHomeScreen,parseState} from 
 import type {Kind,NotificationState,Preferences} from '../lib/notifications/contract';
 import './appearance.css';
 import './notification-settings.css';
+import {MY_WEEK} from '../lib/home/member-area';
 
-const controls={title:'Notifications',left:{label:'Home',icon:'calendar' as const,href:'/members'},right:{label:'Settings',icon:'contrast' as const,href:'/appearance'}};
+const controls={title:'Notifications',left:{label:'My Week',icon:'calendar' as const,href:MY_WEEK},right:{label:'Settings',icon:'contrast' as const,href:'/appearance'}};
 
 async function send(payload:unknown):Promise<Response>{
  return fetch('/api/notifications',{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
