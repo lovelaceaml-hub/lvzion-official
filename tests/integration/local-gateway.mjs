@@ -18,7 +18,7 @@ net.createServer(socket=>{
  if(inData){if(line==='.') {appendFileSync(root+'/outbox.ndjson',JSON.stringify({recipient,mime:lines.join('\r\n')})+'\n',{mode:0o600});lines=[];inData=false;socket.write('250 queued in local test sink\r\n');}else lines.push(line.replace(/^\.\./,'.'));continue;}
  if(/^EHLO|^HELO/.test(line))socket.write('250-localhost\r\n250 SIZE 100000\r\n');
  else if(/^MAIL FROM:/i.test(line))socket.write('250 OK\r\n');
- else if(/^RCPT TO:/i.test(line)){const m=line.match(/<([^>]+)>/);if(!m?.[1].endsWith('@example.invalid'))socket.write('550 External mail prohibited\r\n');else{recipient=m[1];socket.write('250 OK\r\n');}}
+ else if(/^RCPT TO:/i.test(line)){const m=line.match(/<([^>]+)>/);if(!m?.[1].endsWith('@example.invalid'))socket.write('550 External mail prohibited\r\n');else if(m[1].startsWith('quota-reached@'))socket.write('451 Daily limit reached\r\n');else{recipient=m[1];socket.write('250 OK\r\n');}}
  else if(line==='DATA'){inData=true;socket.write('354 End with dot\r\n');}
  else if(line==='QUIT'){socket.end('221 Bye\r\n');}
  else socket.write('250 OK\r\n');

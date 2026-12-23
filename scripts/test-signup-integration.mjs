@@ -127,6 +127,8 @@ try{
  check('one tap joins them after the person has looked around the app',joined.status===200);
  await post(matched,'/api/auth/sign-in',{identifier:matchSignup.email,password:signup.password});
  check('the person signs in once more and opens the existing record',(await workspace(matched)).data.self?.id===recordId);
+ const down=await post(await context(),'/api/auth/sign-up',{firstName:'Quota',lastName:'Reached',email:'quota-reached@example.invalid'});
+ check('when the mail service refuses, the person is told instead of waiting for a link',down.status===503&&down.data.error.includes('Email is not going out'));
  sql('delete from app_private.auth_attempt_buckets');const rate=await context();let last;for(let i=0;i<12;i++)last=await post(rate,'/api/auth/sign-up',{...signup,email:'rate-probe@example.invalid'});
  check('one address gets at most 10 links, then an honest wait message',last.status===429&&last.data.error.includes('Wait 15 minutes')&&messages('rate-probe@example.invalid').length===10);
  console.log(`PASS: ${passes} real local signup/Auth/PostgREST/Next.js/SMTP assertions.`);

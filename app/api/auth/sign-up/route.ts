@@ -2,7 +2,7 @@ import {verifyHuman} from '../../../../lib/server/bot-protection';
 import {body,reply} from '../../../../lib/server/http';
 import {BusyError,consumeLoginLimit} from '../../../../lib/server/login';
 import {mailConfigured} from '../../../../lib/server/mail';
-import {sendPasswordLink,sendSignupLink} from '../../../../lib/server/access-link';
+import {MailDownError,sendPasswordLink,sendSignupLink} from '../../../../lib/server/access-link';
 import {allowedSignupEmail,parseSignup,signupMessage,signupSettings} from '../../../../lib/signup';
 /**
  * First time here: one form for everyone. The email decides what happens, and only its owner finds out:
@@ -36,6 +36,7 @@ export async function POST(request:Request){
   }
  }catch(e){
   if(e instanceof BusyError)return reply({error:e.message},429);
+  if(e instanceof MailDownError)return reply({error:e.message},503);
   /* Never log signup inputs or Auth responses. */
  }
  await new Promise(r=>setTimeout(r,Math.max(0,700-(Date.now()-started))));
