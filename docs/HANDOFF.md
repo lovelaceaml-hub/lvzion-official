@@ -4,16 +4,15 @@ Status as of December 23, 2026 UTC. [AGENTS.md](../AGENTS.md) holds the standing
 
 ## Current release
 
-**December 23, 2026 07:03 UTC (December 22 Pacific).** Both production domains run [`f17d558a`](https://github.com/lovelaceaml-hub/lvzion-official/commit/f17d558a50baa32fc72da6f1602c9a5982ac0020) on `dpl_Br51u1t49hhGrSAQWoT2HwPf53kJ`. The rollback is `dpl_3vafe8tBaSMzds7GG6uMLP2gN485` ([`bf831dbd`](https://github.com/lovelaceaml-hub/lvzion-official/commit/bf831dbd6a07022e8288b5d32053365342b752a0)). No migrations, settings or switches changed.
+**December 23, 2026 08:48 UTC.** Both production domains run [`4ea80582`](https://github.com/lovelaceaml-hub/lvzion-official/commit/4ea80582b0e6707c55079324fb7bb3fb68f19b41) on `dpl_5N4ULWWPzr7i9Ldhs2yqtok8q41Y`. The rollback is `dpl_Br51u1t49hhGrSAQWoT2HwPf53kJ` ([`f17d558a`](https://github.com/lovelaceaml-hub/lvzion-official/commit/f17d558a50baa32fc72da6f1602c9a5982ac0020)). No migrations, settings or switches changed.
 
-- **Included.** One Mother's Love banner (#484), the reader's place kept when a phone folds (#487), readable gray text, matching labels and Duo use (#489), the My Week tab on Settings pages and Mother's Love heart labels (#490), and Media Team on the shared controls (#491).
-- **Checks.** Each pull request passed its focused checks. The exact commit built, and 39 browser specs for the changed areas passed on it. Staged checks ran behind Vercel sign-in with no LVZ sign-in: 11 public addresses returned 200 and seven private APIs returned 401.
-- **Live.** Both domains resolve to the new deployment and all 37 combined route checks passed. Preaching and three Mother's Love pages rendered at phone and open Duo sizes with no sideways scrolling. Vercel showed no runtime errors in the first minutes.
-- **Open.** The first automated visit to two Mother's Love pages logged some 403 responses. Five later page loads showed none, and the cause was not found. Signed-in use, saving, physical devices and the full suite were not checked on this release.
+- **Included.** The clean-up: unused code and styles removed (#496), documentation corrected and old design screenshots removed (#497). No page, API or job was added or removed.
+- **Checks.** Both pull requests passed their focused checks. The staged build was loaded in Chrome behind Vercel sign-in with no LVZ sign-in: public pages and feeds loaded and private lists stayed closed. The staged smoke script itself is stopped by Vercel sign-in.
+- **Live.** The production smoke check passed. In Chrome on a Mac the Mother's Love TV screen drew and advanced, and Church Display, the Mother's Love page and signed-in Home loaded with no failed requests. Vercel showed no runtime errors.
+- **Known.** Headless cloud browsers get 403 "challenge" answers from Vercel on some page files, which leaves the Mother's Love TV screen blank for them. Chrome on the Mac did not. This probably explains the 403 responses logged after the 07:03 release; the firewall log was not checked.
+- **Open.** Saving, physical phones, the lobby TV and the full suite were not checked on this release.
 - **Database.** All 157 hosted changes match the [ledger](HOSTED-MIGRATION-LEDGER.json). Nothing is waiting to be applied.
 - **Full suite.** The last approved run was the [December 22 rerun](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/50956636702), before this release. It passed with 1,107 Node tests, the database checks, 616 browser runs and nine concurrency cases.
-
-**Merged, not released.** The December 23 clean-up (#496 and the documentation change after it) removes unused code, styles and old design screenshots. It changes no page, API, job, setting or database object.
 
 ## What is switched on
 
@@ -77,6 +76,7 @@ Groups & Gospel Planning became part of Our Group and Preaching on December 18. 
 
 Newest first. Each app's guide has its own detail, and the [December 22 delivery](DELIVERY-2026-12-22.md) links each change to its review.
 
+- 2026-12-23 08:48 UTC: clean-up (#496, #497), `4ea80582`, `dpl_5N4ULWWPzr7i9Ldhs2yqtok8q41Y`. No migrations.
 - 2026-12-23 07:03 UTC: quality review and Duo fixes (#484, #487, #489, #490, #491), `f17d558a`, `dpl_Br51u1t49hhGrSAQWoT2HwPf53kJ`. No migrations.
 - 2026-12-22: 28 app changes (#449 to #478) in three steps, `809774a0` on `dpl_FqsiCSkv45SRdrYwCLsSs9KtgmUo`, `4e741c7f` on `dpl_4RnuEoAVvMTPWBN1VeGJqtaBkbKc` and `bf831dbd` on `dpl_3vafe8tBaSMzds7GG6uMLP2gN485`. Mother's Love moved to LVZ.
 - 2026-12-22 (earlier): `7bc4a6ad` on `dpl_7cPhkCE1aHfVWT615qtgSTZCQrq6`.
