@@ -19,7 +19,7 @@ Keep the stored department key `Children's Teachers` and the four existing duty 
 - The module is approved, and the owner holds the manager grant and the song-editor appointment. Service and match counts are in [Production reconciliation](#production-reconciliation).
 - Still unverified: a member reading a duty assigned to their account in LVZ, and a physical phone check.
 
-**Slow schedule read (found December 23, 2026).** For every member except the owner the schedule read took seconds and could hit the database's 8 second limit, on Home's My Week too. `20261225030000_worship_workspace_fast.sql` works out the member's permissions once per read instead of once per assignment; `tests/worship-duty/worship-workspace-fast-database.test.ts` proves each kind of member gets the same answer. Applied to the live database on December 23, 2026 at 23:02 UTC.
+**Slow schedule read (found December 23, 2026).** For every member except the owner the schedule read took seconds and could hit the database's 8 second limit, on Home's My Week too. `20261225030000_worship_workspace_fast.sql` works out the member's permissions once per read instead of once per assignment; `tests/worship-duty/worship-workspace-fast-database.test.ts` proves each kind of member gets the same answer. Applied to the live database on December 23, 2026 at 23:02 UTC. The board had the same fault and more (it rebuilt the whole cover list twice for every duty on every service): `20261225040000_worship_board_fast.sql` with `tests/worship-duty/worship-board-fast-database.test.ts`, applied to the live database on December 23, 2026 at 23:23 UTC.
 
 ## Rebuild in lvz.app (one app plan, from December 18, 2026)
 

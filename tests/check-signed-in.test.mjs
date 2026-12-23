@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {checkSignedIn,mondayOf,signedInChecks} from '../scripts/check-signed-in.mjs';
-import {isRead,settle} from '../scripts/check-signed-in-screens.mjs';
+import {isRead,route,settle,tracker} from '../scripts/check-signed-in-screens.mjs';
 
 const day='2026-12-23',base={origin:'https://site.example',cookie:'c=1',day,retryMs:0};
 const good=path=>path.startsWith('/api/')?Response.json({name:'Private Person'}):new Response('<p>Private Person</p>',{headers:{'content-type':'text/html; charset=utf-8'}});
@@ -32,7 +32,7 @@ test('each kind of failure is named and nothing from a response is reported',asy
  assert.equal(result('Talk data'),'unreadable data');
  assert.equal(result('Worship Duty data'),'refused by bot protection');
  assert.equal(result('Notifications data'),'content type');
- assert.equal(result('Talk'),'unreachable or too slow');
+ assert.equal(result('Talk'),'unreachable');
  assert.equal(report.results.filter(r=>r.result!=='pass').length,6);
  assert.doesNotMatch(JSON.stringify(report),/Private/);
 });
@@ -50,7 +50,7 @@ test('a data read that fails once fails the check, even if a second try would pa
   asked++;if(!failed){failed=true;return Response.json({error:'Private Person'},{status:500});}return good(pathOf(url));
  }});
  assert.equal(report.passed,false);assert.equal(asked,1);
- assert.deepEqual(report.results.filter(r=>r.result!=='pass'),[{name:'Worship Duty data',status:500,result:'status'}]);
+ assert.deepEqual(report.results.filter(r=>r.result!=='pass').map(({name,status,result})=>({name,status,result})),[{name:'Worship Duty data',status:500,result:'status'}]);
 });
 
 test('an answer cut off part way is tried once more',async()=>{
@@ -60,6 +60,41 @@ test('an answer cut off part way is tried once more',async()=>{
   return good(pathOf(url));
  }});
  assert.equal(report.passed,true);
+});
+
+test('a read slower than the limit fails only when it is slow twice',async()=>{
+ const run=async slowTimes=>{
+  let now=0,left=slowTimes;
+  return checkSignedIn({...base,clock:()=>now,fetcher:async url=>{if(pathOf(url)==='/api/talk'&&left>0){left--;now+=5000;}return good(pathOf(url));}});
+ };
+ assert.equal((await run(1)).passed,true);
+ const twice=await run(2);
+ assert.equal(twice.passed,false);
+ assert.deepEqual(twice.results.filter(r=>r.result!=='pass').map(r=>[r.name,r.result]),[['Talk data','slow']]);
+});
+
+test('no answer in 15 seconds fails without a second try',async()=>{
+ let now=0,asked=0;
+ const report=await checkSignedIn({...base,clock:()=>now,fetcher:async url=>{
+  if(pathOf(url)!=='/api/talk')return good(pathOf(url));
+  asked++;if(asked===1){now+=15000;throw new Error('timeout');}return good(pathOf(url));
+ }});
+ assert.equal(report.passed,false);assert.equal(asked,1);
+ assert.equal(report.results.find(r=>r.name==='Talk data').result,'no answer in 15 seconds');
+});
+
+test('the board is asked for as data, for about a month',()=>{
+ const board=signedInChecks(day).find(c=>c.name==='Worship Duty board data');
+ assert.equal(board.path,'/api/worship-duty/board?read=board&from=2026-12-23&to=2027-01-26');
+});
+
+test('a screen reports slow data and data that never finished',()=>{
+ const reads=tracker(4000);reads.took(300);assert.deepEqual(reads.problems(0),[]);
+ reads.took(4001);assert.deepEqual(reads.problems(0),['slow data']);
+ assert.deepEqual(tracker(4000).problems(2),['data still loading']);
+ const screen=(...problems)=>({name:'Home',problems});
+ assert.deepEqual(settle(screen('data still loading (/api/talk)','slow data'),screen()).problems,['data still loading (/api/talk)']);
+ assert.equal(route('https://site.example/api/talk/4d2f0c1a-1111-4222-8333-123456789abc/file/12345?who=Private'),'/api/talk/id/file/n');
 });
 
 test('a screen keeps a server error from its first try',()=>{

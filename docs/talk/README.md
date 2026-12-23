@@ -133,6 +133,8 @@ Released December 18, 2026 about 02:58 UTC: migration applied, then deployment `
 
 Hosted limits (Supabase Pro, checked December 18): 500 concurrent Realtime connections, 500 messages a second, 500 channel joins a second. 300 listeners fit. One post in a space with 300 listeners is delivered as 300 messages, so a full 300 member space tops out near 1.5 posts or reactions a second before Realtime starts dropping; pages then still catch up on focus and return. If a space this large gets busy, raise the Realtime limits (Pro without the spend cap allows 10,000 connections and 2,500 messages a second, a cost Anthony would need to approve) or move the reload to a short delay with jitter.
 
+**Speed, December 23, 2026.** Which spaces a member has is decided by `app_private.talk_my_space`. `20261225041000_talk_my_spaces_fast.sql` first picks the spaces a member could possibly have with plain lookups and asks the rule only for those, so the Talk list, Talk settings and Little's Talk search no longer ask it for all 80 spaces. `tests/talk/talk-my-spaces-fast-database.test.ts` requires the same list for every member. Applied to the live database on December 23, 2026 at 23:23 UTC.
+
 ## Privacy choices
 
 - **What a phone notification may say.** Ordinary message text requires Show details and a separate Talk opt-in. Sensitive contexts stay generic.

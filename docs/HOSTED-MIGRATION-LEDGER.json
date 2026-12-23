@@ -1808,6 +1808,30 @@
    "applied_on": "2026-12-23",
    "applied_via": "Supabase MCP apply_migration, outer begin and commit removed",
    "verification": "Anthony's typed yes 2026-12-23 23:00 UTC. Read back: function text patched, 161 hosted changes. The undo script was dry-run against the hosted text and restores the earlier text exactly."
+  },
+  {
+   "name": "worship_board_fast",
+   "repository_version": "20261225040000",
+   "source": "supabase/migrations/20261225040000_worship_board_fast.sql",
+   "status": "applied",
+   "note": "Worship Duty: the board works out the member's permissions and the cells that need cover once per read. Same answer for every member.",
+   "source_sha256": "9fce92d5c0beaa8c3c30f17791b434fc7b20e59b481bdddde5dee02a70df4476",
+   "hosted_version": "20261223232320",
+   "applied_on": "2026-12-23",
+   "applied_via": "Supabase MCP apply_migration, outer begin and commit removed",
+   "verification": "Anthony's typed yes 2026-12-23 23:22 UTC. Read back: board function patched and closed to the public roles. The live text before the change was byte-identical to the text the same-answer test ran on."
+  },
+  {
+   "name": "talk_my_spaces_fast",
+   "repository_version": "20261225041000",
+   "source": "supabase/migrations/20261225041000_talk_my_spaces_fast.sql",
+   "status": "applied",
+   "note": "Talk: a member's possible spaces are picked with plain lookups before the unchanged rule is asked. Same lists for every member.",
+   "source_sha256": "6e7dcd35ddf88af96fede3003c213ec5080001765172b482d0ec69513497338c",
+   "hosted_version": "20261223232322",
+   "applied_on": "2026-12-23",
+   "applied_via": "Supabase MCP apply_migration, outer begin and commit removed",
+   "verification": "Anthony's typed yes 2026-12-23 23:22 UTC. Read back: the list of Talk spaces for each of the 87 member records was identical before and after (one hash over all of them)."
   }
  ],
  "normalization": {
@@ -1817,8 +1841,8 @@
  },
  "unapplied_repository_migrations": [],
  "warning": "Reconcile by hosted version, name and source before applying SQL. Never replay an applied change. If a historical file returns to the tree, move its existing record into entries with the original hosted version. Check both entries and unapplied_repository_migrations for held files. Do not infer current booking state from historical setup records.",
- "metadata_reconciled_at": "2026-12-23T23:03:00Z",
- "metadata_reconciliation": "161 hosted changes, matching the ledger count. The three newest, talk_home_reads_fast, work_mission_names_for_placed and worship_workspace_fast, were read back by version, name and function text. first_sign_in was read back on its release. The other 157 names, versions and checksums were compared on December 22.",
+ "metadata_reconciled_at": "2026-12-23T23:24:00Z",
+ "metadata_reconciliation": "163 hosted changes, matching the ledger count. The five newest (talk_home_reads_fast, work_mission_names_for_placed, worship_workspace_fast, worship_board_fast, talk_my_spaces_fast) were read back by version, name and function text on December 23. first_sign_in was read back on its release. The other 157 names, versions and checksums were compared on December 22.",
  "latest_correction_record": "docs/study-rooms/README.md#fresh-start-correction-october-16-2026",
  "owner_data_steps": [
   {
