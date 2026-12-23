@@ -120,7 +120,7 @@ test('shared code selects consumer tests without relying on a source path in the
     {source: 'lib/las-vegas-time.ts', unit: ['morning-prayer-time', 'my-week', 'display-live-contract'], specs: ['study-room-current-time']},
     {source: 'lib/worship-duty/service-time.ts', unit: ['group-services-calendar-database', 'talk-departments-database'], specs: ['display-finish']},
     {source: 'lib/public-kit/server.ts', unit: ['announcements-database', 'mothers-love-database', 'signup'], specs: ['concert-registration', 'mothers-love-tv']},
-    {source: 'instrumentation-client.ts', unit: ['signup'], specs: ['signup-resend', 'mothers-love-tv']},
+    {source: 'instrumentation-client.ts', unit: ['signup'], specs: ['mothers-love-tv']},
     {source: 'next.config.ts', unit: ['signup'], specs: ['mothers-love-tv']},
     {source: 'lib/worship-duty/cover-handler.ts', unit: ['my-week-database', 'talk-departments-database'], specs: ['my-week']},
   ];

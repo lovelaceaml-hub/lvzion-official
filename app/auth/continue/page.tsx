@@ -11,14 +11,14 @@ export default function ContinueAuth(){
  const [ready,setReady]=useState(false);
  const [busy,setBusy]=useState(false);
  const [message,setMessage]=useState('');
- const [signup,setSignup]=useState(false);
+ const [first,setFirst]=useState(false);
 
  useEffect(()=>{
   const hash=new URLSearchParams(location.hash.slice(1));
   payload.current=pendingConfirmation(PENDING_KEY,hash,'token_hash');
   history.replaceState(null,'',location.pathname);
   setReady(!!payload.current);
-  setSignup(payload.current?.type==='signup');
+  setFirst(payload.current?.first==='1');
  },[]);
 
  async function confirm(){
@@ -27,7 +27,7 @@ export default function ContinueAuth(){
   try{
    const r=await postJson('/api/auth/confirm',payload.current,{credentials:'same-origin',cache:'no-store'});
    const d=await r.json() as {next?:string;error?:string};
-   if(r.ok&&d.next&&['/activate','/reset-password','/members'].includes(d.next)){
+   if(r.ok&&d.next&&['/activate','/reset-password?choose=first','/reset-password?choose=new','/members'].includes(d.next)){
     forgetConfirmation(PENDING_KEY);
     location.replace(d.next);
     return;
@@ -42,15 +42,12 @@ export default function ContinueAuth(){
   finally{setBusy(false);}
  }
 
- return <AuthShell compact title="Confirm your request"
-  lede="Confirm only if you requested signup, account access, or password recovery. This signs you in to the account linked to the email."
+ return <AuthShell compact title={first?'Welcome':'Confirm your request'}
+  lede={first?'Continue to choose your password. Stop here if you did not ask for this email.':'Continue only if you asked for this email. It signs you in to the account linked to it.'}
   after={<ul className="lvz-auth-links"><li><a className="ui-link" href="/sign-in" onClick={()=>forgetConfirmation(PENDING_KEY)}>Return to sign in</a></li></ul>}>
-  <button type="button" className="ui-button ui-button-block" disabled={!ready||busy} onClick={confirm}>{busy?'Confirming…':'Confirm and continue'}</button>
-  {!ready&&!message&&<p className="lvz-auth-after">Open the complete link from your latest signup, invitation, or recovery email.</p>}
+  <button type="button" className="ui-button ui-button-block" disabled={!ready||busy} onClick={confirm}>{busy?'One moment…':'Continue'}</button>
+  {!ready&&!message&&<p className="lvz-auth-after">Open the link from your newest email.</p>}
   {message&&<p role="alert" className="ui-notice" data-tone="danger">{message}</p>}
-  {signup&&!ready&&<ul className="lvz-auth-links">
-   <li><a className="ui-link" href="/sign-up#resend">Request a fresh confirmation email</a></li>
-   <li><a className="ui-link" href="/request-access">Request access to an existing record</a></li>
-  </ul>}
+  {!ready&&<ul className="lvz-auth-links"><li><a className="ui-link" href="/sign-up">Get a new link</a></li></ul>}
  </AuthShell>;
 }

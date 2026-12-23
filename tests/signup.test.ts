@@ -10,9 +10,8 @@ test('signup requires distinct names and preserves their correct display order',
  assert.deepEqual({firstName:parseSignup({...input,firstName:'  María-José ',lastName:" de la Cruz "}).firstName,lastName:parseSignup({...input,firstName:'  María-José ',lastName:" de la Cruz "}).lastName},{firstName:'María-José',lastName:'de la Cruz'});
  assert.equal(parseSignup({...input,firstName:'김',lastName:'예시'}).name,'김 예시');
 });
-test('signup accepts six-character passwords and rejects five',()=>{
- assert.equal(parseSignup({...input,password:'xxxxxx'}).password.length,6);
- assert.throws(()=>parseSignup({...input,password:'xxxxx'}));
+test('first time here never carries a password',()=>{
+ assert.equal('password' in parseSignup({...input,password:'typed-anyway'}),false);
 });
 test('signup rejects omitted, blank, or malformed first/last names and invalid credentials',()=>{
  for(const p of [
@@ -21,8 +20,8 @@ test('signup rejects omitted, blank, or malformed first/last names and invalid c
   {...input,firstName:'1234'},{...input,lastName:'<script>'},
   {...input,firstName:'x'.repeat(81)},{...input,lastName:'x'.repeat(81)},
   {...input,firstName:'x'.repeat(60),lastName:'y'.repeat(61)},
-  {...input,email:'username'},{...input,password:'short'},
-  {...input,password:'x'.repeat(129)},{...input,captchaToken:42}
+  {...input,email:'username'},
+  {...input,captchaToken:42}
  ])assert.throws(()=>parseSignup(p));
 });
 test('signup stays disabled by default and cannot use known hosted backend',()=>{assert.throws(()=>signupSettings({...local,LVZ_SELF_SERVICE_SIGNUP_ENABLED:'false'}));assert.throws(()=>signupSettings({...local,LVZ_DATABASE_ENV:'isolated',LVZ_SUPABASE_EXPECTED_REF:'otecqlkqirncotytbfns',NEXT_PUBLIC_SUPABASE_URL:'https://otecqlkqirncotytbfns.supabase.co',LVZ_APP_ORIGIN:'https://review.example'}));});

@@ -1767,7 +1767,16 @@
   "hosted": "Remove whitespace from each stored statement; these stored statements already omit comments and outer transaction wrappers.",
   "purpose": "Comparison of known migration definitions, not cryptographic attestation or a full semantic/security review."
  },
- "unapplied_repository_migrations": [],
+ "unapplied_repository_migrations": [
+  {
+   "name": "first_sign_in",
+   "repository_version": "20261225010000",
+   "source": "supabase/migrations/20261225010000_first_sign_in.sql",
+   "status": "not applied",
+   "note": "Separate link limits, suggested matches for new sign-ups, and merges that accept an unused prepared login. Apply before the build that calls it.",
+   "source_sha256": "b8d866f8028d079ba90825db4ba074f8523a8dee9df72db56daa222ab05eeb79"
+  }
+ ],
  "warning": "Reconcile by hosted version, name and source before applying SQL. Never replay an applied change. If a historical file returns to the tree, move its existing record into entries with the original hosted version. Check both entries and unapplied_repository_migrations for held files. Do not infer current booking state from historical setup records.",
  "metadata_reconciled_at": "2026-12-22T02:35:43Z",
  "metadata_reconciliation": "All 157 hosted names and versions match. Read back each new statement checksum and checked the deployed functions. The receipt change adds a recorded empty-table guard to its original source.",
@@ -1800,6 +1809,13 @@
    "applied_on": "2026-12-23",
    "approved_by": "Anthony (owner), 2026-12-23",
    "verification": "44 Worship Duty names confirmed and 1 left out; 2 signups merged into the active record with the same name, with undo details kept. Every row, version and member was checked first, and each change has an audit event marked owner-directed. Readback: 49 confirmed, 1 left out, 10 open; 75 active members (3 with a working login), 9 Unassigned, 2 inactive; 2 live merges; no duties attached."
+  },
+  {
+   "name": "prepared_member_logins",
+   "source": "Not in Git (real member emails). Two all-or-nothing changes made by scripts/member-login-sql.mjs and applied via Supabase MCP execute_sql.",
+   "applied_on": "2026-12-23",
+   "approved_by": "Anthony (owner), 2026-12-23",
+   "verification": "59 logins prepared for active members from their Concert RSVP emails (52, then 7). No password, not confirmed, nothing emailed. Each has an audit event account.prepared. Readback: 63 Auth users, 59 of them prepared and unused, no open links, 21 records without a login."
   }
  ],
  "worship_duty_audit": {

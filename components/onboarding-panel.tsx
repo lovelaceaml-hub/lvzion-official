@@ -1,6 +1,7 @@
 'use client';
 import OnboardingPicker from './onboarding-picker';
 import EnrollmentPanel from './enrollment-panel';
+import type {MergeCommand} from '../lib/member-merge';
 import BulkInvite from './bulk-invite';
 import {useEffect,useRef,useState} from 'react';
 import type {Action,Command,Workspace} from '../lib/contracts';
@@ -9,9 +10,9 @@ import {Glass,Row,SectionHeader,Tag} from './ui-kit';
 export type InvitationInput={memberId:string;email:string;reason:string;requestId:string};
 /** Which management area to show: placement (signup queue), access (requests, invitations, accounts) or departments. */
 export type OnboardingView='placement'|'access'|'departments';
-type Props={data:Workspace;execute:(c:Command)=>Promise<void>;invite:(p:InvitationInput)=>Promise<void>;demo:boolean;view:OnboardingView};
+type Props={merge?:(c:MergeCommand&{requestId:string})=>Promise<void>;data:Workspace;execute:(c:Command)=>Promise<void>;invite:(p:InvitationInput)=>Promise<void>;demo:boolean;view:OnboardingView};
 const day=(at:string)=>new Date(at).toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'});
-export default function OnboardingPanel({data:w,execute,invite,demo,view}:Props){
+export default function OnboardingPanel({data:w,execute,invite,merge,demo,view}:Props){
  const [decisions,setDecisions]=useState<Record<string,string>>({});
  const [invitationDraft,setInvitationDraft]=useState<{memberId:string;revision:number}|null>(null);
  const invitationEmail=useRef<HTMLInputElement>(null);
@@ -48,7 +49,7 @@ export default function OnboardingPanel({data:w,execute,invite,demo,view}:Props)
  const awaitingReviewIds=new Set(awaitingSignIn.map(r=>r.id));
  const reviewed=[...awaitingSignIn,...data.requests.filter(r=>r.status!=='pending'&&!awaitingReviewIds.has(r.id)).slice(0,10)];
  const status=message&&<p role="status" className="ui-notice member-message">{message}</p>;
- if(view==='placement')return <EnrollmentPanel data={w} execute={execute} demo={demo}/>;
+ if(view==='placement')return <EnrollmentPanel data={w} execute={execute} merge={merge} demo={demo}/>;
  if(view==='departments')return <>
  {status}
  {w.permissions.departmentAdmin&&<Glass className="member-card" aria-labelledby="dept-admin-title"><SectionHeader id="dept-admin-title" title="Department administration"/><p className="member-quiet">These tools require a separately assigned department-administrator appointment.</p>

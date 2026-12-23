@@ -23,8 +23,7 @@ export default function SignIn({captchaRequired=false,siteKey='',next='/members'
    <button className="ui-button ui-button-block" disabled={busy||(captchaRequired&&!captcha)}>{busy?'Signing in…':<>Sign in <ArrowRight size={20}/></>}</button>
   </form>
   {message&&<p role="status" className="ui-notice">{message}</p>}
-  {concert&&<p className="lvz-auth-alt">New here? <a className="ui-link" href="/sign-up">Create an account</a></p>}
+  <p className="lvz-auth-alt">First time here? <a className="ui-link" href="/sign-up">Get your sign-in link</a></p>
   {concert&&<p className="lvz-auth-alt"><a className="ui-link" href="/concert/setup">Set up a concert registration account</a></p>}
-  <p className="lvz-auth-alt"><a className="ui-link" href="/request-access">Access an existing member record</a></p>
  </AuthShell>;
 }

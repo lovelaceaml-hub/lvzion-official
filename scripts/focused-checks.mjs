@@ -53,7 +53,7 @@ export const AREAS = [
   {key: 'module-switches', src: /module[-_]switch|app\/settings\/apps/i, tests: /^module-switches/, extra: ['browser:frame']},
   {key: 'assistant', src: /assistant/i, tests: /^(assistant|duty-assistant|worship-assistant)/},
   {key: 'members', src: /organization|onboarding|signup|sign[-_]in|enrollment|placement|member|roster|session/i,
-    tests: /^(organization|onboarding|signup|sign-in-return|session-refresh|open-access-group-placement|member|enrollment|roster|readiness)/,
+    tests: /^(organization|onboarding|signup|sign-in-return|suggested-match|session-refresh|open-access-group-placement|member|enrollment|roster|readiness)/,
 },
   {key: 'frame', src: /app[-_]frame|frame[-_]drawer|lib\/frame\/|assistant\/host|picker|ui[-_]kit|lvz-(tokens|ui)\.css|appearance|design/i,
     tests: /^(app-frame|frame-registry|appearance|design-tokens|design-contract)/, extra: ['browser:frame']},
@@ -78,7 +78,7 @@ const SHARED_CONSUMERS = [
   },
   {
     source: /^(lib\/(?:public-kit\/|server\/bot-protection\.ts$)|instrumentation-client\.ts$|next\.config\.ts$)/,
-    tests: /^(mothers-love(?:-tv|-database)?|announcements(?:-database)?|signup(?:-resend)?|session-refresh|concert(?:-registration)?)\./,
+    tests: /^(mothers-love(?:-tv|-database)?|announcements(?:-database)?|signup|session-refresh|concert(?:-registration)?)\./,
     extra: ['browser:frame'],
   },
   {

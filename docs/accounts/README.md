@@ -11,15 +11,27 @@ Phase 0 of the one app plan ([plan](../plans/ONE-CHURCH-APP.md); plan page tab "
 - **The owner keeps at least one administrator appointment.** A database guard refuses ending or removing the owner's last member administrator, technical administrator or department administrator appointment, so owner-everywhere access is not lost by mistake.
 - **Invitation email wording** no longer promises the link works for the full 24 hours.
 
-Anthony's choices that this follows (plan page, 2026-12-17): minimum password stays 6 (ac-d01); the match list is verified by all group leaders (ac-d04). Assumed until he says otherwise: the lobby QR opens Request access (ac-d03).
+Anthony's choices that this follows (plan page, 2026-12-17): minimum password stays 6 (ac-d01); the match list is verified by all group leaders (ac-d04). The lobby QR opens First time here (ac-d03, replaced by his December 23 answer).
 
-## Request access and lobby help
+## First sign-in
 
-The printed account help card opens **Request access**. It is separate from the Concert check-in station at `/qr`. An organizational reviewer verifies the person, explicitly chooses the existing active member record, and records the decision in **Manage › Access**. The review records the match. To activate a login, the member still needs an authorized invitation and must complete its activation. While invitations are on hold, staff can help members who already have accounts use password recovery and record requests for later follow-up.
+Built December 23, 2026 and waiting for release (see [Status](#status)). Anthony that day: "If no email, just have it match suggested when they sign up. Everyone with email should have account. They can set password when they login for the first time."
 
-In the activation update, the sign-up page puts **Request access** before the new-profile form. Self-service signup requires the person to confirm they need a new profile. A confirmed new profile still starts Unassigned. If a person already uses LV Zion, point them to password recovery.
+**One start for everyone.** `/sign-up` is titled **First time here?** and asks for first name, last name and email. No password is asked before the email is proven. The app emails a link that works once, on any phone or computer. Opening it leads to **Choose your password**, and saving opens the app. `/request-access` and the printed lobby card lead to the same page.
 
-In **Manage › Access**, pastoral staff and member administrators review submitted requests. Independently verify the person, choose the existing record and record the reason for the match. After approval, **Prepare invitation** selects the matched record in the existing invitation form when the reviewer has invitation access for that member. Confirm the personal email and enter a reason before sending. An open invitation's delivery status determines the next step. The member completes activation from the newest invitation email, and a request receipt directs them to their group leader for follow-up on appointments.
+- **An email that already has a login** (including one prepared in advance) gets a link to that login, whatever name was typed.
+- **Any other email** starts a new Unassigned profile once its link is opened.
+- The answer on screen is the same in both cases, so nobody learns whether an email is on file.
+- **An email saved on a member record that has no login** is never linked by itself. The person is asked to get an invitation from their group leader.
+- Choosing a password signs out every other browser and keeps the one holding the link signed in.
+
+**Prepared logins.** `scripts/member-login-sql.mjs` turns a private list of member ids and proven emails into one all-or-nothing database change: a login with no password, unconfirmed, with nothing emailed. It refuses a member or an email that already has a login, and it audits each account as `account.prepared`. Its undo removes only logins nobody has used. Keep the list and the SQL out of Git. When a prepared or signed-up member first opened their link is `email_confirmed_at` in Auth; `last_sign_in_at` later than that means they came back.
+
+**Suggested match (Manage › Placement).** For each new sign-up, pastoral staff, member administrators and the owner see the email used, any Concert RSVP made with that email and the records that may be the same person, with the reason (same name, very close name, first name only on file, same first name). Records that lead others carry a **Leader** tag, and sign-ups that may be a leader come first. **Same person** joins the sign-up to that record through the ordinary merge, so it is audited and can be undone in **Duplicates**. The person signs in once more and opens their own record. A suggestion never joins anyone by itself. If nobody fits, choose from the roster, or place the person as new.
+
+**Busy networks.** Links and passwords have separate limits, and a correct password no longer counts toward the limit, so a full church can sign in on one Wi-Fi. Someone over a limit is told to wait 15 minutes or switch to their phone's own data.
+
+Requests submitted before this change stay in **Manage › Access**. A reviewer verifies the person, chooses the existing record and can prepare an invitation from there.
 
 ## Match list (Manage › Match list)
 
@@ -31,7 +43,7 @@ Each name from the duty app sits next to the lvz.app member record it belongs to
 - **Verifiers decide each name:** Confirm (or match to another record), or **Not this person or not sure** with a reason, which puts the name in the **Queue**. Any verifier can work the queue. **Start over** reopens a decided name. Every decision records who made it and is audited. If another verifier changes the row, check the refreshed row before deciding again.
 - **Owner only:** **Leave out** (with a reason) for a name that is not coming over, **Remove** for an open name added by mistake, and **Approve the list** once every name is matched or left out. Approval locks the list; withdrawing it (with a reason) unlocks it.
 - **Readiness** at the top: active members who can sign in, invitations waiting, new signups waiting for a leader, duty names matched, and matched people who can sign in. A switch waits until the people who use that app are in.
-- **Lobby help card:** `/members/help-card` (signed-in members) prints a card whose QR opens Request access, so a person with a record is matched to it and no second record is made.
+- **Lobby help card:** `/members/help-card` (signed-in members) prints a card whose QR opens **First time here?**, where a sign-up is offered as a match for an existing record.
 
 Contact details are never part of the list or its member picker: names, group and unit, and whether the person can sign in.
 
@@ -109,11 +121,15 @@ Migration `supabase/migrations/20261218020000_accounts_onboarding_drive.sql` (ad
 
 Migration `supabase/migrations/20261218171500_member_duplicate_merge.sql` (additive, applied December 18, 2026). Table `app_private.member_merges` (what each merge moved, for undo; no browser access); functions `public.member_duplicates()` and `public.member_merge_command(jsonb)` (`merge`, `undo`). Rollback: undo any live merge in the app, then redeploy the earlier build.
 
+Migration `supabase/migrations/20261225010000_first_sign_in.sql` (not applied yet). Adds `consume_link_limits`, `release_auth_attempt` (server only) and `signup_matches()` (merge reviewers only), and updates `member_merge_command` so an unused prepared login gives way to the one the person uses, with undo putting it back. Apply it before the build that calls it. Rollback: redeploy the earlier build; the functions can stay.
+
 ## Checks
 
-`node --experimental-strip-types --test tests/accounts/accounts-onboarding-drive-database.test.ts tests/accounts/onboarding-drive.test.ts`, `npm run test:db`, `npx playwright test tests/browser/onboarding-drive.spec.ts` (fictional data). Duplicates: `node --experimental-strip-types --test tests/accounts/member-duplicate-merge-database.test.ts tests/accounts/member-merge.test.ts` and `npx playwright test tests/browser/member-merge.spec.ts`.
+`node --experimental-strip-types --test tests/accounts/accounts-onboarding-drive-database.test.ts tests/accounts/onboarding-drive.test.ts`, `npm run test:db`, `npx playwright test tests/browser/onboarding-drive.spec.ts` (fictional data). Duplicates: `node --experimental-strip-types --test tests/accounts/member-duplicate-merge-database.test.ts tests/accounts/member-merge.test.ts` and `npx playwright test tests/browser/member-merge.spec.ts`. First sign-in: `node --experimental-strip-types --test tests/accounts/first-sign-in-database.test.ts tests/signup.test.ts`, `npx playwright test tests/browser/enrollment.spec.ts tests/browser/suggested-match.spec.ts`, and on the local stack ([PLATFORM.md](../PLATFORM.md)) `scripts/test-signup-integration.mjs`, `scripts/test-auth-integration.mjs` and `scripts/test-member-login-integration.mjs --crowd --crowd-must-pass`.
 
 ## Status
+
+**December 23, later.** 59 active members without a login now have a prepared one, on Anthony's instruction, using the emails they gave with their Concert RSVP. No password was set and nothing was emailed; each person chooses a password from the link they ask for. 21 records still have no login. The first sign-in page and suggested matches above are built and tested on a private copy with fictional people, including 67 people signing in on one network, and wait for release with the migration.
 
 **December 23.** 75 active members, 3 with a working login. Nine records are Unassigned: one signup and eight serving members added on Anthony's instruction with no group and no login. A leader places each one in Manage before duties can be attached. The Match list has 49 of 60 names confirmed, 1 left out and 10 open. The two signups that shared a name with an active record were merged into it, moving their logins, contacts and one Concert ticket; both can be undone in Manage, Duplicates. Anthony directed these changes, and they were applied through the database with the same checks and audit records as the screens ([ledger entries](../HOSTED-MIGRATION-LEDGER.json) `serving_members_without_group` and `duty_name_matches_and_signup_merges`). No duties are attached and no invitations have been sent. The name by name review is kept outside Git.
 

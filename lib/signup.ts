@@ -1,7 +1,7 @@
 import {normalizeIdentifier} from './contracts.ts';
 import {signupNames} from './signup-name.ts';
 import {resolveSettings} from './runtime-config.ts';
-export const signupMessage='If this address is eligible, a confirmation email will arrive. Confirm it to create your Unassigned profile. If you already have an account, sign in or recover your password.';
+export const signupMessage='If we can use that email, a link is on its way. Open it on any phone or computer to choose your password.';
 export function signupSettings(env:Record<string,string|undefined>){
  const c=resolveSettings(env);
  if(env.LVZ_SELF_SERVICE_SIGNUP_ENABLED!=='true')throw new Error('Signup is not activated.');
@@ -12,9 +12,9 @@ export function signupSettings(env:Record<string,string|undefined>){
 export function parseSignup(input:Record<string,unknown>){
  const email=normalizeIdentifier(input.email);
  const names=signupNames(input);
- if(!email.includes('@')||typeof input.password!=='string'||input.password.length<6||input.password.length>128)throw new Error('Invalid signup.');
+ if(!email.includes('@'))throw new Error('Invalid signup.');
  if(input.captchaToken!==undefined&&(typeof input.captchaToken!=='string'||input.captchaToken.length>4096))throw new Error('Invalid verification.');
- return {...names,email,password:input.password,captchaToken:input.captchaToken as string|undefined};
+ return {...names,email,captchaToken:input.captchaToken as string|undefined};
 }
 export function allowedSignupEmail(email:string,env:Record<string,string|undefined>,local:boolean){
  if(env.LVZ_DATABASE_ENV==='production')return /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email);

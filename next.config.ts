@@ -14,7 +14,6 @@ const config:NextConfig={async headers(){return[
  {source:'/sign-in',headers:privateHeaders},
  {source:'/activate',headers:privateHeaders},
  {source:'/sign-up',headers:privateHeaders},
- {source:'/signup/:path*',headers:privateHeaders},
  {source:'/reset-password',headers:privateHeaders},
  {source:'/sw.js',headers:[{key:'Cache-Control',value:'no-store, max-age=0'},{key:'Service-Worker-Allowed',value:'/'},{key:'Content-Type',value:'application/javascript; charset=utf-8'}]}
 ];}};
