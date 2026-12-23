@@ -36,8 +36,8 @@
 .talk-body{margin:2px 0 0;font-size:var(--lvz-text-md);line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
 .talk-body a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 .talk-msg[data-kind="milestone"] .talk-body{font-weight:600}
-.talk-more{align-self:start;width:var(--lvz-tap);min-height:var(--lvz-tap);padding:0;border:0;border-radius:10px;background:none;color:var(--lvz-ink-quiet);font-weight:700;letter-spacing:1px;opacity:.65;transition:opacity var(--lvz-duration-fast)}
-.talk-msg:hover .talk-more,.talk-more:focus-visible{opacity:1}
+.talk-more{align-self:start;width:var(--lvz-tap);min-height:var(--lvz-tap);padding:0;border:0;border-radius:10px;background:none;color:var(--lvz-ink-quiet);font-weight:700;letter-spacing:1px}
+.talk-msg:hover .talk-more,.talk-more:focus-visible{color:var(--lvz-ink)}
 
 .talk-pictures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;max-width:360px;margin-top:var(--lvz-space-2);border-radius:16px;overflow:hidden}
 .talk-pictures[data-count="1"]{grid-template-columns:1fr}
@@ -65,6 +65,8 @@
 .talk-composer{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:var(--lvz-space-2);padding:4px;border:1px solid var(--lvz-line);border-radius:22px;background:var(--lvz-surface)}
 .talk-composer-row{display:flex;align-items:flex-end;gap:4px}
 .talk-input{flex:1;min-width:0;min-height:40px;max-height:160px;padding:9px 6px;border:0;background:none;color:var(--lvz-ink);font:inherit;font-size:var(--lvz-text-md);line-height:1.4;resize:none;outline:none}
+/* A long room name stays on one line instead of being cut through the middle of its second. */
+.talk-input::placeholder{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .talk-input:focus-visible{outline:2px solid var(--lvz-focus);outline-offset:-2px;border-radius:12px}
 .talk-round{display:grid;place-items:center;flex:none;width:var(--lvz-tap);min-height:var(--lvz-tap);padding:0;border:0;border-radius:50%;background:transparent;color:var(--lvz-ink)}
 .talk-round:hover,.talk-quick button:hover{background:var(--lvz-sunken)}

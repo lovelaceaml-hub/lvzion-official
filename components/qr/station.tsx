@@ -80,7 +80,7 @@ function Lock({onUnlock}: {onUnlock: (station: string) => void}) {
       <img src="/concert/festival-logo.webp" width="96" height="62" alt=""/>
       <h1 id="qr-lock-title">Lobby check-in</h1>
       <p>Enter the check-in PIN</p>
-      <div className="qr-dots" aria-label={`${pin.length} digits entered`}>
+      <div className="qr-dots" role="img" aria-label={`${pin.length} digits entered`}>
         {Array.from({length: Math.max(4, pin.length)}, (_, i) => <span key={i} data-on={i < pin.length || undefined}/>)}
       </div>
       <div className="qr-pad">

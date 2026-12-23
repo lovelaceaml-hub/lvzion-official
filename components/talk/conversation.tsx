@@ -2,7 +2,7 @@
 import {Fragment,useCallback,useEffect,useEffectEvent,useLayoutEffect,useRef,useState,type ReactNode,type MouseEvent as ReactMouseEvent} from 'react';
 import {dayDivider,firstUnread,micros,isSavedReceipt,sameDay,startsGroup,timeOf,type Message,type Person,type SpaceView} from '../../lib/talk/contract';
 import {newRequestId} from '../gospel-planning/shared';
-import {ArrowDown,CornerDownRight,MessageCircle,Pin,Smile} from '../home-icons';
+import {ArrowDown,MessageCircle,Pin,Smile} from '../home-icons';
 import {EmptyState} from '../ui-kit';
 import {signInFrom} from '../../lib/sign-in-return';
 import {EmojiPicker,QUICK,remember} from './emoji';
@@ -377,7 +377,7 @@ export default function TalkConversation({spaceId,header,workspace,back}:{spaceI
      <button type="button" aria-label="More emoji" onClick={()=>{setPicker(actions);setActions(null);}}><Smile size={22}/></button>
     </div>
     <div className="talk-action-list">
-     {actions.canReply&&!actions.parentId&&thread!==actions.id&&<button type="button" onClick={()=>{setNotice('');setThread(actions.id);setActions(null);}}><CornerDownRight size={18}/> Reply</button>}
+     {actions.canReply&&!actions.parentId&&thread!==actions.id&&<button type="button" onClick={()=>{setNotice('');setThread(actions.id);setActions(null);}}>Reply</button>}
      {!leaderRoom&&actions.kind==='message'&&<button type="button" onClick={()=>{setNotice('');setForwarding(actions);setActions(null);}}>Forward</button>}
      {!actions.saved&&<button type="button" onClick={()=>{setNotice('');setSaving(actions);setActions(null);}}>Save for later</button>}
      {actions.saved&&<button type="button" onClick={()=>{setNotice('');setSaving(actions);setActions(null);}}>{actions.remindAt?'Change reminder':'Add a reminder'}</button>}

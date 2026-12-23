@@ -34,9 +34,11 @@ export default function RecordPane({record,memberId,busy,headingRef,justCalled,o
  async function saveNote(e:FormEvent){e.preventDefault();const sent=note;if(!sent.trim())return;
   // The draft stays until the save is confirmed, so a failed save can be tried again; text typed meanwhile is kept.
   if(await onChange('interact',{text:sent.trim(),visibility:record.sharedCount>0||!owner?'collaborators':'author'}))setNote(current=>current===sent?'':current);}
+ // Alone on a phone the person is the page's main heading; beside the list, the list has it.
+ const level=typeof window!=='undefined'&&window.matchMedia('(min-width:640px)').matches&&!document.documentElement.hasAttribute('data-lvz-beside')?2:1;
  return <article>
   <button type="button" className="ui-button ui-button-quiet ct-back" onClick={onBack}><ChevronLeft/>Back</button>
-  <Heading level={2} headingRef={headingRef} eyebrow={!owner?`Shared with you by ${record.ownerName}`:undefined} title={record.name}/>
+  <Heading level={level} headingRef={headingRef} eyebrow={!owner?`Shared with you by ${record.ownerName}`:undefined} title={record.name}/>
 
   {justCalled&&open&&<div className="ui-notice ct-just" role="status"><p>Just {justCalled==='call'?'called':'texted'} {record.name}? Log it.</p>
    <div className="ct-actions"><button type="button" className="ui-button" onClick={()=>onForm('log',{kind:justCalled})}>Log it</button><button type="button" className="ui-button ui-button-quiet" onClick={onDismissCalled}>Not now</button></div></div>}
@@ -62,7 +64,7 @@ export default function RecordPane({record,memberId,busy,headingRef,justCalled,o
    </div>}
   </div>
 
-  {(scheduled.length>0||stepOpen)&&<Section title="Next step">
+  {(scheduled.length>0||stepOpen)&&<Section level={level===1?2:3} title="Next step">
    <div className="ct-card">
     {scheduled.map(f=>{const tag=dueTag(f.due),mine=f.assignee===memberId;return <div key={f.id} className="ct-next">
      <div className="ui-row"><span className="ui-icon-box" aria-hidden="true">{f.kind==='study'?<BookOpen size={22}/>:<CalendarDays size={22}/>}</span>
@@ -78,7 +80,7 @@ export default function RecordPane({record,memberId,busy,headingRef,justCalled,o
    </div>
   </Section>}
 
-  {started.length>0&&<Section title="Courses">
+  {started.length>0&&<Section level={level===1?2:3} title="Courses">
    <div className="ct-card">
     {started.map(p=><div key={p.key} className="ct-course">
      <div className="ct-course-head"><strong>{p.name}</strong><span>{p.done}/{p.total}</span></div>
@@ -88,11 +90,11 @@ export default function RecordPane({record,memberId,busy,headingRef,justCalled,o
    </div>
   </Section>}
 
-  {record.activityTotal>0&&<Section title="Counts">
+  {record.activityTotal>0&&<Section level={level===1?2:3} title="Counts">
    <dl className="ct-counts">{counterLabels.map(([key,label])=><Fragment key={key}><div><dt>{label}</dt><dd>{count[key]}</dd></div></Fragment>)}</dl>
   </Section>}
 
-  {record.activities.length>0&&<Section title="History">
+  {record.activities.length>0&&<Section level={level===1?2:3} title="History">
    <div className="ct-card">
     <ul className="ui-list">{record.activities.map(a=><li key={a.id} className="ui-row ct-history">
      <span className="ui-row-body"><strong>{activityLine(a,record.name,memberId)}</strong>
@@ -104,7 +106,7 @@ export default function RecordPane({record,memberId,busy,headingRef,justCalled,o
    </div>
   </Section>}
 
-  {(!record.archived||record.notes.length>0)&&<Section title="Notes">
+  {(!record.archived||record.notes.length>0)&&<Section level={level===1?2:3} title="Notes">
    {!record.archived&&<form className="ct-composer" onSubmit={e=>void saveNote(e)}>
     <label className="ui-field">Add a note<textarea className="ui-input ct-textarea-short" value={note} onChange={e=>setNote(e.target.value)} required maxLength={500} rows={3} autoComplete="off"/></label>
     <p className="ui-hint">{record.sharedCount>0||!owner?'Everyone this contact is shared with can read notes.':'Only you can read notes until you share this contact.'} Notes cannot be changed later.</p>
@@ -113,15 +115,15 @@ export default function RecordPane({record,memberId,busy,headingRef,justCalled,o
    {record.notes.length>0&&<ul className="ct-notes">{record.notes.map(n=><li key={n.id} className="ct-note-card"><p className="ui-eyebrow"><When at={n.at}/>{n.author===memberId?'':' · '+n.authorName}</p><p className="ct-note">{n.text}</p></li>)}</ul>}
   </Section>}
 
-  {past.length>0&&<Section title="Earlier next steps">
+  {past.length>0&&<Section level={level===1?2:3} title="Earlier next steps">
    <div className="ct-card"><ul className="ui-list">{past.map(f=><li key={f.id} className="ui-row"><span className="ui-icon-box" aria-hidden="true">{f.state==='completed'?<Check size={22}/>:<Clock3 size={22}/>}</span><span className="ui-row-body"><strong>{f.action}</strong><small><When at={f.due}/> · {f.state==='completed'?'Done':reasons[f.reason??'']??'Cancelled'}</small></span></li>)}</ul></div>
   </Section>}
 
-  {record.phoneChanges.length>0&&<Section title="Phone changes">
+  {record.phoneChanges.length>0&&<Section level={level===1?2:3} title="Phone changes">
    <div className="ct-card"><ul className="ui-list">{record.phoneChanges.map((p,i)=><li key={i} className="ui-row"><span className="ui-row-body"><strong>Was {p.old??'none'}</strong><small><When at={p.at}/> · {p.byName}</small></span></li>)}</ul></div>
   </Section>}
 
-  {owner&&<Section title="Possible duplicates">
+  {owner&&<Section level={level===1?2:3} title="Possible duplicates">
    <div className="ct-panel">
     <p className="ct-panel-text">Checks your own contacts by name or phone. Matches are never merged.</p>
     <button type="button" className="ui-button ui-button-secondary ct-block" disabled={busy} onClick={onDuplicates}>Find possible matches</button>
@@ -129,7 +131,7 @@ export default function RecordPane({record,memberId,busy,headingRef,justCalled,o
    </div>
   </Section>}
 
-  {owner&&<Section title="Stage">
+  {owner&&<Section level={level===1?2:3} title="Stage">
    <div className="ct-panel"><div className="ct-actions">
     {record.archived?<button type="button" className="ui-button ui-button-secondary" disabled={busy} onClick={()=>onChange('restore')}>Restore as closed</button>:<>
      {!record.doNotContact&&record.lifecycle!=='active'&&<button type="button" className="ui-button ui-button-secondary" disabled={busy} onClick={()=>onChange('status',{lifecycle:'active'})}>Set active</button>}

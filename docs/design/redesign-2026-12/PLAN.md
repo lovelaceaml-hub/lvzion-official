@@ -48,7 +48,7 @@ The most important waiting item picks the sheep; highest first:
 - Opening the assistant shows a "What's new" card listing each item with a button straight to it; blue, green, pink and purple clear once seen, leader items stay until handled.
 
 ## Step 5: Minimal visual system — `styles/prism.css` tokens (light ~line 9, dark ~line 88)
-- Light: canvas `#f7f7f8`, surface `#fff`, ink `#111113`, muted `#6e6e73`, line `#e7e7ea`, pill `#efeff1`, primary buttons black with white text, neutral focus ring, neutral soft shadows.
+- Light: canvas `#f7f7f8`, surface `#fff`, ink `#111113`, muted `#6a6a6f` (darkened December 23 so small text on the `#efeff1` pill passes 4.5:1), line `#e7e7ea`, pill `#efeff1`, primary buttons black with white text, neutral focus ring, neutral soft shadows.
 - Dark: canvas `#0e0e10`, surface `#18181b`, ink `#f2f2f3`, primary white with black text.
 - Morning / afternoon / evening chips go neutral grey and keep their sun / sunrise / moon icons.
 - Color only for meaning: the sheep, small ok/warn/danger text and dots.

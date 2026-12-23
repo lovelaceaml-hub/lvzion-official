@@ -40,8 +40,8 @@ export default function Care({data,send,busy,prayersEnabled=false}:Props&{prayer
 
  return <div className="gg-stack">
   <div className="gg-actions">
-   <button type="button" className="ui-button" disabled={busy} onClick={()=>start('prayer')}>{prayersEnabled?'Set a prayer topic':'Prayer request'} <Plus size={20}/></button>
-   <button type="button" className="ui-button ui-button-secondary" disabled={busy} onClick={()=>start('visit')}>Follow-up <Plus size={20}/></button>
+   <button type="button" className="ui-button" disabled={busy} onClick={()=>start('prayer')}><Plus size={20}/>{prayersEnabled?'Set a prayer topic':'Prayer request'}</button>
+   <button type="button" className="ui-button ui-button-secondary" disabled={busy} onClick={()=>start('visit')}><Plus size={20}/>Follow-up</button>
   </div>
   {hub.missedRecently.length>0&&<Section title="Missed the last two services" note="Only you and other leaders over them see this.">
    <ul className="ui-list">{hub.missedRecently.map(m=><li key={m.memberId}>

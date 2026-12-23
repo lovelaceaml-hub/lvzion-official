@@ -194,6 +194,7 @@
  padding:0;border:0;background:transparent;box-shadow:none;border-radius:0;
 }
 .lvz-experience .lvz-body .lvz-week-entry,.lvz-experience .lvz-body .lvz-manage-entry{padding:0;margin:0}
+.lvz-experience .lvz-body .lvz-pinned-entry{padding:0}
 .lvz-body :is(.lvz-week-entry,.lvz-manage-entry,.lvz-pinned-entry,.lvz-needs,.lvz-home-card,.lvz-member-shortcuts,.lvz-notifications) .ui-row{padding:6px 0;min-height:46px;gap:12px}
 .lvz-body .lvz-week-entry .ui-row-body{flex-flow:row wrap;align-items:baseline;gap:3px 12px}
 .lvz-body :is(.lvz-feature-section,.lvz-member-shortcuts,.lvz-notifications,.lvz-management) .ui-icon-box{background:none;width:20px;height:22px;color:var(--lvz-ink-quiet)}

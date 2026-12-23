@@ -6,6 +6,7 @@
  * is shared only between the requesting leader and the assigned overseer. Member Updates became follow-ups in
  * Care (og-d02 b), and sessions are in Preaching.
  */
+import {ChevronLeft,ChevronRight} from '../home-icons';
 import {useState} from 'react';
 import Picker from '../picker';
 import {addDays,dayLabel,mondayOf,weekTitle,type OverseerRequest,type Workspace,type Action} from '../../lib/gospel-planning/contract';
@@ -34,12 +35,15 @@ export default function GospelPlan({data,error,week,onWeek,send,busy}:Props){
  </div>;
 }
 
+/** A week always runs Monday to Sunday, so the weekday names only made the line wrap. */
+const monthDay=(day:string)=>dayLabel(day).replace(/^\w+, /,'');
+
 function WeekSwitch({week,today,onWeek,busy}:{week:string;today:string;onWeek:(week:string)=>void;busy:boolean}){
  const current=mondayOf(today);
  return <div className="gg-week" role="group" aria-label="Week">
-  <button type="button" className="gg-round" aria-label="Previous week" disabled={busy} onClick={()=>onWeek(addDays(week,-7))}>‹</button>
-  <p><strong>{weekTitle(week,today)}</strong><span>{dayLabel(week)} to {dayLabel(addDays(week,6))}</span></p>
-  <button type="button" className="gg-round" aria-label="Next week" disabled={busy} onClick={()=>onWeek(addDays(week,7))}>›</button>
+  <button type="button" className="gg-round" aria-label="Previous week" disabled={busy} onClick={()=>onWeek(addDays(week,-7))}><ChevronLeft size={20}/></button>
+  <p><strong>{weekTitle(week,today)}</strong><span>{monthDay(week)} to {monthDay(addDays(week,6))}</span></p>
+  <button type="button" className="gg-round" aria-label="Next week" disabled={busy} onClick={()=>onWeek(addDays(week,7))}><ChevronRight size={20}/></button>
   {week!==current&&<button type="button" className="ui-button ui-button-secondary gg-small-action gg-week-current" disabled={busy} onClick={()=>onWeek(current)}>This week</button>}
  </div>;
 }
