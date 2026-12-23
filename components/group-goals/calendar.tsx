@@ -30,7 +30,7 @@ export default function Calendar({data,send,busy}:Props){
  const invalid=!form||form.title.trim().length<2||!form.date||(Boolean(form.endTime)&&(!form.startTime||form.endTime<=form.startTime));
 
  return <div className="gg-stack">
-  {me.groupId&&<button type="button" className="ui-button" disabled={busy} onClick={start}>Add event <Plus size={20}/></button>}
+  {me.groupId&&<div className="ui-primary-dock"><button type="button" className="ui-button" disabled={busy} onClick={start}><Plus size={20}/>Add event</button></div>}
   <div className="gg-duo">
    <div className="gg-stack">
    <Section title="Coming up">

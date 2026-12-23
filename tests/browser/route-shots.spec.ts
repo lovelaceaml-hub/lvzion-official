@@ -19,7 +19,7 @@ for(const scheme of ['light','dark'] as const)test.describe(scheme,()=>{
  test(`our group views (${scheme})`,async({page})=>{
   const gg=await openGroupGoals(page,{as:gm.isla,gospel:true});
   try{for(const [key,t] of [['overview','Overview'],['progress','Progress'],['goals','Goals'],['students','Students'],['care','Care and follow-ups'],['calendar','Calendar'],['talk','Talk'],['plan','Gospel plan']]){
-   await page.locator('.gg-switchers').getByRole('button',{name:/^Section /}).click();await page.getByRole('listbox').getByRole('option',{name:t,exact:true}).click();
+   await page.getByRole('group',{name:'Section'}).getByRole('button',{name:t,exact:true}).click();
    await page.waitForTimeout(600);await snap(page,'our-group-'+key,scheme);}}finally{await gg.close();}
  });
 });

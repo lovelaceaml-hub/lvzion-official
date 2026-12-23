@@ -94,8 +94,8 @@ test('an Our Group manager assigns Gospel roles without opening any plan or requ
   await capture(page,'our-group-gospel-roles');
 
   await gg.as(member.gina);
-  await page.locator('.gg-switchers').getByRole('button',{name:/^Section /}).click();
-  await expect(page.getByRole('listbox').getByRole('option',{name:'Gospel roles'})).toHaveCount(0);
+  await expect(page.getByRole('group',{name:'Section'}).getByRole('button',{name:'Overview',exact:true})).toBeVisible();
+  await expect(page.getByRole('group',{name:'Section'}).getByRole('button',{name:'Gospel roles'})).toHaveCount(0);
  }finally{await gg.close();}
 });
 
