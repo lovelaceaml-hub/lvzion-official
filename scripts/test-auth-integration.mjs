@@ -47,8 +47,8 @@ try{
  check('signed-out cookie cannot access members',(await workspace(newcomer)).status===401);
  check('new username signs in with chosen password',(await post(newcomer,'/api/auth/sign-in',{identifier:'isla_example',password:newPassword})).status===200);
  const recovery=await context();const recoveryBefore=mailCount();const requestRecovery=await post(recovery,'/api/auth/recover',{identifier:'isla_example'});check('real recovery email accepted',requestRecovery.status===200&&mailCount()===recoveryBefore+1);
- link=lastLink('test-109@example.invalid');confirmed=await post(recovery,'/api/auth/confirm',Object.fromEntries(new URLSearchParams(link.hash.slice(1))));check('recovery OTP verifies and binds session',confirmed.status===200&&confirmed.data.next==='/reset-password');
- const reset='Synthetic-Reset-Password-109!';const updated=await post(recovery,'/api/auth/password',{password:reset,confirm:reset});check('verified recovery sets password and signs out',updated.status===200&&(await workspace(recovery)).status===401);
+ link=lastLink('test-109@example.invalid');confirmed=await post(recovery,'/api/auth/confirm',Object.fromEntries(new URLSearchParams(link.hash.slice(1))));check('recovery OTP verifies and binds session',confirmed.status===200&&confirmed.data.next==='/reset-password?choose=new');
+ const reset='Synthetic-Reset-Password-109!';const updated=await post(recovery,'/api/auth/password',{password:reset,confirm:reset});check('verified recovery sets password, keeps this browser in and signs out the rest',updated.status===200&&updated.data.next==='/members'&&(await workspace(recovery)).status===200&&(await workspace(newcomer)).status===401);
  check('old password no longer signs in',(await post(recovery,'/api/auth/sign-in',{identifier:'isla_example',password:newPassword})).status===401);
  check('new password signs in',(await post(recovery,'/api/auth/sign-in',{identifier:'isla_example',password:reset})).status===200);
  check('technical account sign-in succeeds',(await login(tech,104)).status===200);

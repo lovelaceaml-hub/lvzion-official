@@ -15,10 +15,10 @@ At the December 21 Pacific readback, neither team had 2027 dates or a recurring 
 
 An appointment takes effect as soon as the leader's existing member record has a working sign-in. No second appointment is needed.
 
-1. The leader submits their name and personal email at [Request access](https://lvz.app/request-access). They should not use **Create an account**, which starts a second, Unassigned record.
-2. The owner, pastoral staff or a member administrator opens **Manage › Access**, confirms with the leader that the request is theirs, chooses their existing record and approves it.
-3. Select **Prepare invitation**, check the email, enter a reason and send. If the leader has already given their email in person, start here with **Member invitations**.
-4. The leader opens the newest invitation email and chooses a password. They then open their team in Work Mission and check that **Manage › Schedule** appears.
+1. The leader opens [First time here?](https://lvz.app/sign-up), enters their name and email, opens the emailed link and chooses a password. If a login was already prepared for that email, they are in and the remaining steps are not needed.
+2. Otherwise the owner, pastoral staff or a member administrator opens **Manage › Placement**, confirms with the leader that the sign-up is theirs and taps **Same person** on their existing record.
+3. The leader signs in once more with the same email and password. An invitation from **Manage › Access** also works if the leader gave their email in person.
+4. They open their team in Work Mission and check that **Manage › Schedule** appears.
 
 ## Readiness check, December 23 (UTC)
 

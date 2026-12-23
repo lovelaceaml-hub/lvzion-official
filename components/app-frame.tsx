@@ -35,7 +35,7 @@ export function FrameControls(props:Controls){
  return null;
 }
 /** Pages anyone may open. They never show member navigation or the profile circle. */
-const publicRoutes=['/sign-in','/sign-up','/signup','/reset-password','/request-access','/activate','/auth','/install','/concert','/mothers-love'];
+const publicRoutes=['/sign-in','/sign-up','/reset-password','/request-access','/activate','/auth','/install','/concert','/mothers-love'];
 export const isPublicRoute=(path:string)=>path==='/'||publicRoutes.some(r=>path===r||path.startsWith(r+'/'));
 function routeDetails(path:string):{title:string;icon:IconName}{
  if(path==='/appearance')return{title:'LV Zion',icon:'contrast'};
@@ -97,7 +97,7 @@ export default function AppFrame({children}:{children:ReactNode}){
  const compact=usesCompactLayout(path,moduleKey);
  const {preview,dismissPreview}=useStudioPreview(path,compact&&!publicPage&&!immersive&&session!=='signed-out');
  // The sheep's Needs you count belongs to one member: a signed-out tab, or one on its way to signing in, forgets it.
- const forgetNeeds=session==='signed-out'||path==='/sign-in'||path==='/sign-up'||path==='/signup'||path.startsWith('/auth');
+ const forgetNeeds=session==='signed-out'||path==='/sign-in'||path==='/sign-up'||path.startsWith('/auth');
  useEffect(()=>{if(forgetNeeds)clearNeeds();},[forgetNeeds]);
  useEffect(()=>{
   if(!checkSession){setName('');setSession('unknown');return;}
@@ -182,7 +182,7 @@ export default function AppFrame({children}:{children:ReactNode}){
  }
  function signedOutLink(){
   if(path==='/concert/rsvp'||path.startsWith('/concert/i/')||path.startsWith('/concert/invitation/')||path.startsWith('/concert/ticket/')||path.startsWith('/concert/feedback'))return null;
-  if(path==='/sign-in')return <a className="app-frame-session" href="/sign-up">Create account</a>;
+  if(path==='/sign-in')return <a className="app-frame-session" href="/sign-up">First time here?</a>;
   return <a className="app-frame-session" href={signInFrom(path)}><LogIn size={18}/><span>Sign in</span></a>;
  }
  const openApps=()=>controls?.onApps?controls.onApps():setApps(true);

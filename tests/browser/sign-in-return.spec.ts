@@ -93,8 +93,8 @@ test('core sign-in fits enlarged text and keeps keyboard access to help',async({
  const surface=page.locator('main.lvz-auth--compact');
  await expect(surface.getByRole('heading',{name:'Sign in',exact:true})).toBeVisible();
  await expect(page.getByText('LV Zion',{exact:true})).toHaveCount(1);
- await expect(page.locator('a[href="/sign-up"]')).toHaveCount(1);
- await expect(page.getByRole('banner').getByRole('link',{name:'Create account'})).toBeVisible();
+ await expect(page.locator('a[href="/sign-up"]')).toHaveCount(2);
+ await expect(page.getByRole('banner').getByRole('link',{name:'First time here?'})).toBeVisible();
  await expect(surface.locator('.lvz-auth-card')).not.toHaveClass(/ui-glass/);
  await page.evaluate(()=>{
   const root=document.documentElement;
@@ -120,33 +120,25 @@ test('event sign-in keeps its own shell and setup link',async({page})=>{
 });
 
 for(const [width,height] of [[320,740],[390,844],[466,678],[669,951],[951,669]]){
- test('account help follows the available panes at '+width+'px',async({page})=>{
+ test('account pages stay one readable column at '+width+'px',async({page})=>{
   await page.setViewportSize({width,height});
-  for(const route of ['/sign-up','/request-access','/reset-password']){
+  for(const route of ['/sign-up','/reset-password','/reset-password?choose=first']){
    await page.goto(route);
-   const shell=page.locator('main.lvz-auth--split');
-   const form=shell.locator('.lvz-auth-main');
-   const help=shell.getByRole('complementary',{name:'Account help'});
-   await expect(form.getByRole('heading',{level:1})).toBeVisible();
-   await expect(help).toBeVisible();
-   const primary=(await form.boundingBox())!;
-   const secondary=(await help.boundingBox())!;
-   if(width>=640){
-    expect(primary.x+primary.width).toBeLessThan(secondary.x);
-    expect(secondary.x+secondary.width).toBeLessThanOrEqual(width);
-   }else{
-    expect(secondary.y).toBeGreaterThanOrEqual(primary.y+primary.height-1);
-   }
+   const shell=page.locator('main.lvz-auth--compact');
+   await expect(shell.getByRole('heading',{level:1})).toBeVisible();
+   const button=(await shell.locator('button[type=submit],form button').last().boundingBox())!;
+   expect(button.height).toBeGreaterThanOrEqual(44);
+   expect(button.x+button.width).toBeLessThanOrEqual(width);
    expect(await shell.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   }
  });
 }
 
-test('Little beside signup collapses the help and name rows without overflow',async({page})=>{
+test('Little beside signup stacks the name rows without overflow',async({page})=>{
  await page.setViewportSize({width:669,height:951});
  await page.emulateMedia({colorScheme:'dark'});
  await page.goto('/sign-up');
- const shell=page.locator('main.lvz-auth--split');
+ const shell=page.locator('main.lvz-auth--compact');
  await page.evaluate(()=>{
   const root=document.documentElement, style=getComputedStyle(root);
   for(const size of ['xs','sm','md','lg','xl','2xl','3xl']){
@@ -155,7 +147,6 @@ test('Little beside signup collapses the help and name rows without overflow',as
   }
   root.setAttribute('data-lvz-beside','');
  });
- await expect(shell).toHaveCSS('display','block');
  const first=(await page.getByLabel('First name',{exact:true}).boundingBox())!;
  const last=(await page.getByLabel('Last name',{exact:true}).boundingBox())!;
  expect(last.y).toBeGreaterThan(first.y);

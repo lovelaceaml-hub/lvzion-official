@@ -42,7 +42,8 @@ function MemberAreaContent({data,location,submit,talkActivity,talkReportNeed,wor
   return <UnassignedMember data={data} frame={frame}/>;
  if(page==='people'||page==='profile'||page==='manage')return <MemberWorkspace workMissionTeams={workMissionTeams} data={data} areaPage={page} requestedTool={tool}
   frame={frame} areaFeed={feed} areaFeedReady={ready} areaFeedFailed={failed}
-  invite={input=>submit('/api/members/invitations',input,'Invitation rejected.')}
+  merge={command=>submit('/api/members/duplicates',command,'The match could not be saved.')}
+    invite={input=>submit('/api/members/invitations',input,'Invitation rejected.')}
   execute={command=>submit('/api/members/command',command,'Change rejected.')}/>;
  return <MemberHome workMissionTeams={workMissionTeams} workspace={data} manageHref="/members/manage" frame={frame} areaPage={page} calendar={location.calendar} talkActivity={talkActivity} talkReportNeed={talkReportNeed}
   experience={feed} experienceReady={ready} experienceFailed={failed}

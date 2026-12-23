@@ -7,7 +7,7 @@ const dir=process.env.LVZ_ROUTE_SHOTS;
 test.skip(!dir,'Set LVZ_ROUTE_SHOTS to a folder to capture route screenshots.');
 test.use({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true});
 const snap=(page:Page,name:string,scheme:string)=>page.screenshot({path:`${dir}/${name}-${scheme}.png`,animations:'disabled'});
-const pages:[string,string][]=[['sign-in','/sign-in'],['sign-up','/sign-up'],['signup-confirm','/signup/confirm'],['activate','/activate'],['request-access','/request-access'],['reset-password','/reset-password'],['install','/install'],['experience-preview','/experience-preview'],['member-preview','/member-preview'],['enrollment-preview','/enrollment-preview'],['roster-preview','/roster-preview'],['display-operations-review','/display-operations-review'],['not-found','/no-such-page']];
+const pages:[string,string][]=[['sign-in','/sign-in'],['sign-up','/sign-up'],['activate','/activate'],['choose-password','/reset-password?choose=first'],['reset-password','/reset-password'],['install','/install'],['experience-preview','/experience-preview'],['member-preview','/member-preview'],['enrollment-preview','/enrollment-preview'],['roster-preview','/roster-preview'],['display-operations-review','/display-operations-review'],['not-found','/no-such-page']];
 for(const scheme of ['light','dark'] as const)test.describe(scheme,()=>{
  test.use({colorScheme:scheme});
  test(`public and preview pages (${scheme})`,async({page})=>{for(const [name,path] of pages){await page.goto(path);await page.waitForTimeout(900);await snap(page,name,scheme);}});

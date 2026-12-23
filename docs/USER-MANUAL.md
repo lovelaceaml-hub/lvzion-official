@@ -1,14 +1,15 @@
 # LV Zion Official member guide
 
-[Open the app](https://lvz.app/members) · [Request access](https://lvz.app/request-access) · [Create an account](https://lvz.app/sign-up) · [Member management](https://lvz.app/members/manage)
+[Open the app](https://lvz.app/members) · [First time here?](https://lvz.app/sign-up) · [Member management](https://lvz.app/members/manage)
 
 How to use LV Zion Official as a member, and how leaders place members. Technical detail for each app is in its guide ([documentation index](README.md)).
 
 ## Sign up and sign in
 
-- **Already on the church roster or unsure?** Use [Request access](https://lvz.app/request-access) and tell your group leader you submitted a request. In **Manage › Access**, pastoral staff or a member administrator independently verifies your identity, chooses your existing active member record and records the reason for the match. A leader with invitation access for that record verifies your personal email and sends the invitation separately. Open the newest invitation email to finish setting up sign-in.
-- **Need a new member profile?** Open [Create an account](https://lvz.app/sign-up), enter your first name, last name, personal email and password (6 to 128 characters), and confirm you need a new profile. Tap **Confirm and continue** in the confirmation email. The profile starts **Unassigned** until a leader verifies and places you. Unassigned members can already open every app.
-- **Already have a login?** Sign in with your username or email and password. Use **Forgot your password?** to recover access. If you are waiting for signup confirmation, use **Didn't receive the email?** or follow the resend option on the confirmation screen.
+- **First time here?** Open [lvz.app/sign-up](https://lvz.app/sign-up) and enter your first name, last name and email. If you RSVP'd for the concert, use that email. Open the link in the email on any phone or computer, choose a password (6 to 128 characters) and the app opens. Look in spam if the email does not arrive, and use the newest link.
+- **Not connected to your record yet?** Your profile starts **Unassigned** until a leader connects it to your existing record or places you. You can already open every app. After a leader connects it, sign in once more with the same email and password.
+- **Already chose a password?** Sign in with your email or username and password. Use **Forgot your password?** for a new link. If the page says too many people are trying, wait 15 minutes or switch from Wi-Fi to your phone's own data.
+- **Leaders:** in **Manage › Placement**, a new sign-up shows the records that may be the same person. Check with them, then tap **Same person**. If they are new, open **New member? Place them**. A wrong match can be undone in **Manage › Duplicates**.
 
 The owner can open [LVZ Studio](https://lvz.app/studio) from Manage. Review app status, sign-in readiness, occupied assignments awaiting a match, vacant service positions, upcoming bookings and the last Talk and Concert job results. Follow a row to the relevant app.
 
