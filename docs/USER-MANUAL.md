@@ -47,7 +47,7 @@ Your own list of people you are reaching out to and studying with. Nobody else, 
 
 ### Work Mission · Morning Prayer
 
-Open your Work Mission team, **Brothers** or **Sisters**. **Home** shows your team’s PWP card and next gathering once published. **Schedule** shows your team’s dates, hosts, readings and open hosting requests. Inside the joining window, a confirmed gathering with a Zoom link shows **Join the gathering**. The 2027 schedules start empty while each team’s leaders enter dates and its own Zoom link.
+Open your Work Mission team, **Brothers** or **Sisters**. **Home** shows your team’s PWP card and next gathering once published. **Schedule** shows your team’s dates, hosts, readings and open hosting requests. Inside the joining window, a confirmed gathering with a Zoom link shows **Join the gathering**. Host names and Join appear once you are placed in a group. The 2027 schedules start empty while each team’s leaders enter dates and its own Zoom link.
 
 Eligible members can request an open hosting date. **Me** shows your requests and lets you confirm hosting, request a change or withdraw. Team leaders manage dates, hosts, the recurring Zoom link and materials for their team. My Week, calendar links and Little follow your team. [Work Mission guide](morning-prayer/README.md)
 

@@ -115,6 +115,14 @@ The signup hook test also needs `LVZ_SIGNUP_HOOK_INTEGRATION=true` when starting
 
 Roster rehearsal (never imports anything; never commit a real roster): `node --experimental-strip-types scripts/roster-preflight.mjs roster.csv authorized-context.json`. Exit 0 means ready for review, 2 means rows need review, 1 means invalid input.
 
+## Failure log
+
+The server writes its own lines about failures to the Vercel runtime log (one failure can leave up to three, one per source), each starting with `lvz-failure` and followed by JSON. Search the log for that word. Sources: `supabase` (a database, storage or Auth call that failed: service, function or table name, status, code), `reply` (an API answer of 500 or more: status and the app's own code) and `request` (an uncaught error: route pattern, error name, digest). These lines never carry a name, email, message text, token, query or file path (an error's own message is kept only for TypeError, ReferenceError and RangeError, scrubbed); `lib/failure-log.ts` strips them and `tests/platform/failure-log.test.ts` checks it. Refusals a member causes (wrong password, no access) are not failures and are not logged. Two things are outside these lines and unchanged: Vercel's own request log shows the address of every request, and Next.js prints an uncaught error itself. `app/error.tsx` and `app/global-error.tsx` are the crash pages.
+
+## Crowd check
+
+`scripts/home-crowd-check.mjs` measures the database side of many members opening Home at once. It builds a disposable local PostgreSQL (never a hosted one) with 75 fictional members, runs the eight Home reads one at a time, all at once through a 15-connection pool, and spread over three minutes, and prints JSON. It needs `initdb`, `pg_ctl`, `psql` and `pgbench` on PATH and must not run as root (`runuser -u postgres -- env PATH="$PATH" node scripts/home-crowd-check.mjs`). `--without <migration file>` leaves one migration out for a before and after. Result of 2026-12-23 on 2 cores, without and with `20261225020000_talk_home_reads_fast.sql`: one Home open 502 ms and 192 ms; all 75 at once 4,498 ms and 1,245 ms each (22.5 s and 6.2 s for everyone); spread over three minutes 493 ms and 121 ms. The member list read (`member_workspace`, about 160 ms) is now most of what is left.
+
 ## Known security advisor findings
 
 The Supabase advisor reports "RLS enabled, no policy" on private tables (intended: they are reached only through checked functions), warnings for `authenticated` `SECURITY DEFINER` functions in enrollment and Church Display (each checks the member and permission), and leaked-password protection turned off. These are recorded, not suppressed. Do not open table access or remove checks to quiet the advisor.

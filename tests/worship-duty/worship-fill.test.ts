@@ -115,27 +115,27 @@ test('when no one is free, Fill moves its own picks to fill the duty, even both 
 
 test('Opening Prayer goes to its default in every mode, and the default gets no other duty',()=>{
  const rosters={
-  Worship:[profile('Worship','E. Simon',['presider','opening_prayer','closing_prayer']),profile('Worship','B. Adam',['opening_prayer','closing_prayer']),profile('Worship','E. Joseph',['presider'])],
-  'Usher Brothers':[profile('Usher Brothers','E. Simon',['usher_1']),profile('Usher Brothers','B. Cal',['usher_1'])],
+  Worship:[profile('Worship','E. Saul',['presider','opening_prayer','closing_prayer']),profile('Worship','B. Adam',['opening_prayer','closing_prayer']),profile('Worship','E. Joseph',['presider'])],
+  'Usher Brothers':[profile('Usher Brothers','E. Saul',['usher_1']),profile('Usher Brothers','B. Cal',['usher_1'])],
  };
- const stats={'E. Simon':{past8:2,upcoming:0,last:'2026-09-29'},'E. Joseph':{past8:9,upcoming:9},'B. Cal':{past8:9,upcoming:9}};
- const history=[service('2026-09-29','Evening',{opening_prayer:'E. Simon'},'Third Day')];
+ const stats={'E. Saul':{past8:2,upcoming:0,last:'2026-09-29'},'E. Joseph':{past8:9,upcoming:9},'B. Cal':{past8:9,upcoming:9}};
+ const history=[service('2026-09-29','Evening',{opening_prayer:'E. Saul'},'Third Day')];
  const services=[service('2026-10-03'),service('2026-10-03','Evening'),service('2026-10-06','Evening',{},'Third Day')];
  for(const mode of ['pattern','auto','rotation','random'] as const){
-  const result=run(services,['presider','opening_prayer','closing_prayer','usher_1'],rostersFor(rosters),stats,{mode,history,random:()=>0,defaults:{opening_prayer:'E. Simon'}});
+  const result=run(services,['presider','opening_prayer','closing_prayer','usher_1'],rostersFor(rosters),stats,{mode,history,random:()=>0,defaults:{opening_prayer:'E. Saul'}});
   assert.deepEqual(picks(result).map(([id,d,n])=>id.slice(5)+' '+d+': '+n),[
-   '10-03_morning presider: E. Joseph','10-03_morning opening_prayer: E. Simon','10-03_morning closing_prayer: B. Adam','10-03_morning usher_1: B. Cal',
-   '10-03_evening presider: E. Joseph','10-03_evening opening_prayer: E. Simon','10-03_evening closing_prayer: B. Adam','10-03_evening usher_1: B. Cal',
-   '10-06_evening presider: E. Joseph','10-06_evening opening_prayer: E. Simon','10-06_evening closing_prayer: B. Adam','10-06_evening usher_1: B. Cal'],mode);
+   '10-03_morning presider: E. Joseph','10-03_morning opening_prayer: E. Saul','10-03_morning closing_prayer: B. Adam','10-03_morning usher_1: B. Cal',
+   '10-03_evening presider: E. Joseph','10-03_evening opening_prayer: E. Saul','10-03_evening closing_prayer: B. Adam','10-03_evening usher_1: B. Cal',
+   '10-06_evening presider: E. Joseph','10-06_evening opening_prayer: E. Saul','10-06_evening closing_prayer: B. Adam','10-06_evening usher_1: B. Cal'],mode);
  }
- const guest=run([service('2026-10-10','Morning',{opening_prayer:'P. Paul'})],['presider','usher_1'],rostersFor(rosters),stats,{defaults:{opening_prayer:'E. Simon'}});
+ const guest=run([service('2026-10-10','Morning',{opening_prayer:'P. Paul'})],['presider','usher_1'],rostersFor(rosters),stats,{defaults:{opening_prayer:'E. Saul'}});
  assert.deepEqual(names(guest),['E. Joseph','B. Cal']);
 });
 
 test('when the default cannot give the Opening Prayer, it stays empty for the leader to fill by hand',()=>{
- const rosters={Worship:[profile('Worship','E. Simon',['opening_prayer'],away(['2026-10-10'])),profile('Worship','B. Adam',['opening_prayer'])]};
- const result=run([service('2026-10-03'),service('2026-10-10')],['opening_prayer'],rostersFor(rosters),{},{defaults:{opening_prayer:'E. Simon'}});
- assert.deepEqual(picks(result),[['2026-10-03_morning','opening_prayer','E. Simon']]);
+ const rosters={Worship:[profile('Worship','E. Saul',['opening_prayer'],away(['2026-10-10'])),profile('Worship','B. Adam',['opening_prayer'])]};
+ const result=run([service('2026-10-03'),service('2026-10-10')],['opening_prayer'],rostersFor(rosters),{},{defaults:{opening_prayer:'E. Saul'}});
+ assert.deepEqual(picks(result),[['2026-10-03_morning','opening_prayer','E. Saul']]);
  assert.deepEqual(result.unfilled,[{serviceId:'2026-10-10_morning',duty:'opening_prayer',reason:'default'}]);
  const missing=run([service('2026-10-03')],['opening_prayer'],rostersFor(rosters),{},{defaults:{opening_prayer:'P. Paul'}});
  assert.deepEqual([missing.proposals,missing.unfilled.map(u=>u.reason)],[[],['default']]);
@@ -155,10 +155,10 @@ test('Rotation: someone already on later that month waits, and the Presider and 
  const lastMonth=[service('2026-09-26','Morning',{usher_door:'S. Ada',usher_front:'S. Bea',usher_back:'S. Cora'})];
  const services=[service('2026-10-03'),service('2026-10-10'),service('2026-10-17','Morning',{usher_door:'S. Ada'})];
  assert.deepEqual(names(run(services,['usher_door'],()=>sisters,{},{mode:'rotation',history:lastMonth})),['S. Bea','S. Cora']);
- const worship=[profile('Worship','E. Joseph',['presider','opening_prayer','closing_prayer']),profile('Worship','E. Simon',['presider','opening_prayer']),profile('Worship','B. Adam',['opening_prayer','closing_prayer'])];
- const history=[service('2026-09-26','Morning',{presider:'E. Joseph',opening_prayer:'E. Simon',closing_prayer:'B. Adam'})];
+ const worship=[profile('Worship','E. Joseph',['presider','opening_prayer','closing_prayer']),profile('Worship','E. Saul',['presider','opening_prayer']),profile('Worship','B. Adam',['opening_prayer','closing_prayer'])];
+ const history=[service('2026-09-26','Morning',{presider:'E. Joseph',opening_prayer:'E. Saul',closing_prayer:'B. Adam'})];
  const result=run([service('2026-10-03')],['presider','opening_prayer','closing_prayer'],()=>worship,{},{mode:'rotation',history});
- assert.deepEqual(picks(result).map(([,d,n])=>d+': '+n),['presider: E. Simon','opening_prayer: B. Adam','closing_prayer: E. Joseph']);
+ assert.deepEqual(picks(result).map(([,d,n])=>d+': '+n),['presider: E. Saul','opening_prayer: B. Adam','closing_prayer: E. Joseph']);
 });
 
 test('Rotation: an usher duty matched to a prayer is not a turn',()=>{
