@@ -1,6 +1,6 @@
 # Worship Duty
 
-**December 21.** LVZ has the verified schedule and protected roster labels. The existing duty app still owns schedule edits. Five of 60 people are matched. The copy assigned no duties to LVZ accounts.
+**December 21.** LVZ has the verified schedule and protected roster labels. The existing duty app still owns schedule edits. As of December 23, 49 of 60 names are matched, one is left out and 10 are open. The copy assigned no duties to LVZ accounts.
 
 [Open the app](https://lvz.app/modules/worship-duty)
 
@@ -122,7 +122,7 @@ Database: `worship_import_people`, `worship_import_load` (dry run by default: do
 
 **December 21 Pacific.** All 401 services and 2,919 protected labels matched the corrected Firebase input. A replay produced no duplicates. The 292 upcoming services were checked against the Sheet. All 208 slots for 2027 and 297 December slots agreed. Thirteen older assignee differences with the Sheet were recorded separately. Source spelling was preserved except for removing a trailing parenthesis on October 31. The November 9 service uses its published 1 PM start. The loader uses a 120-minute default and retained the empty September 14 9 AM service.
 
-Five of 60 roster entries were matched. The copy preserved source labels and assigned no LVZ account duties. Song history was unchanged by the roster copy. The separate song transfer matched 537 catalog entries, 536 lyric records and 2,127 uses across 566 history records, including 368 backfills. The existing duty app remains the writer.
+Five of 60 roster entries were matched at the copy; 49 are matched as of December 23 ([status](../accounts/README.md#status)). The copy preserved source labels and assigned no LVZ account duties. Song history was unchanged by the roster copy. The separate song transfer matched 537 catalog entries, 536 lyric records and 2,127 uses across 566 history records, including 368 backfills. The existing duty app remains the writer.
 
 ### Review a confirmed roster match
 
