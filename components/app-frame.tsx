@@ -20,7 +20,7 @@ export type FrameAction={label:string;short?:string;icon:IconName;onClick?:()=>v
  * pill that slides behind the active item; names stay for screen readers and tooltips. dock is kept for compatibility.
  * home: replaces the Home slot of the dock (the drawer and the header title still link Home).
  * overlay: an optional floating control the module pins above the dock.
- * module: an Atlas style key from lib/module-styles.ts; null wears the shared base; omitted follows the route. */
+ * module: a style key from lib/module-styles.ts; null wears the shared base; omitted follows the route. */
 type Controls={home?:FrameAction;left:FrameAction;right:FrameAction;more?:FrameAction[];onMore?:()=>void;moreActive?:boolean;onHome?:()=>void;onApps?:()=>void;name?:string;profileHref?:string;headingHref?:string;title?:string;headerContent?:ReactNode;viewport?:boolean;module?:string|null;dock?:'icons';overlay?:ReactNode};
 type Registration={path:string;controls:Controls};
 const Register=createContext<((value:Registration|null)=>void)|null>(null);

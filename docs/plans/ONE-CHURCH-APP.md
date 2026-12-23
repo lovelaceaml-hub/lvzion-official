@@ -1,7 +1,6 @@
 # One church app: folding Study Rooms, Worship Duty, Morning Prayer and Contacts into lvz.app
 
-Status: plan only, for Anthony's decisions. Nothing here is built, migrated or switched yet.
-Written 2026-12-15. Study Rooms comes first; the other three follow one at a time.
+Historical plan, written 2026-12-15, kept because migrations refer to it. Most of it has since been built. Study Rooms, Worship Duty, Morning Prayer and Contacts all run in lvz.app, and the Study Rooms and Worship Duty switches are still open. For current status see the [handoff](../HANDOFF.md).
 
 ## In short
 

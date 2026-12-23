@@ -9,7 +9,7 @@ import type {Occurrence} from './shared';
 import type {Screen} from './MorningPrayerLive';
 
 /**
- * Atlas mission-session in Liquid Opal: date eyebrow, a glass card with a large
+ * One gathering: date eyebrow, a card with a large
  * icon box and detail pairs, a row for the linked reading, and one primary action.
  * Joining stays behind the server's meeting state; the link is never shown here.
  */

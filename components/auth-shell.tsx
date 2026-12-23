@@ -4,9 +4,8 @@ import {PageHeading} from './ui-kit';
 import './auth.css';
 
 /**
- * Sign in, sign up and account recovery in the Liquid Opal material (Atlas
- * main-signin, main-signup): a large app mark, the page heading and one glass
- * card holding the form. `after` sits below the card.
+ * Sign in, sign up and account recovery: a large app mark, the page heading and one card
+ * holding the form. `after` sits below the card.
  */
 export default function AuthShell({eyebrow,title,lede,children,after,mark=true,compact=false,split=false}:{eyebrow?:ReactNode;title:ReactNode;lede?:ReactNode;children:ReactNode;after?:ReactNode;mark?:boolean;compact?:boolean;split?:boolean}){
  if(compact){

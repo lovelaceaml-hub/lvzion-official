@@ -1,6 +1,5 @@
 /*
- * Member Home (Atlas main-home, main-week,
- * main-inbox and main-apps). Composed from the ui- kit in styles/lvz-ui.css;
+ * Member Home. Composed from the ui- kit in styles/lvz-ui.css;
  * this file only lays the pieces out. Values come only from styles/lvz-tokens.css.
  */
 .lvz-experience{min-height:100dvh;color:var(--lvz-ink);padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}

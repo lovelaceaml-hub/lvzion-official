@@ -70,7 +70,7 @@ Fictional map for two source names verified as one person and one approved exclu
 
 ## Invite several members (Manage › Access › Member invitations)
 
-**Invite several members** lists every active member in your scope who has no login. Type each person's verified personal email, add one reason, and send up to 25 at a time (the mail plan is free with a daily limit and overages off). Each row is one ordinary invitation, sent one after another, so every rule of a single invitation applies; a failed row can be sent again without sending twice. A member who already has an open invitation shows **Invited**; sending again replaces it. On live it is hidden behind `LVZ_BULK_INVITES_ENABLED` (off unless set to `true`; the fictional `/member-preview` always shows it). Turning it on and sending to real people each need Anthony's yes (first need: Morning Prayer hosts before Monday, January 4, 2027).
+**Invite several members** lists every active member in your scope who has no login. Type each person's verified personal email, add one reason, and send up to 25 at a time (the mail plan is free with a daily limit and overages off). Each row is one ordinary invitation, sent one after another, so every rule of a single invitation applies; a failed row can be sent again without sending twice. A member who already has an open invitation shows **Invited**; sending again replaces it. It has been on in production since December 21, 2026 (`LVZ_BULK_INVITES_ENABLED`). Sending to real people still needs Anthony's yes.
 
 ## Duplicates and the roster check (Manage › Duplicates)
 

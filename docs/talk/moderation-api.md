@@ -1,6 +1,6 @@
 # Talk moderation API
 
-The [December 18 release](../HANDOFF.md#production) applied the Talk reporting RPCs and enabled `LVZ_TALK_MODERATION_ENABLED=true` in production. The existing Talk conversation, file and Seen by APIs use their own permissions.
+The [December 18 release](../HANDOFF.md#release-history) applied the Talk reporting RPCs and enabled `LVZ_TALK_MODERATION_ENABLED=true` in production. The existing Talk conversation, file and Seen by APIs use their own permissions.
 
 | Request | Input | Response |
 |---|---|---|

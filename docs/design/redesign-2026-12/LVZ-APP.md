@@ -26,7 +26,7 @@ Use authorized records in the private reviewer and check the actual loaded page.
 - **Bottom bar:** four icon tabs (each app's own; More is the last) with one grey rounded pill sliding behind the active tab. No center Apps button. Phones only: on computers (900px and wider) the same tabs sit in the header as one labelled pill, and a page with its own section pill (Worship Duty) shows only that one.
 - **Sheep while scrolling:** it slides down and shrinks away while the page scrolls down, and returns on scroll up or after a short pause. Under Reduce Motion it just hides and reappears, with no slide.
 - **Pieces:** small grey section labels, rows without dividers, short empty states, a white popover picker with a check and "+ Add" (`components/picker.tsx`), and a black primary action pinned above the bar on list pages (`ui-primary-dock`; Contacts, Our Group goals and students).
-- **Sheep and Little Assistant ("Always here to lend a little help."; Little for short; formerly Duty Assistant):** on every member page (`components/assistant/`). The composer is a floating pill with +, a microphone (when the browser supports dictation) and send; focused, it grows into a card with context chips (the current app, Las Vegas time) and a model chip.
+- **Sheep and Little Assistant ("Always here to lend a little help."; Little for short; formerly Duty Assistant):** on every member page (`components/assistant/`). The composer is a floating pill with + (images, files and suggestions), a microphone (when the browser supports dictation) and send; focused, it grows into a card with context chips (the current app, Las Vegas time) and a model chip.
 - **Kept as before:** the Concert pages and the Concert QR check-in desk, and the Church Display TV output.
 
 ## Worship Duty
@@ -48,7 +48,7 @@ Use authorized records in the private reviewer and check the actual loaded page.
 | Green ✓ | My change request was approved (until I open the assistant). |
 | White | Nothing new. |
 
-Not carried over: "changes still saving offline" (lvz.app saves online only), Lottie celebrations (the Yes burst is CSS), file upload from the composer (its "+" opens suggestions instead).
+Not carried over: "changes still saving offline" (lvz.app saves online only) and Lottie celebrations (the Yes burst is CSS).
 
 The assistant server reads and proposes changes in every app area the member can use (docs/assistant-api.md, "App areas"); the chat sends the page the member is on, and the starter suggestions follow that app.
 
@@ -57,10 +57,6 @@ The assistant server reads and proposes changes in every app area the member can
 ## iPhone Duo
 Follow the [iPhone Duo checks](../iphone-duo/README.md) for both screens and use the simulator when available.
 
-## Screenshots
-`screenshots/lvz/`: phone 390×844 at 2x, light and dark, on fictional data. Each Worship Duty tab (`tab-*`), the bottom bar (`bottom-bar-*`), every sheep state including pink mail (`sheep-*`), the drawer (`drawer-*`), a list page with its pinned action (`list-goals-*`), the popover picker (`picker-*`), the assistant welcome, thinking, Yes/No, saved, focused composer, history with archive and limit reached (`assistant-*`), and computer views (`desktop-schedule-*`, `desktop-manage-*`, `desktop-header-pill-*`). Retake with:
+## Checking screens
 
-```
-npm run build
-LVZ_REDESIGN_SHOTS=docs/design/redesign-2026-12/screenshots/lvz npx playwright test worship-redesign-shots --trace off
-```
+Pages that need a sign-in run on a test-only stand-in with fictional members: `node scripts/test-signed-in-pages.mjs` (add `LVZ_SIGNED_IN_SHOTS=<folder>` for screenshots). For the redesign set, build, then run `LVZ_REDESIGN_SHOTS=<folder> npx playwright test worship-redesign-shots --trace off`. Keep the pictures outside Git.

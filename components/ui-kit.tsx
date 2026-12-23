@@ -1,7 +1,6 @@
 /**
- * Liquid Opal component kit, ported from Anthony's Theme Atlas (tools/screen.css,
- * material-opal). Every app composes its screens from these pieces; the look
- * comes from the ui- classes in styles/lvz-ui.css and each app's palette in
+ * Shared component kit. Every app composes its screens from these pieces; the
+ * look comes from the ui- classes in styles/lvz-ui.css and the tokens in
  * styles/lvz-tokens.css. Content is always real data or a neutral empty state.
  * Contract: docs/design/LVZ-DESIGN-CONTRACT.md.
  */

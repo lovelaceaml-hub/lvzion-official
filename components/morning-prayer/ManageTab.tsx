@@ -87,8 +87,7 @@ function PwpDates({pwp,busy,post}:{pwp:Workspace['materials'];busy:boolean;post:
 }
 
 /**
- * Atlas mission-manage in Liquid Opal: pill Schedule/Materials/People control and
- * glass form cards. Each form stays closed until opened; every capability gate is unchanged.
+ * Manage: pill Schedule/Materials/People control and form cards. Each form stays closed until opened; every capability gate is unchanged.
  */
 export default function ManageTab(props:Screen&{
  canManage:boolean;area:ManageArea;onArea:(area:ManageArea)=>void;ownerAccess:boolean;onOwnerAccess:(allowed:boolean)=>void;

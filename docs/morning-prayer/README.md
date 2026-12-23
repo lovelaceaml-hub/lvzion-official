@@ -45,7 +45,7 @@ Not included, each needing its own approval: Google Sheet sync, GroupMe, Signal 
 
 ## Ready for 2027
 
-Work in order, one pull request each (plan: PR 142 `docs/transfer/MORNING-PRAYER.md`; review of the old app: project file `integration-review/morning-prayer-app.md`). Each release and hosted migration waits for Anthony's yes.
+Work in order, one pull request each (plan: PR 142 `docs/transfer/MORNING-PRAYER.md`; review of the old app: project file `integration-review/morning-prayer-app.md`). Release rules are in [AGENTS.md](../../AGENTS.md).
 
 | Step | What changes for members | State |
 |---|---|---|

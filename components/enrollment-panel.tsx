@@ -5,7 +5,7 @@ import OnboardingPicker from './onboarding-picker';
 import PlacementPicker from './placement-picker';
 import {EmptyState,Row,SectionHeader} from './ui-kit';
 import {UsersRound} from './home-icons';
-/** Atlas organization-placement: a member summary card, then the placement fields and one primary action. */
+/** Placement: a member summary card, then the placement fields and one primary action. */
 export default function EnrollmentPanel({data:w,execute,demo=false}:{data:Workspace;execute:(c:Command)=>Promise<void>;demo?:boolean}){
  const [busy,setBusy]=useState(false),[message,setMessage]=useState('');
  const retry=useRef<{body:string;id:string}|null>(null);

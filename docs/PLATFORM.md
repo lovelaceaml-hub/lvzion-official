@@ -11,12 +11,12 @@ How LV Zion Official is hosted, released, signed into and tested. Module details
 | Supabase | project `otecqlkqirncotytbfns` (Las Vegas Zion) |
 | Code | `lovelaceaml-hub/lvzion-official`, Next.js 16 on Node 24 |
 
-The app is self-contained (AGENTS.md, Anthony 2026-10-16): its own routes, data and schedules, starting empty. Older LV Zion apps and their databases are separate and untouched; the only approved outside reads are the two Church Display sources in AGENTS.md.
+The app is self-contained (AGENTS.md, Anthony 2026-10-16): its own routes, data and schedules, starting empty. Older LV Zion apps and their databases are separate and untouched; the only approved outside read is the Study Rooms lobby feed for Church Display, described in AGENTS.md.
 
 ## Releasing
 
 - Automatic Git deployments are off (`vercel.json`). No previews unless asked for. Use the [staged production release gate](#staged-production-release-gate) for approved releases.
-- `vercel.json` also schedules one cron job: `/api/concert/outreach` daily at 17:00 UTC, authorized by `CRON_SECRET`.
+- `vercel.json` also schedules two daily jobs, both authorized by `CRON_SECRET`: `/api/talk/maintenance` at 10:30 UTC and `/api/concert/outreach` at 17:00 UTC. The database runs its own scheduled jobs: Talk scheduled posts (every minute), the phone notification sender and Worship Duty cover requests (every five minutes), Mother's Love notices and the Talk weekly post (hourly).
 - Schema: hosted and repository migration versions differ. Before any SQL, read the [migration ledger](HOSTED-MIGRATION-LEDGER.json), apply only pending, tested migrations, then record them there. Never replay applied `CREATE` statements, never run a blind `db push`.
 - Concert invitation notes, Media Team, and platform cron receipts have historical hosted versions recorded in the ledger. Their restored SQL files are for clean schema construction and recovery. On an existing database, use the original hosted versions to identify them as applied.
 - Backup: an encrypted copy of the database, sign-in records and stored files goes to Anthony's Google Drive every night and is restored into a throwaway database as a check ([BACKUP.md](BACKUP.md)).
@@ -72,24 +72,23 @@ Names only; values live in Vercel and Supabase, never in Git. `.env.example` lis
 | `LVZ_MEMBER_SYSTEM_ENABLED`, `LVZ_PRODUCTION_ACTIVATED`, `LVZ_DATABASE_ENV`, `LVZ_APP_ORIGIN`, `LVZ_SUPABASE_EXPECTED_REF` | Production activation: all must match lvz.app and the project above, on Vercel production (`lib/runtime-config.ts`) |
 | `LVZ_SELF_SERVICE_SIGNUP_ENABLED`, `LVZ_SIGNUP_DELIVERY_VERIFIED`, `LVZ_SIGNUP_CAPTCHA_VERIFIED`, `NEXT_PUBLIC_LVZ_HCAPTCHA_SITE_KEY`, `LVZ_BOT_PROTECTION_ENABLED`, `LVZ_RATE_LIMIT_SECRET` | Signup and abuse protection |
 | `LVZ_EMAIL_DELIVERY_ENABLED`, `LVZ_SMTP_HOST`, `LVZ_SMTP_PORT`, `LVZ_SMTP_FROM`, `LVZ_SMTP_USER`, `LVZ_SMTP_PASSWORD`, `LVZ_TEST_EMAIL_ALLOWLIST` | Mail |
-| `LVZ_CONTACTS_OWNER_PILOT` | Retired December 18, 2026: Contacts follows its module status in the app; the setting is ignored and can be removed from Vercel |
 | `LVZ_WORSHIP_DUTY_ENABLED` | Worship Duty on in production |
 | `LVZ_CONCERT_TOKEN_SECRET`, `LVZ_CONCERT_SETUP_PIN`, `LVZ_CONCERT_SMTP_PASSWORD`, `LVZ_CONCERT_SHEET_WEBHOOK`, `LVZ_CONCERT_ATTENDANCE_SHEET`, `LVZ_CONCERT_PROMO_URL`, `LVZ_CONCERT_PROMO_POSTER_URL`, `CRON_SECRET` | Concert tickets, account setup, mail, sheet sync, film and the outreach cron |
 | `LVZ_QR_STATION_PIN` | Lobby check-in stations (also needs the concert token secret) |
-| `LVZ_PUSH_ENABLED`, `LVZ_VAPID_PUBLIC_KEY`, `LVZ_VAPID_PRIVATE_KEY` | Phone notifications (off unless all three are set; [notifications guide](notifications/README.md)). The database wakes the sender with the Vault secrets `lvz_push_dispatch_url` and `lvz_push_dispatch_secret` (= `CRON_SECRET`) |
-| `LVZ_CALENDAR_LINK_ENABLED` | Members' private calendar links at `/api/calendar/<code>.ics` (off unless `true`) |
+| `LVZ_PUSH_ENABLED`, `LVZ_VAPID_PUBLIC_KEY`, `LVZ_VAPID_PRIVATE_KEY`, `LVZ_PUSH_DISPATCH_SECRET` | Phone notifications (on in production; off unless all three are set; [notifications guide](notifications/README.md)). The database wakes the sender with the Vault secrets `lvz_push_dispatch_url` and `lvz_push_dispatch_secret`, which must equal `LVZ_PUSH_DISPATCH_SECRET` |
+| `LVZ_CALENDAR_LINK_ENABLED` | Members' private calendar links at `/api/calendar/<code>.ics` (on in production; off unless `true`) |
 | `LVZ_WORK_MISSION_TEAMS_ENABLED` | `true` selects separate Brothers and Sisters schedules. Keep the hosted series configuration aligned when rolling back. See the [Work Mission guide](morning-prayer/README.md). |
-| `LVZ_HOME_MANAGE_V1` | `true` enables the approved Home and Manage v1 on the member routes. Defaults off. See the [Home and Manage approval and checks](design/home-manage-preview/README.md). |
-| `LVZ_TALK_V2_ENABLED` | Enables the approved Talk layout, Settings and Activity. Defaults off. Home Activity requires both this and Home v1. |
-| `LVZ_GROUP_PRAYERS_ENABLED` | Enables shared prayer history and replies after their migrations. Defaults off. |
-| `LVZ_TALK_MODERATION_ENABLED` | Enables reports and case review after the reporting migration. Defaults off. |
-| `LVZ_TALK_PUSH_ENABLED` | Allows Talk delivery only with the separately enabled shared sender and reviewed database producer. Defaults off. See [delivery and rollback](notifications/README.md). |
+| `LVZ_HOME_MANAGE_V1` | `true` enables Home and Manage v1 on the member routes. On in production; off when unset. See the [Home and Manage approval and checks](design/home-manage-preview/README.md). |
+| `LVZ_TALK_V2_ENABLED` | Enables the Talk layout, Settings and Activity. On in production; off when unset. Home Activity requires both this and Home v1. |
+| `LVZ_GROUP_PRAYERS_ENABLED` | Enables shared prayer history and replies after their migrations. On in production; off when unset. |
+| `LVZ_TALK_MODERATION_ENABLED` | Enables reports and case review after the reporting migration. On in production; off when unset. |
+| `LVZ_TALK_PUSH_ENABLED` | Allows Talk delivery only with the separately enabled shared sender and reviewed database producer. On in production; off when unset. See [delivery and rollback](notifications/README.md). |
 | `LVZ_ROOMS_TV_SOURCE` | `lvz` makes the Church Display rooms slide show lvz.app's own bookings; unset keeps the public lobby feed. Needs migration `20261216200000` |
-| `LVZ_BULK_INVITES_ENABLED` | `true` shows **Invite several members** in Manage › Access. Unset or anything else hides it (the default on live; Anthony said no to it on December 18, 2026). The fictional previews always show it |
+| `LVZ_BULK_INVITES_ENABLED` | `true` shows **Invite several members** in Manage › Access. On in production since December 21, 2026. Unset or anything else hides it. Sending to real people still needs Anthony's yes. The fictional previews always show it |
 
 ## Checks
 
-Home and Talk have independent, default-off server switches. Focused CI runs the Home Activity browser spec against the original navigation and again with both switches enabled on loopback. The separate Activity harness tests the page and its API with fictional recipients in both Talk modes. Run that harness alone with `node scripts/test-talk-activity-browser.mjs`. These checks do not enable any hosted features.
+Home and Talk have independent server switches, both on in production. Focused CI runs the Home Activity browser spec against the original navigation and again with both switches enabled on loopback. The separate Activity harness tests the page and its API with fictional recipients in both Talk modes. Run that harness alone with `node scripts/test-talk-activity-browser.mjs`. These checks do not enable any hosted features.
 
 Use Node 24 and `npm_config_cache=/tmp/npm-cache`. Run the focused checks for the change; a full suite (`npm test`, `npm run test:db`, all of `npm run test:browser`) needs Anthony's explicit approval for that run (rule of 2026-10-17).
 

@@ -32,9 +32,10 @@ For module builders:
 - Put the member's own scheduled things in `app_private.module_activities`: they appear in My Week, the calendar link and the evening reminders without more work.
 - A thing with no start time goes in with `all_day=true`, from Las Vegas midnight to the next Las Vegas midnight (one day per row, checked by the table; a thing that lasts several days is one row per day; migration `20261219061500_all_day_activities`). Home and My Week say "All day", the calendar link writes a date (`DTSTART;VALUE=DATE`) with a reminder at 6 PM the evening before, and the phone reminder reads "Tomorrow: title".
 - The trigger on `module_notices` never makes a module's change fail.
-- Talk's own message notifications (tk-d10, message text) are Talk's to build on this sender after its own review.
 
-## Switching on (each separately, the coordinator decides)
+## Switching on (done December 21, 2026)
+
+All channels are on in production. Keep these steps for a rebuild or a restart after a rollback.
 
 1. Apply `notification_channels` and `calendar_link` (in that order). Nothing is sent and no link exists until members act.
 2. Calendar link: set `LVZ_CALENDAR_LINK_ENABLED=true` in Vercel production and redeploy.
@@ -52,7 +53,7 @@ Focused area `notifications` in `scripts/focused-checks.mjs`: `tests/notificatio
 
 ## Home cards
 
-Released on December 18, 2026 ([production record](../HANDOFF.md#production)). Home can show the next duty after today in the current week, Study Rooms availability, and the newest published Mother's Love recognition. Cards show when the member can open the app and there is something to display. Study Rooms also honors the booking pause and switch dates. Use **Hide** on a card and **Settings › Home cards** to bring it back in the same browser. The `home-cards` focused checks cover the card logic and fictional browser flows.
+Released on December 18, 2026 ([production record](../HANDOFF.md#release-history)). Home can show the next duty after today in the current week, Study Rooms availability, and the newest published Mother's Love recognition. Cards show when the member can open the app and there is something to display. Study Rooms also honors the booking pause and switch dates. Use **Hide** on a card and **Settings › Home cards** to bring it back in the same browser. The `home-cards` focused checks cover the card logic and fictional browser flows.
 
 ## Not yet done
 - Old Worship Duty calendar links show a "moved" entry at the Worship Duty switch (named request then).
