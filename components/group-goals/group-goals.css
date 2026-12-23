@@ -163,3 +163,7 @@ button.gg-row:hover{background:color-mix(in srgb,var(--lvz-ink) 6%,transparent)}
  html:not([data-lvz-beside]) .gg-prayer-panel-topic{display:block}
 }
 html[data-lvz-beside] .gg-unit-grid{grid-template-columns:minmax(0,1fr)}
+.ui-primary-dock.gg-dock-pair{gap:var(--lvz-space-2)}
+.ui-primary-dock.gg-dock-pair>*{min-width:0;max-width:none;padding-inline:var(--lvz-space-2);white-space:nowrap}
+.ui-primary-dock.gg-dock-pair>:first-child{flex:1.4 1 0;max-width:326px}
+.ui-primary-dock.gg-dock-pair>:last-child{flex:1 1 0;max-width:226px}
