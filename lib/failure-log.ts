@@ -77,8 +77,8 @@ type Fetch=typeof fetch;
 /**
  * The fetch every server Supabase client uses. It changes nothing about the call or its answer. When the
  * database or storage refuses or fails, or Auth fails on its side (5xx), it records the status, the
- * database's error code and what was asked. Auth refusals (wrong password, expired session) are everyday
- * events and are not recorded. Reading the code uses a copy of the answer, so the caller still gets it whole.
+ * database's error code and what was asked, without delaying the answer. Auth refusals (wrong password, expired session) are everyday
+ * events and are not recorded.
  */
 export function recordingFetch(base:Fetch=(input,init)=>fetch(input,init),sink:Sink=console):Fetch{
  return async(input,init)=>{
@@ -92,21 +92,24 @@ export function recordingFetch(base:Fetch=(input,init)=>fetch(input,init),sink:S
   if(response.ok)return response;
   const where=supabaseTarget(input);
   if(where.service==='auth'&&response.status<500)return response;
-  let code:string|undefined;
-  try{
-   const copy=await response.clone().json() as {code?:unknown;error_code?:unknown;error?:unknown}|null;
-   code=safeCode(copy?.code)??safeCode(copy?.error_code)??safeCode(copy?.error);
-  }catch{/* Not JSON; the status alone is recorded. */}
-  logFailure({source:'supabase',...where,status:response.status,code},sink);
+  // The code is read from a copy, off to the side: the caller gets the answer at once, even if its body is slow.
+  const status=response.status;
+  void response.clone().json().then(copy=>{
+   const body=copy as {code?:unknown;error_code?:unknown;error?:unknown}|null;
+   return safeCode(body?.code)??safeCode(body?.error_code)??safeCode(body?.error);
+  },()=>undefined).then(code=>logFailure({source:'supabase',...where,status,code},sink));
   return response;
  };
 }
 
-/** For the framework's request error hook: where it happened and a scrubbed reason, never the address asked. */
+/** Errors the JavaScript runtime writes itself. Only their messages are kept: any other message could quote a person. */
+const RUNTIME=new Set(['TypeError','ReferenceError','RangeError']);
+
+/** For the framework's request error hook: where it happened and what kind of error, never the address asked. */
 export function requestFailure(error:unknown,request:{method?:string},context:{routePath?:string;routeType?:string}):FailureRecord{
  const e=error as {name?:unknown;message?:unknown;digest?:unknown;code?:unknown}|null;
  return{source:'request',route:context.routePath,routeType:context.routeType,method:request.method,
   name:typeof e?.name==='string'&&NAME.test(e.name)?e.name:undefined,
   digest:safeCode(e?.digest===undefined?undefined:String(e.digest)),code:safeCode(e?.code),
-  message:scrubMessage(e?.message)};
+  message:typeof e?.name==='string'&&RUNTIME.has(e.name)?scrubMessage(e.message):undefined};
 }

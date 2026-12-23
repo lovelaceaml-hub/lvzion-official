@@ -116,7 +116,7 @@ test('Home reads are the same before and after the faster version, for every kin
   const open=await db.query<{n:number}>(`select count(*)::int n from information_schema.routine_privileges
    where specific_schema='app_private' and routine_name in ('talk_my_space','talk_my_active_spaces') and grantee in ('PUBLIC','anon','authenticated','service_role')`);
   assert.equal(open.rows[0].n,0);
-  // Applying it twice must stop, not overwrite: the expected text is gone after the first run.
+  // Applying it twice stops instead of overwriting.
   await assert.rejects(db.exec(await readFile('supabase/migrations/'+target,'utf8')));
  }finally{await db.close();}
 });
