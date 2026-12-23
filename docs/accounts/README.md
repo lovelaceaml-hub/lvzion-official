@@ -115,4 +115,6 @@ Migration `supabase/migrations/20261218171500_member_duplicate_merge.sql` (addit
 
 ## Status
 
+**December 23.** 75 active members, 1 with a working login. 11 records are Unassigned: 3 signups from December 3 to 7 and 8 serving members added on Anthony's instruction with no group and no login ([ledger entry](../HOSTED-MIGRATION-LEDGER.json) `serving_members_without_group`). A leader places each one in Manage before duties can be attached. The Match list still shows 5 of 60 confirmed: the other names were reviewed against the roster and duty records, and 44 matches and 1 name to leave out are ready to be entered from a signed-in verifier session. Two of the signups share a name with an active record and are to be merged into it. No invitations have been sent. The name by name review is kept outside Git.
+
 **December 21.** Invite several members is available to authorized managers. Eligibility is rechecked before sending and activation. Opening the form sends nothing. No invitations or account merges were made during rollout. The owner loaded the 60 source spellings into the Match list for review. A match never creates a sign-in.
