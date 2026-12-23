@@ -29,6 +29,8 @@ import {GROUP_SCOPED,isCommandReceipt,mondayOf,vegasDay,type Action,type Workspa
 import {useSwipeTabs} from '../../../lib/use-swipe-tabs';
 import {signInTo} from '../../../lib/sign-in-return';
 
+/** Short words for the section row; the full name stays the accessible name. */
+const tabShort:Partial<Record<Tab,string>>={care:'Care',plan:'Plan',roles:'Roles'};
 const tabLabel:Record<Tab,string>={overview:'Overview',progress:'Progress',goals:'Goals',students:'Students',care:'Care and follow-ups',calendar:'Calendar',talk:'Talk',plan:'Gospel review and plan',roles:'Gospel roles'};
 const headings:Record<Tab,string>={overview:'Our group',progress:'Our progress',goals:'Goals',students:'Bible study students',care:'Prayer, care and follow-ups',calendar:'Calendar',talk:'Talk together',plan:'Gospel review and plan',roles:'Gospel roles'};
 const saved:Partial<Record<AnyOp,string>>={'student.save':'Student saved.','student.archive':'Removed from the list.','care.save':'Saved. Your group can now help.',
@@ -155,6 +157,9 @@ function GroupWorkspace({group,setGroup,tab,setTab}:{group:string;setGroup:(id:s
  const tabs=useMemo<Tab[]>(()=>TABS.filter(t=>t!=='roles'||leaders?.me.manager),[leaders?.me.manager]);
  const current=tabs.includes(tab)?tab:'overview';
  const swipe=useSwipeTabs(tabs,current,setTab);
+ // Keep the chosen section in view inside its row.
+ const sections=useRef<HTMLDivElement>(null);
+ useEffect(()=>{sections.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({block:'nearest',inline:'center'});},[current]);
  const controls=useMemo(()=>({title:'Our Group',
   left:{label:'Overview',icon:'target' as const,onClick:()=>setTab('overview'),active:current==='overview'},
   right:{label:'Talk',icon:'chat' as const,onClick:()=>setTab('talk'),active:current==='talk'},
@@ -187,7 +192,9 @@ function GroupWorkspace({group,setGroup,tab,setTab}:{group:string;setGroup:(id:s
    <FrameControls {...controls}/>
    <PageHeading eyebrow={heading.eyebrow} title={heading.title} lede={where}/>
    <div className="gg-switchers">
-    <Picker label="Section" hideLabel value={current} options={tabs.map(t=>({value:t,label:tabLabel[t]}))} onChange={v=>setTab(v as Tab)}/>
+    <div className="ui-segmented gg-sections" role="group" aria-label="Section" ref={sections}>
+     {tabs.map(t=><button type="button" key={t} aria-pressed={current===t} aria-label={tabLabel[t]} onClick={()=>setTab(t)}>{tabShort[t]??tabLabel[t]}</button>)}
+    </div>
     {data.groups.length>1&&<Picker label="Group" hideLabel value={group||me.groupId||''} disabled={busy}
      options={data.groups.map(g=>({value:g.id,label:g.name+(g.own?' (my group)':g.leader?' (I lead)':'')}))}
      onChange={v=>setGroup(v===me.ownGroupId?'':v)}/>}

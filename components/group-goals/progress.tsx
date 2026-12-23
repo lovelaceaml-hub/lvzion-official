@@ -33,8 +33,8 @@ export default function Progress({data,send,busy}:Props){
   ||num(form.preachingTimes)+num(form.hours)+num(form.peoplePreached)+num(form.studies)+num(form.fruits)===0;
 
  return <div className="gg-stack">
-  {me.canLog?<div className="gg-actions">
-   <button type="button" className="ui-button" onClick={()=>setForm(blank(data.today))}><Plus size={18}/>Log activity</button>
+  {me.canLog?<div className="ui-primary-dock">
+   <button type="button" className="ui-button" onClick={()=>setForm(blank(data.today))}><Plus size={20}/>Log activity</button>
   </div>:<p className="ui-hint">Members log their own activity.</p>}
 
   {(shared.length>0||mine.length>0)&&<Section title="Goals in progress">

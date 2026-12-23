@@ -7,8 +7,7 @@ const shots=process.env.LVZ_SCREENSHOT_DIR;
 async function capture(page:Page,name:string){if(shots)await page.screenshot({path:`${shots}/${name}.png`,fullPage:true});}
 const notice=(page:Page)=>page.locator('.gg-app > [role=status]');
 const tab=async(page:Page,name:string)=>{
- await page.locator('.gg-switchers').getByRole('button',{name:/^Section /}).click();
- await page.getByRole('listbox').getByRole('option',{name,exact:true}).click();
+ await page.getByRole('group',{name:'Section'}).getByRole('button',{name,exact:true}).click();
 };
 
 test('students, prayer and care, calendar and attendance',async({page})=>{

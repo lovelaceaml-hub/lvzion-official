@@ -8,6 +8,8 @@
 .gg-stack :is(p,h2,h3){margin:0}
 .gg-switchers{display:flex;flex-wrap:wrap;gap:var(--lvz-space-2);margin:0 0 var(--lvz-space-4)}
 .gg-switchers>*{flex:1 1 200px;min-width:0}
+.gg-switchers>.gg-sections{flex:1 1 100%;margin:0}
+.gg-sections>button{flex:0 0 auto}
 .gg-section{display:flex;flex-direction:column;gap:var(--lvz-space-2);min-width:0}
 .gg-section-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--lvz-space-3);min-width:0}
 .gg-section-head .ui-section-title{margin:0;min-width:0;overflow-wrap:anywhere}

@@ -26,8 +26,8 @@ export default function Overview({data,go}:Props){
  ];
 
  return <div className="gg-stack">
-  {me.canLog&&<div className="gg-actions">
-   <button type="button" className="ui-button" onClick={()=>open('progress')}><Plus size={18}/>Log activity</button>
+  {me.canLog&&<div className="ui-primary-dock">
+   <button type="button" className="ui-button" onClick={()=>open('progress')}><Plus size={20}/>Log activity</button>
   </div>}
 
   {pinned.length>0&&<Section title="Pinned on the board">
