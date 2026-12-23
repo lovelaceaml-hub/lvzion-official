@@ -68,7 +68,7 @@ export const formatDate=(date:string,parts:Intl.DateTimeFormatOptions)=>new Intl
 /** "Tuesday, October 20". */
 export const longDay=(date:string)=>formatDate(date,{weekday:'long',month:'long',day:'numeric'});
 /** Who leads the occurrence, in the words a member reads. */
-export const hostLine=(o:Occurrence)=>o.kind==='app_day'?'Pray Daily app day':o.kind==='cancelled'?'No gathering':o.isMine||o.host==='You'?'You are hosting':o.host==='Host needed'?'Host needed':'Hosted by '+o.host;
+export const hostLine=(o:Occurrence)=>o.kind==='app_day'?'Pray Daily app day':o.kind==='cancelled'?'No gathering':o.isMine||o.host==='You'?'You are hosting':o.host==='Host needed'||o.host==='Host assigned'?o.host:'Hosted by '+o.host;
 /** Short status label for a schedule row. */
 export function statusTag(o:Occurrence):{label:string;tone?:'warning'|'success'|'danger'}{
  if(o.kind==='cancelled')return {label:'Cancelled',tone:'danger'};
