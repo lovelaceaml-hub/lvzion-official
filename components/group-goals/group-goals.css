@@ -167,3 +167,5 @@ html[data-lvz-beside] .gg-unit-grid{grid-template-columns:minmax(0,1fr)}
 .ui-primary-dock.gg-dock-pair>*{min-width:0;max-width:none;padding-inline:var(--lvz-space-2);white-space:nowrap}
 .ui-primary-dock.gg-dock-pair>:first-child{flex:1.4 1 0;max-width:326px}
 .ui-primary-dock.gg-dock-pair>:last-child{flex:1 1 0;max-width:226px}
+/* Computers: a single list keeps a readable width and lines up with the first column of the two-column sections. */
+@media(min-width:900px){html:not([data-lvz-beside]) #gg-panel>.gg-stack:not(.gg-talk)>:not(.gg-duo):not(.gg-unit-grid):not(.ui-primary-dock){max-width:max(50%,560px)}}
