@@ -64,12 +64,12 @@ function Suggested({hint,records,owner,busy,ask,onMatch,onChecked}:{hint:SignupM
  const confirm=ask&&<div className="signup-match-row"><p role="alert" className="ui-notice" data-tone="warning">{ask.text}.</p><button type="button" className="ui-button ui-button-block" disabled={busy} onClick={onChecked}>I checked in person. Connect</button></div>;
  const [other,setOther]=useState('');
  const rest=records.filter(r=>!hint.matches.some(m=>m.id===r.id));const chosen=rest.find(r=>r.id===other);
- const label=(r:MatchRecord)=>r.name+' · '+r.place+(r.leads?' · Leader':'');
+ const label=(r:MatchRecord)=>r.name+' · '+r.place+(r.leads?' · Has a role':'');
  return <div className="signup-match">
   {hint.concert&&<p className="member-quiet">Concert RSVP with this email: {hint.concert.name}{hint.concert.leader?', leader '+hint.concert.leader:''}</p>}
   {hint.matches.map(r=><div className="signup-match-row" key={r.id}>
-   <Row title={r.name} detail={r.place+' · '+whyText(r.why)} end={r.leads?<Tag tone="warning">Leader</Tag>:undefined}/>
-   {r.leads&&<p className="fine-print">{owner?'This record leads others. Check with them first.':'This record leads others. Only the owner can connect it.'}</p>}
+   <Row title={r.name} detail={r.place+' · '+whyText(r.why)} end={r.leads?<Tag tone="warning">Has a role</Tag>:undefined}/>
+   {r.leads&&<p className="fine-print">{owner?'This record leads or manages in the app. Check with them first.':'This record leads or manages in the app. Only the owner can connect it.'}</p>}
    {r.prepared&&<p className="fine-print">Already has a sign-in ready under another email. They should use that one.</p>}
    {ask?.record.id===r.id?confirm:(owner||!r.leads)&&<button type="button" className={'ui-button ui-button-block'+(r.why==='same'&&!r.leads&&!r.prepared?'':' ui-button-secondary')} disabled={busy} aria-label={'Same person as '+r.name} onClick={()=>onMatch(r,'Suggested match confirmed: '+whyText(r.why).toLowerCase())}>Same person</button>}
   </div>)}

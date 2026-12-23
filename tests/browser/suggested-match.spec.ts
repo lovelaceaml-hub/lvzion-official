@@ -21,7 +21,7 @@ for(const [width,height] of [[320,740],[390,844],[669,951],[951,669]])test('the 
  await expect(person.getByText(fictionalEnrollment.email)).toBeVisible();
  await expect(person.getByText('Concert RSVP with this email: Jo Example, leader Eira Example')).toBeVisible();
  await expect(person.getByText('Demo Group A · Same name')).toBeVisible();
- await expect(person.getByText('This record leads others. Only the owner can connect it.')).toBeVisible();
+ await expect(person.getByText('This record leads or manages in the app. Only the owner can connect it.')).toBeVisible();
  await expect(person.getByRole('button',{name:'Same person as Jordan Example'})).toHaveCount(0);
  await expect(person.getByText('New member? Place them')).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);

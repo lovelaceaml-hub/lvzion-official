@@ -1774,7 +1774,7 @@
    "source": "supabase/migrations/20261225010000_first_sign_in.sql",
    "status": "not applied",
    "note": "Separate link limits, suggested matches for new sign-ups, and merges that accept an unused prepared login. Apply before the build that calls it.",
-   "source_sha256": "c82ddb96296af434904fc47984e53f713239f1f6620f6bc4d8b5c8dc959526df"
+   "source_sha256": "f52cb15e78c830c210a62d4b0f934a2147bc1a7ae32138e03edfbffff95d9513"
   }
  ],
  "warning": "Reconcile by hosted version, name and source before applying SQL. Never replay an applied change. If a historical file returns to the tree, move its existing record into entries with the original hosted version. Check both entries and unapplied_repository_migrations for held files. Do not infer current booking state from historical setup records.",

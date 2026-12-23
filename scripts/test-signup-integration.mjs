@@ -49,7 +49,7 @@ try{
   with target as (
    select m.id as module_id,l.member_id from app_private.app_modules m
    cross join app_private.account_links l
-   where m.status='approved' and l.username='demo_101' order by m.id limit 1
+   where m.status='approved' and m.module_key<>'media-team' and l.username='demo_101' order by m.id limit 1
   ), activity as (
    insert into app_private.module_activities(module_id,recipient_member_id,title,begins_at,ends_at)
    select module_id,member_id,'Fictional private activity',now(),now()+interval '1 hour' from target returning id
@@ -128,7 +128,7 @@ try{
  await post(matched,'/api/auth/sign-in',{identifier:matchSignup.email,password:signup.password});
  check('the person signs in once more and opens the existing record',(await workspace(matched)).data.self?.id===recordId);
  const down=await post(await context(),'/api/auth/sign-up',{firstName:'Quota',lastName:'Reached',email:'quota-reached@example.invalid'});
- check('when the mail service refuses, the person is told instead of waiting for a link',down.status===503&&down.data.error.includes('could not send your email')&&sql("select count(*) from app_private.audit_events where operation='account.mail_refused'")==='1');
+ check('when the mail service refuses, the person is told instead of waiting for a link',down.status===200&&down.data.message.includes('having trouble')&&sql("select count(*) from app_private.audit_events where operation='account.mail_refused'")==='1');
  check('and the password page warns everyone the same way',(await post(await context(),'/api/auth/recover',{identifier:'nobody@example.invalid'})).data.message.includes('having trouble'));
  sql('delete from app_private.auth_attempt_buckets');const rate=await context();let last;for(let i=0;i<12;i++)last=await post(rate,'/api/auth/sign-up',{...signup,email:'rate-probe@example.invalid'});
  check('one address gets at most 5 links, then an honest wait message',last.status===429&&last.data.error.includes('Wait 15 minutes')&&messages('rate-probe@example.invalid').length===5);

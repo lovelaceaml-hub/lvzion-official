@@ -35,6 +35,9 @@ select pg_temp.pass((select bool_and(public.consume_link_limits(pg_temp.h('net2'
 insert into app_private.auth_attempt_buckets select pg_temp.h('daily'),floor(extract(epoch from now())/900)-10,8;
 select pg_temp.pass(public.consume_link_limits(pg_temp.h('net4'),pg_temp.h('daily'))='day','and at most 8 in a day');
 select pg_temp.pass((select bool_and(public.consume_new_link()) from generate_series(1,40)n) and not public.consume_new_link(),'unknown addresses use at most 40 emails a day');
+select pg_temp.pass(public.mail_refused() and not exists(select 1 from app_private.audit_events where operation='account.mail_refused'),'while the 40 are used up every address hears of trouble');
+select pg_temp.pass((select sum(attempts) from app_private.auth_attempt_buckets where key_hash=pg_temp.h('one'))=5 and (select sum(attempts) from app_private.auth_attempt_buckets where key_hash=pg_temp.h('daily'))=8,'refused requests do not count for the address');
+delete from app_private.auth_attempt_buckets where key_hash=repeat('0',63)||'1';
 select pg_temp.pass(not public.mail_refused(),'no refused email yet');
 select public.mail_refused(true);select public.mail_refused(true);
 select pg_temp.pass(public.mail_refused() and (select count(*) from app_private.audit_events where operation='account.mail_refused')=1,'refused emails are recorded once an hour');
@@ -58,7 +61,7 @@ select pg_temp.pass(pg_temp.found(105)::text !~ 'example\.invalid','no email is 
 -- 3. Matching.
 select pg_temp.says('select pg_temp.merge(202,201)','Only the owner can connect','pastoral staff cannot connect a login to a leader''s record');
 create function pg_temp.owner(body jsonb) returns jsonb language plpgsql as $$begin perform pg_temp.login(104);return public.member_merge_command(jsonb_build_object('requestId',gen_random_uuid(),'action','merge','keepId',pg_temp.m(202),'mergeId',pg_temp.m(201),'reason','Checked in person')||body);end $$;
-select pg_temp.says('select pg_temp.owner(''{}'')','Check in person first: this record leads','the owner is asked a second time');
+select pg_temp.says('select pg_temp.owner(''{}'')','Check in person first: this record leads or manages','the owner is asked a second time');
 select pg_temp.pass((pg_temp.hint(201)->'matches'->0->>'prepared')::boolean and (pg_temp.found(104)->>'owner')::boolean and not (pg_temp.found(105)->>'owner')::boolean,'the screen knows a sign-in is ready, and who the owner is');
 select set_config('first.id',pg_temp.owner('{"checked":true}')->>'merge',true);
 select pg_temp.pass((select auth_user_id from app_private.account_links where member_id=pg_temp.m(202))=pg_temp.u(201),'the sign-up''s login replaces the prepared one nobody used');
@@ -68,6 +71,10 @@ select pg_temp.send(jsonb_build_object('action','undo','mergeId',current_setting
 select pg_temp.pass((select auth_user_id from app_private.account_links where member_id=pg_temp.m(202))=pg_temp.u(202) and (select auth_user_id from app_private.account_links where member_id=pg_temp.m(201))=pg_temp.u(201),'undo puts both logins back');
 select pg_temp.says('select pg_temp.merge(206,201)','Both records have a login','a login in use is never replaced');
 update app_private.role_assignments set ended_at=greatest(now(),appointed_at+interval '1 millisecond'),ended_by=pg_temp.m(104) where member_id=pg_temp.m(202);
+savepoint grants;
+insert into app_private.module_access_grants(member_id,module_id,permission,reason) select pg_temp.m(202),id,'manager','Fictional manager' from app_private.app_modules limit 1;
+select pg_temp.says('select pg_temp.merge(202,201)','Only the owner can connect','a record that manages an app is protected like a leader''s');
+rollback to grants;
 select pg_temp.says('select pg_temp.merge(202,201)','already has a sign-in ready under another email','a prepared login is not replaced in one tap');
 select set_config('first.zoe',pg_temp.merge(203,204)->>'merge',true);
 select pg_temp.pass((select auth_user_id from app_private.account_links where member_id=pg_temp.m(203))=pg_temp.u(204) and (select status from public.members where id=pg_temp.m(203))='intake','a sign-up joins an Unassigned record a leader added');

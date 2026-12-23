@@ -7,20 +7,26 @@
 --    suggests. Pastoral staff, member administrators or the owner decide, through member_merge_command().
 -- 4. member_merge_command(): a prepared login nobody used no longer blocks a match, and a sign-up may be matched to an
 --    Unassigned record a leader added. Undo puts both back. Moving a login onto a record with a prepared login needs a
---    second confirmation, and onto a record with an appointment also needs the owner.
+--    second confirmation, and onto a record that leads or manages in the app also needs the owner.
 -- Rollback: redeploy the earlier app build. It calls none of the new functions, and the merge accepts everything it did before.
 begin;
 
 -- Answers ok, busy (wait 15 minutes) or day (this address had enough links today).
 create or replace function public.consume_link_limits(p_ip_hash text,p_identifier_hash text) returns text
  language plpgsql security invoker set search_path='' as $$
-declare bucket bigint:=floor(extract(epoch from now())/900);ip_count integer;identifier_count integer;day_count integer;
+declare bucket bigint:=floor(extract(epoch from now())/900);ip_count integer;identifier_count integer;day_count integer;answer text;
 begin
  insert into app_private.auth_attempt_buckets values(p_ip_hash,bucket,1) on conflict(key_hash,window_start) do update set attempts=auth_attempt_buckets.attempts+1 returning attempts into ip_count;
  insert into app_private.auth_attempt_buckets values(p_identifier_hash,bucket,1) on conflict(key_hash,window_start) do update set attempts=auth_attempt_buckets.attempts+1 returning attempts into identifier_count;
  delete from app_private.auth_attempt_buckets where window_start<bucket-192;
  select sum(attempts) into day_count from app_private.auth_attempt_buckets where key_hash=p_identifier_hash and window_start>bucket-96;
- return case when ip_count>200 or identifier_count>5 then 'busy' when day_count>8 then 'day' else 'ok' end;
+ answer:=case when ip_count>200 or identifier_count>5 then 'busy' when day_count>8 then 'day' else 'ok' end;
+ -- Only links that go out count for the address, so asking again and again cannot keep someone waiting.
+ if answer<>'ok' then
+  update app_private.auth_attempt_buckets set attempts=attempts-1 where key_hash=p_identifier_hash and window_start=bucket and attempts>1;
+  delete from app_private.auth_attempt_buckets where key_hash=p_identifier_hash and window_start=bucket and attempts=1 and identifier_count=1;
+ end if;
+ return answer;
 end $$;
 -- The free mail plan sends 100 emails a day. Addresses nobody knows may use 40 of them, so made-up ones cannot use up
 -- the emails that members with a login need.
@@ -34,7 +40,8 @@ begin
  insert into app_private.auth_attempt_buckets values(key,bucket,1) on conflict(key_hash,window_start) do update set attempts=auth_attempt_buckets.attempts+1;
  return true;
 end $$;
--- Records that an email could not be sent, at most one audit entry an hour, and answers whether that happened in the last hour.
+-- Records that an email could not be sent, at most one audit entry an hour. Answers whether that happened in the last
+-- hour or the 40 are used up, so the screen says the same to every address.
 create or replace function public.mail_refused(p_note boolean default false) returns boolean
  language plpgsql security definer set search_path='' as $$
 declare bucket bigint:=floor(extract(epoch from now())/900);key text:=repeat('0',63)||'2';recent boolean;
@@ -45,7 +52,8 @@ begin
   insert into app_private.auth_attempt_buckets values(key,bucket,1) on conflict(key_hash,window_start) do update set attempts=auth_attempt_buckets.attempts+1;
   recent:=true;
  end if;
- return recent;
+ return recent or (select coalesce(sum(attempts),0)>=40 from app_private.auth_attempt_buckets
+  where key_hash=repeat('0',63)||'1' and window_start>bucket-96);
 end $$;
 create or replace function public.release_auth_attempt(p_ip_hash text,p_identifier_hash text) returns void
  language plpgsql security invoker set search_path='' as $$
@@ -61,6 +69,18 @@ create or replace function app_private.login_unused(p_member uuid) returns boole
  select exists(select 1 from app_private.account_links l join auth.users u on u.id=l.auth_user_id
   where l.member_id=p_member and u.email_confirmed_at is null)
 $$;
+-- Leads people or manages something in the app: an appointment, a manager grant or one of the modules' own grants.
+create or replace function app_private.holds_authority(p_member uuid) returns boolean
+ language sql stable set search_path='' as $$
+ select exists(select 1 from app_private.role_assignments where member_id=p_member and ended_at is null)
+  or exists(select 1 from app_private.module_access_grants where member_id=p_member and permission='manager' and ended_at is null)
+  or exists(select 1 from app_private.worship_service_editor_grants where member_id=p_member and ended_at is null)
+  or exists(select 1 from app_private.worship_song_editor_grants where member_id=p_member and ended_at is null)
+  or exists(select 1 from gp_private.capability_grants where member_id=p_member and ended_at is null)
+  or exists(select 1 from mpg_private.team_leaders where member_id=p_member and ended_at is null)
+  or exists(select 1 from mpg_private.grants where member_id=p_member and ended_at is null
+   and capability in ('review_requests','manage_schedule','edit_materials','publish_materials'))
+$$;
 -- A name as plain words: no title, accent, apostrophe or suffix.
 create or replace function app_private.name_words(p text) returns text[]
  language sql immutable set search_path='' as $$
@@ -70,7 +90,7 @@ create or replace function app_private.name_words(p text) returns text[]
    '^([a-z]\.\s*|(pastor|missionary|elder|deacon|deaconess|brother|sister)\s+)',''),
    '[''`’‘ʻ.]','','g'),'[^a-z]+',' ','g'),'\s+') with ordinality t(w,n)
 $$;
-revoke all on function app_private.login_unused(uuid),app_private.name_words(text) from public,anon,authenticated,service_role;
+revoke all on function app_private.login_unused(uuid),app_private.holds_authority(uuid),app_private.name_words(text) from public,anon,authenticated,service_role;
 
 create or replace function public.signup_matches() returns jsonb
  language plpgsql stable security definer set search_path='' as $$
@@ -84,7 +104,7 @@ begin
    where m.status='intake' and app_private.has_member_account(m.id)),
   free as (
    select m.id,m.display_name,app_private.name_words(m.display_name) w,app_private.onboarding_place(m.id) place,
-    exists(select 1 from app_private.role_assignments r where r.member_id=m.id and r.ended_at is null) leads,app_private.login_unused(m.id) prepared
+    app_private.holds_authority(m.id) leads,app_private.login_unused(m.id) prepared
    from public.members m
    where m.status in ('active','intake') and not exists(select 1 from app_private.self_service_enrollments e where e.member_id=m.id and m.status='intake')
     and (not exists(select 1 from app_private.account_links l where l.member_id=m.id) or app_private.login_unused(m.id))),
@@ -150,10 +170,10 @@ begin
   if exists(select 1 from app_private.member_merges where undone_at is null and (merged_member in (keep_id,dup_id) or kept_member=dup_id))
   then raise exception 'One of these records is part of another merge. Undo that one first' using errcode='22023';end if;
   if exists(select 1 from app_private.account_links where member_id=dup_id) then
-   if exists(select 1 from app_private.role_assignments where member_id=keep_id and ended_at is null) then
-    if not app_private.is_owner(actor) then raise exception 'This record leads others. Only the owner can connect a login to it' using errcode='22023';end if;
+   if app_private.holds_authority(keep_id) then
+    if not app_private.is_owner(actor) then raise exception 'This record leads or manages in the app. Only the owner can connect a login to it' using errcode='22023';end if;
     if p_command->'checked' is distinct from 'true'::jsonb then
-     raise exception 'Check in person first: this record leads others, and this login would get everything it can do' using errcode='22023';end if;
+     raise exception 'Check in person first: this record leads or manages in the app, and this login would get everything it can do' using errcode='22023';end if;
    end if;
    if app_private.login_unused(keep_id) and not app_private.login_unused(dup_id) and p_command->'checked' is distinct from 'true'::jsonb then
     raise exception 'Check in person first: this person already has a sign-in ready under another email. Using that one at First time here is the right way' using errcode='22023';end if;

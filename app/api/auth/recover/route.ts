@@ -4,7 +4,7 @@ import {normalizeIdentifier} from '../../../../lib/contracts';
 import {body,reply} from '../../../../lib/server/http';
 import {BusyError,consumeLoginLimit} from '../../../../lib/server/login';
 import {mailConfigured} from '../../../../lib/server/mail';
-import {sendPasswordLink} from '../../../../lib/server/access-link';
+import {MAIL_TROUBLE,mailTrouble,sendPasswordLink} from '../../../../lib/server/access-link';
 export async function POST(request:Request){
  const started=Date.now();let trouble=false;
  try{
@@ -16,12 +16,12 @@ export async function POST(request:Request){
    // Sent beside the answer, so the time it takes says nothing about whether the login exists.
    const sending=sendPasswordLink(admin,resolved.data).catch(()=>{/* Recorded by access-link. */});after(()=>sending);
   }
-  trouble=(await admin.rpc('mail_refused')).data===true;
+  trouble=await mailTrouble(admin);
  }catch(e){
   if(e instanceof BusyError)return reply({error:e.message},429);
   /* Never log credentials, tokens, email addresses, or request bodies. */
  }
  await new Promise(r=>setTimeout(r,Math.max(0,700-(Date.now()-started))));
- if(trouble)return reply({message:'Email is having trouble right now. If no link arrives, try again tomorrow.'});
+ if(trouble)return reply({message:MAIL_TROUBLE});
  return reply({message:'If that login exists, a link is on its way. Open it on any phone or computer to choose a new password.'});
 }

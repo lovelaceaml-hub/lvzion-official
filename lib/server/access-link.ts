@@ -4,15 +4,18 @@ import type {authAdminClient} from './supabase';
 import {sendAccountEmail} from './mail';
 import {confirmationLink} from './flow';
 
-/** The mail service refused or could not be reached. First time here says so: it emails every address it accepts. */
+/** The mail service refused the email, or the day's share for new addresses is used up. */
 export class MailDownError extends Error{}
-const MAIL_DOWN='We could not send your email. Please try again tomorrow.';
+/** Shown to everyone while email is in trouble, on file or not, so it says nothing about an address. */
+export const MAIL_TROUBLE='Email is having trouble right now. If no link arrives, try again tomorrow.';
+/** Whether the mail service refused an email in the last hour or new addresses used up their share of the day. */
+export async function mailTrouble(admin:Admin){return (await admin.rpc('mail_refused')).data===true;}
 async function deliver(admin:Admin,to:string,subject:string,text:string){
  try{await sendAccountEmail(to,subject,text);}
  catch{
   console.error('A sign-in email was refused by the mail service.');
   await admin.rpc('mail_refused',{p_note:true}).then(()=>{},()=>{});
-  throw new MailDownError(MAIL_DOWN);
+  throw new MailDownError();
  }
 }
 type Admin=ReturnType<typeof authAdminClient>;
@@ -31,7 +34,7 @@ export async function sendPasswordLink(admin:Admin,email:string,first=false){
 export async function sendSignupLink(admin:Admin,email:string,data:Record<string,string>){
  // Made-up addresses must not use up the day's emails.
  const room=await admin.rpc('consume_new_link');
- if(room.error||room.data!==true){console.error('The daily limit for new sign-in emails is reached.');await admin.rpc('mail_refused',{p_note:true});throw new MailDownError(MAIL_DOWN);}
+ if(room.error||room.data!==true){console.error('The daily limit for new sign-in emails is reached.');await admin.rpc('mail_refused',{p_note:true});throw new MailDownError();}
  const link=await admin.auth.admin.generateLink({type:'signup',email,password:randomBytes(32).toString('base64url'),options:{data}});
  // Confirmed before but never finished: the password link still works, and the profile is completed after it.
  if(link.error?.code==='email_exists')return sendPasswordLink(admin,email,true);
