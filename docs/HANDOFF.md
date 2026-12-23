@@ -64,7 +64,7 @@ Groups & Gospel Planning became part of Our Group and Preaching on December 18. 
 
 ## Open items
 
-- **Member sign-ins.** On December 23, 1 of 75 active members had a working sign-in and three confirmed signups were waiting for placement. Match list and Duplicates are in Manage ([accounts guide](accounts/README.md)). Sending invitations to real people needs Anthony's yes.
+- **Member sign-ins.** On December 23, 1 of 75 active members had a working sign-in and 11 records were Unassigned: three confirmed signups and eight serving members added without a login ([status](accounts/README.md#status)). Match list and Duplicates are in Manage ([accounts guide](accounts/README.md)). Sending invitations to real people needs Anthony's yes.
 - **Study Rooms.** Set both switch dates after the go or no-go review. The usual window for January 1 opens at midnight Pacific as December 29 begins. Check for earlier special openings and use the [switch checklist](study-rooms/README.md#getting-ready-to-replace-the-old-booking-page).
 - **Worship Duty.** Finish matching names, then plan a separate writer cutover. Edits stay in the existing duty app until then. [Reconciliation](worship-duty/README.md#production-reconciliation)
 - **Work Mission.** Each team's leaders enter their first 2027 dates and Zoom link. [Setup runbook](morning-prayer/SWITCH-RUNBOOK.md)

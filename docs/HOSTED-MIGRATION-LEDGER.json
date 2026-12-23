@@ -1786,6 +1786,13 @@
    "applied_on": "2026-10-24",
    "approved_by": "Anthony (owner), 2026-10-24",
    "verification": "Categories renamed to Brothers/Sisters and Student Brothers, Student Sisters and Pastoral Staff added; 8 placeholder groups and their units deactivated (not deleted); 18 leader-named groups, 3 units, 75 active members (owner reused, 74 new) all placed (72 group-only); 17 group leaders, 2 unit leaders (both lead outside their own group), 4 pastoral staff; one audit event per member plus a structure event. Display-name checksum matched the approved plan."
+  },
+  {
+   "name": "serving_members_without_group",
+   "source": "Not in Git (real member names). Owner's answer in the project chat, applied as one transaction via Supabase MCP execute_sql.",
+   "applied_on": "2026-12-23",
+   "approved_by": "Anthony (owner), 2026-12-23",
+   "verification": "8 members with upcoming duties and no record added as Unassigned with a pending placement and no login; guard refused any existing record with the same given name; one audit event each. Readback: 75 active and 11 Unassigned members."
   }
  ],
  "worship_duty_audit": {
