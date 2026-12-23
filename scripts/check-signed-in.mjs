@@ -46,20 +46,22 @@ async function problem(response,{type}){
  return null;
 }
 
-/** Each failed request is tried once more, so one dropped connection is not reported as an outage.
+/** A request that got no answer, or an answer cut off part way, is tried once more, so one dropped connection is
+ * not reported as an outage. An error answer from the site (400 and up) is never tried again: on 2026-12-23 a data read that failed for members passed
+ * this check for days, because the second try, made alone, was quick enough.
  * @param {{origin:string,cookie:string,day:string,headers?:Record<string,string>,fetcher?:(url:string,options:RequestInit)=>Promise<Response>,retryMs?:number}} options */
 export async function checkSignedIn({origin,cookie,day,headers={},fetcher=fetch,retryMs=5000}){
  const once=async check=>{
   try{
    const response=await fetcher(origin+check.path,{method:'GET',redirect:'manual',headers:{...headers,cookie},signal:AbortSignal.timeout(15000)});
    const reason=await problem(response,check);
-   if(!response.bodyUsed)await response.body?.cancel();
+   if(!response.bodyUsed)await response.body?.cancel().catch(()=>{});
    return {name:check.name,status:response.status,result:reason??'pass'};
   }catch{return {name:check.name,status:0,result:'unreachable or too slow'};}
  };
  const run=async check=>{
   const first=await once(check);
-  if(first.result==='pass')return first;
+  if(first.result==='pass'||first.status>=400)return first;
   await new Promise(resolve=>setTimeout(resolve,retryMs));
   return once(check);
  };

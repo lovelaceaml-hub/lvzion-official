@@ -28,6 +28,11 @@ export function isRead(method,url,origin){
  return method==='POST'&&to===origin&&/^\/api\/contacts\/(?:list|today|studies|week|agenda|workspace)$/.test(pathname);
 }
 
+/** A screen with a problem is opened once more. A server error on the first try stays in the result even when
+ * the second try is clean: a read that fails only while the page's other reads are running is still a failure. */
+export const settle=(first,second)=>first.problems.includes('server error')&&!second.problems.includes('server error')
+ ?{...second,problems:[...second.problems,'server error']}:second;
+
 /** @param {{origin:string,cookies:{name:string,value:string}[],headers?:Record<string,string>,screens?:string[][],settleMs?:number}} options */
 export async function checkScreens({origin,cookies,headers={},screens=SCREENS,settleMs=2500}){
  const browser=await chromium.launch();
@@ -63,7 +68,7 @@ export async function checkScreens({origin,cookies,headers={},screens=SCREENS,se
    await page.close();
    return {name,problems:[...problems]};
   };
-  const run=async screen=>{const first=await once(screen);return first.problems.length?once(screen):first;};
+  const run=async screen=>{const first=await once(screen);return first.problems.length?settle(first,await once(screen)):first;};
   const results=[];
   // Three at a time keeps the run short without crowding the site.
   for(let i=0;i<screens.length;i+=3)results.push(...await Promise.all(screens.slice(i,i+3).map(run)));
