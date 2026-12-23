@@ -2,6 +2,7 @@ name: Staged release build
 # Builds one exact commit of main for production without putting it live, then checks it.
 # It never promotes: lvz.app changes only when the release is approved and promoted separately.
 # Guide: docs/PLATFORM.md, Staged production release gate.
+# Changing this file is changing who can touch production: Vercel trusts this exact file on main.
 # Signs in to Vercel with GitHub's own short-lived identity, so no Vercel key is stored anywhere.
 # This repository is public: print no page content, tokens or settings.
 on:

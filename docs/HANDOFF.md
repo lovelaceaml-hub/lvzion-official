@@ -26,7 +26,7 @@ Prepared on December 23, to go out together after the first sign-in release is l
 
 ## Cloud release build and private details check
 
-Prepared December 23. The [private details check](PLATFORM.md#private-details-check) runs on every pull request. The [cloud release build](PLATFORM.md#cloud-release-build) is written but has never run: it waits for two Vercel settings that need Anthony's yes. Neither changes lvz.app.
+Since December 23 the [private details check](PLATFORM.md#private-details-check) runs on every pull request, and the [cloud release build](PLATFORM.md#cloud-release-build) builds and checks a release on GitHub instead of the Mac. Its first build, `dpl_6uNQF2Lt5uxFMTB1xkMVfwetMRK4` (`fbe30c48`), passed its checks and was staged, not put live.
 
 ## What is switched on
 
