@@ -1772,6 +1772,30 @@
    "applied_on": "2026-12-23",
    "applied_via": "Supabase CLI from the Mac, one transaction with its journal row",
    "verification": "Hosted version and name read back. The server-only limit function is closed to signed-out callers and open to the server, and 59 prepared logins were unchanged. Release 8fd136f."
+  },
+  {
+   "name": "talk_home_reads_fast",
+   "repository_version": "20261225020000",
+   "source": "supabase/migrations/20261225020000_talk_home_reads_fast.sql",
+   "status": "applied",
+   "note": "Speed only: Talk unread and activity skip spaces with no messages, and the member list skips per-member checks for people who manage nobody. Answers are unchanged (tests/talk/talk-home-reads-fast-database.test.ts).",
+   "source_sha256": "69b5a6acbfffa48e3fb68e560dc34fa9b08da720abef03cc5048e3e5a3d547b1",
+   "hosted_version": "20261223221143",
+   "applied_on": "2026-12-23",
+   "applied_via": "Supabase MCP apply_migration, outer begin and commit removed",
+   "verification": "Read back: the six rewritten places are in place, both new helpers are closed to every app role, and the list of Talk spaces each of the 87 member records may read was identical before and after. Release fbe30c4."
+  },
+  {
+   "name": "work_mission_names_for_placed",
+   "repository_version": "20261225021000",
+   "source": "supabase/migrations/20261225021000_work_mission_names_for_placed.sql",
+   "status": "applied",
+   "note": "Work Mission: the schedule stays open; host names and Join are for members with a group, role, grant or hosting date.",
+   "source_sha256": "12854dcb2569916111bed8e6f553975b821ed05c368280b486435ebdd1625e1d",
+   "hosted_version": "20261223221213",
+   "applied_on": "2026-12-23",
+   "applied_via": "Supabase MCP apply_migration, outer begin and commit removed",
+   "verification": "Read back: the schedule read and the Join rule use the new check, the helper is closed to every app role, and all 75 active members keep names and Join on both teams. Release fbe30c4."
   }
  ],
  "normalization": {
@@ -1779,27 +1803,10 @@
   "hosted": "Remove whitespace from each stored statement; these stored statements already omit comments and outer transaction wrappers.",
   "purpose": "Comparison of known migration definitions, not cryptographic attestation or a full semantic/security review."
  },
- "unapplied_repository_migrations": [
-  {
-   "name": "talk_home_reads_fast",
-   "repository_version": "20261225020000",
-   "source": "supabase/migrations/20261225020000_talk_home_reads_fast.sql",
-   "status": "not applied",
-   "note": "Speed only: Talk unread and activity skip spaces with no messages, and the member list skips per-member checks for people who manage nobody. Answers are unchanged (tests/talk/talk-home-reads-fast-database.test.ts).",
-   "source_sha256": "69b5a6acbfffa48e3fb68e560dc34fa9b08da720abef03cc5048e3e5a3d547b1"
-  },
-  {
-   "name": "work_mission_names_for_placed",
-   "repository_version": "20261225021000",
-   "source": "supabase/migrations/20261225021000_work_mission_names_for_placed.sql",
-   "status": "not applied",
-   "note": "Work Mission: the schedule stays open; host names and Join are for members with a group, role, grant or hosting date.",
-   "source_sha256": "12854dcb2569916111bed8e6f553975b821ed05c368280b486435ebdd1625e1d"
-  }
- ],
+ "unapplied_repository_migrations": [],
  "warning": "Reconcile by hosted version, name and source before applying SQL. Never replay an applied change. If a historical file returns to the tree, move its existing record into entries with the original hosted version. Check both entries and unapplied_repository_migrations for held files. Do not infer current booking state from historical setup records.",
- "metadata_reconciled_at": "2026-12-23T21:50:00Z",
- "metadata_reconciliation": "158 hosted changes, matching the ledger count. The newest, first_sign_in, was read back by version, name and function access. The other 157 names, versions and checksums were compared on December 22.",
+ "metadata_reconciled_at": "2026-12-23T22:13:00Z",
+ "metadata_reconciliation": "160 hosted changes, matching the ledger count. The two newest, talk_home_reads_fast and work_mission_names_for_placed, were read back by version, name and function text. first_sign_in was read back on its release. The other 157 names, versions and checksums were compared on December 22.",
  "latest_correction_record": "docs/study-rooms/README.md#fresh-start-correction-october-16-2026",
  "owner_data_steps": [
   {
