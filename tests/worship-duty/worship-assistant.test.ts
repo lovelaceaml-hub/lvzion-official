@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {computeAlerts,parseSeen,seenFrom,SHEEP_ORDER} from '../../lib/worship-duty/alerts.ts';
 import {parseWorkspace} from '../../lib/worship-duty/api-contract.ts';
-import {AssistantError,createAssistantTransport,parseChat,parseChatList} from '../../lib/worship-duty/assistant-client.ts';
+import {AssistantError,createAssistantTransport,parseChat,parseChatList} from '../../lib/assistant/client.ts';
 import {fixture,sid,type Scenario} from '../browser/worship-fixture.ts';
 
 const alertsFor=(scenario:Scenario)=>{const f=fixture(scenario);return computeAlerts(parseWorkspace(f.workspace),f.seen);};

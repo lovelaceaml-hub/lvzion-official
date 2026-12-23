@@ -6,7 +6,6 @@
 export type SheepState='x'|'warning'|'bell'|'info'|'sync'|'mail'|'check'|'white';
 export const SHEEP_ORDER:readonly SheepState[]=['x','warning','bell','info','sync','mail','check','white'];
 export const SHEEP_COLOR:Record<SheepState,string>={x:'#e2413b',warning:'#e0a210',bell:'#f0862a',info:'#3b7de3',sync:'#9558d8',mail:'#ef6aa6',check:'#3faa4a',white:'transparent'};
-export const SHEEP_NAME:Record<SheepState,string>={x:'Red',warning:'Yellow',bell:'Orange',info:'Blue',sync:'Purple',mail:'Pink',check:'Green',white:'White'};
 
 /** One waiting item. key is the module's own; serviceId is kept for Worship Duty's links. */
 export type AlertItem={state:SheepState;key:string;title:string;detail:string;serviceId?:string;clearsOnSeen:boolean};

@@ -12,7 +12,7 @@ import {dutyLabel,departmentOf} from './domain.ts';
 import type {Workspace,ServiceView} from './api-contract.ts';
 import {serviceClock,serviceDay,vegasDate} from './service-time.ts';
 
-export {SHEEP_ORDER,SHEEP_COLOR,SHEEP_NAME} from '../frame/sheep.ts';
+export {SHEEP_ORDER} from '../frame/sheep.ts';
 export type {SheepState,AlertItem,Alerts} from '../frame/sheep.ts';
 import {SHEEP_ORDER,type AlertItem,type Alerts} from '../frame/sheep.ts';
 

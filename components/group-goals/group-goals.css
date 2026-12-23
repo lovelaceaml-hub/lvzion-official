@@ -90,7 +90,7 @@ button.gg-row:hover{background:color-mix(in srgb,var(--lvz-ink) 6%,transparent)}
 .gg-entry-head>div{flex:1;min-width:0;overflow-wrap:anywhere;display:flex;flex-direction:column}
 .gg-entry-head small{font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet)}
 .gg-entry-summary{font-weight:var(--lvz-weight-strong)}
-.gg-entry-note,.gg-post-body{white-space:pre-wrap;overflow-wrap:anywhere}
+.gg-entry-note{white-space:pre-wrap;overflow-wrap:anywhere}
 
 .gg-reactions{display:flex;gap:var(--lvz-space-2)}
 .gg-reactions>button{display:inline-flex;align-items:center;gap:6px;min-height:44px;min-width:44px;padding:0 var(--lvz-space-3);border:1px solid var(--lvz-line);border-radius:var(--lvz-radius-round);background:var(--lvz-surface);color:var(--lvz-ink-quiet);font:inherit;font-size:var(--lvz-text-sm);cursor:pointer}
@@ -98,8 +98,6 @@ button.gg-row:hover{background:color-mix(in srgb,var(--lvz-ink) 6%,transparent)}
 .gg-reactions>button[aria-pressed="true"] svg{fill:currentColor}
 
 .gg-number-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--lvz-space-3)}
-.gg-composer textarea.ui-input{min-height:88px}
-.gg-composer .gg-check{margin:0 0 var(--lvz-space-3)}
 
 .gg-post{display:flex;flex-direction:column;gap:var(--lvz-space-2);padding:var(--lvz-space-4)}
 .gg-care-post{padding:var(--lvz-space-3) 0;border-block-start:1px solid var(--lvz-line)}
@@ -110,8 +108,6 @@ button.gg-row:hover{background:color-mix(in srgb,var(--lvz-ink) 6%,transparent)}
 .gg-post-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--lvz-space-2)}
 .gg-post-actions{display:flex;flex-wrap:wrap;gap:var(--lvz-space-3)}
 .gg-post-actions .ui-text-action{display:inline-flex;align-items:center;gap:4px}
-
-.gg-block{width:100%;justify-content:center}
 .gg-metric{width:100%;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
 .gg-metric-count{font-variant-numeric:tabular-nums}
 .gg-detail{display:flex;flex-direction:column;gap:var(--lvz-space-3)}

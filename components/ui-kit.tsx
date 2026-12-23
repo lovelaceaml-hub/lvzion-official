@@ -20,19 +20,6 @@ export function PageHeading({eyebrow,title,lede,id,children}:{eyebrow?:ReactNode
  </header>;
 }
 
-/** The one filled gradient card on a screen. `art` is a large outline icon. */
-export function Hero({tag,title,detail,action,art,className,titleId,...rest}:{tag?:ReactNode;title:ReactNode;detail?:ReactNode;action?:ReactNode;art?:ReactNode;titleId?:string}&Omit<ComponentProps<'section'>,'title'>){
- return <section className={cx('ui-hero',className)} aria-labelledby={titleId} {...rest}>
-  <div className="ui-hero-copy">
-   {tag?<span className="ui-tag">{tag}</span>:null}
-   <h2 id={titleId}>{title}</h2>
-   {detail?<p>{detail}</p>:null}
-   {action}
-  </div>
-  {art?<span className="ui-hero-art" aria-hidden="true">{art}</span>:null}
- </section>;
-}
-
 /** A section title with an optional "See all" action on the right. */
 export function SectionHeader({title,id,action,note,level=2}:{title:ReactNode;id?:string;action?:ReactNode;note?:ReactNode;level?:2|3}){
  const Tag=level===2?'h2':'h3';

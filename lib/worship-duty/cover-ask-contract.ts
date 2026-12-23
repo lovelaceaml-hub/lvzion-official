@@ -1,7 +1,6 @@
 // Asking members to cover (thread A1 Slice 4): what waits on a member, what a leader asked, and who may be asked.
 // Every answer is checked on arrival. A member's own ask shows the duty and the time, never who asked off.
 import {WorshipError} from './validate.ts';
-export {WorshipError};
 export type CoverNeed={serviceId:string;dutyId:string;worship:string;period:string;startsAt:string;version:number;requestId:string|null;holder:string|null;asking:boolean};
 export type CoverAskForMe={askId:string;serviceId:string;dutyId:string;worship:string;period:string;startsAt:string;expiresAt:string};
 export type CoverAskLed={askId:string;serviceId:string;dutyId:string;startsAt:string;status:'asking'|'accepted'|'declined'|'expired'|'stopped'|'closed';closedReason:string|null;asked:string;expiresAt:string;waiting:number;tried:{name:string;outcome:string}[]};

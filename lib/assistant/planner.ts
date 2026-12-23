@@ -23,7 +23,6 @@ import {contactDetails,OPEN_CONTACTS,prepareContact} from './contacts.ts';
 import type {DatabaseCommand} from '../contacts/server-contract.ts';
 import type {BookingCommand} from '../study-rooms/domain.ts';
 
-export const DAILY_QUESTIONS=30;
 export const CONFIRM='Do you want to confirm this action?';
 export type Change={kind:string;area:string;label:string;[field:string]:unknown};
 export type StoredCommand={area:string;command:unknown};

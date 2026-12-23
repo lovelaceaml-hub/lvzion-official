@@ -3,7 +3,6 @@
 // on arrival. The age circle follows the duty app (Anthony, 2026-12-12): red within 10 days, yellow within 31,
 // grey after that, an empty ring when never sung.
 import {WorshipError} from './validate.ts';
-export {WorshipError};
 
 export type BookSong={id:string;key:string;code:string;title:string;seconds:number;category:string|null;active:boolean;times:number;last:string|null};
 export type SongBook={now:string;canEdit:boolean;lyrics:number;songs:BookSong[]};

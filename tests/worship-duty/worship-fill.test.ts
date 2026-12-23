@@ -3,7 +3,7 @@
 // Duty names are lvz.app's keys (Sermon is opening_prayer, Prayer of Thanks is thanks_prayer). Fictional people only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {fill,fillDuties,canTake,canAlsoServe,doubleDuties,prayerOf,rulesFromCatalog,workload,suggestReplacements,type FillProfile,type FillService} from '../../lib/worship-duty/fill.ts';
+import {fill,fillDuties,canTake,canAlsoServe,doubleDuties,prayerOf,rulesFromCatalog,workload,type FillProfile,type FillService} from '../../lib/worship-duty/fill.ts';
 import {CATALOG,DEPARTMENTS,PRAYERS,USHERS,TEACHERS,hasDuty} from '../../lib/worship-duty/domain.ts';
 
 const kindOf=(id:string)=>PRAYERS.includes(id as never)?'prayer':USHERS.includes(id as never)?'usher':TEACHERS.includes(id as never)?'teacher':id==='opening_prayer'?'opening':'ordinary';
@@ -194,14 +194,6 @@ test('Fill looks at every duty a kind of service has had in the past year',()=>{
  const prayerWeek=duties(service('2026-10-13','Evening',{},'Prayer Week'));
  assert.ok(prayerWeek.includes('usher_front')&&prayerWeek.includes('opening_prayer'));
  assert.ok(!prayerWeek.includes('closing_prayer')&&!prayerWeek.includes('thanks_prayer'));
-});
-
-test('suggestions put someone praying first for an usher duty, then the lightest load, and leave Manual only out',()=>{
- const rosters=brothers();
- rosters['Usher Brothers'][2]=profile('Usher Brothers','B. Dan',['usher_1'],{manualOnly:true});
- const s=service('2026-10-03','Morning',{closing_prayer:'B. Adam'});
- const list=suggestReplacements(rules,s,'usher_1',rosters['Usher Brothers'],{'B. Adam':{past8:9}});
- assert.deepEqual(list.map(p=>p.name),['B. Adam','B. Cal']);
 });
 
 /* ---- made-up months ---- */

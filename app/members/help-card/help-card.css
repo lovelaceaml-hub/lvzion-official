@@ -7,5 +7,4 @@
 .help-card-url{margin:.5rem 0 1.5rem;font-weight:600}
 .help-card ol{margin:0 auto 1.5rem;padding-left:1.25rem;max-width:28rem;text-align:left;line-height:1.5}
 .help-card ol li+li{margin-top:.5rem}
-.help-card-foot{color:var(--lvz-ink-quiet,#555);font-size:.9rem}
-@media print{.help-card{color:#000}.help-card-lede,.help-card-foot{color:#333}}
+@media print{.help-card{color:#000}.help-card-lede{color:#333}}

@@ -264,18 +264,6 @@ export function doubleDuties(rules:FillRules,assignments:Readonly<Record<string,
  return Object.entries(by).filter(([,d])=>!rules.allowedTogether(d)).map(([key,d])=>({key,duties:[...new Set(d)].sort((a,b)=>rules.order.indexOf(a)-rules.order.indexOf(b))}));
 }
 
-/** Up to `limit` profiles who can take the duty at the service, best first: an usher duty to someone
- *  praying there, then the lightest recent load, then whoever served longest ago. Manual only last, or
- *  left out of a short list. Used by "ask the next best" and the free people list. */
-export function suggestReplacements(rules:FillRules,service:FillService,duty:string,roster:readonly FillProfile[],stats:Stats,{exclude='',limit=3}:{exclude?:string;limit?:number}={}){
- const a=service.assignments,people=Number.isFinite(limit)?roster.filter(p=>!p.manualOnly):roster;
- const praying=(key:string)=>rules.isUsher(duty)&&prayerOf(rules,a,key)?0:1;
- const last=(key:string)=>stats[key]?.last??'';
- return people.filter(p=>p.key!==exclude&&canTake(p,service,duty)&&canAlsoServe(rules,a,p.key,duty))
-  .sort((x,y)=>Number(x.manualOnly)-Number(y.manualOnly)||praying(x.key)-praying(y.key)||recentLoad(stats,x.key)-recentLoad(stats,y.key)||(last(x.key)===last(y.key)?0:last(x.key)<last(y.key)?-1:1))
-  .slice(0,limit);
-}
-
 /** The rules from the catalog the board carries, matching app_private.worship_allowed_together:
  *  one duty each; a prayer or a Children's Teachers place with one usher duty; a pair the owner allowed;
  *  Opening Prayer never pairs; three duties never. `pairs` are "a|b" keys in sorted order. */

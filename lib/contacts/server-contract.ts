@@ -26,7 +26,6 @@ export const methods=['unknown','text','phone','email'] as const;
 export type Lifecycle=typeof lifecycle[number];
 export type PreferredMethod=typeof methods[number];
 const fields:Record<string,string[]>={create:['name','preferred','phone','met_at','met_with','met_on'],edit:['name','preferred','phone','met_at','met_with','met_on'],share:['target'],revoke:['target'],interact:['text','visibility'],log:['kind','outcome','mode','response','text','at','course','lessons'],'remove-log':['target'],schedule:['target','due','text','kind','mode','course','lessons'],complete:['target'],status:['lifecycle'],dnc:[],archive:[],restore:[],reschedule:['target','due'],'cancel-followup':['target']};
-export type Operation=keyof typeof fields;
 export type DatabaseCommand={p_id:string;p_version:number;p_request:string;p_op:string;p_data:Record<string,string>};
 export function parseDatabaseCommand(input:unknown):DatabaseCommand{
  const o=object(input);exact(o,['id','version','requestId','operation','data']);
@@ -74,7 +73,6 @@ export function parseContactDetail(value:unknown):ContactDetail{
  followUps:array(o.follow_ups,200).map(v=>{const f=object(v);return {id:uuid(f.id),assignee:uuid(f.assigned),due:time(f.due),action:text(f.action,1,160),state:choice(f.state,['scheduled','completed','cancelled'] as const),completedAt:f.completed_at===null?null:time(f.completed_at),reason:f.reason===null?null:text(f.reason,1,40)};})};
 }
 export function parseWorkspace(value:unknown){const o=object(value);return {memberId:uuid(o.member_id),canCreate:bool(o.can_create),contacts:array(o.contacts,100).map(summary),nextCursor:o.next_cursor===null?null:uuid(o.next_cursor)};}
-export type ContactsWorkspace=ReturnType<typeof parseWorkspace>;
 export function parseReceipt(value:unknown,expected:string){const o=object(value);const id=uuid(o.id);if(id!==expected.toLowerCase())fail();return {id,version:integer(o.version,1)};}
 export function parseDuplicateResults(value:unknown){return array(value,20).map(v=>{const o=object(v);return {id:uuid(o.id),name:text(o.name,2,120)};});}
 export function parseAgenda(value:unknown){return array(value,100).map(v=>{const o=object(v);if(o.title!=='Private Contacts activity'||o.href!=='/modules/contacts'||o.delivery_enabled!==false)fail();return {id:uuid(o.id),title:'Private Contacts activity',href:'/modules/contacts',deliveryEnabled:false};});}

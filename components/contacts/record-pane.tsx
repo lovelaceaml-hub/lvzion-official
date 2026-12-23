@@ -13,7 +13,6 @@ import {BookOpen,CalendarDays,Check,ChevronLeft,Clock3,MessageCircle,Phone,Plus,
 const methodNames={unknown:'Not confirmed',text:'Text',phone:'Phone',email:'Email'};
 const modeNames={in_person:'in person',virtual:'online'};
 const reasons:Record<string,string>={rescheduled:'Rescheduled',agreed_cancellation:'Cancelled',do_not_contact:'Do not contact',paused:'Paused',closed:'Closed',archived:'Archived',share_removed:'Sharing ended'};
-export type RecordAction={op:string;data?:Record<string,string>};
 function stepDetail(f:Pick<FollowUp,'kind'|'mode'|'course'|'lessons'>){
  if(f.kind!=='study')return '';
  const lessons=f.course&&f.lessons?lessonsLabel(f.lessons.map(lesson=>({course:f.course!,lesson}))):'';
