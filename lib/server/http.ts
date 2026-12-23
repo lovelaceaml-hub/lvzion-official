@@ -2,7 +2,10 @@ import 'server-only';
 import { NextResponse } from 'next/server';
 import { sameOrigin } from '../contracts';
 import { settings } from './config';
+import { logFailure, safeCode } from '../failure-log.ts';
 export function reply(data: unknown,status=200) {
+ // A reply that says the server failed is recorded with its status and the app's own code, never the content.
+ if (status>=500) logFailure({source:'reply',status,code:safeCode((data as {code?:unknown}|null)?.code)});
  return NextResponse.json(data,{status,headers:{'Cache-Control':'private, no-store, max-age=0','Vary':'Cookie','X-Content-Type-Options':'nosniff'}});
 }
 export async function body(request: Request,maxBytes=8192): Promise<Record<string,unknown>> {
