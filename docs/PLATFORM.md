@@ -119,6 +119,17 @@ Roster rehearsal (never imports anything; never commit a real roster): `node --e
 
 The Supabase advisor reports "RLS enabled, no policy" on private tables (intended: they are reached only through checked functions), warnings for `authenticated` `SECURITY DEFINER` functions in enrollment and Church Display (each checks the member and permission), and leaked-password protection turned off. These are recorded, not suppressed. Do not open table access or remove checks to quiet the advisor.
 
+## Signed-in check
+
+**Live check** (`.github/workflows/live-check.yml`) runs every morning at 6:17 AM Pacific standard time, and by hand after each release: Actions, Live check, Run workflow. It never runs on a pull request. It runs the signed-out release checks. Then, as the test login, `scripts/check-signed-in.mjs` asks for the main member pages and their data, and `scripts/check-signed-in-screens.mjs` opens the main screens in a phone-size browser (390 x 844) and looks for page errors, server errors, a missing heading or bottom bar, and sideways scroll. Anthony chose this on December 23, 2026 ("Yes, full phone-size check").
+
+- **The login** is a member record named "Test login (automatic check)". It is Unassigned with no roles, so it has ordinary member access only and no real group or Talk space. Its address ends in `.invalid`, so it cannot receive mail or reset its password by email. In the app it appears in leaders' Unassigned lists and adds one to the Unassigned count: leave it there, do not place or merge it. Counts of real member use made outside the app must leave out addresses ending in `@check.lvz.invalid`.
+- **Reads only.** The browser stops every request that could save. The one exception is the list reads in Contacts, which use POST. Talk conversations are left out because opening one marks messages read.
+- **What it misses:** the sign-in form (the script signs in to Supabase Auth with the login's own password; the form and its protection are unchanged), buttons, saving, and what a placed member sees in Our Group and Talk. Browser tests with fictional members cover those before a release.
+- **Vercel key.** A Protection Bypass for Automation key labelled "lvz.app live check" lets this browser through Vercel's automated-traffic challenges. Whoever holds it can also open unreleased builds, so it lives only in GitHub Actions secrets and is sent only to lvz.app. It is for this check alone: the release steps above still use authorized Vercel access.
+- **Privacy.** GitHub Actions secrets: `LVZ_CHECK_EMAIL`, `LVZ_CHECK_PASSWORD`, `LVZ_CHECK_VERCEL_KEY`. The public log shows the name of each check, a status code and a reason, never page content or screenshots. The session is ended after each run.
+- **Switch it off** by disabling the workflow in Actions, setting `enabled=false` on the login's row in `app_private.account_links`, and removing the key in Vercel, Settings, Deployment Protection.
+
 ## LVZ Studio
 
 The [owner overview](https://lvz.app/studio) shows current module status and aggregate counts. Follow the links to work in the source app. The overview keeps occupied roster labels awaiting a match separate from open duty slots. Copy status shares only the displayed operational summary when the owner chooses to do so.

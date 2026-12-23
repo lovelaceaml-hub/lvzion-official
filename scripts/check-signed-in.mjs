@@ -1,0 +1,106 @@
+// Node 24. Signs in to lvz.app as the test login and asks for the main member pages and their data, the way
+// check-release-smoke.mjs does for signed-out visitors. Guide: docs/PLATFORM.md, Signed-in check.
+// These are plain GET requests; check-signed-in-screens.mjs then opens the screens in a phone-size browser. Neither
+// can book, post, message or mark anything read. The sign-in form is not covered. The repository and its run logs are public: the report holds only the names
+// below, a status and a reason. Never print a response body, an address from a response or a session.
+import {pathToFileURL} from 'node:url';
+import {createServerClient} from '@supabase/ssr';
+
+const production='https://lvz.app';
+const page=(name,path)=>({name,path,type:'text/html'});
+const data=(name,path)=>({name,path,type:'application/json'});
+
+/** The Monday of a day's week, which is how Preaching asks for a week. */
+export const mondayOf=day=>{const d=new Date(day+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);return d.toISOString().slice(0,10);};
+
+/** `day` is a Las Vegas date (YYYY-MM-DD). Talk conversations are left out: opening one marks messages read. */
+export const signedInChecks=day=>[
+ page('Home','/members'),
+ page('Study Rooms','/modules/study-rooms'),
+ page('Worship Duty','/modules/worship-duty'),
+ page('Work Mission','/modules/work-mission-prayer?team=brothers'),
+ page('Announcements','/modules/announcements'),
+ page('Preaching','/modules/preaching'),
+ page('Contacts','/modules/contacts'),
+ page('Our Group','/modules/group-goals'),
+ page('Talk','/talk'),
+ page('Notification settings','/settings/notifications'),
+ data('Member record','/api/members'),
+ data('Home cards','/api/members/experience'),
+ data('Study Rooms data','/api/study-rooms?day='+day),
+ data('Worship Duty data','/api/worship-duty'),
+ data('Brothers prayer data',`/api/morning-prayer?team=brothers&from=${day}&to=${day}`),
+ data('Sisters prayer data',`/api/morning-prayer?team=sisters&from=${day}&to=${day}`),
+ data('Announcements data','/api/announcements'),
+ data('Preaching data','/api/preaching?week='+mondayOf(day)),
+ data('Talk data','/api/talk'),
+ data('Notifications data','/api/notifications'),
+];
+
+async function problem(response,{type}){
+ if(response.headers.get('x-vercel-mitigated'))return 'refused by bot protection';
+ if(response.status>=300&&response.status<400)return 'redirected';
+ if(response.status!==200)return 'status';
+ if(response.headers.get('content-type')?.split(';',1)[0].trim().toLowerCase()!==type)return 'content type';
+ if(type==='application/json'){try{await response.json();}catch{return 'unreadable data';}}
+ return null;
+}
+
+/** Each failed request is tried once more, so one dropped connection is not reported as an outage.
+ * @param {{origin:string,cookie:string,day:string,headers?:Record<string,string>,fetcher?:(url:string,options:RequestInit)=>Promise<Response>,retryMs?:number}} options */
+export async function checkSignedIn({origin,cookie,day,headers={},fetcher=fetch,retryMs=5000}){
+ const once=async check=>{
+  try{
+   const response=await fetcher(origin+check.path,{method:'GET',redirect:'manual',headers:{...headers,cookie},signal:AbortSignal.timeout(15000)});
+   const reason=await problem(response,check);
+   if(!response.bodyUsed)await response.body?.cancel();
+   return {name:check.name,status:response.status,result:reason??'pass'};
+  }catch{return {name:check.name,status:0,result:'unreachable or too slow'};}
+ };
+ const run=async check=>{
+  const first=await once(check);
+  if(first.result==='pass')return first;
+  await new Promise(resolve=>setTimeout(resolve,retryMs));
+  return once(check);
+ };
+ const checks=signedInChecks(day),results=[];
+ for(let i=0;i<checks.length;i+=5)results.push(...await Promise.all(checks.slice(i,i+5).map(run)));
+ return {passed:results.every(r=>r.result==='pass'),results};
+}
+
+/** Signs in with the test login's own password and returns the cookies the site reads, plus a way to end the session. */
+async function openSession({url,key,email,password}){
+ const jar=new Map();
+ const client=createServerClient(url,key,{cookies:{
+  getAll:()=>[...jar].map(([name,value])=>({name,value})),
+  setAll:items=>{for(const {name,value} of items)if(value)jar.set(name,value);else jar.delete(name);},
+ }});
+ const {error}=await client.auth.signInWithPassword({email,password});
+ if(error)throw new Error('The test login could not sign in.');
+ return {cookies:[...jar].map(([name,value])=>({name,value})),close:()=>client.auth.signOut({scope:'local'})};
+}
+
+const line=(name,problem)=>console.log(problem?`FAIL  ${name}: ${problem}`:`PASS  ${name}`);
+
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+ const {LVZ_CHECK_SUPABASE_URL:url,LVZ_CHECK_SUPABASE_KEY:key,LVZ_CHECK_EMAIL:email,LVZ_CHECK_PASSWORD:password,LVZ_CHECK_VERCEL_KEY:vercelKey}=process.env;
+ let session;
+ try{
+  if(!url||!key||!email||!password||!vercelKey)throw new Error('The test login settings are missing.');
+  session=await openSession({url,key,email,password});
+  const headers={'x-vercel-protection-bypass':vercelKey};
+  const day=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles'}).format(new Date());
+  console.log('Pages and data');
+  const report=await checkSignedIn({origin:production,cookie:session.cookies.map(({name,value})=>`${name}=${value}`).join('; '),day,headers});
+  for(const r of report.results)line(r.name,r.result==='pass'?'':`${r.result} (${r.status})`);
+  console.log('Screens at phone size');
+  const {checkScreens}=await import('./check-signed-in-screens.mjs');
+  const screens=await checkScreens({origin:production,cookies:session.cookies,headers});
+  for(const r of screens.results)line(r.name,r.problems.join(', '));
+  if(!report.passed||!screens.passed)process.exitCode=1;
+ }catch(error){
+  // Other messages could hold an address or a header, so they are not printed.
+  console.log('FAIL  '+(error.message.startsWith('The test login')?error.message:'The check could not run.'));
+  process.exitCode=1;
+ }finally{await session?.close().catch(()=>{});}
+}
