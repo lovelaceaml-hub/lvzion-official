@@ -74,7 +74,6 @@ create or replace function app_private.holds_authority(p_member uuid) returns bo
  language sql stable set search_path='' as $$
  select exists(select 1 from app_private.role_assignments where member_id=p_member and ended_at is null)
   or exists(select 1 from app_private.module_access_grants where member_id=p_member and permission='manager' and ended_at is null)
-  or exists(select 1 from app_private.worship_service_editor_grants where member_id=p_member and ended_at is null)
   or exists(select 1 from app_private.worship_song_editor_grants where member_id=p_member and ended_at is null)
   or exists(select 1 from gp_private.capability_grants where member_id=p_member and ended_at is null)
   or exists(select 1 from mpg_private.team_leaders where member_id=p_member and ended_at is null)
