@@ -226,3 +226,32 @@ test('campaign controls fit narrow screens and remain usable with larger text in
   await expect(page.getByLabel('Who are you thanking?')).toBeFocused();
  }
 });
+
+test('folding, opening and turning the phone keep the card being read and the field being typed in',async({page})=>{
+ const state=fresh();
+ for(const [n,i] of state.items.entries())if(n%2)i.message='A longer fictional thank you. '.repeat(9);
+ await api(page,state);
+ await page.setViewportSize({width:466,height:678});
+ await page.goto('/mothers-love');
+ const cards=page.locator('.ml-card');await expect(cards).toHaveCount(100);
+ const card=cards.nth(40);
+ await card.evaluate(el=>window.scrollTo(0,el.getBoundingClientRect().top+scrollY-120));
+ await page.waitForTimeout(100);
+ for(const [width,height] of [[669,951],[951,669],[466,678],[678,466]] as const){
+  await page.setViewportSize({width,height});
+  await expect.poll(async()=>Math.abs((await card.boundingBox())!.y-120),{message:`card at ${width}px`}).toBeLessThan(3);
+ }
+ // Side by side, a short card keeps its own spacing: its chips do not stretch to the taller neighbor.
+ await page.setViewportSize({width:669,height:951});
+ const heights=await page.locator('.ml-chips li').evaluateAll(list=>list.map(el=>el.getBoundingClientRect().height));
+ expect(Math.max(...heights)-Math.min(...heights)).toBeLessThan(1);
+
+ await page.goto('/mothers-love/send');
+ const message=page.getByRole('textbox',{name:/Message/});
+ await message.fill('A fictional draft.');
+ for(const [width,height] of [[951,669],[466,678],[669,951],[678,466]] as const){
+  await page.setViewportSize({width,height});
+  await expect(message,`field at ${width}px`).toBeInViewport({ratio:.9});
+  await expect(message).toBeFocused();await expect(message).toHaveValue('A fictional draft.');
+ }
+});

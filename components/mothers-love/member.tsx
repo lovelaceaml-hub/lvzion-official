@@ -3,7 +3,7 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import {FrameControls} from '../app-frame';
 import {Heart,Plus,X} from '../home-icons';
 import {EmptyState,PageHeading} from '../ui-kit';
-import {RecognitionCard,SendForm,useFeed} from './parts';
+import {RecognitionList,SendForm,useFeed} from './parts';
 
 /** Member page inside the app frame (near-colorless lvz.app look; expression colors only as markers). */
 export default function MothersLoveMember(){
@@ -21,7 +21,7 @@ export default function MothersLoveMember(){
    {error&&!feed&&<button type="button" className="ui-button ui-button-quiet" onClick={()=>void reload()}>Try again</button>}
    {!feed&&!error&&<p className="ui-hint" role="status">Loading recognitions…</p>}
    {feed&&!feed.settings.collectionOpen&&<p className="ui-hint">Sending is closed.</p>}
-   {feed&&(items.length?<div className="ml-list">{items.map(i=><RecognitionCard key={i.id} item={i} busy={Boolean(busy)} onHeart={heart}/>)}</div>
+   {feed&&(items.length?<RecognitionList items={items} busy={Boolean(busy)} onHeart={heart}/>
     :<EmptyState icon={<Heart/>} title={feed.settings.mode==='neutral'?'Recognitions are resting for now.':'No recognitions yet.'}/>)}
    {feed&&!end&&<p className="ml-more"><button type="button" className="ui-button ui-button-quiet" disabled={Boolean(busy)} onClick={()=>void more()}>{busy==='older'?'Loading…':'Show older'}</button></p>}
    <nav className="ml-links" aria-label="Mother’s Love resources"><a className="ui-link" href="/mothers-love/expressions">The nine expressions</a><a className="ui-link" href="/mothers-love/sharing">Sharing guide</a><a className="ui-link" href="/mothers-love">Public page</a></nav>

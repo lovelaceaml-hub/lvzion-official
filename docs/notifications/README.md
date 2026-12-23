@@ -56,7 +56,8 @@ Released on December 18, 2026 ([production record](../HANDOFF.md#production)). H
 
 ## Not yet done
 - Old Worship Duty calendar links show a "moved" entry at the Worship Duty switch (named request then).
-- Never yet checked: a real phone receiving a notification, a real calendar subscribing.
+- Checked December 23, 2026 UTC: the sender woke every five minutes with 200 answers and no failures. On the live site, the phone-side worker showed a test push, replaced an expired one with the generic line and dropped a link to another site. This used Chromium's simulated push. The calendar file from the feed code passed an independent calendar reader, including an all-day item and long titles.
+- Never yet checked: a real phone receiving a notification, a real calendar subscribing. No member had registered a phone or created a calendar link by that date. Both need a signed-in member on their own device.
 
 ## Merging duplicate members
 

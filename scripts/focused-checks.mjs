@@ -31,7 +31,7 @@ export const AREAS = [
   {key: 'concert', src: /concert|outreach|rsvp|qr/i, tests: /^(concert|qr-session)/},
   {key: 'contacts', src: /contacts/i, tests: /^(contacts|group-contacts)/, extra: ['browser:frame']},
   {key: 'announcements', src: /announcement/i, tests: /^announcements/, extra: ['browser:frame']},
-  {key: 'mothers-love', src: /mothers[-_]?love|public[-_]kit/i, tests: /^mothers-love/},
+  {key: 'mothers-love', src: /mothers[-_]?love|public[-_]kit|components\/keep-place\./i, tests: /^mothers-love/},
   {key: 'display', src: /display/i, tests: /^display/},
   {key: 'media-team', src: /media[-_]team/i, tests: /^media-team/},
   {key: 'platform-cron-receipts',

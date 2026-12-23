@@ -4,6 +4,7 @@ import {EXPRESSIONS,MAX_MESSAGE,MAX_NAME,expressionById} from '../../lib/mothers
 import {parseFeed,type Feed,type FeedItem} from '../../lib/mothers-love/contract';
 import {countGraphemes} from '../../lib/public-kit/graphemes';
 import {needsHold} from '../../lib/public-kit/hold';
+import {useKeepPlace} from '../keep-place';
 import {recognitionPicture,shareRecognition} from './share-picture';
 
 export type Mode='public'|'member';
@@ -57,6 +58,13 @@ export function RecognitionCard({item,onHeart,busy,preview=false}:{item:FeedItem
   <ExpressionChips ids={item.expressionIds} small/>
   {!preview&&<footer><time dateTime={item.firstPublishedAt}>{when(item.firstPublishedAt)}</time><span className="ml-card-actions"><ShareButton key={JSON.stringify([item.recipient,item.message,item.expressionIds])} item={item}/>{onHeart&&<HeartButton item={item} disabled={busy} onToggle={()=>onHeart(item)}/>}</span></footer>}
  </article>;
+}
+
+/** The feed's cards. The card being read stays put when the phone folds, opens or turns. */
+export function RecognitionList({items,busy,onHeart}:{items:FeedItem[];busy:boolean;onHeart:(item:FeedItem)=>void}){
+ const list=useRef<HTMLDivElement>(null);
+ useKeepPlace(list,'.ml-card');
+ return <div ref={list} className="ml-list">{items.map(i=><RecognitionCard key={i.id} item={i} busy={busy} onHeart={onHeart}/>)}</div>;
 }
 
 /** Latest 100 with Show older; checks for new ones every 10 seconds while the page is visible. */
@@ -144,6 +152,7 @@ export function SendForm({mode,memberName,open,onSent,onSending,recent}:{mode:Mo
  const messageLimit=useId();
  const form=useRef<HTMLFormElement>(null),heading=useRef<HTMLHeadingElement>(null);
  const previousStep=useRef(step);
+ useKeepPlace(form);
  useEffect(()=>{
   if(step===previousStep.current)return;
   previousStep.current=step;

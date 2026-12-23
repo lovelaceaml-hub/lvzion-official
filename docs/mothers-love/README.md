@@ -99,6 +99,18 @@ The old 11-screen TV is rebuilt as lvz.app's own files in `public/mothers-love/t
 
 The native slide is live in Church Display. The campaign song was copied to private display storage. Release checks completed all 11 screens without audio or feed failures. The physical TV and phone checks are outstanding. Church Display can use a longer slide duration around services.
 
+### Live check, December 23, 2026 UTC
+
+Checked against production `bf831dbd` without sending anything:
+
+- The public feed, Send, guides, poster and sign-in pages fit six phone and Duo sizes in light and dark, with no side scrolling, browser errors or undersized controls. This was Chromium emulation, not a phone.
+- Show older reached all 495 published recognitions. Send kept its draft, picks and preview while folding and after a reload. Share made the picture without the sender. The old home, recognize and expressions addresses redirect.
+- The TV and its song played for a minute at 1920 by 1080, and Church Display handed over from the video to the campaign. No failed requests.
+- No recognition or heart had been sent on LVZ since the switch, so the first genuine one is still to be watched from sending to the TV.
+- Two faults were found and fixed after this check: unfolding or turning the phone lost the card being read and could hide the message field, and a short card's expression labels stretched beside a taller card.
+
+Still needs hardware: Safari on the phone (share sheet, heart, keyboard) and the lobby TV (picture, sound after one tap, a day of running).
+
 ## One-time copy (slice 5)
 
 Anthony chose to move everything (ml-d05). The copy is a script, never a migration or app code (AGENTS.md, "One-time data moves"): `scripts/mothers-love-copy/copy.mjs` with its SQL in `scripts/mothers-love-copy/sql.mjs`.
