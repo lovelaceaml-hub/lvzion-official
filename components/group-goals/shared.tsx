@@ -37,6 +37,8 @@ export function Reactions({type,id,reactions,send,label}:{type:'log';id:string;r
 /** Five figures in a row: times, hours, people, studies, fruits. */
 export function TotalsRow({totals,label}:{totals:Totals;label:string}){
  const cells:[string,string|number][]=[['Times out',totals.preachingTimes],['Hours',hours(totals.preachingMinutes)],['People',totals.peoplePreached],['Studies',totals.studies],['Fruits',totals.fruits]];
+ // A row of five zeros says less than one short line.
+ if(!totals.preachingTimes&&!totals.preachingMinutes&&!totals.peoplePreached&&!totals.studies&&!totals.fruits)return <p className="gg-fine" aria-label={label}>Nothing logged yet</p>;
  return <dl className="gg-totals" aria-label={label}>{cells.map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
 }
 

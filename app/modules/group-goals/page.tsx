@@ -177,7 +177,7 @@ function GroupWorkspace({group,setGroup,tab,setTab}:{group:string;setGroup:(id:s
 
  const me=data.me;
  const where=me.groupId?[me.groupName,me.inGroup?(me.unitName??'No unit'):'Group you lead'].filter(Boolean).join(' · '):'Not placed in a group yet';
- const heading={eyebrow:current==='overview'?dayLabel(data.today):'Our Group',title:headings[current]};
+ const heading={eyebrow:current==='overview'?dayLabel(data.today):undefined,title:headings[current]};
  const full={...data,hub:data.hub??EMPTY_HUB};
  const needsHub=current==='students'||current==='care'||current==='calendar';
  const onWeek=(next:string)=>{if(next===week)return;leaderSequence.current++;setLeaders(null);setWeek(next);};
