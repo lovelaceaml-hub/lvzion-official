@@ -47,7 +47,7 @@ Every change needs a reason, is audited and is checked against the current versi
 
 **Deferred, December 23, 2026.** Study Rooms does not switch on January 1. The project coordinator decided this on the readiness check below. January 1 was Anthony's plan choice sr-d08, and he can still ask for it by the end of December 28 Pacific. Until a new date is set, the [current calendar](https://lvrooms.web.app) takes every booking, both dates here stay unset, and the cutoff pull request stays on hold.
 
-**Measure for a new date.** Enough of the people who really book rooms, and the room managers, have signed in to lvz.app. Compare the people who booked on the current calendar in the last eight weeks with those who have signed in. Counts only, never names. The booker count is not taken yet: it needs read access to that calendar's database.
+**Measure for a new date.** Enough of the people who really book rooms, and the room managers, have signed in to lvz.app. Compare the people who booked on the current calendar in the last eight weeks with those who have signed in. Counts only, never names. The booker count is open. Take it when a new date is in sight. It needs Anthony's approval for read access to that calendar's database.
 
 Below, **T** is the first day to book here. Three decisions are needed: the booking dates (steps 3 and 5 together), closing the separate legacy Rooms writer (step 4), and changing the lobby TV source (step 6).
 
@@ -63,7 +63,7 @@ The main legacy scheduler uses `HANDOVER.lastDay` to close member booking, Admin
 
 | Item | Result |
 | --- | --- |
-| Members who can sign in | **Blocker: 3 of 75 active members (December 23).** The old page needs no account. After the switch only those three could book directly |
+| Members who can sign in | **Blocker: 3 of 75 active members (December 23).** The old page needs no account. This figure is a snapshot, so count again before the new date |
 | Manager coverage | **Gap: the owner only.** 17 group leaders, 2 unit leaders and 4 pastoral staff hold appointments (a person can hold more than one), none with a linked sign-in yet |
 | Rooms, whiteboards and TVs | Match: 4 rooms, 5 whiteboards, 3 TVs in both |
 | Weekly service times | Match: Tuesday 7:30 to 8:30 PM; Saturday 10:00 to 11:00 AM, 2:30 to 3:30 PM and 7:30 to 8:30 PM. No special dates or closures here; none configured in the main legacy scheduler. Confirm whether January 1 or 2 has any extra service |
