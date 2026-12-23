@@ -123,7 +123,7 @@ The Supabase advisor reports "RLS enabled, no policy" on private tables (intende
 
 **Live check** (`.github/workflows/live-check.yml`) runs every morning at 6:17 AM Pacific standard time, and by hand after each release: Actions, Live check, Run workflow. It runs the signed-out release checks, then `scripts/check-signed-in.mjs` signs in as the test login and asks for the main member pages and their data.
 
-- **The login** is a member record named "Test login (automatic check)". It is Unassigned with no roles, so it has ordinary member access only and no real group or Talk space. Its address ends in `.invalid`, so it cannot receive mail or reset its password by email. Member counts and reports leave out addresses ending in `@check.lvz.invalid`.
+- **The login** is a member record named "Test login (automatic check)". It is Unassigned with no roles, so it has ordinary member access only and no real group or Talk space. Its address ends in `.invalid`, so it cannot receive mail or reset its password by email. In the app it appears in leaders' Unassigned lists and adds one to the Unassigned count. Counts of real member use made outside the app must leave out addresses ending in `@check.lvz.invalid`.
 - **Reads only.** Every request to lvz.app is a GET. Talk conversations are left out because opening one marks messages read.
 - **The sign-in form is not covered.** The script signs in to Supabase Auth with the login's own password. The form and its protection are unchanged.
 - **What it misses:** a blank screen, a broken button or a layout problem. Browser tests with fictional members cover those before a release.
