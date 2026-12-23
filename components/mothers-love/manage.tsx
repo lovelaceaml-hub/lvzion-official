@@ -139,7 +139,7 @@ function InsightsView(){
  return <section aria-label="Insights">
   {error&&<p className="ui-notice" data-tone="danger" role="alert">{error}</p>}
   <Segmented label="Period" value={span} onChange={setSpan} options={[['week','This week'],['month','This month'],['all','All time']] as const}/>
-  <StatGrid label="Totals"><StatTile label="Recognitions" value={a.recognitions}/><StatTile label="Expressions" value={a.expressionTotal}/><StatTile label="Hearts (published)" value={i.hearts}/></StatGrid>
+  <StatGrid label="Totals"><StatTile label="Recognitions" value={a.recognitions}/><StatTile label="Expressions" value={a.expressionTotal}/><StatTile label="Hearts, all time" value={i.hearts}/></StatGrid>
   <p className="ui-hint">Weeks start on Sunday in Las Vegas. A recognition counts once published. Invalidating it removes it from the totals.</p>
   <h2 className="ui-section-title">By expression</h2><Bars counts={a.expressionCounts}/>
   <h2 className="ui-section-title">Last 12 weeks</h2>

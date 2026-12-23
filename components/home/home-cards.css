@@ -3,4 +3,4 @@
 .lvz-home-cards:empty{display:none}
 .lvz-home-card .ui-section-head{flex-wrap:wrap}
 .lvz-home-card-actions{display:inline-flex;align-items:center;gap:var(--lvz-space-3)}
-.lvz-home-card-hide{color:var(--lvz-ink-quiet)}
+.lvz-home-card-hide{min-width:44px;color:var(--lvz-ink-quiet)}

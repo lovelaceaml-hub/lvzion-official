@@ -108,6 +108,8 @@ Checked against production `bf831dbd` without sending anything:
 - The TV and its song played for a minute at 1920 by 1080, and Church Display handed over from the video to the campaign. No failed requests.
 - No recognition or heart had been sent on LVZ since the switch, so the first genuine one is still to be watched from sending to the TV.
 - Two faults were found and fixed after this check: unfolding or turning the phone lost the card being read and could hide the message field, and a short card's expression labels stretched beside a taller card.
+- The owner's signed-in pages were opened read-only at the Duo sizes: Recognitions, all four Manage tabs, Church Display, Notifications, Calendar link, Talk and Home. All loaded without side scrolling. Nothing waited in Review, sending was open and the mode was Normal. The native Duo simulator was not run because the Mac was waiting for permission to open it.
+- Insights keeps lasting totals (520 recognitions and 1,245 expressions), so they are higher than the 496 stored records. Hearts have no period, so the tile now says all time.
 
 Still needs hardware: Safari on the phone (share sheet, heart, keyboard) and the lobby TV (picture, sound after one tap, a day of running).
 

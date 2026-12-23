@@ -5,9 +5,10 @@ import {PageHeading} from './ui-kit';
 import {CalendarDays} from './home-icons';
 import './appearance.css';
 import './notification-settings.css';
+import {MY_WEEK} from '../lib/home/member-area';
 
 type Link={link:{https:string;webcal:string}|null;createdAt:string|null;lastReadAt:string|null};
-const controls={title:'Calendar link',left:{label:'Home',icon:'calendar' as const,href:'/members'},right:{label:'Settings',icon:'contrast' as const,href:'/appearance'}};
+const controls={title:'Calendar link',left:{label:'My Week',icon:'calendar' as const,href:MY_WEEK},right:{label:'Settings',icon:'contrast' as const,href:'/appearance'}};
 
 /** Settings > Calendar link (docs/notifications/PRIVACY.md section 3): Copy, Add to calendar, Reset, Remove. */
 export default function CalendarLinkSettings(){

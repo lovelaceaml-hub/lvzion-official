@@ -8,8 +8,9 @@ import {ACTION_WORDS,STATUS_ORDER,STATUS_WORDS,parseSwitches,targetsFor,type Swi
 import './appearance.css';
 import './notification-settings.css';
 import './module-switches.css';
+import {MY_WEEK} from '../lib/home/member-area';
 
-const controls={title:'App switches',left:{label:'Home',icon:'calendar' as const,href:'/members'},right:{label:'Settings',icon:'contrast' as const,href:'/appearance'}};
+const controls={title:'App switches',left:{label:'My Week',icon:'calendar' as const,href:MY_WEEK},right:{label:'Settings',icon:'contrast' as const,href:'/appearance'}};
 const when=(iso:string)=>new Date(iso).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
 
 /** Settings > Open, pause or retire apps (owner only, plan hm-p03). Every change needs a reason and is logged. */
