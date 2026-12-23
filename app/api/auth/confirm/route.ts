@@ -9,7 +9,7 @@ export async function POST(request:Request){try{
  // existing record and must never start a new profile.
  if(input.type!=='recovery'&&typeof input.ticket==='string'&&/^[0-9a-f]{64}$/.test(input.ticket)){jar.set('lvz-invitation',input.ticket,opts);return reply({ok:true,next:'/activate'});}
  const choose=input.first==='1'||input.type==='signup'?'/reset-password?choose=first':'/reset-password?choose=new';
- if(input.type==='signup'){try{await completeEnrollment(client);}catch{await client.auth.signOut({scope:'local'});return reply({error:'This email is already on a member record. Ask your group leader to send you an invitation.'},409);}}
+ if(input.type==='signup'){try{await completeEnrollment(client);}catch{await client.auth.signOut({scope:'local'});return reply({error:'This email is already on a member record. Ask your group leader in person to connect it.'},409);}}
  if(input.type==='recovery'||input.type==='signup'){
   const claims=await client.auth.getClaims();if(claims.error||typeof claims.data?.claims.session_id!=='string')throw new Error('Verified session required.');
   jar.set('lvz-recovery',flowProof(result.data.user.id,claims.data.claims.session_id,'recovery'),opts);

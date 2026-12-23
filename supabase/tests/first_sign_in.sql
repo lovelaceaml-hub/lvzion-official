@@ -29,15 +29,21 @@ create function pg_temp.merge(keep integer,away integer) returns jsonb language 
  select pg_temp.send(jsonb_build_object('action','merge','keepId',pg_temp.m(keep),'mergeId',pg_temp.m(away),'reason','Suggested match confirmed'))$$;
 
 -- 1. Limits.
-select pg_temp.pass((select bool_and(public.consume_link_limits(pg_temp.h('net'),pg_temp.h('person-'||n))) from generate_series(1,200)n),'200 people on one network each get a link');
-select pg_temp.pass(not public.consume_link_limits(pg_temp.h('net'),pg_temp.h('person-201')),'the next one in the same 15 minutes waits');
-select pg_temp.pass((select bool_and(public.consume_link_limits(pg_temp.h('net2'),pg_temp.h('one'))) from generate_series(1,10)n) and not public.consume_link_limits(pg_temp.h('net3'),pg_temp.h('one')),'one address gets at most 10 links from any network');
+select pg_temp.pass((select bool_and(public.consume_link_limits(pg_temp.h('net'),pg_temp.h('person-'||n))='ok') from generate_series(1,200)n),'200 people on one network each get a link');
+select pg_temp.pass(public.consume_link_limits(pg_temp.h('net'),pg_temp.h('person-201'))='busy','the next one in the same 15 minutes waits');
+select pg_temp.pass((select bool_and(public.consume_link_limits(pg_temp.h('net2'),pg_temp.h('one'))='ok') from generate_series(1,5)n) and public.consume_link_limits(pg_temp.h('net3'),pg_temp.h('one'))='busy','one address gets at most 5 links in 15 minutes from any network');
+insert into app_private.auth_attempt_buckets select pg_temp.h('daily'),floor(extract(epoch from now())/900)-10,8;
+select pg_temp.pass(public.consume_link_limits(pg_temp.h('net4'),pg_temp.h('daily'))='day','and at most 8 in a day');
+select pg_temp.pass((select bool_and(public.consume_new_link()) from generate_series(1,40)n) and not public.consume_new_link(),'unknown addresses use at most 40 emails a day');
+select pg_temp.pass(not public.mail_refused(),'no refused email yet');
+select public.mail_refused(true);select public.mail_refused(true);
+select pg_temp.pass(public.mail_refused() and (select count(*) from app_private.audit_events where operation='account.mail_refused')=1,'refused emails are recorded once an hour');
 select pg_temp.pass((select bool_and(public.consume_auth_limits(pg_temp.h('wifi'),pg_temp.h('good-'||n))) and count(public.release_auth_attempt(pg_temp.h('wifi'),pg_temp.h('good-'||n))::text)=100 from generate_series(1,100)n),'100 correct passwords on one network all pass');
 select pg_temp.pass(not exists(select 1 from app_private.auth_attempt_buckets where key_hash in (select pg_temp.h('good-'||n) from generate_series(1,100)n) or key_hash=pg_temp.h('wifi')),'a correct password leaves nothing counted');
 select pg_temp.pass((select bool_and(public.consume_auth_limits(pg_temp.h('bad'),pg_temp.h('guess'))) from generate_series(1,10)n) and not public.consume_auth_limits(pg_temp.h('bad'),pg_temp.h('guess')),'wrong passwords still stop at 10');
 select public.consume_auth_limits(pg_temp.h('bad'),pg_temp.h('own'));select public.release_auth_attempt(pg_temp.h('bad'),pg_temp.h('own'));
 select pg_temp.pass((select attempts from app_private.auth_attempt_buckets where key_hash=pg_temp.h('bad'))=11,'a correct password gives back only its own try');
-select pg_temp.pass(not has_function_privilege('authenticated','public.consume_link_limits(text,text)','execute') and not has_function_privilege('anon','public.release_auth_attempt(text,text)','execute') and not has_function_privilege('anon','public.signup_matches()','execute'),'the browser cannot call the limits, or the matches signed out');
+select pg_temp.pass(not has_function_privilege('authenticated','public.consume_link_limits(text,text)','execute') and not has_function_privilege('anon','public.release_auth_attempt(text,text)','execute') and not has_function_privilege('anon','public.signup_matches()','execute') and not has_function_privilege('authenticated','public.mail_refused(boolean)','execute') and not has_function_privilege('authenticated','public.consume_new_link()','execute'),'the browser cannot call the limits, or the matches signed out');
 
 -- 2. Who sees suggestions, and what they see.
 select pg_temp.says('select pg_temp.found(103)','Not authorized','a group leader does not see them');
@@ -50,13 +56,19 @@ select pg_temp.pass(pg_temp.hint(208)->'matches'->0->>'id'=pg_temp.m(207)::text 
 select pg_temp.pass(pg_temp.found(105)::text !~ 'example\.invalid','no email is returned');
 
 -- 3. Matching.
-select set_config('first.id',pg_temp.merge(202,201)->>'merge',true);
+select pg_temp.says('select pg_temp.merge(202,201)','Only the owner can connect','pastoral staff cannot connect a login to a leader''s record');
+create function pg_temp.owner(body jsonb) returns jsonb language plpgsql as $$begin perform pg_temp.login(104);return public.member_merge_command(jsonb_build_object('requestId',gen_random_uuid(),'action','merge','keepId',pg_temp.m(202),'mergeId',pg_temp.m(201),'reason','Checked in person')||body);end $$;
+select pg_temp.says('select pg_temp.owner(''{}'')','Check in person first: this record leads','the owner is asked a second time');
+select pg_temp.pass((pg_temp.hint(201)->'matches'->0->>'prepared')::boolean and (pg_temp.found(104)->>'owner')::boolean and not (pg_temp.found(105)->>'owner')::boolean,'the screen knows a sign-in is ready, and who the owner is');
+select set_config('first.id',pg_temp.owner('{"checked":true}')->>'merge',true);
 select pg_temp.pass((select auth_user_id from app_private.account_links where member_id=pg_temp.m(202))=pg_temp.u(201),'the sign-up''s login replaces the prepared one nobody used');
 select pg_temp.pass(pg_temp.hint(201) is null and (select status from public.members where id=pg_temp.m(201))='inactive','the sign-up leaves the queue');
 select pg_temp.pass(not exists(select 1 from app_private.audit_events where operation='member.merge' and after_state::text ~ '99999999'),'the audit holds no login id');
 select pg_temp.send(jsonb_build_object('action','undo','mergeId',current_setting('first.id'),'reason','Two different people'));
 select pg_temp.pass((select auth_user_id from app_private.account_links where member_id=pg_temp.m(202))=pg_temp.u(202) and (select auth_user_id from app_private.account_links where member_id=pg_temp.m(201))=pg_temp.u(201),'undo puts both logins back');
 select pg_temp.says('select pg_temp.merge(206,201)','Both records have a login','a login in use is never replaced');
+update app_private.role_assignments set ended_at=greatest(now(),appointed_at+interval '1 millisecond'),ended_by=pg_temp.m(104) where member_id=pg_temp.m(202);
+select pg_temp.says('select pg_temp.merge(202,201)','already has a sign-in ready under another email','a prepared login is not replaced in one tap');
 select set_config('first.zoe',pg_temp.merge(203,204)->>'merge',true);
 select pg_temp.pass((select auth_user_id from app_private.account_links where member_id=pg_temp.m(203))=pg_temp.u(204) and (select status from public.members where id=pg_temp.m(203))='intake','a sign-up joins an Unassigned record a leader added');
 select pg_temp.says('select pg_temp.merge(201,208)','Keep an active record','one sign-up is never merged into another');

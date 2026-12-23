@@ -2,9 +2,11 @@ import 'server-only';
 import { createHmac } from 'node:crypto';
 import { authAdminClient } from './supabase';
 import { settings } from './config';
+const WAIT='Too many people are trying from this network right now. Wait 15 minutes, or switch from Wi-Fi to your phone’s own data.';
+const DAY='This email has had several links today. Open the newest one, or try again tomorrow.';
 /** Too many tries from one network or for one address. Safe to show: it says nothing about any account. */
 export class BusyError extends Error {
- constructor(){super('Too many people are trying from this network right now. Wait 15 minutes, or switch from Wi-Fi to your phone’s own data.');}
+ constructor(message=WAIT){super(message);}
 }
 function keys(request:Request,identifier:string,channel:string) {
  const c=settings();
@@ -20,7 +22,8 @@ export async function consumeLoginLimit(request:Request,identifier:string,channe
  const admin=authAdminClient();
  const {data,error}=await admin.rpc(channel==='link'?'consume_link_limits':'consume_auth_limits',keys(request,identifier,channel));
  if(error) throw new Error('Rate limiting unavailable.');
- if(data!==true) throw new BusyError();
+ if(data==='day') throw new BusyError(DAY);
+ if(data!==true&&data!=='ok') throw new BusyError();
  return admin;
 }
 /** A correct password gives back the try it used. Failing to give it back never fails the sign-in. */

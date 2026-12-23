@@ -128,9 +128,10 @@ try{
  await post(matched,'/api/auth/sign-in',{identifier:matchSignup.email,password:signup.password});
  check('the person signs in once more and opens the existing record',(await workspace(matched)).data.self?.id===recordId);
  const down=await post(await context(),'/api/auth/sign-up',{firstName:'Quota',lastName:'Reached',email:'quota-reached@example.invalid'});
- check('when the mail service refuses, the person is told instead of waiting for a link',down.status===503&&down.data.error.includes('Email is not going out'));
+ check('when the mail service refuses, the person is told instead of waiting for a link',down.status===503&&down.data.error.includes('could not send your email')&&sql("select count(*) from app_private.audit_events where operation='account.mail_refused'")==='1');
+ check('and the password page warns everyone the same way',(await post(await context(),'/api/auth/recover',{identifier:'nobody@example.invalid'})).data.message.includes('having trouble'));
  sql('delete from app_private.auth_attempt_buckets');const rate=await context();let last;for(let i=0;i<12;i++)last=await post(rate,'/api/auth/sign-up',{...signup,email:'rate-probe@example.invalid'});
- check('one address gets at most 10 links, then an honest wait message',last.status===429&&last.data.error.includes('Wait 15 minutes')&&messages('rate-probe@example.invalid').length===10);
+ check('one address gets at most 5 links, then an honest wait message',last.status===429&&last.data.error.includes('Wait 15 minutes')&&messages('rate-probe@example.invalid').length===5);
  console.log(`PASS: ${passes} real local signup/Auth/PostgREST/Next.js/SMTP assertions.`);
 }catch(e){console.error('SIGNUP INTEGRATION FAILURE: '+e.message);process.exitCode=1;}finally{await Promise.all(contexts.map(c=>c.dispose()));}
 function resultGeneric(){return 'If we can use that email, a link is on its way. Open it on any phone or computer to choose your password.';}

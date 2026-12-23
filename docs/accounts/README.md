@@ -22,14 +22,16 @@ Built December 23, 2026 and waiting for release (see [Status](#status)). Anthony
 - **An email that already has a login** (including one prepared in advance) gets a link to that login, whatever name was typed.
 - **Any other email** starts a new Unassigned profile once its link is opened.
 - The answer on screen is the same in both cases, so nobody learns whether an email is on file.
-- **An email saved on a member record that has no login** is never linked by itself. The person is asked to get an invitation from their group leader.
+- **An email saved on a member record that has no login** is never linked by itself. The person is asked to see their group leader, who connects it.
 - Choosing a password signs out every other browser and keeps the one holding the link signed in.
 
 **Prepared logins.** `scripts/member-login-sql.mjs` turns a private list of member ids and proven emails into one all-or-nothing database change: a login with no password, unconfirmed, with nothing emailed. It refuses a member or an email that already has a login, and it audits each account as `account.prepared`. Its undo removes only logins nobody has used. Keep the list and the SQL out of Git. When a prepared or signed-up member first opened their link is `email_confirmed_at` in Auth; `last_sign_in_at` later than that means they came back.
 
-**Suggested match (Manage › Placement).** For each new sign-up, pastoral staff, member administrators and the owner see the email used, any Concert RSVP made with that email and the records that may be the same person, with the reason (same name, very close name, first name only on file, same first name). Records that lead others carry a **Leader** tag, and sign-ups that may be a leader come first. **Same person** joins the sign-up to that record through the ordinary merge, so it is audited and can be undone in **Duplicates**. The person signs in once more and opens their own record. A suggestion never joins anyone by itself. If nobody fits, choose from the roster, or place the person as new.
+**Suggested match (Manage › Placement).** For each new sign-up, pastoral staff, member administrators and the owner see the email used, any Concert RSVP made with that email and the records that may be the same person, with the reason (same name, very close name, first name only on file, same first name). Records that lead others carry a **Leader** tag, and sign-ups that may be a leader come first. **Same person** joins the sign-up to that record through the ordinary merge, so it is audited and can be undone in **Duplicates**. The person signs in once more and opens their own record. A suggestion never joins anyone by itself. If the record already has a sign-in ready under another email, the reviewer is told that using it is the right way, and has to confirm an in-person check before replacing it. Only the owner can connect a login to a record that leads others, also after that check. If nobody fits, choose from the roster, or place the person as new.
 
 **Busy networks.** Links and passwords have separate limits, and a correct password no longer counts toward the limit, so a full church can sign in on one Wi-Fi. Someone over a limit is told to wait 15 minutes or switch to their phone's own data.
+
+**Daily email limit.** The mail plan sends 100 emails a day. One address gets at most 5 links in 15 minutes and 8 a day, and addresses with no login share 40 a day, so nobody can use up the emails that members need. When the mail service refuses an email, the page says it could not be sent and to try again tomorrow. It is recorded as `account.mail_refused` in the audit log (at most once an hour) and in the server log.
 
 Requests submitted before this change stay in **Manage › Access**. A reviewer verifies the person, chooses the existing record and can prepare an invitation from there.
 
@@ -121,7 +123,7 @@ Migration `supabase/migrations/20261218020000_accounts_onboarding_drive.sql` (ad
 
 Migration `supabase/migrations/20261218171500_member_duplicate_merge.sql` (additive, applied December 18, 2026). Table `app_private.member_merges` (what each merge moved, for undo; no browser access); functions `public.member_duplicates()` and `public.member_merge_command(jsonb)` (`merge`, `undo`). Rollback: undo any live merge in the app, then redeploy the earlier build.
 
-Migration `supabase/migrations/20261225010000_first_sign_in.sql` (not applied yet). Adds `consume_link_limits`, `release_auth_attempt` (server only) and `signup_matches()` (merge reviewers only), and updates `member_merge_command` so an unused prepared login gives way to the one the person uses, with undo putting it back. Apply it before the build that calls it. Rollback: redeploy the earlier build; the functions can stay.
+Migration `supabase/migrations/20261225010000_first_sign_in.sql` (not applied yet). Adds `consume_link_limits`, `consume_new_link`, `mail_refused`, `release_auth_attempt` (server only) and `signup_matches()` (merge reviewers only), and updates `member_merge_command` so an unused prepared login gives way to the one the person uses, with undo putting it back. Apply it before the build that calls it. Rollback: redeploy the earlier build; the functions can stay.
 
 ## Checks
 

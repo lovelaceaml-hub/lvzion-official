@@ -50,6 +50,17 @@ try{
  check('and opens their existing record',(await (await start.get('/api/members')).json()).self?.id===member(502));
  const unknown=await post(await context(),'/api/auth/sign-up',{firstName:'New',lastName:'Person',email:'new-person@example.invalid'});
  check('the answer is the same whether or not the email is on file',said.status===200&&JSON.stringify(said.data)===JSON.stringify(unknown.data));
+ // Around the app: anyone can call Auth itself, because its address and publishable key are public.
+ const anon=JSON.parse(readFileSync(root+'/credentials.json','utf8')).anon,strange='Strangers-Own-Choice-1!';
+ const auth=async(path,body)=>{const r=await fetch('http://127.0.0.1:54321/auth/v1/'+path,{method:'POST',headers:{apikey:anon,'content-type':'application/json'},body:JSON.stringify(body)});return {status:r.status,body:await r.json().catch(()=>null)};};
+ const row=n=>sql(`select coalesce(encrypted_password,'')||'|'||coalesce(email_confirmed_at::text,'')||'|'||coalesce(raw_user_meta_data->>'planted','') from auth.users where email='${address(n)}'`);
+ const untouched=row(504),direct=await auth('signup',{email:address(504),password:strange,data:{planted:'yes'}}),fresh=await auth('signup',{email:'nobody-on-file@example.invalid',password:strange});
+ console.log('direct sign-up, on file:',direct.status,JSON.stringify(direct.body)?.replace(/[0-9a-f-]{36}/g,'<id>').slice(0,300));
+ console.log('direct sign-up, not on file:',fresh.status,JSON.stringify(fresh.body)?.slice(0,300));
+ console.log('row before',untouched,'after',row(504).replace(/\$2.{20,}?(?=\|)/,'<hash>'));
+ check('calling Auth directly stores nothing on a prepared login',row(504)===untouched&&untouched==='||');
+ check('and gives no session',!direct.body?.access_token);
+ check('the password a stranger sent does not sign in',(await auth('token?grant_type=password',{email:address(504),password:strange})).status>=400);
  // Someone types another member's address into First time here.
  const other=await context();
  await post(other,'/api/auth/sign-up',{firstName:'Not',lastName:'Them',email:address(501),password:'Someone-Elses-Choice1!'});

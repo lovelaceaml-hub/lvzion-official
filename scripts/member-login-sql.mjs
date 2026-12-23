@@ -16,6 +16,7 @@ const quote=text=>"'"+String(text).replaceAll("'","''")+"'";
 function shared(actor,reason){
  if(!ID.test(actor??''))throw new Error('Actor member id required.');
  if(typeof reason!=='string'||reason.trim().length<5||reason.length>300)throw new Error('A reason of 5 to 300 letters is required.');
+ if(reason.includes('$'))throw new Error('Leave dollar signs out of the reason.');
 }
 
 export function loginSql(list,{actor,reason}){

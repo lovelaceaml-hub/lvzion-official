@@ -1,22 +1,51 @@
 -- First sign-in and suggested matches (Anthony, 2026-12-23). Additive. Needs 20261225005700.
--- 1. consume_link_limits(): asking for a sign-in link has its own count, 200 per network and 10 per address in 15
---    minutes, so a church full of people on one Wi-Fi can all start. consume_auth_limits() keeps 50 and 10 for passwords.
+-- 1. consume_link_limits(): asking for a sign-in link has its own count, 200 per network and 5 per address in 15
+--    minutes, so a church full of people on one Wi-Fi can all start, and 8 per address in a day.
+--    consume_auth_limits() keeps 50 and 10 for passwords. consume_new_link() and mail_refused() protect the daily email limit.
 -- 2. release_auth_attempt(): a correct password gives back the one try it used. Wrong ones keep counting.
 -- 3. signup_matches(): for each new sign-up, the records without a used login that may be the same person. It only
 --    suggests. Pastoral staff, member administrators or the owner decide, through member_merge_command().
 -- 4. member_merge_command(): a prepared login nobody used no longer blocks a match, and a sign-up may be matched to an
---    Unassigned record a leader added. Undo puts both back.
+--    Unassigned record a leader added. Undo puts both back. Moving a login onto a record with a prepared login needs a
+--    second confirmation, and onto a record with an appointment also needs the owner.
 -- Rollback: redeploy the earlier app build. It calls none of the new functions, and the merge accepts everything it did before.
 begin;
 
-create or replace function public.consume_link_limits(p_ip_hash text,p_identifier_hash text) returns boolean
+-- Answers ok, busy (wait 15 minutes) or day (this address had enough links today).
+create or replace function public.consume_link_limits(p_ip_hash text,p_identifier_hash text) returns text
  language plpgsql security invoker set search_path='' as $$
-declare bucket bigint:=floor(extract(epoch from now())/900);ip_count integer;identifier_count integer;
+declare bucket bigint:=floor(extract(epoch from now())/900);ip_count integer;identifier_count integer;day_count integer;
 begin
  insert into app_private.auth_attempt_buckets values(p_ip_hash,bucket,1) on conflict(key_hash,window_start) do update set attempts=auth_attempt_buckets.attempts+1 returning attempts into ip_count;
  insert into app_private.auth_attempt_buckets values(p_identifier_hash,bucket,1) on conflict(key_hash,window_start) do update set attempts=auth_attempt_buckets.attempts+1 returning attempts into identifier_count;
  delete from app_private.auth_attempt_buckets where window_start<bucket-192;
- return ip_count<=200 and identifier_count<=10;
+ select sum(attempts) into day_count from app_private.auth_attempt_buckets where key_hash=p_identifier_hash and window_start>bucket-96;
+ return case when ip_count>200 or identifier_count>5 then 'busy' when day_count>8 then 'day' else 'ok' end;
+end $$;
+-- The free mail plan sends 100 emails a day. Addresses nobody knows may use 40 of them, so made-up ones cannot use up
+-- the emails that members with a login need.
+create or replace function public.consume_new_link() returns boolean
+ language plpgsql security invoker set search_path='' as $$
+declare bucket bigint:=floor(extract(epoch from now())/900);key text:=repeat('0',63)||'1';used integer;
+begin
+ perform pg_advisory_xact_lock(741086);
+ select coalesce(sum(attempts),0) into used from app_private.auth_attempt_buckets where key_hash=key and window_start>bucket-96;
+ if used>=40 then return false;end if;
+ insert into app_private.auth_attempt_buckets values(key,bucket,1) on conflict(key_hash,window_start) do update set attempts=auth_attempt_buckets.attempts+1;
+ return true;
+end $$;
+-- Records that an email could not be sent, at most one audit entry an hour, and answers whether that happened in the last hour.
+create or replace function public.mail_refused(p_note boolean default false) returns boolean
+ language plpgsql security definer set search_path='' as $$
+declare bucket bigint:=floor(extract(epoch from now())/900);key text:=repeat('0',63)||'2';recent boolean;
+begin
+ recent:=exists(select 1 from app_private.auth_attempt_buckets where key_hash=key and window_start>bucket-4);
+ if p_note then
+  if not recent then insert into app_private.audit_events(operation,reason) values('account.mail_refused','A sign-in email could not be sent. Check the mail plan and its daily limit.');end if;
+  insert into app_private.auth_attempt_buckets values(key,bucket,1) on conflict(key_hash,window_start) do update set attempts=auth_attempt_buckets.attempts+1;
+  recent:=true;
+ end if;
+ return recent;
 end $$;
 create or replace function public.release_auth_attempt(p_ip_hash text,p_identifier_hash text) returns void
  language plpgsql security invoker set search_path='' as $$
@@ -55,7 +84,7 @@ begin
    where m.status='intake' and app_private.has_member_account(m.id)),
   free as (
    select m.id,m.display_name,app_private.name_words(m.display_name) w,app_private.onboarding_place(m.id) place,
-    exists(select 1 from app_private.role_assignments r where r.member_id=m.id and r.ended_at is null) leads
+    exists(select 1 from app_private.role_assignments r where r.member_id=m.id and r.ended_at is null) leads,app_private.login_unused(m.id) prepared
    from public.members m
    where m.status in ('active','intake') and not exists(select 1 from app_private.self_service_enrollments e where e.member_id=m.id and m.status='intake')
     and (not exists(select 1 from app_private.account_links l where l.member_id=m.id) or app_private.login_unused(m.id))),
@@ -68,14 +97,14 @@ begin
      when s.w[1]=f.w[1] then 4 end rank
    from waiting s cross join free f where cardinality(s.w)>0 and cardinality(f.w)>0),
   ranked as (select h.*,row_number() over(partition by signup order by rank,leads desc,display_name) n from hits h where rank is not null)
-  select jsonb_build_object(
+  select jsonb_build_object('owner',app_private.is_owner(actor),
    'waiting',coalesce((select jsonb_agg(jsonb_build_object('id',s.id,
      'concert',(select jsonb_build_object('name',btrim(i.first_name||' '||i.last_name),'leader',nullif(btrim(coalesce(i.leader_name,'')),''))
        from app_private.concert_registration_intake i where lower(btrim(i.email))=s.email order by i.ticket_id limit 1),
-     'matches',coalesce((select jsonb_agg(jsonb_build_object('id',r.id,'name',r.display_name,'place',r.place,'leads',r.leads,
+     'matches',coalesce((select jsonb_agg(jsonb_build_object('id',r.id,'name',r.display_name,'place',r.place,'leads',r.leads,'prepared',r.prepared,
        'why',case r.rank when 1 then 'same' when 2 then 'close' when 3 then 'only-first' else 'first' end) order by r.n)
        from ranked r where r.signup=s.id and r.n<=3),'[]'::jsonb))) from waiting s),'[]'::jsonb),
-   'records',coalesce((select jsonb_agg(jsonb_build_object('id',f.id,'name',f.display_name,'place',f.place,'leads',f.leads) order by f.display_name) from free f),'[]'::jsonb)));
+   'records',coalesce((select jsonb_agg(jsonb_build_object('id',f.id,'name',f.display_name,'place',f.place,'leads',f.leads,'prepared',f.prepared) order by f.display_name) from free f),'[]'::jsonb)));
 end $$;
 
 -- The merge from 20261218171500, with the two changes in point 4.
@@ -92,7 +121,7 @@ begin
  if not app_private.merge_reviewer(actor) then raise exception 'Not authorized' using errcode='42501';end if;
  if p_command is null or jsonb_typeof(p_command)<>'object' or octet_length(p_command::text)>4096 then raise exception 'Invalid command' using errcode='22023';end if;
  act:=p_command->>'action';
- allowed:=case act when 'merge' then array['keepId','mergeId','reason'] when 'undo' then array['mergeId','reason'] end;
+ allowed:=case act when 'merge' then array['keepId','mergeId','reason','checked'] when 'undo' then array['mergeId','reason'] end;
  if allowed is null then raise exception 'Invalid command' using errcode='22023';end if;
  for k in select jsonb_object_keys(p_command) loop
   if k not in ('action','requestId') and not k=any(allowed) then raise exception 'Invalid command fields' using errcode='22023';end if;
@@ -120,6 +149,15 @@ begin
   if dup_row.status not in ('active','intake') then raise exception 'That record is already inactive' using errcode='22023';end if;
   if exists(select 1 from app_private.member_merges where undone_at is null and (merged_member in (keep_id,dup_id) or kept_member=dup_id))
   then raise exception 'One of these records is part of another merge. Undo that one first' using errcode='22023';end if;
+  if exists(select 1 from app_private.account_links where member_id=dup_id) then
+   if exists(select 1 from app_private.role_assignments where member_id=keep_id and ended_at is null) then
+    if not app_private.is_owner(actor) then raise exception 'This record leads others. Only the owner can connect a login to it' using errcode='22023';end if;
+    if p_command->'checked' is distinct from 'true'::jsonb then
+     raise exception 'Check in person first: this record leads others, and this login would get everything it can do' using errcode='22023';end if;
+   end if;
+   if app_private.login_unused(keep_id) and not app_private.login_unused(dup_id) and p_command->'checked' is distinct from 'true'::jsonb then
+    raise exception 'Check in person first: this person already has a sign-in ready under another email. Using that one at First time here is the right way' using errcode='22023';end if;
+  end if;
   -- A prepared login nobody has used gives way to the one the member really uses. The kept record's goes first.
   if exists(select 1 from app_private.account_links where member_id=keep_id) and exists(select 1 from app_private.account_links where member_id=dup_id) then
    select l.* into unused from app_private.account_links l where l.member_id in (keep_id,dup_id) and app_private.login_unused(l.member_id)
@@ -261,8 +299,8 @@ begin
  return out_data;
 end $$;
 
-revoke all on function public.consume_link_limits(text,text),public.release_auth_attempt(text,text),public.signup_matches() from public,anon,authenticated;
-grant execute on function public.consume_link_limits(text,text),public.release_auth_attempt(text,text) to service_role;
+revoke all on function public.consume_link_limits(text,text),public.release_auth_attempt(text,text),public.consume_new_link(),public.mail_refused(boolean),public.signup_matches() from public,anon,authenticated;
+grant execute on function public.consume_link_limits(text,text),public.release_auth_attempt(text,text),public.consume_new_link(),public.mail_refused(boolean) to service_role;
 grant execute on function public.signup_matches() to authenticated;
 revoke all on function public.member_merge_command(jsonb) from public,anon;
 grant execute on function public.member_merge_command(jsonb) to authenticated;
