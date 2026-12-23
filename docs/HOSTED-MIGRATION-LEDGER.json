@@ -1793,6 +1793,13 @@
    "applied_on": "2026-12-23",
    "approved_by": "Anthony (owner), 2026-12-23",
    "verification": "8 members with upcoming duties and no record added as Unassigned with a pending placement and no login; guard refused any existing record with the same given name; one audit event each. Readback: 75 active and 11 Unassigned members."
+  },
+  {
+   "name": "duty_name_matches_and_signup_merges",
+   "source": "Not in Git (real member names). Owner's answers in the project chat, applied as two transactions via Supabase MCP execute_sql, mirroring onboarding_match_command and member_merge_command.",
+   "applied_on": "2026-12-23",
+   "approved_by": "Anthony (owner), 2026-12-23",
+   "verification": "44 Worship Duty names confirmed and 1 left out; 2 signups merged into the active record with the same name, with undo details kept. Every row, version and member was checked first, and each change has an audit event marked owner-directed. Readback: 49 confirmed, 1 left out, 10 open; 75 active members (3 with a working login), 9 Unassigned, 2 inactive; 2 live merges; no duties attached."
   }
  ],
  "worship_duty_audit": {

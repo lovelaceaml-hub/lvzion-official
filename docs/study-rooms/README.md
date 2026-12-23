@@ -59,7 +59,7 @@ The main legacy scheduler uses `HANDOVER.lastDay` to close member booking, Admin
 
 | Item | Result |
 | --- | --- |
-| Members who can sign in | **Blocker: 1 of 75 active members.** The old page needs no account. After the switch only the owner could book directly |
+| Members who can sign in | **Blocker: 3 of 75 active members (December 23).** The old page needs no account. After the switch only those three could book directly |
 | Manager coverage | **Gap: the owner only.** 17 group leaders, 2 unit leaders and 4 pastoral staff hold appointments (a person can hold more than one), none with a linked sign-in yet |
 | Rooms, whiteboards and TVs | Match: 4 rooms, 5 whiteboards, 3 TVs in both |
 | Weekly service times | Match: Tuesday 7:30 to 8:30 PM; Saturday 10:00 to 11:00 AM, 2:30 to 3:30 PM and 7:30 to 8:30 PM. No special dates or closures here; none configured in the main legacy scheduler. Confirm whether January 1 or 2 has any extra service |
