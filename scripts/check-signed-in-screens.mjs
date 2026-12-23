@@ -28,6 +28,9 @@ export function isRead(method,url,origin){
  return method==='POST'&&to===origin&&/^\/api\/contacts\/(?:list|today|studies|week|agenda|workspace)$/.test(pathname);
 }
 
+/** The address of a data read without anything that could identify a record: the path only, ids replaced. */
+export const route=url=>new URL(url).pathname.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/gi,'id').replace(/\d{2,}/g,'n');
+
 /** Judges a screen's data reads: any that took longer than the limit, and any still running when the wait ended. */
 export const tracker=slowMs=>{
  let slow=false;
@@ -37,7 +40,7 @@ export const tracker=slowMs=>{
 /** A screen with a problem is opened once more. A server error or a read that never finished on the first try stays in the
  * result even when the second try is clean: a read that fails only while the page's other reads are running is
  * still a failure. Slow data alone may clear, since the first visit after a quiet spell also starts the server. */
-export const settle=(first,second)=>({...second,problems:[...new Set([...second.problems,...first.problems.filter(p=>p==='server error'||p==='data still loading'||p==='data read failed')])]});
+export const settle=(first,second)=>({...second,problems:[...new Set([...second.problems,...first.problems.filter(p=>p==='server error'||p.startsWith('data still loading')||p==='data read failed')])]});
 
 /** @param {{origin:string,cookies:{name:string,value:string}[],headers?:Record<string,string>,screens?:string[][],settleMs?:number}} options */
 export async function checkScreens({origin,cookies,headers={},screens=SCREENS,settleMs=2500,slowMs=4000,waitMs=12000}){
@@ -82,7 +85,8 @@ export async function checkScreens({origin,cookies,headers={},screens=SCREENS,se
     await page.waitForTimeout(settleMs);
     for(const until=Date.now()+waitMs;running.size&&Date.now()<until;)await page.waitForTimeout(250);
     // Screens that refresh themselves always have a young request now and then; only an old one is a problem.
-    for(const problem of reads.problems([...running.values()].filter(began=>Date.now()-began>slowMs).length))problems.add(problem);
+    const stuck=[...running].filter(([,began])=>Date.now()-began>slowMs).map(([request])=>route(request.url()));
+    for(const problem of reads.problems(stuck.length))problems.add(problem==='data still loading'?problem+' ('+[...new Set(stuck)].join(' ')+')':problem);
     visiting=false;
     if(new URL(page.url()).pathname.endsWith('/sign-in'))problems.add('sent to sign-in');
     if(!await page.locator('.app-frame-nav').first().isVisible())problems.add('no bottom bar');

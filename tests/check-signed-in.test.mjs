@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {checkSignedIn,mondayOf,signedInChecks} from '../scripts/check-signed-in.mjs';
-import {isRead,settle,tracker} from '../scripts/check-signed-in-screens.mjs';
+import {isRead,route,settle,tracker} from '../scripts/check-signed-in-screens.mjs';
 
 const day='2026-12-23',base={origin:'https://site.example',cookie:'c=1',day,retryMs:0};
 const good=path=>path.startsWith('/api/')?Response.json({name:'Private Person'}):new Response('<p>Private Person</p>',{headers:{'content-type':'text/html; charset=utf-8'}});
@@ -93,7 +93,8 @@ test('a screen reports slow data and data that never finished',()=>{
  reads.took(4001);assert.deepEqual(reads.problems(0),['slow data']);
  assert.deepEqual(tracker(4000).problems(2),['data still loading']);
  const screen=(...problems)=>({name:'Home',problems});
- assert.deepEqual(settle(screen('data still loading','slow data'),screen()).problems,['data still loading']);
+ assert.deepEqual(settle(screen('data still loading (/api/talk)','slow data'),screen()).problems,['data still loading (/api/talk)']);
+ assert.equal(route('https://site.example/api/talk/4d2f0c1a-1111-4222-8333-123456789abc/file/12345?who=Private'),'/api/talk/id/file/n');
 });
 
 test('a screen keeps a server error from its first try',()=>{
