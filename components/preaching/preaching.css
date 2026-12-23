@@ -64,6 +64,11 @@ button.pr-row:hover,.pr-row[aria-current="true"]{background:color-mix(in srgb,va
  html:not([data-lvz-beside]) :is(.pr-layout:has(>.pr-detail-pane),.pr-place-layout:has(>:nth-child(2))){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--lvz-space-5) var(--lvz-pane-gap,var(--lvz-space-5));align-items:start}
  .pr-detail-pane{display:block;position:sticky;top:calc(var(--lvz-header-height,56px) + var(--lvz-space-2));max-height:calc(100dvh - var(--lvz-header-height,56px) - 92px);overflow:auto;padding:var(--lvz-space-2) var(--lvz-space-2) var(--lvz-space-4)}
 }
+/* With no session open, My preaching fills both halves: the week on one side, availability on the other. */
+@media (min-width:640px){
+ html:not([data-lvz-beside]) .pr-layout:not(:has(>.pr-detail-pane))>.pr-mine{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--lvz-pane-gap,var(--lvz-space-5));align-items:start}
+ .pr-mine>.pr-section>.pr-section-head{min-height:44px}
+}
 @media (min-width:900px){html:not([data-lvz-beside]) .pr-layout:has(>.pr-detail-pane){grid-template-columns:minmax(340px,440px) minmax(0,1fr);gap:var(--lvz-space-12)}}
 .pr-app>.ui-notice{margin-bottom:12px}
 .pr-favorite{background:transparent;color:var(--lvz-ink-quiet)}

@@ -30,7 +30,7 @@ import {useMyWeek} from '../lib/my-week/use-my-week';
 import {useMemberFeed} from '../lib/use-member-workspace';
 import {postJson} from '../lib/post-json';
 import {EmptyState,Glass,IconBox,PageHeading,QuickGrid,Row,SearchField,SectionHeader,Segmented,Tag} from './ui-kit';
-import {ChevronRight,ClipboardCheck,ClipboardList,Contrast,FileText,MapPin,ShieldCheck,UsersRound} from './home-icons';
+import {ChevronLeft,ChevronRight,ClipboardCheck,ClipboardList,Contrast,FileText,MapPin,ShieldCheck,UsersRound} from './home-icons';
 
 type Props={data:Workspace;workMissionTeams?:boolean;execute:(command:Command)=>Promise<void>;demo?:boolean;invite?:(p:InvitationInput)=>Promise<void>;
  areaPage?:'people'|'manage'|'profile';requestedTool?:ManagementTool;frame?:ReactNode;areaFeed?:ModuleFeed;areaFeedReady?:boolean;areaFeedFailed?:boolean};
@@ -159,7 +159,7 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite,areaPa
  return <main className="members-app" data-member-area={unified||undefined} {...(unified?{}:swipe)}>{frame??<FrameControls name={w.self.name} module={tab==='profile'?null:'members'} title={tab==='profile'?'Profile':'Members'} left={{label:'My Group',icon:'people',onClick:()=>go('people'),active:tab==='people'}} right={{label:'Profile',icon:'user',onClick:()=>go('profile'),active:tab==='profile'}} more={manage?[{label:'Manage',icon:'people',onClick:()=>go('manage')}]:[]}/>}
  {demo&&<a className="demo-experience-link" href="/experience-preview">Preview Home and My Week →</a>}
  {demo&&<p className="demo-note">Fictional preview · Changes stay in this page session · Not a real login</p>}
- {unified&&tab==='manage'&&requestedTool&&<a className="ui-text-action member-manage-back" href={MANAGE}>Back to Manage</a>}
+ {unified&&tab==='manage'&&requestedTool&&<a className="ui-text-action member-manage-back" href={MANAGE}><ChevronLeft size={18}/>Back to Manage</a>}
  <PageHeading eyebrow={heading.eyebrow} title={heading.title} lede={heading.lede}/>
  {!unified&&<nav className="member-tabs ui-segmented" aria-label="Member navigation">{([['week','My Week'],['people','My Group'],...(manage?[['manage','Manage']]:[]),['profile','Profile']] as [Tab,string][]).map(([key,label])=><button type="button" key={key} aria-current={tab===key?'page':undefined} onClick={()=>go(key)}>{label}</button>)}</nav>}
  {!selected&&message&&<p role="status" className="ui-notice member-message">{message}</p>}

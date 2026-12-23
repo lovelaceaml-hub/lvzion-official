@@ -4,7 +4,7 @@ import Link from 'next/link';
 import {talkSpaceTitle,isGroupLeaderSpace} from './space-kind';
 import type {Inbox,InboxSpace} from '../../lib/talk/contract';
 import {timeOf,dayDivider,sameDay} from '../../lib/talk/contract';
-import {CalendarDays,ChevronRight,Clock3,CornerDownRight,MessageCircle,UsersRound} from '../home-icons';
+import {Bell,CalendarDays,ChevronRight,Clock3,CornerDownRight,MessageCircle,Settings,UsersRound} from '../home-icons';
 import {useThreads} from './threads';
 import {useSaved} from './saved';
 import {useScheduled} from './scheduled';
@@ -93,8 +93,8 @@ export default function TalkInbox({navigation}:{navigation?:{selected:string|nul
    <Row href="/talk/scheduled" lead={<IconBox><CalendarDays size={20}/></IconBox>} title="Scheduled"
     detail={scheduled.items.length===1?'1 pending':scheduled.items.length+' pending'} label={'Scheduled, '+scheduled.items.length+' waiting'}/></li>}
    {navigation&&<>
-    <li><Row href="/talk/settings" title="Talk settings"/></li>
-    <li><Row href="/talk/activity" title="Activity"/></li>
+    <li><Row href="/talk/settings" lead={<IconBox><Settings size={20}/></IconBox>} title="Talk settings"/></li>
+    <li><Row href="/talk/activity" lead={<IconBox><Bell size={20}/></IconBox>} title="Activity"/></li>
    </>}</ul>;
  return <div className="talk-inbox">
   {!navigation&&shortcuts}

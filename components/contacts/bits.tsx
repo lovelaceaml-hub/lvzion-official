@@ -30,8 +30,9 @@ export function Heading({eyebrow,title,lede,level=1,headingRef}:{eyebrow?:ReactN
 export function Empty({icon,title,children,action}:{icon?:ReactNode;title:string;children?:ReactNode;action?:ReactNode}){
  return <div className="ui-empty-state">{icon&&<span className="ui-empty-icon" aria-hidden="true">{icon}</span>}<strong>{title}</strong>{children?<p>{children}</p>:null}{action}</div>;
 }
-export function Section({title,note,children}:{title:string;note?:ReactNode;children:ReactNode}){
- return <section className="ct-section" aria-label={title}><div className="ui-section-head"><h3>{title}</h3>{note?<span>{note}</span>:null}</div>{children}</section>;
+export function Section({title,note,level=2,children}:{title:string;note?:ReactNode;level?:2|3;children:ReactNode}){
+ const Tag=level===2?'h2':'h3';
+ return <section className="ct-section" aria-label={title}><div className="ui-section-head"><Tag>{title}</Tag>{note?<span>{note}</span>:null}</div>{children}</section>;
 }
 /** A choice of a few short options as a row of pills (one pressed). */
 export function Choices<T extends string>({label,value,options,onChange}:{label:string;value:T|null;options:readonly (readonly [T,string])[];onChange:(value:T)=>void}){

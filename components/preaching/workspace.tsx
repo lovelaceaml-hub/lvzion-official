@@ -162,7 +162,7 @@ function Mine({data,now,picked,onPick,detail,week,openAvailability}:{data:Worksp
  const inWeek=data.mine.filter(s=>!highlighted.has(s.id)&&sessionDay(s)>=data.week&&sessionDay(s)<addDays(data.week,7));
  if(!data.me.placed)return <EmptyState icon={<CalendarDays/>} title="Not placed in a group yet">{data.me.leader?'You can still plan sessions for members you lead, and review them under Schedule.':'Preaching opens once a leader places you in a group.'}</EmptyState>;
  return <div className="pr-layout">
-  <div className="pr-list-pane">
+  <div className="pr-list-pane pr-mine">
    {next&&<Section title="Next"><SessionRow session={next} now={now} selected={picked===next.id} onOpen={()=>onPick(next.id)}/></Section>}
    {waiting.length>0&&<Section title="Waiting on you"><div className="pr-rows">{waiting.map(s=><SessionRow key={s.id} session={s} now={now} selected={picked===s.id} onOpen={()=>onPick(s.id)}/>)}</div></Section>}
    <Section title="My week">{week}{inWeek.length?<div className="pr-rows">{inWeek.map(s=><SessionRow key={s.id} session={s} now={now} selected={picked===s.id} onOpen={()=>onPick(s.id)}/>)}</div>:<Empty>{next||waiting.length?'No other sessions this week.':'No session planned yet.'}</Empty>}</Section>
