@@ -2,7 +2,7 @@
 import {useCallback,useEffect,useState} from 'react';
 import {FrameControls} from '../app-frame';
 import {PageHeading} from '../ui-kit';
-import {HOME_CARDS_CHANGED,HOME_CARD_LIST,readHidden,setHidden,type HomeCardId} from '../../lib/home/cards';
+import {HOME_CARDS_CHANGED,HOME_CARD_LIST,cardAvailable,readHidden,setHidden,type HomeCardId} from '../../lib/home/cards';
 import {parseModuleFeed} from '../../lib/app-runtime';
 import '../appearance.css';
 import '../notification-settings.css';
@@ -38,7 +38,7 @@ export default function HomeCardSettings(){
    window.removeEventListener('storage',read);
   };
  },[]);
- const cards=HOME_CARD_LIST.filter(card=>routes?.includes(card.route));
+ const open=new Set(routes??[]),cards=HOME_CARD_LIST.filter(card=>cardAvailable(card,open));
  return <main className="ui-page"><div className="ui-main ui-narrow appearance-main notify-main compact-settings">
   <FrameControls {...controls}/>
   <PageHeading title="Home cards" lede="Choose which cards can appear on this device."/>

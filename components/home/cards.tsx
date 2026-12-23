@@ -2,11 +2,11 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import HomeCardShell from './card-shell';
 import MothersLoveHomeCard from '../mothers-love/home-card';
-import {HOME_CARDS_CHANGED,HOME_CARD_LIST,freeRoomsNow,nextDuty,readHidden,setHidden,type FreeRoom,type HomeCardId} from '../../lib/home/cards';
+import {HOME_CARDS_CHANGED,HOME_CARD_LIST,cardAvailable,comingServices,setupSteps,type SetupStep,freeRoomsNow,nextDuty,readHidden,setHidden,type FreeRoom,type HomeCardId} from '../../lib/home/cards';
 import type {WeekItem} from '../../lib/my-week/week';
 import {clock} from '../../lib/study-rooms/domain';
 import {Row,IconBox} from '../ui-kit';
-import {DoorOpen,Music} from '../home-icons';
+import {Bell,CalendarDays,DoorOpen,House,Music} from '../home-icons';
 import './home-cards.css';
 
 const card=(id:HomeCardId)=>HOME_CARD_LIST.find(c=>c.id===id)!;
@@ -16,7 +16,8 @@ const time=(hhmm:string)=>{const [h,m]=hhmm.split(':').map(Number);return clock(
  * Home cards (hm-p08) below Today at a glance: one per app that is open to the member, in a fixed order, each
  * hidden by the member on this device if they choose. A card with nothing to show draws nothing.
  */
-export default function HomeCards({routes,items,itemsReady,today,now,undo=false}:{routes:ReadonlySet<string>;items:readonly WeekItem[];itemsReady:boolean;today:string;now:string;undo?:boolean}){
+type Services=Parameters<typeof comingServices>[0];
+export default function HomeCards({routes,items,itemsReady,services,today,now,undo=false}:{routes:ReadonlySet<string>;items:readonly WeekItem[];itemsReady:boolean;services?:Services;today:string;now:string;undo?:boolean}){
  const [hidden,setHiddenList]=useState<HomeCardId[]|null>(null);
  const [lastHide,setLastHide]=useState<HomeCardId|null>(null);
  const [notice,setNotice]=useState('');
@@ -49,16 +50,51 @@ export default function HomeCards({routes,items,itemsReady,today,now,undo=false}
   return()=>{window.removeEventListener(HOME_CARDS_CHANGED,changed);window.removeEventListener('storage',read);};
  },[undo]);
  if(hidden===null)return null;
- const on=(id:HomeCardId)=>!hidden.includes(id)&&routes.has(card(id).route);
+ const on=(id:HomeCardId)=>!hidden.includes(id)&&cardAvailable(card(id),routes);
  return <div className="lvz-home-cards">
   {undo&&notice&&<div className="ui-notice lvz-home-card-undo">
    <span role="status" tabIndex={-1} ref={restoredStatus}>{notice}</span>
    {lastHide&&hidden.includes(lastHide)&&<button type="button" className="ui-text-action" ref={undoButton} onClick={()=>setHidden(lastHide,false)}>Undo hide</button>}
   </div>}
+  {on('get-started')&&<SetupCard/>}
+  {on('services')&&<ServicesCard services={services} today={today} now={now}/>}
   {on('next-duty')&&itemsReady&&<NextDutyCard items={items} today={today} now={now}/>}
   {on('rooms-now')&&<RoomsNowCard today={today}/>}
   {on('mothers-love')&&<MothersLoveHomeCard/>}
  </div>;
+}
+
+function SetupCard(){
+ const [steps,setSteps]=useState<SetupStep[]>([]);
+ useEffect(()=>{
+  const read=()=>setSteps(setupSteps({
+   touch:window.matchMedia('(pointer:coarse)').matches,
+   standalone:window.matchMedia('(display-mode:standalone)').matches||(navigator as {standalone?:boolean}).standalone===true,
+   permission:'Notification' in window&&'serviceWorker' in navigator&&'PushManager' in window?Notification.permission:null,
+  }));
+  read();window.addEventListener('focus',read);
+  return()=>window.removeEventListener('focus',read);
+ },[]);
+ if(!steps.length)return null;
+ const c=card('get-started');
+ return <HomeCardShell id={c.id} title={c.title}>
+  <div className="ui-glass ui-glass-tight"><ul className="ui-list">
+   {steps.includes('install')&&<li><Row href="/install" lead={<IconBox><House size={22}/></IconBox>} title="Add to your Home Screen" detail="Opens like an app"/></li>}
+   {steps.includes('notifications')&&<li><Row href="/settings/notifications" lead={<IconBox><Bell size={22}/></IconBox>} title="Turn on notifications" detail="Requests and changes reach this device"/></li>}
+  </ul></div>
+ </HomeCardShell>;
+}
+
+function ServicesCard({services,today,now}:{services:Services;today:string;now:string}){
+ const days=comingServices(services,today,now||'00:00');
+ if(!days.length)return null;
+ const c=card('services');
+ const name=(day:string)=>day===today?'Today':new Date(day+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'long',timeZone:'UTC'});
+ return <HomeCardShell id={c.id} title={c.title} href={c.route}>
+  <div className="ui-glass ui-glass-tight"><ul className="ui-list">{days.map(d=><li key={d.day}>
+   <Row href={c.route} lead={<IconBox><CalendarDays size={22}/></IconBox>} title={name(d.day)+' · '+d.worship} detail={d.times.map(time).join(', ')}/>
+  </li>)}</ul></div>
+ </HomeCardShell>;
 }
 
 function NextDutyCard({items,today,now}:{items:readonly WeekItem[];today:string;now:string}){
