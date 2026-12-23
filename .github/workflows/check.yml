@@ -5,6 +5,10 @@ name: Application checks
 on: pull_request
 permissions:
   contents: read
+# Superseded PR revisions do not need to consume runner minutes.
+concurrency:
+  group: ${{ github.workflow }}-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -13,10 +17,26 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
+      - name: Determine whether dependencies are needed
+        id: plan
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          node --input-type=module <<'JS'
+          import { appendFileSync } from 'node:fs';
+          import { plan, changedFiles } from './scripts/focused-checks.mjs';
+          const p = plan(changedFiles('origin/' + process.env.BASE_REF));
+          const needsDependencies = p.build || p.unit.length > 0 || p.specs.length > 0 || p.extra.length > 0;
+          appendFileSync(process.env.GITHUB_OUTPUT, 'needs_dependencies=' + needsDependencies + '\n');
+          JS
       - run: npm ci --ignore-scripts
+        if: steps.plan.outputs.needs_dependencies == 'true'
       - name: Run focused checks for the changed files
-        run: node scripts/focused-checks.mjs --base "origin/${{ github.base_ref }}" --run
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: node scripts/focused-checks.mjs --base "origin/$BASE_REF" --run
