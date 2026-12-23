@@ -141,6 +141,7 @@ export function useMyWeek({activities,modules,enabled,demo=false,workMissionTeam
   // Every part answered for the week on screen (the sheep count publishes only then).
   settled:active&&loadedFor===monday&&parts!==LOADING,
   summary:loading?'Loading your week…':failures.length&&!items.length?'Part of your week could not load.':weekSummary(items),
+  services:parts.worship.value?.services??null,
   open:parts.cover.state==='ready'?openItems(parts.cover.value):null,people:parts.people.value,done,
   canOffer:canOffer&&OFFER_FOR_COVER_WHEN_ASKING_OFF,busy,message,setDay,moveWeek,reload:load,
   showToday:()=>{setMonday(thisWeek);setDay(today);},...actions,

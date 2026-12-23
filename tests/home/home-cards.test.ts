@@ -36,3 +36,28 @@ test('hidden cards: only known ids, once each',()=>{
  assert.deepEqual(parseHidden('["rooms-now","rooms-now","nope",3]'),['rooms-now']);
  assert.deepEqual(parseHidden('bad'),[]);assert.deepEqual(parseHidden(null),[]);
 });
+test('coming services: published, not ended, next seven days, one line per day',async()=>{
+ const {comingServices}=await import('../../lib/home/cards.ts');
+ const s=(startsAt:string,endsAt:string,worship='Sabbath Day',status='published')=>({worship,startsAt,endsAt,status});
+ const list=[
+  s('2026-12-27T03:30:00Z','2026-12-27T05:30:00Z'), // Saturday 7:30 PM in Las Vegas
+  s('2026-12-26T18:00:00Z','2026-12-26T20:00:00Z'), // Saturday 10:00 AM
+  s('2026-12-26T22:30:00Z','2026-12-27T00:30:00Z'), // Saturday 2:30 PM
+  s('2026-12-30T03:30:00Z','2026-12-30T05:30:00Z','Third Day'), // Tuesday 7:30 PM
+  s('2026-12-30T03:30:00Z','2026-12-30T05:30:00Z','Third Day','draft'),
+  s('2026-12-23T03:30:00Z','2026-12-23T05:30:00Z','Third Day'), // already over
+  s('2027-01-02T18:00:00Z','2027-01-02T20:00:00Z'), // past the seven days
+  s('not a time','2026-12-26T20:00:00Z'),
+ ];
+ assert.deepEqual(comingServices(list,'2026-12-23','12:00'),[
+  {day:'2026-12-26',worship:'Sabbath Day',times:['10:00','14:30','19:30']},
+  {day:'2026-12-29',worship:'Third Day',times:['19:30']},
+ ]);
+ assert.deepEqual(comingServices(list,'2026-12-26','12:30'),[
+  {day:'2026-12-26',worship:'Sabbath Day',times:['14:30','19:30']},
+  {day:'2026-12-29',worship:'Third Day',times:['19:30']},
+ ],'a service that ended today is left out');
+ assert.deepEqual(comingServices(list,'2026-12-26','11:00').at(0)?.times,['10:00','14:30','19:30'],'a service still going stays');
+ assert.deepEqual(comingServices(null,'2026-12-23','12:00'),[]);
+ assert.deepEqual(comingServices([s('2026-12-26T18:00:00Z','2026-12-26T20:00:00Z','Sabbath Day','cancelled')],'2026-12-23','12:00'),[]);
+});
