@@ -1,6 +1,6 @@
 # Media Team hub
 
-Use **Apps → Media Team** to see **This Week**, **My Work** and **In Review**, then open the event. Times display in Pacific time including PST/PDT. The assignment list doubles as the event checklist.
+Use **Apps → Media Team** to see **This Week**, **My Work** and **In Review**, then open the event. Times are Las Vegas time, like the rest of the app, with the year shown only when it is not this year. The assignment list doubles as the event checklist.
 
 ## Set up the team
 1. On the empty hub, open **Team roster** and choose a member with confirmed LV Zion sign-in. Add participants and a coordinator who can review cuts. Team access is saved in LVZ without sending an email. The app owner already has coordinator access.

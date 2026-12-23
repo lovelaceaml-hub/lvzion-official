@@ -2,15 +2,20 @@ const parts = new Intl.DateTimeFormat('en-CA', {
  timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit',
  hour:'2-digit',minute:'2-digit',hourCycle:'h23',
 });
-const label = new Intl.DateTimeFormat('en-US', {
- timeZone:'America/Los_Angeles',weekday:'short',month:'short',day:'numeric',year:'numeric',
- hour:'numeric',minute:'2-digit',timeZoneName:'short'
-});
+const label = (year:boolean)=>new Intl.DateTimeFormat('en-US', {
+ timeZone:'America/Los_Angeles',weekday:'short',month:'short',day:'numeric',...(year?{year:'numeric'}:{}),
+ hour:'numeric',minute:'2-digit',
+} as const);
+const thisYear=label(false),otherYear=label(true);
 export function pacificInput(value:string){
  const p=Object.fromEntries(parts.formatToParts(new Date(value)).map(x=>[x.type,x.value]));
  return p.year+'-'+p.month+'-'+p.day+'T'+p.hour+':'+p.minute;
 }
-export const pacificDisplay=(value:string)=>label.format(new Date(value));
+/** Las Vegas time, with the year only when it is not the current one. */
+export function pacificDisplay(value:string,now=new Date()){
+ const sameYear=pacificInput(value).slice(0,4)===pacificInput(now.toISOString()).slice(0,4);
+ return (sameYear?thisYear:otherYear).format(new Date(value));
+}
 export function fromPacific(value:string){
  if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value))return null;
  const utc=Date.parse(value+'Z');

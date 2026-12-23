@@ -23,6 +23,14 @@ Status as of December 22, 2026 UTC. [AGENTS.md](../AGENTS.md) holds the standing
 
 App rollback alone does not reverse a data transfer or reopen an old writer. Use the relevant module’s switch or recovery steps.
 
+## December 23 quality review
+
+Merged after the current release and not yet live: #489 (readable gray text, matching labels, both Duo halves in Preaching) and the Media Team change to the shared controls. No new pages, APIs, jobs or database changes.
+
+- **Screens.** About 60 core app screens were checked with fictional data at 320px, 390px dark, both open Duo positions and 200% text. After the fixes the audit found no contrast failures, sideways scrolling or console errors. No physical phone or Duo was used. Study Rooms, Worship Duty, Work Mission, Mother's Love and Studio are reviewed separately.
+- **Access.** Every database function that signed-in members can call directly with elevated rights checks the member, or calls one that does. Signed-out requests to the live site returned 401 for every private list. The answers open to everyone are the TV playlist, published recognitions, the room feed and the widget announcements, all recorded decisions.
+- **Speed and errors.** The heaviest page loads 108 KB of page script (compressed, before the shared framework). Vercel logged no runtime errors in the seven days checked, and the slowest database job averages 14 ms.
+
 ## Pull request checks (December 18, 2026)
 
 Pull requests run focused checks only: the build plus the tests of the areas a change touches (`scripts/focused-checks.mjs`). The full suite runs only from the manual **Full suite (approved run)** workflow with `full_suite_approved` ticked, after Anthony approves that run. Details: [PLATFORM.md](PLATFORM.md#checks). The [offline ledger check](../tests/hosted-migration-ledger.test.ts) verifies SQL file coverage and recorded hashes. It does not query the hosted database. The folder moves under ss-p02 have started. Keep the remaining moves scoped and compare focused test discovery before and after each move.
