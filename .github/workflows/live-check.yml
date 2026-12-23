@@ -1,0 +1,37 @@
+name: Live check
+# Reads lvz.app every morning and after a release: the signed-out release checks, then the main member pages and
+# their data as the test login. Reads only. Guide: docs/PLATFORM.md, Signed-in check.
+# This repository is public: the log shows names, status codes and pass or fail, never page content.
+on:
+  schedule:
+    - cron: '17 14 * * *' # 6:17 AM Pacific standard time (7:17 AM during daylight time)
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: live-check
+  cancel-in-progress: false
+jobs:
+  check:
+    if: github.repository == 'lovelaceaml-hub/lvzion-official'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Signed-out checks
+        run: node scripts/check-release-smoke.mjs --production --combined
+      - name: Signed-in checks
+        if: always()
+        env:
+          LVZ_CHECK_SUPABASE_URL: https://otecqlkqirncotytbfns.supabase.co
+          LVZ_CHECK_SUPABASE_KEY: sb_publishable_9kpTP1pnact4VR7LL3RzpA_PoEH2-4X # public: browsers receive it
+          LVZ_CHECK_EMAIL: ${{ secrets.LVZ_CHECK_EMAIL }}
+          LVZ_CHECK_PASSWORD: ${{ secrets.LVZ_CHECK_PASSWORD }}
+        run: node scripts/check-signed-in.mjs

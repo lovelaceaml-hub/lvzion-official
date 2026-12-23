@@ -119,6 +119,17 @@ Roster rehearsal (never imports anything; never commit a real roster): `node --e
 
 The Supabase advisor reports "RLS enabled, no policy" on private tables (intended: they are reached only through checked functions), warnings for `authenticated` `SECURITY DEFINER` functions in enrollment and Church Display (each checks the member and permission), and leaked-password protection turned off. These are recorded, not suppressed. Do not open table access or remove checks to quiet the advisor.
 
+## Signed-in check
+
+**Live check** (`.github/workflows/live-check.yml`) runs every morning at 6:17 AM Pacific standard time, and by hand after each release: Actions, Live check, Run workflow. It runs the signed-out release checks, then `scripts/check-signed-in.mjs` signs in as the test login and asks for the main member pages and their data.
+
+- **The login** is a member record named "Test login (automatic check)". It is Unassigned with no roles, so it has ordinary member access only and no real group or Talk space. Its address ends in `.invalid`, so it cannot receive mail or reset its password by email. Member counts and reports leave out addresses ending in `@check.lvz.invalid`.
+- **Reads only.** Every request to lvz.app is a GET. Talk conversations are left out because opening one marks messages read.
+- **The sign-in form is not covered.** The script signs in to Supabase Auth with the login's own password. The form and its protection are unchanged.
+- **What it misses:** a blank screen, a broken button or a layout problem. Browser tests with fictional members cover those before a release.
+- **Privacy.** The password and address are the GitHub secrets `LVZ_CHECK_PASSWORD` and `LVZ_CHECK_EMAIL`. The public log shows the name of each check, a status code and a reason, never page content. The session is ended after each run.
+- **Switch it off** by disabling the workflow in Actions, and set `enabled=false` on the login's row in `app_private.account_links`.
+
 ## LVZ Studio
 
 The [owner overview](https://lvz.app/studio) shows current module status and aggregate counts. Follow the links to work in the source app. The overview keeps occupied roster labels awaiting a match separate from open duty slots. Copy status shares only the displayed operational summary when the owner chooses to do so.
