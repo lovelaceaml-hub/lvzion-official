@@ -66,7 +66,8 @@ export async function checkScreens({origin,cookies,headers={},screens=SCREENS,se
    page.on('request',request=>{if(isData(request))running.set(request,Date.now());});
    const done=request=>{if(running.has(request)){reads.took(Date.now()-running.get(request));running.delete(request);}};
    let visiting=true;
-   page.on('requestfinished',done);
+   // Answered is what counts: the first byte of an answer ends the wait, whatever the browser does with the body.
+   page.on('response',response=>done(response.request()));page.on('requestfinished',done);
    // A read the browser could not complete. Writes are stopped on purpose above, and leaving the page cancels reads.
    page.on('requestfailed',request=>{
     if(visiting&&running.has(request)&&request.method()==='GET'&&request.failure()?.errorText!=='net::ERR_ABORTED')problems.add('data read failed');
