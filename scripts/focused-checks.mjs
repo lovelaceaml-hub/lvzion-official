@@ -63,7 +63,8 @@ export const AREAS = [
 const UNIT_TEST = /\.test\.(?:ts|mjs)$/;
 const SMOKE_UNIT = /^(contracts|production|app-runtime|fresh-start)\.test\.ts$/;
 const MIGRATION_RECORD = /^(docs\/HOSTED-MIGRATION-LEDGER\.json|supabase\/migrations\/.+\.sql)$/;
-const MIGRATION_TESTS = /^(hosted-migration-ledger|migration-versions)\.test\.ts$/;
+// read-cost-database is the speed guard: every database change is measured for per-row permission work.
+const MIGRATION_TESTS = /^(hosted-migration-ledger|migration-versions|read-cost-database)\.test\.ts$/;
 const PLANNER_FILES = new Set(['scripts/focused-checks.mjs', 'package.json', '.github/workflows/check.yml']);
 
 // Shared implementations can affect consumers whose tests never name the shared file.

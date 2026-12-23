@@ -8,12 +8,12 @@ export const pad=(n:number)=>String(n).padStart(12,'0');
 export const mid=(n:number)=>'44444444-4444-4444-8444-'+pad(n);
 const moduleId='eeeeeeee-eeee-4eee-8eee-000000000001';
 
-/** Applies every migration before `target`, then the fictional members and schedule. Never touches a hosted service. */
-export async function scheduleBefore(target:string){
+/** Applies every migration before `target` (all of them when it is null), then the fictional members and schedule. Never touches a hosted service. */
+export async function scheduleBefore(target:string|null){
  const db=new PGlite();
  const all=(await readdir('supabase/migrations')).filter(p=>p.endsWith('.sql')&&p!=='20261014224708_contacts_private_owner_pilot_v1.sql'&&!/worship_duty_(live_activation|live_setup|operations)/.test(p)).sort();
- if(!all.includes(target))throw Error('migration missing: '+target);
- for(const path of ['supabase/tests/bootstrap.sql',...all.filter(p=>p<target).map(p=>'supabase/migrations/'+p),'supabase/seed/fictional_members.sql']){
+ if(target&&!all.includes(target))throw Error('migration missing: '+target);
+ for(const path of ['supabase/tests/bootstrap.sql',...all.filter(p=>!target||p<target).map(p=>'supabase/migrations/'+p),'supabase/seed/fictional_members.sql']){
   try{await db.exec(await readFile(path,'utf8'));}catch(e){throw Error(path+': '+(e as Error).message);}
  }
  await db.exec(`
