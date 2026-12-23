@@ -1,7 +1,7 @@
 'use client';
 /**
- * Atlas worship-manage: service days as round chips (or the month calendar),
- * a department pill control and the assignment form in a glass card. Changes
+ * Service days as round chips (or the month calendar), a department pill
+ * control and the assignment form. Changes
  * are staged in a floating tray and saved together after a visible review.
  */
 import {useEffect,useState} from 'react';

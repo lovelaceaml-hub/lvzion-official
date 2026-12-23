@@ -1,6 +1,6 @@
 'use client';
 import {MY_WEEK} from '../lib/home/member-area';
-/** A new member's own profile while they wait for placement (Atlas main-profile, base palette). */
+/** A new member's own profile while they wait for placement. */
 import {useEffect,useState,type ReactNode} from 'react';
 import {usePathname} from 'next/navigation';
 import type {Workspace} from '../lib/contracts';

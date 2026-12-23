@@ -16,7 +16,7 @@ export function materialPlace(m:Material){
 }
 
 /**
- * Atlas mission-materials in Liquid Opal: search, a pill filter and glass rows
+ * Materials: search, a pill filter and rows
  * with tags. Only published wording appears; each row opens to its full text and source.
  */
 export default function MaterialsTab({data,today,published,onOpen}:Screen&{onOpen:(o:Occurrence)=>void}){

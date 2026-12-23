@@ -144,7 +144,7 @@ ended appointment takes effect on the next refresh. Entries keep the group and u
 
 ## Typed text in the retry log (December 18, 2026)
 
-Until now every command was also kept in full in `app_private.gg_receipts` (activity notes, board posts, care titles and details,
+Before December 21 every command was also kept in full in `app_private.gg_receipts` (activity notes, board posts, care titles and details,
 student notes), with no end date, only so a retried request returns the same answer. Migration
 `supabase/migrations/20261218010000_our_group_receipt_digest.sql` keeps a SHA-256 fingerprint instead (like Gospel Planning's
 receipts), rewrites the two command functions to compare and store it, and drops the stored copies (one app plan, decision og-d01,
@@ -176,5 +176,3 @@ npm run build && npx playwright test tests/browser/group-goals.spec.ts tests/bro
 ## Release
 
 Done on 2026-12-02: PR #111 merged, both migrations applied and read back (module `group-goals` approved and named Our Group, twelve `gg_` tables with row level security, public wrappers executable by `authenticated` only), recorded in the [ledger](../HOSTED-MIGRATION-LEDGER.json), and deployed. Group and unit leaders come from the appointments in Members, so keep those current.
-
-Screenshots (fictional data): [leader overview](screenshots/our-group-overview-leader.png), [leader calendar](screenshots/our-group-calendar-leader.png), [leader care](screenshots/our-group-care-leader.png), [member progress](screenshots/group-goals-progress-member.png), [leader talk](screenshots/group-goals-talk-leader.png), [leader goals](screenshots/group-goals-goals-leader.png).

@@ -1,6 +1,6 @@
 # Worship Duty redesign: shared design source for lvz.app
 
-This folder is the single source of the design for every agent working on lvz.app. Merge branch `claude/lvz-design-refs` to get it, read this folder before touching UI, and add new design material here (not elsewhere) so everyone sees the same thing.
+The December 2026 redesign has been live since December 11, 2026. Current rules are in [LVZ-APP.md](LVZ-APP.md) and the [design contract](../LVZ-DESIGN-CONTRACT.md). The other files here are the approved design sources.
 
 | Path | What it is |
 |---|---|
@@ -11,10 +11,7 @@ This folder is the single source of the design for every agent working on lvz.ap
 | `sheep/app/*.webp` | Sheep images ready for the app: white, info, check, warning, x, bell, sync, mail. |
 | `sheep/web/*.png` | The same eight sheep as transparent PNGs. |
 | `sheep/source/*.png` | Larger cut-outs, including spare colors (black, blue, cream, lavender, mint, navy, pink). |
-| `LVZ-APP.md` | How the redesign is built in lvz.app: every app, the drawer and bar, the sheep mapping, what was not carried over, and how to retake screenshots. |
-| `ROUTES.md` | Every lvz.app route and its redesign, check and screenshot status. |
-| `status/ui.md` | The UI session's running status for the coordinator (newest first). |
-| `screenshots/lvz/` | Phone and computer screenshots of lvz.app, light and dark, on fictional data. |
+| `LVZ-APP.md` | How the redesign is built in lvz.app: every app, the drawer and bar, and the sheep mapping. |
 | `references/claude-mobile/` | Frames from Anthony's Claude mobile recording: drawer, list screen, popover picker, focused composer, pinned primary button. |
 
 ## Viewing the artboards
@@ -29,7 +26,6 @@ Then open `http://localhost:8765/Main.dc.html` (or any other `.dc.html`). Openin
 
 - The design applies to the whole of lvz.app: every screen, list, form, dialog and menu. The sheep assistant is reachable from every page.
 - Light and dark follow the phone. Color is used only for meaning.
-- Nothing here is merged to main or released until Anthony says so.
 
 ## Assistant name and voice (updated Dec 10, 2026; this replaces the earlier version)
 

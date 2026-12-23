@@ -119,6 +119,6 @@ node scripts/study-rooms/test-races.mjs   # two members booking or taking over a
 
 Browser tests use synthetic API data on the real module route with activation disabled. They do not prove a real signed-in booking or physical-phone behavior; report those separately.
 
-## Design history
+## Design
 
-Study Rooms went through several approved looks in October 2026 (Soft Panels and rounded time tiles on October 18, Lavender Softform on October 19). Liquid Opal replaced the shared visual layer on October 24 and kept the Lavender Softform colours for this module. The per-release receipts are in Git history.
+Study Rooms follows the [December 2026 redesign](../design/redesign-2026-12/LVZ-APP.md). Its earlier October looks are in Git history.

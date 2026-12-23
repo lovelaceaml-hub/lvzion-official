@@ -1,7 +1,5 @@
 /*
- * Worship Duty in the shared Liquid Opal material (Atlas worship-calendar, worship-duties,
- * worship-service, worship-presider, worship-manage). Built only from styles/lvz-tokens.css and
- * the shared ui- classes; the sapphire palette comes from the worship-duty tokens.
+ * Worship Duty. Built only from styles/lvz-tokens.css and the shared ui- classes.
  * No colours, font names or pixel radii are defined here.
  */
 .wd-main{container:worship-workspace / inline-size;max-width:calc(var(--lvz-reading-max) + 2 * var(--lvz-gutter))}
@@ -21,7 +19,7 @@
 .wd-actions>.ui-button{flex:0 1 auto}
 .wd-subhead{margin:0 0 var(--lvz-space-3);font-size:var(--lvz-text-md);font-weight:var(--lvz-weight-bold)}
 
-/* Section pill: every view of the workspace, as the Atlas calendar's pill rail. */
+/* Section pill: every view of the workspace. */
 .wd-sections .ui-tab{flex:1 1 auto;padding:0 var(--lvz-space-3)}
 @media (max-width:389px){.wd-sections .ui-tab{padding:0 var(--lvz-space-2)}}
 
@@ -33,7 +31,7 @@
 .wd-round:hover{background:var(--lvz-accent-soft)}
 .wd-round:disabled{opacity:.45;cursor:default;box-shadow:none}
 
-/* Tinted strip at the top of a card (Atlas service-strip). */
+/* Tinted strip at the top of a card. */
 .wd-strip{display:flex;align-items:center;flex-wrap:wrap;gap:var(--lvz-space-2) var(--lvz-space-3);min-height:56px;margin:var(--lvz-space-3) 0 var(--lvz-space-1);padding:var(--lvz-space-3) var(--lvz-space-4);border:1px solid var(--lvz-line);border-radius:var(--lvz-radius-lg);background:color-mix(in srgb,var(--lvz-accent-soft) 75%,transparent);box-shadow:inset 0 1px 2px var(--lvz-glint);color:var(--lvz-ink)}
 .wd-strip>svg{flex:none;color:var(--lvz-ink)}
 .wd-strip>strong{flex:1 1 12ch;display:block;min-width:0;font-size:var(--lvz-text-md);font-weight:var(--lvz-weight-strong);overflow-wrap:anywhere}
@@ -45,13 +43,13 @@
 .wd-datebox strong{font-size:var(--lvz-text-lg);font-weight:var(--lvz-weight-bold);color:var(--lvz-ink)}
 .wd-datebox small{font-size:var(--lvz-text-xs);font-weight:var(--lvz-weight-strong)}
 
-/* Notice card: an icon, one bold line and a sentence (Atlas "One open assignment"). */
+/* Notice card: an icon, one bold line and a sentence. */
 .wd-callout{display:flex;align-items:flex-start;gap:var(--lvz-space-4);margin-top:var(--lvz-space-4)}
 .wd-callout-icon{flex:none;padding-top:2px;color:var(--lvz-accent)}
 .wd-callout strong{display:block;font-size:var(--lvz-text-lg);color:var(--lvz-ink)}
 .wd-callout p{margin:var(--lvz-space-1) 0 0;font-size:var(--lvz-text-sm);line-height:1.55;color:var(--lvz-ink-quiet)}
 
-/* Month calendar (Atlas worship-calendar): round day cells, dots for service days, filled selection. */
+/* Month calendar: round day cells, dots for service days, filled selection. */
 .wd-month{padding:var(--lvz-space-4) var(--lvz-space-3) var(--lvz-space-5)}
 .wd-month-head{display:flex;align-items:center;justify-content:space-between;gap:var(--lvz-space-3);margin:0 var(--lvz-space-1) var(--lvz-space-3)}
 .wd-month-head h2,.wd-month-head h3{margin:0;font:var(--lvz-display-weight) var(--lvz-text-xl)/1.1 var(--lvz-font-display);letter-spacing:-.03em;color:var(--lvz-ink);text-align:center}
@@ -67,11 +65,11 @@
 .wd-day[aria-pressed="true"]::after{background:var(--lvz-on-accent)}
 .wd-main .ui-row .ui-tag{flex:none}
 
-/* My Duties (Atlas worship-duties): stat tiles. */
+/* My Duties: stat tiles. */
 .wd-main .ui-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
 .wd-main .ui-stat{min-height:136px;padding:var(--lvz-space-5) var(--lvz-space-4)}
 
-/* Service detail (Atlas worship-service): time strip, then assignment rows by department. */
+/* Service detail: time strip, then assignment rows by department. */
 .wd-service-card{padding-top:var(--lvz-space-1)}
 .wd-service-card>.ui-row:last-child{border-bottom:0}
 .wd-row-action{flex-wrap:wrap}
@@ -79,7 +77,7 @@
 .wd-row-action>.ui-button{margin-left:auto}
 @media (max-width:479px){.wd-row-action>.ui-button{flex:1 1 100%;margin-left:0}}
 
-/* Presider (Atlas worship-presider): the selected service, a readiness list and the song plan. */
+/* Presider: the selected service, a readiness list and the song plan. */
 .wd-next{display:grid;gap:var(--lvz-space-1);padding-block:var(--lvz-space-2)}
 .wd-next h2{margin:var(--lvz-space-1) 0 0;font:var(--lvz-display-weight) var(--lvz-text-2xl)/1.08 var(--lvz-font-display);letter-spacing:-.04em;color:var(--lvz-ink);overflow-wrap:anywhere}
 .wd-next>p{margin:0;color:var(--lvz-ink-quiet)}
@@ -104,7 +102,7 @@
 .wd-copy{margin-top:var(--lvz-space-3)}
 .wd-share textarea{min-height:200px}
 
-/* Manage (Atlas worship-manage): day chips, department pills and glass form cards. */
+/* Manage: day chips, department pills and glass form cards. */
 .wd-planner-controls{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--lvz-space-3);margin:0}
 .wd-planner-controls .ui-field{flex:1 1 140px;margin:0}
 .wd-planner-controls .ui-input{background:var(--lvz-glass-strong);border-radius:var(--lvz-radius-round)}

@@ -1,9 +1,8 @@
 'use client';
 /**
- * Member workspace in the Liquid Opal material (Atlas main-week, organization-members,
- * organization-placement, organization-departments, organization-access and main-profile).
+ * Member workspace.
  * Tabs: My Week, My Group, Manage (leaders only) and Profile. Manage is split into the
- * Atlas areas the signed-in person is authorized for. My Week is the same screen as the Home Week view. Content is real data or an empty state.
+ * areas the signed-in person is authorized for. My Week is the same screen as the Home Week view. Content is real data or an empty state.
  */
 import {useEffect,useRef,useState} from 'react';
 import type {ReactNode} from 'react';
@@ -271,7 +270,7 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite,areaPa
  </div></dialog>}
  </main>;
 }
-/** Atlas organization-departments card: icon, name, real member count, permission tag and a secondary pill that opens the members. */
+/** Department card: icon, name, real member count, permission tag and a secondary pill that opens the members. */
 function DepartmentCard({id,name,members,children}:{id:string;name:string;members:Person[];children:ReactNode}){
  const [open,setOpen]=useState(false);
  return <Glass className="member-card member-department" aria-labelledby={'dept-'+id}>

@@ -1,10 +1,12 @@
 # Home and Manage preview
 
+**Live since December 21, 2026** (`LVZ_HOME_MANAGE_V1`). This folder keeps the approved design review. See [Settings](../../PLATFORM.md#settings) for the switch.
+
 Open `index.html` in a browser with `app.html` beside it. This is an offline design review with fictional records. Before reconstructs the current flow from the released Home and workspace source and December design references. It is an interactive approximation. After proposes one member area with one agenda and one doorway into authorized work. All project application routes and server behavior are outside this preview.
 
 ## Review v1
 
-Anthony approved implementation of all nine v1 pages on December 18, 2026. This approval covers the proposed layouts and flows. Keep production navigation unchanged until the Study Rooms switch has been verified and a release has separate approval.
+Anthony approved implementation of all nine v1 pages on December 18, 2026. This approval covers the proposed layouts and flows.
 
 Start with **Home → Member**, choose **Compare**, then choose **Duo outer** and **Duo inner**. Select **Leader** to see Home with its review queue. Under **Manage → Group leader**, follow **To review → Placement** in After. Before has an extra **Open management tools** step. At narrow host window widths the two device previews stack. Use Before or After to review one pane at a time.
 

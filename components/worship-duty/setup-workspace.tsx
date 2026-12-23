@@ -1,7 +1,7 @@
 'use client';
 /**
- * Worship Duty setup in Liquid Opal (closest Atlas screen: worship-manage): pill
- * sections, glass form cards, service rows with a date box and glass disclosures.
+ * Worship Duty setup: pill sections, form cards, service rows with a date box
+ * and disclosures.
  */
 import {useEffect,useState,useRef} from 'react';
 import {departmentLabel,CATALOG,PERIODS} from '../../lib/worship-duty/domain';

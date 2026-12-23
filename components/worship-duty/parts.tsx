@@ -1,7 +1,7 @@
 'use client';
 /**
- * Small Liquid Opal pieces shared by the Worship Duty screens (Atlas worship-*):
- * the month calendar in a glass card, the tinted service strip, the date box at
+ * Small pieces shared by the Worship Duty screens:
+ * the month calendar, the tinted service strip, the date box at
  * the start of a service row and a few local icons the shared set lacks.
  */
 import type {ReactNode} from 'react';
@@ -64,7 +64,7 @@ export function DateBox({startsAt}:{startsAt:string}){
  </span>;
 }
 
-/** A frosted card with an icon, one bold line and one sentence (Atlas notice card). */
+/** A notice: an icon, one bold line and one sentence. */
 export function Callout({icon,title,children,tone}:{icon:ReactNode;title:ReactNode;children?:ReactNode;tone?:'warning'}){
  return <div className="ui-glass wd-callout" data-tone={tone}><span className="wd-callout-icon" aria-hidden="true">{icon}</span><div><strong>{title}</strong>{children?<p>{children}</p>:null}</div></div>;
 }

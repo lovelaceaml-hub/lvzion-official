@@ -35,7 +35,7 @@ button{cursor:pointer}
 .ui-text-action{display:inline-flex;align-items:center;gap:var(--lvz-space-1);min-height:var(--lvz-tap);padding:0 var(--lvz-space-1);border:0;background:none;color:var(--lvz-accent);font-size:var(--lvz-text-sm);font-weight:var(--lvz-weight-bold);text-decoration:none;white-space:nowrap}
 .ui-text-action:hover{text-decoration:underline}
 
-/* Glass panel: the Liquid Opal card. */
+/* Panel: the shared card. */
 .ui-glass{position:relative;min-width:0;background:var(--lvz-glass);border:var(--lvz-glass-border);border-radius:var(--lvz-radius-xl);box-shadow:var(--lvz-glass-shadow);padding:var(--lvz-space-5)}
 .ui-glass-tight{padding:var(--lvz-space-2) var(--lvz-space-4)}
 @supports(backdrop-filter:blur(12px)){.ui-glass{-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}}

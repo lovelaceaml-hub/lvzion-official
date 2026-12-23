@@ -16,7 +16,7 @@ Use **Apps → Media Team** to see **This Week**, **My Work** and **In Review**,
 
 ## Release and checks
 
-Apply pending migration `20261225003400_media_team_setup` before verifying roster setup. It adds eligibility and project roles to the existing gated read. Verify roster, event, Drive access and review with real authorized participants during the owner-led rollout.
+Migration `20261225003400_media_team_setup` is applied (December 22, 2026). It adds eligibility and project roles to the existing gated read. Verify roster, event, Drive access and review with real authorized participants during the owner-led rollout.
 
 The [#354 follow-up](https://github.com/lovelaceaml-hub/lvzion-official/pull/354) shipped on December 21 UTC with `20261223190000_media_team_availability.sql` for direct database enforcement. Its hosted version is `20261221064331`. A paused or retired module must reject both reads and commands, even for a rostered member with an earlier request receipt. The existing projects and access records stay intact.
 

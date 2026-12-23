@@ -59,7 +59,7 @@ const palettes:[string,string][]=[[':root','base light'],[':root[data-lvz-scheme
 // December 2026 redesign: every app shares the base palette; only apps marked ownPalette (Concert) keep one.
 for(const m of moduleStyles.filter(m=>m.ownPalette)){
  palettes.push([`[data-lvz-module="${m.key}"]`,m.key+' light']);
- if(!m.darkByDesign)palettes.push([`:root[data-lvz-scheme="dark"] [data-lvz-module="${m.key}"]`,m.key+' dark']);
+ palettes.push([`:root[data-lvz-scheme="dark"] [data-lvz-module="${m.key}"]`,m.key+' dark']);
 }
 test('apps without their own palette define no colors of their own',()=>{
  for(const m of moduleStyles.filter(m=>!m.ownPalette))assert.equal(css.includes(`[data-lvz-module="${m.key}"]{\n --lvz-ground`),false,m.key);

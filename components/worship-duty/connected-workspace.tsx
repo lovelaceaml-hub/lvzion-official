@@ -1,7 +1,6 @@
 'use client';
 /**
- * Worship Duty in the shared Liquid Opal material (Atlas worship-calendar,
- * worship-duties, worship-service, worship-presider, worship-manage). Every
+ * Worship Duty: calendar, my duties, a service, the presider's plan and Manage. Every
  * service, assignment and song comes from the authorized workspace; empty is valid.
  */
 import {useCallback,useEffect,useMemo,useRef,useState,type CSSProperties} from 'react';
@@ -165,7 +164,7 @@ export default function ConnectedWorkspace({canSetup=false,transport,board}:{can
  </div>;
 }
 
-/** Atlas worship-service: time strip and availability, then assignments by department. */
+/** One service: time strip and availability, then assignments by department. */
 function ServiceDetail({service:s,data,act}:{service:ServiceView;data:Workspace;act:Act}){
  const date=vegasDate(s.startsAt),off=data.daysOff.includes(date);
  const groups=allDepartments().map(d=>[d,s.assignments.filter(a=>departmentOf(a.dutyId)===d)] as const).filter(([,list])=>list.length);
@@ -210,7 +209,7 @@ function CandidateForm({service,dutyId,api,onError,currentId='',excludeId,onSave
  </div>;
 }
 
-/** Atlas worship-presider: a readiness list from the plan itself, then the song plan in glass cards. */
+/** Presider: a readiness list from the plan itself, then the song plan. */
 function ProgramEditor({service,program,api,board,full,act,onError,onDirty,now}:{service:ServiceView;program?:ProgramView;api:WorshipTransport;board:BoardClient;full:SongBook|null;act:Act;onError:(e:unknown)=>void;onDirty:(value:boolean)=>void;now:string}){
  const [catalog,setCatalog]=useState<SongList|null>(null),[items,setItems]=useState<ProgramItem[]>(program?.items??[]),[share,setShare]=useState(''),[slot,setSlot]=useState<ProgramItem['section']|''>('');
  const statsKeys=useMemo(()=>new Set(full?.songs.map(s=>s.id)),[full]);

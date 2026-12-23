@@ -49,7 +49,7 @@
 .ct-danger:hover{background:var(--lvz-danger-soft)}
 .ct-when{font-variant-numeric:tabular-nums}
 
-/* Private notes (Atlas contacts-notes): composer card, note history cards, privacy callout. */
+/* Private notes: composer card, note history cards, privacy callout. */
 .ct-composer .ct-block{margin-top:var(--lvz-space-1)}
 .ct-notes{display:grid;gap:var(--lvz-space-3);margin:0;padding:0;list-style:none}
 .ct-note-card{padding:var(--lvz-space-2) 0}

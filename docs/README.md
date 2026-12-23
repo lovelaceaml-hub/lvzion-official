@@ -12,12 +12,11 @@ Start with [AGENTS.md](../AGENTS.md) (standing rules and Anthony's dated decisio
 | [PRODUCT-DECISIONS.md](PRODUCT-DECISIONS.md) | Anthony's product decisions by topic |
 | [ORGANIZATION-WORKFLOW.md](ORGANIZATION-WORKFLOW.md) | Age categories, groups, units, placement, leadership and who may change what |
 | [USER-MANUAL.md](USER-MANUAL.md) | Member guide: signing in, getting around, each app, placing members |
-| [design/LVZ-DESIGN-CONTRACT.md](design/LVZ-DESIGN-CONTRACT.md) | Design contract and earlier design history |
+| [design/LVZ-DESIGN-CONTRACT.md](design/LVZ-DESIGN-CONTRACT.md) | Shared tokens, building blocks and how an app adopts the design |
 | [design/redesign-2026-12/LVZ-APP.md](design/redesign-2026-12/LVZ-APP.md) | December 2026 redesign and sheep mapping |
-| [design/atlas-build/README.md](design/atlas-build/README.md) | Screenshot gallery of every rebuilt screen (fictional data) |
 | [BACKUP.md](BACKUP.md) | Nightly encrypted backup to Google Drive, its restore check, setup and restoring |
 | [HOSTED-MIGRATION-LEDGER.json](HOSTED-MIGRATION-LEDGER.json) | Hosted and repository migration versions; read before any SQL |
-| [assistant-api.md](assistant-api.md) and [assistant-release.md](assistant-release.md) | Little Assistant API and release steps |
+| [assistant-api.md](assistant-api.md) and [assistant-release.md](assistant-release.md) | Little Assistant API, switches and data sent to the model |
 
 ## Apps
 
@@ -29,7 +28,9 @@ Start with [AGENTS.md](../AGENTS.md) (standing rules and Anthony's dated decisio
 | Work Mission · Morning Prayer | [morning-prayer/README.md](morning-prayer/README.md) |
 | Church Display | [continuous-display/README.md](continuous-display/README.md) |
 | Worship Duty | [worship-duty/README.md](worship-duty/README.md) |
-| Groups & Gospel Planning | [gospel-planning/README.md](gospel-planning/README.md) |
+| Preaching | [preaching/README.md](preaching/README.md) |
+| Mother's Love | [mothers-love/README.md](mothers-love/README.md) |
+| Groups & Gospel Planning (retired, now in Our Group) | [gospel-planning/README.md](gospel-planning/README.md) |
 | Event Invitation and Registration (concert) | [concert/README.md](concert/README.md), [Google Sheet receiver](concert/google-sheets/README.md) |
 | Our Group | [group-goals/README.md](group-goals/README.md) |
 | Media Team | [Workspace and access](media-team/README.md) |

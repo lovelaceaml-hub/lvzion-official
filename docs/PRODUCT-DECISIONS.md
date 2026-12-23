@@ -5,7 +5,7 @@ Anthony's standing product decisions for LV Zion Official, newest rules first wi
 ## Scope
 
 - **Fresh start (2026-10-16).** LV Zion Official is a self-contained app at https://lvz.app with its own sign-in, members, permissions, calendars and data. Only explicitly approved requirements apply. A design reference approves appearance or interaction, never data, schedules or dependencies. Production schedules, events, assignments and materials start empty and are entered deliberately; empty calendars are valid. Fictional content never appears as production fallback. Preserve existing accounts, grants and intentionally entered records; remove only positively identified unintended defaults and log the correction.
-- **Approved outside sources (2026-11-13).** Only Church Display may read outside data: the public study-room lobby feed and the Mother's Love TV with its newest-recognition feed (details in AGENTS.md and the [Church Display guide](continuous-display/README.md)).
+- **Approved outside source (2026-11-13).** Only Church Display may read outside data: the public study-room lobby feed, until the booking handover. Mother's Love has been inside LVZ since December 22 (details in AGENTS.md and the [Church Display guide](continuous-display/README.md)).
 - Prefer included plans; no purchases, paid overages, roster imports, bulk invitations, permanent deletion or widened grants without Anthony's approval. A roster import also needs explicit scope, a duplicate review and a recovery plan. External security review was waived on 2026-10-14; tests and access controls were not.
 
 ## Access and organization (2026-10-24)
@@ -35,8 +35,9 @@ Still in force from the original design (2026-10-14):
 
 ## Look and navigation
 
-- **One design language (2026-10-24).** Every app uses Liquid Opal on one shared frame, each with its own palette, plus a System, Light or Dark appearance choice. This replaced the Day Sheet direction, the glass layers, Soft Panels and the 24 device themes. Rules: [design contract](design/LVZ-DESIGN-CONTRACT.md).
-- **Compact headers and a center Apps launcher (2026-10-16, AGENTS.md).** Every page keeps the compact header and the dock with the prominent round Apps button in the center. The Apps list shows only what the server authorizes.
+- **December 2026 redesign (2026-12-10 and 2026-12-11).** One near-colorless look for every app, light and dark with the phone. Concert, the Mother's Love public pages and the TV keep their own. It replaced Liquid Opal, the palette per app and the center Apps button. Rules: AGENTS.md and the [design contract](design/LVZ-DESIGN-CONTRACT.md).
+- **Compact core apps (2026-12-21).** Compact rows, one clear action, short labels. [Pattern](design/redesign-2026-12/LVZ-APP.md#compact-core-apps).
+- **Apps in the header.** Search and Apps sit in one pill on the right. The Apps list shows only what the server authorizes.
 - Phone first. Home shows the member's week, notifications and up to eight favorite apps; Profile is in the header and More. Activity detail opens in an accessible bottom sheet. Initial setup is short and skippable.
 - Notifications stay generic: the database stores no notice body or private email, and members mark only their own notices read. Detailed previews and optional push need a separate confidentiality review first.
 - Launch in English with room for translation later. No universal search. Offline use is limited to a neutral offline page.
@@ -57,7 +58,7 @@ Still in force from the original design (2026-10-14):
 
 | Date | Decision | Where |
 |---|---|---|
-| 2026-10-31 | Guidance Teachers: coordinators assign, four slots per service, white and lavender | [Guidance Teachers](guidance-teachers/README.md#approved-design-decisions) |
+| 2026-12-21 | Guidance Teacher means sitting with the children during worship: four positions in Worship Duty, no separate app | [Worship Duty](worship-duty/README.md#guidance-teacher) |
 | 2026-11-12 | Healing Concert: no participation score | [Concert](concert/README.md) |
 | 2026-11-13 | Church Display: lvz.app/display plays the published playlist without pairing and can go full screen ("just have the link able to show this and be able to be full screen mode") | [Church Display](continuous-display/README.md#the-tv) |
 | 2026-11-13 | Church Display: videos play with sound (after one tap where the browser requires it) and full screen turns to landscape ("Sound needs to play and full screen needs to auto landscape.") | [Church Display](continuous-display/README.md#the-tv) |

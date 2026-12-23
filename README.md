@@ -17,9 +17,13 @@ The [December 2026 redesign](docs/design/redesign-2026-12/LVZ-APP.md) describes 
 | [Work Mission · Morning Prayer](https://lvz.app/modules/work-mission-prayer) | 2026-10-14 | [guide](docs/morning-prayer/README.md) |
 | [Church Display](https://lvz.app/modules/continuous-display) (TV at [/display](https://lvz.app/display)) | 2026-10-14 | [guide](docs/continuous-display/README.md) |
 | [Worship Duty](https://lvz.app/modules/worship-duty) | 2026-10-24 | [guide](docs/worship-duty/README.md) |
-| [Groups & Gospel Planning](https://lvz.app/modules/gospel-planning) | 2026-10-24 | [guide](docs/gospel-planning/README.md) |
 | [Event Invitation and Registration](https://lvz.app/modules/concert) (public [invitation](https://lvz.app/concert/rsvp)) | 2026-11-12 | [guide](docs/concert/README.md) |
 | [Our Group](https://lvz.app/modules/group-goals) | 2026-12-02 | [guide](docs/group-goals/README.md) |
+| [Preaching](https://lvz.app/modules/preaching) | 2026-12-18 | [guide](docs/preaching/README.md) |
+| [Announcements](https://lvz.app/modules/announcements) | 2026-12-15 | [guide](docs/announcements/README.md) |
+| [Talk](https://lvz.app/talk) (header button) | 2026-12-18 | [guide](docs/talk/README.md) |
+| [Mother's Love](https://lvz.app/modules/mothers-love) (public [feed](https://lvz.app/mothers-love)) | 2026-12-22 | [guide](docs/mothers-love/README.md) |
+| [Media Team](https://lvz.app/modules/media-team) | 2026-12-18 | [guide](docs/media-team/README.md) |
 | [Lobby check-in stations](https://lvz.app/qr) | 2026-11-30 | [guide](docs/qr/README.md) |
 
 New accounts start Unassigned to age category, group and unit until a leader places them ([organization workflow](docs/ORGANIZATION-WORKFLOW.md)).

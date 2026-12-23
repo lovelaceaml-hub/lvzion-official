@@ -1,7 +1,6 @@
 /*
  * Account screens (sign in, sign up, confirmation, recovery, activation,
- * access requests) in the Liquid Opal material: Atlas main-signin and
- * main-signup. Values come only from styles/lvz-tokens.css.
+ * access requests). Values come only from styles/lvz-tokens.css.
  */
 .lvz-auth{width:100%;max-width:calc(520px + 2 * var(--lvz-gutter));margin:0 auto;padding:var(--lvz-space-6) var(--lvz-gutter) var(--lvz-space-12);color:var(--lvz-ink)}
 .lvz-auth-mark{display:grid;place-items:center;width:64px;height:64px;margin:var(--lvz-space-2) 0 var(--lvz-space-5);border-radius:var(--lvz-radius-lg);background:var(--lvz-action);color:var(--lvz-on-accent);box-shadow:var(--lvz-action-shadow)}

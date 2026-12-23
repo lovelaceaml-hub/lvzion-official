@@ -85,7 +85,7 @@
 .choice:has(input:checked) .choiceMark{background:var(--lvz-action);border-color:transparent;color:var(--lvz-on-accent)}
 .tray{position:sticky;bottom:calc(var(--frame-bottom,var(--lvz-space-12)) + var(--lvz-space-2));z-index:5;margin-top:var(--lvz-space-3)}
 
-/* Gathering detail (Atlas mission-session). */
+/* Gathering detail. */
 .session{display:grid;gap:var(--lvz-space-2);padding-block:var(--lvz-space-2);overflow-wrap:anywhere}
 .session :global(.ui-pairs){margin-top:var(--lvz-space-2)}
 .session :global(.ui-notice){margin:0}

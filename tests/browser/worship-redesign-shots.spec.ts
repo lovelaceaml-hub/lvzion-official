@@ -1,5 +1,5 @@
 // Screenshots for the Worship Duty redesign PR. Runs only with LVZ_REDESIGN_SHOTS=<folder>:
-// LVZ_REDESIGN_SHOTS=docs/design/redesign-2026-12/screenshots/lvz npx playwright test worship-redesign-shots --trace off
+// LVZ_REDESIGN_SHOTS=<folder outside Git> npx playwright test worship-redesign-shots --trace off
 import {test,expect,type Page} from '@playwright/test';
 import {openWorship} from './worship-route-fixture';
 import {member,openGroupGoals} from './group-goals-route-fixture';

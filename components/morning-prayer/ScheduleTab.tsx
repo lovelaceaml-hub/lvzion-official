@@ -9,8 +9,8 @@ import type {Screen} from './MorningPrayerLive';
 export type ScheduleView='week'|'month';
 
 /**
- * Atlas mission-schedule in Liquid Opal: Week or Month pill control, the week as
- * round date chips over a glass list of gatherings, or the month calendar. Weeks
+ * Schedule: Week or Month pill control, the week as
+ * round date chips over a list of gatherings, or the month calendar. Weeks
  * are shown within the loaded month, so every chip reflects data that was read.
  */
 export default function ScheduleTab({data,rows,today,busy,cap,post,month,day,view,onView,onDay,onOpen,onMonth,onMine,detailId}:Screen&{

@@ -1,6 +1,5 @@
 /*
- * Member workspace, unassigned profile and account pages in the Liquid Opal material
- * (Atlas main-week, organization-members, -placement, -departments, -access and main-profile).
+ * Member workspace, unassigned profile and account pages.
  * Composed from the ui- kit in styles/lvz-ui.css; this file only lays the pieces out and
  * styles the workspace forms. Values come only from styles/lvz-tokens.css.
  */
@@ -113,7 +112,7 @@
 .organization-editor>summary{font-weight:var(--lvz-weight-strong)}
 .organization-panel>p{margin-top:calc(-1 * var(--lvz-space-1))}
 
-/* Profile (Atlas main-profile): a centered identity card, then rows. */
+/* Profile: a centered identity card, then rows. */
 .member-identity{display:flex;flex-direction:column;align-items:center;gap:var(--lvz-space-2);padding:var(--lvz-space-8) var(--lvz-space-5);text-align:center}
 .member-avatar{display:grid;place-items:center;width:88px;height:88px;margin-bottom:var(--lvz-space-2);border:2px solid var(--lvz-glass-edge);border-radius:var(--lvz-radius-round);background:var(--lvz-action);color:var(--lvz-on-accent);font-size:var(--lvz-text-2xl);font-weight:var(--lvz-weight-bold);letter-spacing:-.03em;box-shadow:var(--lvz-action-shadow)}
 .member-identity h2{font:var(--lvz-display-weight) var(--lvz-text-xl)/1.15 var(--lvz-font-display);letter-spacing:-.03em;overflow-wrap:anywhere}
@@ -171,7 +170,7 @@
  .auth-box{min-height:0;margin:var(--lvz-space-12) auto;padding:var(--lvz-space-8) var(--lvz-space-10);border:1px solid var(--lvz-line);border-radius:var(--lvz-radius-lg);background:var(--lvz-surface)}
 }
 
-/* Auth forms sit on one raised surface, as on the Atlas main sign-in screen. */
+/* Auth forms sit on one raised surface. */
 .auth-box form{margin:var(--lvz-space-6) 0 var(--lvz-space-4);padding:var(--lvz-space-5);background:var(--lvz-surface);border:1px solid var(--lvz-line);border-radius:var(--lvz-radius-lg)}
 .auth-box form button:last-child{margin-bottom:0}
 .auth-box details form{margin-top:var(--lvz-space-3)}
