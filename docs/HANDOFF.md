@@ -4,13 +4,13 @@ Status as of December 23, 2026 UTC. [AGENTS.md](../AGENTS.md) holds the standing
 
 ## Current release
 
-**December 23, 2026 08:48 UTC.** Both production domains run [`4ea80582`](https://github.com/lovelaceaml-hub/lvzion-official/commit/4ea80582b0e6707c55079324fb7bb3fb68f19b41) on `dpl_5N4ULWWPzr7i9Ldhs2yqtok8q41Y`. The rollback is `dpl_Br51u1t49hhGrSAQWoT2HwPf53kJ` ([`f17d558a`](https://github.com/lovelaceaml-hub/lvzion-official/commit/f17d558a50baa32fc72da6f1602c9a5982ac0020)). No migrations, settings or switches changed.
+**December 23, 2026 20:01 UTC.** Both production domains run [`2625d3e1`](https://github.com/lovelaceaml-hub/lvzion-official/commit/2625d3e13e6162b9d856168bcdfbc7c6b5858aa7) on `dpl_CN7rY6Q8xpzeYkjWVKXypTU5CCMC`. The rollback is `dpl_5N4ULWWPzr7i9Ldhs2yqtok8q41Y` ([`4ea80582`](https://github.com/lovelaceaml-hub/lvzion-official/commit/4ea80582b0e6707c55079324fb7bb3fb68f19b41)). No migrations, settings or switches changed. Anthony approved this one release on a card.
 
-- **Included.** The clean-up: unused code and styles removed (#496), documentation corrected and old design screenshots removed (#497). No page, API or job was added or removed.
-- **Checks.** Both pull requests passed their focused checks. The staged build was loaded in Chrome behind Vercel sign-in with no LVZ sign-in: public pages and feeds loaded and private lists stayed closed. The staged smoke script itself is stopped by Vercel sign-in.
-- **Live.** The production smoke check passed. In Chrome on a Mac the Mother's Love TV screen drew and advanced, and Church Display, the Mother's Love page and signed-in Home loaded with no failed requests. Vercel showed no runtime errors.
+- **Included.** Two rounds from the [December 23 design critique](design/2026-12-23-critique.md). Round 1 (#501): short empty lines in Our Group and Preaching, no repeated title, "Nothing logged yet" instead of rows of zeros, Little's button above the Talk message box, and `/settings` opens Settings. Round 2 (#502): Our Group sections are a visible row, and Log activity and Add event are pinned above the bottom bar. Record-only pull requests #498 to #500 came with it.
+- **Checks.** Both pull requests passed the build and their focused browser specs on fictional data. The staged build was made from a clean checkout of the commit (Vercel records no commit for a command-line build) and loaded in Chrome behind Vercel sign-in with no LVZ sign-in: public pages and feeds loaded, `/settings` went to Settings and the private page asked for sign-in. The staged smoke script itself is stopped by Vercel sign-in.
+- **Live.** The production smoke check passed on both domains, `/settings` redirects, and Vercel showed no runtime errors in the first minutes.
 - **Known.** Headless cloud browsers get 403 "challenge" answers from Vercel on some page files, which leaves the Mother's Love TV screen blank for them. Chrome on the Mac did not. This probably explains the 403 responses logged after the 07:03 release; the firewall log was not checked.
-- **Open.** Saving, physical phones, the lobby TV and the full suite were not checked on this release.
+- **Open.** Saving, signed-in screens on the live site, physical phones, the lobby TV and the full suite were not checked on this release.
 - **Database.** All 157 hosted changes match the [ledger](HOSTED-MIGRATION-LEDGER.json). Nothing is waiting to be applied.
 - **Full suite.** The last approved run was the [December 22 rerun](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/50956636702), before this release. It passed with 1,107 Node tests, the database checks, 616 browser runs and nine concurrency cases.
 
