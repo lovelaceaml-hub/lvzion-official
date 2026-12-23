@@ -19,6 +19,11 @@ test('Home shows the next duty and free rooms as cards, and a hidden card stays 
  await page.route(/\/api\/study-rooms\?day=/,r=>r.fulfill({json:rooms}));
  await page.reload();
  await page.locator('.lvz-period-tabs').getByRole('button',{name:'Today',exact:true}).click();
+ const services=page.getByRole('region',{name:'Services'});
+ await expect(services).toContainText('Today · Third Day');
+ await expect(services).toContainText('7:30 PM');
+ await expect(services).toContainText('Saturday · Sabbath Day');
+ await expect(services).toContainText('9:00 AM, 3:00 PM');
  const duty=page.getByRole('region',{name:'Next duty'});
  await expect(duty).toContainText('Saturday · 9:00 AM');
  await expect(duty).not.toContainText('Usher Door');
@@ -60,7 +65,7 @@ test('no cards when the apps have nothing to show',async({page})=>{
  await page.reload();
  await page.locator('.lvz-period-tabs').getByRole('button',{name:'Today',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Schedule'})).toBeVisible();
- await expect(page.locator('.lvz-home-card')).toHaveCount(0);
+ await expect(page.locator('.lvz-home-card:not([data-card="services"]):not([data-card="get-started"])')).toHaveCount(0);
 });
 
 test('Home card choices follow app access and keep choices for unavailable cards',async({page})=>{
@@ -75,4 +80,34 @@ test('Home card choices follow app access and keep choices for unavailable cards
  await page.getByRole('switch',{name:'Next duty'}).click();
  await expect(page.getByRole('switch',{name:'Next duty'})).not.toBeChecked();
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('lvz:home-cards-hidden')??'[]'))).toEqual(['rooms-now','next-duty']);
+});
+
+test('Get set up offers the Home Screen and notifications only while they are still to do',async({page})=>{
+ await page.addInitScript(()=>{
+  Object.defineProperty(window,'Notification',{configurable:true,value:{permission:(window as unknown as {lvzPermission?:string}).lvzPermission??sessionStorage.getItem('lvz-test-permission')??'default'}});
+  if(!('PushManager' in window))Object.defineProperty(window,'PushManager',{configurable:true,value:function PushManager(){}});
+ });
+ await openMyWeek(page,{variant:'empty'});
+ await page.locator('.lvz-period-tabs').getByRole('button',{name:'Today',exact:true}).click();
+ const setup=page.getByRole('region',{name:'Get set up'});
+ await expect(setup.getByRole('link',{name:/Add to your Home Screen/})).toHaveAttribute('href','/install');
+ await expect(setup.getByRole('link',{name:/Turn on notifications/})).toHaveAttribute('href','/settings/notifications');
+ await expect(setup.getByRole('link',{name:'Open Get set up'})).toHaveCount(0);
+ await page.evaluate(()=>sessionStorage.setItem('lvz-test-permission','granted'));
+ await page.reload();
+ await page.locator('.lvz-period-tabs').getByRole('button',{name:'Today',exact:true}).click();
+ await expect(setup.getByRole('link',{name:/Add to your Home Screen/})).toBeVisible();
+ await expect(setup.getByRole('link',{name:/Turn on notifications/})).toHaveCount(0);
+ await setup.getByRole('button',{name:'Hide Get set up from Home'}).click();
+ await expect(setup).toHaveCount(0);
+});
+
+test('no Services card when no published service is coming',async({page})=>{
+ await openMyWeek(page,{variant:'empty'});
+ await page.route(/\/api\/worship-duty(\?.*)?$/,r=>r.fulfill({json:{memberId:'44444444-4444-4444-8444-000000000004',timezone:'America/Los_Angeles',
+  now:'2026-12-15T20:00:00+00:00',manageDepartments:[],services:[],requests:[],daysOff:[],availabilityVersion:0,programs:[]}}));
+ await page.reload();
+ await page.locator('.lvz-period-tabs').getByRole('button',{name:'Today',exact:true}).click();
+ await expect(page.getByText('Nothing scheduled today.').or(page.getByRole('heading',{name:'Schedule'})).first()).toBeVisible();
+ await expect(page.getByRole('region',{name:'Services'})).toHaveCount(0);
 });

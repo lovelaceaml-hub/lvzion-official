@@ -260,7 +260,7 @@ export default function MemberHome({workspace:w,sample,manageHref,experience,exp
         role={!demo&&!experienceReady&&!experienceFailed?'status':undefined}/></div>}
 </>;
 
- const homeCards=!demo&&<HomeCards routes={homeCardRoutes} items={myWeek.items} itemsReady={myWeek.settled&&myWeek.isThisWeek}
+ const homeCards=!demo&&<HomeCards routes={homeCardRoutes} items={myWeek.items} itemsReady={myWeek.settled&&myWeek.isThisWeek} services={myWeek.isThisWeek?myWeek.services:null}
   today={today} now={now??''} undo={unified}/>;
 
  return <div className="lvz-experience" data-member-area={unified||undefined}>
