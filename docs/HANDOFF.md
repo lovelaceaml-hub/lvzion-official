@@ -4,20 +4,17 @@ Status as of December 23, 2026 UTC. [AGENTS.md](../AGENTS.md) holds the standing
 
 ## Current release
 
-**December 23, 2026 20:01 UTC.** Both production domains run [`2625d3e1`](https://github.com/lovelaceaml-hub/lvzion-official/commit/2625d3e13e6162b9d856168bcdfbc7c6b5858aa7) on `dpl_CN7rY6Q8xpzeYkjWVKXypTU5CCMC`. The rollback is `dpl_5N4ULWWPzr7i9Ldhs2yqtok8q41Y` ([`4ea80582`](https://github.com/lovelaceaml-hub/lvzion-official/commit/4ea80582b0e6707c55079324fb7bb3fb68f19b41)). No migrations, settings or switches changed. Anthony approved this one release on a card.
+**December 23, 2026 21:41 UTC.** Both production domains run [`8fd136f6`](https://github.com/lovelaceaml-hub/lvzion-official/commit/8fd136f62811f41673c66393cba9a4e46f9fcee7) on `dpl_DWBUQvC1iE5HGjgEjKSytRLGcKZb`. The rollback is `dpl_CN7rY6Q8xpzeYkjWVKXypTU5CCMC` ([`2625d3e1`](https://github.com/lovelaceaml-hub/lvzion-official/commit/2625d3e13e6162b9d856168bcdfbc7c6b5858aa7)), which works with the new database change in place. Anthony approved this release and its one database change.
 
-- **Included.** Two rounds from the [December 23 design critique](design/2026-12-23-critique.md). Round 1 (#501): short empty lines in Our Group and Preaching, no repeated title, "Nothing logged yet" instead of rows of zeros, Little's button above the Talk message box, and `/settings` opens Settings. Round 2 (#502): Our Group sections are a visible row, and Log activity and Add event are pinned above the bottom bar. Record-only pull requests #498 to #500 came with it.
-- **Checks.** Both pull requests passed the build and their focused browser specs on fictional data. The staged build was made from a clean checkout of the commit (Vercel records no commit for a command-line build) and loaded in Chrome behind Vercel sign-in with no LVZ sign-in: public pages and feeds loaded, `/settings` went to Settings and the private page asked for sign-in. The staged smoke script itself is stopped by Vercel sign-in.
-- **Live.** The production smoke check passed on both domains, `/settings` redirects, and Vercel showed no runtime errors in the first minutes. In Chrome on a Mac at laptop width the Mother's Love TV screen drew and advanced, Church Display played, and signed-in Home and Our Group loaded with the section row and the pinned Log activity button, with no failed requests.
+- **Included.** First sign-in (#508): "First time here?" emails a link and the person chooses a password after opening it, suggested matches for new sign-ups in Manage, Placement, and separate limits so a full church can sign in on one Wi-Fi ([accounts guide](accounts/README.md#first-sign-in)). Pinned buttons in Our Group, Care (#504). Services and Get set up cards on Home (#506). Records and the daily check: #503, #505, #507, #509.
+- **Database.** `20261225010000_first_sign_in.sql` was applied first, as hosted version `20261223213733`. All 158 hosted changes are in the [ledger](HOSTED-MIGRATION-LEDGER.json), which also lists the changes on main that wait for the next release.
+- **Checks before release.** The build, focused browser specs, database tests and the local sign-in runs with fictional people passed, including 67 people signing in on one network. The staged build loaded in Chrome behind Vercel sign-in with no LVZ sign-in: public pages and feeds loaded, and private pages and lists asked for sign-in.
+- **Live.** The production smoke check passed on both domains and the [Live check](PLATFORM.md#signed-in-check) passed ([run](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/51444780914)). Vercel showed no runtime errors. In Chrome on a Mac at laptop width, signed in as the owner, Home showed both new cards, Our Group and its Care section showed their pinned buttons, Placement and its suggested match list loaded, and the Mother's Love TV screen drew.
+- **Real email.** One link requested at "Forgot your password?" for the owner's own login, with his permission, reached the inbox within seconds, and opening it led to the page for choosing a password. No password was saved. The first-time email to an address with no login has not been tested on the live site. All 59 prepared logins are still unused: 54 on active records and five on Unassigned ones, which can sign in the same way.
+- **Security warnings.** The database adviser went from 35 to 36. The new one is `signup_matches()`, which signed-in members may call and which refuses anyone who is not a merge reviewer, like the other 35.
 - **Known.** Headless cloud browsers get 403 "challenge" answers from Vercel on some page files, which leaves the Mother's Love TV screen blank for them. Chrome on the Mac did not. This probably explains the 403 responses logged after the 07:03 release; the firewall log was not checked.
-- **Signed-in check.** On December 23 at 21:01 UTC the new [Live check](PLATFORM.md#signed-in-check) passed on this release: the signed-out checks, 10 member pages, 10 data reads and 12 screens at phone size, as an Unassigned test login ([run](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/51437113083)). It now runs every morning and after each release.
 - **Open.** Saving, Our Group and Talk as a placed member at phone width on the live site, physical phones, the lobby TV and the full suite were not checked on this release.
-- **Database.** All 157 hosted changes match the [ledger](HOSTED-MIGRATION-LEDGER.json). One repository migration waits: `20261225010000_first_sign_in.sql`, which goes out with the first sign-in release.
 - **Full suite.** The last approved run was the [December 22 rerun](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/50956636702), before this release. It passed with 1,107 Node tests, the database checks, 616 browser runs and nine concurrency cases.
-
-## Waiting for release: first sign-in
-
-One page for a first sign-in, suggested matches for new sign-ups, and sign-in limits that a full church on one Wi-Fi does not hit. Apply `20261225010000_first_sign_in.sql` first, then promote the build. 59 members already have a prepared login that nobody has used. [Accounts guide](accounts/README.md#first-sign-in)
 
 ## Waiting for release: engineering review, part 1
 
@@ -77,7 +74,7 @@ Groups & Gospel Planning became part of Our Group and Preaching on December 18. 
 
 ## Open items
 
-- **Member sign-ins.** On December 23, 3 of 75 active members had a working sign-in and nine records were Unassigned: one confirmed signup and eight serving members added without a login ([status](accounts/README.md#status)). Match list and Duplicates are in Manage ([accounts guide](accounts/README.md)). Sending invitations to real people needs Anthony's yes.
+- **Member sign-ins.** On December 23, 3 of 75 active members had a working sign-in and nine records were Unassigned: one confirmed signup and eight serving members added on December 23, five of whom now have a prepared login ([status](accounts/README.md#status)). Match list and Duplicates are in Manage ([accounts guide](accounts/README.md)). Sending invitations to real people needs Anthony's yes.
 - **Study Rooms.** The January 1 switch is deferred and no new date is set. Leave both dates unset. When a date is chosen, use the [switch checklist](study-rooms/README.md#getting-ready-to-replace-the-old-booking-page).
 - **Worship Duty.** Finish matching names, then plan a separate writer cutover. Edits stay in the existing duty app until then. [Reconciliation](worship-duty/README.md#production-reconciliation)
 - **Work Mission.** Each team's leaders enter their first 2027 dates and Zoom link. [Setup runbook](morning-prayer/SWITCH-RUNBOOK.md)
@@ -89,6 +86,7 @@ Groups & Gospel Planning became part of Our Group and Preaching on December 18. 
 
 Newest first. Each app's guide has its own detail, and the [December 22 delivery](DELIVERY-2026-12-22.md) links each change to its review.
 
+- 2026-12-23 20:01 UTC: design critique rounds 1 and 2 (#501, #502), `2625d3e1`, `dpl_CN7rY6Q8xpzeYkjWVKXypTU5CCMC`. No migrations.
 - 2026-12-23 08:48 UTC: clean-up (#496, #497), `4ea80582`, `dpl_5N4ULWWPzr7i9Ldhs2yqtok8q41Y`. No migrations.
 - 2026-12-23 07:03 UTC: quality review and Duo fixes (#484, #487, #489, #490, #491), `f17d558a`, `dpl_Br51u1t49hhGrSAQWoT2HwPf53kJ`. No migrations.
 - 2026-12-22: 28 app changes (#449 to #478) in three steps, `809774a0` on `dpl_FqsiCSkv45SRdrYwCLsSs9KtgmUo`, `4e741c7f` on `dpl_4RnuEoAVvMTPWBN1VeGJqtaBkbKc` and `bf831dbd` on `dpl_3vafe8tBaSMzds7GG6uMLP2gN485`. Mother's Love moved to LVZ.

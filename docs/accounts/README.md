@@ -15,7 +15,7 @@ Anthony's choices that this follows (plan page, 2026-12-17): minimum password st
 
 ## First sign-in
 
-Built December 23, 2026 and waiting for release (see [Status](#status)). Anthony that day: "If no email, just have it match suggested when they sign up. Everyone with email should have account. They can set password when they login for the first time."
+Live since December 23, 2026 21:41 UTC (see [Status](#status)). Anthony that day: "If no email, just have it match suggested when they sign up. Everyone with email should have account. They can set password when they login for the first time."
 
 **One start for everyone.** `/sign-up` is titled **First time here?** and asks for first name, last name and email. No password is asked before the email is proven. The app emails a link that works once, on any phone or computer. Opening it leads to **Choose your password**, and saving opens the app. `/request-access` and the printed lobby card lead to the same page.
 
@@ -125,7 +125,7 @@ Migration `supabase/migrations/20261218020000_accounts_onboarding_drive.sql` (ad
 
 Migration `supabase/migrations/20261218171500_member_duplicate_merge.sql` (additive, applied December 18, 2026). Table `app_private.member_merges` (what each merge moved, for undo; no browser access); functions `public.member_duplicates()` and `public.member_merge_command(jsonb)` (`merge`, `undo`). Rollback: undo any live merge in the app, then redeploy the earlier build.
 
-Migration `supabase/migrations/20261225010000_first_sign_in.sql` (not applied yet). Adds `consume_link_limits`, `consume_new_link`, `mail_refused`, `release_auth_attempt` (server only) and `signup_matches()` (merge reviewers only), and updates `member_merge_command` so an unused prepared login gives way to the one the person uses, with undo putting it back. Apply it before the build that calls it. Rollback: redeploy the earlier build; the functions can stay.
+Migration `supabase/migrations/20261225010000_first_sign_in.sql` (applied December 23, 2026). Adds `consume_link_limits`, `consume_new_link`, `mail_refused`, `release_auth_attempt` (server only) and `signup_matches()` (merge reviewers only), and updates `member_merge_command` so an unused prepared login gives way to the one the person uses, with undo putting it back. Rollback: redeploy the earlier build; the functions can stay.
 
 ## Checks
 
@@ -133,7 +133,7 @@ Migration `supabase/migrations/20261225010000_first_sign_in.sql` (not applied ye
 
 ## Status
 
-**December 23, later.** 59 active members without a login now have a prepared one, on Anthony's instruction, using the emails they gave with their Concert RSVP. No password was set and nothing was emailed; each person chooses a password from the link they ask for. 21 records still have no login. The first sign-in page and suggested matches above are built and tested on a private copy with fictional people, including 67 people signing in on one network, and wait for release with the migration.
+**December 23, later.** 59 members without a login (54 active, five Unassigned) now have a prepared one, on Anthony's instruction, using the emails they gave with their Concert RSVP. No password was set and nothing was emailed; each person chooses a password from the link they ask for. 21 records still have no login. The first sign-in page and suggested matches above went live at 21:41 UTC. They were tested on a private copy with fictional people, including 67 people signing in on one network. On the live site one real password link, for the owner's own login, arrived and opened the page for choosing a password.
 
 **December 23.** 75 active members, 3 with a working login. Nine records are Unassigned: one signup and eight serving members added on Anthony's instruction with no group and no login. A leader places each one in Manage before duties can be attached. The Match list has 49 of 60 names confirmed, 1 left out and 10 open. The two signups that shared a name with an active record were merged into it, moving their logins, contacts and one Concert ticket; both can be undone in Manage, Duplicates. Anthony directed these changes, and they were applied through the database with the same checks and audit records as the screens ([ledger entries](../HOSTED-MIGRATION-LEDGER.json) `serving_members_without_group` and `duty_name_matches_and_signup_merges`). No duties are attached and no invitations have been sent. The name by name review is kept outside Git.
 
