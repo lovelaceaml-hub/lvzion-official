@@ -45,13 +45,17 @@ Every change needs a reason, is audited and is checked against the current versi
 
 ## Getting ready to replace the old booking page
 
-Target switch: January 1, 2027 (Anthony's plan choice sr-d08). Decide before the earliest legacy opening, no later than the end of December 28, 2026 Pacific. Anthony makes three decisions: the booking dates (steps 3 and 5 together), closing the separate legacy Rooms writer (step 4), and changing the lobby TV source (step 6).
+**Deferred, December 23, 2026.** Study Rooms does not switch on January 1. The project coordinator decided this on the readiness check below. January 1 was Anthony's plan choice sr-d08, and he can still ask for it by the end of December 28 Pacific. Until a new date is set, the [current calendar](https://lvrooms.web.app) takes every booking, both dates here stay unset, and the cutoff pull request stays on hold.
+
+**Measure for a new date.** Enough of the people who really book rooms, and the room managers, have signed in to lvz.app. Compare the people who booked on the current calendar in the last eight weeks with those who have signed in. Counts only, never names. The booker count is open. Take it when a new date is in sight. It needs Anthony's approval for read access to that calendar's database.
+
+Below, **T** is the first day to book here. Three decisions are needed: the booking dates (steps 3 and 5 together), closing the separate legacy Rooms writer (step 4), and changing the lobby TV source (step 6).
 
 **Two guards** (migration `20261218120000_study_rooms_switch_ready.sql`, applied and released December 18, 2026): booking here stays shut, for managers and the owner too, until the owner has set both the **first day to book here** and the **old booking page's last day**, and the last day is earlier than the first day. Cancel, End early and Release keep working. Both are set under Manage bookings, Study Rooms settings.
 
 During the handoff, the LVZ schedule tells members when new reservations still use the current Study Rooms calendar and when booking starts here. **Bookings** still opens existing LVZ reservations. When the native switch is unconfigured or booking is paused, the owner can open **Study Rooms settings** directly from the schedule.
 
-**Before the decision.** January 1 normally opens for reservations at 00:00 Pacific on December 29. Check the deployed special-opening rules for January 1 and later dates first. The approved legacy cutoff must be live before the earliest opening. If any required check or approval is missing, keep the main legacy calendar authoritative and defer the switch.
+**Before the decision.** T normally opens for reservations on the current calendar at 00:00 Pacific three days before it. Check the deployed special-opening rules for T and later dates first. The approved legacy cutoff must be live before the earliest opening. If any required check or approval is missing, keep the main legacy calendar authoritative and defer the switch.
 
 The main legacy scheduler uses `HANDOVER.lastDay` to close member booking, Admin adds, holds, restores and replacement units for later dates. The separate legacy LV Zion app uses `ROOMS_LEGACY_APPROVALS_CLOSE_FROM` for legacy approvals. Its member and direct-add booking, priority workflows and day-of enhancements have separate flags. Verify each effective cutoff and flag on the deployed apps before opening bookings here. Reconcile future bookings and holds without importing them. If rollback is needed, pause new LVZ writes and reconcile intervening changes before any approved reopening of the old calendar.
 
@@ -59,27 +63,27 @@ The main legacy scheduler uses `HANDOVER.lastDay` to close member booking, Admin
 
 | Item | Result |
 | --- | --- |
-| Members who can sign in | **Blocker: 3 of 75 active members (December 23).** The old page needs no account. After the switch only those three could book directly |
+| Members who can sign in | **Blocker: 3 of 75 active members (December 23).** The old page needs no account. This figure is a snapshot, so count again before the new date |
 | Manager coverage | **Gap: the owner only.** 17 group leaders, 2 unit leaders and 4 pastoral staff hold appointments (a person can hold more than one), none with a linked sign-in yet |
 | Rooms, whiteboards and TVs | Match: 4 rooms, 5 whiteboards, 3 TVs in both |
 | Weekly service times | Match: Tuesday 7:30 to 8:30 PM; Saturday 10:00 to 11:00 AM, 2:30 to 3:30 PM and 7:30 to 8:30 PM. No special dates or closures here; none configured in the main legacy scheduler. Confirm whether January 1 or 2 has any extra service |
 | Early opening | None. The main legacy scheduler has no special days, so January 1 first opens there at 00:00 on December 29 |
-| Bookings to reconcile | None. No LVZ bookings after October 19. The public legacy feed listed no room bookings or holds through December 25, its whole window. Recheck on December 28 |
-| Main legacy cutoff | Released, off. [study-room-scheduler#46](https://github.com/lovelaceaml-hub/study-room-scheduler/pull/46) sets December 31 and is on hold for the go decision |
+| Bookings to reconcile | None. No LVZ bookings after October 19. The public legacy feed listed no room bookings or holds through December 25, its whole window. Recheck before the new date |
+| Main legacy cutoff | Released, off. [study-room-scheduler#46](https://github.com/lovelaceaml-hub/study-room-scheduler/pull/46) is on hold. Change its date to the day before T first |
 | Separate legacy app | The deployed build has the approval guard. `ROOMS_LEGACY_APPROVALS_CLOSE_FROM` is not set. The member and direct-add booking, priority and day-of flags are not in its production settings, so those writes are off. Approving an old pending request is the only booking path left. It opens only Tuesdays and Saturdays, and showed no reservations for December 22 or 26 |
 | Lobby TV | The LVZ slide still uses the legacy feed (`LVZ_ROOMS_TV_SOURCE` is unset). Which page the physical lobby TV opens is still unknown and needs someone at the church |
 | iPhone widget | The installed widget cannot read the LVZ feed format. A version that can is prepared and passes the widget checks, but is not published |
 | Rehearsal on the real dates | Pass. [The January test](../../tests/study-rooms/study-rooms-january-switch-database.test.ts) covers the December 28 settings, the December 29 opening, a group leader hold, January 2 service times, the lobby and feed at midnight on January 1, and a pause |
 
-If members cannot sign in by December 28, defer: leave every date unset and keep the main legacy scheduler. Deferring needs no change anywhere. Choose a new first day T and have the legacy cutoff live before T minus 3 begins.
+Repeat this check before the new date.
 
 Switch checklist:
 
 1. Done December 18, 2026: migration `20261218120000` applied and the app released (deployment `dpl_C8njnk9CqdLaJjc87EQoDTic3K5C`). Booking here is shut until both LVZ dates are set in step 5.
 2. The owner verifies the weekly service times and manager coverage. Check eligible group leaders, unit leaders and pastoral staff with working sign-ins, alongside explicit managers.
-3. **Booking dates.** Set the main legacy scheduler's last day to December 31, 2026. Verify the deployed guard and reconcile any later reservations and holds before opening LVZ.
-4. **Separate legacy closure.** Set `ROOMS_LEGACY_APPROVALS_CLOSE_FROM=2027-01-01` on the separate legacy LV Zion app and redeploy it. Verify the deployed cutoff and write flags. Its `/rooms/tv` is a separate player. Check which URL the church's physical lobby TV actually uses before changing its source.
-5. **Booking dates, continued.** Record December 31, 2026 as the old booking page's last day in LVZ and January 1, 2027 as the first day to book here. Review any earlier bookings or holds reported by the settings card. Verify the two calendars allow no overlapping booking dates.
+3. **Booking dates.** Set the main legacy scheduler's last day to the day before T, live before T opens there. Verify the deployed guard and reconcile any later reservations and holds before opening LVZ.
+4. **Separate legacy closure.** Set `ROOMS_LEGACY_APPROVALS_CLOSE_FROM` to T (`YYYY-MM-DD`) on the separate legacy LV Zion app and redeploy it. Verify the deployed cutoff and write flags. Its `/rooms/tv` is a separate player. Check which URL the church's physical lobby TV actually uses before changing its source.
+5. **Booking dates, continued.** Record the day before T as the old booking page's last day in LVZ and T as the first day to book here. Review any earlier bookings or holds reported by the settings card. Verify the two calendars allow no overlapping booking dates.
 6. **Lobby TV source.** On the switch day set `LVZ_ROOMS_TV_SOURCE=lvz` in Vercel and redeploy, so the Church Display rooms slide shows these bookings. For a TV rollback, remove the setting and redeploy after confirming the old feed still reflects the authoritative calendar.
 7. Repoint the iPhone Rooms widget to `https://lvz.app/api/study-rooms/feed`. The native feed groups bookings and closures by day, which the installed widget cannot read. Publish the prepared version as an update to the same widget, open its link in the Claude app and tap Allow, then verify the day, room times, closures and refresh on the phone.
 8. Turn on **Priority booking** in the settings once members are booking here.
