@@ -6,7 +6,8 @@ import {driveLink,taskStageLabel,type MediaView,type MediaEvent,type MediaTask,t
 import {mediaRequestIds,type MediaCommandData} from '../../lib/media-team/requests';
 import {dueThisWeek,fromPacific,pacificDisplay,pacificInput} from '../../lib/media-team/time';
 import Picker,{type PickerOption} from '../picker';
-import {ChevronRight} from '../home-icons';
+import {ChevronLeft,ChevronRight} from '../home-icons';
+import {Segmented} from '../ui-kit';
 import styles from './workspace.module.css';
 
 const home='/modules/media-team';
@@ -296,11 +297,11 @@ function MediaTeamContent({view,eventId,save}:{view:MediaView;eventId?:string;sa
  const hasTeammates=view.roster.some(person=>person.id!==view.actor&&person.enabled&&person.can_sign_in!==false);
  const tasks=event?view.tasks.filter(t=>t.event_id===event.id):view.tasks.filter(t=>tab==='review'?t.state==='review':tab==='work'?(t.owner_id===view.actor||t.backup_id===view.actor)&&t.state!=='delivered':dueThisWeek(t.due_at,now)&&t.state!=='delivered');
  return <main className={`ui-main ${styles.workspace}`}>
-  {event&&<Link prefetch={false} href={home} className={styles.back}><ChevronRight size={16}/>Media Team</Link>}
+  {event&&<Link prefetch={false} href={home} className={styles.back}><ChevronLeft size={16}/>Media Team</Link>}
   <h1 className="ui-title">{event?.title??'Media Team'}</h1>
   {!event?<div className={styles.panes}>
   {!firstEvent&&<section className={styles.section} aria-label="Work board">
-   <div className={styles.tabs} role="group" aria-label="Task view">{([['week','This Week'],['work','My Work'],['review','In Review']] as const).map(([id,label])=><button type="button" key={id} aria-pressed={tab===id} onClick={()=>setTab(id)}>{label}</button>)}</div>
+   <Segmented label="Task view" className={styles.views} value={tab} onChange={setTab} options={[['week','This Week'],['work','My Work'],['review','In Review']]}/>
    {tasks.length===0?<p className={styles.empty}>{tab==='review'?'No cuts awaiting review.':tab==='work'?'No open assignments for you.':'No assignments due this week.'}</p>:<ul className={styles.rows}>{tasks.map(t=><li key={t.id}>
     <Link prefetch={false} href={project(t.event_id)}>
      <div className={styles.rowText}>
