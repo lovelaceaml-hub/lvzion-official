@@ -28,7 +28,7 @@ Nothing was deleted, and the old address `/modules/gospel-planning` redirects in
 - **Gospel Planning tile retired** (`app_modules.status='retired'`, audited); `gp_private.module_id()` now points at Our Group,
   so Gospel roles follow Our Group's manager grants. Gospel commands other than plan, request and role actions are refused
   with "This moved" (`GP_MOVED`).
-- December 2026 look: no in-page tab row; sections are chosen from the Section picker and the dock; small grey labels, soft grey
+- December 2026 look: sections are a visible row of buttons under the title (since December 23, replacing the Section picker), and the main action is pinned above the bottom bar; small grey labels, soft grey
   empty boxes, popover pickers and the app's confirmation sheet; the page refreshes when the member comes back to it (no 30 second
   timer); both halves (goals and the hub) load side by side, and if the hub or the Gospel plan fails, the rest still shows.
 - Little: the Gospel plan area now opens on Our Group, and its guide names follow-ups in Care.
