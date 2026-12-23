@@ -4,25 +4,16 @@ Status as of December 23, 2026 UTC. [AGENTS.md](../AGENTS.md) holds the standing
 
 ## Current release
 
-**December 23, 2026 21:41 UTC.** Both production domains run [`8fd136f6`](https://github.com/lovelaceaml-hub/lvzion-official/commit/8fd136f62811f41673c66393cba9a4e46f9fcee7) on `dpl_DWBUQvC1iE5HGjgEjKSytRLGcKZb`. The rollback is `dpl_CN7rY6Q8xpzeYkjWVKXypTU5CCMC` ([`2625d3e1`](https://github.com/lovelaceaml-hub/lvzion-official/commit/2625d3e13e6162b9d856168bcdfbc7c6b5858aa7)), which works with the new database change in place. Anthony approved this release and its one database change.
+**December 23, 2026 22:40 UTC.** Both production domains run [`fbe30c48`](https://github.com/lovelaceaml-hub/lvzion-official/commit/fbe30c487f3fc86919ade300fa6bd0ef51738b35) on `dpl_6uNQF2Lt5uxFMTB1xkMVfwetMRK4`. The rollback is `dpl_DWBUQvC1iE5HGjgEjKSytRLGcKZb` ([`8fd136f6`](https://github.com/lovelaceaml-hub/lvzion-official/commit/8fd136f62811f41673c66393cba9a4e46f9fcee7)), which works with both new database changes in place. Anthony approved this release and its two database changes on one card.
 
-- **Included.** First sign-in (#508): "First time here?" emails a link and the person chooses a password after opening it, suggested matches for new sign-ups in Manage, Placement, and separate limits so a full church can sign in on one Wi-Fi ([accounts guide](accounts/README.md#first-sign-in)). Pinned buttons in Our Group, Care (#504). Services and Get set up cards on Home (#506). Records and the daily check: #503, #505, #507, #509.
-- **Database.** `20261225010000_first_sign_in.sql` was applied first, as hosted version `20261223213733`. All 158 hosted changes are in the [ledger](HOSTED-MIGRATION-LEDGER.json), which also lists the changes on main that wait for the next release.
-- **Checks before release.** The build, focused browser specs, database tests and the local sign-in runs with fictional people passed, including 67 people signing in on one network. The staged build loaded in Chrome behind Vercel sign-in with no LVZ sign-in: public pages and feeds loaded, and private pages and lists asked for sign-in.
-- **Live.** The production smoke check passed on both domains and the [Live check](PLATFORM.md#signed-in-check) passed ([run](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/51444780914)). Vercel showed no runtime errors. In Chrome on a Mac at laptop width, signed in as the owner, Home showed both new cards, Our Group and its Care section showed their pinned buttons, Placement and its suggested match list loaded, and the Mother's Love TV screen drew.
-- **Real email.** One link requested at "Forgot your password?" for the owner's own login, with his permission, reached the inbox within seconds, and opening it led to the page for choosing a password. No password was saved. The first-time email to an address with no login has not been tested on the live site. All 59 prepared logins are still unused: 54 on active records and five on Unassigned ones, which can sign in the same way.
-- **Security warnings.** The database adviser went from 35 to 36. The new one is `signup_matches()`, which signed-in members may call and which refuses anyone who is not a merge reviewer, like the other 35.
-- **Known.** Headless cloud browsers get 403 "challenge" answers from Vercel on some page files, which leaves the Mother's Love TV screen blank for them. Chrome on the Mac did not. This probably explains the 403 responses logged after the 07:03 release; the firewall log was not checked.
-- **Open.** Saving, Our Group and Talk as a placed member at phone width on the live site, physical phones, the lobby TV and the full suite were not checked on this release.
-- **Full suite.** The last approved run was the [December 22 rerun](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/50956636702), before this release. It passed with 1,107 Node tests, the database checks, 616 browser runs and nine concurrency cases.
-
-## Waiting for release: engineering review, part 1
-
-Prepared on December 23, to go out together after the first sign-in release is live. Apply the two migrations first, then promote the build.
-
-- **Server failures are recorded.** Every failed database call and every server crash writes one `lvz-failure` line to the Vercel log (route, status and error code only; never names, emails, message text or tokens), and a crashed page shows "Something went wrong" with Try again. [Platform guide](PLATFORM.md#failure-log)
-- **Home opens faster** (`20261225020000_talk_home_reads_fast.sql`, speed only). Measured on a disposable local copy with 75 members: one Home open 502 ms to 192 ms of database time; all 75 at once 22.5 s to 6.2 s. [How to measure](PLATFORM.md#crowd-check)
-- **Work Mission** (`20261225021000_work_mission_names_for_placed.sql`): the schedule stays open to every signed-in member; host names and Join are for members with a group, a role, a grant or a hosting date. [Guide](morning-prayer/README.md)
+- **Included.** Engineering review, part 1 (#512): server failures are recorded ([failure log](PLATFORM.md#failure-log)) and a crashed page offers Try again; Home reads are faster; in Work Mission, host names and Join are for members with a group, a role, a grant or a hosting date while the schedule stays open ([guide](morning-prayer/README.md)). Single lists keep a readable width on computers (#510). A made-up name in one test (#511).
+- **Database.** `20261225020000_talk_home_reads_fast.sql` (speed only) and `20261225021000_work_mission_names_for_placed.sql` were applied first, as hosted versions `20261223221143` and `20261223221213`. All 160 hosted changes are in the [ledger](HOSTED-MIGRATION-LEDGER.json). Read back: the list of Talk spaces each member record may read was identical before and after, and all 75 active members keep names and Join on both Work Mission teams. To undo the database side, the tested undo script is kept with the project files (`releases/2026-12-24-undo.sql`); it restores the earlier functions exactly and deletes nothing.
+- **Measured before release.** Database time on a disposable local copy with 75 fictional members ([crowd check](PLATFORM.md#crowd-check)): one Home open 502 ms to 192 ms; all 75 at once 22.5 s to 6.2 s for everyone. Not measured on the live site.
+- **Checks before release.** The build and 129 focused tests passed on the exact commit, with no full suite. The staged build was made on GitHub ([run](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/51454973471)) and its staged checks passed.
+- **Live.** 37 production smoke checks passed on both domains and the [Live check](PLATFORM.md#signed-in-check) passed twice ([run](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/51455490343)).
+- **Found by the new failure log.** In both Live check runs the Worship Duty read (`worship_workspace_v2`) hit the database's 8 second limit for the test login, several times in a row, while the check still passed. The release did not touch that read. Whether placed members see it is not known yet. Open.
+- **Open.** Saving, Our Group and Talk as a placed member at phone width on the live site, physical phones, the lobby TV and the full suite were not checked on this release. The Work Mission rule could not be seen on the live site because no dates are loaded.
+- **Full suite.** The last approved run was the [December 22 rerun](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/50956636702), before this release.
 
 ## Cloud release build and private details check
 
@@ -90,6 +81,7 @@ Groups & Gospel Planning became part of Our Group and Preaching on December 18. 
 
 Newest first. Each app's guide has its own detail, and the [December 22 delivery](DELIVERY-2026-12-22.md) links each change to its review.
 
+- 2026-12-23 21:41 UTC: first sign-in (#508, #504, #506), `8fd136f6`, `dpl_DWBUQvC1iE5HGjgEjKSytRLGcKZb`. Migration `first_sign_in`.
 - 2026-12-23 20:01 UTC: design critique rounds 1 and 2 (#501, #502), `2625d3e1`, `dpl_CN7rY6Q8xpzeYkjWVKXypTU5CCMC`. No migrations.
 - 2026-12-23 08:48 UTC: clean-up (#496, #497), `4ea80582`, `dpl_5N4ULWWPzr7i9Ldhs2yqtok8q41Y`. No migrations.
 - 2026-12-23 07:03 UTC: quality review and Duo fixes (#484, #487, #489, #490, #491), `f17d558a`, `dpl_Br51u1t49hhGrSAQWoT2HwPf53kJ`. No migrations.
