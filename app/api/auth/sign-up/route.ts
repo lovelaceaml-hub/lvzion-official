@@ -21,7 +21,6 @@ export async function POST(request:Request){
   const readiness=await admin.rpc('self_service_signup_enabled');
   if(readiness.error||readiness.data!==true)return reply({error:'Account creation is temporarily unavailable. Please try again shortly.'},503);
   if(!allowedSignupEmail(p.email,process.env,c.local))throw new Error('Eligible email address required.');
-  if(!c.local&&!c.production&&!p.captchaToken)throw new Error('Verification required.');
   const known=await admin.rpc('resolve_login_identifier',{p_identifier:p.email});
   if(known.error)throw new Error('Lookup unavailable.');
   if(typeof known.data==='string')await sendPasswordLink(admin,known.data,true);

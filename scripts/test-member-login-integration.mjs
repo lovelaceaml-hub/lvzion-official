@@ -23,6 +23,7 @@ try{
  check('the whole batch is refused when one member already has a login',refused(loginSql([...list,{memberId:member(101),email:'other@example.invalid'}],{actor,reason}),'already has a login')&&sql('select count(*) from auth.users')===users);
  check('an email that already has a login is refused',refused(loginSql([{memberId:member(500),email:'test-101@example.invalid'}],{actor,reason}),'email already has a login'));
  check('only the owner can be the actor',refused(loginSql(list,{actor:member(101),reason}),'not the owner'));
+ sql(`insert into app_private.member_private_contacts(member_id,email) values('${member(505)}','${address(505)}')`);
  sql(loginSql(list,{actor,reason}));
  check('70 accounts are prepared',sql(`select count(*) from app_private.audit_events where operation='account.prepared'`)==='70');
  await new Promise(r=>setTimeout(r,1500));
@@ -61,7 +62,7 @@ try{
  // Undo removes only what was never used.
  sql(undoSql({actor,reason:'Owner-directed: undo the fictional batch',batch:reason}));
  check('undo keeps the used accounts and removes the rest',sql(`select count(*) from app_private.account_links where member_id::text like '44444444-4444-4444-8444-0000000005%'`)==='3');
- check('undo clears the emails it added',sql(`select count(*) from app_private.member_private_contacts where email like 'person-%'`)==='3');
+ check('undo clears the emails it added and keeps one that was on file before',sql(`select count(*) from app_private.member_private_contacts where email like 'person-%'`)==='4'&&sql(`select email from app_private.member_private_contacts where member_id='${member(505)}'`)===address(505));
  sql(loginSql(list.slice(3),{actor,reason:'Owner-directed: second fictional batch'}));
  check('an undone batch can be prepared again',sql(`select count(*) from auth.users where email like 'person-%'`)==='70');
  // A crowd on one church network.

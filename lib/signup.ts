@@ -6,19 +6,19 @@ export function signupSettings(env:Record<string,string|undefined>){
  const c=resolveSettings(env);
  if(env.LVZ_SELF_SERVICE_SIGNUP_ENABLED!=='true')throw new Error('Signup is not activated.');
  if(c.production){if(env.LVZ_SIGNUP_DELIVERY_VERIFIED!=='true'||env.LVZ_BOT_PROTECTION_ENABLED!=='true')throw new Error('Production signup delivery and bot protection required.');}
- else if(!c.local && (env.LVZ_SIGNUP_DELIVERY_VERIFIED!=='true'||env.LVZ_SIGNUP_CAPTCHA_VERIFIED!=='true'||!env.NEXT_PUBLIC_LVZ_HCAPTCHA_SITE_KEY||!env.LVZ_TEST_EMAIL_ALLOWLIST))throw new Error('Verified isolated signup configuration required.');
+ // The emailed link is made with server rights, so a hosted test copy without bot protection does not offer it.
+ else if(!c.local)throw new Error('Signup runs in production and local tests only.');
  return c;
 }
 export function parseSignup(input:Record<string,unknown>){
  const email=normalizeIdentifier(input.email);
  const names=signupNames(input);
  if(!email.includes('@'))throw new Error('Invalid signup.');
- if(input.captchaToken!==undefined&&(typeof input.captchaToken!=='string'||input.captchaToken.length>4096))throw new Error('Invalid verification.');
- return {...names,email,captchaToken:input.captchaToken as string|undefined};
+ return {...names,email};
 }
 export function allowedSignupEmail(email:string,env:Record<string,string|undefined>,local:boolean){
  if(env.LVZ_DATABASE_ENV==='production')return /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email);
- return local?email.endsWith('@example.invalid'):!!env.LVZ_TEST_EMAIL_ALLOWLIST?.toLowerCase().split(',').map(s=>s.trim()).includes(email);
+ return local&&email.endsWith('@example.invalid');
 }
 
 export function loginCaptcha(input:unknown,required:boolean){

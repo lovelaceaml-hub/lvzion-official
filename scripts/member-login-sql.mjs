@@ -6,7 +6,7 @@
 // The list is [{"memberId":"...","email":"..."}]. Keep it outside Git: it holds member details.
 // Each account has no password and an unconfirmed address, so nobody can sign in until the member opens a link sent to
 // that address and chooses a password. The SQL sends nothing. It is one transaction: any problem leaves everything as it was.
-// Undo removes only accounts from the batch that were never used.
+// Undo removes only accounts from the batch that were never used, and only the contact emails the batch itself added.
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 
@@ -26,7 +26,7 @@ export function loginSql(list,{actor,reason}){
  if(new Set(rows.map(r=>r.memberId)).size!==rows.length)throw new Error('A member appears twice.');
  if(new Set(rows.map(r=>r.email)).size!==rows.length)throw new Error('An email appears twice. One login cannot serve two people.');
  return `do $logins$
-declare r record;uid uuid;n integer:=0;at_time timestamptz:=clock_timestamp();
+declare r record;uid uuid;added boolean;n integer:=0;at_time timestamptz:=clock_timestamp();
 begin
  perform pg_advisory_xact_lock(741085);
  if not exists(select 1 from public.members where id='${actor}' and app_private.is_owner(id)) then raise exception 'The actor is not the owner';end if;
@@ -51,8 +51,9 @@ ${rows.map(r=>`  (${quote(r.memberId)},${quote(r.email)})`).join(',\n')}
   insert into app_private.account_links(member_id,auth_user_id,username) values(r.member_id,uid,'m_'||left(replace(uid::text,'-',''),28));
   insert into app_private.member_private_contacts as c(member_id,email) values(r.member_id,r.email)
    on conflict(member_id) do update set email=excluded.email,updated_at=at_time where nullif(btrim(c.email),'') is null;
+  added:=found;
   insert into app_private.audit_events(actor_member_id,operation,target_member_id,reason,after_state)
-   values('${actor}','account.prepared',r.member_id,${quote(reason.trim())},jsonb_build_object('login','prepared','emailSent',false));
+   values('${actor}','account.prepared',r.member_id,${quote(reason.trim())},jsonb_build_object('login','prepared','emailSent',false,'contactAdded',added));
   n:=n+1;
  end loop;
  if n<>${rows.length} then raise exception 'Expected ${rows.length} accounts, prepared %',n;end if;
@@ -66,12 +67,12 @@ declare r record;at_time timestamptz:=clock_timestamp();
 begin
  perform pg_advisory_xact_lock(741085);
  if not exists(select 1 from public.members where id='${actor}' and app_private.is_owner(id)) then raise exception 'The actor is not the owner';end if;
- for r in select l.member_id,u.id uid,lower(u.email) email from app_private.audit_events e
+ for r in select l.member_id,u.id uid,lower(u.email) email,coalesce((e.after_state->>'contactAdded')::boolean,false) added from app_private.audit_events e
    join app_private.account_links l on l.member_id=e.target_member_id join auth.users u on u.id=l.auth_user_id
    where e.operation='account.prepared' and e.reason=${quote(batch.trim())} and u.email_confirmed_at is null and u.last_sign_in_at is null
  loop
   delete from app_private.account_links where member_id=r.member_id and auth_user_id=r.uid;
-  update app_private.member_private_contacts set email=null,updated_at=at_time where member_id=r.member_id and lower(btrim(email))=r.email;
+  if r.added then update app_private.member_private_contacts set email=null,updated_at=at_time where member_id=r.member_id and lower(btrim(email))=r.email;end if;
   delete from auth.users where id=r.uid;
   insert into app_private.audit_events(actor_member_id,operation,target_member_id,reason,after_state)
    values('${actor}','account.prepared.undo',r.member_id,${quote(reason.trim())},jsonb_build_object('login','removed before first use'));

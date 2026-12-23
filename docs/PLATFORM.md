@@ -70,7 +70,7 @@ Names only; values live in Vercel and Supabase, never in Git. `.env.example` lis
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` | Database connection (the secret key is server only) |
 | `LVZ_MEMBER_SYSTEM_ENABLED`, `LVZ_PRODUCTION_ACTIVATED`, `LVZ_DATABASE_ENV`, `LVZ_APP_ORIGIN`, `LVZ_SUPABASE_EXPECTED_REF` | Production activation: all must match lvz.app and the project above, on Vercel production (`lib/runtime-config.ts`) |
-| `LVZ_SELF_SERVICE_SIGNUP_ENABLED`, `LVZ_SIGNUP_DELIVERY_VERIFIED`, `LVZ_SIGNUP_CAPTCHA_VERIFIED`, `NEXT_PUBLIC_LVZ_HCAPTCHA_SITE_KEY`, `LVZ_BOT_PROTECTION_ENABLED`, `LVZ_RATE_LIMIT_SECRET` | Signup and abuse protection |
+| `LVZ_SELF_SERVICE_SIGNUP_ENABLED`, `LVZ_SIGNUP_DELIVERY_VERIFIED`, `LVZ_SIGNUP_CAPTCHA_VERIFIED`, `NEXT_PUBLIC_LVZ_HCAPTCHA_SITE_KEY` (sign-in on hosted test copies only), `LVZ_BOT_PROTECTION_ENABLED`, `LVZ_RATE_LIMIT_SECRET` | Signup and abuse protection |
 | `LVZ_EMAIL_DELIVERY_ENABLED`, `LVZ_SMTP_HOST`, `LVZ_SMTP_PORT`, `LVZ_SMTP_FROM`, `LVZ_SMTP_USER`, `LVZ_SMTP_PASSWORD`, `LVZ_TEST_EMAIL_ALLOWLIST` | Mail |
 | `LVZ_WORSHIP_DUTY_ENABLED` | Worship Duty on in production |
 | `LVZ_CONCERT_TOKEN_SECRET`, `LVZ_CONCERT_SETUP_PIN`, `LVZ_CONCERT_SMTP_PASSWORD`, `LVZ_CONCERT_SHEET_WEBHOOK`, `LVZ_CONCERT_ATTENDANCE_SHEET`, `LVZ_CONCERT_PROMO_URL`, `LVZ_CONCERT_PROMO_POSTER_URL`, `CRON_SECRET` | Concert tickets, account setup, mail, sheet sync, film and the outreach cron |
