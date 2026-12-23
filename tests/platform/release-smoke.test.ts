@@ -33,6 +33,20 @@ test('production checks both canonical and redirect aliases', async () => {
   assert.ok(report.results.some(({origin,status}) => origin === 'https://www.lvz.app' && status === 308));
 });
 
+test('the staged identity reaches the staged build only and stays out of the report', async () => {
+  const sent:(string|null)[] = [];
+  const watch = (url:string, options:RequestInit) => {
+    sent.push(new Headers(options.headers).get('x-vercel-trusted-oidc-idp-token'));
+    return expected(url);
+  };
+  const staged = await checkRelease(['--staged',stage],watch,'fictional-identity');
+  assert.deepEqual([...new Set(sent)],['fictional-identity']);
+  assert.doesNotMatch(JSON.stringify(staged),/fictional-identity/);
+  sent.length = 0;
+  await checkRelease(['--production'],watch,'fictional-identity');
+  assert.deepEqual([...new Set(sent)],[null]);
+});
+
 test('a login wall, malformed MIME, wrong redirect or transport failure never passes', async () => {
   const report = await checkRelease(['--staged',stage], (url:string) => {
     switch (new URL(url).pathname) {

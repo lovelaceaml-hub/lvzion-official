@@ -1,6 +1,8 @@
 // Node 24. Read-only route checks; Vercel deployment identity is verified separately.
 // Add --combined at the end of either command to verify the current native release state.
 // The combined profile assumes Work Mission teams and Little are enabled.
+// The staged release workflow sets LVZ_STAGED_IDENTITY to GitHub's short-lived identity, which Vercel accepts in place
+// of its sign-in screen. It goes to the staged build only.
 import {pathToFileURL} from 'node:url';
 import {performance} from 'node:perf_hooks';
 
@@ -132,8 +134,9 @@ async function failedCheck(response, check) {
 /**
  * @param {string[]} args
  * @param {(url: string, options: RequestInit) => Response | Promise<Response>} fetcher
+ * @param {string} [identity]
  */
-export async function checkRelease(args, fetcher = fetch) {
+export async function checkRelease(args, fetcher = fetch, identity) {
   const combined = args.at(-1) === '--combined';
   const {mode,origin} = targets(combined ? args.slice(0,-1) : args);
   const selected = combined ? [
@@ -147,12 +150,13 @@ export async function checkRelease(args, fetcher = fetch) {
   if (mode === 'production') checks.push({
     origin:'https://www.lvz.app',path:'/',redirectPath:'/',redirectOrigin:production,status:308,
   });
+  const headers = mode === 'staged' && identity ? {'x-vercel-trusted-oidc-idp-token':identity} : undefined;
   const runCheck = async check => {
     const started = performance.now();
     const base = {origin:check.origin,path:check.path};
     try {
       const response = await fetcher(check.origin + check.path,{
-        method:'GET',redirect:'manual',credentials:'omit',signal:AbortSignal.timeout(8000),
+        method:'GET',redirect:'manual',credentials:'omit',signal:AbortSignal.timeout(8000),...(headers && {headers}),
       });
       const failed = await failedCheck(response, check);
       if (!response.bodyUsed) await response.body?.cancel();
@@ -176,7 +180,7 @@ export async function checkRelease(args, fetcher = fetch) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    const report = await checkRelease(process.argv.slice(2));
+    const report = await checkRelease(process.argv.slice(2),fetch,process.env.LVZ_STAGED_IDENTITY);
     console.log(JSON.stringify(report,null,2));
     if (!report.passed) process.exitCode = 1;
   } catch (error) {

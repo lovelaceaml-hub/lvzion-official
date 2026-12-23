@@ -1,0 +1,65 @@
+name: Staged release build
+# Builds one exact commit of main for production without putting it live, then checks it.
+# It never promotes: lvz.app changes only when the release is approved and promoted separately.
+# Guide: docs/PLATFORM.md, Staged production release gate.
+# Signs in to Vercel with GitHub's own short-lived identity, so no Vercel key is stored anywhere.
+# This repository is public: print no page content, tokens or settings.
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: 'Full 40-character commit on main to build'
+        required: true
+        type: string
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: release-staged
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.repository == 'lovelaceaml-hub/lvzion-official' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      COMMIT: ${{ inputs.commit }}
+      VERCEL_PROJECT_ID: prj_4icc6S1jw8OVKWD9AOI1oiB5fwYe
+      VERCEL_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Check out the exact commit
+        run: |
+          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo 'Give the full 40-character commit.'; exit 1; }
+          git merge-base --is-ancestor "$COMMIT" origin/main || { echo 'That commit is not on main.'; exit 1; }
+          cp scripts/check-release-smoke.mjs scripts/release-staged.mjs "$RUNNER_TEMP/"
+          git checkout --detach "$COMMIT"
+      - name: List database changes this commit still needs
+        run: node "$RUNNER_TEMP/release-staged.mjs" pending >> "$GITHUB_STEP_SUMMARY"
+      - run: npm install --global --ignore-scripts vercel@69.10.0
+      - name: Note which build lvz.app serves
+        run: echo "LIVE_ID=$(node "$RUNNER_TEMP/release-staged.mjs" live)" >> "$GITHUB_ENV"
+      - name: Sign in to Vercel
+        uses: vercel/authenticate-cli-action@1d60c0e74a487523ecfe0345df7d8045e187d70a # v1.0.0
+        with:
+          team: team_8gejhZ8EQEvRv6A4rdBUXTW4
+      - name: Build without going live
+        run: |
+          vercel deploy --prod --skip-domain --yes --json --meta "releaseSha=$COMMIT" > "$RUNNER_TEMP/deploy.json" < /dev/null
+          url=$(node "$RUNNER_TEMP/release-staged.mjs" staged "$RUNNER_TEMP/deploy.json" "$LIVE_ID")
+          echo "STAGED_URL=$url" >> "$GITHUB_ENV"
+          printf '### Staged build\n\n%s from `%s`. Not live.\n\n' "$url" "$COMMIT" >> "$GITHUB_STEP_SUMMARY"
+      - name: Confirm lvz.app did not move
+        if: always() && env.LIVE_ID != ''
+        run: node "$RUNNER_TEMP/release-staged.mjs" unmoved "$LIVE_ID" >> "$GITHUB_STEP_SUMMARY"
+      - name: Check the staged pages
+        run: |
+          token=$(curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://github.com/lovelaceaml-hub" | jq -er .value)
+          echo "::add-mask::$token"
+          LVZ_STAGED_IDENTITY="$token" node "$RUNNER_TEMP/check-release-smoke.mjs" --staged "$STAGED_URL" --combined

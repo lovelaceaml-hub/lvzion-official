@@ -24,6 +24,10 @@ Prepared on December 23, to go out together after the first sign-in release is l
 - **Home opens faster** (`20261225020000_talk_home_reads_fast.sql`, speed only). Measured on a disposable local copy with 75 members: one Home open 502 ms to 192 ms of database time; all 75 at once 22.5 s to 6.2 s. [How to measure](PLATFORM.md#crowd-check)
 - **Work Mission** (`20261225021000_work_mission_names_for_placed.sql`): the schedule stays open to every signed-in member; host names and Join are for members with a group, a role, a grant or a hosting date. [Guide](morning-prayer/README.md)
 
+## Cloud release build and private details check
+
+Prepared December 23. The [private details check](PLATFORM.md#private-details-check) runs on every pull request. The [cloud release build](PLATFORM.md#cloud-release-build) is written but has never run: it waits for two Vercel settings that need Anthony's yes. Neither changes lvz.app.
+
 ## What is switched on
 
 Everything below is on in production: Home and Manage v1, the Talk layout with Activity and Settings, Talk reports, prayer counts, leader rooms, phone notifications with the five-minute sender, private calendar links, invitation controls, separate Work Mission teams, and Little Assistant for every signed-in member. [PLATFORM.md](PLATFORM.md#settings) lists the setting behind each one.
