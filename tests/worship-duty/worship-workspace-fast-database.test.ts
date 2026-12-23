@@ -65,6 +65,14 @@ test('the Worship Duty schedule read is the same before and after the faster ver
     union all select s.id,d.id,case when (s.n+d.k)%4=0 then null else ('44444444-4444-4444-8444-'||lpad((101+(s.n*3+d.k)%9)::text,12,'0'))::uuid end,(s.n+d.k)%4=0 and d.k%2=0
      from s join d on d.k in (1+s.n%5,7+s.n%5,13+s.n%5,19+s.n%5);
    alter table app_private.worship_assignments enable trigger user;
+   -- Requests to step down (seen by the asker and by whoever manages that duty) and song programs (seen by planners).
+   insert into app_private.worship_requests(service_id,duty_id,requested_by,assignment_version,status,created_at)
+    select service_id,duty_id,member_id,greatest(version,1),case when row_number() over(order by service_id,duty_id)%3=0 then 'withdrawn' else 'pending' end,
+     now()-row_number() over(order by service_id,duty_id)*interval '1 minute' -- distinct times: the order of ties is not defined
+    from app_private.worship_assignments where member_id is not null and duty_id<>'presider';
+   insert into app_private.worship_songs(id,code,title,duration_seconds) values('ffffffff-ffff-4fff-8fff-000000000001','TEST-01','Fictional test song',180);
+   insert into app_private.worship_programs(service_id,status,version) select id,'draft',1 from app_private.worship_services;
+   insert into app_private.worship_program_items(service_id,section,position,song_id) select id,'glory',1,'ffffffff-ffff-4fff-8fff-000000000001' from app_private.worship_services;
    insert into app_private.worship_roster_hold_services(source_day,source_period,service_id) select (begins_at at time zone 'America/Los_Angeles')::date,period,id from app_private.worship_services;
    insert into app_private.worship_roster_holds(service_id,duty_id,source_name,match_key)
     select service_id,duty_id,'Held Example '||row_number() over(),'held example '||row_number() over() from app_private.worship_assignments where legacy_held;
@@ -74,7 +82,7 @@ test('the Worship Duty schedule read is the same before and after the faster ver
   const after=await snapshot();
   for(const key of Object.keys(before))assert.deepEqual(after[key],before[key],key);
   // The comparison only means something if the members really saw different things.
-  type Seen={answer?:{services:{canPlan:boolean;assignments:{name:string;isMine:boolean;canManage?:boolean}[]}[];manageDepartments:unknown[]};refused?:string};
+  type Seen={answer?:{requests:{isMine:boolean}[];programs:unknown[];services:{canPlan:boolean;assignments:{name:string;isMine:boolean;canManage?:boolean}[]}[];manageDepartments:unknown[]};refused?:string};
   const seen=(n:number)=>before[n+' v1'] as Seen;
   assert.equal(seen(112).refused!==undefined,true,'a member without a login is refused');
   assert.ok(seen(111).answer!.manageDepartments.length>seen(102).answer!.manageDepartments.length,'the owner manages more than a department manager');
@@ -82,6 +90,9 @@ test('the Worship Duty schedule read is the same before and after the faster ver
   assert.ok(seen(101).answer!.services.some(s=>s.assignments.some(a=>a.isMine)),'a member sees their own duty');
   assert.ok(seen(104).answer!.services.every(s=>s.canPlan),'a song editor may plan every service');
   const plans=seen(101).answer!.services.map(s=>s.canPlan);assert.ok(plans.includes(true)&&plans.includes(false),'a presider may plan only their own service');
+  assert.ok(seen(111).answer!.requests.length>seen(102).answer!.requests.length&&seen(102).answer!.requests.some(r=>!r.isMine),'a manager sees requests for the duties they manage, the owner sees all');
+  assert.ok(seen(101).answer!.requests.length>0&&seen(101).answer!.requests.every(r=>r.isMine),'an ordinary member sees only their own requests');
+  assert.ok(seen(104).answer!.programs.length>seen(101).answer!.programs.length&&seen(101).answer!.programs.length>0&&seen(110).answer!.programs.length===0,'programs follow who may plan');
   assert.notDeepEqual(before['110 v1'],before['101 v1'],'an unplaced signup and a placed member differ');
  }finally{await db.close();}
 });

@@ -53,6 +53,15 @@ test('a data read that fails once fails the check, even if a second try would pa
  assert.deepEqual(report.results.filter(r=>r.result!=='pass'),[{name:'Worship Duty data',status:500,result:'status'}]);
 });
 
+test('an answer cut off part way is tried once more',async()=>{
+ let cut=false;
+ const report=await checkSignedIn({...base,fetcher:async url=>{
+  if(pathOf(url)==='/api/talk'&&!cut){cut=true;return new Response('{"half":',{headers:{'content-type':'application/json'}});}
+  return good(pathOf(url));
+ }});
+ assert.equal(report.passed,true);
+});
+
 test('a screen keeps a server error from its first try',()=>{
  const screen=(...problems)=>({name:'Home',problems});
  assert.deepEqual(settle(screen('server error','no heading'),screen()).problems,['server error']);
