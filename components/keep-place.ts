@@ -40,7 +40,11 @@ export function useKeepPlace(area:RefObject<HTMLElement|null>,item?:string){
    // The tab rail and the container layouts settle a moment after the window does.
    clearTimeout(timer);timer=window.setTimeout(()=>{restore();requestAnimationFrame(()=>requestAnimationFrame(()=>{settling=false;}));},SETTLE_MS);
   };
+  // The reader moving on wins over a restore that is still waiting.
+  const moved=()=>{if(settling){clearTimeout(timer);settling=false;scrolled();}};
+  const moves=['wheel','touchmove','keydown'] as const;
+  for(const move of moves)window.addEventListener(move,moved,{passive:true});
   window.addEventListener('scroll',scrolled,{passive:true});window.addEventListener('resize',resized);
-  return()=>{cancelAnimationFrame(frame);clearTimeout(timer);window.removeEventListener('scroll',scrolled);window.removeEventListener('resize',resized);};
+  return()=>{cancelAnimationFrame(frame);clearTimeout(timer);for(const move of moves)window.removeEventListener(move,moved);window.removeEventListener('scroll',scrolled);window.removeEventListener('resize',resized);};
  },[area,item]);
 }

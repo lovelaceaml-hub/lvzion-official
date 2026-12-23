@@ -241,6 +241,12 @@ test('folding, opening and turning the phone keep the card being read and the fi
   await page.setViewportSize({width,height});
   await expect.poll(async()=>Math.abs((await card.boundingBox())!.y-120),{message:`card at ${width}px`}).toBeLessThan(3);
  }
+ // Scrolling on right after a fold is never undone.
+ await page.setViewportSize({width:466,height:678});
+ await page.mouse.move(200,300);await page.mouse.wheel(0,300);
+ await expect.poll(async()=>(await card.boundingBox())!.y).toBeLessThan(-150);
+ await page.waitForTimeout(600);
+ expect((await card.boundingBox())!.y).toBeLessThan(-150);
  // Side by side, a short card keeps its own spacing: its chips do not stretch to the taller neighbor.
  await page.setViewportSize({width:669,height:951});
  const heights=await page.locator('.ml-chips li').evaluateAll(list=>list.map(el=>el.getBoundingClientRect().height));
