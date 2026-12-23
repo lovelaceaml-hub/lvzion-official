@@ -19,6 +19,14 @@ Status as of December 23, 2026 UTC. [AGENTS.md](../AGENTS.md) holds the standing
 
 One page for a first sign-in, suggested matches for new sign-ups, and sign-in limits that a full church on one Wi-Fi does not hit. Apply `20261225010000_first_sign_in.sql` first, then promote the build. 59 members already have a prepared login that nobody has used. [Accounts guide](accounts/README.md#first-sign-in)
 
+## Waiting for release: engineering review, part 1
+
+Prepared on December 23, to go out together after the first sign-in release is live. Apply the two migrations first, then promote the build.
+
+- **Server failures are recorded.** Every failed database call and every server crash writes one `lvz-failure` line to the Vercel log (route, status and error code only; never names, emails, message text or tokens), and a crashed page shows "Something went wrong" with Try again. [Platform guide](PLATFORM.md#failure-log)
+- **Home opens faster** (`20261225020000_talk_home_reads_fast.sql`, speed only). Measured on a disposable local copy with 75 members: one Home open 502 ms to 192 ms of database time; all 75 at once 22.5 s to 6.2 s. [How to measure](PLATFORM.md#crowd-check)
+- **Work Mission** (`20261225021000_work_mission_names_for_placed.sql`): the schedule stays open to every signed-in member; host names and Join are for members with a group, a role, a grant or a hosting date. [Guide](morning-prayer/README.md)
+
 ## What is switched on
 
 Everything below is on in production: Home and Manage v1, the Talk layout with Activity and Settings, Talk reports, prayer counts, leader rooms, phone notifications with the five-minute sender, private calendar links, invitation controls, separate Work Mission teams, and Little Assistant for every signed-in member. [PLATFORM.md](PLATFORM.md#settings) lists the setting behind each one.
