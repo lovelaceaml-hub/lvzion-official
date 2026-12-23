@@ -1803,7 +1803,16 @@
   "hosted": "Remove whitespace from each stored statement; these stored statements already omit comments and outer transaction wrappers.",
   "purpose": "Comparison of known migration definitions, not cryptographic attestation or a full semantic/security review."
  },
- "unapplied_repository_migrations": [],
+ "unapplied_repository_migrations": [
+  {
+   "name": "worship_workspace_fast",
+   "repository_version": "20261225030000",
+   "source": "supabase/migrations/20261225030000_worship_workspace_fast.sql",
+   "status": "pending",
+   "note": "Worship Duty: the schedule read works out the member's permissions once instead of for every assignment. Same answer, measured about 3 seconds down to 0.2 on a local copy. Waiting for a release yes.",
+   "source_sha256": "03ec0572defdc9d9abb6e73554ffe54b0ab7849c66fcd69b0ffe37d13c9ed0cf"
+  }
+ ],
  "warning": "Reconcile by hosted version, name and source before applying SQL. Never replay an applied change. If a historical file returns to the tree, move its existing record into entries with the original hosted version. Check both entries and unapplied_repository_migrations for held files. Do not infer current booking state from historical setup records.",
  "metadata_reconciled_at": "2026-12-23T22:13:00Z",
  "metadata_reconciliation": "160 hosted changes, matching the ledger count. The two newest, talk_home_reads_fast and work_mission_names_for_placed, were read back by version, name and function text. first_sign_in was read back on its release. The other 157 names, versions and checksums were compared on December 22.",

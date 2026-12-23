@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {checkSignedIn,mondayOf,signedInChecks} from '../scripts/check-signed-in.mjs';
-import {isRead} from '../scripts/check-signed-in-screens.mjs';
+import {isRead,settle} from '../scripts/check-signed-in-screens.mjs';
 
 const day='2026-12-23',base={origin:'https://site.example',cookie:'c=1',day,retryMs:0};
 const good=path=>path.startsWith('/api/')?Response.json({name:'Private Person'}):new Response('<p>Private Person</p>',{headers:{'content-type':'text/html; charset=utf-8'}});
@@ -41,6 +41,23 @@ test('one dropped connection is retried',async()=>{
  let dropped=false;
  const report=await checkSignedIn({...base,fetcher:async url=>{if(!dropped){dropped=true;throw new Error('reset');}return good(pathOf(url));}});
  assert.equal(report.passed,true);
+});
+
+test('a data read that fails once fails the check, even if a second try would pass',async()=>{
+ let failed=false,asked=0;
+ const report=await checkSignedIn({...base,fetcher:async url=>{
+  if(pathOf(url)!=='/api/worship-duty')return good(pathOf(url));
+  asked++;if(!failed){failed=true;return Response.json({error:'Private Person'},{status:500});}return good(pathOf(url));
+ }});
+ assert.equal(report.passed,false);assert.equal(asked,1);
+ assert.deepEqual(report.results.filter(r=>r.result!=='pass'),[{name:'Worship Duty data',status:500,result:'status'}]);
+});
+
+test('a screen keeps a server error from its first try',()=>{
+ const screen=(...problems)=>({name:'Home',problems});
+ assert.deepEqual(settle(screen('server error','no heading'),screen()).problems,['server error']);
+ assert.deepEqual(settle(screen('no heading'),screen()).problems,[]);
+ assert.deepEqual(settle(screen('server error'),screen('server error','signed out')).problems,['server error','signed out']);
 });
 
 test('Preaching weeks start on Monday and Talk conversations are never opened',()=>{
