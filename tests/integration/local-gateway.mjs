@@ -1,12 +1,15 @@
 // Test-only loopback gateway and SMTP sink. No hosted credentials or external mail.
 import {signupEmailTemplate} from '../../lib/signup-email-template.ts';
-import http from 'node:http';import net from 'node:net';import {readFileSync,appendFileSync} from 'node:fs';
+import http from 'node:http';import net from 'node:net';import {existsSync,readFileSync,appendFileSync} from 'node:fs';
 const root=process.env.LVZ_INTEGRATION_DIR;if(!root?.startsWith('/tmp/lvz-')||process.env.VERCEL)throw new Error('Disposable local integration only.');
 const credentials=JSON.parse(readFileSync(root+'/credentials.json','utf8'));
 http.createServer((req,res)=>{
  if(req.url==='/signup-template'){res.writeHead(200,{'Content-Type':'text/html'});res.end(signupEmailTemplate);return;}
  const auth=req.headers.apikey;
  if(![credentials.anon,credentials.service].includes(auth)){res.writeHead(401);res.end('{}');return;}
+ // The hosted service limits these three per server address. A `crowded` file in the test folder makes them refuse.
+ if(existsSync(root+'/crowded')&&(/^\/auth\/v1\/(verify|token)/.test(req.url)||(req.method==='PUT'&&req.url.startsWith('/auth/v1/user')))){
+  res.writeHead(429,{'Content-Type':'application/json'});res.end('{"code":"over_request_rate_limit","message":"Request rate limit reached"}');return;}
  const target=req.url.startsWith('/auth/v1/')?{port:9999,prefix:'/auth/v1'}:req.url.startsWith('/rest/v1/')?{port:3001,prefix:'/rest/v1'}:null;
  if(!target){res.writeHead(404);res.end();return;}
  const upstream=http.request({hostname:'127.0.0.1',port:target.port,path:req.url.slice(target.prefix.length),method:req.method,headers:{...req.headers,host:'127.0.0.1:'+target.port}},r=>{res.writeHead(r.statusCode??500,r.headers);r.pipe(res);});

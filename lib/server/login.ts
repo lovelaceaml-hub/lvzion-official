@@ -4,6 +4,9 @@ import { authAdminClient } from './supabase';
 import { settings } from './config';
 const WAIT='Too many people are trying from this network right now. Wait 15 minutes, or switch from Wi-Fi to your phone’s own data.';
 const DAY='This email has had several links today. Open the newest one, or try again tomorrow.';
+const CROWD='Many people are signing in right now. Wait a minute, then tap the button again.';
+/** The sign-in service limits each of our servers, not each person. Nothing was used up, so the same try works a little later. */
+export function crowded(error:{status?:number}|null){return error?.status===429?new BusyError(CROWD):null;}
 /** Too many tries from one network or for one address. Safe to show: it says nothing about any account. */
 export class BusyError extends Error {
  constructor(message=WAIT){super(message);}

@@ -1,7 +1,7 @@
 // Real, disposable loopback Auth/PostgREST/Next.js/SMTP tests. No external email.
 import {isDeepStrictEqual} from 'node:util';
 import assert from 'node:assert/strict';import {request} from '@playwright/test';
-import {readFileSync,existsSync} from 'node:fs';import {execFileSync} from 'node:child_process';import {randomUUID} from 'node:crypto';
+import {readFileSync,existsSync,writeFileSync,rmSync} from 'node:fs';import {execFileSync} from 'node:child_process';import {randomUUID} from 'node:crypto';
 const root='/tmp/lvz-integration',base='http://127.0.0.1:3000';
 if(process.env.LVZ_INTEGRATION_DIR!==root||process.env.VERCEL)throw new Error('Disposable local test stack required.');
 const fixture=JSON.parse(readFileSync(root+'/fixtures.json')),keys=JSON.parse(readFileSync(root+'/credentials.json'));
@@ -130,6 +130,18 @@ try{
  const down=await post(await context(),'/api/auth/sign-up',{firstName:'Quota',lastName:'Reached',email:'quota-reached@example.invalid'});
  check('when the mail service refuses, the person is told instead of waiting for a link',down.status===200&&down.data.message.includes('having trouble')&&sql("select count(*) from app_private.audit_events where operation='account.mail_refused'")==='1');
  check('and the password page warns everyone the same way',(await post(await context(),'/api/auth/recover',{identifier:'nobody@example.invalid'})).data.message.includes('having trouble'));
+ // A crowd over the sign-in service's own limit: every step says to try again, and nothing is used up.
+ sql('delete from app_private.auth_attempt_buckets');
+ const busy=await context(),busyEmail='busy-moment@example.invalid';await post(busy,'/api/auth/sign-up',{firstName:'Busy',lastName:'Moment',email:busyEmail});const busyLink=await token(busyEmail);
+ const crowd=on=>on?writeFileSync(root+'/crowded',''):rmSync(root+'/crowded',{force:true});
+ crowd(true);const early=await post(busy,'/api/auth/confirm',busyLink);crowd(false);
+ check('a busy moment asks to try the link again',early.status===429&&early.data.error.includes('Many people'));
+ check('and the same link then works',(await post(busy,'/api/auth/confirm',busyLink)).status===200);
+ const busyPassword={password:signup.password,confirm:signup.password};
+ crowd(true);const unsaved=await post(busy,'/api/auth/password',busyPassword);crowd(false);
+ check('a busy moment does not blame the password',unsaved.status===429&&(await post(busy,'/api/auth/password',busyPassword)).status===200);
+ crowd(true);const refused=await post(await context(),'/api/auth/sign-in',{identifier:busyEmail,password:signup.password});crowd(false);
+ check('or the sign-in details',refused.status===429&&(await post(await context(),'/api/auth/sign-in',{identifier:busyEmail,password:signup.password})).status===200);
  sql('delete from app_private.auth_attempt_buckets');const rate=await context();let last;for(let i=0;i<12;i++)last=await post(rate,'/api/auth/sign-up',{...signup,email:'rate-probe@example.invalid'});
  check('one address gets at most 5 links, then an honest wait message',last.status===429&&last.data.error.includes('Wait 15 minutes')&&messages('rate-probe@example.invalid').length===5);
  console.log(`PASS: ${passes} real local signup/Auth/PostgREST/Next.js/SMTP assertions.`);

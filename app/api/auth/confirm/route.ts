@@ -1,8 +1,10 @@
+import {crowded} from '../../../../lib/server/login';
 import {completeEnrollment} from '../../../../lib/server/enrollment';
 import {cookies} from 'next/headers';import {body,reply} from '../../../../lib/server/http';import {userClient} from '../../../../lib/server/supabase';import {settings} from '../../../../lib/server/config';import {flowProof} from '../../../../lib/server/flow';
 export async function POST(request:Request){try{
  const input=await body(request);if(typeof input.token_hash!=='string'||!/^[a-zA-Z0-9_-]{20,512}$/.test(input.token_hash)||!['invite','magiclink','signup','email','recovery'].includes(String(input.type)))throw new Error('Invalid confirmation.');
  const client=await userClient();const result=await client.auth.verifyOtp({token_hash:input.token_hash,type:input.type as 'invite'|'magiclink'|'signup'|'email'|'recovery'});
+ const busy=crowded(result.error);if(busy)return reply({error:busy.message},429);
  if(result.error||!result.data.user||!result.data.session)return reply({error:'This link was already used or is too old. Get a new one.'},401);
  const jar=await cookies();const opts={httpOnly:true,secure:settings().secureCookies,sameSite:'lax' as const,path:'/',maxAge:600};
  // An invitation to a new address also arrives as a signup link. Its ticket decides first: it activates the member's

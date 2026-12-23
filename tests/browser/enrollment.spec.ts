@@ -79,6 +79,15 @@ test('the emailed link leads a first-time member to choose a password',async({pa
  await expect(page.locator('main.lvz-auth').getByRole('alert')).toContainText('already used or is too old');
  await expect(page.getByRole('link',{name:'Get a new link'})).toHaveAttribute('href','/sign-up');
 });
+test('a busy moment keeps the link for another try',async({page})=>{
+ let calls=0;
+ await page.route('**/api/auth/confirm',r=>r.fulfill(++calls===1?{status:429,json:{error:'Many people are signing in right now. Wait a minute, then tap the button again.'}}:{json:{ok:true,next:'/reset-password?choose=first'}}));
+ await page.goto('/auth/continue#token_hash=synthetic-long-confirmation-token-value&type=recovery&first=1');
+ await page.getByRole('button',{name:'Continue'}).click();
+ await expect(page.locator('main.lvz-auth').getByRole('alert')).toContainText('Many people are signing in');
+ await page.getByRole('button',{name:'Continue'}).click();
+ await expect(page.getByRole('heading',{name:'Choose your password'})).toBeVisible();
+});
 test('a used link offers a new one',async({page})=>{
  await page.route('**/api/auth/confirm',r=>r.fulfill({status:401,json:{error:'This link was already used or is too old. Get a new one.'}}));
  await page.goto('/auth/continue#token_hash=synthetic-long-confirmation-token-value&type=signup&first=1');

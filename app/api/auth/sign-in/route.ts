@@ -5,7 +5,7 @@ import { body,reply } from '../../../../lib/server/http';
 import { settings } from '../../../../lib/server/config';
 import { userClient } from '../../../../lib/server/supabase';
 import {completeEnrollment} from '../../../../lib/server/enrollment';
-import { BusyError,consumeLoginLimit,releaseLoginLimit } from '../../../../lib/server/login';
+import { BusyError,consumeLoginLimit,crowded,releaseLoginLimit } from '../../../../lib/server/login';
 export async function POST(request:Request) {
  const started=Date.now();
  let c;try {c=settings();} catch {return reply({error:'Member sign-in is not activated yet.'},503);}
@@ -19,6 +19,7 @@ export async function POST(request:Request) {
   if(resolved.error) throw new Error('Authentication unavailable.');
   const client=await userClient();
   const attempt=await client.auth.signInWithPassword({email:typeof resolved.data==='string'?resolved.data:identifier.includes('@')?identifier:'unknown-login@example.invalid',password:input.password,options:{captchaToken}});
+  const busy=crowded(attempt.error);if(busy){await releaseLoginLimit(request,identifier);throw busy;}
   if(attempt.error || !attempt.data.user) throw new Error('Invalid credentials.');
   let member=await client.rpc('my_membership_id');
   if(!member.error&&!member.data){try{await completeEnrollment(client);member=await client.rpc('my_membership_id');}catch{/* Membership remains unavailable. */}}

@@ -31,6 +31,8 @@ Built December 23, 2026 and waiting for release (see [Status](#status)). Anthony
 
 **Busy networks.** Links and passwords have separate limits, and a correct password no longer counts toward the limit, so a full church can sign in on one Wi-Fi. Someone over a limit is told to wait 15 minutes or switch to their phone's own data.
 
+**The sign-in service's own limits.** Supabase Auth counts opening a link, saving a password and signing in per server address of ours, not per person. The defaults allow 30 at once and then about 6 a minute for links and passwords saved, and 30 a minute for sign-ins. Our servers use many addresses, so a crowd is spread out. If the limit is still reached, the page says many people are signing in and to try again in a minute, and the link keeps working. Its limit of 30 emails an hour does not apply: the app sends every link itself, and Auth only prepares it.
+
 **Daily email limit.** The mail plan sends 100 emails a day. One address gets at most 5 links in 15 minutes and 8 a day, and addresses with no login share 40 a day, so nobody can use up the emails that members need. Requests that are refused do not count. When the mail service refuses an email, or the 40 are used up, the page tells everyone that email is having trouble and to try again tomorrow if no link arrives, so it says nothing about any address. It is recorded as `account.mail_refused` in the audit log (at most once an hour) and in the server log.
 
 Requests submitted before this change stay in **Manage › Access**. A reviewer verifies the person, chooses the existing record and can prepare an invitation from there.

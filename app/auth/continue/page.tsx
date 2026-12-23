@@ -32,7 +32,8 @@ export default function ContinueAuth(){
     location.replace(d.next);
     return;
    }
-   if(r.status>=400&&r.status<500){
+   // 429 means a busy moment: the link was not used, so keep it for the next tap.
+   if(r.status>=400&&r.status<500&&r.status!==429){
     forgetConfirmation(PENDING_KEY);
     payload.current=null;
     setReady(false);
