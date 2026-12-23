@@ -101,6 +101,7 @@ Use both sides when the open screen has room for two related tasks. Preserve the
 | Event check-in | Camera | Guest list |
 
 - The available width matters more than device identification. Account for the rail, larger type and Little. Keep buttons and the open picker inside the usable page. With Little open beside the app, collapse nested pane pairs.
+- When the content reflows, keep the item being read and the field being typed in. `useKeepPlace` (`components/keep-place.ts`) does this after a width change. Mother's Love uses it for the feed and the send form. Reuse it for other long lists and forms that scroll with the page.
 - In a two-segment browser, use the frame's `--lvz-pane-gap` as the column gap for centered equal panes. Use the regular spacing as fallback. The reported gap includes clearance on both edges. The two sides of Talk can use their measured layout offset.
 - Keep the campaign and RSVP themes. The public TV, a lobby station and a public form have different tasks from the signed-in app.
 - Regression views include 320 and 390 px phones, 466 × 678 and 678 × 466 outer screens, 669 × 951 and 951 × 669 inner screens and desktop. The Worship Duty browser check also simulates a 29 px fold. Use fictional records. Browser emulation does not verify physical Safari insets, touch or keyboard behavior.
