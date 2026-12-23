@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {checkSignedIn,mondayOf,signedInChecks} from '../scripts/check-signed-in.mjs';
+import {isRead} from '../scripts/check-signed-in-screens.mjs';
 
 const day='2026-12-23',base={origin:'https://site.example',cookie:'c=1',day,retryMs:0};
 const good=path=>path.startsWith('/api/')?Response.json({name:'Private Person'}):new Response('<p>Private Person</p>',{headers:{'content-type':'text/html; charset=utf-8'}});
@@ -47,4 +48,13 @@ test('Preaching weeks start on Monday and Talk conversations are never opened',(
  assert.equal(mondayOf('2026-12-21'),'2026-12-21');
  assert.equal(mondayOf('2026-12-27'),'2026-12-21');
  assert.ok(signedInChecks(day).every(c=>!/^\/talk\/./.test(c.path)));
+});
+
+test('the browser lets through reads and the Contacts read addresses only',()=>{
+ const o='https://site.example',post=path=>isRead('POST',o+path,o);
+ assert.ok(isRead('GET',o+'/members',o));
+ assert.ok(post('/api/contacts/list')&&post('/api/contacts/today'));
+ for(const path of ['/api/contacts/command','/api/contacts/settings','/api/contacts/list/x','/api/talk/command','/api/study-rooms'])assert.equal(post(path),false,path);
+ assert.equal(isRead('POST','https://other.example/api/contacts/list',o),false);
+ for(const method of ['PUT','PATCH','DELETE'])assert.equal(isRead(method,o+'/api/contacts/list',o),false);
 });

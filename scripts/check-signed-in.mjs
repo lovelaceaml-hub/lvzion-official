@@ -1,7 +1,7 @@
 // Node 24. Signs in to lvz.app as the test login and asks for the main member pages and their data, the way
 // check-release-smoke.mjs does for signed-out visitors. Guide: docs/PLATFORM.md, Signed-in check.
-// It uses plain GET requests, so it cannot book, post, message or mark anything read. The sign-in form
-// is not covered. The repository and its run logs are public: the report holds only the names
+// These are plain GET requests; check-signed-in-screens.mjs then opens the screens in a phone-size browser. Neither
+// can book, post, message or mark anything read. The sign-in form is not covered. The repository and its run logs are public: the report holds only the names
 // below, a status and a reason. Never print a response body, an address from a response or a session.
 import {pathToFileURL} from 'node:url';
 import {createServerClient} from '@supabase/ssr';
@@ -47,11 +47,11 @@ async function problem(response,{type}){
 }
 
 /** Each failed request is tried once more, so one dropped connection is not reported as an outage.
- * @param {{origin:string,cookie:string,day:string,fetcher?:(url:string,options:RequestInit)=>Promise<Response>,retryMs?:number}} options */
-export async function checkSignedIn({origin,cookie,day,fetcher=fetch,retryMs=5000}){
+ * @param {{origin:string,cookie:string,day:string,headers?:Record<string,string>,fetcher?:(url:string,options:RequestInit)=>Promise<Response>,retryMs?:number}} options */
+export async function checkSignedIn({origin,cookie,day,headers={},fetcher=fetch,retryMs=5000}){
  const once=async check=>{
   try{
-   const response=await fetcher(origin+check.path,{method:'GET',redirect:'manual',headers:{cookie},signal:AbortSignal.timeout(15000)});
+   const response=await fetcher(origin+check.path,{method:'GET',redirect:'manual',headers:{...headers,cookie},signal:AbortSignal.timeout(15000)});
    const reason=await problem(response,check);
    if(!response.bodyUsed)await response.body?.cancel();
    return {name:check.name,status:response.status,result:reason??'pass'};
@@ -77,20 +77,29 @@ async function openSession({url,key,email,password}){
  }});
  const {error}=await client.auth.signInWithPassword({email,password});
  if(error)throw new Error('The test login could not sign in.');
- return {cookie:[...jar].map(([n,v])=>`${n}=${v}`).join('; '),close:()=>client.auth.signOut({scope:'local'})};
+ return {cookies:[...jar].map(([name,value])=>({name,value})),close:()=>client.auth.signOut({scope:'local'})};
 }
 
+const line=(name,problem)=>console.log(problem?`FAIL  ${name}: ${problem}`:`PASS  ${name}`);
+
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- const {LVZ_CHECK_SUPABASE_URL:url,LVZ_CHECK_SUPABASE_KEY:key,LVZ_CHECK_EMAIL:email,LVZ_CHECK_PASSWORD:password}=process.env;
+ const {LVZ_CHECK_SUPABASE_URL:url,LVZ_CHECK_SUPABASE_KEY:key,LVZ_CHECK_EMAIL:email,LVZ_CHECK_PASSWORD:password,LVZ_CHECK_VERCEL_KEY:vercelKey}=process.env;
  let session;
  try{
-  if(!url||!key||!email||!password)throw new Error('The test login settings are missing.');
+  if(!url||!key||!email||!password||!vercelKey)throw new Error('The test login settings are missing.');
   session=await openSession({url,key,email,password});
+  const headers={'x-vercel-protection-bypass':vercelKey};
   const day=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles'}).format(new Date());
-  const report=await checkSignedIn({origin:production,cookie:session.cookie,day});
-  for(const r of report.results)console.log(`${r.result==='pass'?'PASS':'FAIL'}  ${r.name}${r.result==='pass'?'':`: ${r.result} (${r.status})`}`);
-  if(!report.passed)process.exitCode=1;
+  console.log('Pages and data');
+  const report=await checkSignedIn({origin:production,cookie:session.cookies.map(({name,value})=>`${name}=${value}`).join('; '),day,headers});
+  for(const r of report.results)line(r.name,r.result==='pass'?'':`${r.result} (${r.status})`);
+  console.log('Screens at phone size');
+  const {checkScreens}=await import('./check-signed-in-screens.mjs');
+  const screens=await checkScreens({origin:production,cookies:session.cookies,headers});
+  for(const r of screens.results)line(r.name,r.problems.join(', '));
+  if(!report.passed||!screens.passed)process.exitCode=1;
  }catch(error){
+  // Other messages could hold an address or a header, so they are not printed.
   console.log('FAIL  '+(error.message.startsWith('The test login')?error.message:'The check could not run.'));
   process.exitCode=1;
  }finally{await session?.close().catch(()=>{});}

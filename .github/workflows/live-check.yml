@@ -1,6 +1,6 @@
 name: Live check
 # Reads lvz.app every morning and after a release: the signed-out release checks, then the main member pages and
-# their data as the test login. Reads only. Guide: docs/PLATFORM.md, Signed-in check.
+# their data and screens as the test login. Reads only. Guide: docs/PLATFORM.md, Signed-in check.
 # This repository is public: the log shows names, status codes and pass or fail, never page content.
 on:
   schedule:
@@ -25,6 +25,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps --only-shell chromium
       - name: Signed-out checks
         run: node scripts/check-release-smoke.mjs --production --combined
       - name: Signed-in checks
@@ -34,4 +35,5 @@ jobs:
           LVZ_CHECK_SUPABASE_KEY: sb_publishable_9kpTP1pnact4VR7LL3RzpA_PoEH2-4X # public: browsers receive it
           LVZ_CHECK_EMAIL: ${{ secrets.LVZ_CHECK_EMAIL }}
           LVZ_CHECK_PASSWORD: ${{ secrets.LVZ_CHECK_PASSWORD }}
+          LVZ_CHECK_VERCEL_KEY: ${{ secrets.LVZ_CHECK_VERCEL_KEY }}
         run: node scripts/check-signed-in.mjs
