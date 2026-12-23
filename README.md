@@ -2,7 +2,7 @@
 
 A self-contained, phone-first Next.js app for Las Vegas Zion at [lvz.app](https://lvz.app), with its own Supabase database, sign-in, members and schedules.
 
-**Quick links:** [Live app](https://lvz.app) · [Create an account](https://lvz.app/sign-up) · [Handoff (current status)](docs/HANDOFF.md) · [Documentation index](docs/README.md) · [Member guide](docs/USER-MANUAL.md) · [Platform, release and checks](docs/PLATFORM.md) · [Agent rules](AGENTS.md)
+**Quick links:** [Live app](https://lvz.app) · [First time here?](https://lvz.app/sign-up) · [Handoff (current status)](docs/HANDOFF.md) · [Documentation index](docs/README.md) · [Member guide](docs/USER-MANUAL.md) · [Platform, release and checks](docs/PLATFORM.md) · [Agent rules](AGENTS.md)
 
 ## Apps
 

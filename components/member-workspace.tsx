@@ -14,7 +14,7 @@ import OnboardingPanel from './onboarding-panel';
 import OnboardingDrive from './onboarding-drive';
 import {parseDrive,type Drive} from '../lib/onboarding-drive';
 import MemberMerge from './member-merge';
-import {parseRosterCheck,type RosterCheck} from '../lib/member-merge';
+import {parseRosterCheck,type MergeCommand,type RosterCheck} from '../lib/member-merge';
 import type {InvitationInput} from './onboarding-panel';
 import OrganizationPanel from './organization-panel';
 import PlacementPicker,{MemberFormPicker} from './placement-picker';
@@ -31,7 +31,7 @@ import {postJson} from '../lib/post-json';
 import {EmptyState,Glass,IconBox,PageHeading,QuickGrid,Row,SearchField,SectionHeader,Segmented,Tag} from './ui-kit';
 import {ChevronLeft,ChevronRight,ClipboardCheck,ClipboardList,Contrast,FileText,MapPin,ShieldCheck,UsersRound} from './home-icons';
 
-type Props={data:Workspace;workMissionTeams?:boolean;execute:(command:Command)=>Promise<void>;demo?:boolean;invite?:(p:InvitationInput)=>Promise<void>;
+type Props={data:Workspace;workMissionTeams?:boolean;execute:(command:Command)=>Promise<void>;demo?:boolean;invite?:(p:InvitationInput)=>Promise<void>;merge?:(c:MergeCommand&{requestId:string})=>Promise<void>;
  areaPage?:'people'|'manage'|'profile';requestedTool?:ManagementTool;frame?:ReactNode;areaFeed?:ModuleFeed;areaFeedReady?:boolean;areaFeedFailed?:boolean};
 type Tab='week'|'people'|'manage'|'profile';
 type View=ManagementTool;
@@ -53,7 +53,7 @@ const viewCopy:Record<View,{title:string;lede?:string}>={
  duplicates:{title:'Duplicates'},
 };
 
-export default function MemberWorkspace({data:w,execute,demo=false,invite,areaPage,requestedTool,frame,areaFeed,areaFeedReady=false,areaFeedFailed=false,workMissionTeams=false}:Props){
+export default function MemberWorkspace({data:w,execute,demo=false,invite,merge,areaPage,requestedTool,frame,areaFeed,areaFeedReady=false,areaFeedFailed=false,workMissionTeams=false}:Props){
  const unified=areaPage!==undefined;
  const [legacyTab,setTab]=useState<Tab>('week');const tab=areaPage??legacyTab;const [selectedId,setSelectedId]=useState<string|null>(null);const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');
  const [search,setSearch]=useState('');const [memberSearch,setMemberSearch]=useState('');const [circle,setCircle]=useState<Circle>('group');
@@ -205,7 +205,7 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite,areaPa
   </div>}
   {area==='placement'&&<div className={w.transfers.length||w.unassignedMembers?.length?'member-duo-panes':'member-view'}>
    <div className="member-duo-queue">
-   <OnboardingPanel view="placement" data={w} execute={execute} demo={demo} invite={invite??(async()=>{throw new Error('Invitation delivery unavailable.');})}/>
+   <OnboardingPanel view="placement" data={w} execute={execute} merge={merge} demo={demo} invite={invite??(async()=>{throw new Error('Invitation delivery unavailable.');})}/>
    {!!w.transfers.length&&<Glass className="member-card" aria-labelledby="members-transfers-title">
     <SectionHeader id="members-transfers-title" title="Pending transfers" note={plural(w.transfers.length,'request','requests')}/>
     {w.transfers.map(t=>{

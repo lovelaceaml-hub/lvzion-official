@@ -69,6 +69,9 @@
 .member-enrollee{display:flex;flex-direction:column;gap:var(--lvz-space-3);min-width:0}
 .member-enrollee .ui-row{border-bottom:0}
 .member-enrollee .ui-pairs{margin:0 0 var(--lvz-space-3);padding-top:var(--lvz-space-3)}
+.signup-match{display:grid;gap:var(--lvz-space-3);min-width:0}
+.signup-match-row{display:grid;gap:var(--lvz-space-2);min-width:0}
+.signup-match-row .ui-row{padding-block:0}
 .member-request{gap:var(--lvz-space-4)}
 .member-request .ui-row{padding-top:0}
 .member-request .ui-pairs{margin:0;padding-bottom:var(--lvz-space-1);border-bottom:1px solid var(--lvz-line)}

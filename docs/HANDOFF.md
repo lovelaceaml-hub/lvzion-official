@@ -12,8 +12,12 @@ Status as of December 23, 2026 UTC. [AGENTS.md](../AGENTS.md) holds the standing
 - **Known.** Headless cloud browsers get 403 "challenge" answers from Vercel on some page files, which leaves the Mother's Love TV screen blank for them. Chrome on the Mac did not. This probably explains the 403 responses logged after the 07:03 release; the firewall log was not checked.
 - **Signed-in check.** On December 23 at 21:01 UTC the new [Live check](PLATFORM.md#signed-in-check) passed on this release: the signed-out checks, 10 member pages, 10 data reads and 12 screens at phone size, as an Unassigned test login ([run](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/51437113083)). It now runs every morning and after each release.
 - **Open.** Saving, Our Group and Talk as a placed member at phone width on the live site, physical phones, the lobby TV and the full suite were not checked on this release.
-- **Database.** All 157 hosted changes match the [ledger](HOSTED-MIGRATION-LEDGER.json). Nothing is waiting to be applied.
+- **Database.** All 157 hosted changes match the [ledger](HOSTED-MIGRATION-LEDGER.json). One repository migration waits: `20261225010000_first_sign_in.sql`, which goes out with the first sign-in release.
 - **Full suite.** The last approved run was the [December 22 rerun](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/50956636702), before this release. It passed with 1,107 Node tests, the database checks, 616 browser runs and nine concurrency cases.
+
+## Waiting for release: first sign-in
+
+One page for a first sign-in, suggested matches for new sign-ups, and sign-in limits that a full church on one Wi-Fi does not hit. Apply `20261225010000_first_sign_in.sql` first, then promote the build. 59 members already have a prepared login that nobody has used. [Accounts guide](accounts/README.md#first-sign-in)
 
 ## What is switched on
 

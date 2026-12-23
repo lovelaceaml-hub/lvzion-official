@@ -109,25 +109,5 @@
 }
 @media(max-height:520px){.lvz-auth--compact{padding-top:var(--lvz-space-3)}}
 
-/* Only account screens with separate help use a second pane. Keep each form intact. */
-.lvz-auth-main,.lvz-auth-side{min-width:0}
-.lvz-auth-side{overflow-wrap:anywhere}
-.lvz-auth-side .lvz-auth-after>details:first-child{margin-top:0}
-.lvz-auth-side .ui-notice{margin-top:var(--lvz-space-3)}
+.lvz-auth-main{min-width:0}
 html[data-lvz-beside] .lvz-auth--compact .lvz-auth-pair{grid-template-columns:minmax(0,1fr);gap:0}
-@media(min-width:640px){
- html:not([data-lvz-beside]) .lvz-auth--split{
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  align-items:start;
-  gap:var(--lvz-space-8) var(--lvz-pane-gap,var(--lvz-space-8));
-  max-width:calc(768px + 2 * var(--lvz-gutter));
- }
- html:not([data-lvz-beside]) .lvz-auth--split .lvz-auth-side{
-  margin-top:0;padding-top:var(--lvz-space-2);
- }
- html:not([data-lvz-beside]) .lvz-auth--split .lvz-auth-side>.lvz-auth-after{margin-top:0}
-}
-
-.signup-new-profile{display:flex;align-items:center;gap:var(--lvz-space-2);min-height:var(--lvz-tap);font-size:var(--lvz-text-sm);cursor:pointer}
-.signup-new-profile input{flex:none;width:18px;height:18px;margin:0;accent-color:var(--lvz-ink)}

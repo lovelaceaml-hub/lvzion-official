@@ -69,6 +69,10 @@ export async function startStack({worship = false} = {}) {
   const sqlFile=path=>run('psql',['-X','-h','/tmp','-p','55436','lvz_auth','-v','ON_ERROR_STOP=1','-v','VERBOSITY=verbose','-f',path]);
   // Plain PostgreSQL lacks the Storage catalog used by the display migration.
   psql('create schema storage; create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[])');
+  // Talk uses Supabase Realtime. Reuse the stub that the embedded database tests use.
+  const stubs=await readFile('supabase/tests/bootstrap.sql','utf8');const realtime=stubs.slice(stubs.indexOf('create schema realtime;'));
+  if(!realtime.startsWith('create schema realtime;'))throw new Error('Realtime test stub missing');
+  psql(realtime);
   for(const file of (await readdir('supabase/migrations')).filter(x=>x.endsWith('.sql')).sort()){
    // The Worship test creates its owner through Auth before activating the module.
    if (worship && /worship_duty_(live_activation|live_setup|operations)|contacts_private_owner/.test(file)) continue;
