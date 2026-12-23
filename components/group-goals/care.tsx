@@ -39,7 +39,7 @@ export default function Care({data,send,busy,prayersEnabled=false}:Props&{prayer
  }
 
  return <div className="gg-stack">
-  <div className="gg-actions">
+  <div className="ui-primary-dock gg-dock-pair">
    <button type="button" className="ui-button" disabled={busy} onClick={()=>start('prayer')}><Plus size={20}/>{prayersEnabled?'Set a prayer topic':'Prayer request'}</button>
    <button type="button" className="ui-button ui-button-secondary" disabled={busy} onClick={()=>start('visit')}><Plus size={20}/>Follow-up</button>
   </div>
