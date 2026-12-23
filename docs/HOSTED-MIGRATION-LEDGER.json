@@ -1815,7 +1815,24 @@
   "hosted": "Remove whitespace from each stored statement; these stored statements already omit comments and outer transaction wrappers.",
   "purpose": "Comparison of known migration definitions, not cryptographic attestation or a full semantic/security review."
  },
- "unapplied_repository_migrations": [],
+ "unapplied_repository_migrations": [
+  {
+   "name": "worship_board_fast",
+   "repository_version": "20261225040000",
+   "source": "supabase/migrations/20261225040000_worship_board_fast.sql",
+   "status": "pending",
+   "note": "Worship Duty: the board works out the member's permissions and the cells that need cover once per read. Same answer; 6 to 11 s down to about 0.4 s on a local copy. Waiting for a release yes.",
+   "source_sha256": "9fce92d5c0beaa8c3c30f17791b434fc7b20e59b481bdddde5dee02a70df4476"
+  },
+  {
+   "name": "talk_my_spaces_fast",
+   "repository_version": "20261225041000",
+   "source": "supabase/migrations/20261225041000_talk_my_spaces_fast.sql",
+   "status": "pending",
+   "note": "Talk: a member's possible spaces are picked with plain lookups before the unchanged rule is asked. Same lists; 0.27 s down to 0.005 s per call on a local copy. Waiting for a release yes.",
+   "source_sha256": "6e7dcd35ddf88af96fede3003c213ec5080001765172b482d0ec69513497338c"
+  }
+ ],
  "warning": "Reconcile by hosted version, name and source before applying SQL. Never replay an applied change. If a historical file returns to the tree, move its existing record into entries with the original hosted version. Check both entries and unapplied_repository_migrations for held files. Do not infer current booking state from historical setup records.",
  "metadata_reconciled_at": "2026-12-23T23:03:00Z",
  "metadata_reconciliation": "161 hosted changes, matching the ledger count. The three newest, talk_home_reads_fast, work_mission_names_for_placed and worship_workspace_fast, were read back by version, name and function text. first_sign_in was read back on its release. The other 157 names, versions and checksums were compared on December 22.",

@@ -28,13 +28,19 @@ export function isRead(method,url,origin){
  return method==='POST'&&to===origin&&/^\/api\/contacts\/(?:list|today|studies|week|agenda|workspace)$/.test(pathname);
 }
 
-/** A screen with a problem is opened once more. A server error on the first try stays in the result even when
- * the second try is clean: a read that fails only while the page's other reads are running is still a failure. */
-export const settle=(first,second)=>first.problems.includes('server error')&&!second.problems.includes('server error')
- ?{...second,problems:[...second.problems,'server error']}:second;
+/** Judges a screen's data reads: any that took longer than the limit, and any still running when the wait ended. */
+export const tracker=slowMs=>{
+ let slow=false;
+ return {took:ms=>{if(ms>slowMs)slow=true;},problems:stillRunning=>[...(slow?['slow data']:[]),...(stillRunning?['data still loading']:[])]};
+};
+
+/** A screen with a problem is opened once more. A server error or a read that never finished on the first try stays in the
+ * result even when the second try is clean: a read that fails only while the page's other reads are running is
+ * still a failure. Slow data alone may clear, since the first visit after a quiet spell also starts the server. */
+export const settle=(first,second)=>({...second,problems:[...new Set([...second.problems,...first.problems.filter(p=>p==='server error'||p==='data still loading')])]});
 
 /** @param {{origin:string,cookies:{name:string,value:string}[],headers?:Record<string,string>,screens?:string[][],settleMs?:number}} options */
-export async function checkScreens({origin,cookies,headers={},screens=SCREENS,settleMs=2500}){
+export async function checkScreens({origin,cookies,headers={},screens=SCREENS,settleMs=2500,slowMs=4000,waitMs=12000}){
  const browser=await chromium.launch();
  try{
   const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
@@ -50,6 +56,13 @@ export async function checkScreens({origin,cookies,headers={},screens=SCREENS,se
   const once=async([name,path])=>{
    const problems=new Set(),page=await context.newPage();
    page.on('pageerror',()=>problems.add('page error'));
+   // The screen's own data reads: which are still running, and how long each took. A read that outlives the
+   // visit used to go unseen, which is how an 8 second failure passed this check.
+   const running=new Map(),reads=tracker(slowMs);
+   const isData=request=>{const to=new URL(request.url());return to.origin===origin&&to.pathname.startsWith('/api/');};
+   page.on('request',request=>{if(isData(request))running.set(request,Date.now());});
+   const done=request=>{if(running.has(request)){reads.took(Date.now()-running.get(request));running.delete(request);}};
+   page.on('requestfinished',done);page.on('requestfailed',done);
    page.on('response',response=>{
     if(new URL(response.url()).origin!==origin)return;
     if(response.headers()['x-vercel-mitigated'])problems.add('refused by bot protection');
@@ -61,6 +74,8 @@ export async function checkScreens({origin,cookies,headers={},screens=SCREENS,se
     if(!response?.ok())problems.add('page did not load');
     await page.locator('h1').first().waitFor({state:'visible',timeout:15000}).catch(()=>problems.add('no heading'));
     await page.waitForTimeout(settleMs);
+    for(const until=Date.now()+waitMs;running.size&&Date.now()<until;)await page.waitForTimeout(250);
+    for(const problem of reads.problems(running.size))problems.add(problem);
     if(new URL(page.url()).pathname.endsWith('/sign-in'))problems.add('sent to sign-in');
     if(!await page.locator('.app-frame-nav').first().isVisible())problems.add('no bottom bar');
     if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))problems.add('sideways scroll');

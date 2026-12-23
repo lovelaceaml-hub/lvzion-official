@@ -13,6 +13,8 @@ const data=(name,path)=>({name,path,type:'application/json'});
 /** The Monday of a day's week, which is how Preaching asks for a week. */
 export const mondayOf=day=>{const d=new Date(day+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);return d.toISOString().slice(0,10);};
 
+const plusDays=(day,n)=>{const d=new Date(day+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
+
 /** `day` is a Las Vegas date (YYYY-MM-DD). Talk conversations are left out: opening one marks messages read. */
 export const signedInChecks=day=>[
  page('Home','/members'),
@@ -29,6 +31,7 @@ export const signedInChecks=day=>[
  data('Home cards','/api/members/experience'),
  data('Study Rooms data','/api/study-rooms?day='+day),
  data('Worship Duty data','/api/worship-duty'),
+ data('Worship Duty board data',`/api/worship-duty/board?read=board&from=${day}&to=${plusDays(day,34)}`),
  data('Brothers prayer data',`/api/morning-prayer?team=brothers&from=${day}&to=${day}`),
  data('Sisters prayer data',`/api/morning-prayer?team=sisters&from=${day}&to=${day}`),
  data('Announcements data','/api/announcements'),
@@ -46,18 +49,25 @@ async function problem(response,{type}){
  return null;
 }
 
+/** The speed limit: a page or a data read that takes longer than this fails the check. The database stops a
+ * member's read at 8 seconds, so half of that is already a page people wait on. A slow answer is tried once
+ * more, because the first request after a quiet spell also starts the server; slow twice is a failure. */
+export const SLOW_MS=4000;
+
 /** A request that got no answer, or an answer cut off part way, is tried once more, so one dropped connection is
  * not reported as an outage. An error answer from the site (400 and up) is never tried again: on 2026-12-23 a data read that failed for members passed
  * this check for days, because the second try, made alone, was quick enough.
  * @param {{origin:string,cookie:string,day:string,headers?:Record<string,string>,fetcher?:(url:string,options:RequestInit)=>Promise<Response>,retryMs?:number}} options */
-export async function checkSignedIn({origin,cookie,day,headers={},fetcher=fetch,retryMs=5000}){
+export async function checkSignedIn({origin,cookie,day,headers={},fetcher=fetch,retryMs=5000,slowMs=SLOW_MS,clock=()=>performance.now()}){
  const once=async check=>{
+  const started=clock();
   try{
    const response=await fetcher(origin+check.path,{method:'GET',redirect:'manual',headers:{...headers,cookie},signal:AbortSignal.timeout(15000)});
    const reason=await problem(response,check);
    if(!response.bodyUsed)await response.body?.cancel().catch(()=>{});
-   return {name:check.name,status:response.status,result:reason??'pass'};
-  }catch{return {name:check.name,status:0,result:'unreachable or too slow'};}
+   const ms=Math.round(clock()-started);
+   return {name:check.name,status:response.status,ms,result:reason??(ms>slowMs?'slow':'pass')};
+  }catch{return {name:check.name,status:0,ms:Math.round(clock()-started),result:'unreachable or too slow'};}
  };
  const run=async check=>{
   const first=await once(check);
@@ -94,7 +104,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const day=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles'}).format(new Date());
   console.log('Pages and data');
   const report=await checkSignedIn({origin:production,cookie:session.cookies.map(({name,value})=>`${name}=${value}`).join('; '),day,headers});
-  for(const r of report.results)line(r.name,r.result==='pass'?'':`${r.result} (${r.status})`);
+  for(const r of report.results)line(`${r.name} (${r.ms} ms)`,r.result==='pass'?'':`${r.result} (${r.status})`);
   console.log('Screens at phone size');
   const {checkScreens}=await import('./check-signed-in-screens.mjs');
   const screens=await checkScreens({origin:production,cookies:session.cookies,headers});
