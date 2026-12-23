@@ -83,7 +83,7 @@ test('ledger and SQL changes run both migration checks plus any affected module 
   assert.deepEqual(plan(['docs/HOSTED-MIGRATION-LEDGER.json']).unit.filter(
     file => file.includes('migration')), migrationChecks);
   const sql = plan(['supabase/migrations/20261219090500_preaching_counts.sql']);
-  for (const file of [...migrationChecks, 'tests/preaching-database.test.ts', 'tests/group-merge-database.test.ts']) {
+  for (const file of [...migrationChecks, 'tests/platform/read-cost-database.test.ts', 'tests/preaching-database.test.ts', 'tests/group-merge-database.test.ts']) {
     requireSelected(sql.unit, basename(file), 'Preaching migration');
   }
   assert.ok(sql.specs.includes('tests/browser/preaching.spec.ts'));

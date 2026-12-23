@@ -5,6 +5,10 @@ name: Live check
 on:
   schedule:
     - cron: '17 14 * * *' # 6:17 AM Pacific standard time (7:17 AM during daylight time)
+    # Launch weeks only, through January 10, 2027: also 12:17 PM, 6:17 PM and 12:17 AM Pacific, so a read that
+    # turns slow as members arrive is seen within six hours and before each Sabbath service. After that date
+    # these three stop by themselves (first step below) and this line can be removed.
+    - cron: '17 2,8,20 * * *'
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,19 +21,34 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - name: Extra launch-week runs stop after January 10, 2027
+        id: due
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          if [ "$SCHEDULE" = "17 2,8,20 * * *" ] && [ "$(date -u +%Y%m%d)" -gt 20270111 ]; then
+            echo "run=no" >> "$GITHUB_OUTPUT"; echo "Launch weeks are over: the morning run covers this."
+          else
+            echo "run=yes" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.due.outputs.run == 'yes'
         with:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.due.outputs.run == 'yes'
         with:
           node-version: 24
           cache: npm
       - run: npm ci --ignore-scripts
+        if: steps.due.outputs.run == 'yes'
       - run: npx playwright install --with-deps --only-shell chromium
+        if: steps.due.outputs.run == 'yes'
       - name: Signed-out checks
+        if: steps.due.outputs.run == 'yes'
         run: node scripts/check-release-smoke.mjs --production --combined
       - name: Signed-in checks
-        if: always()
+        if: always() && steps.due.outputs.run == 'yes'
         env:
           LVZ_CHECK_SUPABASE_URL: https://otecqlkqirncotytbfns.supabase.co
           LVZ_CHECK_SUPABASE_KEY: sb_publishable_9kpTP1pnact4VR7LL3RzpA_PoEH2-4X # public: browsers receive it
