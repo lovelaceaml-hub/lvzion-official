@@ -11,6 +11,23 @@ The [Brothers and Sisters split](README.md#current-state) is live. The separate 
 
 At the December 21 Pacific readback, neither team had 2027 dates or a recurring Zoom link. Both teams still need a real join and physical phone check.
 
+## Link a leader's sign-in
+
+An appointment takes effect as soon as the leader's existing member record has a working sign-in. No second appointment is needed.
+
+1. The leader submits their name and personal email at [Request access](https://lvz.app/request-access). They should not use **Create an account**, which starts a second, Unassigned record.
+2. The owner, pastoral staff or a member administrator opens **Manage › Access**, confirms with the leader that the request is theirs, chooses their existing record and approves it.
+3. Select **Prepare invitation**, check the email, enter a reason and send. If the leader has already given their email in person, start here with **Member invitations**.
+4. The leader opens the newest invitation email and chooses a password. They then open their team in Work Mission and check that **Manage › Schedule** appears.
+
+## Readiness check, December 23 (UTC)
+
+- All five appointments are current and sit on active, placed member records. One leader can sign in. The other four have no linked sign-in, saved personal email, access request or invitation.
+- Both teams are enabled with no gatherings, joining window or Zoom link. Each has its two December PWP weeks and nothing for 2027.
+- Focused database, route and browser tests passed on fictional data. They cover a leader linked after appointment, team separation, and saving a separate Zoom link for each team.
+- Only one active member has a linked sign-in. Members without one cannot see the schedule or use **Join the gathering**, so each team needs another way to share its link until its members can sign in.
+- The older schedule ends Thursday, December 31. Any gathering from January 1 must be entered by the team's leaders.
+
 ## Recover a date or link
 
 Use Manage within the affected team to correct the date, host or reading, stop joining for one date, or update the recurring link. If a software rollback is needed, use the [production handoff](../HANDOFF.md#current-release) and preserve the team records already entered. Changes to the old site, its dependent jobs or member outreach need separate authorization.

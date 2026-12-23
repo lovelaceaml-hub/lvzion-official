@@ -8,7 +8,7 @@ Scheduling and hosting for the Las Vegas Work Mission morning prayer gatherings,
 
 The Brothers and Sisters split went live December 21 Pacific. The team schedules, leadership and recurring Zoom links are separate and use Las Vegas time. My Week, member calendar links and Little route to the appropriate team.
 
-Hosted readback verified two Brothers and three Sisters leader appointments, one linked login and two published December PWP weeks per team. Both 2027 schedules and both Zoom links are empty. Anthony chose a fresh start. Each team’s leaders enter its own dates and link. A real join and physical phone check remain outstanding.
+Hosted readback verified two Brothers and three Sisters leader appointments, one linked login and two published December PWP weeks per team. Both 2027 schedules and both Zoom links are empty. Anthony chose a fresh start. Each team’s leaders enter its own dates and link. A real join and physical phone check remain outstanding. The [December 23 readiness check](SWITCH-RUNBOOK.md#readiness-check-december-23-utc) found the same state. Four leaders still need a [linked sign-in](SWITCH-RUNBOOK.md#link-a-leaders-sign-in).
 
 ## What members see
 
