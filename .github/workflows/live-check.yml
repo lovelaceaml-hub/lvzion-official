@@ -26,7 +26,7 @@ jobs:
         env:
           SCHEDULE: ${{ github.event.schedule }}
         run: |
-          if [ "$SCHEDULE" = "17 2,8,20 * * *" ] && [ "$(date -u +%Y%m%d)" -gt 20270111 ]; then
+          if [ "$SCHEDULE" = "17 2,8,20 * * *" ] && [ "$(date -u +%Y%m%d)" -gt 20270110 ]; then
             echo "run=no" >> "$GITHUB_OUTPUT"; echo "Launch weeks are over: the morning run covers this."
           else
             echo "run=yes" >> "$GITHUB_OUTPUT"

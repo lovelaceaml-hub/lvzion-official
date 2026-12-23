@@ -12,38 +12,38 @@ import {mid,pad,scheduleBefore} from '../worship-duty/fast-read-fixture.ts';
 const monday=`date_trunc('week',(now() at time zone 'America/Los_Angeles')::date)::date`;
 /** Every read a member's pages make, and the most helper calls it may make: first for a member (placed, a unit
  * leader, a group leader, an unplaced sign-up), then for a Worship Duty manager or the owner.
- * Budgets are what was measured on 2026-12-23 plus a quarter. They stop a read from getting worse. The large
+ * Budgets are what was measured on 2026-12-23 plus a tenth and five. They stop a read from getting worse. The large
  * ones (the board, Home for a group leader, the leader's cover list) still do per-row work and should come down;
  * lower the budget in the same change that lowers the cost. */
 const READS:Record<string,[sql:string,member:number,manager:number]>={
- member_workspace:['public.member_workspace()',2400,990],
- member_module_home:['public.member_module_home()',100,100],
- notification_settings:['public.notification_settings()',70,70],
- calendar_link:['public.calendar_link()',30,30],
- talk_unread:['public.talk_unread()',590,530],
- talk_activity:['public.talk_activity()',590,520],
- talk_inbox:['public.talk_inbox(null)',310,820],
- talk_threads:['public.talk_threads()',100,730],
- talk_preferences:['public.talk_preferences()',80,710],
- talk_alert_preferences:['public.talk_alert_preferences()',40,40],
- talk_saved_list:['public.talk_saved_list()',900,730],
- talk_scheduled_list:['public.talk_scheduled_list()',30,30],
- talk_little:['public.talk_little(null)',260,1530],
- announcements_workspace:['public.announcements_workspace()',40,40],
- announcements_acknowledgment_workspace:['public.announcements_acknowledgment_workspace()',40,40],
- group_hub_workspace:['public.group_hub_workspace(null)',50,50],
- group_goals_workspace:['public.group_goals_workspace(null)',980,980],
- gospel_planning_workspace:[`public.gospel_planning_workspace(${monday})`,80,1010],
- preaching_workspace:[`public.preaching_workspace(${monday})`,1110,580],
- study_room_schedule:['public.study_room_schedule(current_date)',60,60],
- ml_feed_member:['public.ml_feed_member(null,null)',60,60],
- church_services_list:['public.church_services_list(current_date,current_date+30)',40,40],
- worship_catalog:['public.worship_catalog()',40,40],
- worship_workspace_v2:['public.worship_workspace_v2()',70,1380],
- worship_board:['public.worship_board(current_date-3,current_date+30)',4580,4860],
- worship_cover_asks_read:['public.worship_cover_asks_read()',40,1790],
- worship_cover_leader:['public.worship_cover_leader()',2060,2800],
- worship_feedback_read:['public.worship_feedback_read()',30,30],
+ member_workspace:['public.member_workspace()',2094,855],
+ member_module_home:['public.member_module_home()',71,74],
+ notification_settings:['public.notification_settings()',45,45],
+ calendar_link:['public.calendar_link()',9,9],
+ talk_unread:['public.talk_unread()',507,448],
+ talk_activity:['public.talk_activity()',507,446],
+ talk_inbox:['public.talk_inbox(null)',254,705],
+ talk_threads:['public.talk_threads()',69,626],
+ talk_preferences:['public.talk_preferences()',55,612],
+ talk_alert_preferences:['public.talk_alert_preferences()',15,15],
+ talk_saved_list:['public.talk_saved_list()',779,624],
+ talk_scheduled_list:['public.talk_scheduled_list()',14,14],
+ talk_little:['public.talk_little(null)',215,1328],
+ announcements_workspace:['public.announcements_workspace()',19,19],
+ announcements_acknowledgment_workspace:['public.announcements_acknowledgment_workspace()',23,23],
+ group_hub_workspace:['public.group_hub_workspace(null)',30,30],
+ group_goals_workspace:['public.group_goals_workspace(null)',846,846],
+ gospel_planning_workspace:[`public.gospel_planning_workspace(${monday})`,56,872],
+ preaching_workspace:[`public.preaching_workspace(${monday})`,959,493],
+ study_room_schedule:['public.study_room_schedule(current_date)',35,35],
+ ml_feed_member:['public.ml_feed_member(null,null)',33,33],
+ church_services_list:['public.church_services_list(current_date,current_date+30)',16,16],
+ worship_catalog:['public.worship_catalog()',15,15],
+ worship_workspace_v2:['public.worship_workspace_v2()',42,1201],
+ worship_board:['public.worship_board(current_date-3,current_date+30)',4018,4259],
+ worship_cover_asks_read:['public.worship_cover_asks_read()',16,1563],
+ worship_cover_leader:['public.worship_cover_leader()',1796,2450],
+ worship_feedback_read:['public.worship_feedback_read()',14,14],
 };
 // Zero-argument reads that are not part of a member's pages: owner and manager tools, and one-off lookups.
 // Work Mission (mpg_live_home) is a member read but needs its 2027 schedule set up to answer; it is not measured here.
@@ -95,18 +95,18 @@ test('no member read asks its permission questions per row',async()=>{
   };
   const measured:Record<string,[number,number]>={},over:string[]=[],silent:string[]=[];
   for(const [name,[sql,memberBudget,managerBudget]] of Object.entries(READS)){
-   let member=0,manager=0,answered=0;
+   let member=0,manager=0,memberAnswers=0,managerAnswers=0;
    for(const viewer of VIEWERS){
-    const {calls,outcome}=await cost(viewer,sql);if(outcome==='answered')answered++;
-    if(MANAGERS.includes(viewer))manager=Math.max(manager,calls);else member=Math.max(member,calls);
+    const {calls,outcome}=await cost(viewer,sql),answered=outcome==='answered'?1:0;
+    if(MANAGERS.includes(viewer)){manager=Math.max(manager,calls);managerAnswers+=answered;}else{member=Math.max(member,calls);memberAnswers+=answered;}
    }
-   if(!answered)silent.push(name);
+   if(!memberAnswers||!managerAnswers)silent.push(name);
    measured[name]=[member,manager];
    if(member>memberBudget)over.push(`${name}: ${member} helper calls for a member, budget ${memberBudget}`);
    if(manager>managerBudget)over.push(`${name}: ${manager} helper calls for a manager or the owner, budget ${managerBudget}`);
   }
   if(process.env.LVZ_READ_COST_REPORT)console.log('READ COST '+JSON.stringify(measured));
-  assert.deepEqual(silent,[],'These reads answered for no kind of member, so nothing was measured: '+silent.join(', '));
+  assert.deepEqual(silent,[],'These reads were refused for every member or for every manager, so nothing was measured: '+silent.join(', '));
   assert.deepEqual(over,[],'A member read now does much more permission work than its budget. Work out what depends only on the member once per read (see docs/PLATFORM.md, Read cost), or raise the budget in this file with the reason.');
 
   // A new zero-argument read has to be given a budget here, or named as not part of a member's pages.
