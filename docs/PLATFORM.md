@@ -36,12 +36,17 @@ The app is self-contained (AGENTS.md, Anthony 2026-10-16): its own routes, data 
 
 The [Staged release build](../.github/workflows/release-staged.yml) workflow does steps 2 and 3 on GitHub instead of Anthony's Mac. Start it by hand on `main` with the full commit. It lists the database changes the commit still needs, builds with `vercel deploy --prod --skip-domain`, confirms lvz.app still serves the same deployment, and runs the staged checks. It never promotes. After the release is approved, promote that deployment ID with the Vercel connector and continue at step 5.
 
-**Status, December 23, 2026: awaiting authorization.** The workflow has never run. It stores no Vercel key; it needs two one-time settings in Vercel, both access changes that need Anthony's yes:
+**Working since December 23, 2026.** Anthony approved the access that day. The [first run](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/51454973471) built `fbe30c48` in under a minute, all 36 staged checks passed, and lvz.app stayed on its earlier deployment. No Vercel key is stored. Two Vercel settings allow it, both limited by exact claims to this one workflow file, on `main`, started by hand:
 
-1. **OIDC policy** (Team settings, Build and Deployment, OIDC Policies). Issuer `https://token.actions.githubusercontent.com`; claims `aud=https://github.com/lovelaceaml-hub`, `repository=lovelaceaml-hub/lvzion-official`, `ref=refs/heads/main`; command `deploy`; project `lvzion-official` only.
-2. **Trusted source** on the project's Deployment Protection, with the same issuer and claims, so the checks can open the protected build. Vercel's documents do not say whether staged production addresses are covered. If they are not, the last step fails and step 3 stays a signed-in check.
+| Setting | What it allows | How to undo |
+|---|---|---|
+| OIDC policy `lvz-staged-build` (`pol_c03f80ee-d7fa-49c9-b96e-79fd5bc82bab`) | The `deploy` command on `lvzion-official` only | `vercel oidc-policies delete pol_c03f80ee-d7fa-49c9-b96e-79fd5bc82bab --scope lvzion`, or Team settings, Build and Deployment, OIDC Policies |
+| Trusted source "Staged release build checks" | Opening protected production builds of this project with GitHub's short-lived identity | Project settings, Deployment Protection, Trusted Sources, remove it |
 
-Vercel's documents also do not say that `deploy` permission excludes going live, so treat a change to this workflow like a change to production. Until both settings exist and one staged build has passed, build from the Mac as in step 2.
+- **Treat a change to this workflow like a change to production.** Vercel gives the `deploy` command read and write access to deployments, so the rule alone does not stop a build from going live. `--skip-domain` in the workflow does, and `tests/platform/release-staged.test.ts` fails if it is removed.
+- Renaming or moving the workflow file breaks both settings until their `workflow_ref` claim is updated.
+- The trusted source is set with `PATCH /v1/projects/{id}/trusted-sources` and a body of `{"trustedSources":{"oidcProviders":{...}}}`. The older project update call answers 404.
+- Without these settings, build from the Mac as in step 2.
 
 Database changes already run from the cloud: the Supabase connector's `apply_migration`, one file at a time, after the same approval, then the [ledger](HOSTED-MIGRATION-LEDGER.json). Large files that time out there still go through the Supabase CLI.
 
