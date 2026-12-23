@@ -5,7 +5,7 @@
  * No colours, font names or pixel radii are defined here.
  */
 .wd-main{container:worship-workspace / inline-size;max-width:calc(var(--lvz-reading-max) + 2 * var(--lvz-gutter))}
-.wd-main:has(.wd-layout,.wd-schedule,.wd-manage,.wdb-split){max-width:var(--lvz-content-max)}
+.wd-main:has(.wd-manage,.wdb-split){max-width:var(--lvz-content-max)}
 .wd-controls{border:0;margin:0;padding:0;min-width:0}
 .wd-controls:disabled{opacity:.7}
 .wd-main .ui-glass+.ui-glass,.wd-main .ui-glass+section,.wd-main section+.ui-glass{margin-top:var(--lvz-space-4)}
@@ -65,29 +65,11 @@
 .wd-day[data-services="true"]:not(:disabled):hover{background:var(--lvz-accent-soft)}
 .wd-day[aria-pressed="true"]{background:var(--lvz-action);color:var(--lvz-on-accent);font-weight:var(--lvz-weight-bold);box-shadow:var(--lvz-action-shadow)}
 .wd-day[aria-pressed="true"]::after{background:var(--lvz-on-accent)}
-.wd-legend{justify-content:center;gap:var(--lvz-space-2) var(--lvz-space-5);margin-top:var(--lvz-space-4)}
-.wd-legend li{display:inline-flex;align-items:center;gap:var(--lvz-space-2)}
-.wd-key{display:inline-block;width:12px;height:12px;border-radius:var(--lvz-radius-round)}
-.wd-key[data-key="dot"]{width:6px;height:6px;background:var(--lvz-accent)}
-.wd-key[data-key="mine"]{box-shadow:inset 0 0 0 2px var(--lvz-accent)}
-.wd-key[data-key="selected"]{background:var(--lvz-action)}
-.wd-day-card .wd-strip{margin-bottom:var(--lvz-space-1)}
 .wd-main .ui-row .ui-tag{flex:none}
 
-/* My Duties (Atlas worship-duties): stat tiles, then duty cards. */
+/* My Duties (Atlas worship-duties): stat tiles. */
 .wd-main .ui-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
 .wd-main .ui-stat{min-height:136px;padding:var(--lvz-space-5) var(--lvz-space-4)}
-.wd-cards{display:grid;gap:var(--lvz-space-4);margin:0;padding:0;list-style:none}
-.wd-duty{display:grid;gap:var(--lvz-space-1)}
-.wd-duty[data-next]{padding:var(--lvz-space-6) var(--lvz-space-5)}
-.wd-duty .ui-eyebrow{margin:0}
-.wd-duty-title{margin:var(--lvz-space-1) 0 0;font:var(--lvz-display-weight) var(--lvz-text-2xl)/1.08 var(--lvz-font-display);letter-spacing:-.04em;color:var(--lvz-ink);overflow-wrap:anywhere}
-.wd-duty-meta{margin:var(--lvz-space-1) 0 0;color:var(--lvz-ink-quiet)}
-.wd-duty-head{display:flex;align-items:center;gap:var(--lvz-space-3);min-width:0}
-.wd-duty-head .ui-row-body strong{font-size:var(--lvz-text-lg)}
-.wd-duty>.ui-notice{margin:var(--lvz-space-3) 0 0}
-.wd-duty .wd-actions{margin-top:var(--lvz-space-4)}
-.wd-duty[data-next] .wd-actions>.ui-button-secondary{min-height:56px;padding:0 var(--lvz-space-6);color:var(--lvz-ink)}
 
 /* Service detail (Atlas worship-service): time strip, then assignment rows by department. */
 .wd-service-card{padding-top:var(--lvz-space-1)}
@@ -102,7 +84,6 @@
 .wd-next h2{margin:var(--lvz-space-1) 0 0;font:var(--lvz-display-weight) var(--lvz-text-2xl)/1.08 var(--lvz-font-display);letter-spacing:-.04em;color:var(--lvz-ink);overflow-wrap:anywhere}
 .wd-next>p{margin:0;color:var(--lvz-ink-quiet)}
 .wd-next .ui-field{margin:var(--lvz-space-2) 0 0}
-.wd-plan-tag{display:flex;margin:0 0 var(--lvz-space-2)}
 .wd-checklist>li{display:flex;align-items:center;gap:var(--lvz-space-2);min-height:44px;padding:var(--lvz-space-1) 0;color:var(--lvz-ink)}
 .wd-checkbox{flex:none;display:grid;place-items:center;width:18px;height:18px;border:1px solid var(--lvz-line-input);border-radius:calc(var(--lvz-radius-sm) / 2);background:var(--lvz-glass-strong);color:var(--lvz-on-accent)}
 .wd-checklist>li[data-done="true"] .wd-checkbox{border-color:transparent;background:var(--lvz-action)}
@@ -124,13 +105,6 @@
 .wd-share textarea{min-height:200px}
 
 /* Manage (Atlas worship-manage): day chips, department pills and glass form cards. */
-.wd-layout{display:grid;grid-template-areas:"main" "side";gap:0 var(--lvz-space-10)}
-.wd-col-main{grid-area:main;min-width:0}
-.wd-col-side{grid-area:side;min-width:0}
-.wd-col-side>.ui-section-head{margin-top:var(--lvz-space-2)}
-.wd-col-side .ui-section-head h2{display:flex;align-items:center;gap:var(--lvz-space-2)}
-.wd-col-side>.wd-callout{margin-top:0}
-.wd-waiting>.wd-callout{margin:0 0 var(--lvz-space-2)}
 .wd-planner-controls{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--lvz-space-3);margin:0}
 .wd-planner-controls .ui-field{flex:1 1 140px;margin:0}
 .wd-planner-controls .ui-input{background:var(--lvz-glass-strong);border-radius:var(--lvz-radius-round)}
@@ -156,7 +130,6 @@
 .wd-tray{margin-top:var(--lvz-space-4);position:sticky;bottom:calc(var(--frame-bottom,var(--lvz-space-12)) + var(--lvz-space-2));z-index:5}
 .wd-tray .ui-button{flex:none;padding:0 var(--lvz-space-5)}
 .wd-review .ui-list{margin-bottom:var(--lvz-space-4)}
-.wd-edit>.ui-field:first-child{margin-bottom:var(--lvz-space-2)}
 
 /* Editors open inline under their row; their form sits on a tinted panel inside the glass. */
 .wd-editor{border-bottom:1px solid var(--lvz-line);padding-bottom:var(--lvz-space-3)}
@@ -191,14 +164,7 @@
  .wd-grid-form>.ui-button{justify-self:start}
 }
 @media (min-width:900px){
- .wd-layout{grid-template-columns:minmax(0,1fr) 340px;grid-template-areas:"main side";align-items:start}
- .wd-col-side{position:sticky;top:calc(var(--frame-top,var(--lvz-header-height)) + var(--lvz-space-4))}
  .wd-chips{margin-inline:0;padding-inline:0}
- .wd-waiting{display:none}
- .wd-schedule{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:0 var(--lvz-space-8);align-items:start}
- .wd-schedule>section>.ui-section-head:first-child{margin-top:0}
- .wd-schedule>.wd-footnote{grid-column:1}
- .wd-main .wd-schedule>section{margin-top:0}
 }
 @media (max-width:359px){
  .wd-main .ui-stats{grid-template-columns:1fr}
@@ -217,11 +183,7 @@
 
 /* Entrance: headings and cards rise 8px and unblur; lists stagger in 40ms steps (first 8). */
 @keyframes wd-page-rise{from{opacity:0;transform:translateY(8px);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
-.wd-main .ui-heading,.wd-main>.wd-controls>.ui-glass,.wd-cards>li,.wd-schedule>*{animation:wd-page-rise .5s cubic-bezier(.16,1,.3,1) both}
-.wd-cards>li:nth-child(2){animation-delay:.04s}.wd-cards>li:nth-child(3){animation-delay:.08s}.wd-cards>li:nth-child(4){animation-delay:.12s}
-.wd-cards>li:nth-child(5){animation-delay:.16s}.wd-cards>li:nth-child(6){animation-delay:.2s}.wd-cards>li:nth-child(7){animation-delay:.24s}.wd-cards>li:nth-child(n+8){animation-delay:.28s}
-.wd-cards>li{transition:transform .2s cubic-bezier(.165,.84,.44,1),box-shadow .2s}
-@media(hover:hover){.wd-cards>li:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgb(0 0 0 / 6%)}}
+.wd-main .ui-heading,.wd-main>.wd-controls>.ui-glass{animation:wd-page-rise .5s cubic-bezier(.16,1,.3,1) both}
 @media(prefers-reduced-motion:reduce){.wd-main *,.wd-sections-pill{animation:none!important;transition:none!important}}
 
 /* ---------- Manage (December 2026 boards: ManageHome, Duties, DutiesDesktop) ---------- */

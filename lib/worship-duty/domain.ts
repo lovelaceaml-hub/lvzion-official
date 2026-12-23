@@ -33,8 +33,6 @@ export const CATALOG = [
  {id:'teacher_main_1',label:'Main Sanctuary #1',department:"Children's Teachers"},
  {id:'teacher_main_2',label:'Main Sanctuary #2',department:"Children's Teachers"}
 ] as const;
-/** Stored names from the old duty app and the Sheet, mapped to today's duty (the database keeps the full table). */
-export const OLD_NAMES:Readonly<Record<string,Duty>>={'Sermon':'opening_prayer','Prayer of Thanks':'thanks_prayer'};
 export type Duty = typeof CATALOG[number]['id'];
 export type Department = typeof CATALOG[number]['department'];
 export const PERIODS = ['Early Morning','Morning','Afternoon','Evening','Commemoration'] as const;

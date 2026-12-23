@@ -15,7 +15,6 @@ const noon=(date:string)=>new Date(date+'T12:00:00Z');
 /** "Saturday, October 31" for a YYYY-MM-DD Las Vegas date. */
 export const longDate=(date:string)=>noon(date).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',timeZone:'UTC'});
 /** "SATURDAY · OCTOBER 31" style eyebrow text (case comes from CSS). */
-export const eyebrowDate=(date:string)=>noon(date).toLocaleDateString('en-US',{weekday:'long',timeZone:'UTC'})+' · '+noon(date).toLocaleDateString('en-US',{month:'long',day:'numeric',timeZone:'UTC'});
 export function monthTitle(month:string){
  const [year,number]=month.split('-').map(Number);
  return Number.isInteger(year)&&number>=1&&number<=12?new Date(Date.UTC(year,number-1,15)).toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:'UTC'}):'Choose a month';

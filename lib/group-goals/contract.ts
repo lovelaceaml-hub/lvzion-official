@@ -3,7 +3,7 @@
  * database rechecks identity, placement, leadership and versions. Browser types are a convenience only.
  */
 import {validDate} from '../las-vegas-time.ts';
-export {zone as ZONE, vegasToday as vegasDay} from '../las-vegas-time.ts';
+export {vegasToday as vegasDay} from '../las-vegas-time.ts';
 
 export const METRICS=[
  {key:'preaching_times',label:'Times preaching',short:'Times out',unit:'times'},

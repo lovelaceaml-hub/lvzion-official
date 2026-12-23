@@ -1,7 +1,7 @@
 // Manage (one app plan, thread A1, Slice 2): the plan read a department leader works from, checked on arrival,
 // and how it becomes Fill's input and the Checks list. Names come only for the department's own list;
 // other departments' duties arrive as member ids so the one-duty-a-day and usher-who-prays rules still hold.
-import {WorshipError,validators} from './validate.ts';
+import {validators} from './validate.ts';
 import {fill,fillDuties,doubleDuties,rulesFromCatalog,workload,type FillMode,type FillProfile,type FillService,type Proposal,type Unfilled} from './fill.ts';
 import type {Catalog} from './board-contract.ts';
 
@@ -91,4 +91,3 @@ export function checks(plan:PlanData,catalog:Catalog){
   .sort((a,b)=>b.past4+b.upcoming-(a.past4+a.upcoming)||a.name.localeCompare(b.name));
  return{list,load};
 }
-export {WorshipError};

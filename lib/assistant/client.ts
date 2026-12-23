@@ -12,7 +12,6 @@ export type ChatSummary={id:string;title:string;updatedAt:string};
 export type TopicKind='reminder'|'insight'|'update';
 /** Items the server offers on its own; kind picks the label (A little reminder, insight or update). */
 export type Topic={kind:TopicKind;title:string;flag:string;detail:string;ask:string};
-export const TOPIC_LABEL:Record<TopicKind,string>={reminder:'A little reminder',insight:'A little insight',update:'A little update'};
 export type ChatList={recent:ChatSummary[];archived:ChatSummary[];remaining:number;topics:Topic[]};
 export type Chat={id:string;title:string;archived:boolean;messages:Message[]};
 export type AskResult={chatId:string;reply:string;proposal?:Proposal;remaining:number};

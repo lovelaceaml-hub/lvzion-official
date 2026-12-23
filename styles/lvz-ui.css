@@ -20,7 +20,7 @@ button{cursor:pointer}
 /* Header (standalone pages only; member pages use the AppFrame header). */
 
 /* Titles. The page heading (ui-heading) is an eyebrow, a large title and one sentence. */
-.ui-kicker,.ui-eyebrow{margin:0;font-size:var(--lvz-text-xs);font-weight:var(--lvz-weight-bold);letter-spacing:.13em;text-transform:uppercase;color:var(--lvz-ink-quiet)}
+.ui-eyebrow{margin:0;font-size:var(--lvz-text-xs);font-weight:var(--lvz-weight-bold);letter-spacing:.13em;text-transform:uppercase;color:var(--lvz-ink-quiet)}
 .ui-title{margin:var(--lvz-space-2) 0 var(--lvz-space-2);font:var(--lvz-display-weight) var(--lvz-text-2xl)/1.08 var(--lvz-font-display);letter-spacing:-.04em;text-wrap:balance}
 .ui-lede{margin:0;max-width:52ch;color:var(--lvz-ink-quiet)}
 .ui-heading{display:grid;gap:var(--lvz-space-2);margin:var(--lvz-space-3) 0 var(--lvz-space-5);min-width:0}
@@ -40,19 +40,6 @@ button{cursor:pointer}
 .ui-glass-tight{padding:var(--lvz-space-2) var(--lvz-space-4)}
 @supports(backdrop-filter:blur(12px)){.ui-glass{-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}}
 @media(prefers-reduced-transparency:reduce){.ui-glass{background:var(--lvz-surface);backdrop-filter:none}}
-
-/* Hero: the one filled gradient card on a screen (next activity, focus). */
-.ui-hero{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:var(--lvz-space-4);min-height:196px;padding:var(--lvz-space-6);border-radius:var(--lvz-radius-xl);background:var(--lvz-action);color:var(--lvz-on-accent);box-shadow:var(--lvz-action-shadow);min-width:0}
-.ui-hero-copy{position:relative;z-index:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:var(--lvz-space-2)}
-.ui-hero h2{margin:var(--lvz-space-1) 0 0;font:var(--lvz-weight-bold) 28px/1.1 var(--lvz-font-display);letter-spacing:-.04em;color:inherit;text-wrap:balance;overflow-wrap:anywhere}
-.ui-hero p{margin:0;color:inherit;opacity:.86}
-.ui-hero .ui-tag{background:transparent;border-color:currentColor;color:inherit}
-.ui-hero-art{flex:none;width:96px;height:96px;border-radius:50%;border:1px solid currentColor;display:grid;place-items:center;opacity:.6}
-.ui-hero-art svg{width:56px;height:56px;stroke-width:1}
-.ui-hero-action{display:inline-flex;align-items:center;gap:var(--lvz-space-2);min-height:var(--lvz-tap);margin-top:var(--lvz-space-2);padding:0 var(--lvz-space-4);border:1px solid color-mix(in srgb,var(--lvz-on-accent) 45%,transparent);border-radius:var(--lvz-radius-round);background:color-mix(in srgb,var(--lvz-on-accent) 16%,transparent);color:var(--lvz-on-accent);font-size:var(--lvz-text-sm);font-weight:var(--lvz-weight-bold);text-decoration:none}
-.ui-hero-action:hover{background:color-mix(in srgb,var(--lvz-on-accent) 26%,transparent)}
-.ui-hero-action:focus-visible{outline-color:var(--lvz-on-accent)}
-@media(max-width:380px){.ui-hero-art{display:none}}
 
 /* Quick-access tiles: rounded square tiles with an icon and a short label. */
 .ui-quick-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--lvz-space-2);margin:0;padding:0;list-style:none}
@@ -185,11 +172,11 @@ textarea.ui-input{border-radius:var(--lvz-radius-lg)}
 .ui-visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 /* ---------- December 2026 redesign layer ---------- */
 body{letter-spacing:-.005em}
-.ui-glass,.ui-surface,.ui-stat,.ui-quick,.ui-day,.ui-tray{-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:20px}
-.ui-glass,.ui-surface{padding:var(--lvz-space-5)}
+.ui-glass,.ui-stat,.ui-quick,.ui-day,.ui-tray{-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:20px}
+.ui-glass{padding:var(--lvz-space-5)}
 .ui-heading{margin:var(--lvz-space-2) 0 var(--lvz-space-5)}
 .ui-heading h1,.ui-heading .ui-title,.ui-title{font-weight:700;letter-spacing:-.035em}
-.ui-eyebrow,.ui-kicker{font-size:12.5px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--lvz-ink-quiet)}
+.ui-eyebrow{font-size:12.5px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--lvz-ink-quiet)}
 /* Sections: a small grey label, then content. */
 .ui-section-head{margin:var(--lvz-space-6) 0 var(--lvz-space-2)}
 .ui-section-head h2,.ui-section-head h3,.ui-section-title{font-size:13px;font-weight:500;letter-spacing:0;color:var(--lvz-ink-quiet)}
@@ -199,7 +186,7 @@ body{letter-spacing:-.005em}
 .ui-row{min-height:60px;padding:10px 0;border-bottom:0}
 .ui-row-body strong{font-weight:500}
 .ui-row-body small{font-size:13px}
-.ui-icon-tile,.ui-icon-box{width:40px;height:40px;border:0;border-radius:12px;background:var(--lvz-sunken);color:var(--lvz-ink)}
+.ui-icon-box{width:40px;height:40px;border:0;border-radius:12px;background:var(--lvz-sunken);color:var(--lvz-ink)}
 .ui-tag{border:0;border-radius:8px;background:var(--lvz-sunken);color:var(--lvz-ink-quiet);font-weight:500}
 .ui-count{background:var(--lvz-ink);color:var(--lvz-surface)}
 .ui-stat>strong{color:var(--lvz-ink)}

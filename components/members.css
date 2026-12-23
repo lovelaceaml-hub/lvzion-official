@@ -17,10 +17,8 @@
 .member-view>.ui-segmented{margin:0}
 .member-message{margin:0 0 var(--lvz-space-4)}
 .member-quiet{font-size:var(--lvz-text-sm);color:var(--lvz-ink-quiet);overflow-wrap:anywhere}
-.member-pad{padding:var(--lvz-space-3) 0}
 .members-app .fine-print{margin-top:calc(-1 * var(--lvz-space-1));font-size:var(--lvz-text-xs);line-height:1.5;color:var(--lvz-ink-quiet)}
 .member-cta{margin-top:var(--lvz-space-1)}
-.member-footer{margin:var(--lvz-space-8) 0 0;font-size:var(--lvz-text-xs);color:var(--lvz-ink-quiet);text-align:center}
 
 /* Cards: a plain section groups glass pieces; a glass section is one card. */
 .member-card{display:flex;flex-direction:column;gap:var(--lvz-space-3);min-width:0}
@@ -187,7 +185,6 @@
 .drive-actions{display:flex;flex-wrap:wrap;gap:var(--lvz-space-2);align-items:center}
 .drive-actions .ui-input{flex:1 1 12rem}
 .drive-paste{min-height:7rem;resize:vertical;font:inherit}
-.drive .ui-row-end .ui-tag+.ui-tag{margin-left:var(--lvz-space-1)}
 /* Invite several members */
 .bulk-invite{display:grid;gap:var(--lvz-space-3)}
 .bulk-invite-rows>li{display:grid;gap:var(--lvz-space-1);padding-bottom:var(--lvz-space-2)}

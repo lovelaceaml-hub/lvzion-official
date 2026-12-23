@@ -14,7 +14,7 @@ import {ASSISTANT_OPEN,ASSISTANT_SAVED,NEEDS_CHANGED} from '../../lib/frame/even
 import {readNeeds} from '../../lib/frame/needs';
 import {createAssistantTransport} from '../../lib/assistant/client';
 
-export {ASSISTANT_OPEN,ASSISTANT_SAVED,WORSHIP_CHANGED,WORSHIP_GOTO,openAssistant} from '../../lib/frame/events';
+export {ASSISTANT_SAVED,WORSHIP_CHANGED,WORSHIP_GOTO,openAssistant} from '../../lib/frame/events';
 
 /** Pink mail: Little answered after the member closed the sheet. It clears when the sheet opens. */
 const REPLY:AlertItem={state:'mail',key:'reply',title:'Little has a reply for you',detail:'Open Little Assistant to read it.',clearsOnSeen:true};

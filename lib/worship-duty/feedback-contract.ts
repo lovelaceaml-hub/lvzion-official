@@ -1,7 +1,6 @@
 // Worship Duty feedback (thread A1 Slice 5, wd-p07): what a member sent, and for the owner every note.
 // Every answer is checked on arrival.
 import {WorshipError} from './validate.ts';
-export {WorshipError};
 export const FEEDBACK_TOPICS=[['app','The app'],['schedule','Schedule'],['duties','My duties'],['manage','Manage'],['songs','Songs'],['little','Little']] as const;
 export type FeedbackTopic=typeof FEEDBACK_TOPICS[number][0];
 export type FeedbackStatus='new'|'read'|'done';

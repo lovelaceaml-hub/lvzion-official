@@ -3,7 +3,7 @@
 import {useMemo,useState} from 'react';
 import Picker from '../picker';
 import {Plus,X} from '../home-icons';
-import {COUNT_GROUPS,MAX_PEOPLE,countTotal,WEEKDAYS,clockLabel,dayLabel,placeLoad,rangeLabel,sessionDay,vegasTime24,type Place,type PlaceKind,type PlaceRequest,type Range,type Session,type Workspace} from '../../lib/preaching/contract';
+import {COUNT_GROUPS,MAX_PEOPLE,countTotal,WEEKDAYS,dayLabel,placeLoad,rangeLabel,sessionDay,vegasTime24,type Place,type PlaceKind,type PlaceRequest,type Range,type Session,type Workspace} from '../../lib/preaching/contract';
 import type {Send} from './shared';
 
 const blankTime=(from='10:00',to='12:00')=>({from,to});
@@ -189,7 +189,6 @@ export function PlaceForm({place,request,send,busy,onDone}:{place?:Place;request
   <button type="submit" className="ui-button ui-button-block" disabled={busy||!valid}>{busy?'Saving…':place?'Save place':'Add place'}</button>
  </form>;
 }
-export {clockLabel};
 
 /** A member suggests a place; a manager adds it or declines with a reason. */
 export function RequestForm({send,busy,onDone}:{send:Send;busy:boolean;onDone:()=>void}){

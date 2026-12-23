@@ -4,7 +4,7 @@
  * and scheduling or stage changes never count as contact (the database works out quiet days). */
 import {courseByKey,courses} from './courses.ts';
 import type {CourseKey} from './courses.ts';
-import type {Activity,ActivityKind,LessonRef,Outcome,StudyMode} from './server-contract.ts';
+import type {Activity,LessonRef,Outcome,StudyMode} from './server-contract.ts';
 
 export type Counters={calls:number;noAnswer:number;texts:number;noReply:number;calledBack:number;textedBack:number;studiesInPerson:number;studiesVirtual:number;met:number;church:number};
 /** The ten counters on a contact, from its (not removed) activity log. */
@@ -78,7 +78,6 @@ export function activityLine(a:Pick<Activity,'kind'|'outcome'|'mode'|'lessons'|'
   case 'church':return `${contactName} came to church`;
  }
 }
-export const activityNames:Record<ActivityKind,string>={call:'Called',text:'Texted',study:'Studied',visit:'Met in person',church:'Came to church'};
 /** "Today", "1 day", "12 days". */
 export const quietLabel=(days:number)=>days<=0?'Today':days===1?'1 day':`${days} days`;
 /** tel: and sms: links open the member's own phone app; lvz.app never calls or messages anyone. */
