@@ -37,7 +37,7 @@ export const tracker=slowMs=>{
 /** A screen with a problem is opened once more. A server error or a read that never finished on the first try stays in the
  * result even when the second try is clean: a read that fails only while the page's other reads are running is
  * still a failure. Slow data alone may clear, since the first visit after a quiet spell also starts the server. */
-export const settle=(first,second)=>({...second,problems:[...new Set([...second.problems,...first.problems.filter(p=>p==='server error'||p==='data still loading')])]});
+export const settle=(first,second)=>({...second,problems:[...new Set([...second.problems,...first.problems.filter(p=>p==='server error'||p==='data still loading'||p==='data read failed')])]});
 
 /** @param {{origin:string,cookies:{name:string,value:string}[],headers?:Record<string,string>,screens?:string[][],settleMs?:number}} options */
 export async function checkScreens({origin,cookies,headers={},screens=SCREENS,settleMs=2500,slowMs=4000,waitMs=12000}){
@@ -62,7 +62,13 @@ export async function checkScreens({origin,cookies,headers={},screens=SCREENS,se
    const isData=request=>{const to=new URL(request.url());return to.origin===origin&&to.pathname.startsWith('/api/');};
    page.on('request',request=>{if(isData(request))running.set(request,Date.now());});
    const done=request=>{if(running.has(request)){reads.took(Date.now()-running.get(request));running.delete(request);}};
-   page.on('requestfinished',done);page.on('requestfailed',done);
+   let visiting=true;
+   page.on('requestfinished',done);
+   // A read the browser could not complete. Writes are stopped on purpose above, and leaving the page cancels reads.
+   page.on('requestfailed',request=>{
+    if(visiting&&running.has(request)&&request.method()==='GET'&&request.failure()?.errorText!=='net::ERR_ABORTED')problems.add('data read failed');
+    done(request);
+   });
    page.on('response',response=>{
     if(new URL(response.url()).origin!==origin)return;
     if(response.headers()['x-vercel-mitigated'])problems.add('refused by bot protection');
@@ -75,13 +81,16 @@ export async function checkScreens({origin,cookies,headers={},screens=SCREENS,se
     await page.locator('h1').first().waitFor({state:'visible',timeout:15000}).catch(()=>problems.add('no heading'));
     await page.waitForTimeout(settleMs);
     for(const until=Date.now()+waitMs;running.size&&Date.now()<until;)await page.waitForTimeout(250);
-    for(const problem of reads.problems(running.size))problems.add(problem);
+    // Screens that refresh themselves always have a young request now and then; only an old one is a problem.
+    for(const problem of reads.problems([...running.values()].filter(began=>Date.now()-began>slowMs).length))problems.add(problem);
+    visiting=false;
     if(new URL(page.url()).pathname.endsWith('/sign-in'))problems.add('sent to sign-in');
     if(!await page.locator('.app-frame-nav').first().isVisible())problems.add('no bottom bar');
     if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))problems.add('sideways scroll');
    }catch{problems.add('did not finish loading');}
+   visiting=false;const found=[...problems];
    await page.close();
-   return {name,problems:[...problems]};
+   return {name,problems:found};
   };
   const run=async screen=>{const first=await once(screen);return first.problems.length?settle(first,await once(screen)):first;};
   const results=[];

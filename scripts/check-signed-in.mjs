@@ -53,6 +53,8 @@ async function problem(response,{type}){
  * member's read at 8 seconds, so half of that is already a page people wait on. A slow answer is tried once
  * more, because the first request after a quiet spell also starts the server; slow twice is a failure. */
 export const SLOW_MS=4000;
+/** A request is given up on after this long, and that is never tried again: it is far past slow. */
+const GIVE_UP_MS=15000;
 
 /** A request that got no answer, or an answer cut off part way, is tried once more, so one dropped connection is
  * not reported as an outage. An error answer from the site (400 and up) is never tried again: on 2026-12-23 a data read that failed for members passed
@@ -62,16 +64,16 @@ export async function checkSignedIn({origin,cookie,day,headers={},fetcher=fetch,
  const once=async check=>{
   const started=clock();
   try{
-   const response=await fetcher(origin+check.path,{method:'GET',redirect:'manual',headers:{...headers,cookie},signal:AbortSignal.timeout(15000)});
+   const response=await fetcher(origin+check.path,{method:'GET',redirect:'manual',headers:{...headers,cookie},signal:AbortSignal.timeout(GIVE_UP_MS)});
    const reason=await problem(response,check);
    if(!response.bodyUsed)await response.body?.cancel().catch(()=>{});
    const ms=Math.round(clock()-started);
    return {name:check.name,status:response.status,ms,result:reason??(ms>slowMs?'slow':'pass')};
-  }catch{return {name:check.name,status:0,ms:Math.round(clock()-started),result:'unreachable or too slow'};}
+  }catch{const ms=Math.round(clock()-started);return {name:check.name,status:0,ms,result:ms>=GIVE_UP_MS?'no answer in 15 seconds':'unreachable'};}
  };
  const run=async check=>{
   const first=await once(check);
-  if(first.result==='pass'||first.status>=400)return first;
+  if(first.result==='pass'||first.status>=400||first.ms>=GIVE_UP_MS)return first;
   await new Promise(resolve=>setTimeout(resolve,retryMs));
   return once(check);
  };

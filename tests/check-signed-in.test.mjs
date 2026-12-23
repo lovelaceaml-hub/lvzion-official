@@ -32,7 +32,7 @@ test('each kind of failure is named and nothing from a response is reported',asy
  assert.equal(result('Talk data'),'unreadable data');
  assert.equal(result('Worship Duty data'),'refused by bot protection');
  assert.equal(result('Notifications data'),'content type');
- assert.equal(result('Talk'),'unreachable or too slow');
+ assert.equal(result('Talk'),'unreachable');
  assert.equal(report.results.filter(r=>r.result!=='pass').length,6);
  assert.doesNotMatch(JSON.stringify(report),/Private/);
 });
@@ -71,6 +71,16 @@ test('a read slower than the limit fails only when it is slow twice',async()=>{
  const twice=await run(2);
  assert.equal(twice.passed,false);
  assert.deepEqual(twice.results.filter(r=>r.result!=='pass').map(r=>[r.name,r.result]),[['Talk data','slow']]);
+});
+
+test('no answer in 15 seconds fails without a second try',async()=>{
+ let now=0,asked=0;
+ const report=await checkSignedIn({...base,clock:()=>now,fetcher:async url=>{
+  if(pathOf(url)!=='/api/talk')return good(pathOf(url));
+  asked++;if(asked===1){now+=15000;throw new Error('timeout');}return good(pathOf(url));
+ }});
+ assert.equal(report.passed,false);assert.equal(asked,1);
+ assert.equal(report.results.find(r=>r.name==='Talk data').result,'no answer in 15 seconds');
 });
 
 test('the board is asked for as data, for about a month',()=>{
