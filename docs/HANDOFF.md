@@ -1,10 +1,19 @@
 # LV Zion Official: handoff
 
-Status as of December 22, 2026 UTC. [AGENTS.md](../AGENTS.md) holds the standing rules and Anthony's dated decisions; this page says what is live, what has never been checked and where to start. Hosting, release steps, settings and checks are in [PLATFORM.md](PLATFORM.md).
+Status as of December 23, 2026 UTC. [AGENTS.md](../AGENTS.md) holds the standing rules and Anthony's dated decisions; this page says what is live, what has never been checked and where to start. Hosting, release steps, settings and checks are in [PLATFORM.md](PLATFORM.md).
 
 ## Current release
 
-**December 22, 2026 UTC (December 21 Pacific).** Both production domains run [`bf831dbd`](https://github.com/lovelaceaml-hub/lvzion-official/commit/bf831dbd6a07022e8288b5d32053365342b752a0) on `dpl_3vafe8tBaSMzds7GG6uMLP2gN485`. The rollback is `dpl_8SUqPbvXceswvUHEp5Z65JRHkmtK` ([`b639924f`](https://github.com/lovelaceaml-hub/lvzion-official/commit/b639924f49838f13a6809f5d5bcd4a824a5cf97a)). All 157 installed versions match the [ledger](HOSTED-MIGRATION-LEDGER.json).
+**December 23, 2026 07:03 UTC (December 22 Pacific).** Both production domains run [`f17d558a`](https://github.com/lovelaceaml-hub/lvzion-official/commit/f17d558a50baa32fc72da6f1602c9a5982ac0020) on `dpl_Br51u1t49hhGrSAQWoT2HwPf53kJ`. The rollback is `dpl_3vafe8tBaSMzds7GG6uMLP2gN485` ([`bf831dbd`](https://github.com/lovelaceaml-hub/lvzion-official/commit/bf831dbd6a07022e8288b5d32053365342b752a0)). No migrations, settings or switches changed.
+
+- **Included.** One Mother's Love banner (#484), the reader's place kept when a phone folds (#487), readable gray text, matching labels and Duo use (#489), the My Week tab on Settings pages and Mother's Love heart labels (#490), and Media Team on the shared controls (#491).
+- **Checks.** Each pull request passed its focused checks. The exact commit built, and 39 browser specs for the changed areas passed on it. Staged checks ran behind Vercel sign-in with no LVZ sign-in: 11 public addresses returned 200 and seven private APIs returned 401.
+- **Live.** Both domains resolve to the new deployment and all 37 combined route checks passed. Preaching and three Mother's Love pages rendered at phone and open Duo sizes with no sideways scrolling. Vercel showed no runtime errors in the first minutes.
+- **Open.** The first automated visit to two Mother's Love pages logged some 403 responses. Five later page loads showed none, and the cause was not found. Signed-in use, saving, physical devices and the full suite were not checked on this release.
+
+### December 22 release and module status
+
+**December 22, 2026 UTC (December 21 Pacific).** Both production domains ran [`bf831dbd`](https://github.com/lovelaceaml-hub/lvzion-official/commit/bf831dbd6a07022e8288b5d32053365342b752a0) on `dpl_3vafe8tBaSMzds7GG6uMLP2gN485`. The rollback is `dpl_8SUqPbvXceswvUHEp5Z65JRHkmtK` ([`b639924f`](https://github.com/lovelaceaml-hub/lvzion-official/commit/b639924f49838f13a6809f5d5bcd4a824a5cf97a)). All 157 installed versions match the [ledger](HOSTED-MIGRATION-LEDGER.json).
 
 - **App delivery.** All 28 implementation threads and both review fixes in #449 through #478 are merged and live. The existing-record signup path, Work Mission setup, Room calendar continuity, Worship Duty year review, prayer drafts by date, contact draft isolation, role-scoped Media Team setup, owner job health, navigation and the Duo hinge fixes are included.
 - **Final corrections.** Little keeps its confirmation buttons stable when a reply arrives. An owner can open a confirmed Match list row and review how many duties it covers. Review never attaches a duty. A reason typed for one identity is cleared before editing another.
@@ -25,7 +34,7 @@ App rollback alone does not reverse a data transfer or reopen an old writer. Use
 
 ## December 23 quality review
 
-Merged after the current release and not yet live: #489 (readable gray text, matching labels, both Duo halves in Preaching) and the Media Team change to the shared controls. No new pages, APIs, jobs or database changes.
+Live since December 23: #489 (readable gray text, matching labels, both Duo halves in Preaching) and #491 (Media Team on the shared controls). No new pages, APIs, jobs or database changes.
 
 - **Screens.** About 60 core app screens were checked with fictional data at 320px, 390px dark, both open Duo positions and 200% text. After the fixes the audit found no contrast failures, sideways scrolling or console errors. No physical phone or Duo was used. Study Rooms, Worship Duty, Work Mission, Mother's Love and Studio are reviewed separately.
 - **Access.** Every database function that signed-in members can call directly with elevated rights checks the member, or calls one that does. Signed-out requests to the live site returned 401 for every private list. The answers open to everyone are the TV playlist, published recognitions, the room feed and the widget announcements, all recorded decisions.
