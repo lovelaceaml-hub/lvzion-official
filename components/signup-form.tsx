@@ -2,142 +2,91 @@
 
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {signupNames} from '../lib/signup-name';
-import CaptchaChallenge from './captcha-challenge';
 import AuthShell from './auth-shell';
 import {ArrowRight} from './home-icons';
 import {postJson} from '../lib/post-json';
 
 const SUBMITTED_KEY='lvz:signup:check-email';
 const SUBMITTED_FOR_MS=30*60*1000;
-const CHECK_EMAIL='If this address is eligible, a confirmation email will arrive.';
+const CHECK_EMAIL='If we can use that email, a link is on its way. Open it on any phone or computer to choose your password.';
 
-export default function SignupForm({enabled,local,siteKey}:{enabled:boolean;local:boolean;siteKey:string}){
+/**
+ * First time here: one form for every member, with or without a login already prepared. It sends a link and never
+ * asks for a password, so it cannot tell a stranger whether an email is on file.
+ */
+export default function SignupForm({enabled}:{enabled:boolean}){
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
  const [message,setMessage]=useState(CHECK_EMAIL);
  const [submitted,setSubmitted]=useState(false);
- const [show,setShow]=useState(false);
- const [resendBusy,setResendBusy]=useState(false);
- const [resendStatus,setResendStatus]=useState('');
- const [resendError,setResendError]=useState('');
- const [resendCooldown,setResendCooldown]=useState(false);
- const [captcha,setCaptcha]=useState('');
- const [resetVersion,setResetVersion]=useState(0);
+ const [wait,setWait]=useState(false);
  const inFlight=useRef(false);
+ // Kept in memory only, so Send again works without storing a name or email in the browser.
+ const last=useRef<Record<string,unknown>|null>(null);
 
- // Persist only the completion state for this browser tab, never an email or password.
- // Refreshing after submission should not look like the account request was lost.
  useEffect(()=>{
   try{
    const saved=Number(sessionStorage.getItem(SUBMITTED_KEY));
-   if(location.hash==='#resend'||(saved>0&&Date.now()-saved<SUBMITTED_FOR_MS))setSubmitted(true);
+   if(saved>0&&Date.now()-saved<SUBMITTED_FOR_MS)setSubmitted(true);
    else sessionStorage.removeItem(SUBMITTED_KEY);
-  }catch{/* Private browsing may block storage; signup still works. */}
+  }catch{/* Private browsing may block storage; the form still works. */}
  },[]);
+
+ async function send(input:Record<string,unknown>){
+  if(inFlight.current)return false;
+  inFlight.current=true;setBusy(true);setError('');
+  try{
+   const response=await postJson('/api/auth/sign-up',input,{credentials:'same-origin',cache:'no-store'});
+   const result=await response.json() as {message?:string;error?:string}|null;
+   if(!response.ok)throw new Error(result?.error||'That did not go through. Please try again.');
+   last.current=input;
+   setMessage(result?.message||CHECK_EMAIL);
+   setWait(true);window.setTimeout(()=>setWait(false),60000);
+   return true;
+  }catch(err){
+   setError(err instanceof TypeError?'No connection. Check your email, then try again.':err instanceof Error?err.message:'Please try again.');
+   return false;
+  }finally{
+   inFlight.current=false;setBusy(false);
+  }
+ }
 
  async function submit(e:FormEvent<HTMLFormElement>){
   e.preventDefault();
-  if(!enabled||inFlight.current)return;
+  if(!enabled)return;
   const form=e.currentTarget;
   const input=Object.fromEntries(new FormData(form));
   let names:ReturnType<typeof signupNames>;
-  try{
-   names=signupNames(input);
-  }catch(err){
+  try{names=signupNames(input);}
+  catch(err){
    setError(err instanceof Error?err.message:'Enter both your first and last name.');
    const key=typeof input.firstName==='string'&&input.firstName.trim()?'lastName':'firstName';
    const field=form.elements.namedItem(key);
    if(field instanceof HTMLInputElement)field.focus();
    return;
   }
-
-  inFlight.current=true;
-  setBusy(true);
-  setError('');
-  try{
-   const response=await postJson('/api/auth/sign-up',{...input,...names,newMember:input.newMember==='on',captchaToken:captcha||undefined},{credentials:'same-origin',cache:'no-store'});
-   const data:unknown=await response.json();
-   if(!data||typeof data!=='object')throw new Error('Unexpected signup response. Please try again.');
-   const result=data as {message?:string;error?:string};
-   if(!response.ok)throw new Error(result.error||'Signup is temporarily unavailable. Please try again.');
-   setMessage(result.message||CHECK_EMAIL);
-   form.reset();
-   setShow(false);
-   setSubmitted(true);
-   try{sessionStorage.setItem(SUBMITTED_KEY,String(Date.now()));}catch{}
-  }catch(err){
-   setError(err instanceof TypeError
-    ?'Connection interrupted. Check whether a confirmation email arrives before trying again.'
-    :err instanceof Error?err.message:'Something went wrong. Please try again.');
-  }finally{
-   inFlight.current=false;
-   setBusy(false);
-   setCaptcha('');
-   setResetVersion(v=>v+1);
-  }
- }
-
- async function resend(e:FormEvent<HTMLFormElement>){
-  e.preventDefault();
-  if(resendBusy||resendCooldown)return;
-  const form=e.currentTarget;
-  const email=new FormData(form).get('resendEmail');
-  if(typeof email!=='string'||!email.trim())return;
-  setResendBusy(true);setResendError('');setResendStatus('');
-  try{
-   const response=await postJson('/api/auth/resend-confirmation',{email:email.trim()},{credentials:'same-origin',cache:'no-store'});
-   const data=await response.json() as {message?:string;error?:string};
-   if(!response.ok)throw new Error(data.error||'Resend unavailable. Try again later.');
-   setResendStatus(data.message||'Check your inbox for the newest confirmation email.');
-   setResendCooldown(true);
-   window.setTimeout(()=>setResendCooldown(false),60000);
-   form.reset();
-  }catch(e){setResendError(e instanceof Error?e.message:'Connection unavailable. Please try again.');}
-  finally{setResendBusy(false);}
+  if(!await send({...input,...names}))return;
+  setSubmitted(true);
+  try{sessionStorage.setItem(SUBMITTED_KEY,String(Date.now()));}catch{}
  }
 
  function startOver(){
   try{sessionStorage.removeItem(SUBMITTED_KEY);}catch{}
-  if(location.hash==='#resend')history.replaceState(null,'',location.pathname+location.search);
-  setSubmitted(false);
-  setMessage(CHECK_EMAIL);
-  setError('');
-  setCaptcha('');
-  setResetVersion(v=>v+1);
+  last.current=null;setSubmitted(false);setMessage(CHECK_EMAIL);setError('');
  }
 
- if(submitted)return <AuthShell compact title="Check your email."
-  after={<ul className="lvz-auth-links"><li><a className="ui-link" href="/sign-in">Already confirmed? Sign in</a></li><li><a className="ui-link" href="/reset-password">Reset your password</a></li></ul>}>
-  <section aria-live="polite">
-   <p role="status" className="ui-notice">{message}</p>
-   <p>After you confirm, your profile stays <strong>Unassigned</strong> until an authorized leader verifies and places you.</p>
-   <p>Check your inbox and spam folder. Open the newest link and choose <strong>Confirm and continue</strong>.</p>
-   <details className="signup-resend" open={typeof window!=='undefined'&&location.hash==='#resend'?true:undefined}>
-    <summary>Didn't receive the email?</summary>
-    <p>Delivery can take a few minutes. Request a fresh link here.</p>
-    <form className="lvz-auth-form" onSubmit={resend}>
-     <div className="ui-field"><label htmlFor="signup-resend-email">Email used to sign up</label>
-      <input className="ui-input" id="signup-resend-email" type="email" name="resendEmail" autoComplete="email" autoCapitalize="none" maxLength={254} required disabled={resendBusy||resendCooldown}/></div>
-     <button type="submit" className="ui-button ui-button-block" disabled={resendBusy||resendCooldown}>{resendBusy?'Requesting…':resendCooldown?'Please wait one minute':'Resend confirmation'}</button>
-    </form>
-    {resendStatus&&<p role="status" className="ui-notice">{resendStatus}</p>}
-    {resendError&&<p role="alert" className="ui-notice" data-tone="danger">{resendError}</p>}
-   </details>
-   <button type="button" className="ui-button ui-button-secondary ui-button-block" onClick={startOver}>Start over</button>
-  </section>
+ const links=<ul className="lvz-auth-links"><li><a className="ui-link" href="/sign-in">Already have a password? Sign in</a></li></ul>;
+ const trouble=error&&<p role="alert" className="ui-notice" data-tone="danger">{error}</p>;
+ if(submitted)return <AuthShell compact title="Check your email" after={links}>
+  <p role="status" className="ui-notice">{message}</p>
+  <p>Look in spam too. It can take a few minutes.</p>
+  {trouble}
+  {last.current&&<button type="button" className="ui-button ui-button-block" disabled={busy||wait} onClick={()=>last.current&&void send(last.current)}>{busy?'Sending…':wait?'Sent. Wait a minute to send again':'Send it again'}</button>}
+  <button type="button" className="ui-button ui-button-secondary ui-button-block" onClick={startOver}>Use a different email</button>
  </AuthShell>;
 
- return <AuthShell compact split title="Create your account."
-  after={<div className="lvz-auth-after">
-   <ul className="lvz-auth-links">
-    <li><a className="ui-link" href="/sign-in">Already have an account? Sign in</a></li>
-    <li><a className="ui-link" href="/reset-password">Reset your password</a></li>
-   </ul>
-   <p>Have an invitation? Open the newest invitation email.</p>
-   <p>New profiles stay <strong>Unassigned</strong> until a leader verifies you.</p>
-  </div>}>
-  <p className="lvz-auth-note">On the roster or unsure? <a className="ui-link" href="/request-access">Request access</a>.</p>
-  {!enabled&&<p role="status" className="ui-notice lvz-auth-closed" data-tone="warning">Account signup will open once email delivery is ready. Please check back soon.</p>}
+ return <AuthShell compact title="First time here?" lede="We’ll email you a link to choose your password." after={links}>
+  {!enabled&&<p role="status" className="ui-notice lvz-auth-closed" data-tone="warning">Sign-in links will open once email delivery is ready. Please check back soon.</p>}
   <form className="lvz-auth-form" onSubmit={submit}>
    <fieldset disabled={!enabled||busy} className="signup-fields">
     <div className="lvz-auth-pair">
@@ -146,18 +95,13 @@ export default function SignupForm({enabled,local,siteKey}:{enabled:boolean;loca
      <div className="ui-field"><label htmlFor="signup-last-name">Last name</label>
       <input className="ui-input" id="signup-last-name" name="lastName" type="text" autoComplete="family-name" autoCapitalize="words" maxLength={80} required/></div>
     </div>
-    <div className="ui-field"><label htmlFor="signup-email">Personal email</label>
-     <input className="ui-input" id="signup-email" name="email" type="email" autoComplete="username" inputMode="email" autoCapitalize="none" spellCheck={false} maxLength={254} placeholder="you@example.com" required/></div>
-    <div className="ui-field"><div className="lvz-auth-labelrow"><label htmlFor="new-password">Password</label>
-      <button type="button" className="ui-button ui-button-quiet" aria-pressed={show} onClick={()=>setShow(!show)}>{show?'Hide password':'Show password'}</button></div>
-     <input className="ui-input" id="new-password" name="password" type={show?'text':'password'} autoComplete="new-password" minLength={6} maxLength={128} required aria-describedby="password-help"/></div>
-    <p id="password-help" className="lvz-auth-help">Use at least 6 characters.</p>
-    <label className="signup-new-profile"><input type="checkbox" name="newMember" required/> I need a new member profile.</label>
+    <div className="ui-field"><label htmlFor="signup-email">Email</label>
+     <input className="ui-input" id="signup-email" name="email" type="email" autoComplete="email" inputMode="email" autoCapitalize="none" spellCheck={false} maxLength={254} placeholder="you@example.com" required aria-describedby="email-help"/></div>
+    <p id="email-help" className="lvz-auth-help">If you RSVP’d for the concert, use that email.</p>
     <div hidden aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off"/></label></div>
-    {enabled&&!local&&<CaptchaChallenge siteKey={siteKey} onToken={setCaptcha} onError={()=>setError('Verification unavailable. Reload and try again.')} resetVersion={resetVersion}/>}
-    <button type="submit" className="ui-button ui-button-block" disabled={!enabled||busy||(!local&&!captcha)}>{busy?'Creating account…':<>Create account <ArrowRight size={20}/></>}</button>
+    <button type="submit" className="ui-button ui-button-block" disabled={!enabled||busy}>{busy?'Sending…':<>Email me a link <ArrowRight size={20}/></>}</button>
    </fieldset>
   </form>
-  {error&&<p role="alert" aria-live="assertive" className="ui-notice" data-tone="danger">{error}</p>}
+  {trouble}
  </AuthShell>;
 }

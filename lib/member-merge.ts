@@ -10,7 +10,10 @@ export type DuplicatePair={a:PairMember;b:PairMember;reasons:MergeReason[]};
 export type MergeEntry={id:string;kept:{id:string;name:string};merged:{id:string;name:string};reason:string;mergedAt:string;mergedBy:string|null;movedLogin:boolean;undoneAt:string|null};
 export type RosterCounts={active:number;unassigned:number;inactive:number;withLogin:number;unplaced:number;noContact:number;pairs:number;sameName:number;sameEmail:number;samePhone:number;liveMerges:number};
 export type RosterCheck={owner:boolean;counts:RosterCounts;pairs:DuplicatePair[];merges:MergeEntry[]};
-export type MergeCommand={action:'merge';keepId:string;mergeId:string;reason:string}|{action:'undo';mergeId:string;reason:string};
+export type MergeCommand={action:'merge';keepId:string;mergeId:string;reason:string;checked?:true}|{action:'undo';mergeId:string;reason:string};
+
+/** The database asks for a second confirmation with a message that starts this way. */
+export const needsCheck=(message:string)=>message.startsWith('Check in person first:');
 
 const BAD='The roster check could not be read.';
 const n=(v:unknown)=>typeof v==='number'&&Number.isInteger(v)&&v>=0?v:0;
@@ -45,7 +48,7 @@ export function parseMergeCommand(value:unknown):MergeCommand&{requestId:string}
  const requestId=c.requestId;
  if(c.action==='merge'){
   if(typeof c.keepId!=='string'||!ID.test(c.keepId)||typeof c.mergeId!=='string'||!ID.test(c.mergeId)||c.keepId===c.mergeId)throw new Error('Choose the two records.');
-  return {requestId,action:'merge',keepId:c.keepId,mergeId:c.mergeId,reason};
+  return {requestId,action:'merge',keepId:c.keepId,mergeId:c.mergeId,reason,...(c.checked===true?{checked:true as const}:{})};
  }
  if(c.action==='undo'){if(typeof c.mergeId!=='string'||!ID.test(c.mergeId))throw new Error('Choose a merge.');return {requestId,action:'undo',mergeId:c.mergeId,reason};}
  throw new Error('Invalid request.');

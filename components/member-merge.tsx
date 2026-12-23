@@ -9,21 +9,22 @@ import {useRef,useState} from 'react';
 import {EmptyState,Row,SectionHeader,Tag} from './ui-kit';
 import {UsersRound} from './home-icons';
 import {postJson} from '../lib/post-json';
-import {reasonText,rosterLines,suggestedKeep,type DuplicatePair,type MergeCommand,type MergeEntry,type PairMember,type RosterCheck} from '../lib/member-merge';
+import {needsCheck,reasonText,rosterLines,suggestedKeep,type DuplicatePair,type MergeCommand,type MergeEntry,type PairMember,type RosterCheck} from '../lib/member-merge';
 
 type Props={check:RosterCheck;reload:()=>Promise<void>};
 const pairKey=(p:DuplicatePair)=>p.a.id+':'+p.b.id;
 const who=(m:PairMember)=>`${m.place}${m.status==='intake'?' · new signup':''}${m.hasLogin?' · has a login':' · no login'}`;
 
 export default function MemberMerge({check,reload}:Props){
- const [openKey,setOpenKey]=useState<string|null>(null);const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');
+ const [openKey,setOpenKey]=useState<string|null>(null);const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');const [check2,setCheck2]=useState<MergeCommand|null>(null);
  const retry=useRef<{body:string;id:string}|null>(null);
  /** One request id per change; tapping again after a dropped connection resends the same request. */
  async function send(command:MergeCommand,done:string){
   const body=JSON.stringify(command);if(retry.current?.body!==body)retry.current={body,id:crypto.randomUUID()};
-  setBusy(true);setMessage('');
+  setBusy(true);setMessage('');setCheck2(null);
   try{
    const r=await postJson('/api/members/duplicates',{...command,requestId:retry.current.id});const d=await r.json().catch(()=>({}));
+   if(!r.ok&&command.action==='merge'&&!command.checked&&needsCheck(String(d.error)))setCheck2({...command,checked:true});
    if(!r.ok){setMessage(typeof d.error==='string'?d.error:'The change could not be saved.');return false;}
    retry.current=null;setMessage(done);setOpenKey(null);await reload();return true;
   }catch{setMessage('No connection. Tap again to retry the same change.');return false;}
@@ -32,6 +33,7 @@ export default function MemberMerge({check,reload}:Props){
  const live=check.merges.filter(g=>!g.undoneAt),past=check.merges.filter(g=>g.undoneAt);
  return <div className="drive merge">
   {message&&<p role="status" className="ui-notice member-message">{message}</p>}
+  {check2&&<button type="button" className="ui-button ui-button-block" disabled={busy} onClick={()=>void send(check2,'Merged. You can undo it below.')}>I checked in person. Merge</button>}
   <section aria-labelledby="roster-title"><SectionHeader id="roster-title" title="Roster check"/>
    <dl className="member-metrics" aria-label="Roster check">{rosterLines(check.counts).map(l=><div key={l.label}><dt>{l.label}</dt><dd>{l.value}</dd>{l.note&&<dd className="member-metric-note">{l.note}</dd>}</div>)}</dl>
   </section>

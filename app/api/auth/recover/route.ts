@@ -1,12 +1,27 @@
+import {after} from 'next/server';
 import {verifyHuman} from '../../../../lib/server/bot-protection';
-import {normalizeIdentifier} from '../../../../lib/contracts';import {body,reply} from '../../../../lib/server/http';import {consumeLoginLimit} from '../../../../lib/server/login';import {sendAccountEmail,mailConfigured} from '../../../../lib/server/mail';import {confirmationLink} from '../../../../lib/server/flow';
-export async function POST(request:Request){const started=Date.now();try{
- await verifyHuman();const input=await body(request);const identifier=normalizeIdentifier(input.identifier);const admin=await consumeLoginLimit(request,'recovery:'+identifier);
- const resolved=await admin.rpc('resolve_login_identifier',{p_identifier:identifier});
- if(!resolved.error&&typeof resolved.data==='string'&&mailConfigured()){
-  const link=await admin.auth.admin.generateLink({type:'recovery',email:resolved.data});
-  if(!link.error&&link.data.properties?.hashed_token)await sendAccountEmail(resolved.data,'Reset your LV Zion Official password',`A password reset was requested for your account.\n\nOpen the link below, then explicitly confirm recovery:\n${confirmationLink(link.data.properties.hashed_token,'recovery')}\n\nDo not forward this link. If you did not request this, ignore the message.`);
+import {normalizeIdentifier} from '../../../../lib/contracts';
+import {body,reply} from '../../../../lib/server/http';
+import {BusyError,consumeLoginLimit} from '../../../../lib/server/login';
+import {mailConfigured} from '../../../../lib/server/mail';
+import {MAIL_TROUBLE,mailTrouble,sendPasswordLink} from '../../../../lib/server/access-link';
+export async function POST(request:Request){
+ const started=Date.now();let trouble=false;
+ try{
+  await verifyHuman();
+  const input=await body(request);const identifier=normalizeIdentifier(input.identifier);
+  const admin=await consumeLoginLimit(request,identifier,'link');
+  const resolved=await admin.rpc('resolve_login_identifier',{p_identifier:identifier});
+  if(!resolved.error&&typeof resolved.data==='string'&&mailConfigured()){
+   // Sent beside the answer, so the time it takes says nothing about whether the login exists.
+   const sending=sendPasswordLink(admin,resolved.data).catch(()=>{/* Recorded by access-link. */});after(()=>sending);
+  }
+  trouble=await mailTrouble(admin);
+ }catch(e){
+  if(e instanceof BusyError)return reply({error:e.message},429);
+  /* Never log credentials, tokens, email addresses, or request bodies. */
  }
- }catch{/* Never log credentials, tokens, email addresses, or request bodies. */}
  await new Promise(r=>setTimeout(r,Math.max(0,700-(Date.now()-started))));
- return reply({message:'If this account is eligible and recovery delivery is enabled, recovery instructions will be sent to its verified email.'});}
+ if(trouble)return reply({message:MAIL_TROUBLE});
+ return reply({message:'If that login exists, a link is on its way. Open it on any phone or computer to choose a new password.'});
+}

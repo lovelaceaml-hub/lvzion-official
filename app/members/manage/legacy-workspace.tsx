@@ -22,6 +22,7 @@ export default function Members({workMissionTeams}:{workMissionTeams?:boolean}) 
   </main>;
   if (data.self.status === 'intake' && !data.permissions.organization) return <UnassignedMember data={data}/>;
   return <MemberWorkspace workMissionTeams={workMissionTeams} key={data.self.id} data={data}
+    merge={command => submit('/api/members/duplicates', command, 'The match could not be saved.')}
     invite={input => submit('/api/members/invitations', input, 'Invitation rejected.')}
     execute={command => submit('/api/members/command', command, 'Change rejected.')}/>;
 }
