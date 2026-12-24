@@ -1,5 +1,5 @@
 .qr-lock, .qr-desk {
-  --qr-navy: #10275b; --qr-coral: #f44168; --qr-action: #bf274b; --qr-gold: #d49a2a; --qr-cream: #fbf6ee; --qr-line: #e6dccb; --qr-muted: #5b6478;
+  --qr-navy: #10275b; --qr-coral: #f44168; --qr-action: #bf274b; --qr-cream: #fbf6ee; --qr-line: #e6dccb; --qr-muted: #5b6478;
   color-scheme: light; min-height: 100dvh; margin: 0; color: var(--qr-navy); font-family: var(--lvz-font-sans, Arial, sans-serif);
   -webkit-tap-highlight-color: transparent; user-select: none;
 }

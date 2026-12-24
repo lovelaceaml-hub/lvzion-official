@@ -2,7 +2,6 @@
 [data-festival-action], .cc-festival-help, .cc-festival-stage, .cc-festival-paper, .cc-pass-deck:has(.cc-ticket[data-peace-concert]) {
   --festival-navy: #10275b;
   --festival-leaf: #366444;
-  --festival-coral: #f44168;
   --festival-gold: #ffe183;
   --festival-sky: #d9f0fc;
   --festival-paper: #fcf9f4;

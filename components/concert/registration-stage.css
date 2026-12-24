@@ -22,7 +22,7 @@
 [data-admission]:active { scale:.988; }
 
 .cc-dialog.cc-concert-stage[open][data-presentation="registration"] {
-  --stage-glow:#df8296; --stage-gilt:#f6cf98; --lvz-ink:#182c51; --lvz-ink-quiet:#4e4961;
+  --lvz-ink:#182c51; --lvz-ink-quiet:#4e4961;
   --lvz-line:#c9a9aa; --lvz-surface:#fffaf4; --lvz-sunken:#f6e7e4; --cc-reg-outline:#a78893; --lvz-focus:#235897;
   top:auto; height:fit-content; isolation:isolate; color-scheme:light; color:var(--lvz-ink); border:1px solid #f4d9ca; overflow:hidden;
   background:linear-gradient(155deg,#c6e9fb 0%,#eff8fb 17%,#fff7eb 46%,#ffeddf 78%,#f2dce1);
@@ -35,8 +35,6 @@
   .cc-concert-stage[data-opening] .cc-heart-signature { animation:cc-heart-settles 1400ms ease-out both; }
 }
 @keyframes cc-heart-settles { from { opacity:.55; transform:scale(.87); } 83% { opacity:1; transform:scale(1.07); } to { transform:none; } }
-.cc-concert-stage:has(div:not([hidden]) > [data-step="guest"]) { --stage-glow:#95b9ea; }
-.cc-concert-stage:has(div:not([hidden]) > :is([data-step="invite"],[data-step="sender"],[data-step="tickets"])) { --stage-glow:#efbd77; }
 .cc-dialog.cc-concert-stage[open] .cc-dialog-inner { background:transparent; padding:clamp(.65rem,2.7vw,1.1rem); gap:clamp(.45rem,1.3dvh,.88rem); }
 .cc-dialog.cc-concert-stage[open] .cc-dialog-heading { min-height:2.35rem; padding:0; margin:0; color:var(--lvz-ink); border:0; }
 .cc-dialog.cc-concert-stage[open] .cc-dialog-heading h2 { font:650 .78rem/1.18 system-ui,sans-serif; letter-spacing:.02em; color:#1d3558; text-shadow:none; }
