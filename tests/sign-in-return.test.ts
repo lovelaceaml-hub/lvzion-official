@@ -35,6 +35,7 @@ test('Talk returns to its inbox and named views using fixed destinations',()=>{
 });
 
 const fixedPages=new Map([
+ ['studio-workbench','/studio/workbench'],
  ['studio','/studio'],
  ['members-manage','/members/manage?tab=manage'],
  ['members-people','/members/manage?tab=people'],
@@ -96,6 +97,6 @@ test('every sign-in link in an app names a real page on the list',()=>{
  assert.ok(used.has('talk-activity'));
  assert.ok(!used.has('guidance-teachers'));
  assert.equal(returnPath('guidance-teachers'),'/modules/worship-duty');
- for(const name of ['studio','members-manage','members-help-card'])assert.ok(used.has(name));
- assert.equal(used.size,15);
+ for(const name of ['studio','studio-workbench','members-manage','members-help-card'])assert.ok(used.has(name));
+ assert.equal(used.size,16);
 });

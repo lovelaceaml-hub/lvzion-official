@@ -85,7 +85,7 @@ export default function AppFrame({children}:{children:ReactNode}){
  const menu=useRef<HTMLDialogElement>(null),nav=useRef<HTMLElement>(null),pill=useRef<HTMLSpanElement>(null);
  const controls=registration?.path===path?registration.controls:null;
  const details=routeDetails(path);
- const immersive=path==='/display'||path==='/qr'||path==='/mothers-love/tv';
+ const immersive=path==='/display'||path==='/qr'||path==='/mothers-love/tv'||path==='/studio/workbench';
  const publicPage=isPublicRoute(path);
  const memberRoute=path.startsWith('/members')||path.startsWith('/modules')||path==='/appearance'||path==='/talk'||path.startsWith('/talk/');
  // Every page that is not public asks who is signed in (an unknown address included, plan hm-p01).

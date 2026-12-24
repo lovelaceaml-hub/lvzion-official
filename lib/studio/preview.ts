@@ -1,3 +1,5 @@
+import {CORE_PAGES} from './pages.ts';
+
 const launch = /^#lvz-studio=([A-Za-z0-9_-]{1,512})$/;
 const themes = ['inherit', 'light', 'dark'] as const;
 const densities = ['inherit', 'compact', 'comfortable'] as const;
@@ -15,17 +17,8 @@ export type StudioPreview = {
   layout: typeof layouts[number];
 };
 
-// Exact, implemented core pages only. In particular, a Talk conversation can mark messages read on load.
-const corePages = new Set([
-  '/members', '/members/manage', '/appearance',
-  '/settings/apps', '/settings/calendar', '/settings/home', '/settings/notifications',
-  '/modules/announcements', '/modules/contacts', '/modules/continuous-display',
-  '/modules/group-goals', '/modules/media-team', '/modules/preaching',
-  '/modules/study-rooms', '/modules/study-rooms/members', '/modules/work-mission-prayer',
-  '/modules/worship-duty', '/modules/worship-duty/setup',
-  '/talk', '/talk/activity', '/talk/reports', '/talk/saved', '/talk/scheduled',
-  '/talk/settings', '/talk/threads',
-]);
+// Exact, implemented core pages only.
+const corePages: ReadonlySet<string> = new Set(CORE_PAGES);
 
 function isOneOf<T>(values: readonly T[], value: unknown): value is T {
   return values.some(option => option === value);

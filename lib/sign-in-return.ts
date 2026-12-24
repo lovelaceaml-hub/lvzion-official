@@ -7,6 +7,7 @@ import {MANAGE, MY_GROUP, PROFILE} from './home/member-area.ts';
 
 const PAGE_RETURNS=[
  ['studio','/studio'],
+ ['studio-workbench','/studio/workbench'],
  ['members-manage',MANAGE],
  ['members-people',MY_GROUP],
  ['members-profile',PROFILE],
