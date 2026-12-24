@@ -1942,8 +1942,8 @@
   },
   {
    "name": "worship_switch_day",
-   "repository_version": "20261226030000",
-   "source": "supabase/migrations/20261226030000_worship_switch_day.sql",
+   "repository_version": "20261226050000",
+   "source": "supabase/migrations/20261226050000_worship_switch_day.sql",
    "status": "pending",
    "note": "Tools for the Worship Duty switch, server key only. One new empty table and a changed guard on held duties. No record changes when applied. Undo: scripts/rollback/worship-switch-day.sql.",
    "source_sha256": "0ebf4ef10160101b278b90e7ac0ec8256118b9e7ab8a8a172f2999ea9489aa3e"

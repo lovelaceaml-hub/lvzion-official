@@ -122,7 +122,7 @@ What moves: services (a service at the same start and label is reused; one with 
 
 Database: `worship_import_people`, `worship_import_load` (dry run by default: does everything, then rolls it back), `worship_import_compare`, `worship_import_runs` (every run recorded without names), all server key only. The assignment guard lets only the loader write a past duty without today's checks. Code: `scripts/worship-import.mjs`, `scripts/worship-compare.mjs` and `scripts/worship-import/` (never runtime code, so `tests/fresh-start.test.ts` stays as it is). Rehearsed on made-up data only: `tests/worship-duty/worship-import-plan.test.ts`, `tests/worship-duty/worship-import-database.test.ts` (dry run, real run, second run, side by side, access).
 
-### Switch day tools (migration `20261226030000_worship_switch_day`, not applied)
+### Switch day tools (migration `20261226050000_worship_switch_day`, not applied)
 
 The plan, proposed date, steps and undo are in the [switch runbook](SWITCH-RUNBOOK.md). `scripts/worship-roster-holds.mjs` gains `refresh` (makes the copied schedule equal the duty app for a date range and stops at any duty a member already holds), `attach-all` and `release-unmatched`; `scripts/worship-import.mjs` gains `--match-list` (uses the confirmed match list). All are dry runs unless `--apply` is given. What a changed or opened label said before is kept in `worship_roster_hold_changes`.
 

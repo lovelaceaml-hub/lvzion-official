@@ -1,4 +1,4 @@
--- Undo of supabase/migrations/20261226030000_worship_switch_day.sql.
+-- Undo of supabase/migrations/20261226050000_worship_switch_day.sql.
 -- Puts back the earlier guard on held duties (20261224050000) and removes the switch day functions. It stops if any
 -- held label was already changed or opened, because worship_roster_hold_changes is then the only record of what it said:
 -- save that table first. Afterwards, mark the migration as reverted in the ledger.
