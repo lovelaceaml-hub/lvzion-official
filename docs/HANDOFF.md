@@ -4,6 +4,14 @@ Status as of December 24, 2026 UTC. [AGENTS.md](../AGENTS.md) holds the standing
 
 ## Waiting for release
 
+Three things Anthony said yes to on the one app plan page (December 24, 2026). Apply each change before the build:
+
+- **Search the whole app** from the header (tk-d19, #534): `20261226010000_app_search.sql`. Undo: `scripts/rollback/app-search.sql`.
+- **Room use** for room managers (sr-s05, #539): `20261226030000_study_rooms_use.sql`. Undo: `scripts/rollback/study-rooms-use.sql`.
+- **Your own contact on a room booking** (ct-d02, #539): `20261226040000_study_rooms_contact_link.sql`. Undo: put the earlier app build back first, then `scripts/rollback/study-rooms-contact-link.sql`.
+
+The three work without the held group rule below, and it can be applied after them. Study Rooms has not switched: both dates stay unset.
+
 - **Concert emails finish their list** (December 24, 2026). 100 of the 220 day-before reminders of the December 6 concert were never sent. A mass email now continues every 5 minutes until everyone has it, stays under the mail plan's limit, and **Guest list › Emails** shows what was not sent ([guide](concert/README.md#scheduled-guest-messages-and-the-experience-survey)). Apply `20261225090000_mass_email_finishes.sql` before the build. Applying it sends nothing, closes the 100 leftover reminders for good and keeps their records. Undo: `scripts/rollback/mass-email-finishes.sql`.
 
 ## Current release

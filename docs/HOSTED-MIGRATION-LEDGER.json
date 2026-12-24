@@ -1949,6 +1949,22 @@
    "source_sha256": "ba008179ede967f60c61a31cbbc85a4ef6f7a5a4062b9e2a32091c244862c51e"
   },
   {
+   "name": "study_rooms_use",
+   "repository_version": "20261226030000",
+   "source": "supabase/migrations/20261226030000_study_rooms_use.sql",
+   "status": "pending",
+   "note": "One new read for room managers: counts and hours only. No tables. Undo: scripts/rollback/study-rooms-use.sql.",
+   "source_sha256": "8f8ee644238de721d115dd5ce09a59e4aec514c4652c2cad4929639bed980d9d"
+  },
+  {
+   "name": "study_rooms_contact_link",
+   "repository_version": "20261226040000",
+   "source": "supabase/migrations/20261226040000_study_rooms_contact_link.sql",
+   "status": "pending",
+   "note": "One new table and read; the two public Study Rooms entry points now go through it. Works with or without study_rooms_group_to_reserve, applied in either order. Undo: scripts/rollback/study-rooms-contact-link.sql, after the earlier app build is live.",
+   "source_sha256": "b532b9e7511babab81292df066bded8f6e909d82d2fb1ca1043ad89f40d453d8"
+  },
+  {
    "name": "worship_switch_day",
    "repository_version": "20261226050000",
    "source": "supabase/migrations/20261226050000_worship_switch_day.sql",
