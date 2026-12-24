@@ -1868,6 +1868,18 @@
    "applied_on": "2026-12-23",
    "applied_via": "Supabase MCP apply_migration, outer begin and commit removed",
    "verification": "Coordinator's release decision 2026-12-23 23:51 UTC under Anthony's 23:00 UTC words \"make everything have speedfix\". Read back: the hosted function text is identical (md5) to the text the same-answer tests ran against. On the live data, read only, the shortcut and the unchanged rule agreed for all 87 member records."
+  },
+  {
+   "name": "studio_workbench",
+   "repository_version": "20261225050000",
+   "source": "supabase/migrations/20261225050000_studio_workbench.sql",
+   "status": "applied",
+   "note": "The owner's Studio workbench store: one table and its functions. Additive, and it holds proposals only.",
+   "source_sha256": "9507d9df39f2cdcd6baafe35ac481195a99bedc39f34eda79b0a18a4c5b6e10d",
+   "hosted_version": "20261224013351",
+   "applied_on": "2026-12-24",
+   "applied_via": "Supabase MCP apply_migration, outer begin and commit removed",
+   "verification": "Coordinator's release decision 2026-12-24 01:33 UTC under Anthony's 00:13 UTC words that the coordinator decides releases. Read back: the text of all four functions is identical (md5) to the tested file, row security is on, no app role can reach the table, only a signed-in session may call the three public functions, and the live test login was refused with 42501. The table was empty."
   }
  ],
  "normalization": {
@@ -1875,17 +1887,10 @@
   "hosted": "Remove whitespace from each stored statement; these stored statements already omit comments and outer transaction wrappers.",
   "purpose": "Comparison of known migration definitions, not cryptographic attestation or a full semantic/security review."
  },
- "unapplied_repository_migrations": [
-  {
-   "name": "studio_workbench",
-   "repository_version": "20261225050000",
-   "status": "pending",
-   "source": "supabase/migrations/20261225050000_studio_workbench.sql"
-  }
- ],
+ "unapplied_repository_migrations": [],
  "warning": "Reconcile by hosted version, name and source before applying SQL. Never replay an applied change. If a historical file returns to the tree, move its existing record into entries with the original hosted version. Check both entries and unapplied_repository_migrations for held files. Do not infer current booking state from historical setup records.",
- "metadata_reconciled_at": "2026-12-23T23:59:00Z",
- "metadata_reconciliation": "166 hosted changes, matching the ledger count. The five newest (talk_home_reads_fast, work_mission_names_for_placed, worship_workspace_fast, worship_board_fast, talk_my_spaces_fast) were read back by version, name and function text on December 23. first_sign_in was read back on its release. The other 157 names, versions and checksums were compared on December 22. preaching_led_fast, worship_cover_asks_fast and worship_manage_once were applied and read back by version, name and function text late on December 23.",
+ "metadata_reconciled_at": "2026-12-24T01:36:00Z",
+ "metadata_reconciliation": "167 hosted changes with studio_workbench (December 24, 2026). Before it: 166 hosted changes, matching the ledger count. The five newest (talk_home_reads_fast, work_mission_names_for_placed, worship_workspace_fast, worship_board_fast, talk_my_spaces_fast) were read back by version, name and function text on December 23. first_sign_in was read back on its release. The other 157 names, versions and checksums were compared on December 22. preaching_led_fast, worship_cover_asks_fast and worship_manage_once were applied and read back by version, name and function text late on December 23.",
  "latest_correction_record": "docs/study-rooms/README.md#fresh-start-correction-october-16-2026",
  "owner_data_steps": [
   {

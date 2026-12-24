@@ -9,6 +9,8 @@ import {createServerClient} from '@supabase/ssr';
 const production='https://lvz.app';
 const page=(name,path)=>({name,path,type:'text/html'});
 const data=(name,path)=>({name,path,type:'application/json'});
+/** Owner tools: the test login is an ordinary member, so anything but a refusal fails the check. */
+const refused=(name,path)=>({name,path,refused:true});
 
 /** The Monday of a day's week, which is how Preaching asks for a week. */
 export const mondayOf=day=>{const d=new Date(day+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);return d.toISOString().slice(0,10);};
@@ -38,10 +40,13 @@ export const signedInChecks=day=>[
  data('Preaching data','/api/preaching?week='+mondayOf(day)),
  data('Talk data','/api/talk'),
  data('Notifications data','/api/notifications'),
+ refused('Studio list stays closed','/api/studio/map'),
+ refused('Studio drafts stay closed','/api/studio/workbench'),
 ];
 
-async function problem(response,{type}){
+async function problem(response,{type,refused}){
  if(response.headers.get('x-vercel-mitigated'))return 'refused by bot protection';
+ if(refused)return response.status===403?null:response.status===200?'open to a member':'status';
  if(response.status>=300&&response.status<400)return 'redirected';
  if(response.status!==200)return 'status';
  if(response.headers.get('content-type')?.split(';',1)[0].trim().toLowerCase()!==type)return 'content type';

@@ -4,7 +4,7 @@ import {checkSignedIn,mondayOf,signedInChecks} from '../scripts/check-signed-in.
 import {isRead,route,settle,tracker} from '../scripts/check-signed-in-screens.mjs';
 
 const day='2026-12-23',base={origin:'https://site.example',cookie:'c=1',day,retryMs:0};
-const good=path=>path.startsWith('/api/')?Response.json({name:'Private Person'}):new Response('<p>Private Person</p>',{headers:{'content-type':'text/html; charset=utf-8'}});
+const good=path=>path.startsWith('/api/studio/')?Response.json({error:'Owner only.'},{status:403}):path.startsWith('/api/')?Response.json({name:'Private Person'}):new Response('<p>Private Person</p>',{headers:{'content-type':'text/html; charset=utf-8'}});
 const pathOf=url=>url.slice(base.origin.length);
 
 test('a healthy site passes and every request is a read with the session',async()=>{
@@ -34,6 +34,13 @@ test('each kind of failure is named and nothing from a response is reported',asy
  assert.equal(result('Notifications data'),'content type');
  assert.equal(result('Talk'),'unreachable');
  assert.equal(report.results.filter(r=>r.result!=='pass').length,6);
+ assert.doesNotMatch(JSON.stringify(report),/Private/);
+});
+
+test('an owner tool that opens for the test login fails the check',async()=>{
+ const report=await checkSignedIn({...base,fetcher:async url=>pathOf(url)==='/api/studio/workbench'?Response.json({items:['Private Person']}):good(pathOf(url))});
+ assert.equal(report.passed,false);
+ assert.deepEqual(report.results.filter(r=>r.result!=='pass').map(({name,status,result})=>({name,status,result})),[{name:'Studio drafts stay closed',status:200,result:'open to a member'}]);
  assert.doesNotMatch(JSON.stringify(report),/Private/);
 });
 
