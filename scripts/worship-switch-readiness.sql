@@ -13,7 +13,8 @@ with matched as (
 )
 select
  (select count(*) from matched where state='open') as names_still_open,
- (select count(distinct u.match_key) from upcoming u where u.attached_at is null and not exists(select 1 from matched m where m.name_key=u.match_key)) as names_not_on_the_list,
+ (select count(distinct h.match_key) from app_private.worship_roster_holds h join app_private.worship_services s on s.id=h.service_id
+   where h.attached_at is null and s.status<>'cancelled' and not exists(select 1 from matched m where m.name_key=h.match_key)) as names_not_on_the_list,
  (select count(*) from matched where state='confirmed') as names_confirmed,
  (select count(*) from matched where state='confirmed' and auth_user_id is not null) as confirmed_with_a_login,
  (select count(*) from matched where state='confirmed' and last_sign_in_at is not null) as confirmed_who_signed_in,

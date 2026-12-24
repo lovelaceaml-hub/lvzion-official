@@ -31,7 +31,7 @@ Run [`scripts/worship-switch-readiness.sql`](../../scripts/worship-switch-readin
 
 ## Before the day
 
-1. **Weekly in January.** Export the duty app (below) and compare. Differences are expected while leaders edit the duty app. Run `refresh` before the monthly check so only unexplained ones are left.
+1. **Weekly in January.** Export the duty app (below) and compare. Differences are expected while leaders edit the duty app. Run `refresh` before the monthly check so only unexplained ones are left. Do the dry run of step 6 each time too: it also finds undecided names that only appear in the rosters and settings.
 2. **Settle the open names** in **Manage › Match list**. Place members who serve but have no group.
 3. **Leaders.** In **Worship Duty › Setup › People**, the owner taps **Approve participation grant** for each leader, then **Approve participation** and **Grant department scheduling** for their department. The leader signs in and opens **Worship Duty › Manage** once.
 4. **Requests and song plans.** By Saturday, January 30, leaders answer open change requests and cover asks in the duty app. They do not move. Presiders enter February song plans in lvz.app after the switch.
@@ -54,7 +54,7 @@ Set `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY` and `LVZ_WORSHIP_DUTY_ENAB
 | 5 | `ROSTER compare --backup /private/final.json RANGE` | 0 differences |
 | 6 | `node --experimental-strip-types scripts/worship-import.mjs --backup /private/final.json --match-list --place-members`: who takes which duty, departments, defaults, days away, pairs, songs | No unsettled name. A name still open counts as unsettled even if a member is spelled the same |
 | 7 | The owner approves the list in **Manage › Match list**, then `ROSTER attach-all` | `blocked` is empty. Otherwise read each reason (a day away, two services at once) and settle it with that member's leader. If it cannot be settled that evening, step 8 opens that member's upcoming duties |
-| 8 | `ROSTER release-unmatched`, with `--match-id ID` for each member still blocked: opens upcoming duties whose name was never confirmed, and theirs. Run `attach-all` again for their history. Leaders fill the listed dates. Then compare again | Only those dates differ |
+| 8 | `ROSTER release-unmatched`, with `--match-id ID` for each member still blocked: opens upcoming duties whose name was never confirmed, and theirs. Run `attach-all` again for their history. Leaders fill the listed dates. Then compare again. From here on use only `compare`: another `refresh` would lock the opened duties again | Only those dates differ |
 | 9 | Point the duty app here: release its Hosting with "maintenance" ticked, and add `moved` = `true` and `movedOn` = `2027-01-31` to `app/writerPause` | The old address shows "Worship duties are now in lvz.app"; an old calendar address holds one note |
 | 10 | Song tool: in `config.local.json` set `songData.enabled` to `false` and `lvZion.url` to `https://lvz.app/api/worship-duty/song-ingest`, change the Keychain token, run once | The log says `lvz.app only` and `lv-zion dual-write ON (lvz.app)` |
 | 11 | Sheet: run `installHourlyCopy` once. Protect the old tabs | The tab "From lvz.app" matches this week |
@@ -86,6 +86,8 @@ It lists dates and duties, never names, and changes nothing until the list is em
 | `time-taken` | Another service here already has that time | Change or cancel the other one in **Church services** |
 | `held-duty-does-not-fit` | The new kind of worship has no place for a duty already copied | Empty that duty or correct the kind in the duty app, then export again |
 | `already-attached`, `assigned-here`, `service-gone-with-members`, `service-moved-with-members` | A member already holds a duty there in lvz.app | Only after step 7, or on a second attempt. Make the change by hand in one of the two apps |
+
+If a member still cannot be matched because a service was cancelled in lvz.app after the last refresh, cancel it in the duty app too, export and refresh again before step 8. If the run stops with "Review the existing shared service first", a church service here already has the time of a new one: settle it in **Church services**.
 
 ## What was rehearsed
 

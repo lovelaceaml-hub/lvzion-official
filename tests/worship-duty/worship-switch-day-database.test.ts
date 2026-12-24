@@ -189,6 +189,7 @@ test('Worship Duty switch day, start to finish on made-up data',async t=>{
    await match('Newly Example',null);
    const ava=await one<string>("select id::text v from app_private.onboarding_matches where name_key='ava example'");
    assert.deepEqual((await holds('release-unmatched')).out.opened,[{date:E,label:'Morning',duty:'usher_2'}],'a confirmed member is left alone');
+   assert.equal((await holds('release-unmatched','--match-id',member(101))).code,1,'a mistyped id is refused');
    const both=await holds('release-unmatched','--match-id',ava!,'--apply');
    assert.ok((both.out.opened as {date:string;duty:string}[]).some(o=>o.date===E&&o.duty==='usher_1'));
    assert.equal(await at(E,'usher_1'),'open');

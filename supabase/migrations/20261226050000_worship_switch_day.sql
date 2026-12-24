@@ -209,6 +209,10 @@ create function app_private.worship_roster_hold_release(p_dry_run boolean defaul
 declare dry boolean:=coalesce(p_dry_run,true); cell record; opened jsonb:='[]'::jsonb; unlisted integer;
 begin
  perform pg_advisory_xact_lock(741085);
+ if exists(select 1 from unnest(coalesce(p_match_ids,'{}')) i where not exists(select 1 from app_private.onboarding_matches m
+   where m.id=i and m.source='worship-duty' and m.state='confirmed')) then
+  raise exception 'A match id given is not a confirmed match.' using errcode='22023';
+ end if;
  unlisted:=app_private.worship_roster_hold_unlisted();
  if unlisted>0 and not dry then raise exception 'Some names are not on the match list yet.' using errcode='23514'; end if;
  begin
