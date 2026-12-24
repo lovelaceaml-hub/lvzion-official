@@ -95,7 +95,7 @@ $$;
 create or replace function app_private.concert_outreach_waiting(p_event_id uuid, p_kind text) returns integer
 language sql security definer set search_path = '' as $$
   select count(*)::integer from app_private.concert_outreach
-  where event_id = p_event_id and kind = p_kind and status <> 'sent'
+  where event_id = p_event_id and kind = p_kind and status in ('pending','sending','failed')
 $$;
 
 drop function app_private.concert_outreach_paused(), app_private.concert_outreach_due(uuid),

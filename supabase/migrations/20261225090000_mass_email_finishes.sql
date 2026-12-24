@@ -170,6 +170,7 @@ begin
     raise exception 'Unknown outreach kind' using errcode = '22023';
   end if;
   if not app_private.concert_outreach_due(p_event_id) ? p_kind then return 0; end if;
+  perform pg_advisory_xact_lock(hashtextextended('concert_outreach_queue', 0)); -- One list at a time.
   update app_private.concert_outreach o set status = 'cancelled', updated_at = app_private.concert_outreach_now()
   where o.event_id = p_event_id and o.kind = p_kind and o.status = 'pending' and o.attempts = 0
     and not exists (select 1 from app_private.concert_outreach_people(p_event_id, p_kind) p where p.recipient = o.recipient);
@@ -200,7 +201,7 @@ begin
     where o.event_id = p_event_id and o.kind = p_kind and o.attempts < 3
       and (o.status = 'pending' or (o.status = 'failed' and o.safe_retry and o.updated_at < v_now - interval '1 hour'))
     order by o.created_at, o.id
-    limit least(greatest(p_limit, 1), 50, app_private.mail_bulk_room())
+    limit least(greatest(p_limit, 1), 50, coalesce(app_private.mail_bulk_room(), 0))
     for update skip locked
   ), claimed as (
     update app_private.concert_outreach o set status = 'sending', attempts = o.attempts + 1, safe_retry = false, updated_at = v_now
@@ -268,7 +269,7 @@ begin
   select id into v_event from app_private.concert_events where status = 'active' and public_rsvp;
   if v_event is null then return false; end if;
   v_kinds := app_private.concert_outreach_due(v_event);
-  if v_kinds = '[]'::jsonb or app_private.mail_bulk_room() = 0 or app_private.concert_outreach_paused() then return false; end if;
+  if v_kinds = '[]'::jsonb or coalesce(app_private.mail_bulk_room(), 0) = 0 or app_private.concert_outreach_paused() then return false; end if;
   return (extract(minute from v_now) < 5 and (v_now at time zone 'America/Los_Angeles')::time < time '11:00')
     or exists (select 1 from app_private.concert_outreach o
       where o.event_id = v_event and v_kinds ? o.kind and o.attempts < 3

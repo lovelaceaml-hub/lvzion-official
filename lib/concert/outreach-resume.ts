@@ -5,7 +5,7 @@ export function smtpOutreachDisposition(error: unknown) {
   const command = error && typeof error === 'object' && 'command' in error ? error.command : undefined;
   // The plan's daily or monthly limit is used up, and nothing was accepted.
   const reply = error && typeof error === 'object' && 'response' in error ? String(error.response) : '';
-  if (typeof code === 'number' && code >= 400 && /quota/i.test(reply)) return 'quota';
+  if (typeof code === 'number' && code >= 400 && /quota/i.test(reply) && !/mailbox/i.test(reply)) return 'quota';
   // Sending too fast. A later run tries again.
   if (typeof code === 'number' && code >= 400 && /rate.?limit|too many/i.test(reply)) return 'transient_rejection';
   // The sender was refused, so no recipient was reached.

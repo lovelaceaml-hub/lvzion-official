@@ -10,6 +10,7 @@ test('only explicit SMTP recipient or DATA rejection establishes disposition',()
   assert.equal(smtpOutreachDisposition({responseCode:421,command:'CONN'}),'uncertain');
   assert.equal(smtpOutreachDisposition({responseCode:450,command:'DATA',response:'450 You have reached your daily email sending quota.'}),'quota');
   assert.equal(smtpOutreachDisposition({responseCode:550,command:'RCPT TO',response:'550 daily_quota_exceeded'}),'quota');
+  assert.equal(smtpOutreachDisposition({responseCode:552,command:'RCPT TO',response:'552 mailbox over quota'}),'terminal_failure');
   assert.equal(smtpOutreachDisposition({responseCode:550,command:'MAIL FROM',response:'550 Domain not verified'}),'transient_rejection');
   assert.equal(smtpOutreachDisposition(new Error('socket closed after DATA')),'uncertain');
 });
