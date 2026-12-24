@@ -178,6 +178,10 @@
 .auth-box form button:last-child{margin-bottom:0}
 .auth-box details form{margin-top:var(--lvz-space-3)}
 
+/* Manage › Members, Not signed in: the link a leader passes on. */
+.member-share-link{display:grid;gap:var(--lvz-space-2);min-width:0}
+.member-share-text{white-space:pre-line;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+
 /* Manage › Match list (onboarding drive). December 2026 rules: grey labels, rows without dividers. */
 .drive{display:grid;gap:var(--lvz-space-5)}
 .drive section{display:grid;gap:var(--lvz-space-3)}

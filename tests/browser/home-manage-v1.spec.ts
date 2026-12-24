@@ -313,3 +313,64 @@ test('an intake account sees Home and its existing pending profile; revoked acce
  await expect(nav(page)).toHaveCount(0);
  await expect(page.getByText('Gina Example')).toHaveCount(0);
 });
+
+// Manage › Members, Not signed in. Who may see whom is decided in the database (tests/accounts/members-not-signed-in-database.test.ts).
+const MEMBERS='/members/manage?tab=manage&view=members',LINK='https://lvz.app/sign-up';
+async function openMembers(page:Page,memberIds:string[]|null,{path=MEMBERS,actor=103}={}){
+ const workspace=demoWorkspace(initialDemo(),id(4,actor));
+ await page.route('**/api/members',r=>r.fulfill({json:workspace}));
+ await page.route('**/api/members/not-signed-in',r=>memberIds?r.fulfill({json:{memberIds,link:LINK}}):r.fulfill({status:503,json:{error:'The sign-in list is unavailable.'}}));
+ await page.goto(path);
+ return workspace.managedMembers;
+}
+const list=(page:Page)=>page.locator('.member-directory .name-list');
+
+test('a leader sees who has not signed in and shares one link',async({page})=>{
+ await page.addInitScript(()=>{Object.defineProperty(navigator,'share',{configurable:true,value:async(d:ShareData)=>{(window as unknown as {shared:ShareData}).shared=d;}});});
+ const people=demoWorkspace(initialDemo(),id(4,103)).managedMembers;expect(people.length).toBeGreaterThan(1);
+ const waiting=people.find(p=>p.id!==id(4,103))!,other=people.find(p=>p.id!==waiting.id)!;
+ // An id outside the leader's own list is never shown or counted.
+ await openMembers(page,[waiting.id,id(4,999)]);
+ await expect(page.getByRole('button',{name:'Share sign-in link'})).toHaveCount(0);
+ await page.getByRole('button',{name:'Not signed in · 1'}).click();
+ await expect(list(page).getByRole('listitem')).toHaveCount(1);
+ await expect(list(page)).toContainText(waiting.name);await expect(list(page)).not.toContainText(other.name);
+ await page.getByRole('button',{name:'Share sign-in link'}).click();
+ const shared=await page.evaluate(()=>(window as unknown as {shared:ShareData}).shared.text!);
+ expect(shared).toContain(LINK);expect(shared).not.toContain(waiting.name);
+ for(const [width,height] of [[320,740],[466,678],[669,951],[951,669]]){
+  await page.setViewportSize({width,height});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  expect((await page.getByRole('button',{name:'Not signed in · 1'}).boundingBox())!.height).toBeGreaterThanOrEqual(40);
+ }
+ await page.getByRole('button',{name:'Everyone',exact:true}).click();
+ await expect(list(page).getByRole('listitem')).toHaveCount(people.length);
+});
+
+test('without a share sheet the message is copied, or shown when copying is refused',async({page})=>{
+ await page.addInitScript(()=>{Object.defineProperty(navigator,'share',{configurable:true,value:undefined});
+  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async(t:string)=>{if((window as unknown as {block?:boolean}).block)throw new Error('no');(window as unknown as {copied:string}).copied=t;}}});});
+ const people=demoWorkspace(initialDemo(),id(4,103)).managedMembers;
+ await openMembers(page,people.map(p=>p.id));
+ await page.getByRole('button',{name:/^Not signed in/}).click();
+ await page.getByRole('button',{name:'Share sign-in link'}).click();
+ await expect(page.getByRole('status').filter({hasText:'Message copied'})).toBeVisible();
+ expect(await page.evaluate(()=>(window as unknown as {copied:string}).copied)).toContain(LINK);
+ await page.evaluate(()=>{(window as unknown as {block:boolean}).block=true;});
+ await page.getByRole('button',{name:'Share sign-in link'}).click();
+ await expect(page.locator('.member-share-text')).toContainText(LINK);
+});
+
+test('an empty list and a failed one say so, and Manage shows the count',async({page})=>{
+ await openMembers(page,[]);
+ await page.getByRole('button',{name:'Not signed in · 0'}).click();
+ await expect(page.getByText('Everyone has signed in')).toBeVisible();
+ await expect(page.getByRole('button',{name:'Share sign-in link'})).toHaveCount(0);
+ await page.unrouteAll();
+ const people=await openMembers(page,null);
+ await expect(page.getByText('Who has signed in could not load.')).toBeVisible();
+ await expect(list(page).getByRole('listitem')).toHaveCount(people.length);
+ await page.unrouteAll();
+ await openMembers(page,[people[0].id],{path:'/members/manage?tab=manage'});
+ await expect(page.getByRole('link',{name:/Members/}).filter({hasText:'1 not signed in yet'})).toBeVisible();
+});
