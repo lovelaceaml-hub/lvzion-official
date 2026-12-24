@@ -127,6 +127,26 @@ test('a signed-in member on an unknown address keeps the member bar',async({page
  await expect(page.getByRole('banner').getByRole('link',{name:'Sign in'})).toHaveCount(0);
 });
 
+test('moving between pages reuses the member answer and coming back to the tab asks again',async({page})=>{
+ let asked=0;
+ await page.route('**/api/members/avatar',r=>{asked++;return r.fulfill({json:{initials:'FE'}});});
+ await page.goto('/appearance');
+ const nav=page.getByRole('navigation',{name:'Main navigation'});
+ await expect.poll(()=>asked).toBe(1);
+ await page.evaluate(()=>window.history.pushState(null,'','/no-such-page-here'));
+ await expect(page.locator('.app-frame')).toHaveAttribute('data-route','/no-such-page-here');
+ await expect(nav).toBeVisible();
+ await page.waitForTimeout(300);
+ expect(asked).toBe(1);
+ await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+ await expect.poll(()=>asked).toBe(2);
+ // A sign-in page forgets the answer, so the next member page asks again.
+ await page.evaluate(()=>window.history.pushState(null,'','/sign-in'));
+ await expect(page.locator('.app-frame')).toHaveAttribute('data-route','/sign-in');
+ await page.evaluate(()=>window.history.pushState(null,'','/appearance'));
+ await expect.poll(()=>asked).toBe(3);
+});
+
 test('core controls stay compact without changing themed pages',async({page})=>{
  await page.setViewportSize({width:320,height:760});
  for(const path of ['/mothers-love/expressions','/concert/rsvp']){

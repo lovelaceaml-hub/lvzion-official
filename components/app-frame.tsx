@@ -75,6 +75,9 @@ function useSideRail(){
  return side;
 }
 function initials(name:string){return name.trim().split(/\s+/).filter(Boolean).map(s=>s[0]).slice(0,2).join('').toUpperCase();}
+// The last "this is a member" answer of this tab. A full page load, a sign-out and every sign-in page start it empty.
+const MEMBER_ANSWER_MS=60_000;
+let memberAnswer:{at:number;initials:string}|null=null;
 export default function AppFrame({children}:{children:ReactNode}){
  const path=usePathname();
  const [registration,setRegistration]=useState<Registration|null>(null),[apps,setApps]=useState(false),[more,setMore]=useState(false),[name,setName]=useState('');
@@ -100,7 +103,7 @@ export default function AppFrame({children}:{children:ReactNode}){
  const forgetNeeds=session==='signed-out'||path==='/sign-in'||path==='/sign-up'||path.startsWith('/auth');
  useEffect(()=>{if(forgetNeeds)clearNeeds();},[forgetNeeds]);
  useEffect(()=>{
-  if(!checkSession){setName('');setSession('unknown');return;}
+  if(!checkSession){memberAnswer=null;setName('');setSession('unknown');return;}
   let active:AbortController|undefined;
   async function refresh(){
    active?.abort();
@@ -110,13 +113,18 @@ export default function AppFrame({children}:{children:ReactNode}){
     const response=await fetch('/api/members/avatar',{cache:'no-store',signal:controller.signal});
     const data=response.ok?await response.json():null;
     if(controller.signal.aborted)return;
-    setName(typeof data?.initials==='string'?data.initials:'');
+    const initials=typeof data?.initials==='string'?data.initials:'';
+    memberAnswer=response.ok?{at:Date.now(),initials}:null;
+    setName(initials);
     setSession(response.ok?'member':response.status===401?'signed-out':'unknown');
    }catch{
-    if(!controller.signal.aborted)setName('');
+    if(!controller.signal.aborted){memberAnswer=null;setName('');}
    }
   }
-  void refresh();window.addEventListener('focus',refresh);
+  // Moving between pages reuses a member answer for a minute; coming back to the tab always asks again.
+  if(memberAnswer&&Date.now()-memberAnswer.at<MEMBER_ANSWER_MS){setName(memberAnswer.initials);setSession('member');}
+  else void refresh();
+  window.addEventListener('focus',refresh);
   return()=>{active?.abort();window.removeEventListener('focus',refresh);};
  },[checkSession,path]);
  // Talk (header button, Anthony's choice tk-d03 of 2026-12-18): a dot when any of the member's spaces has something new.
