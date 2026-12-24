@@ -7,9 +7,9 @@ The church TV inside LV Zion Official. Managers prepare slides, approve the exac
 ## Current state
 
 - One screen, Lobby Display. Current publication: v4 on 2026-11-15 (window 2026-11-13 to 2027-02-10, checked 2026-12-23): the Shake Nevada video (60 s, no end date, so it still plays although the event ended December 10), The Words of Mother's Love (2 minutes), flyers that each stop on their own end date, and the Study rooms board (20 s). Files are in the private `display-media` bucket.
-- The open link lvz.app/display plays it without pairing. No TV has been paired, and no physical TV check has been done.
+- The open link lvz.app/display plays it without pairing. No TV has been paired. The owner confirmed the lobby TV on December 24, 2026, without details, so sound and a full day of running are not recorded.
 - Content so far was added by an agent at Anthony's request: files uploaded to `display-media` with the lvz.app Supabase secret key, which is saved as a network secret on the "lvzion-official" cloud environment (never in Git), then saved, approved and published through the database under the owner's account, with the same checks and audit rows as the app.
-- The native Mother's Love slide is live. All 11 campaign screens completed the release check with no audio or feed failures. Physical TV playback is still unverified. The study rooms slide still uses the legacy lobby feed.
+- The native Mother's Love slide is live. All 11 campaign screens completed the release check with no audio or feed failures. The study rooms slide still uses the legacy lobby feed.
 
 ## What a manager can do
 
@@ -41,7 +41,7 @@ Apps, Church Display. Tabs: **Content**, **Playlist**, **Publish**, **Screens**.
 
 The Study Rooms lobby feed remains the active outside source. It returns rooms and times without member details. Leave it in place until the owner completes the [Study Rooms switch](../study-rooms/README.md#getting-ready-to-replace-the-old-booking-page). At that switch, release with `LVZ_ROOMS_TV_SOURCE=lvz` and verify the lobby slide reads the native feed.
 
-Mother's Love now reads LVZ's own records. Removing the obsolete legacy fallback is a separate code change. Announcements also read LVZ's own records.
+Mother's Love and Announcements read LVZ's own records.
 
 ## Moving typed TV notices to Announcements (an-p07)
 
@@ -71,7 +71,7 @@ npm run build
 npx playwright test tests/browser/display-*.spec.ts
 ```
 
-Browser tests use fictional data (`tests/browser/display-finish.spec.ts` covers the B2 additions; `tests/display/display-finish.test.ts`, `tests/display/display-finish-database.test.ts` and `tests/display/display-own-sources.test.ts` the rules, SQL and the no-outside-reads check). Never yet verified: a signed-in manager upload on lvz.app, the live rooms feed through lvz.app, and a physical TV.
+Browser tests use fictional data (`tests/browser/display-finish.spec.ts` covers the B2 additions; `tests/display/display-finish.test.ts`, `tests/display/display-finish-database.test.ts` and `tests/display/display-own-sources.test.ts` the rules, SQL and the no-outside-reads check). Never yet verified: a signed-in manager upload on lvz.app, and the live rooms feed through lvz.app.
 
 ## Turning it off
 

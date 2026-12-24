@@ -6,7 +6,7 @@ A private outreach notebook inside LV Zion Official. Since Anthony's 2026-10-24 
 
 ## What works
 
-The Contacts screens and `20261218194500_contacts_ministry` were released on December 18. The dedicated Little Contacts operations were also applied, with Little still disabled.
+Live since December 18, 2026 (`20261218194500_contacts_ministry`), with Little's own Contacts operations.
 
 - **Today** (calendar tab): this week's studies and calls, open people, the next steps planned for the next two weeks, and the people quiet for longer than your reminder, each with Call and Text buttons. **Log something** is pinned above the tab bar.
 - **People** (people tab): search by name or phone digits on the server, filters (Open, New, Active, Paused, Closed, Archived, All, Shared with me, Quiet, Do not contact), pages of 100 with **Load more**, **Add contact**.
@@ -23,7 +23,7 @@ The Contacts screens and `20261218194500_contacts_ministry` were released on Dec
 
 Not available: leader oversight, export, import from the old tracker (Anthony: start fresh), merge, note corrections, and any email, SMS, Signal or call sent by the app. Each needs its own approved privacy decision first.
 
-## Bible study half (one app plan, building December 18, 2026)
+## Bible study half (one app plan, December 18, 2026)
 
 Anthony's answers of December 18, 2026 ("1.no 2. yes several 3. yes to all 4. keep 5. set their own 6. yes") bring the Bible Study Contact Tracker's ministry half into Contacts, rebuilt here. Nothing is imported from the old tracker and its database is not counted. Status: live since December 18, 2026 (migration `20261218194500_contacts_ministry`). The old tracker (bible-study-contact-tracker.vercel.app) has been download-only since December 24, 2026 and links here.
 
@@ -51,7 +51,7 @@ Database: tables `phone_changes`, `courses`, `activities`, `activity_lessons`, `
 
 ## Little Assistant (field list, plan item ct-p07, December 18, 2026)
 
-Little is off until its migration and switch are released; this is what it may touch in Contacts once it is on (`lib/assistant/areas.ts`).
+Little is on for every signed-in member. This is what it may touch in Contacts (`lib/assistant/areas.ts`); what is sent to the model is in [assistant-release.md](../assistant-release.md#contacts-in-full-mode).
 
 - **Agenda** uses `contacts_little_agenda_r1`. Each entry carries a follow-up ID, the title "Private Contacts activity", the Contacts link and `delivery_enabled=false`. Steps must be open, assigned to the member and on a contact they own.
 - **Writes** use `contacts_little_command_r1` after the member's Yes. Little can add a person (`create`), add a note (`interact`), log a call, text, study, visit or church day (`log`), and plan, finish, move or cancel a next step (`schedule`, `complete`, `reschedule`, `cancel-followup`). Existing records must belong to the member. Finishing, moving or cancelling a step also requires that the step be assigned to them. When the agenda supplies no trusted target for a request, Little sends the member to Contacts.
@@ -59,7 +59,7 @@ Little is off until its migration and switch are released; this is what it may t
 
 If a save response is lost, `contacts_little_receipt_r1` takes the exact five arguments from the stored approval. It returns `true` for a committed match for that signed-in member, or `false` when the commit cannot be verified. The lookup performs no write.
 
-Before activating Contacts in Little, check that all three RPCs grant execute to authenticated only. In a fictional rehearsal, verify the agenda fields above, a permitted owner action, refusal on shared and revoked contacts, refusal to change a collaborator’s step, and the exact receipt lookup after a committed action. Verify separately that regular Contacts and My Week still show the shared step to its assignee. The focused fixture is `tests/contacts-ministry-database.test.ts`.
+After a change to this part, check that all three RPCs grant execute to authenticated only. In a fictional rehearsal, verify the agenda fields above, a permitted owner action, refusal on shared and revoked contacts, refusal to change a collaborator’s step, and the exact receipt lookup after a committed action. Verify separately that regular Contacts and My Week still show the shared step to its assignee. The focused fixture is `tests/contacts-ministry-database.test.ts`.
 
 ## Access and switches
 
