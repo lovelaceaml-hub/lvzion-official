@@ -10,7 +10,7 @@ Held, not to be applied: `20261226020000_study_rooms_group_to_reserve.sql` (it w
 
 ## Current release
 
-**December 24, 2026 20:36 UTC.** Both production domains run [`2683726c`](https://github.com/lovelaceaml-hub/lvzion-official/commit/2683726c00a54163656b0f49bc77b08c4a864ca4) on `dpl_EZMmmA6TLi3a7UDhAEQE7opMmLn1`. The rollback is `dpl_DsYoZ9DBn8v8DLWgcHniW9KhDHAp` (`563e5b1a`), which works with the new database changes in place. Anthony asked for it that day ("Go live now.").
+**December 24, 2026 20:31 UTC.** Both production domains run [`2683726c`](https://github.com/lovelaceaml-hub/lvzion-official/commit/2683726c00a54163656b0f49bc77b08c4a864ca4) on `dpl_EZMmmA6TLi3a7UDhAEQE7opMmLn1`. The rollback is `dpl_DsYoZ9DBn8v8DLWgcHniW9KhDHAp` (`563e5b1a`), which works with the new database changes in place. Anthony asked for it that day ("Go live now.").
 
 - **Included.** Pages open with fewer trips to the sign-in service: the app reads the sign-in token itself (#546) and the header reuses the member answer for one minute between pages (#547). Member routes share one sign-in helper (#549), unused styles and names are gone (#545), and the booking sheet part of #544.
 - **Database, applied first.** `sign_in_refuses_banned`, `worship_board_duty_once` and `worship_manage_grant_first`, hosted versions `20261224202936`, `20261224202955` and `20261224202956` (176 hosted changes). No member sees a different answer. Undo: the files with those names in `scripts/rollback/`.
@@ -81,7 +81,7 @@ Groups & Gospel Planning became part of Our Group and Preaching on December 18. 
 
 Newest first. Each app's guide has its own detail.
 
-- 2026-12-24 20:36 UTC: faster sign-in check and header (#546, #547), shared sign-in helper (#549), unused styles out (#545), `2683726c`, `dpl_EZMmmA6TLi3a7UDhAEQE7opMmLn1`. Migrations `sign_in_refuses_banned`, `worship_board_duty_once`, `worship_manage_grant_first` (#552).
+- 2026-12-24 20:31 UTC: faster sign-in check and header (#546, #547), shared sign-in helper (#549), unused styles out (#545), `2683726c`, `dpl_EZMmmA6TLi3a7UDhAEQE7opMmLn1`. Migrations `sign_in_refuses_banned`, `worship_board_duty_once`, `worship_manage_grant_first` (#552).
 - 2026-12-24 17:10 UTC: concert emails finish their list (#540), app search (#534), room use (#539), Our Group fixes (#537), `563e5b1a`, `dpl_DsYoZ9DBn8v8DLWgcHniW9KhDHAp`. Migrations `mass_email_finishes`, `app_search`, `study_rooms_use`.
 - 2026-12-24 07:20 UTC: who has not signed in yet (#530), `cbc843ab`, `dpl_CQQCHFDkDDeUJ5QX5HFBzkqtNqD8`. Migration `members_not_signed_in`. Database only, 07:11 UTC: `worship_duty_reminder_text` (#528).
 - 2026-12-24 03:37 UTC: test member and notification wording (#525, #526), `51178f0d`, `dpl_DKSz8bx3t76PjL7FhPiYjb42vT5E`. Migration `test_member`.
