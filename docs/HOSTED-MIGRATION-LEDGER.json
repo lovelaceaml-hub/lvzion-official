@@ -1973,8 +1973,8 @@
    "repository_version": "20261226040000",
    "source": "supabase/migrations/20261226040000_study_rooms_contact_link.sql",
    "status": "pending",
-   "note": "One new table and read; the two public Study Rooms entry points now go through it. Works with or without study_rooms_group_to_reserve, applied in either order. Undo: scripts/rollback/study-rooms-contact-link.sql, after the earlier app build is live. Tried 2026-12-24 17:08 UTC: Supabase asked for a confirmation that nobody answered, and nothing was applied (read back). Waits for Anthony to answer it.",
-   "source_sha256": "b532b9e7511babab81292df066bded8f6e909d82d2fb1ca1043ad89f40d453d8"
+   "note": "One new table and read; the two public Study Rooms entry points now go through it. Works with or without study_rooms_group_to_reserve, applied in either order. Undo: scripts/rollback/study-rooms-contact-link.sql, after the earlier app build is live. Tried 2026-12-24 17:08 UTC: Supabase asked for a confirmation that nobody answered, and nothing was applied (read back). Waits for Anthony to answer it. The file was corrected in #544 after that try.",
+   "source_sha256": "77fe43a1b8414af0fa37ef1446c3154cdc731f08cb0f0a65548cc565dd4141ef"
   },
   {
    "name": "worship_switch_day",

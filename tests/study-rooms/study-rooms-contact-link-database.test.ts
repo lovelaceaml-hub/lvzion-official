@@ -92,6 +92,7 @@ for(const order of ['without the group rule','after the group rule','before the 
    const rid=id(++request);
    booking=(await book(1,900,{contactId:contact(1),detail:'Fictional Andrea'},rid)).bookingId;
    assert.equal((await book(1,900,{contactId:contact(1),detail:'Fictional Andrea'},rid)).bookingId,booking,'a repeated tap saves once');
+   await book(1,900,{contactId:contact(2),detail:'Fictional Andrea'},rid);
    assert.deepEqual(await links(),[{b:booking,c:contact(1)}]);
   });
 
@@ -118,6 +119,12 @@ for(const order of ['without the group rule','after the group rule','before the 
   await t.test('changing a booking keeps, swaps or drops the link',async()=>{
    await refused(()=>move(MANAGER,{contactId:contact(1)}),'Choose one of your own contacts');
    await move(MANAGER,{});assert.equal((await links()).length,1,'a manager moving it leaves the link');
+   const mine=async()=>{await as(BOOKER);return (await rows()).find(b=>b.id===booking)!;};
+   await move(MANAGER,{detail:'Typed by a manager'});assert.equal((await links()).length,1);
+   assert.deepEqual([(await mine()).contact?.name,(await mine()).detail],['Fictional Andrea','Typed by a manager'],'the booker sees both');
+   await move(MANAGER,{purpose:'other',detail:'Set by a manager'});assert.equal((await links()).length,1,'a manager never removes the link');
+   assert.equal((await mine()).contact,undefined,'but it shows only on a Contact booking');
+   await move(MANAGER,{});assert.equal((await mine()).contact?.name,'Fictional Andrea');
    await move(BOOKER,{contactId:contact(2),start:1020,end:1080});assert.equal((await links())[0].c,contact(2));
    await move(BOOKER,{detail:'Typed name'});assert.deepEqual(await links(),[],'a typed name replaces the link');
    await move(BOOKER,{contactId:contact(1),start:1020,end:1080});await move(BOOKER,{purpose:'other',detail:'Private contact'});assert.deepEqual(await links(),[],'another purpose drops it');

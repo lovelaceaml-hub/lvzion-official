@@ -4,7 +4,7 @@ Status as of December 24, 2026 UTC. [AGENTS.md](../AGENTS.md) holds the standing
 
 ## Waiting for release
 
-- **Your own contact on a room booking** (ct-d02, #539). The app part is live and stays hidden until its database change is applied: `20261226040000_study_rooms_contact_link.sql`. On December 24 Supabase asked for a confirmation that nobody answered, so nothing was applied. It waits for Anthony to answer that question. Undo: put the earlier app build back first, then `scripts/rollback/study-rooms-contact-link.sql`.
+- **Your own contact on a room booking** (ct-d02, #539). The app part is live and stays hidden until its database change is applied: `20261226040000_study_rooms_contact_link.sql`. On December 24 Supabase asked for a confirmation that nobody answered, so nothing was applied. It waits for Anthony to answer that question. The file was corrected after that try (#544), so apply the current one; its small booking sheet change goes out with the next build. Undo: put the earlier app build back first, then `scripts/rollback/study-rooms-contact-link.sql`.
 
 Held, not to be applied: `20261226020000_study_rooms_group_to_reserve.sql` (Anthony's answer) and `20261226050000_worship_switch_day.sql` (a separate review). The live build works without them. Study Rooms has not switched: both dates stay unset.
 
