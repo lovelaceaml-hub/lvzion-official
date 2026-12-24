@@ -115,10 +115,14 @@ export default function ConnectedWorkspace({canSetup=false,transport,board}:{can
  useEffect(()=>{const on=(e:Event)=>goToRef.current((e as CustomEvent<AlertItem>).detail);window.addEventListener(WORSHIP_GOTO,on);return()=>window.removeEventListener(WORSHIP_GOTO,on);},[]);
  // A "What's new" item chosen on another page arrives as ?goto=key&service=id.
  const linked=useRef(false);
+ // A song chosen in the header search arrives as ?goto=songs&song=code. Its place opens once the song book has loaded.
+ const [songLink,setSongLink]=useState(''),songOpened=useRef(false);
+ useEffect(()=>{if(songLink&&canPreside&&!songOpened.current){songOpened.current=true;setTab('presider');setDetail('');}},[songLink,canPreside]);
  useEffect(()=>{
   if(!data||linked.current)return;linked.current=true;
   const q=new URLSearchParams(window.location.search),key=q.get('goto');
   if(!key&&q.get('tab')==='manage'&&data.manageDepartments.length)setTab('manage');
+  if(key==='songs')setSongLink((q.get('song')??'').slice(0,80));
   if(key){goToRef.current({key,serviceId:q.get('service')??undefined});window.history.replaceState(null,'',window.location.pathname);}
  },[data]);
  const denied=!data&&issue&&(issue.status===401||issue.status===403);
@@ -150,7 +154,7 @@ export default function ConnectedWorkspace({canSetup=false,transport,board}:{can
        </div>
        {service?.canPlan&&<ProgramEditor key={`${service.id}:${service.version}:${selectedPlan?.version??0}`} service={service} program={selectedPlan} api={api} board={songsApi} full={songError?null:songAccess} act={act} onError={error} onDirty={markDirty} now={data.now}/>}
       </div>
-      <SongsSection client={songsApi} book={songAccess} error={songError} onChanged={refreshSongs}/>
+      <SongsSection client={songsApi} book={songAccess} error={songError} onChanged={refreshSongs} find={songLink}/>
      </div>}
      {safeTab==='manage'&&<>
       <ManageTools departments={data.manageDepartments} client={board} onSaved={()=>void load()}/>

@@ -85,6 +85,15 @@ This repository is public. [Private details check](../.github/workflows/private-
 - **Signed-out frame**: every page that is not public or immersive asks `/api/members/avatar` who is signed in. Outside the member pages (an unknown address, for example) the member bar, drawer and Little wait for a confirmed member; a signed-out visitor sees Sign in. `tests/browser/app-frame.spec.ts` covers both cases.
 - Fictional preview routes (`/member-preview`, `/roster-preview`, `/enrollment-preview`, `/experience-preview`, `/display-operations-review`) use in-memory examples only and are what the browser tests drive. In production the first four redirect to sign-in (`proxy.ts`) and the display review returns not found. Never treat their content as real.
 
+### Search
+
+The header search covers the whole app (plan choice tk-d19 a, "Yes, everything you can see"). The drawer filters apps and Little chats itself and asks `POST /api/search` for the rest, which calls one database read, `public.app_search` (`supabase/migrations/20261226010000_app_search.sql`, not yet applied to the hosted database).
+
+- **Finds:** people in the member's own group and, for leaders, the members they manage; the announcements the member's own list shows; messages in the member's Talk spaces; published services from yesterday to 90 days ahead; songs for presiders, song editors and the owner. Each kind uses the same access rule as its own page, inside the database.
+- **Never finds:** Contacts, prayer and care requests, student notes, Mother's Love senders, room bookings and lyrics. Add a new kind only with the page's own access rule and a case in `tests/search/app-search-database.test.ts`, which checks that an outsider finds nothing.
+- **Privacy:** the words travel in the request body, so they are not in addresses or logs, and nothing is stored.
+- **Without the database change** the drawer still searches apps and chats and says so. Undo: `scripts/rollback/app-search.sql`.
+
 ## Install and offline
 
 `/install` explains adding the app to a phone's home screen; the manifest and icons are generic. The service worker is opt-in from that page (or from Settings › Notifications, which registers it for phone notifications) and caches only `/offline.html` and three icons. Its `push` handler shows the text it receives and its `notificationclick` handler opens only lvz.app pages. Member pages, API and Auth responses are never cached and are sent private, no-store.

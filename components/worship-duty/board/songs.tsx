@@ -39,8 +39,8 @@ function HistoryDetail({client,songKey}:{client:BoardClient;songKey:string}){
 }
 
 /** One search line (number, title or lyrics), a category filter and the matching songs. */
-export function SongFinder({book,client,today,label,onPick,chosen=[],statsKeys}:{book:SongBook;client:BoardClient;today:string;label:string;onPick?:(song:BookSong)=>void;chosen?:string[];statsKeys?:ReadonlySet<string>}){
- const [query,setQuery]=useState(''),[category,setCategory]=useState('All'),[open,setOpen]=useState(''),[limit,setLimit]=useState(60);
+export function SongFinder({book,client,today,label,onPick,chosen=[],statsKeys,find=''}:{book:SongBook;client:BoardClient;today:string;label:string;onPick?:(song:BookSong)=>void;chosen?:string[];statsKeys?:ReadonlySet<string>;/** What the search line starts with. */find?:string}){
+ const [query,setQuery]=useState(find),[category,setCategory]=useState('All'),[open,setOpen]=useState(''),[limit,setLimit]=useState(60);
  const [lookup,setLookup]=useState<{query:string;matches:{key:string;line:string}[];error?:boolean}>();
  const q=query.trim();
  const searchLyrics=q.length>=3&&q.length<=80&&book.lyrics>0&&!/^#?\s*\d+$/.test(q);
@@ -85,7 +85,7 @@ export function SongFinder({book,client,today,label,onPick,chosen=[],statsKeys}:
 }
 
 /** Presider's Songs section: the book, services and their songs, rarely sung, and a song editor's record. */
-export function SongsSection({client,book,error,onChanged}:{client:BoardClient;book:SongBook|null;error:string;onChanged:()=>void}){
+export function SongsSection({client,book,error,onChanged,find}:{client:BoardClient;book:SongBook|null;error:string;onChanged:()=>void;find?:string}){
  const [view,setView]=useState<'book'|'history'|'rare'>('book');
  const today=vegasDay(new Date());
  return <section className="wds" aria-labelledby="wds-title">
@@ -96,7 +96,7 @@ export function SongsSection({client,book,error,onChanged}:{client:BoardClient;b
    <div className="ui-tabs wds-tabs" role="tablist" aria-label="Songs">
     {([['book','Song book'],['history','Services'],['rare','Rarely sung']] as const).map(([k,t])=><button key={k} type="button" role="tab" className="ui-tab" aria-selected={view===k} onClick={()=>setView(k)}>{t}</button>)}
    </div>
-   {view==='book'&&<SongFinder book={book} client={client} today={today} label="Find a song"/>}
+   {view==='book'&&<SongFinder book={book} client={client} today={today} label="Find a song" find={find}/>}
    {view==='rare'&&<RareList book={book} today={today}/>}
    {view==='history'&&<ServicesHistory book={book} client={client} today={today} onChanged={onChanged}/>}
   </>}
