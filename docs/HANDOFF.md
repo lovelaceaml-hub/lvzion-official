@@ -1,8 +1,17 @@
 # LV Zion Official: handoff
 
-Status as of December 23, 2026 UTC. [AGENTS.md](../AGENTS.md) holds the standing rules and Anthony's dated decisions. This page says what is live, what has never been checked and what is open. Hosting, release steps, settings and checks are in [PLATFORM.md](PLATFORM.md). Each app's detail is in its own [guide](README.md#apps).
+Status as of December 24, 2026 UTC. [AGENTS.md](../AGENTS.md) holds the standing rules and Anthony's dated decisions. This page says what is live, what has never been checked and what is open. Hosting, release steps, settings and checks are in [PLATFORM.md](PLATFORM.md). Each app's detail is in its own [guide](README.md#apps).
 
 ## Current release
+
+**December 24, 2026 01:34 UTC.** Both production domains run [`fe8224f6`](https://github.com/lovelaceaml-hub/lvzion-official/commit/fe8224f69a8e450446593622e80e84ebc5623b1f) on `dpl_BKSAyHkipyhyLogcPyer31ArDSUe`. The rollback is `dpl_6uNQF2Lt5uxFMTB1xkMVfwetMRK4` (`fbe30c48`), which works with the new database change in place. The project coordinator decided this release under Anthony's December 24 words that the coordinator decides releases.
+
+- **Included.** The [Studio workbench](PLATFORM.md#lvz-studio) at `/studio/workbench`, for the owner only (#521). No member page changed. Core pages and sign-in may now be framed by lvz.app itself; every other page still refuses all framing.
+- **Database.** `20261225050000_studio_workbench.sql`, hosted version `20261224013351` (167 hosted changes). One new empty table and its functions. The hosted text matches the tested file. Undo: `scripts/rollback/studio-workbench.sql`.
+- **Live.** The production smoke checks and the [Live check](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/51483594907) passed. A signed-out visitor gets 401 from Studio's data, and the test login was refused by the database. The framing headers were read on core, Studio, Concert and Mother's Love pages. No failure was logged in the first minutes.
+- **Not checked.** The workbench as the signed-in owner on the live site, Safari, a real assistant answer, and the full suite.
+
+### The release before it
 
 **December 23, 2026 22:40 UTC.** Both production domains run [`fbe30c48`](https://github.com/lovelaceaml-hub/lvzion-official/commit/fbe30c487f3fc86919ade300fa6bd0ef51738b35) on `dpl_6uNQF2Lt5uxFMTB1xkMVfwetMRK4`. The rollback is `dpl_DWBUQvC1iE5HGjgEjKSytRLGcKZb` ([`8fd136f6`](https://github.com/lovelaceaml-hub/lvzion-official/commit/8fd136f62811f41673c66393cba9a4e46f9fcee7)), which works with both new database changes in place. Anthony approved this release and its two database changes on one card.
 
@@ -84,6 +93,7 @@ Groups & Gospel Planning became part of Our Group and Preaching on December 18. 
 
 Newest first. Each app's guide has its own detail, and the [December 22 delivery](DELIVERY-2026-12-22.md) links each change to its review.
 
+- 2026-12-23 22:40 UTC: engineering review part 1 (#510, #511, #512), `fbe30c48`, `dpl_6uNQF2Lt5uxFMTB1xkMVfwetMRK4`. Migrations `talk_home_reads_fast`, `work_mission_names_for_placed`.
 - 2026-12-23 21:41 UTC: first sign-in (#508, #504, #506), `8fd136f6`, `dpl_DWBUQvC1iE5HGjgEjKSytRLGcKZb`. Migration `first_sign_in`.
 - 2026-12-23 20:01 UTC: design critique rounds 1 and 2 (#501, #502), `2625d3e1`, `dpl_CN7rY6Q8xpzeYkjWVKXypTU5CCMC`. No migrations.
 - 2026-12-23 08:48 UTC: clean-up (#496, #497), `4ea80582`, `dpl_5N4ULWWPzr7i9Ldhs2yqtok8q41Y`. No migrations.
