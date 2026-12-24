@@ -36,7 +36,7 @@ How it works and what is kept:
 - Stored per phone: the push address and its keys, linked to the member. Removed when the member turns notifications off on that phone, when the push service says the phone is gone, or when the member's sign-in is suspended or the record merged away.
 - A sent message's text is kept 7 days (to avoid sending twice), then deleted. Nothing is written to logs except counts.
 - Reminders are queued from 6 PM Las Vegas time the evening before and expire at the next Las Vegas midnight. A reminder uses only the remaining time at submission, and the app worker skips expired payloads. There are no other reminder timing rules or quiet hours.
-- A duty reminder may also name the service and its place ("Usher #1, Sabbath Day Morning, Main Sanctuary") once its own switch is on ([details](README.md#duty-reminders-with-the-place-switch-off)). It is still only the member's own duty, and **Show details** off still gives the generic line.
+- A duty reminder also names the service and its place ("Usher #1, Sabbath Day Morning, Main Sanctuary") while its own switch is on, as it has been since December 24, 2026 ([details](README.md#duty-reminders-with-the-place)). It is still only the member's own duty, and **Show details** off still gives the generic line.
 
 ### Talk delivery
 

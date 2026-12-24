@@ -21,7 +21,7 @@ const tabs=['content','playlist','publish','screens'] as const;
 type Tab=typeof tabs[number];
 type Tone='info'|'success'|'warning'|'danger';
 const styles:DisplayStyle[]=['editorial','schedule','event','campaign'];
-const kinds:DisplayKind[]=['announcement','schedule','event','campaign','image','video','rooms','mothers-love','notices','serving'];
+const kinds:DisplayKind[]=['announcement','schedule','event','campaign','image','video','rooms','mothers-love','notices'];
 const capital=(s:string)=>s.slice(0,1).toUpperCase()+s.slice(1);
 const two=(n:number)=>String(n).padStart(2,'0');
 const defaultWall=(days=0)=>churchLocal(new Date(Date.now()+days*86400000).toISOString());
@@ -58,8 +58,8 @@ function ManagerSection({id,icon,title,hint,children,className}:{id:string;icon:
   {children}
  </section>;
 }
-const defaultTitles:Partial<Record<DisplayKind,string>>={image:'New picture',video:'New video',rooms:'Study rooms today','mothers-love':"The Words of Mother's Love",notices:'This week at church',serving:'Serving today'};
-const defaultSeconds:Partial<Record<DisplayKind,number>>={video:60,rooms:20,'mothers-love':120,notices:20,serving:15};
+const defaultTitles:Partial<Record<DisplayKind,string>>={image:'New picture',video:'New video',rooms:'Study rooms today','mothers-love':"The Words of Mother's Love",notices:'This week at church'};
+const defaultSeconds:Partial<Record<DisplayKind,number>>={video:60,rooms:20,'mothers-love':120,notices:20};
 function newSlide(kind:DisplayKind):DisplaySlide{
  const date=churchLocal(new Date().toISOString()).slice(0,10);
  if(!isTextKind(kind))return{id:'slide-'+crypto.randomUUID().slice(0,12),kind,style:'editorial',title:defaultTitles[kind]!,duration:defaultSeconds[kind]??15};
@@ -214,7 +214,7 @@ export default function DisplayManager(){
  const onlineCount=paired.filter(d=>online(d.lastSeen)).length;
  const loop=slides.reduce((sum,s)=>sum+(Number.isFinite(s.duration)?s.duration:0),0);
  const addSlide=(kind:DisplayKind='announcement')=>{update(a=>[...a,newSlide(kind)]);setSelected(slides.length);};
- const quickAdd:{kind:DisplayKind;label:string}[]=[{kind:'announcement',label:'Text'},{kind:'image',label:'Picture'},{kind:'video',label:'Video'},{kind:'rooms',label:'Study rooms'},{kind:'mothers-love',label:"Mother's Love"},{kind:'notices',label:'Announcements'},{kind:'serving',label:'Serving today'}];
+ const quickAdd:{kind:DisplayKind;label:string}[]=[{kind:'announcement',label:'Text'},{kind:'image',label:'Picture'},{kind:'video',label:'Video'},{kind:'rooms',label:'Study rooms'},{kind:'mothers-love',label:"Mother's Love"},{kind:'notices',label:'Announcements'}];
  const updateRow=(index:number,s:DisplaySlide,row:number,patch:Partial<{time:string;label:string}>)=>
   change(index,{rows:(s.rows??[]).map((v,j)=>j===row?{...v,...patch}:v)});
  const fields=(index:number,s:DisplaySlide)=> <div className="cd-fields">
@@ -238,7 +238,6 @@ export default function DisplayManager(){
    onChange={e=>change(index,{serviceDuration:e.target.value===''?undefined:Number(e.target.value)})}/></label>}
   {s.kind==='mothers-love'&&<p className="ui-hint cd-span">The song plays during this slide. The optional service duration applies from one hour before to one hour after a service. New recognitions jump to this slide. If it fails to load, playback continues.</p>}
   {s.kind==='notices'&&<p className="ui-hint cd-span">Shows notices marked “Show on the church TV”, pinned first. Group, unit and department notices stay private. The TV skips this slide when empty.</p>}
-  {s.kind==='serving'&&<p className="ui-hint cd-span">Shows today’s services and the departments serving, without names. The TV skips this slide when no services remain.</p>}
   {s.kind==='rooms'&&<p className="ui-hint cd-span">Shows current and upcoming room times. Booker names stay private.</p>}
   {(s.kind==='schedule'||s.kind==='event')&&<label className="ui-field">Date<input className="ui-input" type="date" value={s.date||''} onChange={e=>change(index,{date:e.target.value})}/></label>}
   {s.kind==='event'&&<><label className="ui-field">Event time<input className="ui-input" value={s.time||''} maxLength={72} onChange={e=>change(index,{time:e.target.value})}/></label><label className="ui-field">Location<input className="ui-input" value={s.location||''} maxLength={72} onChange={e=>change(index,{location:e.target.value})}/></label></>}

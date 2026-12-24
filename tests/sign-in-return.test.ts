@@ -40,7 +40,6 @@ const fixedPages=new Map([
  ['members-manage','/members/manage?tab=manage'],
  ['members-people','/members/manage?tab=people'],
  ['members-profile','/members/manage?tab=profile'],
- ['members-help-card','/members/help-card'],
 ]);
 test('Studio and account returns resolve only to fixed internal destinations',()=>{
  for(const [name,destination] of fixedPages){
@@ -97,6 +96,6 @@ test('every sign-in link in an app names a real page on the list',()=>{
  assert.ok(used.has('talk-activity'));
  assert.ok(!used.has('guidance-teachers'));
  assert.equal(returnPath('guidance-teachers'),'/modules/worship-duty');
- for(const name of ['studio','studio-workbench','members-manage','members-help-card'])assert.ok(used.has(name));
- assert.equal(used.size,16);
+ for(const name of ['studio','studio-workbench','members-manage'])assert.ok(used.has(name));
+ assert.equal(used.size,15);
 });

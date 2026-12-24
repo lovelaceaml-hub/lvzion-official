@@ -11,7 +11,7 @@ import Picker from './picker';
 import {EmptyState,Glass,Row,SearchField,SectionHeader,Tag} from './ui-kit';
 import {ShieldCheck,UsersRound} from './home-icons';
 import {postJson} from '../lib/post-json';
-import {loadBatches,namesFromPaste,parseRosterReview,readinessLines,type Drive,type MatchCommand,type MatchRow,type RosterReview} from '../lib/onboarding-drive';
+import {loadBatches,namesFromPaste,parseRosterReview,type Drive,type MatchCommand,type MatchRow,type RosterReview} from '../lib/onboarding-drive';
 
 type Props={drive:Drive;reload:()=>Promise<void>};
 type Filter='todo'|'queue'|'done';
@@ -51,12 +51,6 @@ export default function OnboardingDrive({drive,reload}:Props){
  const ready=drive.readiness;
  return <div className="drive">
   {message&&<p role="status" className="ui-notice member-message">{message}</p>}
-  <section aria-labelledby="drive-ready-title"><SectionHeader id="drive-ready-title" title="Readiness"/>
-   <dl className="member-metrics" aria-label="Drive readiness">{readinessLines(ready).map(l=><div key={l.label}><dt>{l.label}</dt><dd>{l.value}</dd>{l.note&&<dd className="member-metric-note">{l.note}</dd>}</div>)}</dl>
-  </section>
-
-  <p className="fine-print"><a className="ui-link" href="/members/help-card">Lobby help card</a> · print it for the church lobby. The QR opens Request access.</p>
-
   {drive.approval&&<Glass className="member-card member-callout"><ShieldCheck size={24}/><div><strong>Approved{drive.approval.approvedBy?` by ${drive.approval.approvedBy}`:''}</strong><p>{drive.approval.rows} names, {new Date(drive.approval.approvedAt).toLocaleDateString(undefined,{month:'long',day:'numeric'})}. The list is locked.{drive.owner?' Withdraw the approval to change it.':''}</p>
    {drive.owner&&<WithdrawForm busy={busy} onSend={note=>send({action:'withdraw',note},'Approval withdrawn. The list is open again.')}/>}</div></Glass>}
 

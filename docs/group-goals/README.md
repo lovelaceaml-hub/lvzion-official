@@ -3,6 +3,16 @@
 Requested by Anthony on December 2, 2026. Status: **live on https://lvz.app since December 2, 2026** (Apps, Our Group). Never yet verified: a real signed-in group using it, and a physical phone.
 Released from main `9b14db3` (PR #111): migrations `20261202180000_group_goals` and `20261202190000_group_hub` applied and read back on December 2, 2026; production deployment `dpl_FvUYmhYhHrEi9vB5om4czCjAHtUy`.
 
+## Phone and Duo check, December 24, 2026
+
+Every section and the Add and Log sheets were checked on the real page in a simulated browser (Chromium, fictional data) as a group
+leader, a unit leader and a member: iPhone (390 by 844) upright and sideways, a 320 wide phone, and both iPhone Duo screens (466 by
+678 and 669 by 951) upright and sideways, with the leader also in dark. No sideways scrolling, nothing hidden behind the
+bottom bar at the end of a page, and every sheet opened, reached its Save button and closed. Fixed: the assign picker sat out of line
+in Care, Log activity had no space between rows, the last section was cut off on the open Duo, one student count looked selected, and
+the pin checkbox was too small to tap easily. At 320 wide one long picker label ends in dots. Not checked: a physical phone or Duo,
+the on-screen keyboard and a real signed-in group.
+
 ## Group merge (one app plan, build thread B1, December 18, 2026)
 
 Our Group and the group parts of Groups & Gospel Planning are now one module and one tile, **Our Group**

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readPilotRooms} from '../../lib/assistant/pilot-rooms.ts';
+import {roomProposal} from '../../lib/assistant/proposal-details.ts';
 import {answerQuestion,type Ai,type AiRequest,type AiResponse} from '../../lib/assistant/planner.ts';
 
 const today='2026-12-22';
@@ -25,6 +26,18 @@ test('the shared Rooms grid honors grace and excludes inactive rooms, holds, end
  assert.doesNotMatch(opening.text,/Inactive|private|Fictional|11:00 AM/);
  assert.equal((await read({...rooms,nowMinute:621})).status,'empty');
  assert.equal((await read({...rooms,startGrace:0})).status,'empty');
+});
+
+test('a member with no group hears the free times and what is needed to reserve',async()=>{
+ const checked=await read({...base,canReserve:false});
+ assert.equal(checked.status,'open');
+ assert.match(checked.text,/^Free on Dec 22, 2026, Las Vegas time\. You can reserve once a leader adds you to a group\./);
+ assert.match(checked.text,/Demo Room at/);
+ assert.doesNotMatch((await read({...base,canReserve:true})).text,/adds you to a group/);
+ assert.equal((await read({...base,canReserve:'no'})).status,'unavailable');
+ const command={requestId:'fixture',action:'reserve' as const,resourceIds:[room.id],day:today,start:630,end:660,purpose:'contact' as const,detail:'Fictional'};
+ assert.deepEqual(roomProposal(command,{...base,canReserve:false}),{error:'You can reserve once a leader adds you to a group.'});
+ assert.ok('changes' in roomProposal(command,{...base,canReserve:true}));
 });
 
 test('readiness, pause and first date override physically free slots',async()=>{

@@ -27,6 +27,7 @@ Open **Manage › LVZ Studio** as the owner. Check operational status and the jo
 - **My Week** (Home, then **Week**) shows your duties, room bookings and morning prayer turns for seven days, with what is next at the top. **I can't make it** tells your leader and shows the duty to trained teammates as needing cover. Only the leaders of that duty see your reason, and you stay on the duty until your leader answers. **Open duties that need cover** lists only duties you are trained and free for: **I can cover** sends an offer and the leader decides. **People to follow up with** are your own follow-ups from Contacts. **Add to my calendar** saves the shown week as a calendar file; it does not update by itself.
 - **Home cards** sit below Today on Home. **Get set up** offers to add LV Zion to your Home Screen and turn on notifications, and goes away once both are done. **Services** lists the published worship service times for the next seven days. **Next duty**, **Rooms free now** and **Mother's Love** appear when they have something to show. **Hide** removes a card on this device, and Settings, then **Home cards**, brings it back.
 - Every page has the same bottom bar of four icon tabs for that app (on a short or sideways screen they stand in a rail at the side).
+- **Search** (the magnifying glass at the top right) looks through the whole app at once: apps, your chats with Little, people in your group (and the members you manage), announcements, posts in your Talk spaces, services in the next 90 days and, for presiders and song editors, songs. Type at least two letters and tap a result to open it. It only finds what you can already open. Contacts, prayer and care requests, student notes and room bookings are never in it. Available after the release that includes it.
 - **Apps** (the grid button at the top right) lists every app you can open, with **Find an app** to search and **Favorites**. Tap the pin on an app to keep up to eight favorites, and **Edit favorites** to change their order; Home's **Quick access** shows them. It is the same sheet on every page, and your favorites follow you to your other devices.
 - **More** holds that app's other sections, plus **My profile**, **Appearance** (System, Light or Dark) and **Install app** (add LV Zion to your phone's home screen).
 - Times are Las Vegas time throughout.
@@ -37,7 +38,7 @@ Every approved app is open to every signed-in member. You see your own private r
 
 ### Study Rooms
 
-LVZ booking opens after the owner sets both switch dates. Until then, use the [current booking site](https://lvrooms.web.app). Once LVZ booking opens, you can reserve rooms, whiteboards and TVs. Choose Rooms, Whiteboards or TVs and a date (today and the next three days), tap an open half-hour between 10:00 AM and 11:00 PM, then **Reserve**. Pick a purpose (Contact, New Member or Other) and add up to one room, one whiteboard and one TV. **Bookings** lists your reservations, where you can change, end early or cancel them. A free time that just began can still be reserved for 20 minutes. A placed member may see a short name and purpose. Unassigned members see Reserved. Contact and New Member details stay private. If the page says reservations are paused, booking is closed for maintenance. Group leaders also see **Who can book** for groups they lead. [Study Rooms guide](study-rooms/README.md)
+LVZ booking opens after the owner sets both switch dates. Until then, use the [current booking site](https://lvrooms.web.app). Once LVZ booking opens, members in a group can reserve rooms, whiteboards and TVs. If a leader has not added you to a group yet, you can see which times are free. Choose Rooms, Whiteboards or TVs and a date (today and the next three days), tap an open half-hour between 10:00 AM and 11:00 PM, then **Reserve**. Pick a purpose (Contact, New Member or Other) and add up to one room, one whiteboard and one TV. **Bookings** lists your reservations, where you can change, end early or cancel them. A free time that just began can still be reserved for 20 minutes. A placed member may see a short name and purpose. Unassigned members see Reserved. Contact and New Member details stay private. If the page says reservations are paused, booking is closed for maintenance. Group leaders also see **Who can book** for groups they lead. [Study Rooms guide](study-rooms/README.md)
 
 Check which site accepts reservations for the date before booking. The [switch checklist](study-rooms/README.md#getting-ready-to-replace-the-old-booking-page) covers the transition.
 
@@ -55,7 +56,7 @@ Eligible members can request an open hosting date. **Me** shows your requests an
 
 ### Church Display
 
-Managers prepare the lobby TV: add text, picture, video, study-room, Mother's Love, Announcements (from the Announcements app) and Serving today (departments, no names) slides, approve and publish the playlist, and manage screens. Other members see a notice that their account cannot manage displays. The TV page is [lvz.app/display](https://lvz.app/display). [Church Display guide](continuous-display/README.md)
+Managers prepare the lobby TV: add text, picture, video, study-room, Mother's Love and Announcements (from the Announcements app) slides, approve and publish the playlist, and manage screens. Other members see a notice that their account cannot manage displays. The TV page is [lvz.app/display](https://lvz.app/display). [Church Display guide](continuous-display/README.md)
 
 ### Worship Duty
 
@@ -150,7 +151,7 @@ Open Home, **More**, **Manage**, then **Open management tools** ([Member managem
 
 ### Match list (group leaders, pastoral staff, member administrators)
 
-**Manage › Match list** pairs each name from the old duty app with the member record it belongs to. A **Suggested** record only means the names are the same; check that it is really the same person, then tap **Confirm**, or pick the right record and tap **Match to this record**. If you are not sure, write a short reason and tap **Not this person or not sure**: the name waits in the **Queue** for another leader. The owner adds the names, can leave a name out and approves the finished list, which locks it. The top of the page shows how many members can already sign in. **Lobby help card** prints a QR that opens **Request access** for members who have no login yet.
+**Manage › Match list** pairs each name from the old duty app with the member record it belongs to. A **Suggested** record only means the names are the same; check that it is really the same person, then tap **Confirm**, or pick the right record and tap **Match to this record**. If you are not sure, write a short reason and tap **Not this person or not sure**: the name waits in the **Queue** for another leader. The owner adds the names, can leave a name out and approves the finished list, which locks it.
 
 ### Duplicates (pastoral staff, member administrators)
 

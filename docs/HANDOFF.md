@@ -27,10 +27,11 @@ Both production domains ran [`51178f0d`](https://github.com/lovelaceaml-hub/lvzi
 
 ### Duty reminder wording, database only, December 24, 07:11 UTC
 
-`20261225070000_worship_duty_reminder_text.sql` was applied as hosted version `20261224071104` (169 hosted changes), with no new app build. The project coordinator decided it. It lets the evening-before phone reminder name the service and place of a duty. **Its switch is off**, so the wording is unchanged; turning it on needs Anthony's yes ([how](notifications/README.md#duty-reminders-with-the-place-switch-off)).
+`20261225070000_worship_duty_reminder_text.sql` was applied as hosted version `20261224071104` (169 hosted changes), with no new app build. The project coordinator decided it. It lets the evening-before phone reminder name the service and place of a duty. **The switch was turned on at 16:30 UTC the same day**, by the coordinator's decision: wording only, with no change to who gets reminders or when ([how, and how to switch back](notifications/README.md#duty-reminders-with-the-place)).
 
-- **Checked.** An independent review before applying found nothing blocking. Read back: both functions match the tested file, the switch is off, nothing was queued or sent, and no phone was registered. The [Live check](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/51533423312) passed. The first sender run afterwards (07:15 UTC) answered 200 with nothing claimed or delivered.
+- **Checked.** An independent review before applying found nothing blocking. Read back: both functions match the tested file, the switch was off, nothing was queued or sent, and no phone was registered. The [Live check](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/51533423312) passed. The first sender run afterwards (07:15 UTC) answered 200 with nothing claimed or delivered.
 - **Undo.** `scripts/rollback/worship-duty-reminder-text.sql`, tested to restore the earlier functions exactly.
+- **After switching on.** Before: 0 phones, 0 queued messages, 0 duties linked to a member. The wording was worked out read-only for every duty at every upcoming service: none lacks a place and the longest is 77 characters. The [Live check](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/51625328102) passed, and the 16:35 UTC sender run answered 200 with nothing claimed or delivered.
 - **Not checked.** A real phone receiving any reminder, and the full suite.
 
 ### Slide end date release, December 24, 01:44 UTC
@@ -74,7 +75,9 @@ Since December 23 the [private details check](PLATFORM.md#private-details-check)
 
 Everything below is on in production: Home and Manage v1, the Talk layout with Activity and Settings, Talk reports, prayer counts, leader rooms, phone notifications with the five-minute sender, private calendar links, invitation controls, separate Work Mission teams, and Little Assistant for every signed-in member. [PLATFORM.md](PLATFORM.md#settings) lists the setting behind each one.
 
-Still off or waiting: both Study Rooms switch dates, the church TV reading LVZ room bookings, duty swaps (checked in the database on December 23), and duties attached to LVZ accounts. In the database but switched off: [duty reminders that name the service and place](notifications/README.md#duty-reminders-with-the-place-switch-off), until Anthony says yes. The plain evening-before reminder is on, but no member had a registered phone on December 24.
+Merged, waiting for the coordinator's release: Study Rooms needs a group before a new reservation (`20261226020000_study_rooms_group_to_reserve.sql`, [rule](study-rooms/README.md#who-can-do-what)). The database change and the app build work in either order.
+
+Still off or waiting: both Study Rooms switch dates, the church TV reading LVZ room bookings, duty swaps (checked in the database on December 23), and duties attached to LVZ accounts. Duty reminders the evening before are on and name [the service and place](notifications/README.md#duty-reminders-with-the-place), but no member had a registered phone on December 24.
 
 ## Where each app stands
 
@@ -105,7 +108,7 @@ Signed-in members can open approved apps, including members awaiting placement. 
 | Study Rooms | [/modules/study-rooms](https://lvz.app/modules/study-rooms) | 2026-10-14 | [Study Rooms](study-rooms/README.md) | A real signed-in booking; a group leader using Who can book |
 | Contacts | [/modules/contacts](https://lvz.app/modules/contacts) | 2026-10-14 (owner only), every member since 2026-10-24 | [Contacts](contacts/README.md) | A non-owner member's workspace on lvz.app |
 | Work Mission · Morning Prayer | [/modules/work-mission-prayer](https://lvz.app/modules/work-mission-prayer) | 2026-10-14 | [Work Mission](morning-prayer/README.md) | A member joining a real meeting |
-| Church Display | [/modules/continuous-display](https://lvz.app/modules/continuous-display), TV at [/display](https://lvz.app/display) | 2026-10-14; pictures, videos, rooms and Mother's Love since 2026-11-13; Announcements and Serving today slides released 2026-12-18 | [Church Display](continuous-display/README.md) | A paired physical TV |
+| Church Display | [/modules/continuous-display](https://lvz.app/modules/continuous-display), TV at [/display](https://lvz.app/display) | 2026-10-14; pictures, videos, rooms and Mother's Love since 2026-11-13; Announcements slides released 2026-12-18 | [Church Display](continuous-display/README.md) | A paired physical TV |
 | Worship Duty | [/modules/worship-duty](https://lvz.app/modules/worship-duty) | 2026-10-24 | [Worship Duty](worship-duty/README.md) | A member reading an assigned duty in LVZ |
 | Event Invitation and Registration | [/modules/concert](https://lvz.app/modules/concert), public [/concert/rsvp](https://lvz.app/concert/rsvp) | 2026-11-12 | [Concert](concert/README.md) | How many people answered the survey (229 thank-you emails were accepted December 7 and 8) |
 | Mother's Love | [Feed](https://lvz.app/mothers-love) and [app](https://lvz.app/modules/mothers-love) | Handover complete December 22 UTC | [Mother's Love](mothers-love/README.md) | A real recognition submitted after the switch and a physical TV |
@@ -125,6 +128,7 @@ Groups & Gospel Planning became part of Our Group and Preaching on December 18. 
 - **Worship Duty.** Finish matching names, then plan a separate writer cutover. Edits stay in the existing duty app until then. [Reconciliation](worship-duty/README.md#production-reconciliation)
 - **Work Mission.** Each team's leaders enter their first 2027 dates and Zoom link. [Setup runbook](morning-prayer/SWITCH-RUNBOOK.md)
 - **Preaching.** All 290 public places are loaded on the hosted database (December 24, 2026, after Anthony's yes): 9 regions, 134 areas, one `place.add` audit row each, added as the owner. [Preaching guide](preaching/README.md)
+- **Mass email limit.** 100 of the 220 concert day-before reminders were never sent; all 229 thank-you emails are marked sent (checked December 24). The cause is not recorded, and the 100 a day mail limit is a likely one. Settle this before any mass email ([concert guide](concert/README.md)).
 - **Real devices.** Signed-in checks for every app (last column above), a phone receiving a notification, a subscribed calendar, a physical Duo and the lobby TV.
 - **Approved one-time data moves** follow the dated exceptions in [AGENTS.md](../AGENTS.md). Every run on the hosted database needs Anthony's yes for that run.
 

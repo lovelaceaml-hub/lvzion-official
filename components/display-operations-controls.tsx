@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useRef,useState,type ComponentProps,type ReactNode} from 'react';
-import {Bell,CalendarDays,Clock3,DoorOpen,FileText,Film,Heart,ImageIcon,MapPin,Plus,Settings,Sun,UsersRound} from './home-icons';
+import {Bell,CalendarDays,Clock3,DoorOpen,FileText,Film,Heart,ImageIcon,MapPin,Plus,Settings,Sun} from './home-icons';
 import Picker from './picker';
 import {SectionHeader,Tag} from './ui-kit';
 import type {ChurchOffset,DisplayKind,DisplaySlide} from '../lib/continuous-display/live-contract';
@@ -17,7 +17,6 @@ export function KindIcon({kind,size=22}:{kind:DisplayKind;size?:number}){
  if(kind==='video')return <Film size={size}/>;
  if(kind==='rooms')return <DoorOpen size={size}/>;
  if(kind==='notices')return <Bell size={size}/>;
- if(kind==='serving')return <UsersRound size={size}/>;
  return <FileText size={size}/>;
 }
 /** Compact disclosure with the current setting beside its label. */
