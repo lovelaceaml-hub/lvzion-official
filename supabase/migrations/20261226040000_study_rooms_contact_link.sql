@@ -54,7 +54,7 @@ grant execute on function app_private.study_room_contacts(),public.study_room_co
 -- The booking command keeps every rule. This only takes contactId off the request, checks it and saves the link.
 create function app_private.study_room_command_linked(p_command jsonb) returns jsonb
  language plpgsql volatile security definer set search_path='' as $$
-declare a uuid;act text;contact uuid;cmd jsonb:=p_command;result_data jsonb;b app_private.study_bookings%rowtype;
+declare a uuid:=app_private.current_member_id();act text;contact uuid;repeated boolean;cmd jsonb:=p_command;result_data jsonb;b app_private.study_bookings%rowtype;
 begin
  perform pg_advisory_xact_lock(741085);
  if p_command is not null and jsonb_typeof(p_command)='object' then
@@ -62,7 +62,6 @@ begin
   delete from app_private.study_booking_contacts c using app_private.study_bookings o
    where o.id=c.booking_id and o.book_day<(app_private.study_clock() at time zone 'America/Los_Angeles')::date-56;
   if p_command ? 'contactId' then
-   a:=app_private.current_member_id();
    if a is null then raise exception 'Not authorized' using errcode='42501';end if;
    if act is null or act not in ('reserve','takeover','reschedule') or p_command->>'purpose' is distinct from 'contact'
     or jsonb_typeof(p_command->'contactId')<>'string' or p_command->>'contactId'!~*'^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$'
@@ -74,15 +73,18 @@ begin
    cmd:=(p_command-'contactId')||jsonb_build_object('detail','Private contact');
   end if;
  end if;
+ -- A repeated request only gets its earlier answer back, so it never changes a link.
+ repeated:=exists(select 1 from app_private.study_request_receipts r where r.member_id=a and r.request_id::text=lower(p_command->>'requestId'));
  result_data:=app_private.study_room_command(cmd);
- if act in ('reserve','takeover','reschedule') then
+ if act in ('reserve','takeover','reschedule') and not repeated then
   select * into b from app_private.study_bookings where id=(result_data->>'bookingId')::uuid;
-  if b.purpose='contact' and b.private_detail='Private contact' then
-   if contact is not null and b.member_id=a then
+  -- Only the booker changes their link. A manager's change leaves it, and the booker sees it while the purpose is Contact.
+  if b.member_id=a and b.purpose='contact' and b.private_detail='Private contact' then
+   if contact is not null then
     insert into app_private.study_booking_contacts(booking_id,contact_id) values(b.id,contact)
     on conflict (booking_id) do update set contact_id=excluded.contact_id,linked_at=clock_timestamp();
    end if;
-  else
+  elsif b.member_id=a then
    -- A typed name or another purpose replaces the link.
    delete from app_private.study_booking_contacts where booking_id=b.id;
   end if;
@@ -101,7 +103,7 @@ declare result_data jsonb:=app_private.study_room_schedule(p_day);a uuid:=app_pr
 begin
  select jsonb_object_agg(b.id,jsonb_build_object('id',c.id,'name',c.name)) into links
   from app_private.study_bookings b join app_private.study_booking_contacts l on l.booking_id=b.id
-  cross join lateral app_private.study_own_contacts(a,l.contact_id) c where b.book_day=p_day and b.member_id=a;
+  cross join lateral app_private.study_own_contacts(a,l.contact_id) c where b.book_day=p_day and b.member_id=a and b.purpose='contact';
  if links is null then return result_data;end if;
  return jsonb_set(result_data,'{bookings}',(select jsonb_agg(case when (x->>'mine')::boolean and links ? (x->>'id')
    then x||jsonb_build_object('contact',links->(x->>'id')) else x end order by o)
