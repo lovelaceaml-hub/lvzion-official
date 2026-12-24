@@ -5,6 +5,7 @@ import { cookies } from 'next/headers';
 import { settings } from './config';
 import { saveSessionCookies, sessionCookieOptions } from '../session-refresh.ts';
 import { recordingFetch } from '../failure-log.ts';
+import { checkMember } from '../member-check.ts';
 // Every server call to Supabase goes through this, so a refused or failed read leaves a line in the log.
 const recorded={fetch:recordingFetch()};
 export async function userClient() {
@@ -26,10 +27,5 @@ export async function memberClient() {
  try {return await requireMember();} catch {return null;}
 }
 export async function requireMember() {
- const client=await userClient();
- const {data,error}=await client.auth.getUser();
- if (error || !data.user) throw new Error('Sign in required.');
- const member=await client.rpc('my_membership_id');
- if (member.error || !member.data) throw new Error('Membership access unavailable.');
- return client;
+ return checkMember(await userClient());
 }
