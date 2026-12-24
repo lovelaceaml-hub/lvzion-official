@@ -11,13 +11,22 @@ test('the owner points at a real page, changes it, compares, saves and sends', a
  const user = {id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', aud: 'authenticated', role: 'authenticated', email: 'studio-test@example.invalid', app_metadata: {}, user_metadata: {}};
  const items = new Map<string, Record<string, unknown>>(), wrote: string[] = [];
  let owner = false, broken = false;
+ const memberId = 'aaaaaaaa-aaaa-4aaa-8aaa-bbbbbbbbbbbb', asked: string[] = [], seen = new Set<string>();
+ const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
+ const sessionFor = (who: typeof user) => {
+  const expires_at = Math.floor(Date.now() / 1000) + 3600, payload = encode({alg: 'HS256', typ: 'JWT'}) + '.' + encode({sub: who.id, aud: who.aud, exp: expires_at});
+  return {access_token: payload + '.' + createHmac('sha256', 'x').update(payload).digest('base64url'), refresh_token: 'fictional', expires_at, expires_in: 3600, token_type: 'bearer', user: who};
+ };
  const auth = createServer(async (request, response) => {
   response.setHeader('Content-Type', 'application/json');
   const url = request.url || '', chunks: Buffer[] = [];
   for await (const chunk of request) chunks.push(chunk as Buffer);
   const input = chunks.length ? JSON.parse(Buffer.concat(chunks).toString() || '{}') : {};
   const deny = () => response.writeHead(403).end(JSON.stringify({code: '42501', message: 'Private upstream detail'}));
-  if (url === '/auth/v1/user') return response.end(JSON.stringify(user));
+  // The made-up member's sign-in: a link made for its address alone, then a session of its own.
+  if (url.startsWith('/auth/v1/admin/generate_link')) { asked.push(input.type + ' ' + input.email); return response.end(JSON.stringify({...user, id: memberId, email: input.email, action_link: 'http://127.0.0.1/x', email_otp: '1', hashed_token: 'fictional-hash', verification_type: 'recovery', redirect_to: ''})); }
+  if (url.startsWith('/auth/v1/verify')) return response.end(JSON.stringify(sessionFor({...user, id: memberId, email: 'test-member@check.lvz.invalid'})));
+  if (url === '/auth/v1/user') { const who = JSON.parse(Buffer.from(String(request.headers.authorization).split('.')[1] || '', 'base64url').toString() || '{}').sub; seen.add(who); return response.end(JSON.stringify(who === memberId ? {...user, id: memberId, email: 'test-member@check.lvz.invalid'} : user)); }
   if (url === '/rest/v1/rpc/my_membership_id') return response.end(JSON.stringify(user.id));
   if (url === '/rest/v1/rpc/member_initials') return response.end(JSON.stringify('SE'));
   if (url === '/rest/v1/rpc/module_switches') return owner ? response.end('{"modules":[]}') : deny();
@@ -39,7 +48,8 @@ test('the owner points at a real page, changes it, compares, saves and sends', a
  const origin = 'http://127.0.0.1:' + port;
  const child = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', port], {
   env: {...process.env, LVZ_MEMBER_SYSTEM_ENABLED: 'true', LVZ_SELF_SERVICE_SIGNUP_ENABLED: 'false', LVZ_DATABASE_ENV: 'local', LVZ_LOCAL_INTEGRATION: 'true', LVZ_APP_ORIGIN: origin,
-   NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:54321', NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'fictional-loopback-key'}, stdio: 'ignore'});
+   NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:54321', NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'fictional-loopback-key',
+   SUPABASE_SECRET_KEY: 'fictional-loopback-secret', LVZ_RATE_LIMIT_SECRET: 'fictional-rate-limit-secret-for-tests-only'}, stdio: 'ignore'});
  const shot = async (name: string) => { if (process.env.LVZ_SHOTS) await page.screenshot({path: `${process.env.LVZ_SHOTS}/${name}.png`}); };
  try {
   await expect.poll(() => fetch(origin + '/api/studio/map').then(r => r.status).catch(() => 0), {timeout: 40_000}).toBe(401);
@@ -49,15 +59,15 @@ test('the owner points at a real page, changes it, compares, saves and sends', a
    for (const path of ['/api/studio/workbench']) expect((await context.request.get(origin + path)).status()).toBe(401);
    expect((await post('/api/studio/workbench', {action: 'archive', id, archived: true})).status()).toBe(401);
    expect((await post('/api/studio/assist', {note: 'x'})).status()).toBe(401);
+   expect((await post('/api/studio/viewer', {})).status()).toBe(401);
    await page.goto(origin + '/studio/workbench');
    await expect(page.getByRole('link', {name: 'Sign in to LV Zion'})).toHaveAttribute('href', '/sign-in?continue=studio-workbench');
-   const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url'), expires_at = Math.floor(Date.now() / 1000) + 3600;
-   const payload = encode({alg: 'HS256', typ: 'JWT'}) + '.' + encode({sub: user.id, aud: user.aud, exp: expires_at});
-   await context.addCookies([{name: 'sb-127-auth-token', url: origin, httpOnly: true, value: 'base64-' + encode({access_token: payload + '.' + createHmac('sha256', 'x').update(payload).digest('base64url'),
-    refresh_token: 'fictional', expires_at, expires_in: 3600, token_type: 'bearer', user})}]);
+   await context.addCookies([{name: 'sb-127-auth-token', url: origin, httpOnly: true, value: 'base64-' + encode(sessionFor(user))}]);
    for (const path of ['/api/studio/map', '/api/studio/workbench']) { const r = await context.request.get(origin + path); expect(r.status(), path).toBe(403); expect(await r.text()).not.toContain('upstream'); }
    expect((await post('/api/studio/workbench', {action: 'archive', id, archived: true})).status()).toBe(403);
    expect((await post('/api/studio/assist', {note: 'x'})).status()).toBe(403);
+   expect((await post('/api/studio/viewer', {})).status()).toBe(403);
+   expect(asked).toEqual([]);
    await page.goto(origin + '/studio/workbench');
    await expect(page.getByText('Studio is available to the LV Zion owner.')).toBeVisible();
    await expect(page.locator('iframe')).toHaveCount(0);
@@ -192,10 +202,24 @@ test('the owner points at a real page, changes it, compares, saves and sends', a
    await shot('wide-found');
    await explorer.getByRole('searchbox').fill('');
    await page.goto(origin + '/studio/workbench?page=/members');
-   await page.getByLabel('Seen as').selectOption('out');
+   seen.clear(); await page.getByLabel('Seen as').selectOption('out');
+   const apart = () => page.locator('iframe').first().evaluate(f => (f as HTMLIFrameElement & {contentWindow: {credentialless?: boolean}}).contentWindow.credentialless);
+   await expect.poll(apart).toBe(true);
    // The signed-out frame carries no session: Home sends a visitor to sign in or offers it.
    await expect(shown.getByRole('link', {name: /sign in/i}).or(shown.getByRole('button', {name: /sign in/i})).first()).toBeVisible({timeout: 15_000});
    await shot('wide-signed-out');
+   // The made-up member signs in inside the frame alone, by its fixed address, and the owner stays signed in outside it.
+   const mine = await context.cookies(origin); seen.clear();
+   await page.getByLabel('Seen as').selectOption('member');
+   await expect.poll(() => seen.has(memberId), {timeout: 15_000}).toBe(true);
+   expect(await apart()).toBe(true); await page.waitForTimeout(500); seen.clear();
+   await shown.locator('body').evaluate(() => fetch('/api/members/avatar')); expect([...seen]).toEqual([memberId]);
+   await expect(page.getByText('could not sign in')).toHaveCount(0);
+   expect([...new Set(asked)]).toEqual(['recovery test-member@check.lvz.invalid']);
+   expect(await context.cookies(origin)).toEqual(expect.arrayContaining(mine)); // the frame's own is listed beside it
+   seen.clear(); expect(await page.evaluate(() => fetch('/api/studio/workbench').then(r => r.status))).toBe(200);
+   expect(seen.has(user.id)).toBe(true);
+   await shot('wide-member');
   });
   expect(wrote).toEqual([]);
  } finally {

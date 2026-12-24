@@ -15,3 +15,5 @@ export const CORE_PAGES = [
 /** Public pages the workbench may show beside the core pages. */
 export const PUBLIC_PAGES = ['/sign-in', '/sign-up', '/reset-password', '/mothers-love/tv'] as const;
 export const WORKBENCH_PAGES: readonly string[] = [...CORE_PAGES, ...PUBLIC_PAGES];
+/** The made-up member Studio and the Live check sign in as. Its address gets no mail (docs/PLATFORM.md, Signed-in check). */
+export const TEST_MEMBER_EMAIL = 'test-member@check.lvz.invalid';

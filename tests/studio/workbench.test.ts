@@ -70,6 +70,6 @@ test('the pasted code carries the change and its label', () => {
 });
 test('the workbench writes only to its own store', () => {
   const files = [...readdirSync('components/studio').map(f => 'components/studio/' + f), 'app/studio/workbench/page.tsx'].filter(f => f.endsWith('.tsx')).map(f => readFileSync(f, 'utf8')).join('\n');
-  assert.deepEqual([...new Set([...files.matchAll(/['"`](\/api\/[\w/-]+)/g)].map(m => m[1]))].sort(), ['/api/studio/assist', '/api/studio/map', '/api/studio/workbench']);
+  assert.deepEqual([...new Set([...files.matchAll(/['"`](\/api\/[\w/-]+)/g)].map(m => m[1]))].sort(), ['/api/studio/assist', '/api/studio/map', '/api/studio/viewer', '/api/studio/workbench']);
   assert.match(files, /sandbox="allow-scripts allow-same-origin"/);
 });
