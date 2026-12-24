@@ -119,7 +119,8 @@ button.gg-row:hover{background:color-mix(in srgb,var(--lvz-ink) 6%,transparent)}
 .gg-pre{white-space:pre-wrap;overflow-wrap:anywhere}
 .gg-place{display:flex;align-items:center;gap:6px;color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm)}
 .gg-event .ui-segmented{margin:0;min-height:44px;flex:1 1 220px}
-.gg-assign{display:flex;align-items:center;min-width:0;margin-inline-end:auto}
+.gg-assign{display:flex;align-items:center;min-width:0}
+.gg-assign>*{margin:0}
 .gg-service{display:flex;flex-direction:column;gap:var(--lvz-space-2);padding:var(--lvz-space-3) 0;border-top:1px solid var(--lvz-line)}
 .gg-service:first-child{border-top:0}
 .gg-service .gg-actions{margin:0}
