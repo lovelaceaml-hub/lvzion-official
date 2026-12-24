@@ -21,7 +21,7 @@ Held, not to be applied: `20261226020000_study_rooms_group_to_reserve.sql` (it w
 
 One line each is in the [release history](#release-history). What still matters from them:
 
-- **Undo scripts.** `scripts/rollback/` holds one per database change since December 24. The two for December 23 are kept with the project files: `releases/2026-12-24-undo.sql` (Talk reads and Work Mission names) and `releases/2026-12-25-speed-undo.sql` (Worship Duty and Preaching reads). Each was tested to restore the earlier functions exactly.
+- **Undo scripts.** `scripts/rollback/` holds one per database change since December 24. The ones for December 23 (Talk reads, Work Mission names, and the Worship Duty, Talk and Preaching speed changes) are kept with the project files in `releases/`, named by date. Each was tested to restore the earlier functions exactly.
 - **Test logins.** Two made-up members check the live site ([signed-in check](PLATFORM.md#signed-in-check)). A leader login is held, because a leader's role opens real members' details. Removing their records is a deletion and needs Anthony's yes.
 - **Duty reminder wording** names the service and place since December 24, 16:30 UTC, by the coordinator's decision ([switch it back](notifications/README.md#duty-reminders-with-the-place)).
 - **Speed** is watched three ways: the [read cost guard](PLATFORM.md#read-cost-guard) before merge, the [Live check](PLATFORM.md#signed-in-check) on the site, and the [speed watch](PLATFORM.md#speed-watch) on the database. Announcements, Study Rooms, Our Group, Preaching and Contacts still hold few records, so their speed under load is unknown.
