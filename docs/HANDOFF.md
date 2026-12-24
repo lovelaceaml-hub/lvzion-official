@@ -10,12 +10,11 @@ Held, not to be applied: `20261226020000_study_rooms_group_to_reserve.sql` (it w
 
 ## Current release
 
-**December 24, 2026 20:31 UTC.** Both production domains run [`2683726c`](https://github.com/lovelaceaml-hub/lvzion-official/commit/2683726c00a54163656b0f49bc77b08c4a864ca4) on `dpl_EZMmmA6TLi3a7UDhAEQE7opMmLn1`. The rollback is `dpl_DsYoZ9DBn8v8DLWgcHniW9KhDHAp` (`563e5b1a`), which works with the new database changes in place. Anthony asked for it that day ("Go live now.").
+**December 24, 2026 23:34 UTC.** Both production domains run [`7f0089f0`](https://github.com/lovelaceaml-hub/lvzion-official/commit/7f0089f040241b49d93aa79a8811e8859ae2d27b) on `dpl_3zdK2dKHx2eTqLTNDs8Yz1tE4Scb`. The rollback is `dpl_EZMmmA6TLi3a7UDhAEQE7opMmLn1` (`2683726c`). The coordinator released it for Anthony's request of that day. No database changes.
 
-- **Included.** Pages open with fewer trips to the sign-in service: the app reads the sign-in token itself (#546) and the header reuses the member answer for one minute between pages (#547). Member routes share one sign-in helper (#549), unused styles and names are gone (#545), and the booking sheet part of #544.
-- **Database, applied first.** `sign_in_refuses_banned`, `worship_board_duty_once` and `worship_manage_grant_first`, hosted versions `20261224202936`, `20261224202955` and `20261224202956` (176 hosted changes). No member sees a different answer. Undo: the files with those names in `scripts/rollback/`.
-- **Checked.** The [staged build](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/51661782208), all four changed functions against the tested ones, and the [Live check](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/51662017594) as both test logins. Signing out [ends the old sign-in at once](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/51662315173). Vercel showed no runtime errors.
-- **Not checked.** A real member signing in on a phone, and the full suite.
+- **Included (#556).** Little's "Ask me" [bubble](design/redesign-2026-12/LVZ-APP.md), one service per page in the Worship Duty [Schedule](worship-duty/README.md), and the floating side bar on the [closed Duo](design/iphone-duo/README.md).
+- **Checked.** The [staged build](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/51686849490), the [Live check](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/51687148422) as both test logins, and no runtime errors on Vercel in the first minutes. Browser checks with made-up data cover six screen sizes, both Duo screens included.
+- **Not checked.** The new layouts on a real phone or in Safari, and the full suite.
 
 ## Earlier releases of December 23 and 24
 
@@ -81,6 +80,7 @@ Groups & Gospel Planning became part of Our Group and Preaching on December 18. 
 
 Newest first. Each app's guide has its own detail.
 
+- 2026-12-24 23:34 UTC: Little's "Ask me" bubble, one service per page, floating bar on the closed Duo (#556), `7f0089f0`, `dpl_3zdK2dKHx2eTqLTNDs8Yz1tE4Scb`. No migrations.
 - 2026-12-24 20:31 UTC: faster sign-in check and header (#546, #547), shared sign-in helper (#549), unused styles out (#545), `2683726c`, `dpl_EZMmmA6TLi3a7UDhAEQE7opMmLn1`. Migrations `sign_in_refuses_banned`, `worship_board_duty_once`, `worship_manage_grant_first` (#552).
 - 2026-12-24 17:10 UTC: concert emails finish their list (#540), app search (#534), room use (#539), Our Group fixes (#537), `563e5b1a`, `dpl_DsYoZ9DBn8v8DLWgcHniW9KhDHAp`. Migrations `mass_email_finishes`, `app_search`, `study_rooms_use`.
 - 2026-12-24 07:20 UTC: who has not signed in yet (#530), `cbc843ab`, `dpl_CQQCHFDkDDeUJ5QX5HFBzkqtNqD8`. Migration `members_not_signed_in`. Database only, 07:11 UTC: `worship_duty_reminder_text` (#528).
