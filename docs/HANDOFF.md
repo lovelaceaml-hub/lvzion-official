@@ -23,10 +23,11 @@ Both production domains ran [`51178f0d`](https://github.com/lovelaceaml-hub/lvzi
 
 ### Duty reminder wording, database only, December 24, 07:11 UTC
 
-`20261225070000_worship_duty_reminder_text.sql` was applied as hosted version `20261224071104` (169 hosted changes), with no new app build. The project coordinator decided it. It lets the evening-before phone reminder name the service and place of a duty. **Its switch is off**, so the wording is unchanged; turning it on needs Anthony's yes ([how](notifications/README.md#duty-reminders-with-the-place-switch-off)).
+`20261225070000_worship_duty_reminder_text.sql` was applied as hosted version `20261224071104` (169 hosted changes), with no new app build. The project coordinator decided it. It lets the evening-before phone reminder name the service and place of a duty. **The switch was turned on at 16:30 UTC the same day**, by the coordinator's decision: wording only, with no change to who gets reminders or when ([how, and how to switch back](notifications/README.md#duty-reminders-with-the-place)).
 
-- **Checked.** An independent review before applying found nothing blocking. Read back: both functions match the tested file, the switch is off, nothing was queued or sent, and no phone was registered. The [Live check](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/51533423312) passed. The first sender run afterwards (07:15 UTC) answered 200 with nothing claimed or delivered.
+- **Checked.** An independent review before applying found nothing blocking. Read back: both functions match the tested file, the switch was off, nothing was queued or sent, and no phone was registered. The [Live check](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/51533423312) passed. The first sender run afterwards (07:15 UTC) answered 200 with nothing claimed or delivered.
 - **Undo.** `scripts/rollback/worship-duty-reminder-text.sql`, tested to restore the earlier functions exactly.
+- **After switching on.** Before: 0 phones, 0 queued messages, 0 duties linked to a member. The wording was worked out read-only for every duty at every upcoming service: none lacks a place and the longest is 77 characters. The [Live check](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/51625328102) passed, and the 16:35 UTC sender run answered 200 with nothing claimed or delivered.
 - **Not checked.** A real phone receiving any reminder, and the full suite.
 
 ### Slide end date release, December 24, 01:44 UTC
@@ -72,7 +73,7 @@ Everything below is on in production: Home and Manage v1, the Talk layout with A
 
 Merged, waiting for the coordinator's release: Study Rooms needs a group before a new reservation (`20261226020000_study_rooms_group_to_reserve.sql`, [rule](study-rooms/README.md#who-can-do-what)). The database change and the app build work in either order.
 
-Still off or waiting: both Study Rooms switch dates, the church TV reading LVZ room bookings, duty swaps (checked in the database on December 23), and duties attached to LVZ accounts. In the database but switched off: [duty reminders that name the service and place](notifications/README.md#duty-reminders-with-the-place-switch-off), until Anthony says yes. The plain evening-before reminder is on, but no member had a registered phone on December 24.
+Still off or waiting: both Study Rooms switch dates, the church TV reading LVZ room bookings, duty swaps (checked in the database on December 23), and duties attached to LVZ accounts. Duty reminders the evening before are on and name [the service and place](notifications/README.md#duty-reminders-with-the-place), but no member had a registered phone on December 24.
 
 ## Where each app stands
 
