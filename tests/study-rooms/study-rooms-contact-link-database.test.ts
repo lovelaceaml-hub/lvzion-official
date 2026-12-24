@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readdir,readFile} from 'node:fs/promises';
 import test from 'node:test';
 import {PGlite} from '@electric-sql/pglite';
-// The contact link on a room booking (20261226030000) and room use numbers (20261226020000), with the real Contacts
+// The contact link on a room booking (20261226030000) and room use numbers (20261226021000), with the real Contacts
 // tables. Fictional people only, in a disposable embedded database.
 const id=(n:number)=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const pilot='20261014224708_contacts_private_owner_pilot_v1.sql',STUDY='91000000-0000-4000-8000-000000000001';
@@ -28,7 +28,10 @@ test('a contact link is checked, private to the booker and never opens booking; 
   await run('supabase/migrations/'+pilot);
   const before=async()=>(await db.query<{n:string;d:string}>(`select oid::regprocedure::text n,md5(prosrc)||coalesce(proacl::text,'') d from pg_proc where proname in ('study_room_command','study_room_schedule') order by 1`)).rows;
   let earlier:unknown=null;
-  for(const p of all.filter(p=>p>pilot)){if(p.startsWith('20261226020000'))earlier=await before();await run('supabase/migrations/'+p);}
+  for(const p of all.filter(p=>p>pilot)){if(p.startsWith('20261226030000'))earlier=await before();await run('supabase/migrations/'+p);}
+  await db.query("insert into public.age_categories(id,name) values($1,'Fictional category')",[id(601)]);
+  await db.query("insert into public.church_groups(id,age_category_id,name) values($1,$2,'Fictional group')",[id(602),id(601)]);
+  await db.query('insert into public.member_placements(member_id,group_id,started_at) values($1,$2,now())',[member(BOOKER),id(602)]);
   await db.query("insert into app_private.module_access_grants(member_id,module_id,permission,reason,granted_by,granted_at) values($1,$2,'manager','Fictional manager',$3,now())",[member(MANAGER),STUDY,member(OWNER)]);
   for(const [n,owner,name] of [[1,BOOKER,'Fictional Andrea'],[2,BOOKER,'Fictional Bruno'],[3,OTHER,'Fictional Celia'],[4,BOOKER,'Fictional Dora']] as const)
    await db.query('insert into contacts_private.records(id,owner_member_id,display_name,phone) values($1,$2,$3,$4)',[contact(n),member(owner),name,'702-555-010'+n]);
@@ -63,6 +66,12 @@ test('a contact link is checked, private to the booker and never opens booking; 
    await as(MANAGER);assert.deepEqual(await one('select public.study_room_contacts() v'),[]);
    await admin();await db.exec("select set_config('request.jwt.claim.sub','',false),set_config('request.jwt.claims','{}',false);set role anon");
    await refused(()=>one('select public.study_room_contacts() v'),/permission/,'42501');
+  });
+
+  await t.test('a contact link does not bypass the group requirement',async()=>{
+   await as(OTHER);
+   await refused(()=>book(1,900,{contactId:contact(3)}),'A group is needed to reserve','42501');
+   assert.deepEqual(await links(),[]);
   });
 
   await t.test('only an own contact can be linked, and the refusal never says whether another exists',async()=>{
@@ -141,6 +150,8 @@ test('a contact link is checked, private to the booker and never opens booking; 
 
   await t.test('the undo scripts bring the earlier functions back exactly',async()=>{
    await admin();
+   await assert.rejects(()=>run('scripts/rollback/study-rooms-group-to-reserve.sql'),/Undo the Study Rooms contact link/);
+   await db.exec('rollback');
    await run('scripts/rollback/study-rooms-contact-link.sql');await run('scripts/rollback/study-rooms-use.sql');
    assert.deepEqual(await before(),earlier);
   });

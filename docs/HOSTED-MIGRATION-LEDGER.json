@@ -1898,7 +1898,7 @@
    "repository_version": "20261225070000",
    "source": "supabase/migrations/20261225070000_worship_duty_reminder_text.sql",
    "status": "applied",
-   "note": "The evening-before phone reminder can name the role, service and place of a member's own duty, behind worship_settings.duty_reminder_place (off). Same sender, recipients and one reminder per item. The switch is off; turning it on needs Anthony's yes.",
+   "note": "The evening-before phone reminder can name the role, service and place of a member's own duty, behind worship_settings.duty_reminder_place. Same sender, recipients and one reminder per item. The switch was turned on 2026-12-24 16:30 UTC by the coordinator's decision.",
    "source_sha256": "4cf04f75ad9bc400b3330e6c280b94caf0b7c655138ea24fef8dc651f6200b10",
    "hosted_version": "20261224071104",
    "applied_on": "2026-12-24",
@@ -1933,9 +1933,17 @@
    "source_sha256": "0b4fd450996a16a12f31652daefdd09221ddf0f1e25e07eb70ef85d82d39d70d"
   },
   {
-   "name": "study_rooms_use",
+   "name": "study_rooms_group_to_reserve",
    "repository_version": "20261226020000",
-   "source": "supabase/migrations/20261226020000_study_rooms_use.sql",
+   "source": "supabase/migrations/20261226020000_study_rooms_group_to_reserve.sql",
+   "status": "pending",
+   "note": "A new Study Rooms time needs a group, a leader appointment or manager access. Two functions replaced, one helper added; no bookings change. Undo: scripts/rollback/study-rooms-group-to-reserve.sql.",
+   "source_sha256": "e54e1e425a87aad82e9a656e94d5c1a3eb87a5fef8417fed8ce87a09ec18e890"
+  },
+  {
+   "name": "study_rooms_use",
+   "repository_version": "20261226021000",
+   "source": "supabase/migrations/20261226021000_study_rooms_use.sql",
    "status": "pending",
    "note": "One new read for room managers: counts and hours only. No tables. Undo: scripts/rollback/study-rooms-use.sql.",
    "source_sha256": "8f8ee644238de721d115dd5ce09a59e4aec514c4652c2cad4929639bed980d9d"

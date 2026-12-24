@@ -179,9 +179,3 @@
 .cd-notices[data-single] .cd-notice{border-top:0}
 .cd-notices[data-single] .cd-notice strong{font-size:4cqw}
 .cd-notices[data-single] .cd-notice span{font-size:2.8cqw;-webkit-line-clamp:4;line-clamp:4}
-/* Serving today: services and departments, no names (cd-f17). */
-.cd-serving-row{grid-template-columns:14cqw 1fr;row-gap:.4cqw}
-.cd-serving-row small{grid-column:2;font-size:2cqw;color:var(--lvz-ink-quiet)}
-/* Keep the serving list left of the slide art. */
-.cd-kind-serving .cd-rooms{max-width:58cqw}
-.cd-kind-serving .cd-serving-row span,.cd-kind-serving .cd-serving-row small{overflow-wrap:anywhere}

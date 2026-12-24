@@ -41,7 +41,7 @@ export default function Students({data,send,busy}:Props){
    <div className="gg-stack">
    <StatGrid label="Student counts">
     <StatTile label="Studying" value={count('studying')+count('preparing')} note="Including preparing" onClick={()=>setFilter('studying')}/>
-    <StatTile label="Baptized" value={count('baptized')} tone="accent" onClick={()=>setFilter('baptized')}/>
+    <StatTile label="Baptized" value={count('baptized')} onClick={()=>setFilter('baptized')}/>
    </StatGrid>
    <SearchField label="Search students or teachers" placeholder="Search names" maxLength={120} value={search} onChange={e=>setSearch(e.target.value)}/>
    <div className="gg-student-filters">

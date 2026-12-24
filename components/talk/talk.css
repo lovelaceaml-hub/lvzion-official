@@ -72,7 +72,7 @@
 .talk-round:hover,.talk-quick button:hover{background:var(--lvz-sunken)}
 .talk-send{display:grid;place-items:center;flex:none;width:var(--lvz-tap);min-height:var(--lvz-tap);padding:0;border:0;border-radius:50%;background:none;color:var(--lvz-ink)}
 .talk-send:disabled{color:var(--lvz-ink-faint)}
-.talk-pin-next{display:flex;align-items:center;gap:6px;padding:0 10px;color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm)}
+.talk-pin-next{display:flex;align-items:center;min-height:44px;gap:6px;padding:0 10px;color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm)}
 .talk-pending{display:flex;min-width:0;gap:6px;margin:0;padding:4px;overflow-x:auto;list-style:none;scroll-padding:4px}
 .talk-pending li{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:6px;flex:0 0 min(220px,100%);min-width:0;padding:2px 4px;border-inline-start:2px solid transparent}
 .talk-pending img{width:32px;height:32px;border-radius:8px;object-fit:cover}

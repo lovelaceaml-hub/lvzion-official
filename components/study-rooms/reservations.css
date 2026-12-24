@@ -54,6 +54,7 @@
 .sr-scroll td>button{background:var(--lvz-surface);color:var(--lvz-accent)}
 .sr-scroll td>button:hover:not(:disabled){background:var(--lvz-accent-soft)}
 .sr-scroll td>button:disabled{border-style:dashed;border-color:color-mix(in srgb,var(--lvz-line) 70%,transparent);background:transparent;box-shadow:none;cursor:default}
+.sr-scroll .sr-free{color:var(--lvz-ink-quiet);font-size:var(--lvz-text-xs)}
 .sr-scroll td>button:focus-visible{position:relative;z-index:3;outline-offset:1px}
 .sr-scroll td.sr-slot-selected>button,.sr-scroll td.sr-slot-selected>button:hover{border-color:transparent;background:var(--lvz-action);color:var(--lvz-on-accent);box-shadow:var(--lvz-action-shadow)}
 .sr-scroll td>span{background:color-mix(in srgb,var(--lvz-accent-soft) 72%,var(--lvz-sunken));color:var(--lvz-ink-quiet)}
