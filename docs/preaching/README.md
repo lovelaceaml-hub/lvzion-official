@@ -63,7 +63,7 @@ Leaders can also enter availability for a member they lead, with how they heard 
 - `tests/browser/preaching.spec.ts` (real page, real SQL in PGlite)
 - `scripts/focused-checks.mjs` area `preaching`.
 
-**Speed (written December 23, 2026, waiting for a yes).** Every member page asks for the Preaching week, because the sheep button shows its reminders. `20261225042000_preaching_led_fast.sql` picks the members someone could lead with a plain lookup before asking the unchanged rule `app_private.preach_leads_member`. Same answer for every member (`tests/preaching/preaching-led-fast-database.test.ts`). Noted while testing: a leader's list leaves out members who have no login yet, because the rule needs the led member to have Preaching access.
+**Speed (live since December 23, 2026, 23:57 UTC).** Every member page asks for the Preaching week, because the sheep button shows its reminders. `20261225042000_preaching_led_fast.sql` picks the members someone could lead with a plain lookup before asking the unchanged rule `app_private.preach_leads_member`. Same answer for every member (`tests/preaching/preaching-led-fast-database.test.ts`). Noted while testing: a leader's list leaves out members who have no login yet, because the rule needs the led member to have Preaching access.
 
 ## Rollback
 
