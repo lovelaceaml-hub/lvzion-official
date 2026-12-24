@@ -16,6 +16,14 @@ Status as of December 24, 2026 UTC. [AGENTS.md](../AGENTS.md) holds the standing
 - **Held.** A leader test login. A group leader's role opens every Mother's Love recognition with its sender (ml-d09) and any leader's role opens all Study Rooms bookings (sr-d10). Both are Anthony's choices, so nothing was changed.
 - **Not checked.** Studio's member view opened by the signed-in owner on live, the new notification wording on a real phone, and the full suite.
 
+### Duty reminder wording, database only, December 24, 07:11 UTC
+
+`20261225070000_worship_duty_reminder_text.sql` was applied as hosted version `20261224071104` (169 hosted changes), with no new app build. The project coordinator decided it. It lets the evening-before phone reminder name the service and place of a duty. **Its switch is off**, so the wording is unchanged; turning it on needs Anthony's yes ([how](notifications/README.md#duty-reminders-with-the-place-switch-off)).
+
+- **Checked.** An independent review before applying found nothing blocking. Read back: both functions match the tested file, the switch is off, nothing was queued or sent, and no phone was registered. The [Live check](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/51533423312) passed. The first sender run afterwards (07:15 UTC) answered 200 with nothing claimed or delivered.
+- **Undo.** `scripts/rollback/worship-duty-reminder-text.sql`, tested to restore the earlier functions exactly.
+- **Not checked.** A real phone receiving any reminder, and the full suite.
+
 ### Slide end date release, December 24, 01:44 UTC
 
 Both production domains ran [`a7610eb4`](https://github.com/lovelaceaml-hub/lvzion-official/commit/a7610eb4d325c5a644ab6698d95f4670fbbacda3) on `dpl_AMSV1YMBamZduQq3QyTGJvZE6MGi`. The rollback is `dpl_BKSAyHkipyhyLogcPyer31ArDSUe` (`fe8224f6`). The project coordinator decided this release.
@@ -57,7 +65,7 @@ Since December 23 the [private details check](PLATFORM.md#private-details-check)
 
 Everything below is on in production: Home and Manage v1, the Talk layout with Activity and Settings, Talk reports, prayer counts, leader rooms, phone notifications with the five-minute sender, private calendar links, invitation controls, separate Work Mission teams, and Little Assistant for every signed-in member. [PLATFORM.md](PLATFORM.md#settings) lists the setting behind each one.
 
-Still off or waiting: both Study Rooms switch dates, the church TV reading LVZ room bookings, duty swaps (checked in the database on December 23), and duties attached to LVZ accounts. Built and not yet applied to the database: [duty reminders that name the service and place](notifications/README.md#duty-reminders-with-the-place-built-off), off until Anthony says yes. The plain evening-before reminder is on, but no member had a registered phone on December 24.
+Still off or waiting: both Study Rooms switch dates, the church TV reading LVZ room bookings, duty swaps (checked in the database on December 23), and duties attached to LVZ accounts. In the database but switched off: [duty reminders that name the service and place](notifications/README.md#duty-reminders-with-the-place-switch-off), until Anthony says yes. The plain evening-before reminder is on, but no member had a registered phone on December 24.
 
 ## Where each app stands
 
