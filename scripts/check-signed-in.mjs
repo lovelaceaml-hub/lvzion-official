@@ -1,4 +1,4 @@
-// Node 24. Signs in to lvz.app as the test login and asks for the main member pages and their data, the way
+// Node 24. Signs in to lvz.app as each test login and asks for the main member pages and their data, the way
 // check-release-smoke.mjs does for signed-out visitors. Guide: docs/PLATFORM.md, Signed-in check.
 // These are plain GET requests; check-signed-in-screens.mjs then opens the screens in a phone-size browser. Neither
 // can book, post, message or mark anything read. The sign-in form is not covered. The repository and its run logs are public: the report holds only the names
@@ -101,25 +101,31 @@ async function openSession({url,key,email,password}){
 
 const line=(name,problem)=>console.log(problem?`FAIL  ${name}: ${problem}`:`PASS  ${name}`);
 
+/** The two made-up logins: the first is new and Unassigned, the second belongs to the hidden test group. */
+export const logins=email=>[['New member',email],['Member in a group','test-member@check.lvz.invalid']];
+
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const {LVZ_CHECK_SUPABASE_URL:url,LVZ_CHECK_SUPABASE_KEY:key,LVZ_CHECK_EMAIL:email,LVZ_CHECK_PASSWORD:password,LVZ_CHECK_VERCEL_KEY:vercelKey}=process.env;
- let session;
- try{
-  if(!url||!key||!email||!password||!vercelKey)throw new Error('The test login settings are missing.');
-  session=await openSession({url,key,email,password});
-  const headers={'x-vercel-protection-bypass':vercelKey};
-  const day=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles'}).format(new Date());
-  console.log('Pages and data');
-  const report=await checkSignedIn({origin:production,cookie:session.cookies.map(({name,value})=>`${name}=${value}`).join('; '),day,headers});
-  for(const r of report.results)line(`${r.name} (${r.ms} ms)`,r.result==='pass'?'':`${r.result} (${r.status})`);
-  console.log('Screens at phone size');
-  const {checkScreens}=await import('./check-signed-in-screens.mjs');
-  const screens=await checkScreens({origin:production,cookies:session.cookies,headers});
-  for(const r of screens.results)line(r.name,r.problems.join(', '));
-  if(!report.passed||!screens.passed)process.exitCode=1;
- }catch(error){
-  // Other messages could hold an address or a header, so they are not printed.
-  console.log('FAIL  '+(error.message.startsWith('The test login')?error.message:'The check could not run.'));
-  process.exitCode=1;
- }finally{await session?.close().catch(()=>{});}
+ const day=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles'}).format(new Date());
+ // One login failing does not hide what the other finds.
+ for(const [who,address] of logins(email)){
+  let session;
+  try{
+   if(!url||!key||!email||!password||!vercelKey)throw new Error('The test login settings are missing.');
+   session=await openSession({url,key,email:address,password});
+   const headers={'x-vercel-protection-bypass':vercelKey};
+   console.log(`${who}: pages and data`);
+   const report=await checkSignedIn({origin:production,cookie:session.cookies.map(({name,value})=>`${name}=${value}`).join('; '),day,headers});
+   for(const r of report.results)line(`${r.name} (${r.ms} ms)`,r.result==='pass'?'':`${r.result} (${r.status})`);
+   console.log(`${who}: screens at phone size`);
+   const {checkScreens}=await import('./check-signed-in-screens.mjs');
+   const screens=await checkScreens({origin:production,cookies:session.cookies,headers});
+   for(const r of screens.results)line(r.name,r.problems.join(', '));
+   if(!report.passed||!screens.passed)process.exitCode=1;
+  }catch(error){
+   // Other messages could hold an address or a header, so they are not printed.
+   console.log(`FAIL  ${who}: `+(error.message.startsWith('The test login')?error.message:'The check could not run.'));
+   process.exitCode=1;
+  }finally{await session?.close().catch(()=>{});}
+ }
 }

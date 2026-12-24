@@ -5,9 +5,22 @@ import {SIZES, cssFor, type Change, type Size} from '../../lib/studio/changes';
 import {pathTo} from '../../lib/studio/dom';
 import styles from './workbench.module.css';
 
-export type Viewer = 'me' | 'out';
+export type Viewer = 'me' | 'out' | 'member';
 type Box = {x: number; y: number; w: number; h: number};
 const STYLE = 'lvz-studio-draft';
+
+type Cookie = {name: string; value: string};
+let asMember: {at: number; cookies: Promise<Cookie[]>} | null = null;
+/** The made-up member's sign-in, asked for once and used again for half an hour. */
+function memberCookies() {
+  if (!asMember || Date.now() - asMember.at > 30 * 60_000) {
+    const cookies = fetch('/api/studio/viewer', {method: 'POST', headers: {'content-type': 'application/json'}, body: '{}'})
+      .then(async r => { if (!r.ok) throw new Error('refused'); return ((await r.json()) as {cookies: Cookie[]}).cookies; });
+    asMember = {at: Date.now(), cookies};
+    cookies.catch(() => { asMember = null; });
+  }
+  return asMember.cookies;
+}
 
 /**
  * The real page at one screen size. A clear sheet lies over it and takes every tap and key, so nothing in the page can
@@ -18,7 +31,7 @@ export default function StageFrame({label, page, size, dark, viewer, changes, se
   onPick?: (el: Element) => void; onDocument?: (doc: Document | null) => void;
 }) {
   const frame = useRef<HTMLIFrameElement>(null), words = useRef(new Map<Element, {before: string; after: string}>());
-  const [state, setState] = useState<'loading' | 'ready' | 'away' | 'closed'>('loading'), [boxes, setBoxes] = useState<Box[]>([]), [hover, setHover] = useState<Box | null>(null);
+  const [state, setState] = useState<'loading' | 'ready' | 'away' | 'closed' | 'refused' | 'shared'>('loading'), [boxes, setBoxes] = useState<Box[]>([]), [hover, setHover] = useState<Box | null>(null);
   const {w, h} = SIZES[size], latest = useRef({changes, selected, shared, dark});
   const doc = () => { try { return frame.current?.contentDocument || null; } catch { return null; } };
   const boxOf = (el: Element): Box => { const r = el.getBoundingClientRect(); return {x: r.x, y: r.y, w: r.width, h: r.height}; };
@@ -45,8 +58,26 @@ export default function StageFrame({label, page, size, dark, viewer, changes, se
   useEffect(() => { latest.current = {changes, selected, shared, dark}; draw(); });
   useEffect(() => { const timer = setInterval(draw, 400); return () => clearInterval(timer); }, [page, size, viewer]);
 
+  // The made-up member signs in inside this frame only: it keeps cookies of its own, so the owner stays signed in outside.
+  // The frame has no place to keep them until a real page is open in it, so the public sign-in page opens first.
+  const entered = useRef('');
+  useEffect(() => { entered.current = ''; }, [viewer, page]);
+  async function enter(d: Document) {
+    entered.current = page;
+    try {
+      const cookies = await memberCookies();
+      if (!frame.current || doc() !== d) return;
+      for (const {name, value} of cookies) d.cookie = `${name}=${value}; path=/; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`;
+      frame.current.src = page;
+    } catch { setState('refused'); }
+  }
+
+  const apart = () => (frame.current?.contentWindow as (Window & {credentialless?: boolean}) | null | undefined)?.credentialless === true;
   function loaded() {
     const d = doc();
+    // Never show the owner's own page as if it were someone else's.
+    if (viewer !== 'me' && d && !apart()) { setState('shared'); onDocument?.(null); return; }
+    if (viewer === 'member' && entered.current !== page && d && d.URL !== 'about:blank') { void enter(d); return; }
     if (!d || d.URL === 'about:blank') { setState('closed'); onDocument?.(null); return; }
     const at = new URL(d.URL).pathname;
     words.current = new Map();
@@ -79,8 +110,9 @@ export default function StageFrame({label, page, size, dark, viewer, changes, se
   return <figure className={styles.frame}>
     <figcaption>{label}</figcaption>
     <div className={styles.screen} style={{width: w * scale, height: h * scale}}>
-      <iframe ref={frame} key={viewer + page} title={`${label}: ${page} on ${SIZES[size].label}`} src={page} width={w} height={h} tabIndex={-1} onLoad={loaded}
-        sandbox="allow-scripts allow-same-origin" {...(viewer === 'out' ? {credentialless: ''} : {})} style={{transform: `scale(${scale})`}} />
+      {/* React drops this setting when it is written as an empty string, and the page then opens as the owner. */}
+      <iframe ref={frame} key={viewer + page} title={`${label}: ${page} on ${SIZES[size].label}`} src={viewer === 'member' ? '/sign-in' : page} width={w} height={h} tabIndex={-1} onLoad={loaded}
+        sandbox="allow-scripts allow-same-origin" {...(viewer !== 'me' ? {credentialless: true} : {})} style={{transform: `scale(${scale})`}} />
       <div ref={sheet} className={styles.sheet} tabIndex={onPick ? 0 : -1} role="application" aria-label={`${label}. Tap a part to choose it. Arrow keys move up, into and beside it.`}
         onKeyDown={keys} onPointerLeave={() => setHover(null)}
         onPointerDown={e => { drag.current = {x: e.clientX, y: e.clientY, moved: false, el: under(e)}; e.currentTarget.setPointerCapture(e.pointerId); }}
@@ -90,7 +122,7 @@ export default function StageFrame({label, page, size, dark, viewer, changes, se
         {hover ? <i className={styles.hover} style={place(hover)} /> : null}
         {boxes.map((b, i) => <i key={i} className={i ? styles.alike : styles.chosen} style={place(b)} />)}
       </div>
-      {state !== 'ready' ? <p className={styles.state} role="status">{state === 'loading' ? 'Opening the page' : state === 'closed' ? 'This page did not open here. Your sign-in may have ended.' : 'The page sent you somewhere else, so this is what it shows to this viewer.'}</p> : null}
+      {state !== 'ready' ? <p className={styles.state} role="status">{state === 'loading' ? 'Opening the page' : state === 'shared' ? 'This browser cannot show the page as someone else.' : state === 'refused' ? 'The made-up member could not sign in. Try again.' : state === 'closed' ? 'This page did not open here. Your sign-in may have ended.' : 'The page sent you somewhere else, so this is what it shows to this viewer.'}</p> : null}
     </div>
   </figure>;
 }
