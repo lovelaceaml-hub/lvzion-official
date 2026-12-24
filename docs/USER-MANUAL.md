@@ -135,6 +135,12 @@ When **Important Notes** is available, you can add up to 2,000 characters for th
 
 Open Home, **More**, **Manage**, then **Open management tools** ([Member management](https://lvz.app/members/manage)). You see only what your appointment covers: a group leader their groups, a unit leader their unit, an organization administrator everything. Leadership does not have to match your own placement.
 
+### See who has not signed in yet
+
+1. Open **Manage › Members** and tap **Not signed in**. You see only the members your appointment covers.
+2. Tap **Share sign-in link** and choose the person or group chat. The link is the same for everyone and the message names nobody. The app sends nothing by itself.
+3. A member leaves the list once they open the link in their email. The list shows no dates and no email addresses.
+
 ### Verify and place a new member
 
 1. Find the person under **Unassigned members**.

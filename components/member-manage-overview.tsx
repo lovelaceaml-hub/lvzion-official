@@ -9,7 +9,7 @@ import ModuleIcon from './module-icon';
 import {EmptyState,Glass,IconBox,Row,SectionHeader} from './ui-kit';
 import './member-manage-overview.css';
 
-type Tool={id:ManagementTool;label:string;icon:ReactNode};
+type Tool={id:ManagementTool;label:string;icon:ReactNode;detail?:string};
 
 function moduleTool(route:string){
  if(route==='/modules/worship-duty')return route+'?tab=manage';
@@ -52,7 +52,7 @@ export default function MemberManageOverview({workspace,feed,tools,owner,loading
    <SectionHeader title="Tools" id="member-tools-title"/>
    <Glass tight>
     {anyTools?<ul className="ui-list">
-     {tools.map(tool=><li key={tool.id}><Row href={manageTool(tool.id)} lead={<IconBox>{tool.icon}</IconBox>} title={tool.id==='access'?'Account access':tool.label}/></li>)}
+     {tools.map(tool=><li key={tool.id}><Row href={manageTool(tool.id)} lead={<IconBox>{tool.icon}</IconBox>} title={tool.id==='access'?'Account access':tool.label} detail={tool.detail}/></li>)}
      {owner&&<li><Row href="/settings/apps" lead={<IconBox><ShieldCheck size={20}/></IconBox>} title="App access"/></li>}
      {owner&&<li><Row href="/studio" lead={<IconBox><Grid2X2 size={20}/></IconBox>} title="LVZ Studio"/></li>}
      {modules.map(m=><li key={m.id}><Row href={moduleTool(m.route)} lead={<IconBox><ModuleIcon route={m.route} size={20}/></IconBox>} label={m.name+' tools'} title={m.name}/></li>)}

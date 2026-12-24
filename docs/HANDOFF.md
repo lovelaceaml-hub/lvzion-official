@@ -2,6 +2,10 @@
 
 Status as of December 24, 2026 UTC. [AGENTS.md](../AGENTS.md) holds the standing rules and Anthony's dated decisions. This page says what is live, what has never been checked and what is open. Hosting, release steps, settings and checks are in [PLATFORM.md](PLATFORM.md). Each app's detail is in its own [guide](README.md#apps).
 
+## Waiting for release
+
+- **Who has not signed in yet** (December 24, 2026). **Manage › Members** gets a **Not signed in** view for the members a leader already manages, and one sign-in link to share ([guide](accounts/README.md#who-has-not-signed-in-yet-manage--members)). Apply `20261225080000_members_not_signed_in.sql` before the build; it adds one read and changes nothing else.
+
 ## Current release
 
 **December 24, 2026 03:37 UTC.** Both production domains run [`51178f0d`](https://github.com/lovelaceaml-hub/lvzion-official/commit/51178f0d99793b6fdb523300694db74418b001ae) on `dpl_DKSz8bx3t76PjL7FhPiYjb42vT5E`. The rollback is `dpl_AMSV1YMBamZduQq3QyTGJvZE6MGi` (`a7610eb4`), which works with the database change in place. The project coordinator decided this release. Anthony said yes to the test login on December 24 ("Do it. Complete it").
@@ -111,7 +115,7 @@ Groups & Gospel Planning became part of Our Group and Preaching on December 18. 
 - **Study Rooms.** The January 1 switch is deferred and no new date is set. Leave both dates unset. When a date is chosen, use the [switch checklist](study-rooms/README.md#getting-ready-to-replace-the-old-booking-page).
 - **Worship Duty.** Finish matching names, then plan a separate writer cutover. Edits stay in the existing duty app until then. [Reconciliation](worship-duty/README.md#production-reconciliation)
 - **Work Mission.** Each team's leaders enter their first 2027 dates and Zoom link. [Setup runbook](morning-prayer/SWITCH-RUNBOOK.md)
-- **Preaching.** The list of 290 places waits for Anthony's review before it is loaded. [Preaching guide](preaching/README.md)
+- **Preaching.** All 290 public places are loaded on the hosted database (December 24, 2026, after Anthony's yes): 9 regions, 134 areas, one `place.add` audit row each, added as the owner. [Preaching guide](preaching/README.md)
 - **Real devices.** Signed-in checks for every app (last column above), a phone receiving a notification, a subscribed calendar, a physical Duo and the lobby TV.
 - **Approved one-time data moves** follow the dated exceptions in [AGENTS.md](../AGENTS.md). Every run on the hosted database needs Anthony's yes for that run.
 

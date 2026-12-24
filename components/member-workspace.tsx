@@ -17,6 +17,8 @@ import MemberMerge from './member-merge';
 import {parseRosterCheck,type MergeCommand,type RosterCheck} from '../lib/member-merge';
 import type {InvitationInput} from './onboarding-panel';
 import OrganizationPanel from './organization-panel';
+import ShareSignInLink from './share-sign-in-link';
+import {parseNotSignedIn,type NotSignedIn} from '../lib/not-signed-in';
 import PlacementPicker,{MemberFormPicker} from './placement-picker';
 import LeadershipForm from './leadership-form';
 import {groupPath,placementPath,unitPath} from '../lib/organization';
@@ -66,7 +68,7 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite,merge,
  // The onboarding match list: shown only when the database says this person verifies it.
  const [drive,setDrive]=useState<Drive|null>(null);
  const loadDrive=async()=>{if(demo)return;try{const r=await fetch('/api/members/drive',{cache:'no-store'});setDrive(r.ok?parseDrive(await r.json()):null);}catch{setDrive(null);}};
- const manage=canManage(w);const perms=w.permissions;
+ const manage=canManage(w);const perms=w.permissions;const managesMembers=perms.memberManagement||perms.organization;
  const dialog=useRef<HTMLDialogElement>(null);
  const editorTrigger=useRef<HTMLElement|null>(null);
  useEffect(()=>{if(selected&&!dialog.current?.open)dialog.current?.showModal();},[selected]);
@@ -90,6 +92,7 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite,merge,
   if(area&&['members','placement','departments','access','drive','duplicates'].includes(area))setView(area as View);setOpened(true);},[manage,unified]);
  const [owner,setOwner]=useState(false);
  const [toolsReady,setToolsReady]=useState(false);
+ const [notSignedIn,setNotSignedIn]=useState<NotSignedIn|null>(null);const [memberFilter,setMemberFilter]=useState<'everyone'|'waiting'>('everyone');
  const [roster,setRoster]=useState<RosterCheck|null>(null);
  const loadRoster=async()=>{if(demo)return;try{const r=await fetch('/api/members/duplicates',{cache:'no-store'});setRoster(r.ok?parseRosterCheck(await r.json()):null);}catch{setRoster(null);}};
  useEffect(()=>{if(!unified&&manage){void loadDrive();void loadRoster();}},[manage,unified]);
@@ -105,13 +108,13 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite,merge,
   setToolsReady(false);
   void Promise.all([
    get('/api/members/drive',parseDrive),get('/api/members/duplicates',parseRosterCheck),
-   get('/api/module-switches',()=>true),
-  ]).then(([match,duplicates,switches])=>{
+   get('/api/module-switches',()=>true),managesMembers?get('/api/members/not-signed-in',parseNotSignedIn):null,
+  ]).then(([match,duplicates,switches,waiting])=>{
    if(controller.signal.aborted)return;
-   setDrive(match);setRoster(duplicates);setOwner(switches===true);setToolsReady(true);
+   setDrive(match);setRoster(duplicates);setOwner(switches===true);setNotSignedIn(waiting);setToolsReady(true);
   });
   return ()=>controller.abort();
- },[manage,tab,unified,w]);
+ },[manage,managesMembers,tab,unified,w]);
  async function send(action:Action,payload:Record<string,string>){const body=JSON.stringify({action,payload});if(commandRetry.current?.body!==body)commandRetry.current={body,id:crypto.randomUUID()};setBusy(true);setMessage('');try{await execute({action,payload,requestId:commandRetry.current.id});commandRetry.current=null;setMessage(demo?'Fictional change saved for this session.':'Change saved.');if(selected)closeEditor();}catch(e){setMessage(e instanceof Error?e.message:'Change failed.');}finally{setBusy(false);}}
  function submit(e:React.FormEvent<HTMLFormElement>,action:Action,extra:Record<string,string>={}){e.preventDefault();void send(action,{...Object.fromEntries(new FormData(e.currentTarget).entries()) as Record<string,string>,...extra});}
  const groupName=w.groups.find(g=>g.id===w.self.groupId)?.name;
@@ -123,7 +126,7 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite,merge,
   ['group_leader','unit_leader','pastoral_staff','member_administrator'].includes(r.role));
  const managedDepartments=w.departments.filter(d=>d.canManage);
  const views=([
-  ['members','Members',<UsersRound key="i"/>,perms.memberManagement||perms.organization],
+  ['members','Members',<UsersRound key="i"/>,managesMembers],
   ['placement','Placement',<MapPin key="i"/>,perms.organization||w.transfers.length>0],
   ['departments','Departments',<ClipboardList key="i"/>,perms.departmentAdmin||managedDepartments.length>0],
   ['access','Access',<ShieldCheck key="i"/>,perms.organization||perms.memberManagement||perms.technical],
@@ -139,7 +142,9 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite,merge,
  // My Group: directory, departments and (for organization leaders) unassigned signups.
  const circles=([['group','My group'],...(w.departments.length?[['departments','Departments']]:[]),...(perms.organization?[['unassigned','Unassigned']]:[])] as [Circle,string][]);
  const query=search.trim().toLowerCase();const matches=(name:string)=>name.toLowerCase().includes(query);
- const matchingMembers=w.managedMembers.filter(p=>p.name.toLowerCase().includes(memberSearch.trim().toLowerCase()));
+ const waitingIds=new Set(notSignedIn?.memberIds);const waitingCount=w.managedMembers.filter(p=>waitingIds.has(p.id)).length;
+ const showWaiting=notSignedIn!==null&&memberFilter==='waiting';
+ const matchingMembers=w.managedMembers.filter(p=>(!showWaiting||waitingIds.has(p.id))&&p.name.toLowerCase().includes(memberSearch.trim().toLowerCase()));
  const managedById=new Map(w.managedMembers.map(m=>[m.id,m]));
  const personRow=(p:Person,detail?:ReactNode,end?:ReactNode)=>{const editable=managedById.get(p.id);
   return <li key={p.id}><Row title={p.name} detail={detail??(editable?.unitId?w.units.find(u=>u.id===editable.unitId)?.name:undefined)} end={p.id===w.self.id?<Tag>You</Tag>:end} onClick={editable?()=>openEditor(editable.id):undefined}/></li>;};
@@ -178,7 +183,7 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite,merge,
  </div>}
 
  {unified&&tab==='manage'&&!requestedTool&&<MemberManageOverview workspace={w} feed={areaFeed}
-  tools={views.map(([id,label,icon])=>({id,label,icon}))} owner={owner} loading={manage&&!toolsReady} feedReady={areaFeedReady} feedFailed={areaFeedFailed}/>}
+  tools={views.map(([id,label,icon])=>({id,label,icon,detail:id==='members'&&waitingCount?waitingCount+' not signed in yet':undefined}))} owner={owner} loading={manage&&!toolsReady} feedReady={areaFeedReady} feedFailed={areaFeedFailed}/>}
  {unified&&tab==='manage'&&requestedTool&&!area&&<EmptyState icon={<ShieldCheck/>}
   title={manage&&!toolsReady?'Checking access…':'This tool is unavailable'} role={manage&&!toolsReady?'status':undefined}/>}
  {tab==='manage'&&(!unified||area)&&<div className="member-view member-detail">
@@ -186,10 +191,13 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite,merge,
   {area==='members'&&<div className="member-duo-panes">
    {perms.memberManagement&&<section className="member-card member-directory" aria-labelledby="members-managed-title">
     <SectionHeader id="members-managed-title" title="Members you manage" note={plural(w.managedMembers.length,'member','members')}/>
+    {notSignedIn&&<Segmented label="Show" value={memberFilter} onChange={setMemberFilter} options={[['everyone','Everyone'],['waiting','Not signed in · '+waitingCount]]}/>}
+    {unified&&toolsReady&&!notSignedIn&&<p className="member-quiet">Who has signed in could not load.</p>}
+    {showWaiting&&notSignedIn&&waitingCount>0&&<ShareSignInLink link={notSignedIn.link}/>}
     <SearchField label="Find a member" placeholder="Find a member" value={memberSearch} onChange={e=>setMemberSearch(e.target.value)}/>
     <div className="ui-glass ui-glass-tight"><ul className="ui-list name-list">{matchingMembers.map(p=><li key={p.id}><Row className="member-row" title={p.name} detail={p.status==='intake'?undefined:placementPath(w,p.groupId,p.unitId)} end={statusTag(p)} onClick={()=>openEditor(p.id)}/></li>)}</ul>
      {!w.managedMembers.length&&<EmptyState icon={<UsersRound/>} title="No members in your scope"/>}
-     {!!w.managedMembers.length&&!matchingMembers.length&&<EmptyState icon={<UsersRound/>} title="No matching members"/>}
+     {!!w.managedMembers.length&&!matchingMembers.length&&<EmptyState icon={<UsersRound/>} title={showWaiting&&!waitingCount?'Everyone has signed in':'No matching members'}/>}
      <details className="member-disclosure"><summary>{demo?'Add a fictional member':'Add a member record'}</summary><form onSubmit={e=>submit(e,'member.create')}><label>Name<input name="name" required minLength={2} maxLength={120}/></label><PlacementPicker data={w} manageableOnly unitLabel="Primary unit"/><Reason/><button disabled={busy||!(w.units.some(u=>u.canManage)||w.groups.some(g=>g.canManage))}>Create member record</button><p className="fine-print">Creates a member record without a login.</p></form></details>
     </div>
     {views.some(v=>v[0]==='placement')&&<button type="button" className="ui-button ui-button-secondary ui-button-block member-cta" onClick={openPlacement}>{placementAction}<ChevronRight size={20}/></button>}
