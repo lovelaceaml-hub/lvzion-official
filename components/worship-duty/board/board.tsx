@@ -11,7 +11,7 @@ import {PendingMatch,PendingMatchNote} from '../pending-match';
 import type {Board,BoardDuty,BoardService,BoardSwap,SwapOptions} from '../../../lib/worship-duty/board-contract';
 import {guidanceDepartment,guidanceRole,isGuidanceDuty} from '../../../lib/worship-duty/domain';
 import {REASONS} from '../../../lib/worship-duty/cover-contract';
-import {ChevronLeft,ChevronRight,Check,Clock3,CalendarDays} from '../../home-icons';
+import {ArrowDown,ArrowUp,ChevronLeft,ChevronRight,Check,Clock3,CalendarDays} from '../../home-icons';
 import {EmptyState,Glass,Tag} from '../../ui-kit';
 import {ASSISTANT_SAVED,WORSHIP_CHANGED} from '../../assistant/host';
 import {Sheet} from './sheet';
@@ -252,13 +252,17 @@ function ServicePager({board,services,current,onCurrent,filter,act,month,onMonth
   let id='';for(const page of el.querySelectorAll<HTMLElement>('[data-service]')){if(page.offsetTop>middle)break;id=page.dataset.service!;}
   if(id&&id!==place.current.id){place.current.id=id;onCurrent(id);}
  };
- const days=services.map(s=>vegasDay(s.startsAt)),next=addMonths(month,1);
+ const days=services.map(s=>vegasDay(s.startsAt)),next=addMonths(month,1),at=services.findIndex(s=>s.id===current);
  return <div className="wdb-pager">
+  <div className="wdb-turn">
+   <p><strong>{dayLong(days[at])}</strong><span aria-live="polite">{at+1} of {services.length}</span></p>
+   <button type="button" className="wdb-round" aria-label="Previous service" disabled={at<=0} onClick={()=>onCurrent(services[at-1].id)}><ArrowUp size={18}/></button>
+   <button type="button" className="wdb-round" aria-label="Next service" disabled={at===services.length-1} onClick={()=>onCurrent(services[at+1].id)}><ArrowDown size={18}/></button>
+  </div>
   <div className="wdb-pages" ref={scroller} onScroll={scrolled} tabIndex={0} role="region" aria-label="Services, one per page">
    {services.map((s,n)=>{
     const visible=s.duties.filter(filter),mixed=visible.some(d=>!d.matchPending&&boardDutyFilled(d));
     return <section key={s.id} className="wdb-page" data-service={s.id} aria-label={`${s.worship}, ${s.period}, ${dayLong(days[n])}`}>
-     <p className="wdb-page-day"><strong>{dayLong(days[n])}</strong><span>{n+1} of {services.length}</span></p>
      {visible.some(d=>d.matchPending&&maySeePending(board,d))&&<PendingMatchNote mixed={mixed}/>}
      <ServiceRoster board={board} service={s} filter={filter} act={act} mixed={mixed} full/>
      {onShowAll&&<button type="button" className="wdb-text-button" onClick={onShowAll}>Show every department</button>}
@@ -266,7 +270,8 @@ function ServicePager({board,services,current,onCurrent,filter,act,month,onMonth
      {n===services.length-1&&<button type="button" className="ui-button ui-button-secondary ui-button-block wdb-next-month" onClick={()=>onMonth(next)}>{monthName(next)}<ChevronRight size={18}/></button>}
     </section>;})}
   </div>
-  {services.length>1&&<ol className="wdb-dots" aria-hidden="true">{services.map((s,n)=><li key={s.id} data-current={s.id===current||undefined} data-newday={n>0&&days[n]!==days[n-1]||undefined}/>)}</ol>}
+  {/* Dots in the member's own color are the services they serve at. */}
+  {services.length>1&&<ol className="wdb-dots" aria-hidden="true">{services.map((s,n)=><li key={s.id} data-current={s.id===current||undefined} data-mine={s.duties.some(d=>d.isMine)||undefined} data-newday={n>0&&days[n]!==days[n-1]||undefined}/>)}</ol>}
  </div>;
 }
 

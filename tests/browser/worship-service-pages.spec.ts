@@ -51,7 +51,7 @@ for(const [name,width,height] of [['phone',390,844],['closed Duo',466,678],['ope
   await expect.poll(()=>topPage(page)).toBe(2);
   expect(await lit(page)).toBe(2);
   await expect(page.locator('.wdb-page').nth(1).getByText('You',{exact:true})).toBeInViewport();
-  await expect(page.locator('.wdb-page').nth(1)).toContainText('2 of 14');
+  await expect(page.locator('.wdb-turn')).toContainText('2 of 14');
   await swipe(page,-.6);
   await expect.poll(()=>topPage(page)).toBe(1);
  });
@@ -123,17 +123,73 @@ test('Little stays in view closed, opens "Ask me" on scroll up or at a stop, and
  await openMonth(page);
  const ask=page.locator('.wd-sheep-ask');
  await expect(ask).toHaveText('Ask me');
+ // Screen readers and the keyboard meet Little once, as the button.
+ await expect(ask).toHaveAttribute('aria-hidden','true');
+ expect(await ask.locator('button').evaluateAll(list=>list.every(b=>b.tabIndex===-1))).toBe(true);
  await expect(ask).toBeVisible();
  // Little by little, as a finger moves the page: closed on the way down, but never gone.
  const drag=(step:number)=>page.evaluate(async by=>{const el=document.querySelector<HTMLElement>('.wdb-pages')!;el.style.scrollSnapType='none';for(let i=0;i<8;i++){el.scrollTop+=by;await new Promise(r=>setTimeout(r,30));}},step);
  await drag(30);
  await expect(sheep(page)).not.toHaveAttribute('data-asking',/./,{timeout:300});
  await expect(sheep(page)).toBeInViewport();
- await expect(ask).toBeVisible();
+ await expect(sheep(page)).toHaveAttribute('data-asking','true',{timeout:2000});
  await drag(30);await drag(-20);
  await expect(sheep(page)).toHaveAttribute('data-asking','true',{timeout:300});
  await expect(sheep(page)).not.toHaveAttribute('data-asking',/./,{timeout:7000});
  await expect(ask).toBeHidden();
  await sheep(page).click();
  await expect(page.locator('dialog.wd-assist')).toHaveAttribute('open','');
+});
+
+test('every service can be reached by tapping and by keyboard, without a swipe',async({page})=>{
+ await openMonth(page);
+ const next=page.getByRole('button',{name:'Next service'}),before=page.getByRole('button',{name:'Previous service'});
+ await expect(before).toBeDisabled();
+ for(let n=2;n<=7;n++){await next.click();await expect.poll(()=>topPage(page)).toBe(n);}
+ await next.focus();
+ for(let n=8;n<=14;n++){await page.keyboard.press('Enter');await expect.poll(()=>topPage(page)).toBe(n);}
+ await expect(next).toBeDisabled();
+ await before.click();
+ await expect.poll(()=>topPage(page)).toBe(13);
+ // The services this member serves at stand out among the dots.
+ expect(await page.locator('.wdb-dots li').evaluateAll(list=>list.flatMap((li,n)=>li.hasAttribute('data-mine')?[n+1]:[]))).toEqual([2]);
+});
+
+test('a finger scrolls a long service to its end before the page turns',async({page})=>{
+ await page.setViewportSize({width:466,height:678});
+ await openMonth(page);
+ for(let n=0;n<2;n++)await page.getByRole('button',{name:'Next service'}).click();
+ await expect.poll(()=>topPage(page)).toBe(3);
+ const box=(await pager(page).boundingBox())!,touch=await page.context().newCDPSession(page);
+ // Hold the finger still at the end, so what follows is the page settling and not a fling.
+ const drag=async(by:number)=>{
+  const x=box.x+box.width/2,y=box.y+box.height*.85;
+  await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+  for(let k=1;k<=15;k++){await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y-by*k/15}]});await page.waitForTimeout(16);}
+  await page.waitForTimeout(80);
+  await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await page.waitForTimeout(900);
+ };
+ const third=page.locator('.wdb-page').nth(2),lastRow=third.locator('.wdb-team li').last();
+ const left=()=>third.evaluate(el=>Math.round(el.getBoundingClientRect().bottom-el.parentElement!.getBoundingClientRect().bottom));
+ await expect(lastRow).not.toBeInViewport();
+ for(let n=0;n<12&&await left()>1;n++){
+  const before=await left();await drag(150);
+  expect(await lit(page)).toBe(3);
+  expect(await left()).toBeLessThan(before);
+ }
+ // Every line has been on screen, and only the next swipe turns the page.
+ await expect(lastRow).toBeInViewport({ratio:1});
+ await drag(380);
+ await expect.poll(()=>topPage(page)).toBe(4);
+});
+
+test('closing the bubble keeps it closed for the visit, and the sheep stays',async({page})=>{
+ await openMonth(page);
+ await expect(sheep(page)).toHaveAttribute('data-asking','true');
+ await page.locator('.wd-sheep-ask-close').click();
+ await expect(page.locator('.wd-sheep-ask')).toBeHidden();
+ await page.reload();
+ await expect(sheep(page)).toBeVisible();await page.waitForTimeout(1500);
+ await expect(page.locator('.wd-sheep-ask')).toBeHidden();
 });

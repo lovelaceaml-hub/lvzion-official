@@ -119,19 +119,22 @@
 .wdb-pages:focus-visible{outline:2px solid var(--lvz-focus);outline-offset:2px}
 .wdb-page{box-sizing:border-box;min-height:100%;padding:var(--lvz-space-2) 22px 84px var(--lvz-space-2);scroll-snap-align:start;scroll-snap-stop:always}
 .app-frame[data-rail] .wdb-page{padding-bottom:var(--lvz-space-6)}
-.wdb-page-day{display:flex;align-items:baseline;justify-content:space-between;gap:var(--lvz-space-3);margin:0;color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm)}
-.wdb-page-day strong{color:var(--lvz-ink)}
-.wdb-page-day span{flex:none;font-variant-numeric:tabular-nums}
+.wdb-turn{display:flex;align-items:center;gap:var(--lvz-space-2);padding-inline-start:var(--lvz-space-2)}
+.wdb-turn p{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:0 var(--lvz-space-3);margin:0;font-size:var(--lvz-text-sm)}
+.wdb-turn span{color:var(--lvz-ink-quiet);font-variant-numeric:tabular-nums}
+.wdb-round:disabled{opacity:.4}
 .wdb-page .wdb-service-head h3{font-size:var(--lvz-text-xl);line-height:1.2}
 .wdb-page .wdb-team li:not(:has(>button)){min-height:36px}
 .wdb-next-month{margin-top:var(--lvz-space-2)}
-.wdb-dots{position:absolute;top:0;bottom:0;right:0;display:flex;flex-direction:column;justify-content:center;width:12px;margin:0;padding:var(--lvz-space-4) 0 84px;list-style:none;pointer-events:none}
+.wdb-dots{position:absolute;top:44px;bottom:0;right:0;display:flex;flex-direction:column;justify-content:center;width:12px;margin:0;padding:var(--lvz-space-4) 0 84px;list-style:none;pointer-events:none}
 .app-frame[data-rail] .wdb-dots{padding-bottom:var(--lvz-space-4)}
 .wdb-dots li{display:grid;place-items:center;flex:0 1 11px;min-height:0}
 .wdb-dots li::before{content:"";width:5px;height:5px;border-radius:3px;background:var(--lvz-ink-faint);transition:height .2s var(--lvz-ease)}
 .wdb-dots li[data-newday]{margin-top:4px}
+.wdb-dots li[data-mine]::before{background:var(--pc-ink)}
 .wdb-dots li[data-current]{flex:0 0 20px}
-.wdb-dots li[data-current]::before{height:16px;background:var(--lvz-ink)}
+.wdb-dots li[data-current]::before{height:16px}
+.wdb-dots li[data-current]:not([data-mine])::before{background:var(--lvz-ink)}
 @media(prefers-reduced-motion:reduce){.wdb-dots li::before{transition:none}}
 @container worship-workspace (min-width:600px){
  .wdb-calendar-toggle{display:none}
