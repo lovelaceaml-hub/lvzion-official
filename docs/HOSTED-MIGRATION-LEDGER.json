@@ -1938,7 +1938,7 @@
    "source": "supabase/migrations/20261226020000_study_rooms_group_to_reserve.sql",
    "status": "held",
    "note": "Do not apply without Anthony's yes. Held since 2026-12-24: it changes his October 24 choice. A new Study Rooms time needs a group, a leader appointment or manager access. Two functions replaced, one helper added; no bookings change. Undo: scripts/rollback/study-rooms-group-to-reserve.sql.",
-   "source_sha256": "e54e1e425a87aad82e9a656e94d5c1a3eb87a5fef8417fed8ce87a09ec18e890"
+   "source_sha256": "ba008179ede967f60c61a31cbbc85a4ef6f7a5a4062b9e2a32091c244862c51e"
   }
  ],
  "warning": "Reconcile by hosted version, name and source before applying SQL. Never replay an applied change. If a historical file returns to the tree, move its existing record into entries with the original hosted version. Check both entries and unapplied_repository_migrations for held files. Do not infer current booking state from historical setup records.",
