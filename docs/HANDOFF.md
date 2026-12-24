@@ -103,7 +103,7 @@ Groups & Gospel Planning became part of Our Group and Preaching on December 18. 
 - **Study Rooms.** The January 1 switch is deferred and no new date is set. Leave both dates unset. When a date is chosen, use the [switch checklist](study-rooms/README.md#getting-ready-to-replace-the-old-booking-page).
 - **Worship Duty.** Finish matching names, then plan a separate writer cutover. Edits stay in the existing duty app until then. [Reconciliation](worship-duty/README.md#production-reconciliation)
 - **Work Mission.** Each team's leaders enter their first 2027 dates and Zoom link. [Setup runbook](morning-prayer/SWITCH-RUNBOOK.md)
-- **Preaching.** The list of 290 places waits for Anthony's review before it is loaded. [Preaching guide](preaching/README.md)
+- **Preaching.** All 290 public places are loaded on the hosted database (December 24, 2026, after Anthony's yes): 9 regions, 134 areas, one `place.add` audit row each, added as the owner. [Preaching guide](preaching/README.md)
 - **Real devices.** Signed-in checks for every app (last column above), a phone receiving a notification, a subscribed calendar, a physical Duo and the lobby TV.
 - **Approved one-time data moves** follow the dated exceptions in [AGENTS.md](../AGENTS.md). Every run on the hosted database needs Anthony's yes for that run.
 
