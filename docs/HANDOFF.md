@@ -2,6 +2,10 @@
 
 Status as of December 24, 2026 UTC. [AGENTS.md](../AGENTS.md) holds the standing rules and Anthony's dated decisions. This page says what is live, what has never been checked and what is open. Hosting, release steps, settings and checks are in [PLATFORM.md](PLATFORM.md). Each app's detail is in its own [guide](README.md#apps).
 
+## Waiting for release
+
+- **Who has not signed in yet** (December 24, 2026). **Manage › Members** gets a **Not signed in** view for the members a leader already manages, and one sign-in link to share ([guide](accounts/README.md#who-has-not-signed-in-yet-manage--members)). Apply `20261225080000_members_not_signed_in.sql` before the build; it adds one read and changes nothing else.
+
 ## Current release
 
 **December 24, 2026 03:37 UTC.** Both production domains run [`51178f0d`](https://github.com/lovelaceaml-hub/lvzion-official/commit/51178f0d99793b6fdb523300694db74418b001ae) on `dpl_DKSz8bx3t76PjL7FhPiYjb42vT5E`. The rollback is `dpl_AMSV1YMBamZduQq3QyTGJvZE6MGi` (`a7610eb4`), which works with the database change in place. The project coordinator decided this release. Anthony said yes to the test login on December 24 ("Do it. Complete it").

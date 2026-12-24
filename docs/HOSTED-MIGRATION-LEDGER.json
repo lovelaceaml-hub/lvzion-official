@@ -1906,6 +1906,14 @@
    "source": "supabase/migrations/20261225070000_worship_duty_reminder_text.sql",
    "status": "pending",
    "note": "The evening-before phone reminder can name the role, service and place of a member's own duty, behind worship_settings.duty_reminder_place (off). Same sender, recipients and one reminder per item. Not applied; the coordinator decides."
+  },
+  {
+   "name": "members_not_signed_in",
+   "repository_version": "20261225080000",
+   "source": "supabase/migrations/20261225080000_members_not_signed_in.sql",
+   "status": "pending",
+   "note": "One new read: which of the members a leader already manages have not signed in yet. Ids only. Apply before the build that calls it.",
+   "source_sha256": "5b89ddc0128ae11abaf2cd296f7bf8d289839e6d720f78493e26ed56597d59d5"
   }
  ],
  "warning": "Reconcile by hosted version, name and source before applying SQL. Never replay an applied change. If a historical file returns to the tree, move its existing record into entries with the original hosted version. Check both entries and unapplied_repository_migrations for held files. Do not infer current booking state from historical setup records.",
