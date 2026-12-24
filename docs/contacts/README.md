@@ -24,7 +24,7 @@ Not available: leader oversight, export, import from the old tracker (Anthony: s
 
 ## Bible study half (one app plan, building December 18, 2026)
 
-Anthony's answers of December 18, 2026 ("1.no 2. yes several 3. yes to all 4. keep 5. set their own 6. yes") bring the Bible Study Contact Tracker's ministry half into Contacts, rebuilt here. Nothing is imported from the old tracker and its database is not counted. Status: the database, API and screens are built and tested on fictional data (migration `20261218194500_contacts_ministry`, not yet applied to the hosted database). The old tracker going download-only is a named request at the switch.
+Anthony's answers of December 18, 2026 ("1.no 2. yes several 3. yes to all 4. keep 5. set their own 6. yes") bring the Bible Study Contact Tracker's ministry half into Contacts, rebuilt here. Nothing is imported from the old tracker and its database is not counted. Status: live since December 18, 2026 (migration `20261218194500_contacts_ministry`). The old tracker is still online; making it download-only waits for its own decision.
 
 - **Activity log:** Called (answered, no answer, they called), Texted (replied, no reply, they texted), Studied (in person or online, lessons, response 1 to 5), Met in person, Came to church, each with an optional note and time. A wrong entry is removed by its author or the owner; the removal is recorded and nothing is deleted. The first entry moves a New contact to Active.
 - **Courses:** Elohim Academy (50), Staff of Moses (20), Preaching Academy (50), titles in `lib/contacts/courses.ts`. Progress is worked out from the logged studies; the next lesson is the lowest one not yet studied.

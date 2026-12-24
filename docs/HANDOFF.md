@@ -46,9 +46,9 @@ Both production domains ran [`fe8224f6`](https://github.com/lovelaceaml-hub/lvzi
 - **Live.** The production smoke checks and the [Live check](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/51483594907) passed. A signed-out visitor gets 401 from Studio's data, and the test login was refused by the database. The framing headers were read on core, Studio, Concert and Mother's Love pages. The failure log held only refusals of the test login on tools it may not use.
 - **Not checked.** The workbench as the signed-in owner on the live site, Safari, a real assistant answer, and the full suite.
 
-### The release before it
+### Engineering review release, December 23, 22:40 UTC
 
-**December 23, 2026 22:40 UTC.** Both production domains run [`fbe30c48`](https://github.com/lovelaceaml-hub/lvzion-official/commit/fbe30c487f3fc86919ade300fa6bd0ef51738b35) on `dpl_6uNQF2Lt5uxFMTB1xkMVfwetMRK4`. The rollback is `dpl_DWBUQvC1iE5HGjgEjKSytRLGcKZb` ([`8fd136f6`](https://github.com/lovelaceaml-hub/lvzion-official/commit/8fd136f62811f41673c66393cba9a4e46f9fcee7)), which works with both new database changes in place. Anthony approved this release and its two database changes on one card.
+Both production domains ran [`fbe30c48`](https://github.com/lovelaceaml-hub/lvzion-official/commit/fbe30c487f3fc86919ade300fa6bd0ef51738b35) on `dpl_6uNQF2Lt5uxFMTB1xkMVfwetMRK4`. The rollback is `dpl_DWBUQvC1iE5HGjgEjKSytRLGcKZb` ([`8fd136f6`](https://github.com/lovelaceaml-hub/lvzion-official/commit/8fd136f62811f41673c66393cba9a4e46f9fcee7)), which works with both new database changes in place. Anthony approved this release and its two database changes on one card.
 
 - **Included.** Engineering review, part 1 (#512): server failures are recorded ([failure log](PLATFORM.md#failure-log)) and a crashed page offers Try again; Home reads are faster; in Work Mission, host names and Join are for members with a group, a role, a grant or a hosting date while the schedule stays open ([guide](morning-prayer/README.md)). Single lists keep a readable width on computers (#510). A made-up name in one test (#511).
 - **Database.** `20261225020000_talk_home_reads_fast.sql` (speed only) and `20261225021000_work_mission_names_for_placed.sql` were applied first, as hosted versions `20261223221143` and `20261223221213`. All hosted changes are in the [ledger](HOSTED-MIGRATION-LEDGER.json). Read back: the list of Talk spaces each member record may read was identical before and after, and all 75 active members keep names and Join on both Work Mission teams. To undo the database side, the tested undo script is kept with the project files (`releases/2026-12-24-undo.sql`); it restores the earlier functions exactly and deletes nothing.
@@ -64,7 +64,7 @@ Both production domains ran [`fe8224f6`](https://github.com/lovelaceaml-hub/lvzi
 
 ## Cloud release build and private details check
 
-Since December 23 the [private details check](PLATFORM.md#private-details-check) runs on every pull request, and the [cloud release build](PLATFORM.md#cloud-release-build) builds and checks a release on GitHub instead of the Mac. Its first build, `dpl_6uNQF2Lt5uxFMTB1xkMVfwetMRK4` (`fbe30c48`), passed its checks and was staged, not put live.
+Since December 23 the [private details check](PLATFORM.md#private-details-check) runs on every pull request, and the [cloud release build](PLATFORM.md#cloud-release-build) builds and checks a release on GitHub instead of the Mac. Its first build, `dpl_6uNQF2Lt5uxFMTB1xkMVfwetMRK4` (`fbe30c48`), passed its checks and went live on December 23 at 22:40 UTC.
 
 ## What is switched on
 
@@ -116,7 +116,7 @@ Groups & Gospel Planning became part of Our Group and Preaching on December 18. 
 
 ## Open items
 
-- **Member sign-ins.** On December 23, 3 of 75 active members had a working sign-in and nine records were Unassigned: one confirmed signup and eight serving members added on December 23, five of whom now have a prepared login ([status](accounts/README.md#status)). Match list and Duplicates are in Manage ([accounts guide](accounts/README.md)). Sending invitations to real people needs Anthony's yes.
+- **Member sign-ins.** On December 24, 57 of 75 active members have a login ready and 3 have ever signed in. No leader has ([status](accounts/README.md#status)). Nine records are Unassigned. **Manage › Members › Not signed in** shows each leader who to ask. Match list and Duplicates are in Manage ([accounts guide](accounts/README.md)). Sending invitations to real people needs Anthony's yes.
 - **Study Rooms.** The January 1 switch is deferred and no new date is set. Leave both dates unset. When a date is chosen, use the [switch checklist](study-rooms/README.md#getting-ready-to-replace-the-old-booking-page).
 - **Worship Duty.** Finish matching names, then plan a separate writer cutover. Edits stay in the existing duty app until then. [Reconciliation](worship-duty/README.md#production-reconciliation)
 - **Work Mission.** Each team's leaders enter their first 2027 dates and Zoom link. [Setup runbook](morning-prayer/SWITCH-RUNBOOK.md)
@@ -128,6 +128,9 @@ Groups & Gospel Planning became part of Our Group and Preaching on December 18. 
 
 Newest first. Each app's guide has its own detail, and the [December 22 delivery](DELIVERY-2026-12-22.md) links each change to its review.
 
+- 2026-12-24 07:20 UTC: who has not signed in yet (#530), `cbc843ab`, `dpl_CQQCHFDkDDeUJ5QX5HFBzkqtNqD8`. Migration `members_not_signed_in`. Database only, 07:11 UTC: `worship_duty_reminder_text` (#528).
+- 2026-12-24 03:37 UTC: test member and notification wording (#525, #526), `51178f0d`, `dpl_DKSz8bx3t76PjL7FhPiYjb42vT5E`. Migration `test_member`.
+- 2026-12-24 01:44 UTC: slide end dates (#523), `a7610eb4`, `dpl_AMSV1YMBamZduQq3QyTGJvZE6MGi`. No migrations.
 - 2026-12-24 01:34 UTC: Studio workbench (#521), `fe8224f6`, `dpl_BKSAyHkipyhyLogcPyer31ArDSUe`. Migration `studio_workbench`.
 - 2026-12-23 22:40 UTC: engineering review part 1 (#510, #511, #512), `fbe30c48`, `dpl_6uNQF2Lt5uxFMTB1xkMVfwetMRK4`. Migrations `talk_home_reads_fast`, `work_mission_names_for_placed`.
 - 2026-12-23 21:41 UTC: first sign-in (#508, #504, #506), `8fd136f6`, `dpl_DWBUQvC1iE5HGjgEjKSytRLGcKZb`. Migration `first_sign_in`.
