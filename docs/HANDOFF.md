@@ -4,19 +4,22 @@ Status as of December 24, 2026 UTC. [AGENTS.md](../AGENTS.md) holds the standing
 
 ## Waiting for release
 
-Three things Anthony said yes to on the one app plan page (December 24, 2026). Apply each change before the build:
+- **Your own contact on a room booking** (ct-d02, #539). The app part is live and stays hidden until its database change is applied: `20261226040000_study_rooms_contact_link.sql`. On December 24 Supabase asked for a confirmation that nobody answered, so nothing was applied. It waits for Anthony to answer that question. Undo: put the earlier app build back first, then `scripts/rollback/study-rooms-contact-link.sql`.
 
-- **Search the whole app** from the header (tk-d19, #534): `20261226010000_app_search.sql`. Undo: `scripts/rollback/app-search.sql`.
-- **Room use** for room managers (sr-s05, #539): `20261226030000_study_rooms_use.sql`. Undo: `scripts/rollback/study-rooms-use.sql`.
-- **Your own contact on a room booking** (ct-d02, #539): `20261226040000_study_rooms_contact_link.sql`. Undo: put the earlier app build back first, then `scripts/rollback/study-rooms-contact-link.sql`.
-
-The three work without the held group rule below, and it can be applied after them. Study Rooms has not switched: both dates stay unset.
-
-- **Concert emails finish their list** (December 24, 2026). 100 of the 220 day-before reminders of the December 6 concert were never sent. A mass email now continues every 5 minutes until everyone has it, stays under the mail plan's limit, and **Guest list › Emails** shows what was not sent ([guide](concert/README.md#scheduled-guest-messages-and-the-experience-survey)). Apply `20261225090000_mass_email_finishes.sql` before the build. Applying it sends nothing, closes the 100 leftover reminders for good and keeps their records. Undo: `scripts/rollback/mass-email-finishes.sql`.
+Held, not to be applied: `20261226020000_study_rooms_group_to_reserve.sql` (Anthony's answer) and `20261226050000_worship_switch_day.sql` (a separate review). The live build works without them. Study Rooms has not switched: both dates stay unset.
 
 ## Current release
 
-**December 24, 2026 07:20 UTC.** Both production domains run [`cbc843ab`](https://github.com/lovelaceaml-hub/lvzion-official/commit/cbc843abbb92f0425f63657591bce1f1b7e7ef1c) on `dpl_CQQCHFDkDDeUJ5QX5HFBzkqtNqD8`. The rollback is `dpl_DKSz8bx3t76PjL7FhPiYjb42vT5E` (`51178f0d`), which works with both newer database changes in place. The project coordinator decided this release.
+**December 24, 2026 17:10 UTC.** Both production domains run [`563e5b1a`](https://github.com/lovelaceaml-hub/lvzion-official/commit/563e5b1a21b9dc3e4e6a557c8253d692ec7c1558) on `dpl_DsYoZ9DBn8v8DLWgcHniW9KhDHAp`. The rollback is `dpl_CQQCHFDkDDeUJ5QX5HFBzkqtNqD8` (`cbc843ab`), which works with the new database changes in place. The project coordinator decided this release.
+
+- **Included.** Concert emails keep going every 5 minutes until the list is finished, inside the mail plan's limit, and **Guest list › Emails** shows what was not sent (#540, [guide](concert/README.md#scheduled-guest-messages-and-the-experience-survey)). The header searches the whole app (tk-d19, #534). Room managers see room use (sr-s05, #539). Our Group phone fixes, and three things marked no taken out (#537).
+- **Database.** `mass_email_finishes`, `app_search` and `study_rooms_use`, hosted versions `20261224170656`, `20261224170752` and `20261224170754` (173 hosted changes). Undo: the files with those names in `scripts/rollback/`.
+- **Checked.** A separate privacy review of the search and the contact link found nothing a person cannot already open. All 23 new or changed functions match the tested files. The 100 leftover reminders of December 6 are closed with their records kept, no email went out, and the new job's first run succeeded. Signed out, the new routes answer 401. The staged build, the smoke checks and the [Live check](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/51631544278) passed, and the failure log was empty.
+- **Not checked.** A real mass email through the new job, search and room use opened by a real member or manager, a real phone, and the full suite.
+
+### Who has not signed in yet, December 24, 07:20 UTC
+
+**December 24, 2026 07:20 UTC.** Both production domains ran [`cbc843ab`](https://github.com/lovelaceaml-hub/lvzion-official/commit/cbc843abbb92f0425f63657591bce1f1b7e7ef1c) on `dpl_CQQCHFDkDDeUJ5QX5HFBzkqtNqD8`. The rollback is `dpl_DKSz8bx3t76PjL7FhPiYjb42vT5E` (`51178f0d`), which works with both newer database changes in place. The project coordinator decided this release.
 
 - **Included.** **Manage › Members** shows leaders which of the members they manage have not signed in yet, with one sign-in link to share (#530, [guide](accounts/README.md#who-has-not-signed-in-yet-manage--members)). The app sends nothing.
 - **Database.** `20261225080000_members_not_signed_in.sql`, hosted version `20261224071914` (170 hosted changes): one new read. Undo: `scripts/rollback/members-not-signed-in.sql`.
@@ -136,7 +139,7 @@ Groups & Gospel Planning became part of Our Group and Preaching on December 18. 
 - **Worship Duty switch.** January 31, 2027 is proposed, not decided. The tools, conditions, steps and undo are in the [switch runbook](worship-duty/SWITCH-RUNBOOK.md). Edits stay in the existing duty app until then. Sign-ins, department leaders and the last 10 names are what is missing. `20261226050000_worship_switch_day` is not applied.
 - **Work Mission.** Each team's leaders enter their first 2027 dates and Zoom link. [Setup runbook](morning-prayer/SWITCH-RUNBOOK.md)
 - **Preaching.** All 290 public places are loaded on the hosted database (December 24, 2026, after Anthony's yes): 9 regions, 134 areas, one `place.add` audit row each, added as the owner. [Preaching guide](preaching/README.md)
-- **Mass email limit.** 100 of the 220 concert day-before reminders were never sent; all 229 thank-you emails are marked sent (checked December 24). The cause is not recorded, and the 100 a day mail limit is a likely one. Settle this before any mass email ([concert guide](concert/README.md)).
+- **Mass email limit.** Mass email may use 80 of the mail plan's 100 a day and 2,700 of its 3,000 a month ([how it works](concert/README.md#scheduled-guest-messages-and-the-experience-survey)). 220 people take about 3 days. Only the concert has mass email. A real refusal by the mail service has only been tested with a fake one.
 - **Real devices.** Signed-in checks for every app (last column above), a phone receiving a notification, a subscribed calendar, a physical Duo and the lobby TV.
 - **Approved one-time data moves** follow the dated exceptions in [AGENTS.md](../AGENTS.md). Every run on the hosted database needs Anthony's yes for that run.
 
@@ -144,6 +147,7 @@ Groups & Gospel Planning became part of Our Group and Preaching on December 18. 
 
 Newest first. Each app's guide has its own detail, and the [December 22 delivery](DELIVERY-2026-12-22.md) links each change to its review.
 
+- 2026-12-24 17:10 UTC: concert emails finish their list (#540), app search (#534), room use (#539), Our Group fixes (#537), `563e5b1a`, `dpl_DsYoZ9DBn8v8DLWgcHniW9KhDHAp`. Migrations `mass_email_finishes`, `app_search`, `study_rooms_use`.
 - 2026-12-24 07:20 UTC: who has not signed in yet (#530), `cbc843ab`, `dpl_CQQCHFDkDDeUJ5QX5HFBzkqtNqD8`. Migration `members_not_signed_in`. Database only, 07:11 UTC: `worship_duty_reminder_text` (#528).
 - 2026-12-24 03:37 UTC: test member and notification wording (#525, #526), `51178f0d`, `dpl_DKSz8bx3t76PjL7FhPiYjb42vT5E`. Migration `test_member`.
 - 2026-12-24 01:44 UTC: slide end dates (#523), `a7610eb4`, `dpl_AMSV1YMBamZduQq3QyTGJvZE6MGi`. No migrations.
