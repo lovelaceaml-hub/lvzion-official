@@ -122,7 +122,11 @@ function InviteView({event,inviteUrl,invitedCount}:{event:ConcertEvent;inviteUrl
  </>;
 }
 
-type Report={sheetUrl?:string;invitationCount:number;invitations:{id:string;name:string;details:{title:string;organization:string;category:string}|null;registered:boolean;sender:string;relationship:string;firstVisit:boolean;notes?:string|null}[];intake:{id:string;name:string;title:string;location:string;leader:string;memberId:string|null}[]};
+type EmailCount={kind:string;sent:number;waiting:number;unsent:number;unconfirmed:number};
+const EMAIL_NAMES:Record<string,string>={nudge:'Guests not registered',second_nudge:'Second reminder to inviters',reminder:'Concert reminder',thank_you:'Thank you and survey'};
+const emailLine=(e:EmailCount)=>[`${e.sent} sent`,e.waiting&&`${e.waiting} waiting`,e.unsent&&`${e.unsent} not sent`,e.unconfirmed&&`${e.unconfirmed} not confirmed`].filter(Boolean).join(' · ');
+
+type Report={sheetUrl?:string;emails?:EmailCount[];invitationCount:number;invitations:{id:string;name:string;details:{title:string;organization:string;category:string}|null;registered:boolean;sender:string;relationship:string;firstVisit:boolean;notes?:string|null}[];intake:{id:string;name:string;title:string;location:string;leader:string;memberId:string|null}[]};
 
 function GuestsView({data}:{data:Data}){
  const [report,setReport]=useState<Report|null>(null);
@@ -149,6 +153,9 @@ function GuestsView({data}:{data:Data}){
   <div className="cc-actions"><a className="ui-button" href="/modules/concert/scan">Scan tickets</a>
     {report?.sheetUrl && <a className="ui-button ui-button-secondary" href={report.sheetUrl} target="_blank" rel="noreferrer">Attendance spreadsheet</a>}
     <a className="ui-button ui-button-secondary" href="/api/concert/attendance?format=csv">Download list</a></div>
+  {report?.emails?.length ? <details className="cc-panel cc-registration" open={report.emails.some(e=>e.waiting||e.unsent||e.unconfirmed)}><summary>Emails</summary>
+   <ul className="cc-reg-results">{report.emails.map(e=><li key={e.kind}><strong>{EMAIL_NAMES[e.kind]??e.kind}</strong><span>{emailLine(e)}</span></li>)}</ul>
+  </details>:null}
   <SearchField label="Search guests" placeholder="Search by name or email" value={query} onChange={e=>setQuery(e.target.value)}/>
   {error?<p className="cc-error" role="alert">{error}</p>:null}
   {list===null&&!error?<p className="cc-hint" role="status">Loading guests…</p>:null}

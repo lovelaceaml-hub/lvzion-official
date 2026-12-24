@@ -221,10 +221,23 @@ select pg_temp.pass(jsonb_array_length(public.concert_named_invitation(jsonb_bui
   'id','73000000-0000-4000-8000-000000000001','name','Named VIP','email','vip@example.invalid','relationship','Friend',
   'digest',pg_temp.d('named-invite'),'firstVisit',true,'vip',jsonb_build_object('title','Director','organization','Fictional Arts','category','Music'))))))=1,
  'one verified named invitation is stored');
+select pg_temp.admin();
+-- Sets the outreach clock to the morning a message opens, whatever today's date is.
+create function pg_temp.outreach_clock(p_kind text) returns void language plpgsql as $$
+declare v timestamptz;
+begin
+ select opens+interval '5 minutes' into v from app_private.concert_outreach_window('70000000-0000-4000-8000-000000000001',p_kind);
+ execute format('create or replace function app_private.concert_outreach_now() returns timestamptz language sql stable set search_path='''' as %L',format('select %L::timestamptz',v));
+end $$;
+select pg_temp.outreach_clock('nudge');
+select pg_temp.server();
 select pg_temp.pass(public.concert_outreach_queue('70000000-0000-4000-8000-000000000001','nudge')>=1,'nudge queues inviters with waiting guests');
 select pg_temp.pass(public.concert_outreach_queue('70000000-0000-4000-8000-000000000001','nudge')=0,'nudge is queued once per inbox');
 select pg_temp.pass(jsonb_path_exists(public.concert_outreach_claim('70000000-0000-4000-8000-000000000001','nudge',10),
   '$[*] ? (@.email == "inviter@example.invalid" && @.payload.invitations[*].name == "Named VIP")'),'nudge lists the waiting guest for the inviter');
+select pg_temp.admin();
+select pg_temp.outreach_clock('second_nudge');
+select pg_temp.server();
 select pg_temp.pass(public.concert_outreach_queue('70000000-0000-4000-8000-000000000001','second_nudge')>=1,'second nudge queues inviters with waiting guests');
 select pg_temp.pass(public.concert_outreach_queue('70000000-0000-4000-8000-000000000001','second_nudge')=0,'second nudge is queued once per inbox');
 savepoint second_nudge_by_name;
@@ -253,8 +266,14 @@ select set_config('test.accept',jsonb_build_object(
 select pg_temp.fails($$select public.concert_register_named(current_setting('test.accept')::jsonb||'{"email":"wrong@example.invalid"}')$$,'42501','personal invitation rejects an address mismatch');
 select pg_temp.pass(jsonb_array_length(public.concert_register_named(current_setting('test.accept')::jsonb)->'tickets')=1,'named acceptance issues one ticket');
 select pg_temp.pass(public.concert_delivery('{"kind":"registered","reference":"73000000-0000-4000-8000-000000000001"}')->>'email'='inviter@example.invalid','acceptance queues one notification to the verified inviter');
+select pg_temp.admin();
+select pg_temp.outreach_clock('reminder');
+select pg_temp.server();
 select pg_temp.pass(public.concert_outreach_queue('70000000-0000-4000-8000-000000000001','reminder')>=1,'reminder queues registered inboxes');
 select pg_temp.pass(jsonb_path_exists(public.concert_outreach_claim('70000000-0000-4000-8000-000000000001','reminder',50),'$[*] ? (@.email == "vip@example.invalid")'),'reminder reaches the newly registered guest');
+select pg_temp.admin();
+select pg_temp.outreach_clock('thank_you');
+select pg_temp.server();
 select pg_temp.pass(public.concert_outreach_queue('70000000-0000-4000-8000-000000000001','thank_you')=0,'no thank-you before anyone arrives');
 select pg_temp.admin();
 update app_private.concert_tickets set checked_in_at=now(),checked_in_by=pg_temp.m(104) where id='71000000-0000-4000-8000-000000000003';
@@ -333,6 +352,8 @@ select pg_temp.pass(public.concert_door(current_setting('test.walk')::jsonb)->>'
 select pg_temp.pass(public.concert_door(current_setting('test.walk')::jsonb)->>'result'='already','walk-in retry does not record another attendee');
 select pg_temp.fails($$select public.concert_door(current_setting('test.walk')::jsonb||jsonb_build_object('id',gen_random_uuid(),'name','Extra Guest','digest',pg_temp.d('extra-guest')))$$,'LVZCF','walk-in cannot exceed capacity');
 select pg_temp.pass(public.concert_registration_report()->>'invitationCount'='1','organizer counts invitations separately');
+select pg_temp.pass(jsonb_path_exists(public.concert_outreach_summary(),'$[*] ? (@.kind == "reminder" && @.sent == 0 && @.unconfirmed >= 1)')
+ and public.concert_outreach_summary()::text not like '%@%','organizers see email counts and no addresses');
 select pg_temp.server();
 select pg_temp.pass(public.concert_shared_view()->>'full'='true','door and online reservations use the same seats');
 select pg_temp.pass(public.concert_verify(jsonb_build_object('action','issue','id','74000000-0000-4000-8000-000000000001',

@@ -1923,7 +1923,16 @@
   "hosted": "Remove whitespace from each stored statement; these stored statements already omit comments and outer transaction wrappers.",
   "purpose": "Comparison of known migration definitions, not cryptographic attestation or a full semantic/security review."
  },
- "unapplied_repository_migrations": [],
+ "unapplied_repository_migrations": [
+  {
+   "name": "mass_email_finishes",
+   "repository_version": "20261225090000",
+   "source": "supabase/migrations/20261225090000_mass_email_finishes.sql",
+   "status": "pending",
+   "note": "Concert emails continue every 5 minutes until the list is finished, inside the mail plan's limit. Closes the 100 unsent reminders of the December 6 concert and keeps them. Sends nothing when applied. Apply before the build that calls it.",
+   "source_sha256": "0850f352d20b13bcec56da3e6683d8b47f15ba8c5cc5304013ac5c4fb28615f8"
+  }
+ ],
  "warning": "Reconcile by hosted version, name and source before applying SQL. Never replay an applied change. If a historical file returns to the tree, move its existing record into entries with the original hosted version. Check both entries and unapplied_repository_migrations for held files. Do not infer current booking state from historical setup records.",
  "metadata_reconciled_at": "2026-12-24T01:36:00Z",
  "metadata_reconciliation": "170 hosted changes with members_not_signed_in (December 24, 2026). Before it: 169 with test_member and worship_duty_reminder_text (December 24, 2026). Before them: 167 hosted changes with studio_workbench (December 24, 2026). Before it: 166 hosted changes, matching the ledger count. The five newest (talk_home_reads_fast, work_mission_names_for_placed, worship_workspace_fast, worship_board_fast, talk_my_spaces_fast) were read back by version, name and function text on December 23. first_sign_in was read back on its release. The other 157 names, versions and checksums were compared on December 22. preaching_led_fast, worship_cover_asks_fast and worship_manage_once were applied and read back by version, name and function text late on December 23.",

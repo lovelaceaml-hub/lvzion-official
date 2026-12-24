@@ -3,12 +3,14 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
 import {resumeOutreach, smtpOutreachDisposition, type OutreachResolution} from '../../lib/concert/outreach-resume.ts';
-import {dueKinds} from '../../lib/concert/outreach-schedule.ts';
 
 test('only explicit SMTP recipient or DATA rejection establishes disposition',()=>{
   assert.equal(smtpOutreachDisposition({responseCode:451,command:'DATA'}),'transient_rejection');
   assert.equal(smtpOutreachDisposition({responseCode:550,command:'RCPT TO'}),'terminal_failure');
   assert.equal(smtpOutreachDisposition({responseCode:421,command:'CONN'}),'uncertain');
+  assert.equal(smtpOutreachDisposition({responseCode:450,command:'DATA',response:'450 You have reached your daily email sending quota.'}),'quota');
+  assert.equal(smtpOutreachDisposition({responseCode:550,command:'RCPT TO',response:'550 daily_quota_exceeded'}),'quota');
+  assert.equal(smtpOutreachDisposition({responseCode:550,command:'MAIL FROM',response:'550 Domain not verified'}),'transient_rejection');
   assert.equal(smtpOutreachDisposition(new Error('socket closed after DATA')),'uncertain');
 });
 
@@ -72,7 +74,6 @@ test('database-backed 137-row run resumes only unsent work after loss of accept 
   await db.exec('reset role');
   await db.exec("update app_private.concert_outreach set updated_at=now()-interval '25 hours' where status='sending'");
   await db.exec('set role service_role');
-  assert.deepEqual(dueKinds('2026-12-06',new Date('2026-12-08T17:00:00Z')),['thank_you']);
   // On the authorized catch-up, a known temporary refusal waits and a permanent refusal stays terminal.
   assert.deepEqual(await resumeOutreach({...io,deliver:async row=>{
    if (row.email==='68@example.invalid') throw {responseCode:451,command:'RCPT TO'};
@@ -91,6 +92,5 @@ test('database-backed 137-row run resumes only unsent work after loss of accept 
   await resolve(safe,'accepted');
   assert.equal(await claimOne(),undefined);
   assert.equal(await waiting(),3);
-  assert.deepEqual(dueKinds('2026-12-06',new Date('2026-12-09T17:00:00Z')),[]);
  } finally {await db.close();}
 });
