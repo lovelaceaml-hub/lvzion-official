@@ -277,9 +277,9 @@ test('the last content scrolls clear of the bottom bar and the sheep button',asy
  for(const tab of ['Schedule','My Duties','Manage']){
   await nav.getByRole('button',{name:tab,exact:true}).click();
   await page.waitForTimeout(400);
-  await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
-  // The sheep tucks away while scrolling; measure once it is back at rest.
-  await expect(sheep(page)).not.toHaveAttribute('data-tucked','true',{timeout:3000});await page.waitForTimeout(450);
+  // The Schedule scrolls inside its own pages.
+  await page.evaluate(()=>{window.scrollTo(0,document.documentElement.scrollHeight);const pages=document.querySelector('.wdb-pages');pages?.scrollTo({top:pages.scrollHeight,behavior:'instant'});});
+  await expect(sheep(page)).toHaveAttribute('data-asking','true',{timeout:3000});await page.waitForTimeout(450);
   const gap=await page.evaluate(()=>{
    // Only blockers in the lower half count (on computers the tabs sit in the header).
    const blockers=[document.querySelector('.app-frame-nav'),document.querySelector('.wd-sheep-button')].map(e=>e!.getBoundingClientRect()).filter(r=>r.height&&r.top>innerHeight/2).map(r=>r.top);
@@ -323,26 +323,29 @@ test('phones keep the bottom bar',async({page})=>{
  const box=(await page.getByRole('navigation',{name:'Main navigation'}).boundingBox())!;
  expect(box.y+box.height).toBeGreaterThan(page.viewportSize()!.height-4);
 });
-test('the sheep tucks away while scrolling down and returns on scroll up or at rest',async({page})=>{
+test('the sheep stays while scrolling down, and Ask me opens on scroll up or at rest',async({page})=>{
  await openWorship(page,'manager');
  await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Manage',exact:true}).click();
  await page.waitForTimeout(400);
  const down=()=>page.evaluate(async()=>{for(let i=0;i<6;i++){window.scrollBy(0,40);await new Promise(r=>setTimeout(r,30));}});
  await down();
- await expect(sheep(page)).toHaveAttribute('data-tucked','true');
+ await expect(sheep(page)).not.toHaveAttribute('data-asking',/./,{timeout:300});
+ await expect(sheep(page)).toBeInViewport();
  await page.evaluate(()=>window.scrollBy(0,-60));
- await expect(sheep(page)).not.toHaveAttribute('data-tucked','true');
+ await expect(sheep(page)).toHaveAttribute('data-asking','true',{timeout:300});
  await down();
- await expect(sheep(page)).toHaveAttribute('data-tucked','true');
- await expect(sheep(page)).not.toHaveAttribute('data-tucked','true',{timeout:2000});
+ await expect(sheep(page)).not.toHaveAttribute('data-asking',/./,{timeout:300});
+ // At rest it opens where it covers no control; the end of the page always has room.
+ await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+ await expect(sheep(page)).toHaveAttribute('data-asking','true',{timeout:2000});
 });
-test('under Reduce Motion the sheep hides without sliding',async({page})=>{
+test('under Reduce Motion Ask me appears without growing',async({page})=>{
  await page.emulateMedia({reducedMotion:'reduce'});
  await openWorship(page,'manager');
  await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Manage',exact:true}).click();
  await page.evaluate(async()=>{for(let i=0;i<6;i++){window.scrollBy(0,40);await new Promise(r=>setTimeout(r,30));}});
- await expect(sheep(page)).toHaveAttribute('data-tucked','true');
- expect(await sheep(page).evaluate(el=>getComputedStyle(el).transitionDuration.split(',').every(d=>parseFloat(d)===0))).toBe(true);
+ await expect(sheep(page)).toHaveAttribute('data-asking','true',{timeout:2000});
+ expect(await page.locator('.wd-sheep-ask').evaluate(el=>getComputedStyle(el).animationName==='none'||parseFloat(getComputedStyle(el).animationDuration)===0)).toBe(true);
 });
 test('pink mail sheep: a reply that arrives after closing lights it until the sheet opens',async({page})=>{
  await openWorship(page,'white',{askDelay:1500});

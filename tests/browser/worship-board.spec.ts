@@ -10,6 +10,8 @@ const vegasMonth=(t:number)=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/
 async function showMonthOf(page:Page,days:number){
  if(vegasMonth(Date.now()+days*DAY)!==vegasMonth(Date.now()))await page.getByRole('button',{name:'Next month'}).click();
 }
+/** Phones open on one service per page; the calendar button brings the month and the chosen day. */
+const openCalendar=(page:Page)=>page.getByRole('button',{name:'Month calendar'}).click();
 const dock=(page:Page)=>page.getByRole('navigation',{name:'Main navigation'});
 
 test('My Duties: the timeline card opens to the team, and Can’t make it asks the leader with a reason',async({page})=>{
@@ -54,6 +56,7 @@ test('with swaps switched off, the sheet only asks the leader',async({page})=>{
 test('Schedule: a day shows its departments, open duties say Open, and I can cover sends an offer',async({page})=>{
  const mock=await openWorship(page,'white');
  await dock(page).getByRole('button',{name:'Schedule',exact:true}).click();
+ await openCalendar(page);
  await expect(page.getByRole('heading',{name:'Schedule',level:1})).toBeVisible();
  await showMonthOf(page,11);
  const day=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',day:'numeric'}).format(new Date(Date.now()+11*DAY));
@@ -166,6 +169,7 @@ test('Guidance Teacher is a regular duty on the service roster',async({page},inf
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  await info.attach('guidance-duty',{body:await page.screenshot(),contentType:'image/png'});
  await dock(page).getByRole('button',{name:'Schedule',exact:true}).click();
+ await openCalendar(page);
  await showMonthOf(page,4);
  const group=page.locator('.wdb-dept').filter({hasText:'Guidance Teachers'});
  await expect(group.getByRole('listitem')).toHaveCount(4);
@@ -177,6 +181,7 @@ test('Guidance Teacher is a regular duty on the service roster',async({page},inf
 test('a held Schedule duty shows the roster label without a vacancy or cover action',async({page})=>{
  await openWorship(page,'manager',{matchPending:true});
  await dock(page).getByRole('button',{name:'Schedule',exact:true}).click();
+ await openCalendar(page);
  await showMonthOf(page,1);
  const day=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',day:'numeric'}).format(new Date(Date.now()+DAY));
  await page.locator('.wdb-cell:not([disabled])').filter({hasText:new RegExp(`^${day}$`)}).click();
@@ -191,6 +196,7 @@ test('a held Schedule duty shows the roster label without a vacancy or cover act
 test('regular members see the assigned label without match status',async({page})=>{
  await openWorship(page,'white',{matchPending:true});
  await dock(page).getByRole('button',{name:'Schedule',exact:true}).click();
+ await openCalendar(page);
  await showMonthOf(page,4);
  const day=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',day:'numeric'}).format(new Date(Date.now()+4*DAY));
  await page.locator('.wdb-cell:not([disabled])').filter({hasText:new RegExp(`^${day}$`)}).click();

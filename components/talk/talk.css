@@ -284,4 +284,3 @@
 .talk-schedule-sheet .talk-forward-to{max-height:none;overflow:visible}
 /* The message box is taller than a one-button dock: lift the sheep clear of it. */
 .app-frame:has(.ui-primary-dock.talk-dock) .wd-sheep-button{bottom:calc(var(--frame-dock,72px) + 116px)}
-.app-frame[data-rail]:has(.ui-primary-dock.talk-dock) .wd-sheep-button{bottom:calc(128px + env(safe-area-inset-bottom,0px))}

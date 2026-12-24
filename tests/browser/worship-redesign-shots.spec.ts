@@ -11,7 +11,7 @@ test.use({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasT
 
 const shot=(page:Page,name:string)=>page.screenshot({path:`${dir}/${name}.png`,animations:'disabled'});
 // The sheep tucks away while a page scrolls; every shot waits until it is back at rest.
-const settle=async(page:Page)=>{await page.waitForTimeout(700);await expect(page.locator('.wd-sheep-button')).not.toHaveAttribute('data-tucked','true',{timeout:3000});await page.waitForTimeout(400);};
+const settle=async(page:Page)=>{await page.waitForTimeout(700);await page.waitForTimeout(400);};
 
 for(const scheme of ['light','dark'] as const){
  test.describe(scheme,()=>{

@@ -148,10 +148,10 @@
  @media (640px <= width < 1000px){
   html:not([data-lvz-beside]) .ct-list-pane .ui-primary-dock{right:calc(50% + var(--lvz-space-2))}
   html:not([data-lvz-beside]) .app-frame[data-rail="right"] .ct-list-pane .ui-primary-dock{
-   right:calc(50% + (var(--rail-w) + var(--rail-inset)) / 2 + var(--lvz-space-2))
+   right:calc(50% + var(--rail-col) / 2 + var(--lvz-space-2))
   }
   html:not([data-lvz-beside]) .app-frame[data-rail="left"] .ct-list-pane .ui-primary-dock{
-   right:calc(50% - (var(--rail-w) + var(--rail-inset)) / 2 + var(--lvz-space-2))
+   right:calc(50% - var(--rail-col) / 2 + var(--lvz-space-2))
   }
  }
 }

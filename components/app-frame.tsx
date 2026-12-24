@@ -49,30 +49,34 @@ function routeDetails(path:string):{title:string;icon:IconName}{
  * iPhone Duo (Apple HIG "Designing for iPhone Duo", Sept 2026): on the short outer display, and on any touch screen held
  * sideways, Apple moves the tab bar to the side next to the Dynamic Island so content keeps its height. A web page cannot
  * ask which display it is on, so this reads what Safari does report: a touch screen with little height that is either
- * held sideways or has system chrome (Dynamic Island, status bar) inset on one side. Returns the side for the rail, or
- * null for the normal bottom bar (every ordinary iPhone held upright, the inner display upright, computers).
+ * held sideways, has system chrome (Dynamic Island, status bar) inset on one side, or has the closed Duo's own shape:
+ * phone width but far shorter than any other iPhone (466 x 678). In Safari the closed Duo loses about 80 px to Safari's
+ * own side buttons, so the page is narrower than OUTER_MIN_WIDTH and keeps the bottom bar. Returns the side for the rail,
+ * or null for the normal bottom bar (every ordinary iPhone held upright, the inner display upright, computers).
  */
+const OUTER_MIN_WIDTH=440,OUTER_MAX_WIDTH=520,OUTER_MAX_RATIO=1.55;
 export const RAIL_MAX_HEIGHT=760;
 export function railSide(input:{coarse:boolean;width:number;height:number;insetLeft:number;insetRight:number}):'left'|'right'|null{
  const {coarse,width,height,insetLeft,insetRight}=input;
  if(!coarse||height>RAIL_MAX_HEIGHT)return null;
  const sideChrome=Math.max(insetLeft,insetRight)>0;
- if(width<=height&&!sideChrome)return null;
+ const outer=width>=OUTER_MIN_WIDTH&&width<=OUTER_MAX_WIDTH&&height/width<=OUTER_MAX_RATIO;
+ if(width<=height&&!sideChrome&&!outer)return null;
  return insetLeft>insetRight?'left':'right';
 }
 function useSideRail(){
- const [side,setSide]=useState<'left'|'right'|null>(null);
+ const [side,setSide]=useState<'left'|'right'|null>(null),[pose,setPose]=useState<'upright'|'sideways'>('sideways');
  useEffect(()=>{
   const probe=document.createElement('div');
   probe.setAttribute('aria-hidden','true');
   probe.style.cssText='position:fixed;visibility:hidden;pointer-events:none;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)';
   document.body.appendChild(probe);
   const coarse=window.matchMedia('(pointer:coarse)');
-  const read=()=>{const style=getComputedStyle(probe);setSide(railSide({coarse:coarse.matches,width:window.innerWidth,height:window.innerHeight,insetLeft:parseFloat(style.paddingLeft)||0,insetRight:parseFloat(style.paddingRight)||0}));};
+  const read=()=>{const style=getComputedStyle(probe);setPose(window.innerWidth<=window.innerHeight?'upright':'sideways');setSide(railSide({coarse:coarse.matches,width:window.innerWidth,height:window.innerHeight,insetLeft:parseFloat(style.paddingLeft)||0,insetRight:parseFloat(style.paddingRight)||0}));};
   read();window.addEventListener('resize',read);coarse.addEventListener('change',read);
   return()=>{window.removeEventListener('resize',read);coarse.removeEventListener('change',read);probe.remove();};
  },[]);
- return side;
+ return{side,pose};
 }
 function initials(name:string){return name.trim().split(/\s+/).filter(Boolean).map(s=>s[0]).slice(0,2).join('').toUpperCase();}
 // The last "this is a member" answer of this tab. A full page load, a sign-out and every sign-in page start it empty.
@@ -82,7 +86,7 @@ export default function AppFrame({children}:{children:ReactNode}){
  const path=usePathname();
  const [registration,setRegistration]=useState<Registration|null>(null),[apps,setApps]=useState(false),[more,setMore]=useState(false),[name,setName]=useState('');
  const [drawer,setDrawer]=useState<false|'menu'|'search'>(false);
- const rail=useSideRail();
+ const {side:rail,pose:railPose}=useSideRail();
  // 'unknown' until the avatar check answers; only an explicit 401 means signed out.
  const [session,setSession]=useState<'unknown'|'member'|'signed-out'>('unknown');
  const menu=useRef<HTMLDialogElement>(null),nav=useRef<HTMLElement>(null),pill=useRef<HTMLSpanElement>(null);
@@ -181,7 +185,7 @@ export default function AppFrame({children}:{children:ReactNode}){
   const watch=typeof ResizeObserver==='undefined'||!nav.current?null:new ResizeObserver(place);
   if(watch&&nav.current)watch.observe(nav.current);
   return()=>{window.removeEventListener('resize',place);watch?.disconnect();};
- },[signedOut,immersive,path,rail,moduleKey,home.active,home.label,home.short,left.active,left.label,left.short,right.active,right.label,right.short,controls?.moreActive]);
+ },[signedOut,immersive,path,rail,railPose,moduleKey,home.active,home.label,home.short,left.active,left.label,left.short,right.active,right.label,right.short,controls?.moreActive]);
  useEffect(()=>{if(more)menu.current?.showModal();else menu.current?.close();},[more]);
  const avatar=controls?.name?initials(controls.name):name;
  const title=controls?.title??details.title;
@@ -195,7 +199,7 @@ export default function AppFrame({children}:{children:ReactNode}){
  }
  const openApps=()=>controls?.onApps?controls.onApps():setApps(true);
  return <Register.Provider value={setRegistration}>
-  {immersive?children:<div className="app-frame" data-route={path} data-lvz-compact={compact||undefined} data-studio-density={preview?.density} data-studio-scale={preview?.scale} data-studio-accent={preview?.accent} data-studio-layout={preview?.layout} data-lvz-module={moduleKey??undefined} data-signed-out={signedOut} data-header-content={Boolean(controls?.headerContent)} data-viewport={Boolean(controls?.viewport)} data-dock="icons" data-rail={rail&&!signedOut&&moduleKey!=='concert'?rail:undefined} data-drawer={drawer?'open':undefined}>
+  {immersive?children:<div className="app-frame" data-route={path} data-lvz-compact={compact||undefined} data-studio-density={preview?.density} data-studio-scale={preview?.scale} data-studio-accent={preview?.accent} data-studio-layout={preview?.layout} data-lvz-module={moduleKey??undefined} data-signed-out={signedOut} data-header-content={Boolean(controls?.headerContent)} data-viewport={Boolean(controls?.viewport)} data-dock="icons" data-rail={rail&&!signedOut&&moduleKey!=='concert'?rail:undefined} data-rail-pose={rail?railPose:undefined} data-drawer={drawer?'open':undefined}>
    <header className="app-frame-header" aria-label="Application header">
     {signedOut?<>
      <a className="app-frame-heading app-frame-brand" href="/" aria-label={`${title}. Go to Home`}><strong>{title}</strong></a>

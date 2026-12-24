@@ -27,35 +27,86 @@ function Sheep({state,className,size}:{state:SheepState;className?:string;size:n
  </span>;
 }
 
-/** Scrolling down tucks the sheep away so it never sits on the row being read; scrolling up or
- * stopping for a moment brings it back. Listens to every scroller (a page may scroll inside a panel). */
-function useTuckOnScroll(){
- const [tucked,setTucked]=useState(false);
- useEffect(()=>{
-  const last=new WeakMap<object,number>();let rest:ReturnType<typeof setTimeout>|undefined;
-  const top=(t:EventTarget|null)=>t instanceof Element?t.scrollTop:window.scrollY;
-  const onScroll=(e:Event)=>{
-   const key=e.target instanceof Element?e.target:window,y=top(e.target),before=last.get(key)??y;last.set(key,y);
-   if(e.target instanceof Element&&e.target.closest('dialog'))return;
-   if(y-before>4&&y>24)setTucked(true);else if(before-y>4)setTucked(false);
-   clearTimeout(rest);rest=setTimeout(()=>setTucked(false),900);
-  };
-  document.addEventListener('scroll',onScroll,{capture:true,passive:true});
-  return()=>{document.removeEventListener('scroll',onScroll,{capture:true});clearTimeout(rest);};
+const STOP_MS=450,FOLD_MS=4500,LOOK_MS=400,TOP=24,ASK_CLOSED='lvz-ask-closed';
+const CONTROLS='a,button,input,select,textarea,summary,label,[role="button"],[contenteditable="true"]';
+type Spot={side:'left'|'right'|'above';left:number;top:number};
+/** A free place for the bubble beside the sheep, or above it; null when every place would cover something to tap or type in. */
+function freeSpot(sheep:HTMLElement,bubble:HTMLElement):Spot|null{
+ const s=sheep.getBoundingClientRect(),w=bubble.offsetWidth,h=bubble.offsetHeight;
+ if(!s.width||document.querySelector('dialog:modal'))return null;
+ const rail=sheep.closest<HTMLElement>('.app-frame')?.dataset.rail,middle=s.top+(s.height-h)/2;
+ const spots:Spot[]=rail==='left'?[{side:'right',left:s.right+2,top:middle}]:[{side:'left',left:s.left-w-2,top:middle},...(rail?[]:[{side:'above' as const,left:s.right-w,top:s.top-h-4}])];
+ const taken=(x:number,y:number)=>document.elementsFromPoint(x,y).some(el=>{const control=el.closest(CONTROLS);return !!control&&!sheep.contains(control)&&!bubble.contains(control);});
+ return spots.find(({left,top})=>{
+  if(left<0||top<0||left+w>window.innerWidth||top+h>window.innerHeight)return false;
+  const across=Math.ceil(w/12),down=Math.ceil(h/12);
+  for(let i=0;i<=across;i++)for(let j=0;j<=down;j++)if(taken(left+w*i/across,top+h*j/down))return false;
+  return true;
+ })??null;
+}
+/**
+ * Little stays in view as a round button. Scrolling down keeps it closed; scrolling up or coming to a stop opens the
+ * "Ask me" bubble (Anthony, 2026-12-24), only where it covers no control. At the top of a scrolling page the bubble
+ * stays; anywhere else it folds after a few seconds. Closing it keeps it closed for this visit. Listens to every
+ * scroller (a page may scroll inside a panel).
+ */
+function useAskMe(){
+ const sheep=useRef<HTMLButtonElement>(null),bubble=useRef<HTMLDivElement>(null),closed=useRef(false);
+ // asking: the moment is right. spot: where the bubble fits, once the page has room for it.
+ const [spot,setSpot]=useState<Spot|null>(null),[asking,setAsking]=useState(false);
+ const fold=useCallback(()=>{setAsking(false);setSpot(null);},[]);
+ const close=useCallback(()=>{closed.current=true;fold();try{sessionStorage.setItem(ASK_CLOSED,'1');}catch{/* private mode */}},[fold]);
+ const look=useCallback(()=>{
+  const next=!closed.current&&sheep.current&&bubble.current?freeSpot(sheep.current,bubble.current):null;
+  setSpot(old=>old&&next&&old.side===next.side&&Math.abs(old.left-next.left)<1&&Math.abs(old.top-next.top)<1?old:next);
  },[]);
- return tucked;
+ useEffect(()=>{
+  try{closed.current=sessionStorage.getItem(ASK_CLOSED)==='1';}catch{/* private mode */}
+  const last=new WeakMap<object,number>();let stop:ReturnType<typeof setTimeout>|undefined,end:ReturnType<typeof setTimeout>|undefined;
+  const pageTop=()=>window.scrollY<=TOP&&document.documentElement.scrollHeight>window.innerHeight+TOP;
+  // Asked again each time, because another tab can replace the page without a scroll.
+  const rest=()=>{clearTimeout(end);end=setTimeout(()=>{if(pageTop())rest();else fold();},FOLD_MS);};
+  const ask=()=>{if(closed.current)return;setAsking(true);look();rest();};
+  const onScroll=(e:Event)=>{
+   const el=e.target instanceof Element?e.target:null;
+   if(el?.closest('dialog,textarea'))return;
+   const key=el??window,y=el?el.scrollTop:window.scrollY,before=last.get(key);last.set(key,y);
+   if(before===y)return;
+   if(before!==undefined&&before-y>4)ask();
+   else if(y>TOP&&y-(before??0)>4){clearTimeout(end);fold();}
+   clearTimeout(stop);stop=setTimeout(ask,STOP_MS);
+  };
+  stop=setTimeout(ask,STOP_MS);
+  document.addEventListener('scroll',onScroll,{capture:true,passive:true});
+  return()=>{document.removeEventListener('scroll',onScroll,{capture:true});clearTimeout(stop);clearTimeout(end);};
+ },[look,fold]);
+ // The page can still change meanwhile (a list loads, the keyboard opens, the phone folds).
+ useEffect(()=>{
+  if(!asking)return;
+  const timer=setInterval(look,LOOK_MS),key=(e:KeyboardEvent)=>{if(e.key==='Escape')fold();};
+  window.addEventListener('resize',look);document.addEventListener('keydown',key);
+  return()=>{clearInterval(timer);window.removeEventListener('resize',look);document.removeEventListener('keydown',key);};
+ },[asking,look,fold]);
+ return{sheep,bubble,spot,close};
 }
 
 /** Round button above the dock. The sheep and its ring follow the most important waiting item. */
 export function SheepButton({alerts,needs=0,onOpen}:{alerts:Alerts;needs?:number;onOpen:()=>void}){
- const tucked=useTuckOnScroll();
+ const {sheep,bubble,spot,close}=useAskMe();
  const label=needs>0?alerts.label+'. '+needsLabel(needs):alerts.label;
- return <button type="button" className="wd-sheep-button" data-sheep={alerts.state} data-tucked={tucked||undefined} aria-label={label} title={label} aria-haspopup="dialog" onClick={onOpen} style={{'--sheep-color':SHEEP_COLOR[alerts.state]} as CSSProperties}>
-  <span className="wd-sheep-ring" aria-hidden="true"/>
-  <span className="wd-sheep-disc" aria-hidden="true"/>
-  <Sheep state={alerts.state} size={52}/>
-  {needs>0&&<span className="wd-sheep-count" aria-hidden="true">{needs>9?'9+':needs}</span>}
- </button>;
+ return <>
+  <button type="button" ref={sheep} className="wd-sheep-button" data-sheep={alerts.state} data-asking={spot?true:undefined} aria-label={label} title={label} aria-haspopup="dialog" onClick={onOpen} style={{'--sheep-color':SHEEP_COLOR[alerts.state]} as CSSProperties}>
+   <span className="wd-sheep-ring" aria-hidden="true"/>
+   <span className="wd-sheep-disc" aria-hidden="true"/>
+   <Sheep state={alerts.state} size={52}/>
+   {needs>0&&<span className="wd-sheep-count" aria-hidden="true">{needs>9?'9+':needs}</span>}
+  </button>
+  {/* A visual shortcut to the button above, so screen readers and the keyboard meet Little once. */}
+  <div ref={bubble} className="wd-sheep-ask" data-open={spot?true:undefined} data-side={spot?.side} aria-hidden="true" style={spot?{left:spot.left,top:spot.top}:undefined}>
+   <button type="button" tabIndex={-1} onClick={onOpen}>Ask me</button>
+   <button type="button" tabIndex={-1} className="wd-sheep-ask-close" title="Close" onClick={close}><X size={14}/></button>
+  </div>
+ </>;
 }
 
 type Line={id:string;role:'member'|'assistant'|'note';text:string;at:string;proposal?:Proposal;saved?:boolean;fresh?:boolean;destination?:NonNullable<ReturnType<typeof navigationDestination>>};

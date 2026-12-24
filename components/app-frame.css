@@ -161,27 +161,30 @@ html{scroll-padding-top:calc(76px + env(safe-area-inset-top,0px));scroll-padding
 /*
  * iPhone Duo (Apple HIG "Designing for iPhone Duo", Sept 9, 2026; notes in docs/design/iphone-duo/README.md).
  * Side rail: AppFrame sets data-rail="right" or "left" on a short touch screen that is held sideways or has the
- * Dynamic Island on one side (the Duo outer display, the inner display held sideways, any phone on its side).
- * The same four tabs stand in a column on that edge, bottom aligned for the thumb, with the grey pill sliding
- * vertically; content keeps the full height. Upright phones, the inner display upright and computers keep the
+ * Dynamic Island on one side (the inner display held sideways, any phone on its side), and on the closed Duo upright.
+ * The same four tabs float in a rounded bar on that edge, with the grey pill sliding vertically and Little below;
+ * content keeps the full height. Other upright phones, the inner display upright and computers keep the
  * bottom bar or the header pill unchanged.
  */
-.app-frame[data-rail]{--rail-w:76px;--rail-inset:env(safe-area-inset-right,0px);--frame-dock:calc(12px + env(safe-area-inset-bottom,0px));--frame-bottom:calc(96px + env(safe-area-inset-bottom,0px));padding-right:calc(var(--rail-w) + var(--rail-inset))}
-.app-frame[data-rail="left"]{--rail-inset:env(safe-area-inset-left,0px);padding-right:0;padding-left:calc(var(--rail-w) + var(--rail-inset))}
-.app-frame[data-rail]>.app-frame-header{padding-right:calc(var(--rail-w) + var(--rail-inset))}
-.app-frame[data-rail="left"]>.app-frame-header{padding-right:max(16px,env(safe-area-inset-right,0px));padding-left:calc(var(--rail-w) + var(--rail-inset))}
-.app-frame[data-rail]>.app-frame-nav{top:0;bottom:0;left:auto;right:0;width:calc(var(--rail-w) + var(--rail-inset));min-height:0;grid-template-columns:1fr;grid-auto-rows:52px;align-content:end;gap:6px;padding:calc(12px + env(safe-area-inset-top,0px)) calc(12px + var(--rail-inset)) calc(14px + env(safe-area-inset-bottom,0px)) 12px;background:linear-gradient(90deg,color-mix(in srgb,var(--lvz-ground) 0%,transparent),var(--lvz-ground) 35%)}
-.app-frame[data-rail="left"]>.app-frame-nav{left:0;right:auto;padding-left:calc(12px + var(--rail-inset));padding-right:12px;background:linear-gradient(270deg,color-mix(in srgb,var(--lvz-ground) 0%,transparent),var(--lvz-ground) 35%)}
-.app-frame[data-rail]>.app-frame-nav>:is(a,button){min-height:52px}
-.app-frame[data-rail] .app-frame-pill{border-radius:16px}
-.app-frame[data-rail] .ui-primary-dock{left:16px;right:calc(var(--rail-w) + var(--rail-inset) + 8px)}
-.app-frame[data-rail="left"] .ui-primary-dock{left:calc(var(--rail-w) + var(--rail-inset) + 8px);right:16px}
-.app-frame[data-rail] .wd-sheep-button{right:calc(var(--rail-w) + var(--rail-inset) + 4px);bottom:calc(12px + env(safe-area-inset-bottom,0px))}
-.app-frame[data-rail="left"] .wd-sheep-button{right:max(12px,env(safe-area-inset-right,0px))}
-.app-frame[data-rail]:has(.ui-primary-dock) .wd-sheep-button{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
-.app-frame[data-rail]:has(.ui-primary-dock){--frame-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+.app-frame[data-rail]{--rail-w:72px;--rail-inset:env(safe-area-inset-right,0px);--rail-col:calc(var(--rail-w) + var(--rail-inset));--rail-edge:calc(var(--rail-inset) + 9px);--rail-foot:calc(10px + env(safe-area-inset-bottom,0px));--frame-dock:calc(12px + env(safe-area-inset-bottom,0px));--frame-bottom:calc(48px + env(safe-area-inset-bottom,0px));padding-right:var(--rail-col)}
+.app-frame[data-rail="left"]{--rail-inset:env(safe-area-inset-left,0px);padding-right:0;padding-left:var(--rail-col)}
+/* Closed Duo, upright: the bar stands inside the column the clock and Dynamic Island already use, not beside it. */
+.app-frame[data-rail][data-rail-pose="upright"]{--rail-col:max(var(--rail-w),var(--rail-inset));--rail-edge:calc((var(--rail-col) - 54px) / 2)}
+.app-frame[data-rail]>.app-frame-header{padding-right:var(--rail-col)}
+.app-frame[data-rail="left"]>.app-frame-header{padding-right:max(16px,env(safe-area-inset-right,0px));padding-left:var(--rail-col)}
+/* The floating bar, with Little under it (Anthony, 2026-12-24). */
+.app-frame[data-rail]>.app-frame-nav{top:auto;bottom:calc(var(--rail-foot) + 72px);left:auto;right:var(--rail-edge);box-sizing:border-box;width:54px;min-height:0;grid-template-columns:1fr;grid-auto-rows:46px;gap:2px;padding:4px;border:1px solid var(--lvz-line);border-radius:27px;background:color-mix(in srgb,var(--lvz-surface) 88%,transparent);box-shadow:0 6px 20px rgb(0 0 0 / 10%)}
+.app-frame[data-rail="left"]>.app-frame-nav{left:var(--rail-edge);right:auto}
+@supports(backdrop-filter:blur(8px)){.app-frame[data-rail]>.app-frame-nav{-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}}
+.app-frame[data-rail]>.app-frame-nav>:is(a,button){min-height:46px;border-radius:23px}
+.app-frame[data-rail] .app-frame-pill{border-radius:23px}
+.app-frame[data-rail] .ui-primary-dock{left:16px;right:calc(var(--rail-col) + 8px)}
+.app-frame[data-rail="left"] .ui-primary-dock{left:calc(var(--rail-col) + 8px);right:16px}
+/* Little keeps this place on every page, so the repeated attribute outranks the pages that lift it above their main button or message box. */
+.app-frame[data-rail][data-rail][data-rail] .wd-sheep-button{right:calc(var(--rail-edge) - 6px);bottom:var(--rail-foot)}
+.app-frame[data-rail="left"][data-rail][data-rail] .wd-sheep-button{left:calc(var(--rail-edge) - 6px);right:auto}
+.app-frame[data-rail]:has(.ui-primary-dock){--frame-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 .app-frame[data-rail]:not([data-viewport="true"]) .app-frame-content .sr-scroll{max-height:calc(100dvh - 250px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
-@media(forced-colors:active){.app-frame[data-rail]>.app-frame-nav{border:0;border-left:1px solid CanvasText}}
 
 /*
  * The fold. When Safari reports two side-by-side screen segments (a partly folded inner display, Safari 27.1
@@ -277,7 +280,7 @@ html{scroll-padding-top:calc(76px + env(safe-area-inset-top,0px));scroll-padding
   max-width:min(560px,var(--lvz-first-end))
  }
  html[data-lvz-beside] .app-frame[data-lvz-compact] .ui-primary-dock{left:12px}
- html[data-lvz-beside] .app-frame[data-lvz-compact][data-rail="left"] .ui-primary-dock{left:calc(var(--rail-w) + var(--rail-inset) + 8px)}
+ html[data-lvz-beside] .app-frame[data-lvz-compact][data-rail="left"] .ui-primary-dock{left:calc(var(--rail-col) + 8px)}
 }
 
 /* Two equal panes need clearance on both sides of the *reported* crease.

@@ -192,7 +192,7 @@ html[data-lvz-beside] .mlm-pane-empty{display:none}
  }
  .ml-warm{--ml-leading:16px}
  .ml-member{--ml-leading:var(--lvz-gutter)}
- .app-frame[data-rail="left"] .ml-member{--ml-leading:calc(var(--lvz-gutter) + var(--rail-w) + var(--rail-inset))}
+ .app-frame[data-rail="left"] .ml-member{--ml-leading:calc(var(--lvz-gutter) + var(--rail-col))}
  .ml-warm :is(.ml-hero,.ml-main),.ml-member .ui-main{max-width:none;margin-inline:0}
  .ml-warm .ml-hero,.ml-warm .ml-main>:is(.ml-send,.ml-guide,.ml-poster),
  .ml-member .ml-links,.mlm-page :is(.mlm-tabs,.ui-main>section){
