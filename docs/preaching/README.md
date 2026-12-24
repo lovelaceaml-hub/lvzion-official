@@ -8,7 +8,7 @@
 - Production starts empty: no places, sessions or availability. The old Preaching Companion data was empty, so nothing moves.
 - My Preaching left Groups & Gospel Planning on 2026-12-18 (plan choice pr-d01 a). The group parts of Gospel Planning are now inside Our Group (B1, PR #205); `/modules/gospel-planning` redirects there. The old preaching tables (`gp_private.sessions` and the rest) stay in place, unused and empty.
 
-## Anthony's choices (One app plan page, 2026-12-17 and 2026-12-18)
+## Anthony's choices (2026-12-17 and 2026-12-18)
 
 - pr-d01 a: Preaching is its own module, lifted out of Gospel Planning.
 - pr-d02 a, pr-d05 b: a member's own plan is official at once; the leaders of every member in it review it afterwards (Looks good, or Do not approve with a reason the partners see).
