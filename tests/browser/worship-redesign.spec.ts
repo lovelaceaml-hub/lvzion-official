@@ -335,6 +335,8 @@ test('the sheep stays while scrolling down, and Ask me opens on scroll up or at 
  await expect(sheep(page)).toHaveAttribute('data-asking','true',{timeout:300});
  await down();
  await expect(sheep(page)).not.toHaveAttribute('data-asking',/./,{timeout:300});
+ // At rest it opens where it covers no control; the end of the page always has room.
+ await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
  await expect(sheep(page)).toHaveAttribute('data-asking','true',{timeout:2000});
 });
 test('under Reduce Motion Ask me appears without growing',async({page})=>{
@@ -343,7 +345,7 @@ test('under Reduce Motion Ask me appears without growing',async({page})=>{
  await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Manage',exact:true}).click();
  await page.evaluate(async()=>{for(let i=0;i<6;i++){window.scrollBy(0,40);await new Promise(r=>setTimeout(r,30));}});
  await expect(sheep(page)).toHaveAttribute('data-asking','true',{timeout:2000});
- expect(await page.locator('.wd-sheep-ask').evaluate(el=>getComputedStyle(el).transitionDuration.split(',').every(d=>parseFloat(d)===0))).toBe(true);
+ expect(await page.locator('.wd-sheep-ask').evaluate(el=>getComputedStyle(el).animationName==='none'||parseFloat(getComputedStyle(el).animationDuration)===0)).toBe(true);
 });
 test('pink mail sheep: a reply that arrives after closing lights it until the sheet opens',async({page})=>{
  await openWorship(page,'white',{askDelay:1500});

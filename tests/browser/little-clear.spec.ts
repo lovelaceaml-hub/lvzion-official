@@ -19,6 +19,9 @@ const covered=(page:Page)=>page.evaluate(()=>{
     if(document.elementsFromPoint(px,py).some(el=>control.contains(el)))found.add(over.className+' over '+(control.getAttribute('aria-label')??control.textContent??control.tagName).trim().slice(0,60));
   }
  }
+ // Little itself stays off the bar, whatever a page does to lift it.
+ const nav=document.querySelector('.app-frame-nav')?.getBoundingClientRect(),sheep=document.querySelector('.wd-sheep-button')?.getBoundingClientRect();
+ if(nav&&sheep&&Math.min(nav.right,sheep.right)-Math.max(nav.left,sheep.left)>2&&Math.min(nav.bottom,sheep.bottom)-Math.max(nav.top,sheep.top)>2)found.add('Little over the bar');
  return[...found];
 });
 const SIZES=[[320,640],[390,844],[466,678],[678,466],[669,951],[951,669]] as const;
@@ -47,6 +50,6 @@ for(const [name,open] of SCREENS)for(const [width,height] of SIZES)test(`${name}
  }
  expect(await page.evaluate(()=>visualViewport!.scale)).toBe(1);
  if(talk)await expect(page.getByPlaceholder(/^Message /)).toBeInViewport();
- // Little is still offered: the bubble finds a free place on every screen somewhere.
- if(!talk)expect(seen).toBeGreaterThan(0);
+ // Little is still offered somewhere. Our Group on a side-bar screen keeps its main button there, so only the sheep shows.
+ if(!talk&&name!=='Our Group')expect(seen).toBeGreaterThan(0);
 });

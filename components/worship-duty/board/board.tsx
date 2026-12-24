@@ -192,6 +192,9 @@ function Schedule({board,month,today,act,calendar,onMonth}:{board:Board;month:st
  const on=(d:string)=>services.filter(s=>vegasDay(s.startsAt)===d);
  // Without a choice the schedule opens on the next service, or on the last one of a past month.
  const shown=services.find(s=>s.id===current)??services.find(s=>!started(s,board.now))??services[services.length-1];
+ // Keep that choice, so a service that starts while it is being read does not turn its own page.
+ const opened=shown?.id;
+ useEffect(()=>{if(opened)setCurrent(opened);},[opened]);
  const active=shown?vegasDay(shown.startsAt):'';
  const first=new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5,7))-1,1)).getUTCDay();
  const count=Number(monthEnd(month).slice(8));
@@ -226,20 +229,23 @@ function Schedule({board,month,today,act,calendar,onMonth}:{board:Board;month:st
  */
 function ServicePager({board,services,current,onCurrent,filter,act,month,onMonth,onShowAll}:{board:Board;services:BoardService[];current:string;onCurrent:(id:string)=>void;filter:(d:BoardDuty)=>boolean;act:Act;month:string;onMonth:(m:string)=>void;onShowAll?:()=>void}){
  const scroller=useRef<HTMLDivElement>(null);
- const place=useRef({id:'',size:''}),wanted=useRef(current);wanted.current=current;
+ const place=useRef({id:'',size:'',into:0}),wanted=useRef(current);wanted.current=current;
  const sizeOf=(el:HTMLElement)=>el.clientWidth+'x'+el.clientHeight;
- const show=useCallback((id:string)=>{
+ const show=useCallback((id:string,into=0)=>{
   const el=scroller.current,page=el?.querySelector<HTMLElement>(`[data-service="${id}"]`);if(!el||!page)return;
-  el.scrollTo({top:page.offsetTop,behavior:'instant'});place.current={id,size:sizeOf(el)};
+  const at=Math.max(0,Math.min(into,page.offsetHeight-el.clientHeight));
+  el.scrollTo({top:page.offsetTop+at,behavior:'instant'});place.current={id,size:sizeOf(el),into:at};
  },[]);
- // The pages fill what is left between the month bar and the bottom bar, and keep the same service when that changes.
+ // The pages fill what is left between the month bar and the bottom bar, and keep the same service and line when that changes.
  useLayoutEffect(()=>{
   const el=scroller.current;if(!el)return;
   const fit=()=>{
    const frame=el.closest('.app-frame'),below=frame?parseFloat(getComputedStyle(frame).paddingBottom)||0:0;
-   const height=Math.max(300,Math.floor(window.innerHeight-(el.getBoundingClientRect().top+window.scrollY)-below))+'px';
+   const room=Math.floor(window.innerHeight-(el.getBoundingClientRect().top+window.scrollY)-below),height=Math.max(180,room)+'px';
    if(el.style.height!==height)el.style.height=height;
-   if(sizeOf(el)!==place.current.size)show(wanted.current);
+   // On the shortest screens the pages reach below the window, so a swipe at their end moves the window too.
+   el.style.overscrollBehavior=room<180?'auto':'';
+   if(sizeOf(el)!==place.current.size)show(wanted.current,place.current.id===wanted.current?place.current.into:0);
   };
   fit();const watch=new ResizeObserver(fit);watch.observe(document.body);watch.observe(el);window.addEventListener('resize',fit);
   return()=>{watch.disconnect();window.removeEventListener('resize',fit);};
@@ -249,7 +255,7 @@ function ServicePager({board,services,current,onCurrent,filter,act,month,onMonth
  const scrolled=()=>{
   const el=scroller.current;if(!el||sizeOf(el)!==place.current.size)return;
   const middle=el.scrollTop+el.clientHeight/2;
-  let id='';for(const page of el.querySelectorAll<HTMLElement>('[data-service]')){if(page.offsetTop>middle)break;id=page.dataset.service!;}
+  let id='';for(const page of el.querySelectorAll<HTMLElement>('[data-service]')){if(page.offsetTop>middle)break;id=page.dataset.service!;place.current.into=Math.max(0,el.scrollTop-page.offsetTop);}
   if(id&&id!==place.current.id){place.current.id=id;onCurrent(id);}
  };
  const days=services.map(s=>vegasDay(s.startsAt)),next=addMonths(month,1),at=services.findIndex(s=>s.id===current);

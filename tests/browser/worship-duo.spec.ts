@@ -8,6 +8,7 @@ async function openSchedule(page:Page){
  if(month(Date.now()+4*86_400_000)!==month(Date.now()))await page.getByRole('button',{name:'Next month'}).click();
  // One pane shows a service per page; the calendar button brings the month and the chosen day.
  const calendarButton=page.getByRole('button',{name:'Month calendar'});
+ await calendarButton.or(page.locator('.wdb-grid')).first().waitFor();
  if(await calendarButton.isVisible())await calendarButton.click();
  const group=page.locator('.wdb-dept').filter({hasText:'Guidance Teachers'});
  await expect(group.getByRole('listitem')).toHaveCount(4);

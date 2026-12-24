@@ -180,9 +180,9 @@ html{scroll-padding-top:calc(76px + env(safe-area-inset-top,0px));scroll-padding
 .app-frame[data-rail] .app-frame-pill{border-radius:23px}
 .app-frame[data-rail] .ui-primary-dock{left:16px;right:calc(var(--rail-col) + 8px)}
 .app-frame[data-rail="left"] .ui-primary-dock{left:calc(var(--rail-col) + 8px);right:16px}
-/* Little keeps this place on every page, so the doubled attribute outranks the pages that lift it above their main button. */
-.app-frame[data-rail][data-rail] .wd-sheep-button{right:calc(var(--rail-edge) - 6px);bottom:var(--rail-foot)}
-.app-frame[data-rail="left"][data-rail] .wd-sheep-button{left:calc(var(--rail-edge) - 6px);right:auto}
+/* Little keeps this place on every page, so the repeated attribute outranks the pages that lift it above their main button or message box. */
+.app-frame[data-rail][data-rail][data-rail] .wd-sheep-button{right:calc(var(--rail-edge) - 6px);bottom:var(--rail-foot)}
+.app-frame[data-rail="left"][data-rail][data-rail] .wd-sheep-button{left:calc(var(--rail-edge) - 6px);right:auto}
 .app-frame[data-rail]:has(.ui-primary-dock){--frame-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 .app-frame[data-rail]:not([data-viewport="true"]) .app-frame-content .sr-scroll{max-height:calc(100dvh - 250px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
 

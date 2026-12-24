@@ -62,7 +62,9 @@ function useAskMe(){
   try{closed.current=sessionStorage.getItem(ASK_CLOSED)==='1';}catch{/* private mode */}
   const last=new WeakMap<object,number>();let stop:ReturnType<typeof setTimeout>|undefined,fold:ReturnType<typeof setTimeout>|undefined;
   const pageTop=()=>window.scrollY<=TOP&&document.documentElement.scrollHeight>window.innerHeight+TOP;
-  const ask=()=>{look();clearTimeout(fold);fold=setTimeout(()=>{if(!pageTop())setSpot(null);},FOLD_MS);};
+  // Asked again each time, because another tab can replace the page without a scroll.
+  const rest=()=>{clearTimeout(fold);fold=setTimeout(()=>{if(pageTop())rest();else setSpot(null);},FOLD_MS);};
+  const ask=()=>{look();rest();};
   const onScroll=(e:Event)=>{
    const el=e.target instanceof Element?e.target:null;
    if(el?.closest('dialog,textarea'))return;

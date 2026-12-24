@@ -193,3 +193,42 @@ test('closing the bubble keeps it closed for the visit, and the sheep stays',asy
  await expect(sheep(page)).toBeVisible();await page.waitForTimeout(1500);
  await expect(page.locator('.wd-sheep-ask')).toBeHidden();
 });
+
+test('a notice or a turned phone keeps the line being read',async({page})=>{
+ await openMonth(page);
+ for(let n=0;n<2;n++)await page.getByRole('button',{name:'Next service'}).click();
+ await expect.poll(()=>topPage(page)).toBe(3);
+ const into=()=>pager(page).evaluate(el=>Math.round(el.scrollTop-el.querySelectorAll<HTMLElement>('.wdb-page')[2].offsetTop));
+ await pager(page).evaluate(el=>el.scrollBy({top:60,behavior:'instant'}));await page.waitForTimeout(300);
+ const before=await into();expect(before).toBeGreaterThan(30);
+ // A saved note above the board makes the pages shorter.
+ await page.locator('.wdb-pager').evaluate(el=>{const note=document.createElement('p');note.style.height='52px';el.before(note);});
+ await page.waitForTimeout(400);
+ expect(Math.abs(await into()-before)).toBeLessThanOrEqual(2);
+ await page.setViewportSize({width:390,height:600});await page.waitForTimeout(400);
+ expect(Math.abs(await into()-before)).toBeLessThanOrEqual(2);
+ expect(await lit(page)).toBe(3);
+});
+
+test('on a phone held sideways the whole page of a service can be reached',async({page})=>{
+ await page.setViewportSize({width:667,height:375});
+ await openMonth(page);
+ const box=(await pager(page).boundingBox())!;
+ expect(box.y+box.height).toBeLessThanOrEqual(375);
+ const away=page.locator('.wdb-page').first().getByRole('button',{name:/^I'm away on/});
+ await pager(page).evaluate(el=>el.scrollTo({top:el.querySelector<HTMLElement>('.wdb-page')!.offsetHeight-el.clientHeight,behavior:'instant'}));
+ await page.waitForTimeout(400);
+ await expect(away).toBeInViewport({ratio:1});
+});
+
+test('the bubble folds after the page under it stops scrolling',async({page})=>{
+ await openWorship(page,'manager');
+ const nav=page.getByRole('navigation',{name:'Main navigation'});
+ await page.setViewportSize({width:390,height:640});
+ expect(await page.evaluate(()=>document.documentElement.scrollHeight-innerHeight)).toBeGreaterThan(24);
+ await expect(sheep(page)).toHaveAttribute('data-asking','true');
+ await page.waitForTimeout(5000);
+ await expect(sheep(page)).toHaveAttribute('data-asking','true');
+ await nav.getByRole('button',{name:'Schedule',exact:true}).click();
+ await expect(sheep(page)).not.toHaveAttribute('data-asking',/./,{timeout:9500});
+});
