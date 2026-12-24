@@ -55,6 +55,7 @@ export const AREAS = [
   {key: 'members', src: /organization|onboarding|signup|sign[-_]in|signed[-_]in|enrollment|placement|member|roster|session/i,
     tests: /^(organization|onboarding|signup|members-not-signed-in|sign-in-return|suggested-match|session-refresh|open-access-group-placement|member|enrollment|roster|readiness)/,
 },
+  {key: 'search', src: /app[-_]search|app\/api\/search\/|frame-drawer/i, tests: /^app-search/},
   {key: 'frame', src: /app[-_]frame|frame[-_]drawer|lib\/frame\/|assistant\/host|picker|ui[-_]kit|lvz-(tokens|ui)\.css|appearance|design/i,
     tests: /^(app-frame|frame-registry|appearance|design-tokens|design-contract)/, extra: ['browser:frame']},
 ];

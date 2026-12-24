@@ -90,6 +90,17 @@ export default function MemberWorkspace({data:w,execute,demo=false,invite,merge,
  useEffect(()=>{if(unified)return;const params=new URLSearchParams(window.location.search);const requested=params.get('tab');const area=params.get('view');
   if(requested&&['week','people','manage','profile'].includes(requested))setTab(requested as Tab);else if(manage&&window.location.pathname==='/members/manage')setTab('manage');
   if(area&&['members','placement','departments','access','drive','duplicates'].includes(area))setView(area as View);setOpened(true);},[manage,unified]);
+ // A person chosen in the header search arrives as #person-<id>: the list opens with that name filled in.
+ useEffect(()=>{
+  const open=()=>{
+   const hit=/^#person-([0-9a-f-]{36})$/.exec(window.location.hash);if(!hit)return;
+   const mine=w.directory.find(p=>p.id===hit[1]),managed=w.managedMembers.find(p=>p.id===hit[1]);
+   if(mine){setCircle('group');setSearch(mine.name);}
+   if(managed){setMemberFilter('everyone');setMemberSearch(managed.name);}
+   window.history.replaceState(window.history.state,'',window.location.pathname+window.location.search);
+  };
+  open();window.addEventListener('hashchange',open);return()=>window.removeEventListener('hashchange',open);
+ },[w]);
  const [owner,setOwner]=useState(false);
  const [toolsReady,setToolsReady]=useState(false);
  const [notSignedIn,setNotSignedIn]=useState<NotSignedIn|null>(null);const [memberFilter,setMemberFilter]=useState<'everyone'|'waiting'>('everyone');
