@@ -1,6 +1,6 @@
 import {localTime,zone} from '../las-vegas-time.ts';
 // Shared, data-minimized contract for the LV Zion Official screen player and manager.
-export type DisplayKind='announcement'|'schedule'|'event'|'campaign'|'image'|'video'|'rooms'|'mothers-love'|'notices'|'serving';
+export type DisplayKind='announcement'|'schedule'|'event'|'campaign'|'image'|'video'|'rooms'|'mothers-love'|'notices';
 /** Picture, video and room-booking slides; the original four are text slides. */
 export type DisplayMediaKind='image'|'video';
 export type DisplayFit='cover'|'contain';
@@ -63,12 +63,11 @@ export function slideSeconds(s:DisplaySlide,services:DisplayServices|null|undefi
  return s.kind==='mothers-love'&&s.serviceDuration&&aroundService(services,nowMs)?s.serviceDuration:s.duration;
 }
 /**
- * A slide fed by Announcements or by today's services plays only when it has something to show; otherwise the TV
+ * A slide fed by Announcements plays only when it has something to show; otherwise the TV
  * moves straight on (an empty "nothing today" card on a lobby TV helps nobody).
  */
-export function slidePlayable(s:DisplaySlide,data:{notices?:DisplayNotices|null;services?:DisplayServices|null},nowMs:number):boolean{
+export function slidePlayable(s:DisplaySlide,data:{notices?:DisplayNotices|null}):boolean{
  if(s.kind==='notices')return!!data.notices?.items.length;
- if(s.kind==='serving')return!!data.services?.services.some(v=>Date.parse(v.endsAt)>nowMs&&churchLocal(v.startsAt).slice(0,10)===data.services!.date);
  return true;
 }
 export type DisplayDevice={id:string;lastSeen:string|null;pairedAt:string;revoked:boolean};
@@ -76,14 +75,14 @@ export type DisplayScreen={id:string;label:string;enabled:boolean;draftVersion:n
 export type DisplaySnapshot={paired:true;screen:string;version:number;serverTime:string;leaseUntil:string;slides:DisplaySlide[]};
 export type ChurchOffset='-07:00'|'-08:00';
 export const CHURCH_TIME_ZONE=zone;
-const kinds=new Set(['announcement','schedule','event','campaign','image','video','rooms','mothers-love','notices','serving']);
+const kinds=new Set(['announcement','schedule','event','campaign','image','video','rooms','mothers-love','notices']);
 const textKinds=new Set(['announcement','schedule','event','campaign']);
 export const isTextKind=(kind:DisplayKind)=>textKinds.has(kind);
-export const KIND_LABELS:Record<DisplayKind,string>={announcement:'Announcement',schedule:'Schedule',event:'Event',campaign:'Campaign',image:'Picture',video:'Video',rooms:'Study rooms','mothers-love':"Mother's Love",notices:'From Announcements',serving:'Serving today'};
+export const KIND_LABELS:Record<DisplayKind,string>={announcement:'Announcement',schedule:'Schedule',event:'Event',campaign:'Campaign',image:'Picture',video:'Video',rooms:'Study rooms','mothers-love':"Mother's Love",notices:'From Announcements'};
 /** Seconds a slide may stay on screen, by kind. A video also moves on when it ends. */
 export const DISPLAY_DURATION:Record<DisplayKind,{min:number;max:number}>={
  announcement:{min:8,max:60},schedule:{min:8,max:60},event:{min:8,max:60},campaign:{min:8,max:60},
- image:{min:5,max:300},video:{min:5,max:900},rooms:{min:8,max:120},'mothers-love':{min:20,max:900},notices:{min:8,max:120},serving:{min:8,max:60}
+ image:{min:5,max:300},video:{min:5,max:900},rooms:{min:8,max:120},'mothers-love':{min:20,max:900},notices:{min:8,max:120}
 };
 /** Uploaded picture and video files, named by the server: a random id and an allowed extension. */
 const mediaName=/^[a-f0-9]{32}\.(jpg|png|webp|mp4|webm)$/;
