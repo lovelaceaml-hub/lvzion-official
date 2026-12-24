@@ -4,7 +4,17 @@ Status as of December 24, 2026 UTC. [AGENTS.md](../AGENTS.md) holds the standing
 
 ## Current release
 
-**December 24, 2026 01:44 UTC.** Both production domains run [`a7610eb4`](https://github.com/lovelaceaml-hub/lvzion-official/commit/a7610eb4d325c5a644ab6698d95f4670fbbacda3) on `dpl_AMSV1YMBamZduQq3QyTGJvZE6MGi`. The rollback is `dpl_BKSAyHkipyhyLogcPyer31ArDSUe` (`fe8224f6`). The project coordinator decided this release.
+**December 24, 2026 03:37 UTC.** Both production domains run [`51178f0d`](https://github.com/lovelaceaml-hub/lvzion-official/commit/51178f0d99793b6fdb523300694db74418b001ae) on `dpl_DKSz8bx3t76PjL7FhPiYjb42vT5E`. The rollback is `dpl_AMSV1YMBamZduQq3QyTGJvZE6MGi` (`a7610eb4`), which works with the database change in place. The project coordinator decided this release. Anthony said yes to the test login on December 24 ("Do it. Complete it").
+
+- **Included.** Notification settings say why before the phone asks, and how to undo a block (#525). Studio can show pages as a member, and its signed-out view is really signed out (#526): since 01:34 UTC that view had shown the owner's own page, to the owner only.
+- **Database.** `20261225060000_test_member.sql`, hosted version `20261224033350` (168 hosted changes), then `scripts/test-member.sql` once. It made one [made-up member](PLATFORM.md#signed-in-check) in one hidden group. Undo: `scripts/rollback/test-member-data.sql` ends its sign-in at once; removing the records is a deletion and needs Anthony's yes.
+- **Checked on live.** The text of all 13 functions matches the tested file. 74 reads as the owner and a signed-in member, every member's placement, Talk spaces and duty choices gave the same answers before and after; the one difference is the owner's own activity line. Counts stayed at 75 active members, 57 logins ready, 3 signed in and 0 of 21 leaders. The smoke checks and the [Live check](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/51502054470) passed, now as two logins. The failure log held only refusals of the test logins.
+- **Held.** A leader test login. A group leader's role opens every Mother's Love recognition with its sender (ml-d09) and any leader's role opens all Study Rooms bookings (sr-d10). Both are Anthony's choices, so nothing was changed.
+- **Not checked.** Studio's member view opened by the signed-in owner on live, the new notification wording on a real phone, and the full suite.
+
+### Slide end date release, December 24, 01:44 UTC
+
+Both production domains ran [`a7610eb4`](https://github.com/lovelaceaml-hub/lvzion-official/commit/a7610eb4d325c5a644ab6698d95f4670fbbacda3) on `dpl_AMSV1YMBamZduQq3QyTGJvZE6MGi`. The rollback is `dpl_BKSAyHkipyhyLogcPyer31ArDSUe` (`fe8224f6`). The project coordinator decided this release.
 
 - **Included.** On Church Display, the slide lists under Content and Playlist say when each slide ends: "until", "ended", or "no end date" for a video, picture or event (#523). No database change.
 - **Checked.** 35 display browser tests before merge. On live: the smoke checks, the [Live check](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/51485018344), and the new wording is in the code lvz.app serves. The failure log held only refusals of the test login on tools it may not use (403, `42501`), which the check causes on purpose.
