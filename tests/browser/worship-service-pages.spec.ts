@@ -34,6 +34,8 @@ const lit=(page:Page)=>page.locator('.wdb-dots li').evaluateAll(list=>list.findI
 const topPage=(page:Page)=>pager(page).evaluate(el=>[...el.querySelectorAll<HTMLElement>('.wdb-page')].findIndex(p=>Math.abs(p.offsetTop-el.scrollTop)<2)+1);
 const sheep=(page:Page)=>page.locator('.wd-sheep-button');
 const swipe=(page:Page,pages:number)=>pager(page).evaluate((el,n)=>el.scrollBy({top:el.clientHeight*n,behavior:'smooth'}),pages);
+/** Leaves room for the bubble whatever font the machine has: the page's own controls cannot be tapped, so none is in its way. */
+const roomForBubble=(page:Page)=>page.addStyleTag({content:'.app-frame-content :is(a,button){pointer-events:none}'});
 const shot=async(page:Page,name:string)=>{if(process.env.LVZ_SCREENSHOT_DIR)await page.screenshot({path:`${process.env.LVZ_SCREENSHOT_DIR}/pages-${name}.png`});};
 
 for(const [name,width,height] of [['phone',390,844],['closed Duo',466,678],['open Duo',669,951],['open Duo sideways',951,669]] as const)
@@ -121,6 +123,7 @@ test('closed Duo: the bar floats on the right, Little sits right under it, and t
 
 test('Little stays in view closed, opens "Ask me" on scroll up or at a stop, and folds again',async({page})=>{
  await openMonth(page);
+ await roomForBubble(page);
  const ask=page.locator('.wd-sheep-ask');
  await expect(ask).toHaveText('Ask me');
  // Screen readers and the keyboard meet Little once, as the button.
@@ -186,10 +189,11 @@ test('a finger scrolls a long service to its end before the page turns',async({p
 
 test('closing the bubble keeps it closed for the visit, and the sheep stays',async({page})=>{
  await openMonth(page);
+ await roomForBubble(page);
  await expect(sheep(page)).toHaveAttribute('data-asking','true');
  await page.locator('.wd-sheep-ask-close').click();
  await expect(page.locator('.wd-sheep-ask')).toBeHidden();
- await page.reload();
+ await page.reload();await roomForBubble(page);
  await expect(sheep(page)).toBeVisible();await page.waitForTimeout(1500);
  await expect(page.locator('.wd-sheep-ask')).toBeHidden();
 });
@@ -223,6 +227,7 @@ test('on a phone held sideways the whole page of a service can be reached',async
 
 test('the bubble folds after the page under it stops scrolling',async({page})=>{
  await openWorship(page,'manager');
+ await roomForBubble(page);
  const nav=page.getByRole('navigation',{name:'Main navigation'});
  await page.setViewportSize({width:390,height:640});
  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollHeight-innerHeight)).toBeGreaterThan(24);
@@ -239,6 +244,7 @@ test('the bubble comes as soon as the page has room for it',async({page})=>{
   const block=document.createElement('button');block.id='block';block.style.cssText='position:fixed;inset:0;opacity:0;pointer-events:auto;z-index:1';document.body.append(block);
  }));
  await openWorship(page,'white');
+ await roomForBubble(page);
  await page.waitForTimeout(1200);
  await expect(page.locator('#block')).toHaveCount(1);
  await expect(sheep(page)).not.toHaveAttribute('data-asking',/./);
