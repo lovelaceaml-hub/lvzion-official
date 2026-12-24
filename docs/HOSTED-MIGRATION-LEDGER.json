@@ -1901,6 +1901,13 @@
  },
  "unapplied_repository_migrations": [
   {
+   "name": "worship_duty_reminder_text",
+   "repository_version": "20261225070000",
+   "source": "supabase/migrations/20261225070000_worship_duty_reminder_text.sql",
+   "status": "pending",
+   "note": "The evening-before phone reminder can name the role, service and place of a member's own duty, behind worship_settings.duty_reminder_place (off). Same sender, recipients and one reminder per item. Not applied; the coordinator decides."
+  },
+  {
    "name": "members_not_signed_in",
    "repository_version": "20261225080000",
    "source": "supabase/migrations/20261225080000_members_not_signed_in.sql",

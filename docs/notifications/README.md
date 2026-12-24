@@ -47,6 +47,21 @@ Turning off: remove the setting and redeploy. Dispatch stops accepting new deliv
 
 The delivery recovery migration and app use a matching claim and report format. Apply the migration and deploy the matching app while phone notifications are off. Database maintenance can call `app_private.push_purge_expired()` with the database owner role even while sending is disabled. The migration installs no cleanup job. Any recurring cleanup still needs an approved schedule.
 
+## Duty reminders with the place (built, off)
+
+The evening-before reminder already covers a member's own duty: once, at 6 PM Las Vegas the evening before, only on a phone they registered, only with **Reminders** on. It says the duty and the time. Migration `20261225070000_worship_duty_reminder_text` adds a switch, off by default, that makes the same reminder name the service and the place too, and say Guidance Teacher where the duty label is only a sanctuary position.
+
+| Switch | Lock screen text |
+|---|---|
+| Off (as today) | Tomorrow 9:00 AM: Usher #1 |
+| On | Tomorrow 9:00 AM: Usher #1, Sabbath Day Morning, Main Sanctuary |
+| On, Guidance Teacher | Tomorrow 9:00 AM: Guidance Teacher, Small Sanctuary #1, Sabbath Day Morning |
+
+- On: `update app_private.worship_settings set duty_reminder_place=true;` Off: the same with `false`. Turning it on needs Anthony's yes. No deployment is needed either way.
+- The switch changes the wording only. It does not start or stop reminders: those follow the shared phone switch and each member's settings. Changing it in the evening does not send a second reminder.
+- Who it could reach (counts only): members with a scheduled duty tomorrow or later, an account, a registered phone and Reminders on. On December 24, 2026 that was 0: no phone was registered and no upcoming duty was attached to a member record.
+- Test: `tests/worship-duty/worship-duty-reminder-database.test.ts`.
+
 ## Checks
 
 Focused area `notifications` in `scripts/focused-checks.mjs`: `tests/notifications/notifications.test.ts` (calendar file, commands, Needs you, service worker), `tests/notifications/notifications-database.test.ts` (11 database checks on fictional data), `tests/browser/notifications.spec.ts`, `tests/browser/home-needs-you.spec.ts`, plus the frame harness.
