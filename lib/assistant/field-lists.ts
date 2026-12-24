@@ -98,7 +98,7 @@ export const AREA_FIELDS={
  'worship-feedback':fields('owner today',{
   notes:list(fields('id topic viaLittle status createdAt mine')),
  }),
- 'study-rooms':fields('day today nowMinute open close step horizon canManage bookingsOpen startGrace firstDay ready takeover',{
+ 'study-rooms':fields('day today nowMinute open close step horizon canManage bookingsOpen startGrace firstDay ready takeover canReserve',{
   resources:list(fields('id name kind active version')),
   blocks:list(fields('start end label resourceId')),
   bookings:list(value=>record(value)&&value.mine===true?ownBooking(value):otherBooking(value)),

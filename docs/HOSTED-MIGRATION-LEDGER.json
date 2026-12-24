@@ -1931,6 +1931,14 @@
    "status": "pending",
    "note": "One new read for the header search. No tables. Undo: scripts/rollback/app-search.sql.",
    "source_sha256": "0b4fd450996a16a12f31652daefdd09221ddf0f1e25e07eb70ef85d82d39d70d"
+  },
+  {
+   "name": "study_rooms_group_to_reserve",
+   "repository_version": "20261226020000",
+   "source": "supabase/migrations/20261226020000_study_rooms_group_to_reserve.sql",
+   "status": "pending",
+   "note": "A new Study Rooms time needs a group, a leader appointment or manager access. Two functions replaced, one helper added; no bookings change. Undo: scripts/rollback/study-rooms-group-to-reserve.sql.",
+   "source_sha256": "e54e1e425a87aad82e9a656e94d5c1a3eb87a5fef8417fed8ce87a09ec18e890"
   }
  ],
  "warning": "Reconcile by hosted version, name and source before applying SQL. Never replay an applied change. If a historical file returns to the tree, move its existing record into entries with the original hosted version. Check both entries and unapplied_repository_migrations for held files. Do not infer current booking state from historical setup records.",
