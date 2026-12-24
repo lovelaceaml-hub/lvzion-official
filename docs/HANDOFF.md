@@ -4,11 +4,19 @@ Status as of December 24, 2026 UTC. [AGENTS.md](../AGENTS.md) holds the standing
 
 ## Current release
 
-**December 24, 2026 01:34 UTC.** Both production domains run [`fe8224f6`](https://github.com/lovelaceaml-hub/lvzion-official/commit/fe8224f69a8e450446593622e80e84ebc5623b1f) on `dpl_BKSAyHkipyhyLogcPyer31ArDSUe`. The rollback is `dpl_6uNQF2Lt5uxFMTB1xkMVfwetMRK4` (`fbe30c48`), which works with the new database change in place. The project coordinator decided this release under Anthony's December 24 words that the coordinator decides releases.
+**December 24, 2026 01:44 UTC.** Both production domains run [`a7610eb4`](https://github.com/lovelaceaml-hub/lvzion-official/commit/a7610eb4d325c5a644ab6698d95f4670fbbacda3) on `dpl_AMSV1YMBamZduQq3QyTGJvZE6MGi`. The rollback is `dpl_BKSAyHkipyhyLogcPyer31ArDSUe` (`fe8224f6`). The project coordinator decided this release.
+
+- **Included.** On Church Display, the slide lists under Content and Playlist say when each slide ends: "until", "ended", or "no end date" for a video, picture or event (#523). No database change.
+- **Checked.** 35 display browser tests before merge. On live: the smoke checks, the [Live check](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/51485018344), and the new wording is in the code lvz.app serves. The failure log held only refusals of the test login on tools it may not use (403, `42501`), which the check causes on purpose.
+- **Not checked.** The list itself on live, signed in as a display manager. The test login may not open it.
+
+### Studio workbench release, December 24, 01:34 UTC
+
+Both production domains ran [`fe8224f6`](https://github.com/lovelaceaml-hub/lvzion-official/commit/fe8224f69a8e450446593622e80e84ebc5623b1f) on `dpl_BKSAyHkipyhyLogcPyer31ArDSUe`. The rollback is `dpl_6uNQF2Lt5uxFMTB1xkMVfwetMRK4` (`fbe30c48`), which works with the new database change in place. The project coordinator decided this release under Anthony's December 24 words that the coordinator decides releases.
 
 - **Included.** The [Studio workbench](PLATFORM.md#lvz-studio) at `/studio/workbench`, for the owner only (#521). No member page changed. Core pages and sign-in may now be framed by lvz.app itself; every other page still refuses all framing.
 - **Database.** `20261225050000_studio_workbench.sql`, hosted version `20261224013351` (167 hosted changes). One new empty table and its functions. The hosted text matches the tested file. Undo: `scripts/rollback/studio-workbench.sql`.
-- **Live.** The production smoke checks and the [Live check](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/51483594907) passed. A signed-out visitor gets 401 from Studio's data, and the test login was refused by the database. The framing headers were read on core, Studio, Concert and Mother's Love pages. No failure was logged in the first minutes.
+- **Live.** The production smoke checks and the [Live check](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/51483594907) passed. A signed-out visitor gets 401 from Studio's data, and the test login was refused by the database. The framing headers were read on core, Studio, Concert and Mother's Love pages. The failure log held only refusals of the test login on tools it may not use.
 - **Not checked.** The workbench as the signed-in owner on the live site, Safari, a real assistant answer, and the full suite.
 
 ### The release before it
@@ -93,6 +101,7 @@ Groups & Gospel Planning became part of Our Group and Preaching on December 18. 
 
 Newest first. Each app's guide has its own detail, and the [December 22 delivery](DELIVERY-2026-12-22.md) links each change to its review.
 
+- 2026-12-24 01:34 UTC: Studio workbench (#521), `fe8224f6`, `dpl_BKSAyHkipyhyLogcPyer31ArDSUe`. Migration `studio_workbench`.
 - 2026-12-23 22:40 UTC: engineering review part 1 (#510, #511, #512), `fbe30c48`, `dpl_6uNQF2Lt5uxFMTB1xkMVfwetMRK4`. Migrations `talk_home_reads_fast`, `work_mission_names_for_placed`.
 - 2026-12-23 21:41 UTC: first sign-in (#508, #504, #506), `8fd136f6`, `dpl_DWBUQvC1iE5HGjgEjKSytRLGcKZb`. Migration `first_sign_in`.
 - 2026-12-23 20:01 UTC: design critique rounds 1 and 2 (#501, #502), `2625d3e1`, `dpl_CN7rY6Q8xpzeYkjWVKXypTU5CCMC`. No migrations.
