@@ -1,6 +1,6 @@
 # Accounts and the onboarding drive
 
-Phase 0 of the one app plan ([plan](../plans/ONE-CHURCH-APP.md); plan page tab "Accounts and members"). Every member gets one lvz.app account before any old app switches over. Live since December 18, 2026. Current counts: [handoff](../HANDOFF.md#open-items).
+Phase 0 of the one app plan ([plan](../plans/ONE-CHURCH-APP.md)). Every member gets one lvz.app account before any old app switches over. Live since December 18, 2026. Current counts: [handoff](../HANDOFF.md#open-items).
 
 ## What changed
 
@@ -11,7 +11,7 @@ Phase 0 of the one app plan ([plan](../plans/ONE-CHURCH-APP.md); plan page tab "
 - **The owner keeps at least one administrator appointment.** A database guard refuses ending or removing the owner's last member administrator, technical administrator or department administrator appointment, so owner-everywhere access is not lost by mistake.
 - **Invitation email wording** no longer promises the link works for the full 24 hours.
 
-Anthony's choices that this follows (plan page, 2026-12-17): minimum password stays 6 (ac-d01); the match list is verified by all group leaders (ac-d04). The lobby QR opens First time here (ac-d03, replaced by his December 23 answer).
+Anthony's choices that this follows (2026-12-17): minimum password stays 6 (ac-d01); the match list is verified by all group leaders (ac-d04). The lobby QR opens First time here (ac-d03, replaced by his December 23 answer).
 
 ## First sign-in
 

@@ -6,7 +6,7 @@ The campaign app rebuilt inside lvz.app (one app plan, build thread A2). Anyone 
 
 Plan tab: `mothers-love` in the one app plan. Review of the old app: the project's `integration/mothers-love-review.md`.
 
-## Anthony's choices (2026-12-17, plan page)
+## Anthony's choices (2026-12-17)
 
 | Decision | Choice |
 |---|---|
