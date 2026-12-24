@@ -124,13 +124,19 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
    session=await openSession({url,key,email:address,password});
    const headers={'x-vercel-protection-bypass':vercelKey};
    console.log(`${who}: pages and data`);
-   const report=await checkSignedIn({origin:production,cookie:session.cookies.map(({name,value})=>`${name}=${value}`).join('; '),day,headers});
+   const cookie=session.cookies.map(({name,value})=>`${name}=${value}`).join('; ');
+   const report=await checkSignedIn({origin:production,cookie,day,headers});
    for(const r of report.results)line(`${r.name} (${r.ms} ms)`,r.result==='pass'?'':`${r.result} (${r.status})`);
    console.log(`${who}: screens at phone size`);
    const {checkScreens}=await import('./check-signed-in-screens.mjs');
    const screens=await checkScreens({origin:production,cookies:session.cookies,headers});
    for(const r of screens.results)line(r.name,r.problems.join(', '));
    if(!report.passed||!screens.passed)process.exitCode=1;
+   // Signing out must end the sign-in at once: the same cookies, still inside their hour, are refused.
+   await session.close();
+   const after=await fetch(production+'/api/talk/unread',{headers:{...headers,cookie},redirect:'manual'});
+   line('Signed out: the old sign-in is refused',after.status===401?'':`status (${after.status})`);
+   if(after.status!==401)process.exitCode=1;
   }catch(error){
    // Other messages could hold an address or a header, so they are not printed.
    console.log(`FAIL  ${who}: `+(error.message.startsWith('The test login')?error.message:'The check could not run.'));
