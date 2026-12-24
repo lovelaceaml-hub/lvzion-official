@@ -38,9 +38,15 @@
 .wd-sheep-button:focus-visible{outline:3px solid var(--lvz-focus);outline-offset:3px}
 .wd-sheep-button:active .wd-sheep-disc{transform:scale(.96)}
 .wd-sheep-button,.wd-assist{-webkit-tap-highlight-color:transparent}
-/* While the page scrolls down the sheep slides down and shrinks out of the way; it returns on scroll up or at rest. */
-.wd-sheep-button{transition:transform .38s var(--lvz-ease-rise,ease),opacity .25s ease}
-.wd-sheep-button[data-tucked]{transform:translateY(72px) scale(.5);opacity:0;pointer-events:none}
+/* "Ask me": a chat bubble that grows out of the sheep on scroll up or at a stop, and folds back into it. */
+.wd-sheep-button{transition:transform .38s var(--lvz-ease-rise,ease)}
+.wd-sheep-ask{position:absolute;right:calc(100% + 2px);top:50%;display:grid;place-items:center;height:40px;padding:0 14px;border:1px solid var(--lvz-line);border-radius:20px;background:var(--lvz-surface);color:var(--lvz-ink);box-shadow:0 6px 18px rgb(0 0 0 / 12%);font:600 15px/1 var(--lvz-font-sans);white-space:nowrap;transform:translate(16px,-50%) scale(.4);transform-origin:100% 50%;opacity:0;visibility:hidden;transition:transform .32s var(--wd-ease-rise),opacity .18s ease,visibility 0s .32s}
+.wd-sheep-ask::after{content:"";position:absolute;right:-5px;top:50%;width:9px;height:9px;margin-top:-5px;background:inherit;border:solid var(--lvz-line);border-width:1px 1px 0 0;transform:rotate(45deg)}
+.wd-sheep-button[data-asking] .wd-sheep-ask{transform:translate(0,-50%);opacity:1;visibility:visible;transition-delay:0s}
+/* A bar on the left edge puts Little there too, so its bubble opens the other way. */
+.app-frame[data-rail="left"] .wd-sheep-ask{right:auto;left:calc(100% + 2px);transform:translate(-16px,-50%) scale(.4);transform-origin:0 50%}
+.app-frame[data-rail="left"] .wd-sheep-button[data-asking] .wd-sheep-ask{transform:translate(0,-50%)}
+.app-frame[data-rail="left"] .wd-sheep-ask::after{right:auto;left:-5px;border-width:0 0 1px 1px}
 @media(min-width:900px){.wd-sheep-button{right:32px;bottom:32px}}
 
 /* The sheet: full screen on a phone, a panel on the right on a computer. */
@@ -175,10 +181,10 @@ html[data-lvz-beside] .app-frame>.app-frame-header,html[data-lvz-beside] .app-fr
 html[data-lvz-beside] .app-frame:not([data-rail])>.app-frame-nav{padding-inline:24px}
 html[data-lvz-beside] .ui-primary-dock{right:calc(var(--beside-w) + 16px)}
 html[data-lvz-beside] .wd-sheep-button{display:none}
-html[data-lvz-beside] .app-frame[data-rail="right"]{padding-right:calc(var(--beside-w) + var(--rail-w) + var(--rail-inset))}
-html[data-lvz-beside] .app-frame[data-rail="right"]>.app-frame-header{right:calc(var(--beside-w) + var(--rail-w) + var(--rail-inset));padding-right:16px}
-html[data-lvz-beside] .app-frame[data-rail="right"] .ui-primary-dock{right:calc(var(--beside-w) + var(--rail-w) + var(--rail-inset) + 8px)}
-.app-frame[data-rail="right"] .wd-assist[data-beside]{right:calc(var(--rail-w) + var(--rail-inset))}
+html[data-lvz-beside] .app-frame[data-rail="right"]{padding-right:calc(var(--beside-w) + var(--rail-col))}
+html[data-lvz-beside] .app-frame[data-rail="right"]>.app-frame-header{right:calc(var(--beside-w) + var(--rail-col));padding-right:16px}
+html[data-lvz-beside] .app-frame[data-rail="right"] .ui-primary-dock{right:calc(var(--beside-w) + var(--rail-col) + 8px)}
+.app-frame[data-rail="right"] .wd-assist[data-beside]{right:var(--rail-col)}
 
 .wd-assist-suggestions{margin:0;padding:0;list-style:none}
 .wd-assist-attachment{display:flex;align-items:center;gap:6px;margin:0 4px 6px;padding:0 4px 0 12px;border:1px solid var(--lvz-line);border-radius:16px;background:var(--lvz-surface);color:var(--lvz-ink-quiet)}

@@ -43,8 +43,8 @@ html[data-lvz-beside] .talk-report-panel .talk-back{display:inline-flex}
  max-width:560px;
  margin-inline:auto;
 }
-.app-frame[data-rail="left"] .ui-sheet:is(.talk-report-sheet,.talk-report-confirm){--report-start:calc(var(--rail-w) + var(--rail-inset))}
-.app-frame[data-rail="right"] .ui-sheet:is(.talk-report-sheet,.talk-report-confirm){--report-end:calc(var(--rail-w) + var(--rail-inset))}
+.app-frame[data-rail="left"] .ui-sheet:is(.talk-report-sheet,.talk-report-confirm){--report-start:var(--rail-col)}
+.app-frame[data-rail="right"] .ui-sheet:is(.talk-report-sheet,.talk-report-confirm){--report-end:var(--rail-col)}
 @media (min-width:640px){
  html:not([data-lvz-beside]) .ui-sheet:is(.talk-report-sheet,.talk-report-confirm){--report-start:calc(50vw + 8px)}
  .ui-sheet:is(.talk-report-sheet,.talk-report-confirm){margin-block:auto;border-radius:var(--lvz-radius-xl)}
@@ -56,7 +56,7 @@ html[data-lvz-beside] .talk-report-panel .talk-back{display:inline-flex}
 }
 html[data-lvz-beside] .ui-sheet:is(.talk-report-sheet,.talk-report-confirm){--report-end:calc(var(--beside-w,min(400px,50vw)) + 8px)}
 html[data-lvz-beside] .app-frame[data-rail="right"] .ui-sheet:is(.talk-report-sheet,.talk-report-confirm){
- --report-end:calc(var(--beside-w,min(400px,50vw)) + var(--rail-w) + var(--rail-inset))
+ --report-end:calc(var(--beside-w,min(400px,50vw)) + var(--rail-col))
 }
 
 /* Keep the report form scrollable above a software keyboard without remounting its fields. */

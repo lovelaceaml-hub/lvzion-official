@@ -5,8 +5,7 @@ import {openWorship} from './worship-route-fixture';
 /*
  * iPhone Duo layouts (docs/design/iphone-duo/README.md). Sizes are the Duo's screens in points: outer 466 x 678,
  * inner 669 x 951 (third-party measurements; Apple publishes inches and pixels only). Chromium cannot fake the
- * Dynamic Island's side inset, so the outer display is checked upright (bottom bar, like an ordinary phone) and
- * sideways (side rail); the inset-driven rail on the upright outer display is covered by railSide's rule.
+ * Dynamic Island's side inset, so the outer display is checked at its own size, upright and sideways.
  */
 async function open(page:Page){
  await page.route('**/api/members/avatar',r=>r.fulfill({json:{initials:'FE'}}));
@@ -15,7 +14,7 @@ async function open(page:Page){
  return {frame:page.locator('.app-frame'),nav:page.getByRole('navigation',{name:'Main navigation'}),header:page.getByRole('banner',{name:'Application header'})};
 }
 async function noSideScroll(page:Page){expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);}
-for(const [name,width,height] of [['outer display upright',466,678],['inner display upright',669,951]] as const)
+for(const [name,width,height] of [['ordinary phone upright',390,844],['outer display in Safari, beside its own side buttons',382,640],['inner display upright',669,951]] as const)
  test(`${name} keeps the bottom bar`,async({page})=>{
   await page.setViewportSize({width,height});
   const {frame,nav}=await open(page);
@@ -24,13 +23,14 @@ for(const [name,width,height] of [['outer display upright',466,678],['inner disp
   expect(box.width).toBe(width);expect(box.y+box.height).toBeLessThanOrEqual(height);expect(box.y).toBeGreaterThan(height/2);
   await noSideScroll(page);
  });
-for(const [name,width,height] of [['outer display sideways',678,466],['inner display sideways',951,669]] as const)
- test(`${name} moves the tabs to a side rail`,async({page})=>{
+for(const [name,width,height] of [['outer display upright',466,678],['outer display sideways',678,466],['inner display sideways',951,669]] as const)
+ test(`${name} floats the tabs in a bar on the side`,async({page})=>{
   await page.setViewportSize({width,height});
   const {frame,nav,header}=await open(page);
   await expect(frame).toHaveAttribute('data-rail','right');
   const bar=(await nav.boundingBox())!;
-  expect(bar.x+bar.width).toBeCloseTo(width,0);expect(bar.width).toBeLessThanOrEqual(80);expect(bar.height).toBeCloseTo(height,0);
+  expect(width-bar.x).toBeLessThanOrEqual(80);expect(bar.x+bar.width).toBeLessThan(width);expect(bar.y).toBeGreaterThan(64);
+  const little=(await page.locator('.wd-sheep-button').boundingBox())!;expect(little.y).toBeGreaterThanOrEqual(bar.y+bar.height);expect(little.y+little.height).toBeLessThanOrEqual(height);
   const items=nav.locator(':scope > button, :scope > a');await expect(items).toHaveCount(4);
   const boxes=await items.evaluateAll(list=>list.map(el=>el.getBoundingClientRect().toJSON()));
   for(let i=1;i<boxes.length;i++){expect(boxes[i].y).toBeGreaterThan(boxes[i-1].y);expect(boxes[i].x).toBeCloseTo(boxes[0].x,0);}

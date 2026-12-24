@@ -27,30 +27,41 @@ function Sheep({state,className,size}:{state:SheepState;className?:string;size:n
  </span>;
 }
 
-/** Scrolling down tucks the sheep away so it never sits on the row being read; scrolling up or
- * stopping for a moment brings it back. Listens to every scroller (a page may scroll inside a panel). */
-function useTuckOnScroll(){
- const [tucked,setTucked]=useState(false);
+const STOP_MS=450,FOLD_MS=4500,TOP=24;
+/**
+ * Little stays in view as a round button. Scrolling down keeps it closed; scrolling up or coming to a stop opens the
+ * "Ask me" bubble beside it (Anthony, 2026-12-24). At the top of a scrolling page the bubble stays; anywhere else it
+ * folds again after a few seconds, so it never sits on what is being read. Listens to every scroller (a page may
+ * scroll inside a panel).
+ */
+function useAskMe(){
+ const [asking,setAsking]=useState(false);
  useEffect(()=>{
-  const last=new WeakMap<object,number>();let rest:ReturnType<typeof setTimeout>|undefined;
-  const top=(t:EventTarget|null)=>t instanceof Element?t.scrollTop:window.scrollY;
+  const last=new WeakMap<object,number>();let stop:ReturnType<typeof setTimeout>|undefined,fold:ReturnType<typeof setTimeout>|undefined;
+  const pageTop=()=>window.scrollY<=TOP&&document.documentElement.scrollHeight>window.innerHeight+TOP;
+  const ask=()=>{setAsking(true);clearTimeout(fold);fold=setTimeout(()=>{if(!pageTop())setAsking(false);},FOLD_MS);};
   const onScroll=(e:Event)=>{
-   const key=e.target instanceof Element?e.target:window,y=top(e.target),before=last.get(key)??y;last.set(key,y);
-   if(e.target instanceof Element&&e.target.closest('dialog'))return;
-   if(y-before>4&&y>24)setTucked(true);else if(before-y>4)setTucked(false);
-   clearTimeout(rest);rest=setTimeout(()=>setTucked(false),900);
+   const el=e.target instanceof Element?e.target:null;
+   if(el?.closest('dialog,textarea'))return;
+   const key=el??window,y=el?el.scrollTop:window.scrollY,before=last.get(key);last.set(key,y);
+   if(before===y)return;
+   if(before!==undefined&&before-y>4)ask();
+   else if(y>TOP&&y-(before??0)>4){clearTimeout(fold);setAsking(false);}
+   clearTimeout(stop);stop=setTimeout(ask,STOP_MS);
   };
+  stop=setTimeout(ask,STOP_MS);
   document.addEventListener('scroll',onScroll,{capture:true,passive:true});
-  return()=>{document.removeEventListener('scroll',onScroll,{capture:true});clearTimeout(rest);};
+  return()=>{document.removeEventListener('scroll',onScroll,{capture:true});clearTimeout(stop);clearTimeout(fold);};
  },[]);
- return tucked;
+ return asking;
 }
 
 /** Round button above the dock. The sheep and its ring follow the most important waiting item. */
 export function SheepButton({alerts,needs=0,onOpen}:{alerts:Alerts;needs?:number;onOpen:()=>void}){
- const tucked=useTuckOnScroll();
+ const asking=useAskMe();
  const label=needs>0?alerts.label+'. '+needsLabel(needs):alerts.label;
- return <button type="button" className="wd-sheep-button" data-sheep={alerts.state} data-tucked={tucked||undefined} aria-label={label} title={label} aria-haspopup="dialog" onClick={onOpen} style={{'--sheep-color':SHEEP_COLOR[alerts.state]} as CSSProperties}>
+ return <button type="button" className="wd-sheep-button" data-sheep={alerts.state} data-asking={asking||undefined} aria-label={label} title={label} aria-haspopup="dialog" onClick={onOpen} style={{'--sheep-color':SHEEP_COLOR[alerts.state]} as CSSProperties}>
+  <span className="wd-sheep-ask" aria-hidden="true">Ask me</span>
   <span className="wd-sheep-ring" aria-hidden="true"/>
   <span className="wd-sheep-disc" aria-hidden="true"/>
   <Sheep state={alerts.state} size={52}/>

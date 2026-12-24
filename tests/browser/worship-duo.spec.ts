@@ -6,6 +6,9 @@ async function openSchedule(page:Page){
  await openWorship(page,'guidance');
  await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Schedule',exact:true}).click();
  if(month(Date.now()+4*86_400_000)!==month(Date.now()))await page.getByRole('button',{name:'Next month'}).click();
+ // One pane shows a service per page; the calendar button brings the month and the chosen day.
+ const calendarButton=page.getByRole('button',{name:'Month calendar'});
+ if(await calendarButton.isVisible())await calendarButton.click();
  const group=page.locator('.wdb-dept').filter({hasText:'Guidance Teachers'});
  await expect(group.getByRole('listitem')).toHaveCount(4);
  return {
@@ -42,6 +45,9 @@ test('Little leaves one usable Schedule column and preserves the selected day',a
  const panel=page.locator('dialog.wd-assist');
  await expect(panel).toHaveAttribute('data-beside','true');
  await expect(page.locator('html')).toHaveAttribute('data-lvz-beside','true');
+ // One pane is left, so the service stays; the month is one tap away.
+ await expect(group.getByText('Main Sanctuary #1')).toBeVisible();
+ await page.getByRole('button',{name:'Month calendar'}).click();
  const [list,item,little]=await Promise.all([calendar.boundingBox(),roster.boundingBox(),panel.boundingBox()]);
  expect(item!.y).toBeGreaterThanOrEqual(list!.y+list!.height);
  expect(Math.abs(item!.width-list!.width)).toBeLessThan(2);

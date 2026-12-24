@@ -5,7 +5,7 @@
  * inside the lvz.app frame: color only for meaning (feasts, waiting, open) plus the member's own pastel.
  * Every name and action comes from worship_board; the database checks every change again.
  */
-import {useCallback,useEffect,useMemo,useRef,useState,type CSSProperties,type ReactNode} from 'react';
+import {useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState,type CSSProperties,type ReactNode} from 'react';
 import {addDays,addMonths,boardDutyFilled,dayLong,dayShort,departmentName,dutyName,slotName,isFeast,monthName,myDuties,pendingRequest,started,tasksFor,vegasClock,vegasDay,waitingSwap,weekdayShort,WorshipError} from '../../../lib/worship-duty/board-contract';
 import {PendingMatch,PendingMatchNote} from '../pending-match';
 import type {Board,BoardDuty,BoardService,BoardSwap,SwapOptions} from '../../../lib/worship-duty/board-contract';
@@ -24,7 +24,7 @@ import './board.css';
 export type BoardView='mine'|'schedule'|'tasks';
 export const PASTELS=['peach','mint','lavender','sky','butter','rose','sage','lilac'] as const;
 type Pastel=typeof PASTELS[number];
-const PASTEL_KEY='lvz-wd-pastel',FILTER_KEY='lvz-wd-schedule-filter';
+const PASTEL_KEY='lvz-wd-pastel',FILTER_KEY='lvz-wd-schedule-filter',CALENDAR_KEY='lvz-wd-schedule-calendar';
 /** The same name always gives the same color until the member picks one (kept on this device, as in the duty app). */
 export function pastelOf(name:string):Pastel{let h=0;for(const c of name.trim().toLowerCase())h=(h*31+c.codePointAt(0)!)>>>0;return PASTELS[h%PASTELS.length];}
 const read=(key:string)=>{try{return localStorage.getItem(key);}catch{return null;}};
@@ -39,6 +39,9 @@ export default function WorshipBoard({view,client,onTasks}:{view:BoardView;clien
  const [board,setBoard]=useState<Board|null>(null),[loading,setLoading]=useState(true),[pending,setPending]=useState(false);
  const [issue,setIssue]=useState<WorshipError|null>(null),[message,setMessage]=useState('');
  const [pastel,setPastel]=useState<Pastel|null>(null);
+ // On a phone the Schedule shows one service per page; the calendar button brings the month back (kept on this device).
+ const [calendar,setCalendar]=useState(false);
+ useEffect(()=>{setCalendar(read(CALENDAR_KEY)==='on');},[]);
  const generation=useRef(0);
  const range=view==='tasks'?[today,addDays(today,90)]:[`${month}-01`,monthEnd(month)];
  const [from,to]=range;
@@ -66,9 +69,9 @@ export default function WorshipBoard({view,client,onTasks}:{view:BoardView;clien
   {issue&&<div className="ui-notice" data-tone={issue.status===409?'warning':'danger'} role="alert"><p>{issue.message}</p>{issue.status!==422&&<button type="button" className="ui-button ui-button-secondary" onClick={()=>void load()}>Reload</button>}</div>}
   {!board&&loading&&<Glass className="wdb-empty"><EmptyState icon={<Clock3/>} title="Loading your duties" role="status"/></Glass>}
   {board&&<fieldset className="wdb-controls" disabled={pending}>
-   {view!=='tasks'&&<MonthBar month={month} onMonth={setMonth} today={today}/>}
+   {view!=='tasks'&&<MonthBar month={month} onMonth={setMonth} today={today} calendar={view==='schedule'?calendar:undefined} onCalendar={on=>{setCalendar(on);write(CALENDAR_KEY,on?'on':'off');}}/>}
    {view==='mine'&&<MyDuty board={board} month={month} today={today} act={act} api={api}/>}
-   {view==='schedule'&&<Schedule board={board} month={month} today={today} act={act}/>}
+   {view==='schedule'&&<Schedule board={board} month={month} today={today} act={act} calendar={calendar} onMonth={setMonth}/>}
    {view==='tasks'&&<AskedToCover client={api} catalog={board.catalog} onAnswered={()=>{void load();window.dispatchEvent(new Event(WORSHIP_CHANGED));}}/>}
    {view==='tasks'&&<Tasks board={board} act={act}/>}
    {view==='mine'&&<PastelRow value={color} onChange={p=>{setPastel(p);write(PASTEL_KEY,p);}}/>}
@@ -77,10 +80,11 @@ export default function WorshipBoard({view,client,onTasks}:{view:BoardView;clien
  </div>;
 }
 
-function MonthBar({month,onMonth,today}:{month:string;onMonth:(m:string)=>void;today:string}){
+function MonthBar({month,onMonth,today,calendar,onCalendar}:{month:string;onMonth:(m:string)=>void;today:string;calendar?:boolean;onCalendar:(on:boolean)=>void}){
  return <div className="wdb-monthbar">
   <h2>{monthName(month)}</h2>
   {month!==today.slice(0,7)&&<button type="button" className="wdb-chip" onClick={()=>onMonth(today.slice(0,7))}>Today</button>}
+  {calendar!==undefined&&<button type="button" className="wdb-round wdb-calendar-toggle" aria-label="Month calendar" aria-pressed={calendar} onClick={()=>onCalendar(!calendar)}><CalendarDays size={20}/></button>}
   <button type="button" className="wdb-round" aria-label="Previous month" onClick={()=>onMonth(addMonths(month,-1))}><ChevronLeft size={20}/></button>
   <button type="button" className="wdb-round" aria-label="Next month" onClick={()=>onMonth(addMonths(month,1))}><ChevronRight size={20}/></button>
  </div>;
@@ -172,69 +176,139 @@ function CantMakeIt({board,target,onClose,act,api}:{board:Board;target:{service:
 }
 
 /* Schedule ----------------------------------------------------------------------------------------- */
-function Schedule({board,month,today,act}:{board:Board;month:string;today:string;act:Act}){
- const [picked,setPicked]=useState('');
- const [mineOnly,setMineOnly]=useState(false);
+function Schedule({board,month,today,act,calendar,onMonth}:{board:Board;month:string;today:string;act:Act;calendar:boolean;onMonth:(m:string)=>void}){
+ const split=useRef<HTMLDivElement>(null);
+ const [current,setCurrent]=useState(''),[mineOnly,setMineOnly]=useState(false),[wide,setWide]=useState(false);
  useEffect(()=>{setMineOnly(read(FILTER_KEY)==='mine');},[]);
- const visible=board.services;
- const on=(d:string)=>visible.filter(s=>vegasDay(s.startsAt)===d);
- const days=[...new Set(visible.map(s=>vegasDay(s.startsAt)))].sort();
- const active=days.includes(picked)?picked:days.find(d=>d>=today)??days[days.length-1]??'';
+ const chooseFilter=(mine:boolean)=>{setMineOnly(mine);write(FILTER_KEY,mine?'mine':'all');};
+ // Two panes fit from 600 px of page, whatever the device: Little beside the page or a fold changes it (board.css).
+ useLayoutEffect(()=>{
+  const el=split.current;if(!el)return;
+  const measure=()=>setWide(el.clientWidth>=600);
+  measure();const watch=new ResizeObserver(measure);watch.observe(el);
+  return()=>watch.disconnect();
+ },[]);
+ const services=useMemo(()=>[...board.services].sort((a,b)=>Date.parse(a.startsAt)-Date.parse(b.startsAt)),[board.services]);
+ const on=(d:string)=>services.filter(s=>vegasDay(s.startsAt)===d);
+ // Without a choice the schedule opens on the next service, or on the last one of a past month.
+ const shown=services.find(s=>s.id===current)??services.find(s=>!started(s,board.now))??services[services.length-1];
+ const active=shown?vegasDay(shown.startsAt):'';
  const first=new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5,7))-1,1)).getUTCDay();
  const count=Number(monthEnd(month).slice(8));
  const mineDepartments=new Set(board.me.departments);
  const filter=(d:BoardDuty)=>!mineOnly||mineDepartments.has(d.department)||d.isMine;
- return <div className="wdb-split">
-  <div className="wdb-list-pane">
+ return <div className="wdb-split" ref={split}>
+  {(wide||calendar)&&<div className="wdb-list-pane">
    <div className="wdb-grid" role="group" aria-label={`Services in ${monthName(month)}`}>
     {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(w=><abbr key={w} title={w}>{w}</abbr>)}
     {Array.from({length:first},(_,n)=><span key={'b'+n} aria-hidden="true"/>)}
     {Array.from({length:count},(_,n)=>{const d=`${month}-${String(n+1).padStart(2,'0')}`,list=on(d),mine=list.some(s=>s.duties.some(x=>x.isMine)),open=list.some(s=>!started(s,board.now)&&s.duties.some(x=>!boardDutyFilled(x)));
      return <button type="button" key={d} className="wdb-cell" disabled={!list.length} aria-pressed={d===active} data-today={d===today||undefined} data-mine={mine||undefined} data-open={open||undefined} data-feast={list.some(s=>isFeast(s.worship))||undefined}
-      aria-label={`${dayLong(d)}${list.length?`, ${list.length} ${list.length===1?'service':'services'}`:''}${mine?', you serve':''}`} onClick={()=>setPicked(d)}>{n+1}</button>;})}
+      aria-label={`${dayLong(d)}${list.length?`, ${list.length} ${list.length===1?'service':'services'}`:''}${mine?', you serve':''}`} onClick={()=>setCurrent(list[0].id)}>{n+1}</button>;})}
    </div>
    <ul className="ui-legend wdb-legend"><li><i data-k="mine"/>You serve</li><li><i data-k="open"/>Open duty</li><li><i data-k="feast"/>Feast</li></ul>
    <div className="ui-segmented wdb-segmented" role="group" aria-label="Whose duties">
-    <button type="button" aria-pressed={!mineOnly} onClick={()=>{setMineOnly(false);write(FILTER_KEY,'all');}}>Everyone</button>
-    <button type="button" aria-pressed={mineOnly} onClick={()=>{setMineOnly(true);write(FILTER_KEY,'mine');}}>My departments</button>
+    <button type="button" aria-pressed={!mineOnly} onClick={()=>chooseFilter(false)}>Everyone</button>
+    <button type="button" aria-pressed={mineOnly} onClick={()=>chooseFilter(true)}>My departments</button>
    </div>
-  </div>
+  </div>}
   <div className="wdb-item-pane">
-   {active?<DayPane board={board} date={active} services={on(active)} filter={filter} act={act}/>
-   :<Glass className="wdb-empty"><EmptyState icon={<CalendarDays/>} title="No services this month"/></Glass>}
+   {!shown?<Glass className="wdb-empty"><EmptyState icon={<CalendarDays/>} title="No services this month"/></Glass>
+   :wide||!calendar?<ServicePager board={board} services={services} current={shown.id} onCurrent={setCurrent} filter={filter} act={act} month={month} onMonth={onMonth} onShowAll={mineOnly?()=>chooseFilter(false):undefined}/>
+   :<DayPane board={board} date={active} services={on(active)} filter={filter} act={act}/>}
   </div>
  </div>;
 }
 
+/**
+ * One service per page (Anthony, 2026-12-24): a swipe up or down moves a whole page to the next service, and the dots on
+ * the right show how many there are. A roster taller than the screen scrolls inside its page before the next one comes.
+ */
+function ServicePager({board,services,current,onCurrent,filter,act,month,onMonth,onShowAll}:{board:Board;services:BoardService[];current:string;onCurrent:(id:string)=>void;filter:(d:BoardDuty)=>boolean;act:Act;month:string;onMonth:(m:string)=>void;onShowAll?:()=>void}){
+ const scroller=useRef<HTMLDivElement>(null);
+ const place=useRef({id:'',size:''}),wanted=useRef(current);wanted.current=current;
+ const sizeOf=(el:HTMLElement)=>el.clientWidth+'x'+el.clientHeight;
+ const show=useCallback((id:string)=>{
+  const el=scroller.current,page=el?.querySelector<HTMLElement>(`[data-service="${id}"]`);if(!el||!page)return;
+  el.scrollTo({top:page.offsetTop,behavior:'instant'});place.current={id,size:sizeOf(el)};
+ },[]);
+ // The pages fill what is left between the month bar and the bottom bar, and keep the same service when that changes.
+ useLayoutEffect(()=>{
+  const el=scroller.current;if(!el)return;
+  const fit=()=>{
+   const frame=el.closest('.app-frame'),below=frame?parseFloat(getComputedStyle(frame).paddingBottom)||0:0;
+   const height=Math.max(300,Math.floor(window.innerHeight-(el.getBoundingClientRect().top+window.scrollY)-below))+'px';
+   if(el.style.height!==height)el.style.height=height;
+   if(sizeOf(el)!==place.current.size)show(wanted.current);
+  };
+  fit();const watch=new ResizeObserver(fit);watch.observe(document.body);watch.observe(el);window.addEventListener('resize',fit);
+  return()=>{watch.disconnect();window.removeEventListener('resize',fit);};
+ },[show]);
+ const ids=services.map(s=>s.id).join();
+ useLayoutEffect(()=>{if(place.current.id!==current)show(current);},[current,ids,show]);
+ const scrolled=()=>{
+  const el=scroller.current;if(!el||sizeOf(el)!==place.current.size)return;
+  const middle=el.scrollTop+el.clientHeight/2;
+  let id='';for(const page of el.querySelectorAll<HTMLElement>('[data-service]')){if(page.offsetTop>middle)break;id=page.dataset.service!;}
+  if(id&&id!==place.current.id){place.current.id=id;onCurrent(id);}
+ };
+ const days=services.map(s=>vegasDay(s.startsAt)),next=addMonths(month,1);
+ return <div className="wdb-pager">
+  <div className="wdb-pages" ref={scroller} onScroll={scrolled} tabIndex={0} role="region" aria-label="Services, one per page">
+   {services.map((s,n)=>{
+    const visible=s.duties.filter(filter),mixed=visible.some(d=>!d.matchPending&&boardDutyFilled(d));
+    return <section key={s.id} className="wdb-page" data-service={s.id} aria-label={`${s.worship}, ${s.period}, ${dayLong(days[n])}`}>
+     <p className="wdb-page-day"><strong>{dayLong(days[n])}</strong><span>{n+1} of {services.length}</span></p>
+     {visible.some(d=>d.matchPending&&maySeePending(board,d))&&<PendingMatchNote mixed={mixed}/>}
+     <ServiceRoster board={board} service={s} filter={filter} act={act} mixed={mixed} full/>
+     {onShowAll&&<button type="button" className="wdb-text-button" onClick={onShowAll}>Show every department</button>}
+     <AwayButton board={board} date={days[n]} act={act}/>
+     {n===services.length-1&&<button type="button" className="ui-button ui-button-secondary ui-button-block wdb-next-month" onClick={()=>onMonth(next)}>{monthName(next)}<ChevronRight size={18}/></button>}
+    </section>;})}
+  </div>
+  {services.length>1&&<ol className="wdb-dots" aria-hidden="true">{services.map((s,n)=><li key={s.id} data-current={s.id===current||undefined} data-newday={n>0&&days[n]!==days[n-1]||undefined}/>)}</ol>}
+ </div>;
+}
+
+const maySeePending=(board:Board,d:BoardDuty)=>board.me.owner||board.me.manages.includes(d.department);
+
 function DayPane({board,date,services,filter,act}:{board:Board;date:string;services:BoardService[];filter:(d:BoardDuty)=>boolean;act:Act}){
- const off=board.daysOff.includes(date),future=date>=vegasDay(board.now);
- const maySeePending=(d:BoardDuty)=>board.me.owner||board.me.manages.includes(d.department);
  const visible=services.flatMap(s=>s.duties.filter(filter));
- const hasPending=visible.some(d=>d.matchPending&&maySeePending(d));
  const mixed=visible.some(d=>!d.matchPending&&boardDutyFilled(d));
  return <section className="wdb-dayp" aria-label={dayLong(date)}>
   <h2 className="wdb-day-title">{dayLong(date)}</h2>
-  {hasPending&&<PendingMatchNote mixed={mixed}/>}
-  {services.map(s=>{const shown=s.duties.filter(filter),groups=[...new Set(shown.map(d=>d.department))];
-   return <article key={s.id} className="wdb-service">
-    <header className="wdb-service-head"><div><h3>{s.worship}</h3><small>{s.period} · {s.place}</small></div><span className="wdb-time-chip">{vegasClock(s.startsAt)}</span>
-     {s.status!=='published'&&<Tag tone={s.status==='cancelled'?'danger':'warning'}>{s.status==='cancelled'?'Cancelled':'Draft'}</Tag>}</header>
-    {s.note&&<p className="wdb-note">{s.note}</p>}
-    {groups.length===0&&<p className="wdb-note">No duties to show.</p>}
-    {groups.map(g=><div key={g} className="wdb-dept">
-     <p className="wdb-team-title">{departmentName(board.catalog,g)}</p>
-     {g===guidanceDepartment&&<p className="wdb-note">{guidanceRole}</p>}
-     <ul className="wdb-team">{shown.filter(d=>d.department===g).map(d=><li key={d.dutyId} data-mine={d.isMine||undefined} data-open={!boardDutyFilled(d)||undefined}>
-      <span>{slotName(board.catalog,d.dutyId)}</span>
-      <strong>{d.isMine?'You':d.name??(boardDutyFilled(d)?'Assigned member':'Open')}{d.matchPending&&maySeePending(d)&&<PendingMatch mixed={mixed}/>}</strong>
-      {d.canCover&&!d.matchPending&&!started(s,board.now)&&(d.offered
-       ?<button type="button" className="wdb-text-button" onClick={()=>void act('cover',{op:'take_back',serviceId:s.id,dutyId:d.dutyId},'Offer taken back.')}>Take back</button>
-       :<button type="button" className="wdb-text-button" onClick={()=>void act('cover',{op:'offer',serviceId:s.id,dutyId:d.dutyId},'Offer sent. The leader decides.')}>I can cover</button>)}
-     </li>)}</ul>
-    </div>)}
-   </article>;})}
-  {future&&<button type="button" className="ui-button ui-button-secondary ui-button-block" onClick={()=>void act('duty',{op:'availability',day:date,unavailable:!off,expectedVersion:board.availabilityVersion},off?'Day off removed.':'Marked as a day off. Your duties stay until your leader changes them.')}>{off?`Remove day off on ${dayShort(date)}`:`I'm away on ${dayShort(date)}`}</button>}
+  {visible.some(d=>d.matchPending&&maySeePending(board,d))&&<PendingMatchNote mixed={mixed}/>}
+  {services.map(s=><ServiceRoster key={s.id} board={board} service={s} filter={filter} act={act} mixed={mixed}/>)}
+  <AwayButton board={board} date={date} act={act}/>
  </section>;
+}
+
+/** One service: its time, place and every department with its people. full: its own page, so the end time shows too. */
+function ServiceRoster({board,service:s,filter,act,mixed,full=false}:{board:Board;service:BoardService;filter:(d:BoardDuty)=>boolean;act:Act;mixed:boolean;full?:boolean}){
+ const shown=s.duties.filter(filter),groups=[...new Set(shown.map(d=>d.department))];
+ return <article className="wdb-service">
+  <header className="wdb-service-head"><div><h3>{s.worship}</h3><small>{s.period} · {s.place}</small></div><span className="wdb-time-chip">{vegasClock(s.startsAt)}{full&&` to ${vegasClock(s.endsAt)}`}</span>
+   {s.status!=='published'&&<Tag tone={s.status==='cancelled'?'danger':'warning'}>{s.status==='cancelled'?'Cancelled':'Draft'}</Tag>}</header>
+  {s.note&&<p className="wdb-note">{s.note}</p>}
+  {groups.length===0&&<p className="wdb-note">No duties to show.</p>}
+  {groups.map(g=><div key={g} className="wdb-dept">
+   <p className="wdb-team-title">{departmentName(board.catalog,g)}</p>
+   {g===guidanceDepartment&&<p className="wdb-note">{guidanceRole}</p>}
+   <ul className="wdb-team">{shown.filter(d=>d.department===g).map(d=><li key={d.dutyId} data-mine={d.isMine||undefined} data-open={!boardDutyFilled(d)||undefined}>
+    <span>{slotName(board.catalog,d.dutyId)}</span>
+    <strong>{d.isMine?'You':d.name??(boardDutyFilled(d)?'Assigned member':'Open')}{d.matchPending&&maySeePending(board,d)&&<PendingMatch mixed={mixed}/>}</strong>
+    {d.canCover&&!d.matchPending&&!started(s,board.now)&&(d.offered
+     ?<button type="button" className="wdb-text-button" onClick={()=>void act('cover',{op:'take_back',serviceId:s.id,dutyId:d.dutyId},'Offer taken back.')}>Take back</button>
+     :<button type="button" className="wdb-text-button" onClick={()=>void act('cover',{op:'offer',serviceId:s.id,dutyId:d.dutyId},'Offer sent. The leader decides.')}>I can cover</button>)}
+   </li>)}</ul>
+  </div>)}
+ </article>;
+}
+
+function AwayButton({board,date,act}:{board:Board;date:string;act:Act}){
+ if(date<vegasDay(board.now))return null;
+ const off=board.daysOff.includes(date);
+ return <button type="button" className="ui-button ui-button-secondary ui-button-block" onClick={()=>void act('duty',{op:'availability',day:date,unavailable:!off,expectedVersion:board.availabilityVersion},off?'Day off removed.':'Marked as a day off. Your duties stay until your leader changes them.')}>{off?`Remove day off on ${dayShort(date)}`:`I'm away on ${dayShort(date)}`}</button>;
 }
 
 /* Tasks -------------------------------------------------------------------------------------------- */
