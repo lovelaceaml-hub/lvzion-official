@@ -25,6 +25,12 @@ const kinds:DisplayKind[]=['announcement','schedule','event','campaign','image',
 const capital=(s:string)=>s.slice(0,1).toUpperCase()+s.slice(1);
 const two=(n:number)=>String(n).padStart(2,'0');
 const defaultWall=(days=0)=>churchLocal(new Date(Date.now()+days*86400000).toISOString());
+const churchDay=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',month:'short',day:'numeric'});
+/** When a slide stops by itself. Videos, images and events name it when nothing will stop them. */
+export function slideEnd(s:Pick<DisplaySlide,'kind'|'endsAt'>,now=Date.now()){
+ if(s.endsAt)return (Date.parse(s.endsAt)<=now?'ended ':'until ')+churchDay.format(new Date(s.endsAt));
+ return s.kind==='video'||s.kind==='image'||s.kind==='event'?'no end date':'';
+}
 /** A TV that checked in within this window counts as online. */
 const ONLINE_MS=45000;
 const SCREEN_REFRESH_MS=12000;
@@ -284,7 +290,7 @@ export default function DisplayManager(){
      <SectionHeader id="cd-slides-title" title="Slides" note={`${slides.length} of ${MAX_DISPLAY_SLIDES}`}/>
      {slides.length===0?<p className="ui-hint cd-lead-hint">No draft slides yet.</p>
      :<ol className="cd-strip" data-no-swipe>{slides.map((s,i)=><li key={s.id}><button type="button" className="cd-slide-choice" aria-pressed={selected===i} onClick={()=>setSelected(i)}>
-       <KindIcon kind={s.kind} size={18}/><span className="ui-row-body"><strong>{s.title||'Untitled'}</strong><small>{KIND_LABELS[s.kind]} · {s.duration}s{s.rotate?' · takes turns':''}</small></span>
+       <KindIcon kind={s.kind} size={18}/><span className="ui-row-body"><strong>{s.title||'Untitled'}</strong><small>{KIND_LABELS[s.kind]} · {s.duration}s{s.rotate?' · takes turns':''}{slideEnd(s)&&' · '+slideEnd(s)}</small></span>
      </button></li>)}</ol>}
      <div className="cd-add-row-buttons" data-no-swipe role="group" aria-label="Add a slide">{quickAdd.map(q=><button key={q.kind} type="button" className="cd-add-choice"
       disabled={busy||slides.length>=MAX_DISPLAY_SLIDES} onClick={()=>addSlide(q.kind)}><Plus size={18}/>{slides.length?'Add '+q.label.toLowerCase():q.label}</button>)}</div>
@@ -306,7 +312,7 @@ export default function DisplayManager(){
      action={<button type="button" className="ui-button ui-button-secondary" onClick={()=>setTab('content')}>Go to Content</button>}/></Glass>
     :<ol className="ui-list" aria-labelledby="cd-order-title">{slides.map((s,i)=><li className="ui-row cd-order" key={s.id}>
      <span className="cd-line-icon" aria-hidden="true"><KindIcon kind={s.kind} size={18}/></span>
-     <span className="ui-row-body"><strong>{s.title}</strong><small>{two(i+1)} · {s.duration}s · {isTextKind(s.kind)?capital(s.style):KIND_LABELS[s.kind]}</small></span>
+     <span className="ui-row-body"><strong>{s.title}</strong><small>{two(i+1)} · {s.duration}s · {isTextKind(s.kind)?capital(s.style):KIND_LABELS[s.kind]}{slideEnd(s)&&' · '+slideEnd(s)}</small></span>
      <span className="cd-move">
       <button type="button" className="cd-icon-button" aria-label={`Move ${s.title} earlier`} disabled={i===0} onClick={()=>moveSlide(i,i-1)}><ArrowUp size={20}/></button>
       <button type="button" className="cd-icon-button" aria-label={`Move ${s.title} later`} disabled={i===slides.length-1} onClick={()=>moveSlide(i,i+1)}><ArrowDown size={20}/></button>
