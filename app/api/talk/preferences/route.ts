@@ -1,4 +1,4 @@
-import {memberClient,signInRequired} from '../../../../lib/gospel-planning/server';
+import {memberClient,signInRequired} from '../../../../lib/server/member-route';
 import {reply} from '../../../../lib/server/http';
 import {talkFailure} from '../../../../lib/talk/contract';
 export const dynamic='force-dynamic';

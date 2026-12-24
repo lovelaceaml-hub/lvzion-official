@@ -1,4 +1,4 @@
-import {memberClient,signInRequired} from '../../../../lib/gospel-planning/server';
+import {memberClient,signInRequired} from '../../../../lib/server/member-route';
 import {body,reply} from '../../../../lib/server/http';
 import {talkV2Enabled} from '../../../../lib/server/talk-v2';
 import {talkFailure,type Inbox,type TalkPreferences} from '../../../../lib/talk/contract';
