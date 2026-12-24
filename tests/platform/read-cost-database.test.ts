@@ -37,6 +37,7 @@ const READS:Record<string,[sql:string,member:number,manager:number]>={
  preaching_workspace:[`public.preaching_workspace(${monday})`,959,493],
  study_room_schedule:['public.study_room_schedule(current_date)',35,35],
  ml_feed_member:['public.ml_feed_member(null,null)',33,33],
+ study_room_contacts:['public.study_room_contacts()',12,12],
  app_search:["public.app_search('example')",536,473],
  church_services_list:['public.church_services_list(current_date,current_date+30)',16,16],
  worship_catalog:['public.worship_catalog()',15,15],

@@ -1947,6 +1947,22 @@
    "status": "held",
    "note": "Do not apply without Anthony's yes. Held since 2026-12-24: it changes his October 24 choice. A new Study Rooms time needs a group, a leader appointment or manager access. Two functions replaced, one helper added; no bookings change. Undo: scripts/rollback/study-rooms-group-to-reserve.sql.",
    "source_sha256": "ba008179ede967f60c61a31cbbc85a4ef6f7a5a4062b9e2a32091c244862c51e"
+  },
+  {
+   "name": "study_rooms_use",
+   "repository_version": "20261226030000",
+   "source": "supabase/migrations/20261226030000_study_rooms_use.sql",
+   "status": "pending",
+   "note": "One new read for room managers: counts and hours only. No tables. Undo: scripts/rollback/study-rooms-use.sql.",
+   "source_sha256": "8f8ee644238de721d115dd5ce09a59e4aec514c4652c2cad4929639bed980d9d"
+  },
+  {
+   "name": "study_rooms_contact_link",
+   "repository_version": "20261226040000",
+   "source": "supabase/migrations/20261226040000_study_rooms_contact_link.sql",
+   "status": "pending",
+   "note": "One new table and read; the two public Study Rooms entry points now go through it. Works with or without study_rooms_group_to_reserve, applied in either order. Undo: scripts/rollback/study-rooms-contact-link.sql, after the earlier app build is live.",
+   "source_sha256": "b532b9e7511babab81292df066bded8f6e909d82d2fb1ca1043ad89f40d453d8"
   }
  ],
  "warning": "Reconcile by hosted version, name and source before applying SQL. Never replay an applied change. If a historical file returns to the tree, move its existing record into entries with the original hosted version. Check both entries and unapplied_repository_migrations for held files. Do not infer current booking state from historical setup records.",
