@@ -1,6 +1,6 @@
 // Node 24. Signs in to lvz.app as each test login and asks for the main member pages and their data, the way
 // check-release-smoke.mjs does for signed-out visitors. Guide: docs/PLATFORM.md, Signed-in check.
-// These are plain GET requests; check-signed-in-screens.mjs then opens the screens in a phone-size browser. Neither
+// These are plain GET requests, plus one search (a POST that saves nothing); check-signed-in-screens.mjs then opens the screens in a phone-size browser. Neither
 // can book, post, message or mark anything read. The sign-in form is not covered. The repository and its run logs are public: the report holds only the names
 // below, a status and a reason. Never print a response body, an address from a response or a session.
 import {pathToFileURL} from 'node:url';
@@ -11,6 +11,9 @@ const page=(name,path)=>({name,path,type:'text/html'});
 const data=(name,path)=>({name,path,type:'application/json'});
 /** Owner tools: the test login is an ordinary member, so anything but a refusal fails the check. */
 const refused=(name,path)=>({name,path,refused:true});
+/** Header search, as these two logins: neither shares a group or a chat with a real member, so a person, a Talk
+ * message or a song in the answer means search shows more than it should. */
+const search=(name,q)=>({name,path:'/api/search',type:'application/json',send:{q},empty:['people','posts','songs']});
 
 /** The Monday of a day's week, which is how Preaching asks for a week. */
 export const mondayOf=day=>{const d=new Date(day+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);return d.toISOString().slice(0,10);};
@@ -40,17 +43,22 @@ export const signedInChecks=day=>[
  data('Preaching data','/api/preaching?week='+mondayOf(day)),
  data('Talk data','/api/talk'),
  data('Notifications data','/api/notifications'),
+ search('Search shows no member or chat','an'),
+ refused('Room use stays closed','/api/study-rooms/use?weeks=4'),
  refused('Studio list stays closed','/api/studio/map'),
  refused('Studio drafts stay closed','/api/studio/workbench'),
 ];
 
-async function problem(response,{type,refused}){
+async function problem(response,{type,refused,empty}){
  if(response.headers.get('x-vercel-mitigated'))return 'refused by bot protection';
  if(refused)return response.status===403?null:response.status===200?'open to a member':'status';
  if(response.status>=300&&response.status<400)return 'redirected';
  if(response.status!==200)return 'status';
  if(response.headers.get('content-type')?.split(';',1)[0].trim().toLowerCase()!==type)return 'content type';
- if(type==='application/json'){try{await response.json();}catch{return 'unreadable data';}}
+ if(type==='application/json'){
+  let answer;try{answer=await response.json();}catch{return 'unreadable data';}
+  if(empty?.some(k=>!Array.isArray(answer?.[k])||answer[k].length))return 'shows more than it should';
+ }
  return null;
 }
 
@@ -69,7 +77,8 @@ export async function checkSignedIn({origin,cookie,day,headers={},fetcher=fetch,
  const once=async check=>{
   const started=clock();
   try{
-   const response=await fetcher(origin+check.path,{method:'GET',redirect:'manual',headers:{...headers,cookie},signal:AbortSignal.timeout(GIVE_UP_MS)});
+   const response=await fetcher(origin+check.path,{method:check.send?'POST':'GET',redirect:'manual',
+    headers:{...headers,cookie,...(check.send?{origin,'content-type':'application/json'}:{})},...(check.send?{body:JSON.stringify(check.send)}:{}),signal:AbortSignal.timeout(GIVE_UP_MS)});
    const reason=await problem(response,check);
    if(!response.bodyUsed)await response.body?.cancel().catch(()=>{});
    const ms=Math.round(clock()-started);

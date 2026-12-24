@@ -17,7 +17,7 @@ The Contacts screens and `20261218194500_contacts_ministry` were released on Dec
 - **Share** with chosen members after a warning in the app's sheet; remove anyone at once. A shared member sees "Shared with you by" and only the actions in the privacy note below.
 - **Quiet days reminder** (More): your own number, 1 to 60 days, starts at 7.
 - **Do not contact** closes the record and blocks further logging and next steps; the app cannot clear it. Closed records can be archived; **Restore as closed** brings one back. There is no delete.
-- **Study Rooms** (ct-d02; built, not released): when booking for Contact, a member may pick one of their own open contacts. Shared contacts are not offered. Only the booker sees the name on the booking, with a link here; room managers see "Private contact". If the contact is deleted the link goes with it.
+- **Study Rooms** (ct-d02; hidden until its database change is applied, see [HANDOFF](../HANDOFF.md#waiting-for-release)): when booking for Contact, a member may pick one of their own open contacts. Shared contacts are not offered. Only the booker sees the name on the booking, with a link here; room managers see "Private contact". If the contact is deleted the link goes with it.
 - Our Group can link a Bible study student to one of the teacher's own contacts ("Open in Contacts"); the contact details stay here.
 - iPhone Duo: from 640px the list stays on the left and the person opens on the right, in equal halves below 900px.
 
