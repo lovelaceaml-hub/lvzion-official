@@ -36,8 +36,10 @@ export function stagedBuild(answer, liveId) {
 
 /** @param {any} ledger */
 export function pendingChanges(ledger) {
-  const names = ledger.unapplied_repository_migrations.map(entry => '- `' + entry.source.split('/').pop() + '` (' + entry.status + ')');
-  return '### Database changes this commit still needs\n\n' + (names.join('\n') || 'None.') + '\n';
+  const all = ledger.unapplied_repository_migrations, held = all.filter(entry => entry.status === 'held');
+  const names = entries => entries.map(entry => '- `' + entry.source.split('/').pop() + '` (' + entry.status + ')').join('\n');
+  return '### Database changes this commit still needs\n\n' + (names(all.filter(entry => entry.status !== 'held')) || 'None.') + '\n'
+    + (held.length ? '\n### Held, do not apply\n\n' + names(held) + '\n' : '');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

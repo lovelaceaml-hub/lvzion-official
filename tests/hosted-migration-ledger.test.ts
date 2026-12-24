@@ -63,6 +63,7 @@ test('the hosted migration ledger accounts for every repository migration once',
     switch (entry.status) {
       case 'pending':
       case 'not applied':
+      case 'held': // Waits for Anthony's answer; the release report says not to apply it.
         assert.equal(entry.hosted_version, undefined, `${file} is held`);
         break;
       case undefined: // Older applied entries predate the status field.
