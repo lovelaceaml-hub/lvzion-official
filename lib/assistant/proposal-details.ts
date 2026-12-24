@@ -1,4 +1,4 @@
-import {bookingResources,clock,notOpenYet,purposeLabel,resourceNames} from '../study-rooms/domain.ts';
+import {bookingResources,clock,needsGroup,NEEDS_GROUP_TEXT,notOpenYet,purposeLabel,resourceNames} from '../study-rooms/domain.ts';
 import type {BookingCommand,Schedule} from '../study-rooms/domain.ts';
 import type {RpcCall} from './areas.ts';
 import type {Change} from './planner.ts';
@@ -16,6 +16,7 @@ export function roomProposal(command:BookingCommand,read:unknown):{changes:Chang
   if(schedule.day!==command.day)return {error:'Read the Study Rooms schedule for the reservation date first.'};
   if(schedule.ready===false||schedule.bookingsOpen===false||notOpenYet(schedule as Schedule))
    return {error:'Booking here is closed for that date. Open Study Rooms for the booking schedule.'};
+  if(needsGroup(schedule as Schedule))return {error:NEEDS_GROUP_TEXT};
   const resources=named(command.resourceIds??[command.resourceId!]);
   if(!resources)return {error:'Choose a resource shown on that Study Rooms schedule.'};
   return {changes:[

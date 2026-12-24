@@ -5,7 +5,7 @@ import {FrameControls} from '../app-frame';
 import {ArrowRight,CalendarDays,Check,ChevronLeft,Clock3,Contrast,FileText,Plus,Settings,ShieldCheck,X} from '../home-icons';
 import {EmptyState,PageHeading,Row,SectionHeader} from '../ui-kit';
 import {useSwipeTabs} from '../../lib/use-swipe-tabs';
-import {addDay,clock,notOpenYet,notReady,startOptions,endOptions,purposes,validRange,takeoverRange,takeoverSentence,bookingResources,kindLabels,purposeLabel,resourceNames} from '../../lib/study-rooms/domain';
+import {addDay,clock,needsGroup,NEEDS_GROUP_TEXT,notOpenYet,notReady,startOptions,endOptions,purposes,validRange,takeoverRange,takeoverSentence,bookingResources,kindLabels,purposeLabel,resourceNames} from '../../lib/study-rooms/domain';
 import type {Booking,Schedule,Kind,Purpose,BookingCommand,TakeoverPreview} from '../../lib/study-rooms/domain';
 import {BookingSheet,NoticeList} from './booking-sheet';
 import './reservations.css';
@@ -67,7 +67,7 @@ export default function Reservations({schedule:s,changeDay,submit,preview,refres
  useEffect(()=>{if(view==='managed'&&!s.canManage)setView('mine');},[s.canManage,view]);
  useEffect(()=>{setSelectedSlot(null);},[s.day,kind]);
 
- const shut=notReady(s),paused=s.bookingsOpen===false,closed=paused||shut,early=notOpenYet(s);
+ const shut=notReady(s),paused=s.bookingsOpen===false,closed=paused||shut,early=notOpenYet(s),ungrouped=needsGroup(s);
  const tabs:View[]=s.canManage?['schedule','mine','more','managed','history']:['schedule','mine','more','history'];
  const swipe=useSwipeTabs(tabs,view,setView);
  const resources=s.resources.filter(r=>r.kind===kind&&r.active!==false),times=Array.from({length:(s.close-s.open)/s.step},(_,i)=>s.open+i*s.step);
@@ -124,9 +124,9 @@ export default function Reservations({schedule:s,changeDay,submit,preview,refres
   return ()=>observer.disconnect();
  },[view,kind,s.day,s.today,s.nowMinute,s.open,s.close,s.step,resources.length]);
 
- function open(id?:string,time?:number,makeHold=false){if(closed||early)return;setPriority(false);setPlan(null);setExtras([]);setResource(id??resources[0]?.id??'');setStart(time??null);setEnd(time===undefined?null:time+s.step);setDetail('');setPurpose('contact');setStep(0);setHold(makeHold);setError('');requestId.current=crypto.randomUUID();dialog.current?.showModal();}
+ function open(id?:string,time?:number,makeHold=false){if(closed||early||ungrouped)return;setPriority(false);setPlan(null);setExtras([]);setResource(id??resources[0]?.id??'');setStart(time??null);setEnd(time===undefined?null:time+s.step);setDetail('');setPurpose('contact');setStep(0);setHold(makeHold);setError('');requestId.current=crypto.randomUUID();dialog.current?.showModal();}
  function openPriority(id:string,time:number){
-  if(closed||early||!s.takeover)return;
+  if(closed||early||ungrouped||!s.takeover)return;
   setPriority(true);setPlan(null);setExtras([]);setResource(id);setStart(time);setEnd(time+s.step);setDetail('');setPurpose('contact');setStep(0);setHold(false);setError('');
   requestId.current=crypto.randomUUID();dialog.current?.showModal();
  }
@@ -183,17 +183,17 @@ export default function Reservations({schedule:s,changeDay,submit,preview,refres
     if(block)return <td key={r.id} className="sr-block"><span>{block.label}</span></td>;
     if(booking){
      const text=booking.hold?'Unavailable':booking.mine?'Yours':booking.shared?booking.label:'Reserved';
-     const tappable=booking.shared||s.canManage||booking.mine||(!!s.takeover&&!booking.hold&&!closed&&!early);
+     const tappable=booking.shared||s.canManage||booking.mine||(!!s.takeover&&!booking.hold&&!closed&&!early&&!ungrouped);
      return <td key={r.id} className="sr-reserved" data-mine={booking.mine&&!booking.hold}>{tappable
       ?<button type="button" className="sr-booked" aria-label={`${r.name}, ${clock(time)}, ${text}${booking.shared&&booking.purpose?', '+purposeLabel(booking.purpose):''}`} onClick={()=>{setTapped({id:r.id,time});setSheet(booking);}}><b>{text}</b></button>
       :<span><b>{text}</b></span>}</td>;
     }
-    return <td key={r.id} className={chosen?'sr-slot-selected':undefined}><button type="button" aria-pressed={chosen} data-available={openSlot&&!closed} disabled={!openSlot||closed} aria-label={`${r.name}, ${clock(time)}, ${closed?'booking closed':early?'not open yet':openSlot?'available':'past'}`} onClick={()=>setSelectedSlot({id:r.id,time,day:s.day})}>{openSlot&&!closed?(chosen?<Check size={20}/>:<Plus size={20}/>):null}</button></td>;
+    return <td key={r.id} className={chosen?'sr-slot-selected':undefined}><button type="button" aria-pressed={chosen} data-available={openSlot&&!closed} disabled={!openSlot||closed||ungrouped} aria-label={`${r.name}, ${clock(time)}, ${closed?'booking closed':early?'not open yet':openSlot?'available':'past'}`} onClick={()=>setSelectedSlot({id:r.id,time,day:s.day})}>{openSlot&&!closed?(ungrouped?<small className="sr-free">Free</small>:chosen?<Check size={20}/>:<Plus size={20}/>):null}</button></td>;
    })}</tr>)}</tbody>
   </table>
   {s.day===s.today&&nowTop!==null&&<div className="sr-now-marker" role="img" style={{top:nowTop}} aria-label={`Current time ${clock(s.nowMinute)}, Las Vegas`}><span>{clock(s.nowMinute).replace(/ [AP]M$/,'')}</span></div>}
   </div></div>
-  {!closed&&!early&&<ul className="ui-legend sr-legend" aria-label="Legend">
+  {!closed&&!early&&!ungrouped&&<ul className="ui-legend sr-legend" aria-label="Legend">
    <li><Plus size={14}/>Available</li><li><Check size={14}/>Selected</li><li><i className="sr-legend-booked" aria-hidden="true"/>Reserved</li>
   </ul>}
  </>;
@@ -268,6 +268,7 @@ export default function Reservations({schedule:s,changeDay,submit,preview,refres
      {heading}
      {paused&&<p role="status" className="ui-notice sr-gate" data-tone="warning"><strong>Bookings are paused.</strong></p>}
      {shut&&!paused&&<p role="status" className="ui-notice sr-gate" data-tone="warning"><strong>New reservations use the current Study Rooms calendar.</strong> LVZ booking opens after the booking dates are confirmed.</p>}
+     {ungrouped&&!closed&&(view==='schedule'||view==='mine')&&<p role="status" className="ui-notice sr-gate"><strong>{NEEDS_GROUP_TEXT}</strong></p>}
      {view==='schedule'&&!!s.notices?.length&&<p role="status" className="ui-notice sr-gate" data-tone="warning"><strong>{s.notices.length===1?'A booking of yours changed.':`${s.notices.length} of your bookings changed.`}</strong> <button type="button" className="ui-link sr-notice-link" onClick={()=>setView('mine')}>See what happened</button></p>}
      {view==='mine'&&<NoticeList schedule={s} submit={submit} onReserve={day=>{setView('schedule');changeDay(day);}}/>}
      {s.firstDay&&!closed&&(view!=='schedule'||early)&&<p role="status" className="ui-notice sr-gate" data-tone="warning"><strong>Booking here starts {longDay(s.firstDay)}.</strong>{early&&' Check the current Study Rooms calendar for this date.'}</p>}
@@ -297,7 +298,7 @@ export default function Reservations({schedule:s,changeDay,submit,preview,refres
       </>}
      </div>
     </section>
-    {view==='schedule'&&!closed&&!early&&resources.length>0&&tray}
+    {view==='schedule'&&!closed&&!early&&!ungrouped&&resources.length>0&&tray}
 
     {view==='schedule'&&resources.length>0&&rail}
     {s.canManage&&<aside ref={managerTools} className="sr-side" aria-label="Manager tools" hidden={view!=='managed'}>

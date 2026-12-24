@@ -1,6 +1,6 @@
 'use client';
 import {useRef,useState} from 'react';
-import {addDay,clock,startOptions,endOptions,purposes,bookingResources,validRange,startMinutes,endMinutes,nextSlot,notOpenYet,resourceNames} from '../../lib/study-rooms/domain';
+import {addDay,clock,needsGroup,startOptions,endOptions,purposes,bookingResources,validRange,startMinutes,endMinutes,nextSlot,notOpenYet,resourceNames} from '../../lib/study-rooms/domain';
 import type {Booking,Schedule,BookingCommand,Purpose} from '../../lib/study-rooms/domain';
 import type {AdminCommand,AdminData} from '../../lib/study-rooms/admin';
 import {ResourceExtras} from './resource-extras';
@@ -42,7 +42,7 @@ export function BookingChanges({booking:b,schedule:s,submit,loadDay,changeDay}:{
  }
 
  return <>
-  {future&&s.bookingsOpen!==false&&firstDay<=lastDay&&<button type="button" className="ui-button ui-button-quiet" onClick={()=>open('reschedule')}>Edit / reschedule</button>}
+  {future&&s.bookingsOpen!==false&&!needsGroup(s)&&firstDay<=lastDay&&<button type="button" className="ui-button ui-button-quiet" onClick={()=>open('reschedule')}>Edit / reschedule</button>}
   {running&&<button type="button" className="ui-button ui-button-quiet" onClick={()=>open('end_early')}>End early</button>}
   {message&&<p role="status" className="sr-inline-status">{message}</p>}
   <dialog ref={dialog} className="ui-sheet sr-dialog" aria-label="Change reservation" onCancel={e=>{if(busy)e.preventDefault();}}><div className="ui-sheet-body">
