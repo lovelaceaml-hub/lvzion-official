@@ -31,4 +31,6 @@ test('the live deployment is read from the page and a page without one is refuse
 test('waiting database changes are listed from the ledger', () => {
   assert.match(pendingChanges(JSON.parse(readFileSync('docs/HOSTED-MIGRATION-LEDGER.json', 'utf8'))), /^### Database changes/);
   assert.match(pendingChanges({unapplied_repository_migrations: [{source: 'supabase/migrations/1_a.sql', status: 'not applied'}]}), /`1_a\.sql` \(not applied\)/);
+  const held = pendingChanges({unapplied_repository_migrations: [{source: 'supabase/migrations/2_b.sql', status: 'held'}]});
+  assert.match(held, /still needs\n\nNone\.\n\n### Held, do not apply\n\n- `2_b\.sql`/);
 });

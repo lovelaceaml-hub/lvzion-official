@@ -72,7 +72,7 @@ export const AREAS:Area[]=[
   read:()=>({rpc:'worship_feedback_read',args:{}}),
   write:c=>({rpc:'worship_feedback_command',args:{p_command:{...parseFeedbackCommand(c),via:'little'}}})},
  {id:'study-rooms',idKey:'requestId',label:'Study Rooms',pages:['/modules/study-rooms'],
-  guide:'Rooms, whiteboards and TVs and the bookings for one day (minutes after midnight). command is a booking command: {"action":"reserve","resourceId","day","start","end","purpose":"contact"|"new-member"|"other","detail"} or {"action":"cancel","bookingId","reason","expectedVersion"}. When firstDay is set, booking here starts on that day: never propose a reserve for an earlier day, and say that earlier days are still booked on the current booking page. Cancelling still works for any day. When canReserve is false, the member has no group yet: show free times, never propose a reserve, and say they can reserve once a leader adds them to a group.',
+  guide:'Rooms, whiteboards and TVs and the bookings for one day (minutes after midnight). command is a booking command: {"action":"reserve","resourceId","day","start","end","purpose":"contact"|"new-member"|"other","detail"} or {"action":"cancel","bookingId","reason","expectedVersion"}. When firstDay is set, booking here starts on that day: never propose a reserve for an earlier day, and say that earlier days are still booked on the current booking page. Cancelling still works for any day.',
   read:o=>({rpc:'study_room_schedule',args:{p_day:day(o.date,o.today)}}),
   // Linking a contact stays on the booking form.
   write:c=>{const p=parseBookingCommand(c);if(p.contactId!==undefined)throw Error('Choose a contact on the booking form.');return{rpc:'study_room_command',args:{p_command:p}};}},

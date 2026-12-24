@@ -10,7 +10,7 @@ Three things Anthony said yes to on the one app plan page (December 24, 2026). A
 - **Room use** for room managers (sr-s05, #539): `20261226030000_study_rooms_use.sql`. Undo: `scripts/rollback/study-rooms-use.sql`.
 - **Your own contact on a room booking** (ct-d02, #539): `20261226040000_study_rooms_contact_link.sql`. Undo: put the earlier app build back first, then `scripts/rollback/study-rooms-contact-link.sql`.
 
-**Held:** `20261226020000_study_rooms_group_to_reserve.sql` (#538) waits for Anthony's answer. The three above work without it, and it can be applied later. Study Rooms has not switched: both dates stay unset.
+The three work without the held group rule below, and it can be applied after them. Study Rooms has not switched: both dates stay unset.
 
 - **Concert emails finish their list** (December 24, 2026). 100 of the 220 day-before reminders of the December 6 concert were never sent. A mass email now continues every 5 minutes until everyone has it, stays under the mail plan's limit, and **Guest list › Emails** shows what was not sent ([guide](concert/README.md#scheduled-guest-messages-and-the-experience-survey)). Apply `20261225090000_mass_email_finishes.sql` before the build. Applying it sends nothing, closes the 100 leftover reminders for good and keeps their records. Undo: `scripts/rollback/mass-email-finishes.sql`.
 
@@ -83,7 +83,7 @@ Since December 23 the [private details check](PLATFORM.md#private-details-check)
 
 Everything below is on in production: Home and Manage v1, the Talk layout with Activity and Settings, Talk reports, prayer counts, leader rooms, phone notifications with the five-minute sender, private calendar links, invitation controls, separate Work Mission teams, and Little Assistant for every signed-in member. [PLATFORM.md](PLATFORM.md#settings) lists the setting behind each one.
 
-Merged, waiting for the coordinator's release: Study Rooms needs a group before a new reservation (`20261226020000_study_rooms_group_to_reserve.sql`, [rule](study-rooms/README.md#who-can-do-what)). The database change and the app build work in either order.
+**Held, do not apply:** `20261226020000_study_rooms_group_to_reserve.sql`. It would require a group before reserving a Study Rooms time, which changes Anthony's October 24 choice, so it waits for [his answer](study-rooms/README.md#who-can-do-what). The app build is safe to release without it.
 
 Still off or waiting: both Study Rooms switch dates, the church TV reading LVZ room bookings, duty swaps (checked in the database on December 23), and duties attached to LVZ accounts. Duty reminders the evening before are on and name [the service and place](notifications/README.md#duty-reminders-with-the-place), but no member had a registered phone on December 24.
 
