@@ -13,7 +13,7 @@ const proposal = (changes: unknown[]) => ({page: '/members', note: '', changes, 
 
 test('a change that could leave the style sheet or load something is refused', () => {
   assert.ok(readChange(style));
-  for (const after of ['url(https://a.example/x)', 'red;}body{display:none', 'red}', 'image(x)', 'attr(title)', '"x"', '@import x', '', 'a\\26 b'])
+  for (const after of ['url(https://a.example/x)', 'url(//a.example/x)', 'red;}body{display:none', 'red}', 'image(x)', 'attr(title)', '"x"', '@import x', '', 'a\\26 b'])
     assert.equal(readChange({...style, after}), null, after);
   for (const selector of ['', 'h1{}', 'h1;a', 'h1/*', '</style>', 'a,b', '@media'])
     assert.equal(readChange({...style, selector}), null, selector);
