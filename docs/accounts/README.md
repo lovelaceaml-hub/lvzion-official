@@ -39,12 +39,12 @@ Requests submitted before this change stay in **Manage › Access**. A reviewer 
 
 ## Who has not signed in yet (Manage › Members)
 
-Built December 24, 2026; release status is in the [handoff](../HANDOFF.md). **Not signed in** on the list of members a leader manages narrows it to the people who have never opened a sign-in link, and Manage shows the count. **Share sign-in link** opens the phone's own share sheet (or copies the message) with one short message and the First time here link, which works with or without a prepared login. The app sends nothing.
+Live since December 24, 2026 07:20 UTC. **Not signed in** on the list of members a leader manages narrows it to the people who have never opened a sign-in link, and Manage shows the count. **Share sign-in link** opens the phone's own share sheet (or copies the message) with one short message and the First time here link, which works with or without a prepared login. The app sends nothing.
 
 - **Who sees whom:** the same rule as the list itself (`app_private.manages_member`): group leaders their group, unit leaders their unit, pastoral staff, member administrators and the owner everyone. The database decides and refuses everyone else.
 - **What it says:** signed in or not yet. No date, no email, and nothing about whether a login was prepared.
 - **Left out:** inactive records and the made-up test member.
-- **Database:** `supabase/migrations/20261225080000_members_not_signed_in.sql`, one new read, `public.members_not_signed_in()`. Apply it before the build. Rollback: `drop function public.members_not_signed_in();`, after which the list shows everyone and says that who has signed in could not load.
+- **Database:** `supabase/migrations/20261225080000_members_not_signed_in.sql`, one new read, `public.members_not_signed_in()`. Rollback: `scripts/rollback/members-not-signed-in.sql`, after which the list shows everyone and says that who has signed in could not load.
 - **Checks:** `node --experimental-strip-types --test tests/accounts/members-not-signed-in-database.test.ts` and `LVZ_HOME_V1_BROWSER=true npx playwright test tests/browser/home-manage-v1.spec.ts`.
 
 ## Match list (Manage › Match list)
