@@ -4,20 +4,18 @@ Status as of December 24, 2026 UTC. [AGENTS.md](../AGENTS.md) holds the standing
 
 ## Waiting for release
 
-- **`main` is ahead of live, held until Sunday, December 27 at the earliest** (project coordinator, December 24), so nothing about signing in changes while people try it on the Sabbath. Live is `563e5b1a`. Waiting on `main`: the sign-in check reads the token in the app instead of calling the Auth server (#546), the header reuses the member answer for one minute between pages (#547), member routes share one sign-in helper (#549), and unused styles and names are gone (#545). Anything that must go out before then needs a build from `563e5b1a` plus only that change.
-- **Three database changes for the same release** (#552), pending: `20261227010000_sign_in_refuses_banned.sql`, `20261227020000_worship_board_duty_once.sql` and `20261227030000_worship_manage_grant_first.sql`. Apply them in that order, before the app build. The first goes with the new sign-in check; the other two make the Worship Duty board and the Talk dot ask fewer permission questions. No member sees a different answer. Undo: the files with those names in `scripts/rollback/`.
-- **Your own contact on a room booking** (ct-d02, #539). The app part is live and stays hidden until its database change is applied: `20261226040000_study_rooms_contact_link.sql`. On December 24 Supabase asked for a confirmation that nobody answered, so nothing was applied. It waits for Anthony to answer that question. The file was corrected after that try (#544), so apply the current one; its small booking sheet change goes out with the next build from `main`. Undo: put the earlier app build back first, then `scripts/rollback/study-rooms-contact-link.sql`.
+- **Your own contact on a room booking** (ct-d02, #539). The app part is live and stays hidden until its database change is applied: `20261226040000_study_rooms_contact_link.sql`. On December 24 Supabase asked for a confirmation that nobody answered, so nothing was applied. It waits for Anthony to answer that question. The file was corrected after that try (#544), so apply the current one; its small booking sheet change is live. Undo: put the earlier app build back first, then `scripts/rollback/study-rooms-contact-link.sql`.
 
 Held, not to be applied: `20261226020000_study_rooms_group_to_reserve.sql` (it would change Anthony's October 24 choice, so it waits for [his answer](study-rooms/README.md#who-can-do-what)) and `20261226050000_worship_switch_day.sql` (a separate review). The live build works without them. Study Rooms has not switched: both dates stay unset.
 
 ## Current release
 
-**December 24, 2026 17:10 UTC.** Both production domains run [`563e5b1a`](https://github.com/lovelaceaml-hub/lvzion-official/commit/563e5b1a21b9dc3e4e6a557c8253d692ec7c1558) on `dpl_DsYoZ9DBn8v8DLWgcHniW9KhDHAp`. The rollback is `dpl_CQQCHFDkDDeUJ5QX5HFBzkqtNqD8` (`cbc843ab`), which works with the new database changes in place. The project coordinator decided this release.
+**December 24, 2026 20:31 UTC.** Both production domains run [`2683726c`](https://github.com/lovelaceaml-hub/lvzion-official/commit/2683726c00a54163656b0f49bc77b08c4a864ca4) on `dpl_EZMmmA6TLi3a7UDhAEQE7opMmLn1`. The rollback is `dpl_DsYoZ9DBn8v8DLWgcHniW9KhDHAp` (`563e5b1a`), which works with the new database changes in place. Anthony asked for it that day ("Go live now.").
 
-- **Included.** Concert emails keep going every 5 minutes until the list is finished, inside the mail plan's limit, and **Guest list › Emails** shows what was not sent (#540, [guide](concert/README.md#scheduled-guest-messages-and-the-experience-survey)). The header searches the whole app (tk-d19, #534). Room managers see room use (sr-s05, #539). Our Group phone fixes, and three things marked no taken out (#537).
-- **Database.** `mass_email_finishes`, `app_search` and `study_rooms_use`, hosted versions `20261224170656`, `20261224170752` and `20261224170754` (173 hosted changes). Undo: the files with those names in `scripts/rollback/`.
-- **Checked.** A separate privacy review of the search and the contact link found nothing a person cannot already open. All 23 new or changed functions match the tested files. The 100 leftover reminders of December 6 are closed with their records kept, no email went out, and the new job's first run succeeded. Signed out, the new routes answer 401. The staged build, the smoke checks and the [Live check](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/51631544278) passed, and the failure log was empty.
-- **Not checked.** A real mass email through the new job, search and room use opened by a real member or manager, a real phone, and the full suite.
+- **Included.** Pages open with fewer trips to the sign-in service: the app reads the sign-in token itself (#546) and the header reuses the member answer for one minute between pages (#547). Member routes share one sign-in helper (#549), unused styles and names are gone (#545), and the booking sheet part of #544.
+- **Database, applied first.** `sign_in_refuses_banned`, `worship_board_duty_once` and `worship_manage_grant_first`, hosted versions `20261224202936`, `20261224202955` and `20261224202956` (176 hosted changes). No member sees a different answer. Undo: the files with those names in `scripts/rollback/`.
+- **Checked.** The [staged build](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/51661782208), all four changed functions against the tested ones, and the [Live check](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/51662017594) as both test logins. Signing out [ends the old sign-in at once](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/51662315173). Vercel showed no runtime errors.
+- **Not checked.** A real member signing in on a phone, and the full suite.
 
 ## Earlier releases of December 23 and 24
 
@@ -27,7 +25,7 @@ One line each is in the [release history](#release-history). What still matters 
 - **Test logins.** Two made-up members check the live site ([signed-in check](PLATFORM.md#signed-in-check)). A leader login is held, because a leader's role opens real members' details. Removing their records is a deletion and needs Anthony's yes.
 - **Duty reminder wording** names the service and place since December 24, 16:30 UTC, by the coordinator's decision ([switch it back](notifications/README.md#duty-reminders-with-the-place)).
 - **Speed** is watched three ways: the [read cost guard](PLATFORM.md#read-cost-guard) before merge, the [Live check](PLATFORM.md#signed-in-check) on the site, and the [speed watch](PLATFORM.md#speed-watch) on the database. Announcements, Study Rooms, Our Group, Preaching and Contacts still hold few records, so their speed under load is unknown.
-- **Never checked on live:** Studio's workbench and member view opened by the owner, the slide end dates as a display manager, a leader using **Not signed in**, and saving as a placed member. The Work Mission rule for host names cannot be seen until dates are loaded.
+- **Never checked on live:** a real mass email through the new five-minute job, search and room use opened by a real member or manager, Studio's workbench and member view opened by the owner, the slide end dates as a display manager, a leader using **Not signed in**, and saving as a placed member. The Work Mission rule for host names cannot be seen until dates are loaded.
 - **Full suite.** The last approved run was on [December 22](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/50956636702).
 
 ## What is switched on
@@ -83,6 +81,7 @@ Groups & Gospel Planning became part of Our Group and Preaching on December 18. 
 
 Newest first. Each app's guide has its own detail.
 
+- 2026-12-24 20:31 UTC: faster sign-in check and header (#546, #547), shared sign-in helper (#549), unused styles out (#545), `2683726c`, `dpl_EZMmmA6TLi3a7UDhAEQE7opMmLn1`. Migrations `sign_in_refuses_banned`, `worship_board_duty_once`, `worship_manage_grant_first` (#552).
 - 2026-12-24 17:10 UTC: concert emails finish their list (#540), app search (#534), room use (#539), Our Group fixes (#537), `563e5b1a`, `dpl_DsYoZ9DBn8v8DLWgcHniW9KhDHAp`. Migrations `mass_email_finishes`, `app_search`, `study_rooms_use`.
 - 2026-12-24 07:20 UTC: who has not signed in yet (#530), `cbc843ab`, `dpl_CQQCHFDkDDeUJ5QX5HFBzkqtNqD8`. Migration `members_not_signed_in`. Database only, 07:11 UTC: `worship_duty_reminder_text` (#528).
 - 2026-12-24 03:37 UTC: test member and notification wording (#525, #526), `51178f0d`, `dpl_DKSz8bx3t76PjL7FhPiYjb42vT5E`. Migration `test_member`.
