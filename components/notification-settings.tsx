@@ -60,6 +60,13 @@ export default function NotificationSettings({talkSettingsAvailable}:{talkSettin
   }).catch(()=>setSupport('error'));
  },[load]);
 
+ // Back from the phone's own settings: the answer may have changed there.
+ useEffect(()=>{
+  const look=()=>{if(document.visibilityState==='visible'&&'Notification'in window)setSupport(now=>now==='ok'||now==='blocked'?Notification.permission==='denied'?'blocked':'ok':now);};
+  document.addEventListener('visibilitychange',look);
+  return()=>document.removeEventListener('visibilitychange',look);
+ },[]);
+
  async function run(pending:string,action:()=>Promise<void>){
   if(writing.current)return;
   writing.current=true;
@@ -87,8 +94,8 @@ export default function NotificationSettings({talkSettingsAvailable}:{talkSettin
   void run('Turning on…',async()=>{
    const permission=await Notification.requestPermission();
    if(permission!=='granted'){
-    setSupport(permission==='denied'?'blocked':'ok');
-    setFailure('Notifications were not allowed on this phone.');
+    if(permission==='denied')setSupport('blocked');
+    else setFailure('Not turned on yet. Press Turn on when you are ready.');
     return;
    }
    const registration=await navigator.serviceWorker.register('/sw.js',{scope:'/',updateViaCache:'none'});
@@ -140,10 +147,10 @@ export default function NotificationSettings({talkSettingsAvailable}:{talkSettin
       {!available?<p className="notify-note">Phone delivery is off for LV Zion. You can still save your preferences.</p>
        :support==='home-screen'?<p className="notify-note">Add LV Zion to your Home Screen, then open it there to turn on alerts. <a href="/install">How to install</a></p>
        :support==='unsupported'?<p className="notify-note">This browser cannot show LV Zion notifications.</p>
-       :support==='blocked'?<p className="notify-note">Notifications are blocked in this phone’s settings.</p>
+       :support==='blocked'?<p className="notify-note" role="status">Notifications are blocked on this phone. Open the phone’s Settings, then Notifications, then LV Zion, and allow them.</p>
        :support==='error'?<p className="notify-note">Could not check this phone. Reload to try again.</p>
        :support==='unknown'?<p className="notify-note" role="status">Checking this phone…</p>
-       :!currentDevice?<div className="notify-row"><span className="settings-text"><strong>Off</strong></span>
+       :!currentDevice?<div className="notify-row"><span className="settings-text"><strong>Off</strong><small>Hear the evening before your duty, and when it changes. When your phone asks, choose Allow.</small></span>
         <button type="button" className="ui-button" disabled={pending} onClick={turnOn}>Turn on</button></div>:null}
       {available&&currentDevice&&support==='ok'&&<div className="notify-row">
        <span className="settings-text"><strong>Test notification</strong><small>Goes to your registered devices</small></span>
