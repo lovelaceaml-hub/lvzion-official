@@ -15,7 +15,7 @@ function authorized(header: string | null) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-// Vercel Cron calls this once a day. It sends only what the concert schedule says is due.
+// Vercel Cron calls this once a day, and the database every 5 minutes while someone is waiting (concert_outreach_wake).
 export async function GET(request: Request) {
   if (!authorized(request.headers.get('authorization'))) return json({error: 'Unauthorized.'}, 401);
   const startedAt = new Date().toISOString();
@@ -23,7 +23,7 @@ export async function GET(request: Request) {
     const {claimingExhausted, waiting, ...result} = await runConcertOutreach();
     const counts = Object.values(result.results).reduce((total, item) => ({
       sent: total.sent + item.sent, failed: total.failed + item.failed
-    }), {sent: 0, failed: 0});
+    }), {sent: 0, failed: result.missed ?? 0});
     const outcome = concertCronOutcome(result.event, claimingExhausted, counts.failed);
     await recordCronReceipt('concert-outreach', startedAt, outcome, {
       completed: result.event === 'unavailable' ? null : counts.sent,

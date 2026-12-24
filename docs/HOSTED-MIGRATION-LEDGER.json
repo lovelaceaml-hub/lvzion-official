@@ -1925,6 +1925,14 @@
  },
  "unapplied_repository_migrations": [
   {
+   "name": "mass_email_finishes",
+   "repository_version": "20261225090000",
+   "source": "supabase/migrations/20261225090000_mass_email_finishes.sql",
+   "status": "pending",
+   "note": "Concert emails continue every 5 minutes until the list is finished, inside the mail plan's limit. Closes the 100 unsent reminders of the December 6 concert and keeps them. Sends nothing when applied. Apply before the build that calls it.",
+   "source_sha256": "8ff3c6063b4eec92a3b956dc0703b6237c0fed083c0acb69928c19d2ff8c16ef"
+  },
+  {
    "name": "app_search",
    "repository_version": "20261226010000",
    "source": "supabase/migrations/20261226010000_app_search.sql",
