@@ -12,8 +12,9 @@ import {mid,pad,scheduleBefore} from '../worship-duty/fast-read-fixture.ts';
 const monday=`date_trunc('week',(now() at time zone 'America/Los_Angeles')::date)::date`;
 /** Every read a member's pages make, and the most helper calls it may make: first for a member (placed, a unit
  * leader, a group leader, an unplaced sign-up), then for a Worship Duty manager or the owner.
- * Budgets are what was measured on 2026-12-23 plus a tenth and five. They stop a read from getting worse. The large
- * ones (the board, Home for a group leader, the leader's cover list) still do per-row work and should come down;
+ * Budgets are what was measured on 2026-12-23 plus a tenth and five (the board, the leader's cover list and Little's
+ * Talk read were measured again on 2026-12-24, after 20261227020000). They stop a read from getting worse. The large
+ * ones (the board, Home for a group leader) still do per-row work and should come down;
  * lower the budget in the same change that lowers the cost. */
 const READS:Record<string,[sql:string,member:number,manager:number]>={
  member_workspace:['public.member_workspace()',2094,855],
@@ -28,7 +29,7 @@ const READS:Record<string,[sql:string,member:number,manager:number]>={
  talk_alert_preferences:['public.talk_alert_preferences()',15,15],
  talk_saved_list:['public.talk_saved_list()',779,624],
  talk_scheduled_list:['public.talk_scheduled_list()',14,14],
- talk_little:['public.talk_little(null)',215,1328],
+ talk_little:['public.talk_little(null)',146,1259],
  announcements_workspace:['public.announcements_workspace()',19,19],
  announcements_acknowledgment_workspace:['public.announcements_acknowledgment_workspace()',23,23],
  group_hub_workspace:['public.group_hub_workspace(null)',30,30],
@@ -42,9 +43,9 @@ const READS:Record<string,[sql:string,member:number,manager:number]>={
  church_services_list:['public.church_services_list(current_date,current_date+30)',16,16],
  worship_catalog:['public.worship_catalog()',15,15],
  worship_workspace_v2:['public.worship_workspace_v2()',42,1201],
- worship_board:['public.worship_board(current_date-3,current_date+30)',4018,4259],
+ worship_board:['public.worship_board(current_date-3,current_date+30)',1222,1429],
  worship_cover_asks_read:['public.worship_cover_asks_read()',16,1563],
- worship_cover_leader:['public.worship_cover_leader()',1796,2450],
+ worship_cover_leader:['public.worship_cover_leader()',125,779],
  worship_feedback_read:['public.worship_feedback_read()',14,14],
 };
 // Zero-argument reads that are not part of a member's pages: owner and manager tools, and one-off lookups.
