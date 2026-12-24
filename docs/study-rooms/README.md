@@ -10,10 +10,13 @@ Members reserve study rooms, whiteboards and TVs inside LV Zion Official. The mo
 
 | Who | Can |
 | --- | --- |
-| Every signed-in member, including Unassigned members | See availability, reserve, change, end early or cancel their own reservations, see their own history (Anthony, 2026-10-24) |
+| Every signed-in member, including Unassigned members | See free times, end early or cancel their own reservations, see their own history (Anthony, 2026-10-24) |
+| Members placed in a group | The above, plus reserve, and move their own reservations to another time |
 | Group leader (by appointment, wherever they are placed) | The above, plus **Who can book** for any group they lead |
 | Eligible active group leaders, unit leaders and pastoral staff, explicit reservation managers and the owner | Holds, inventory, date closures, weekly service restrictions, special dates, other members' reservation details and history |
 | Owner only | **Study Rooms settings** on the Manage bookings screen: pause or open booking, the 20-minute grace, both cutoff dates, priority booking, and named manager grants |
+
+**A group is needed to reserve.** Decided by the project coordinator on December 24, 2026, not by Anthony, and easy to reverse. It narrows the October 24 rule that let Unassigned members reserve. Leaders and room managers can reserve even without a group of their own. A member without one sees which times are free and the line "You can reserve once a leader adds you to a group." Existing bookings are not touched. Someone who loses their group can still cancel or end a booking early, but cannot move it. Little follows the same rule. Migration `20261226020000_study_rooms_group_to_reserve.sql` enforces it in the database; undo it with `scripts/rollback/study-rooms-group-to-reserve.sql`. It is not live until the [ledger](../HOSTED-MIGRATION-LEDGER.json) says applied.
 
 What others see of a booking (Anthony's plan choices sr-d06 and f_sr-f13, 2026-12-17): a member who is placed in a group sees the short name ("John" or "John S" when two members share a first name that day) and taps a booking to see its purpose; the detail shows only for Other. Unassigned members see Reserved. Contact and New Member details are never shown to other members. Room managers also see the private manager note. The lobby screen and the rooms feed never show a name. Migration `20261224070000` is live. Current group leaders, unit leaders and pastoral staff with eligible accounts manage Study Rooms by appointment (sr-d10). When a leader’s appointment ends or the group or unit is deactivated, the role-based access ends. The owner and explicit managers retain access. Only the owner can change booking activation, cutoff dates, grace, priority or named grants.
 

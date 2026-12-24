@@ -1898,7 +1898,7 @@
    "repository_version": "20261225070000",
    "source": "supabase/migrations/20261225070000_worship_duty_reminder_text.sql",
    "status": "applied",
-   "note": "The evening-before phone reminder can name the role, service and place of a member's own duty, behind worship_settings.duty_reminder_place (off). Same sender, recipients and one reminder per item. The switch is off; turning it on needs Anthony's yes.",
+   "note": "The evening-before phone reminder can name the role, service and place of a member's own duty, behind worship_settings.duty_reminder_place. Same sender, recipients and one reminder per item. The switch was turned on 2026-12-24 16:30 UTC by the coordinator's decision.",
    "source_sha256": "4cf04f75ad9bc400b3330e6c280b94caf0b7c655138ea24fef8dc651f6200b10",
    "hosted_version": "20261224071104",
    "applied_on": "2026-12-24",
@@ -1933,9 +1933,17 @@
    "source_sha256": "0b4fd450996a16a12f31652daefdd09221ddf0f1e25e07eb70ef85d82d39d70d"
   },
   {
-   "name": "worship_switch_day",
+   "name": "study_rooms_group_to_reserve",
    "repository_version": "20261226020000",
-   "source": "supabase/migrations/20261226020000_worship_switch_day.sql",
+   "source": "supabase/migrations/20261226020000_study_rooms_group_to_reserve.sql",
+   "status": "pending",
+   "note": "A new Study Rooms time needs a group, a leader appointment or manager access. Two functions replaced, one helper added; no bookings change. Undo: scripts/rollback/study-rooms-group-to-reserve.sql.",
+   "source_sha256": "e54e1e425a87aad82e9a656e94d5c1a3eb87a5fef8417fed8ce87a09ec18e890"
+  },
+  {
+   "name": "worship_switch_day",
+   "repository_version": "20261226030000",
+   "source": "supabase/migrations/20261226030000_worship_switch_day.sql",
    "status": "pending",
    "note": "Tools for the Worship Duty switch, server key only. One new empty table and a changed guard on held duties. No record changes when applied. Undo: scripts/rollback/worship-switch-day.sql.",
    "source_sha256": "0ebf4ef10160101b278b90e7ac0ec8256118b9e7ab8a8a172f2999ea9489aa3e"

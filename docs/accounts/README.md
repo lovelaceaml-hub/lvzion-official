@@ -56,8 +56,7 @@ Each name from the duty app sits next to the lvz.app member record it belongs to
 - **Suggestions:** a name that exactly matches one active or unassigned member record shows "Suggested". It is only a hint: names alone never prove who someone is, and a suggestion is never confirmed by itself.
 - **Verifiers decide each name:** Confirm (or match to another record), or **Not this person or not sure** with a reason, which puts the name in the **Queue**. Any verifier can work the queue. **Start over** reopens a decided name. Every decision records who made it and is audited. If another verifier changes the row, check the refreshed row before deciding again.
 - **Owner only:** **Leave out** (with a reason) for a name that is not coming over, **Remove** for an open name added by mistake, and **Approve the list** once every name is matched or left out. Approval locks the list; withdrawing it (with a reason) unlocks it.
-- **Readiness** at the top: active members who can sign in, invitations waiting, new signups waiting for a leader, duty names matched, and matched people who can sign in. A switch waits until the people who use that app are in.
-- **Lobby help card:** `/members/help-card` (signed-in members) prints a card whose QR opens **First time here?**, where a sign-up is offered as a match for an existing record.
+- **Taken out, December 24, 2026:** the readiness count at the top (plan suggestion ac-s01) and the lobby help card `/members/help-card` (ac-s05). Anthony had marked both no on December 17. No data was deleted; the database still returns the counts. To bring either back, revert that commit.
 
 Contact details are never part of the list or its member picker: names, group and unit, and whether the person can sign in.
 

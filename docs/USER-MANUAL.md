@@ -38,7 +38,7 @@ Every approved app is open to every signed-in member. You see your own private r
 
 ### Study Rooms
 
-LVZ booking opens after the owner sets both switch dates. Until then, use the [current booking site](https://lvrooms.web.app). Once LVZ booking opens, you can reserve rooms, whiteboards and TVs. Choose Rooms, Whiteboards or TVs and a date (today and the next three days), tap an open half-hour between 10:00 AM and 11:00 PM, then **Reserve**. Pick a purpose (Contact, New Member or Other) and add up to one room, one whiteboard and one TV. **Bookings** lists your reservations, where you can change, end early or cancel them. A free time that just began can still be reserved for 20 minutes. A placed member may see a short name and purpose. Unassigned members see Reserved. Contact and New Member details stay private. If the page says reservations are paused, booking is closed for maintenance. Group leaders also see **Who can book** for groups they lead. [Study Rooms guide](study-rooms/README.md)
+LVZ booking opens after the owner sets both switch dates. Until then, use the [current booking site](https://lvrooms.web.app). Once LVZ booking opens, members in a group can reserve rooms, whiteboards and TVs. If a leader has not added you to a group yet, you can see which times are free. Choose Rooms, Whiteboards or TVs and a date (today and the next three days), tap an open half-hour between 10:00 AM and 11:00 PM, then **Reserve**. Pick a purpose (Contact, New Member or Other) and add up to one room, one whiteboard and one TV. **Bookings** lists your reservations, where you can change, end early or cancel them. A free time that just began can still be reserved for 20 minutes. A placed member may see a short name and purpose. Unassigned members see Reserved. Contact and New Member details stay private. If the page says reservations are paused, booking is closed for maintenance. Group leaders also see **Who can book** for groups they lead. [Study Rooms guide](study-rooms/README.md)
 
 Check which site accepts reservations for the date before booking. The [switch checklist](study-rooms/README.md#getting-ready-to-replace-the-old-booking-page) covers the transition.
 
@@ -56,7 +56,7 @@ Eligible members can request an open hosting date. **Me** shows your requests an
 
 ### Church Display
 
-Managers prepare the lobby TV: add text, picture, video, study-room, Mother's Love, Announcements (from the Announcements app) and Serving today (departments, no names) slides, approve and publish the playlist, and manage screens. Other members see a notice that their account cannot manage displays. The TV page is [lvz.app/display](https://lvz.app/display). [Church Display guide](continuous-display/README.md)
+Managers prepare the lobby TV: add text, picture, video, study-room, Mother's Love and Announcements (from the Announcements app) slides, approve and publish the playlist, and manage screens. Other members see a notice that their account cannot manage displays. The TV page is [lvz.app/display](https://lvz.app/display). [Church Display guide](continuous-display/README.md)
 
 ### Worship Duty
 
@@ -151,7 +151,7 @@ Open Home, **More**, **Manage**, then **Open management tools** ([Member managem
 
 ### Match list (group leaders, pastoral staff, member administrators)
 
-**Manage › Match list** pairs each name from the old duty app with the member record it belongs to. A **Suggested** record only means the names are the same; check that it is really the same person, then tap **Confirm**, or pick the right record and tap **Match to this record**. If you are not sure, write a short reason and tap **Not this person or not sure**: the name waits in the **Queue** for another leader. The owner adds the names, can leave a name out and approves the finished list, which locks it. The top of the page shows how many members can already sign in. **Lobby help card** prints a QR that opens **Request access** for members who have no login yet.
+**Manage › Match list** pairs each name from the old duty app with the member record it belongs to. A **Suggested** record only means the names are the same; check that it is really the same person, then tap **Confirm**, or pick the right record and tap **Match to this record**. If you are not sure, write a short reason and tap **Not this person or not sure**: the name waits in the **Queue** for another leader. The owner adds the names, can leave a name out and approves the finished list, which locks it.
 
 ### Duplicates (pastoral staff, member administrators)
 

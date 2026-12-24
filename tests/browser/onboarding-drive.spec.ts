@@ -23,10 +23,11 @@ async function open(page:Page,{owner=true,approved=false,driveStatus=200,snapsho
  return sent;
 }
 
-test('a verifier sees readiness, the queue first and can confirm a suggestion',async({page})=>{
+test('a verifier sees the queue first and can confirm a suggestion',async({page})=>{
  const sent=await open(page,{owner:false});
  await expect(page.getByRole('heading',{name:'Match list'})).toBeVisible();
- await expect(page.getByText('3 of 8')).toBeVisible();
+ await expect(page.getByText('3 of 8')).toHaveCount(0);
+ await expect(page.getByRole('link',{name:'Lobby help card'})).toHaveCount(0);
  await expect(page.getByText('Mystery Person')).toBeVisible();
  await expect(page.getByRole('button',{name:'Approve the list'})).toHaveCount(0);
  await page.getByRole('button',{name:/To check/}).click();
@@ -105,12 +106,6 @@ test('an approved list is locked',async({page})=>{
 test('people who do not verify never see the Match list',async({page})=>{
  await open(page,{driveStatus:403});
  await expect(page.getByRole('button',{name:'Match list'})).toHaveCount(0);
-});
-
-test('the lobby help card is for signed-in members only',async({page})=>{
- const response=await page.goto('/members/help-card');
- expect(new URL(page.url()).pathname).toBe('/sign-in');
- expect(response?.ok()).toBe(true);
 });
 
 test('owner reviews held slots on a narrow phone and retains the result beside Little',async({page})=>{

@@ -4,16 +4,16 @@ import {aroundService,parseDisplayNotices,parseDisplayServices,parseDisplaySlide
 import {parseDisplaySnapshotR2} from '../../lib/continuous-display/operations.ts';
 // Church Display finish (one app plan B2). Fictional data only.
 const service={startsAt:'2026-12-19T17:00:00Z',endsAt:'2026-12-19T19:00:00Z',name:'Sabbath Day Worship',label:'Morning',place:'Main Sanctuary',departments:['Worship','Media']};
-test('notices and serving slides, and the Mother\'s Love service length',()=>{
+test('notices slides, and the Mother\'s Love service length',()=>{
  const slides=parseDisplaySlides([
   {id:'news-1',kind:'notices',style:'editorial',title:'Announcements',duration:20},
-  {id:'serve-1',kind:'serving',style:'editorial',title:'Serving today',duration:15},
   {id:'ml-1',kind:'mothers-love',style:'editorial',title:"The Words of Mother's Love",duration:60,serviceDuration:300},
  ]);
- assert.equal(slides.length,3);
+ assert.equal(slides.length,2);
  const bad=(slide:Record<string,unknown>,message:RegExp)=>assert.throws(()=>parseDisplaySlides([{id:'x-1',style:'editorial',title:'T',...slide}]),message);
  bad({kind:'notices',duration:121},/8 to 120 seconds/);
- bad({kind:'serving',duration:61},/8 to 60 seconds/);
+ // Serving today was taken out (Anthony marked wd-s01 no); the kind is refused like any unknown one.
+ assert.throws(()=>parseDisplaySlides([{id:'x-1',kind:'serving',style:'editorial',title:'T',duration:15}]));
  bad({kind:'notices',duration:20,rows:[]},/Unknown or private/);
  bad({kind:'rooms',duration:20,serviceDuration:60},/Only the Mother's Love slide/);
  bad({kind:'mothers-love',duration:60,serviceDuration:901},/Around services/);
@@ -31,20 +31,14 @@ test('around services: an hour before until an hour after, on the server clock',
  assert.equal(slideSeconds(ml,services,start-3*3600000),60);
  assert.equal(slideSeconds({...ml,serviceDuration:undefined},services,start),60);
 });
-test('empty notices and finished services are skipped, other slides always play',()=>{
- const [news,serve,text]=parseDisplaySlides([
+test('empty notices are skipped, other slides always play',()=>{
+ const [news,text]=parseDisplaySlides([
   {id:'news-1',kind:'notices',style:'editorial',title:'A',duration:20},
-  {id:'serve-1',kind:'serving',style:'editorial',title:'S',duration:15},
   {id:'text-1',kind:'announcement',style:'editorial',title:'T',body:'B',duration:15}]);
- const end=Date.parse(service.endsAt);
- assert.equal(slidePlayable(news,{notices:{items:[]}},end),false);
- assert.equal(slidePlayable(news,{notices:null},end),false);
- assert.equal(slidePlayable(news,{notices:{items:[{id:'aaaaaaaa-1',title:'Choir practice',body:null}]}},end),true);
- assert.equal(slidePlayable(serve,{services:{date:'2026-12-19',services:[service]}},end-1),true);
- assert.equal(slidePlayable(serve,{services:{date:'2026-12-19',services:[service]}},end),false);
- assert.equal(slidePlayable(text,{},end),true);
- // A service from yesterday evening, sent for the Mother's Love length, never fills today's serving board.
- assert.equal(slidePlayable(serve,{services:{date:'2026-12-20',services:[service]}},end-1),false);
+ assert.equal(slidePlayable(news,{notices:{items:[]}}),false);
+ assert.equal(slidePlayable(news,{notices:null}),false);
+ assert.equal(slidePlayable(news,{notices:{items:[{id:'aaaaaaaa-1',title:'Choir practice',body:null}]}}),true);
+ assert.equal(slidePlayable(text,{}),true);
 });
 test('the TV accepts announcements and services only in their safe shapes, never names',()=>{
  assert.deepEqual(parseDisplayNotices({items:[{id:'aaaaaaaa-1111',title:'Choir practice',body:'Saturday 3 PM'}]})?.items.length,1);
