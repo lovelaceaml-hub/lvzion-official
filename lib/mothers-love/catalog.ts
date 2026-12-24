@@ -18,8 +18,5 @@ export const EXPRESSIONS:readonly Expression[]=Object.freeze([
  {id:9,name:'Compliment',phrase:"You're amazing. You're doing great!",principle:'Warm compliments bring happiness to both sides',color:'#BE9CEB',example:"Recognize someone's effort or progress with a thoughtful compliment that brightens their day."},
 ].map(e=>Object.freeze(e)));
 export const expressionById=(id:number)=>EXPRESSIONS.find(e=>e.id===id);
-/** Public address inside lvz.app (Anthony's choice ml-d08: /mothers-love). */
-export const PUBLIC_PATH='/mothers-love';
-export const MEMBER_PATH='/modules/mothers-love';
 export const MAX_NAME=80;
 export const MAX_MESSAGE=500;

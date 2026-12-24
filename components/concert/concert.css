@@ -175,7 +175,6 @@
 /* After the concert: a thank-you, not a warning. */
 .cc-after-event { flex-basis: 100%; display: grid; gap: .35rem; text-align: center; text-wrap: pretty; }
 .cc-after-event p { margin: 0; }
-.cc-after-event-title { font-size: 1.15rem; font-weight: 700; }
 .cc-error { background: var(--lvz-danger-soft); color: var(--lvz-danger); }
 .cc-public-head,
 .cc-invite { display: grid; gap: var(--lvz-space-3); }
@@ -351,10 +350,6 @@
   padding-block: calc(.4rem + env(safe-area-inset-top, 0px)) .4rem;
 }
 .app-frame:has(.cc-register-landing) > .app-frame-content { display: flex; flex: 1; min-height: 0; }
-.app-frame:has(.cc-register-landing) .app-frame-tile { width: 36px; height: 36px; border-radius: 11px; }
-.app-frame:has(.cc-register-landing) .app-frame-tile svg { width: 20px; height: 20px; }
-.app-frame:has(.cc-register-landing) .app-frame-name small { display: none; }
-.app-frame[data-lvz-module="concert"] .app-frame-name strong { font-size: 1rem; line-height: 1.15; white-space: normal; }
 
 .cc-register-landing {
   --cc-register-bottom: max(.75rem, env(safe-area-inset-bottom, 0px));
@@ -564,7 +559,6 @@
     z-index: 2; width: auto; min-height: 0; padding: 0; border: 0; background: transparent; box-shadow: none;
   }
   .app-frame:has(.cc-register-landing[data-stationery]) .app-frame-heading { min-height: 44px; padding: 3px; }
-  .app-frame:has(.cc-register-landing[data-stationery]) .app-frame-name { display: none; }
 }
 
 .cc-dialog[data-keyboard][open] { position:fixed; top:var(--visible-top); bottom:auto; margin-block:0; max-height:var(--visible-height); }
