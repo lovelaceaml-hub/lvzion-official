@@ -74,6 +74,7 @@ select pg_temp.pass(not app_private.study_can_reserve('44444444-4444-4444-8444-0
 select pg_temp.login(113);set local role authenticated;
 select pg_temp.pass((select count(*)=2 from jsonb_array_elements(public.study_room_schedule(pg_temp.day())->'bookings') b where (b->>'mine')::boolean and b->>'state'='confirmed'),'both bookings stay');
 select pg_temp.pass(public.study_room_command(current_setting('gr.kept')::jsonb)->>'bookingId'=current_setting('gr.id'),'repeating an accepted request returns its answer');
+select pg_temp.refused($q$select pg_temp.send(jsonb_build_object('requestId',current_setting('gr.kept')::jsonb->>'requestId','action','takeover_preview','resourceIds',jsonb_build_array(pg_temp.room(1)),'day',pg_temp.day(0)::text,'start',900,'end',960,'purpose','contact'))$q$,'42501 A group is needed to reserve','an old request ID does not open a look at priority booking');
 select pg_temp.refused($q$select pg_temp.book(3,0,1140,1200)$q$,'42501 A group is needed to reserve','a new one is refused');
 select pg_temp.refused($q$select pg_temp.send(jsonb_build_object('action','reschedule','bookingId',current_setting('gr.id'),'expectedVersion',1,'resourceId',pg_temp.room(3),'day',pg_temp.day(1)::text,'start',900,'end',960,'purpose','contact','detail','Fictional','reason','Fictional move'))$q$,'42501 A group is needed to reserve','so is moving one to another time');
 select pg_temp.pass(pg_temp.send(jsonb_build_object('action','cancel','bookingId',current_setting('gr.two'),'expectedVersion',1,'reason','Fictional cancel')) is not null,'cancelling works');

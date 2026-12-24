@@ -1,27 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {feedbackRating} from '../../lib/concert/feedback-options.ts';
-import {dueKinds} from '../../lib/concert/outreach-schedule.ts';
+import {reminderDay} from '../../lib/concert/outreach-schedule.ts';
 import {nudgeHtml, nudgeSubject, secondNudgeHtml, secondNudgeSubject, secondNudgeText, reminderHtml, reminderSubject, reminderText, thankYouHtml, thankYouText} from '../../lib/concert/email.ts';
 
 const at = (iso: string) => new Date(iso);
 const event = {title: 'The Words of Mother’s Love', date: '2026-12-06', startTime: '16:30', doorsTime: null,
   venue: 'Fictional Hall, 1 Example Ave, Las Vegas, NV 89100', details: '', program: []};
 
-test('outreach goes out on the scheduled Pacific days with a one-day catch-up', () => {
-  assert.deepEqual(dueKinds('2026-12-06', at('2026-12-01T17:00:00Z')), []);
-  assert.deepEqual(dueKinds('2026-12-06', at('2026-12-02T17:00:00Z')), ['nudge']);
-  assert.deepEqual(dueKinds('2026-12-06', at('2026-12-03T17:00:00Z')), ['nudge']);
-  // The second nudge goes out Friday only, with no Saturday catch-up.
-  assert.deepEqual(dueKinds('2026-12-06', at('2026-12-04T17:00:00Z')), ['second_nudge']);
-  assert.deepEqual(dueKinds('2026-12-06', at('2026-12-05T17:00:00Z')), ['reminder']);
-  assert.deepEqual(dueKinds('2026-12-06', at('2026-12-06T17:00:00Z')), ['reminder']);
-  assert.deepEqual(dueKinds('2026-12-06', at('2026-12-07T17:00:00Z')), ['thank_you']);
-  assert.deepEqual(dueKinds('2026-12-06', at('2026-12-08T17:00:00Z')), ['thank_you']);
-  assert.deepEqual(dueKinds('2026-12-06', at('2026-12-09T17:00:00Z')), []);
-  // 7:30 PM Pacific on Dec 4 is already Dec 5 in UTC; the schedule follows Pacific.
-  assert.deepEqual(dueKinds('2026-12-06', at('2026-12-05T03:30:00Z')), ['second_nudge']);
-  assert.deepEqual(dueKinds('2026-12-06', at('2026-12-04T07:30:00Z')), ['nudge']);
+test('a reminder names the concert day by the Pacific calendar', () => {
+  assert.equal(reminderDay('2026-12-06', at('2026-12-03T17:00:00Z')), 'this Sunday');
+  assert.equal(reminderDay('2026-12-06', at('2026-12-05T17:00:00Z')), 'tomorrow');
+  // 4:10 PM Pacific on Dec 5 is already Dec 6 in UTC.
+  assert.equal(reminderDay('2026-12-06', at('2026-12-06T00:10:00Z')), 'tomorrow');
+  assert.equal(reminderDay('2026-12-06', at('2026-12-06T17:00:00Z')), 'today');
+  assert.equal(reminderSubject(event, 'this Sunday'), 'See you this Sunday · The Words of Mother’s Love That Bring Peace');
 });
 
 test('outreach emails escape names and carry their links', () => {

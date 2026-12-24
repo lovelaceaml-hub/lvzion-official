@@ -2,6 +2,10 @@
 
 Status as of December 24, 2026 UTC. [AGENTS.md](../AGENTS.md) holds the standing rules and Anthony's dated decisions. This page says what is live, what has never been checked and what is open. Hosting, release steps, settings and checks are in [PLATFORM.md](PLATFORM.md). Each app's detail is in its own [guide](README.md#apps).
 
+## Waiting for release
+
+- **Concert emails finish their list** (December 24, 2026). 100 of the 220 day-before reminders of the December 6 concert were never sent. A mass email now continues every 5 minutes until everyone has it, stays under the mail plan's limit, and **Guest list › Emails** shows what was not sent ([guide](concert/README.md#scheduled-guest-messages-and-the-experience-survey)). Apply `20261225090000_mass_email_finishes.sql` before the build. Applying it sends nothing, closes the 100 leftover reminders for good and keeps their records. Undo: `scripts/rollback/mass-email-finishes.sql`.
+
 ## Current release
 
 **December 24, 2026 07:20 UTC.** Both production domains run [`cbc843ab`](https://github.com/lovelaceaml-hub/lvzion-official/commit/cbc843abbb92f0425f63657591bce1f1b7e7ef1c) on `dpl_CQQCHFDkDDeUJ5QX5HFBzkqtNqD8`. The rollback is `dpl_DKSz8bx3t76PjL7FhPiYjb42vT5E` (`51178f0d`), which works with both newer database changes in place. The project coordinator decided this release.
@@ -71,7 +75,7 @@ Since December 23 the [private details check](PLATFORM.md#private-details-check)
 
 Everything below is on in production: Home and Manage v1, the Talk layout with Activity and Settings, Talk reports, prayer counts, leader rooms, phone notifications with the five-minute sender, private calendar links, invitation controls, separate Work Mission teams, and Little Assistant for every signed-in member. [PLATFORM.md](PLATFORM.md#settings) lists the setting behind each one.
 
-Merged, waiting for the coordinator's release: Study Rooms needs a group before a new reservation (`20261226020000_study_rooms_group_to_reserve.sql`, [rule](study-rooms/README.md#who-can-do-what)). The database change and the app build work in either order.
+**Held, do not apply:** `20261226020000_study_rooms_group_to_reserve.sql`. It would require a group before reserving a Study Rooms time, which changes Anthony's October 24 choice, so it waits for [his answer](study-rooms/README.md#who-can-do-what). The app build is safe to release without it.
 
 Still off or waiting: both Study Rooms switch dates, the church TV reading LVZ room bookings, duty swaps (checked in the database on December 23), and duties attached to LVZ accounts. Duty reminders the evening before are on and name [the service and place](notifications/README.md#duty-reminders-with-the-place), but no member had a registered phone on December 24.
 
@@ -106,7 +110,7 @@ Signed-in members can open approved apps, including members awaiting placement. 
 | Work Mission · Morning Prayer | [/modules/work-mission-prayer](https://lvz.app/modules/work-mission-prayer) | 2026-10-14 | [Work Mission](morning-prayer/README.md) | A member joining a real meeting |
 | Church Display | [/modules/continuous-display](https://lvz.app/modules/continuous-display), TV at [/display](https://lvz.app/display) | 2026-10-14; pictures, videos, rooms and Mother's Love since 2026-11-13; Announcements slides released 2026-12-18 | [Church Display](continuous-display/README.md) | A paired physical TV |
 | Worship Duty | [/modules/worship-duty](https://lvz.app/modules/worship-duty) | 2026-10-24 | [Worship Duty](worship-duty/README.md) | A member reading an assigned duty in LVZ |
-| Event Invitation and Registration | [/modules/concert](https://lvz.app/modules/concert), public [/concert/rsvp](https://lvz.app/concert/rsvp) | 2026-11-12 | [Concert](concert/README.md) | Delivery of the thank-you emails to inboxes (229 marked sent) |
+| Event Invitation and Registration | [/modules/concert](https://lvz.app/modules/concert), public [/concert/rsvp](https://lvz.app/concert/rsvp) | 2026-11-12 | [Concert](concert/README.md) | How many people answered the survey (229 thank-you emails were accepted December 7 and 8) |
 | Mother's Love | [Feed](https://lvz.app/mothers-love) and [app](https://lvz.app/modules/mothers-love) | Handover complete December 22 UTC | [Mother's Love](mothers-love/README.md) | A real recognition submitted after the switch and a physical TV |
 | Media Team | [/modules/media-team](https://lvz.app/modules/media-team) | Restored 2026-12-18 | [Media Team](media-team/README.md) | A live task and review with different participants |
 | Our Group | [/modules/group-goals](https://lvz.app/modules/group-goals) | 2026-12-02 | [Our Group](group-goals/README.md) | A real group using it |

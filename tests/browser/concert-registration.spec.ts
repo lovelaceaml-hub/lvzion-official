@@ -1027,7 +1027,21 @@ test('invitation notes grow and submit from the current Concert form', async ({p
   expect(recipients).toEqual([{name:'Fictional Guest',relationship:'Friend',email:'',firstVisit:false,vip:null,notes:note}]);
 });
 
-test('Concert organizers can read multiline invitation notes in the guest list', async ({page}) => {
+test('Concert organizers see how many emails were not sent', async ({page}) => {
+  await page.setViewportSize({width:375,height:812});
+  await mockConcert(page);
+  await page.route('**/api/concert', route => route.fulfill({json:{...workspace,canManage:true,email:'organizer@example.invalid'}}));
+  await page.route('**/api/concert/attendance', route => route.fulfill({json:{event:workspace.event,tickets:[]}}));
+  await page.route('**/api/concert/report', route => route.fulfill({json:{invitationCount:0,intake:[],invitations:[],emails:[
+    {kind:'reminder',sent:120,waiting:0,unsent:100,unconfirmed:0},{kind:'thank_you',sent:80,waiting:149,unsent:0,unconfirmed:1},
+  ]}}));
+  await page.goto('/modules/concert#guests');
+  await expect(page.getByText('120 sent · 100 not sent')).toBeVisible();
+  await expect(page.getByText('80 sent · 149 waiting · 1 not confirmed')).toBeVisible();
+  await page.screenshot({path:test.info().outputPath('emails.png'),fullPage:true});
+});
+
+test('Concert organizers can read multiline invitation notes in the guest list',async ({page}) => {
   await page.setViewportSize({width:375,height:812});
   const note = 'Fictional first line\nFictional second line';
   await mockConcert(page);

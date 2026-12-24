@@ -8,7 +8,7 @@
 
 - Live since 2026-11-12 (migration `20261112180000_healing_concert`); later releases are listed under [Release history](#release-history). The latest concert migration is `20261204053830_concert_share_from_status`; deployment IDs after 2026-12-02 were not recorded.
 - The attendance sheet sync has been live since 2026-11-29, the lobby check-in stations since 2026-11-30 ([QR stations](../qr/README.md)).
-- The event date has passed. Checked in the database on December 24, 2026: all 229 thank-you and survey emails are marked sent (December 7 and 8). Of 220 day-before reminders, 120 are marked sent and 100 were never tried (still `pending`, no attempts). The cause is not recorded; the mail plan's limit of 100 emails a day is a likely one. The reminder's sending days are over, so they stay as they are. Plan for the daily limit before any future mass email. Delivery to inboxes and the number of survey answers were not checked.
+- The event date has passed. The records show 229 thank-you emails accepted by the mail service (170 on December 7, 59 on December 8 after the plan's daily limit reset) and 120 of 220 reminders. The other 100 reminders were never sent: each daily run stopped after 45 seconds, about 60 emails, and the message had only two runs. How many people answered the survey has not been checked.
 - `LVZ_CONCERT_TOKEN_SECRET` signs tickets: never rotate it while issued tickets may still be scanned.
 - No participation score (Anthony's choice at the first release, 2026-11-12).
 
@@ -75,17 +75,25 @@ The attendance sheet receiver is the standalone Apps Script project "LV Zion Con
 
 ## Scheduled guest messages and the experience survey
 
-A Vercel Cron job (`vercel.json`, 17:00 UTC, 9 AM Pacific) calls `/api/concert/outreach` with `CRON_SECRET`. It sends each message once per inbox on its Pacific day, with the next day as a catch-up (except the second nudge). The schedule is `lib/concert/outreach-schedule.ts`:
+This section describes migration `20261225090000_mass_email_finishes` and the build that goes with it; [HANDOFF](../HANDOFF.md) says whether they are live.
 
-| Message | Day | Goes to |
+A Vercel Cron job (`vercel.json`, 17:00 UTC, 9 AM Pacific) starts each message by calling `/api/concert/outreach` with `CRON_SECRET`. While someone is still waiting, the database calls it again every 5 minutes (`lvz-concert-outreach`) until the list is finished. Messages go out from 9 AM to 8 PM, once per inbox. The database decides the days (`app_private.concert_outreach_window`):
+
+| Message | Days | Goes to |
 | --- | --- | --- |
-| Inviter nudge | 4 days before (Dec 2) | Each member with personal invitations that have not registered, listing each guest’s invitation link |
-| Second nudge | 2 days before (Friday, Dec 4) only, no catch-up (Anthony, 2026-12-03) | The same inviters, listing only guests who still have not registered (a guest who registered another way, matched by name or email, is left out) |
-| Reminder | Day before (Dec 5) | Every registration inbox, with a ticket link for each person |
-| Thank-you and survey | Day after (Dec 7) | Everyone whose party checked in, members and guests (Anthony, 2026-11-29) |
+| Inviter nudge | 4 and 3 days before | Each member with personal invitations that have not registered, listing each guest’s invitation link |
+| Second nudge | 2 days before only, no catch-up (Anthony, 2026-12-03) | The same inviters, listing only guests who still have not registered (a guest who registered another way, matched by name or email, is left out) |
+| Reminder | The day before until the concert starts. A list over 120 inboxes starts earlier, up to 6 days before, so everyone gets it in time | Every registration inbox, with a ticket link for each person |
+| Thank-you and survey | Day after, for up to a week | Everyone whose party checked in, members and guests (Anthony, 2026-11-29) |
 
-A message that fails to send waits for the next daily run rather than being retried at once (Anthony, 2026-11-30), so a brief mail outage on the scheduled day is picked up by the catch-up run (at most three attempts per inbox). A reminder sent on the concert day itself, by the catch-up run or to someone who registered after the Dec 5 run, says “today” instead of “tomorrow”.
+**How many a day.** The mail plan (Resend free) allows [100 emails a UTC day and 3,000 a month](https://resend.com/docs/knowledge-base/account-quotas-and-limits) for everything the app sends. In practice it warns at 100 and refuses everything, sign-in links included, at 200 (its notice of December 7, 2026). The day turns at 4 PM Pacific in winter and 5 PM in summer. The app counts every email it sends (`app_private.mail_days`), and mass email stops once the day's total reaches 80, or the month's reaches 2,700. The numbers are one row, `app_private.mail_limits`; change it when the plan changes. Anything else that sends from the same Resend account is not counted.
 
-Each run has a time budget. To confirm delivery, check the mail provider’s delivery record for the intended inbox. If the provider accepts a message and the worker stops before recording the acknowledgment, a retry can deliver a second copy.
+**Never twice.** One row per inbox and message, claimed before sending. A send that never got an answer is held and not repeated, and each email carries a key that makes the provider drop a second copy within 24 hours. A refusal is tried again after an hour, at most three times. A quota refusal puts the person back in line until the next day. After three refusals in a row, or a send without an answer, sending rests for an hour. Each run signs in to the mail service first, so an outage claims nobody.
+
+**Waiting people stay current.** Before they are sent, waiting rows follow ticket changes, and someone who no longer needs the message is marked `cancelled`. New people join until 11 AM. A reminder says “today”, “tomorrow” or “this Sunday”.
+
+**When time runs out.** A day after its window, a row still waiting becomes `closed`. It is kept and can never be sent, also if the concert date is changed later. This is where the 100 reminders of December 2026 end.
+
+**Where to see it.** Concert managers: **Guest list › Emails** shows sent, waiting, not sent and not confirmed for each message. The owner's Studio job result says partial while anyone is waiting.
 
 The survey at `/concert/feedback/<token>` asks for a 1 to 5 rating, what touched them most, an optional comment and whether they want to hear about future events. Answers appear on the sheet’s Feedback tab; the email column is filled only for people who said yes. Message rows live in `app_private.concert_outreach` and answers in `app_private.concert_feedback`.

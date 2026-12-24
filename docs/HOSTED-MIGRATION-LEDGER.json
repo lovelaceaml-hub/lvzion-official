@@ -1925,6 +1925,14 @@
  },
  "unapplied_repository_migrations": [
   {
+   "name": "mass_email_finishes",
+   "repository_version": "20261225090000",
+   "source": "supabase/migrations/20261225090000_mass_email_finishes.sql",
+   "status": "pending",
+   "note": "Concert emails continue every 5 minutes until the list is finished, inside the mail plan's limit. Closes the 100 unsent reminders of the December 6 concert and keeps them. Sends nothing when applied. Apply before the build that calls it.",
+   "source_sha256": "8ff3c6063b4eec92a3b956dc0703b6237c0fed083c0acb69928c19d2ff8c16ef"
+  },
+  {
    "name": "app_search",
    "repository_version": "20261226010000",
    "source": "supabase/migrations/20261226010000_app_search.sql",
@@ -1936,16 +1944,16 @@
    "name": "study_rooms_group_to_reserve",
    "repository_version": "20261226020000",
    "source": "supabase/migrations/20261226020000_study_rooms_group_to_reserve.sql",
-   "status": "pending",
-   "note": "A new Study Rooms time needs a group, a leader appointment or manager access. Two functions replaced, one helper added; no bookings change. Undo: scripts/rollback/study-rooms-group-to-reserve.sql.",
-   "source_sha256": "e54e1e425a87aad82e9a656e94d5c1a3eb87a5fef8417fed8ce87a09ec18e890"
+   "status": "held",
+   "note": "Do not apply without Anthony's yes. Held since 2026-12-24: it changes his October 24 choice. A new Study Rooms time needs a group, a leader appointment or manager access. Two functions replaced, one helper added; no bookings change. Undo: scripts/rollback/study-rooms-group-to-reserve.sql.",
+   "source_sha256": "ba008179ede967f60c61a31cbbc85a4ef6f7a5a4062b9e2a32091c244862c51e"
   },
   {
    "name": "worship_switch_day",
    "repository_version": "20261226050000",
    "source": "supabase/migrations/20261226050000_worship_switch_day.sql",
-   "status": "pending",
-   "note": "Tools for the Worship Duty switch, server key only. One new empty table, a changed guard on held duties and one narrower check in the roster loader. No record changes when applied. Undo: scripts/rollback/worship-switch-day.sql.",
+   "status": "held",
+   "note": "Do not apply before the coordinator decides (planned by mid January 2027). Tools for the Worship Duty switch, server key only. One new empty table, a changed guard on held duties and one narrower check in the roster loader. No record changes when applied. Undo: scripts/rollback/worship-switch-day.sql.",
    "source_sha256": "97ff356d9f9e4f46ae5e45c50470bf9dc4564e5e02d8b61243bfec3a146f96d9"
   }
  ],

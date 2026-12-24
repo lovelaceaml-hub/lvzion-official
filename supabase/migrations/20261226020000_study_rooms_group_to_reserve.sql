@@ -31,7 +31,7 @@ begin
  a:=app_private.current_member_id();
  if act not in ('cancel','end_early','release') and app_private.module_allowed(a,'91000000-0000-4000-8000-000000000001')
     and not app_private.study_can_reserve(a)
-    and not exists(select 1 from app_private.study_request_receipts r where r.member_id=a and r.request_id::text=lower(p_command->>'requestId')) then
+    and not exists(select 1 from app_private.study_request_receipts r where r.member_id=a and r.command=p_command) then
   raise exception 'A group is needed to reserve' using errcode='42501';
  end if;
  if act='release' then return app_private.study_room_release(p_command);end if;
