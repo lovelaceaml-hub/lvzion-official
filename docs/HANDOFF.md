@@ -71,7 +71,7 @@ Since December 23 the [private details check](PLATFORM.md#private-details-check)
 
 Everything below is on in production: Home and Manage v1, the Talk layout with Activity and Settings, Talk reports, prayer counts, leader rooms, phone notifications with the five-minute sender, private calendar links, invitation controls, separate Work Mission teams, and Little Assistant for every signed-in member. [PLATFORM.md](PLATFORM.md#settings) lists the setting behind each one.
 
-Merged, waiting for the coordinator's release: Study Rooms needs a group before a new reservation (`20261226020000_study_rooms_group_to_reserve.sql`, [rule](study-rooms/README.md#who-can-do-what)). The database change and the app build work in either order.
+**Held, do not apply:** `20261226020000_study_rooms_group_to_reserve.sql`. It would require a group before reserving a Study Rooms time, which changes Anthony's October 24 choice, so it waits for [his answer](study-rooms/README.md#who-can-do-what). The app build is safe to release without it.
 
 Still off or waiting: both Study Rooms switch dates, the church TV reading LVZ room bookings, duty swaps (checked in the database on December 23), and duties attached to LVZ accounts. Duty reminders the evening before are on and name [the service and place](notifications/README.md#duty-reminders-with-the-place), but no member had a registered phone on December 24.
 

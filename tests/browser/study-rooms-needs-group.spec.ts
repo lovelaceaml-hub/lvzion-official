@@ -27,8 +27,9 @@ for(const size of [{width:320,height:740},{width:669,height:951},{width:951,heig
   await expect(page.getByRole('button',{name:'Edit / reschedule'})).toHaveCount(0);
  });
 
-test('a placed member sees no such line and can reserve',async({page})=>{
- await openStudyRoute(page,{ready:true,canReserve:true});
+// Undefined is the database without the held rule: nothing changes for anyone.
+for(const canReserve of [true,undefined])test(`no such line, and Reserve works, when canReserve is ${canReserve}`,async({page})=>{
+ await openStudyRoute(page,{ready:true,canReserve});
  await expect(page.getByRole('button',{name:'Reserve',exact:true})).toBeEnabled();
  await expect(page.getByText(line)).toHaveCount(0);
 });

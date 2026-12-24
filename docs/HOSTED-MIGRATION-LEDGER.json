@@ -1936,8 +1936,8 @@
    "name": "study_rooms_group_to_reserve",
    "repository_version": "20261226020000",
    "source": "supabase/migrations/20261226020000_study_rooms_group_to_reserve.sql",
-   "status": "pending",
-   "note": "A new Study Rooms time needs a group, a leader appointment or manager access. Two functions replaced, one helper added; no bookings change. Undo: scripts/rollback/study-rooms-group-to-reserve.sql.",
+   "status": "held",
+   "note": "Do not apply without Anthony's yes. Held since 2026-12-24: it changes his October 24 choice. A new Study Rooms time needs a group, a leader appointment or manager access. Two functions replaced, one helper added; no bookings change. Undo: scripts/rollback/study-rooms-group-to-reserve.sql.",
    "source_sha256": "e54e1e425a87aad82e9a656e94d5c1a3eb87a5fef8417fed8ce87a09ec18e890"
   }
  ],
