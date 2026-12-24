@@ -24,6 +24,37 @@ test('notification settings say plainly when phone notifications are not on yet,
  await page.screenshot({path:'test-results/notifications-settings.png'});
 });
 
+test('the phone asks only after Turn on, with the reason beside it, and a block says how to undo it',async({page})=>{
+ await page.setViewportSize({width:320,height:740});
+ await page.addInitScript(()=>{
+  Object.defineProperty(navigator,'standalone',{configurable:true,value:true}); // opened from the Home Screen
+  const w=window as any;w.asked=0;w.answer='default';w.permission='default';
+  Object.defineProperty(window,'Notification',{configurable:true,value:{get permission(){return w.permission;},requestPermission:async()=>{w.asked++;w.permission=w.answer;return w.answer;}}});
+  Object.defineProperty(window,'PushManager',{configurable:true,value:class{}});
+ });
+ await page.route('**/api/notifications',r=>r.fulfill({json:state({push:{available:true,publicKey:'BA'}})}));
+ const asked=()=>page.evaluate(()=>(window as any).asked);
+ await page.goto('/settings/notifications');
+ const turnOn=page.getByRole('button',{name:'Turn on',exact:true});
+ await expect(turnOn).toBeVisible();
+ await expect(page.getByText('Hear the evening before your duty')).toBeVisible();
+ await page.getByRole('switch',{name:/Announcements/}).focus();
+ expect(await asked()).toBe(0);
+ if(process.env.LVZ_SHOTS)await page.screenshot({path:process.env.LVZ_SHOTS+'/notify-off.png'});
+ await turnOn.click();
+ await expect(page.getByText('Not turned on yet.')).toBeVisible();
+ expect(await asked()).toBe(1);
+ await page.evaluate(()=>{(window as any).answer='denied';});
+ await turnOn.click();
+ await expect(page.getByText('Notifications are blocked on this phone.')).toBeVisible();
+ await expect(turnOn).toHaveCount(0);
+ if(process.env.LVZ_SHOTS)await page.screenshot({path:process.env.LVZ_SHOTS+'/notify-blocked.png'});
+ await page.evaluate(()=>{(window as any).permission='granted';document.dispatchEvent(new Event('visibilitychange'));});
+ await expect(turnOn).toBeVisible();
+ expect(await asked()).toBe(2);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+
 test('managers also see review queues, and a stale save reloads',async({page})=>{
  let posts=0;
  await page.route('**/api/notifications',async r=>{

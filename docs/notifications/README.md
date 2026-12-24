@@ -6,7 +6,7 @@ Shared services from the one app plan (tabs shared-services and home; build thre
 
 ## What members get
 
-- **Settings › Notifications** (`/settings/notifications`): turn phone notifications on for this phone (on iPhone after adding LV Zion to the Home Screen), pick the kinds (Reminders, Asks for you, Changes to your things, Announcements, and Review queues for managers), **Show details** on the lock screen, a test, and the list of their phones.
+- **Settings › Notifications** (`/settings/notifications`): turn phone notifications on for this phone (on iPhone after adding LV Zion to the Home Screen), pick the kinds (Reminders, Asks for you, Changes to your things, Announcements, and Review queues for managers), **Show details** on the lock screen, a test, and the list of their phones. The phone’s own question opens only after a tap on **Turn on**, with the reason beside the button, because Apple’s documentation says an iPhone app’s first answer is kept and later requests do not ask again ([source](https://developer.apple.com/documentation/usernotifications/asking-permission-to-use-notifications)). Never call `requestPermission` anywhere else. A blocked phone gets the way back through its own settings.
 - **Settings › Calendar link** (`/settings/calendar`): one private link with Add to calendar, Copy, Reset (asks to confirm) and Remove.
 - **Home, Today**: **Needs you** at the top (hosting to confirm, duties they can cover, unread asks from apps, and one line for managers' reviews; up to five rows), then the next activity and a **My Week** line with the week's summary.
 - **Home, managers**: a **To review** card with counts per app they manage, plus member requests and transfers.
