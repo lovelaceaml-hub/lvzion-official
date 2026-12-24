@@ -4,6 +4,7 @@ import {X} from '../home-icons';
 import {bookingResources,clock,noticeSentence,purposeLabel,resourceNames,validReason} from '../../lib/study-rooms/domain';
 import type {Booking,BookingCommand,Schedule} from '../../lib/study-rooms/domain';
 import {longDay} from './parts';
+import {LinkedContact} from './contact-choice';
 
 type Props={booking:Booking|null;schedule:Schedule;submit:(command:BookingCommand)=>Promise<void>;onClose:()=>void;
  /** Starts a priority booking for this booking's time. Shown only when priority booking is on. */onPriority?:(booking:Booking)=>void};
@@ -50,7 +51,7 @@ export function BookingSheet({booking:b,schedule:s,submit,onClose,onPriority}:Pr
   {message&&<p role="status" className="ui-notice sr-success" data-tone="success">{message}</p>}
   {(b.purpose||b.detail)&&<dl className="ui-pairs sr-summary">
    {b.purpose&&<><dt>Purpose</dt><dd>{purposeLabel(b.purpose)}</dd></>}
-   {b.detail&&<><dt>{b.hold?'Reason':b.purpose==='other'?'For':'Detail'}</dt><dd>{b.detail}</dd></>}
+   {b.contact?<><dt>Your contact</dt><dd><LinkedContact contact={b.contact}/></dd></>:b.detail&&<><dt>{b.hold?'Reason':b.purpose==='other'?'For':'Detail'}</dt><dd>{b.detail}</dd></>}
   </dl>}
   {!b.mine&&!b.hold&&!s.canManage&&!b.shared&&<p className="ui-hint">Booked by another member.</p>}
   {s.canManage&&!b.hold&&<form className="sr-note" onSubmit={e=>{e.preventDefault();void saveNote();}}>

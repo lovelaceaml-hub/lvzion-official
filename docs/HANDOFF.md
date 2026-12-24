@@ -2,6 +2,16 @@
 
 Status as of December 24, 2026 UTC. [AGENTS.md](../AGENTS.md) holds the standing rules and Anthony's dated decisions. This page says what is live, what has never been checked and what is open. Hosting, release steps, settings and checks are in [PLATFORM.md](PLATFORM.md). Each app's detail is in its own [guide](README.md#apps).
 
+## Built and merged, not released
+
+Three things Anthony said yes to on the one app plan page. Production does not have them yet.
+
+- **Search the whole app** from the header (tk-d19, #534): `20261226010000_app_search.sql`. Undo: `scripts/rollback/app-search.sql`.
+- **Room use** for room managers (sr-s05): `20261226020000_study_rooms_use.sql`. Undo: `scripts/rollback/study-rooms-use.sql`.
+- **Your own contact on a room booking** (ct-d02): `20261226030000_study_rooms_contact_link.sql`. Undo: put the earlier app build back first, then `scripts/rollback/study-rooms-contact-link.sql`.
+
+Apply the three in that order, before the app build. Study Rooms has not switched: both dates stay unset and nothing here changes that. Not checked: the live site, a real phone and the full suite.
+
 ## Current release
 
 **December 24, 2026 07:20 UTC.** Both production domains run [`cbc843ab`](https://github.com/lovelaceaml-hub/lvzion-official/commit/cbc843abbb92f0425f63657591bce1f1b7e7ef1c) on `dpl_CQQCHFDkDDeUJ5QX5HFBzkqtNqD8`. The rollback is `dpl_DKSz8bx3t76PjL7FhPiYjb42vT5E` (`51178f0d`), which works with both newer database changes in place. The project coordinator decided this release.

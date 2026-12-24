@@ -5,7 +5,11 @@ export type Kind='room'|'whiteboard'|'tv';
 export type Purpose='contact'|'new-member'|'other';
 export type Resource={id:string;name:string;kind:Kind;active?:boolean;version?:number};
 export type Block={start:number;end:number;label:string;resourceId?:string|null};
-export type Booking={id:string;resourceId:string;resourceIds?:string[];resourceNames?:string[];createdAt?:string;cancelledAt?:string;cancelReason?:string;day:string;start:number;end:number;state:'confirmed'|'cancelled'|'ended';version?:number;originalEnd?:number;mine:boolean;label:string;purpose?:Purpose;detail?:string;hold:boolean;/** Manager-only private note. */note?:string;/** A placed member's view of someone else's booking: short name and purpose. */shared?:boolean};
+export type Booking={id:string;resourceId:string;resourceIds?:string[];resourceNames?:string[];createdAt?:string;cancelledAt?:string;cancelReason?:string;day:string;start:number;end:number;state:'confirmed'|'cancelled'|'ended';version?:number;originalEnd?:number;mine:boolean;label:string;purpose?:Purpose;detail?:string;hold:boolean;/** Manager-only private note. */note?:string;/** A placed member's view of someone else's booking: short name and purpose. */shared?:boolean;/** Your own booking's linked contact. Only you ever receive it. */contact?:OwnContact};
+/** One of the member's own contacts, for the optional link on a Contact booking (20261226030000). */
+export type OwnContact={id:string;name:string};
+/** What a linked booking stores where a typed name would go. Room managers see this, never the contact. */
+export const PRIVATE_CONTACT='Private contact';
 /** Something that happened to one of your bookings: a manager released or changed it, or a priority booking moved, shortened or replaced it. */
 export type StudyNotice={id:string;kind:'released'|'changed'|'moved'|'shortened'|'replaced';reason?:string|null;createdAt:string;day:string;start:number;end:number;resources?:string;releasedFrom?:number|null;newEnd?:number;from?:string};
 /** What a priority booking would do, as the server worked it out. Never names anyone. */
@@ -13,7 +17,7 @@ export type TakeoverPreview={resourceIds:string[];planToken:string;affected:{out
 export type Schedule={day:string;today:string;nowMinute:number;open:number;close:number;step:number;horizon:number;resources:Resource[];bookings:Booking[];blocks:Block[];canManage:boolean;bookingsOpen?:boolean;/** Minutes a free slot stays open after it begins; absent means none. */startGrace?:number;/** First day that can be booked here, only while it is still ahead; null or absent means no limit. */firstDay?:string|null;
  /** Both switch guards are set (20261218120000). Absent before that migration, which means ready. */ready?:boolean;
  /** Priority booking is on. */takeover?:boolean;/** The asker has a group placement, so they see short names. */placed?:boolean;notices?:StudyNotice[]};
-export type BookingCommand={requestId:string;action:'reserve'|'cancel'|'hold'|'reschedule'|'end_early'|'release'|'note'|'notice_seen'|'takeover_preview'|'takeover';resourceId?:string;resourceIds?:string[];day?:string;start?:number;end?:number;purpose?:Purpose;detail?:string;bookingId?:string;reason?:string;expectedVersion?:number;note?:string;noticeId?:string;planToken?:string};
+export type BookingCommand={requestId:string;action:'reserve'|'cancel'|'hold'|'reschedule'|'end_early'|'release'|'note'|'notice_seen'|'takeover_preview'|'takeover';resourceId?:string;resourceIds?:string[];day?:string;start?:number;end?:number;purpose?:Purpose;detail?:string;bookingId?:string;reason?:string;expectedVersion?:number;note?:string;noticeId?:string;planToken?:string;/** One of the booker's own contacts; the database checks it. */contactId?:string};
 
 export const purposes=[{id:'contact',label:'Contact',detail:'Contact name'},{id:'new-member',label:'New Member',detail:'Member name'},{id:'other',label:'Other',detail:'Purpose'}] as const;
 export const kindLabels:Record<Kind,string>={room:'Room',whiteboard:'Whiteboard',tv:'TV'};
@@ -108,12 +112,12 @@ const bookingFields:Record<string,string[]>={
  note:['bookingId','note'],
  notice_seen:['noticeId'],
  takeover_preview:['resourceIds','day','start','end','purpose'],
- takeover:['resourceIds','day','start','end','purpose','detail','planToken'],
- reserve:['resourceId','resourceIds','day','start','end','purpose','detail'],
+ takeover:['resourceIds','day','start','end','purpose','detail','planToken','contactId'],
+ reserve:['resourceId','resourceIds','day','start','end','purpose','detail','contactId'],
  hold:['resourceId','resourceIds','day','start','end','reason'],
  cancel:['bookingId','reason','expectedVersion'],
  end_early:['bookingId','reason','expectedVersion'],
- reschedule:['bookingId','reason','expectedVersion','resourceId','resourceIds','day','start','end','purpose','detail']
+ reschedule:['bookingId','reason','expectedVersion','resourceId','resourceIds','day','start','end','purpose','detail','contactId']
 };
 const changesExisting=(action:string)=>action==='cancel'||action==='end_early'||action==='reschedule'||action==='release';
 export function parseBookingCommand(raw:unknown):BookingCommand{
@@ -124,6 +128,7 @@ export function parseBookingCommand(raw:unknown):BookingCommand{
  if(changesExisting(action)){
   if(typeof p.bookingId!=='string'||!uuidPattern.test(p.bookingId)||!Number.isSafeInteger(p.expectedVersion)||(p.expectedVersion as number)<1)throw Error('Refresh the reservation before changing it.');
  }
+ if(p.contactId!==undefined&&(typeof p.contactId!=='string'||!uuidPattern.test(p.contactId)||p.purpose!=='contact'))throw Error('Choose one of your own contacts.');
  if(action==='note'){
   if(typeof p.bookingId!=='string'||!uuidPattern.test(p.bookingId)||typeof p.note!=='string'||p.note.length>1000)throw Error('A note is up to 1,000 characters.');
   return p as unknown as BookingCommand;

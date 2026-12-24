@@ -5,8 +5,8 @@ import {FrameControls} from '../app-frame';
 import {ArrowRight,CalendarDays,Check,ChevronLeft,Clock3,Contrast,FileText,Plus,Settings,ShieldCheck,X} from '../home-icons';
 import {EmptyState,PageHeading,Row,SectionHeader} from '../ui-kit';
 import {useSwipeTabs} from '../../lib/use-swipe-tabs';
-import {addDay,clock,notOpenYet,notReady,startOptions,endOptions,purposes,validRange,takeoverRange,takeoverSentence,bookingResources,kindLabels,purposeLabel,resourceNames} from '../../lib/study-rooms/domain';
-import type {Booking,Schedule,Kind,Purpose,BookingCommand,TakeoverPreview} from '../../lib/study-rooms/domain';
+import {PRIVATE_CONTACT,addDay,clock,notOpenYet,notReady,startOptions,endOptions,purposes,validRange,takeoverRange,takeoverSentence,bookingResources,kindLabels,purposeLabel,resourceNames} from '../../lib/study-rooms/domain';
+import type {Booking,OwnContact,Schedule,Kind,Purpose,BookingCommand,TakeoverPreview} from '../../lib/study-rooms/domain';
 import {BookingSheet,NoticeList} from './booking-sheet';
 import './reservations.css';
 import {BookingChanges,ResourceManagement} from './changes';
@@ -14,6 +14,8 @@ import {ResourceExtras} from './resource-extras';
 import {RoomPicker,timeChoices} from './room-picker';
 import {ReservationHistory} from './history';
 import {ResourceInventory} from './inventory';
+import {RoomUse} from './room-use';
+import {ContactChoice,LinkedContact} from './contact-choice';
 import {Callout,KindIcon,duration,longDay,shortRange,timeRange} from './parts';
 import type {HistoryPage,HistoryQuery} from '../../lib/study-rooms/history';
 import type {AdminCommand,AdminData} from '../../lib/study-rooms/admin';
@@ -30,6 +32,9 @@ export default function Reservations({schedule:s,changeDay,submit,preview,refres
  const [extras,setExtras]=useState<string[]>([]);
  const [resource,setResource]=useState(''),[purpose,setPurpose]=useState<Purpose>('contact'),[detail,setDetail]=useState('');
  const [start,setStart]=useState<number|null>(null),[end,setEnd]=useState<number|null>(null),[step,setStep]=useState(0),[hold,setHold]=useState(false);
+ const [contact,setContact]=useState<OwnContact|null>(null);
+ const [opened,setOpened]=useState(false); // Contacts are read only while the form is open.
+ const linked=!hold&&purpose==='contact'?contact:null;
  const [busy,setBusy]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState('');
  const [selectedSlot,setSelectedSlot]=useState<{id:string;time:number;day:string}|null>(null);
  const bookingLayout=useRef<HTMLDivElement>(null);
@@ -124,11 +129,11 @@ export default function Reservations({schedule:s,changeDay,submit,preview,refres
   return ()=>observer.disconnect();
  },[view,kind,s.day,s.today,s.nowMinute,s.open,s.close,s.step,resources.length]);
 
- function open(id?:string,time?:number,makeHold=false){if(closed||early)return;setPriority(false);setPlan(null);setExtras([]);setResource(id??resources[0]?.id??'');setStart(time??null);setEnd(time===undefined?null:time+s.step);setDetail('');setPurpose('contact');setStep(0);setHold(makeHold);setError('');requestId.current=crypto.randomUUID();dialog.current?.showModal();}
+ function open(id?:string,time?:number,makeHold=false){if(closed||early)return;setPriority(false);setPlan(null);setExtras([]);setResource(id??resources[0]?.id??'');setStart(time??null);setEnd(time===undefined?null:time+s.step);setDetail('');setContact(null);setPurpose('contact');setStep(0);setHold(makeHold);setError('');requestId.current=crypto.randomUUID();setOpened(true);dialog.current?.showModal();}
  function openPriority(id:string,time:number){
   if(closed||early||!s.takeover)return;
-  setPriority(true);setPlan(null);setExtras([]);setResource(id);setStart(time);setEnd(time+s.step);setDetail('');setPurpose('contact');setStep(0);setHold(false);setError('');
-  requestId.current=crypto.randomUUID();dialog.current?.showModal();
+  setPriority(true);setPlan(null);setExtras([]);setResource(id);setStart(time);setEnd(time+s.step);setDetail('');setContact(null);setPurpose('contact');setStep(0);setHold(false);setError('');
+  requestId.current=crypto.randomUUID();setOpened(true);dialog.current?.showModal();
  }
  async function review(){
   if(!priority){setStep(1);return;}
@@ -141,10 +146,11 @@ export default function Reservations({schedule:s,changeDay,submit,preview,refres
  function revise(){setStep(0);setPlan(null);requestId.current=crypto.randomUUID();setError('');}
  async function confirm(){
   if(start===null||end===null)return;
+  const who=linked?{detail:PRIVATE_CONTACT,contactId:linked.id}:{detail};
   setBusy(true);setError('');
   try{
-   if(priority&&plan)await submit({requestId:requestId.current,action:'takeover',resourceIds:plan.resourceIds,day:s.day,start,end,purpose,detail,planToken:plan.planToken});
-   else await submit({requestId:requestId.current,action:hold?'hold':'reserve',resourceIds:selection,day:s.day,start,end,...(hold?{reason:detail}:{purpose,detail})});
+   if(priority&&plan)await submit({requestId:requestId.current,action:'takeover',resourceIds:plan.resourceIds,day:s.day,start,end,purpose,...who,planToken:plan.planToken});
+   else await submit({requestId:requestId.current,action:hold?'hold':'reserve',resourceIds:selection,day:s.day,start,end,...(hold?{reason:detail}:{purpose,...who})});
    dialog.current?.close();setSelectedSlot(null);setMessage(hold?'Resource hold confirmed.':priority?'Priority booking confirmed. The other member is told.':'Reservation confirmed. Your My Week activity is updated.');setView('mine');
   }catch(e){setError(e instanceof Error?e.message:'Reservation failed. Please refresh and try again.');}
   finally{setBusy(false);}
@@ -220,7 +226,7 @@ export default function Reservations({schedule:s,changeDay,submit,preview,refres
     <h3>{bookingName(b)}</h3>
     <p className="sr-booking-time">{timeRange(b.start,b.end)} · {when}</p>
     <p className="sr-meta"><span className="ui-tag sr-state" data-state={b.state} data-tone={stateTone(b)}>{stateLabel(b)}</span>{b.version&&<span className="sr-revision">Revision {b.version}</span>}</p>
-    {b.purpose&&<p>{purposeLabel(b.purpose)}{b.detail?' · '+b.detail:''}</p>}
+    {b.purpose&&<p>{purposeLabel(b.purpose)}{b.contact?<> · <LinkedContact contact={b.contact}/></>:b.detail?' · '+b.detail:''}</p>}
     {b.hold&&b.detail&&<p>Reason · {b.detail}</p>}
     {s.canManage&&b.note&&<p className="sr-note-line">Note · {b.note}</p>}
     {b.originalEnd&&b.originalEnd!==b.end&&<p>Originally until {clock(b.originalEnd)}. Remaining slots released.</p>}
@@ -308,6 +314,7 @@ export default function Reservations({schedule:s,changeDay,submit,preview,refres
       {early&&!closed&&<p className="ui-hint">Holds can be placed from {longDay(s.firstDay!)}. Choose that day or later first.</p>}
       <button type="button" className="ui-button" disabled={closed||early} onClick={()=>open(undefined,undefined,true)}>Place a hold</button>
      </section>
+     <RoomUse/>
      {admin&&<ResourceInventory resources={admin.resources} onView={viewAvailability}/>}
      {admin&&<ResourceManagement data={admin} today={s.today} save={saveAdmin}/>}
      {operations}
@@ -318,7 +325,7 @@ export default function Reservations({schedule:s,changeDay,submit,preview,refres
    {view!=='schedule'&&status}
   </main>
 
-  <dialog ref={dialog} className="ui-sheet sr-dialog" aria-label="Reserve a resource" onCancel={e=>{if(busy)e.preventDefault();}}><div className="ui-sheet-body">
+  <dialog ref={dialog} className="ui-sheet sr-dialog" aria-label="Reserve a resource" onClose={()=>setOpened(false)} onCancel={e=>{if(busy)e.preventDefault();}}><div className="ui-sheet-body">
    <div className="sr-sheet-head">
     <p className="ui-eyebrow">Step {step===0?1:2} of 2</p>
     <button type="button" disabled={busy} className="ui-button ui-button-quiet sr-close" aria-label="Close reservation" onClick={()=>dialog.current?.close()}><X/></button>
@@ -333,8 +340,9 @@ export default function Reservations({schedule:s,changeDay,submit,preview,refres
     </div>
     <div className="sr-form-card">
      {!hold&&<RoomPicker label="Purpose" value={purpose} onChange={value=>{setPurpose(value as Purpose);setDetail('');}} options={purposes.filter(p=>!priority||p.id!=='other').map(p=>({value:p.id,label:p.label}))}/>}
-     <label className="ui-field">{hold?'Hold reason':purposes.find(p=>p.id===purpose)?.detail}<input className="ui-input" value={detail} onChange={e=>setDetail(e.target.value)} required minLength={hold?5:1} maxLength={hold||purpose==='other'?240:120}/></label>
-     <p className="ui-hint sr-field-note">{hold?'Private to room managers.':purpose==='other'?'Members placed in a group can see this purpose.':'Private to you and room managers.'}</p>
+     {opened&&!hold&&purpose==='contact'&&<ContactChoice value={contact} onChange={setContact}/>}
+     {!linked&&<><label className="ui-field">{hold?'Hold reason':purposes.find(p=>p.id===purpose)?.detail}<input className="ui-input" value={detail} onChange={e=>setDetail(e.target.value)} required minLength={hold?5:1} maxLength={hold||purpose==='other'?240:120}/></label>
+     <p className="ui-hint sr-field-note">{hold?'Private to room managers.':purpose==='other'?'Members placed in a group can see this purpose.':'Private to you and room managers.'}</p></>}
     </div>
     <div className="sr-form-card">
      <div className="sr-two">
@@ -343,12 +351,12 @@ export default function Reservations({schedule:s,changeDay,submit,preview,refres
      </div>
      {!startChoices.length&&<p role="status" className="ui-hint">No available times. Choose a different resource or date.</p>}
     </div>
-    <button className="ui-button ui-button-block" disabled={busy||!rangeOk||!detail.trim()}>{busy?'Checking…':'Review reservation'}<ArrowRight size={18}/></button>
+    <button className="ui-button ui-button-block" disabled={busy||!rangeOk||(!linked&&!detail.trim())}>{busy?'Checking…':'Review reservation'}<ArrowRight size={18}/></button>
    </form>:<>
     <div className="sr-review">
      <h3>{resourceNames(s.resources,priority&&plan?plan.resourceIds:selection)}</h3>
      <p>{longDay(s.day)}, Las Vegas</p>
-     <dl className="ui-pairs sr-summary"><dt>Time</dt><dd>{clock(start!)} to {clock(end!)}</dd><dt>Duration</dt><dd>{duration(end!-start!)}</dd><dt>{hold?'Hold reason':'Purpose'}</dt><dd>{hold?detail:purposeLabel(purpose)}</dd></dl>
+     <dl className="ui-pairs sr-summary"><dt>Time</dt><dd>{clock(start!)} to {clock(end!)}</dd><dt>Duration</dt><dd>{duration(end!-start!)}</dd><dt>{hold?'Hold reason':'Purpose'}</dt><dd>{hold?detail:purposeLabel(purpose)}</dd>{linked&&<><dt>Your contact</dt><dd>{linked.name}</dd></>}</dl>
     </div>
     {priority&&plan?<Callout icon={<FileText size={22}/>} title={plan.affected.length?'What happens to the other booking':'This time is free'}>{plan.affected.length?plan.affected.map(takeoverSentence).join(' '):'Nothing else changes.'}</Callout>
     :<p className="ui-hint">Availability is checked when you confirm.</p>}

@@ -20,6 +20,7 @@ function refusal(code:string|undefined,message:string,action:string):Refusal{
   if(message===STARTS_LATER)return{code:'NOT_OPEN_YET',status:409,error:'Booking here has not started for that day. Choose a later day, or keep using the current booking page for that day.'};
   if(message===NOT_READY)return{code:'NOT_READY',status:409,error:'Booking here has not opened yet. It opens once the switch dates are set.'};
   if(message==='Service time unavailable')return{code:'SERVICE_TIME',status:409,error:'That time is a service time. Choose another time.'};
+  if(message==='Choose one of your own contacts')return{code:'NOT_YOUR_CONTACT',status:409,error:'That contact is not one of yours any more. Choose another, or type a name.'};
   if(message==='Only Contact and New Member bookings can take a time')return{code:'PRIORITY_PURPOSE',status:409,error:'Only Contact and New Member bookings can take a time that is already booked.'};
   if(message==='Only another member\'s booking can be released')return{code:'NOT_RELEASABLE',status:409,error:'Only another member’s booking can be released. Cancel your own booking instead.'};
   if(message==='No remaining complete slot to release')return{code:'NOTHING_LEFT',status:409,error:'This booking ends within the half-hour, so there is nothing left to release.'};

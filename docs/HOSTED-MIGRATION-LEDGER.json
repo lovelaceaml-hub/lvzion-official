@@ -1931,6 +1931,22 @@
    "status": "pending",
    "note": "One new read for the header search. No tables. Undo: scripts/rollback/app-search.sql.",
    "source_sha256": "0b4fd450996a16a12f31652daefdd09221ddf0f1e25e07eb70ef85d82d39d70d"
+  },
+  {
+   "name": "study_rooms_use",
+   "repository_version": "20261226020000",
+   "source": "supabase/migrations/20261226020000_study_rooms_use.sql",
+   "status": "pending",
+   "note": "One new read for room managers: counts and hours only. No tables. Undo: scripts/rollback/study-rooms-use.sql.",
+   "source_sha256": "8f8ee644238de721d115dd5ce09a59e4aec514c4652c2cad4929639bed980d9d"
+  },
+  {
+   "name": "study_rooms_contact_link",
+   "repository_version": "20261226030000",
+   "source": "supabase/migrations/20261226030000_study_rooms_contact_link.sql",
+   "status": "pending",
+   "note": "One new table and read; wraps study_room_command and study_room_schedule. Apply after study_rooms_use. Undo: scripts/rollback/study-rooms-contact-link.sql, after the earlier app build is live.",
+   "source_sha256": "7d9331d12d8b01786a4c60bb74ac82a8bee4fc7b6dbf50ebb061f4f63f0f3162"
   }
  ],
  "warning": "Reconcile by hosted version, name and source before applying SQL. Never replay an applied change. If a historical file returns to the tree, move its existing record into entries with the original hosted version. Check both entries and unapplied_repository_migrations for held files. Do not infer current booking state from historical setup records.",

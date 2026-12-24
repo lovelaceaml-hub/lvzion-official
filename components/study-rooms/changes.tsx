@@ -1,12 +1,13 @@
 'use client';
 import {useRef,useState} from 'react';
-import {addDay,clock,startOptions,endOptions,purposes,bookingResources,validRange,startMinutes,endMinutes,nextSlot,notOpenYet,resourceNames} from '../../lib/study-rooms/domain';
-import type {Booking,Schedule,BookingCommand,Purpose} from '../../lib/study-rooms/domain';
+import {PRIVATE_CONTACT,addDay,clock,startOptions,endOptions,purposes,bookingResources,validRange,startMinutes,endMinutes,nextSlot,notOpenYet,resourceNames} from '../../lib/study-rooms/domain';
+import type {Booking,OwnContact,Schedule,BookingCommand,Purpose} from '../../lib/study-rooms/domain';
 import type {AdminCommand,AdminData} from '../../lib/study-rooms/admin';
 import {ResourceExtras} from './resource-extras';
 import {ClosurePicker,RoomPicker,timeChoices} from './room-picker';
 import {useReceiptSave} from './use-receipt-save';
 import {longDay} from './parts';
+import {ContactChoice} from './contact-choice';
 
 const range=(start:number,end:number)=>clock(start)+' to '+clock(end);
 
@@ -15,6 +16,8 @@ export function BookingChanges({booking:b,schedule:s,submit,loadDay,changeDay}:{
  const [mode,setMode]=useState<'reschedule'|'end_early'>('reschedule'),[data,setData]=useState(s),[day,setDay]=useState(b.day),[resource,setResource]=useState(b.resourceId);
  const [start,setStart]=useState(b.start),[end,setEnd]=useState(b.end),[purpose,setPurpose]=useState<Purpose>(b.purpose??'other'),[detail,setDetail]=useState(b.detail??''),[reason,setReason]=useState('');
  const [review,setReview]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
+ const [contact,setContact]=useState<OwnContact|null>(b.contact??null),linked=b.mine&&purpose==='contact'?contact:null;
+ const [opened,setOpened]=useState(false); // Contacts are read only while the form is open.
  const selection=[resource,...extras];
  const dialog=useRef<HTMLDialogElement>(null),id=useRef(''),expected=useRef(1),fetchId=useRef(0);
  const future=b.day>s.today||(b.day===s.today&&b.start>s.nowMinute),running=b.day===s.today&&b.start<s.nowMinute&&nextSlot(s.nowMinute)<b.end;
@@ -22,7 +25,7 @@ export function BookingChanges({booking:b,schedule:s,submit,loadDay,changeDay}:{
  const firstDay=s.firstDay&&s.firstDay>s.today?s.firstDay:s.today,lastDay=addDay(s.today,3);
  if(b.state!=='confirmed'||b.hold||(!b.mine&&!s.canManage))return null;
 
- function open(next:'reschedule'|'end_early'){expected.current=b.version??1;setMode(next);setData(s);setDay(b.day);setResource(b.resourceId);setExtras(bookingResources(b).filter(id=>id!==b.resourceId));setStart(b.start);setEnd(b.end);setPurpose(b.purpose??'other');setDetail(b.detail??'');setReview(false);setReason('');setError('');id.current=crypto.randomUUID();dialog.current?.showModal();if(next==='reschedule'&&notOpenYet(s,b.day))void selectDate(firstDay);}
+ function open(next:'reschedule'|'end_early'){expected.current=b.version??1;setMode(next);setData(s);setDay(b.day);setResource(b.resourceId);setExtras(bookingResources(b).filter(id=>id!==b.resourceId));setStart(b.start);setEnd(b.end);setPurpose(b.purpose??'other');setDetail(b.detail??'');setContact(b.contact??null);setReview(false);setReason('');setError('');id.current=crypto.randomUUID();setOpened(true);dialog.current?.showModal();if(next==='reschedule'&&notOpenYet(s,b.day))void selectDate(firstDay);}
  function close(){fetchId.current++;dialog.current?.close();}
  async function selectDate(next:string){
   if(!next)return;
@@ -34,7 +37,7 @@ export function BookingChanges({booking:b,schedule:s,submit,loadDay,changeDay}:{
  async function save(){
   setBusy(true);setError('');
   try{
-   await submit({requestId:id.current,action:mode,bookingId:b.id,expectedVersion:expected.current,reason,...(mode==='reschedule'?{day,resourceIds:selection,start,end,purpose,detail}:{})});
+   await submit({requestId:id.current,action:mode,bookingId:b.id,expectedVersion:expected.current,reason,...(mode==='reschedule'?{day,resourceIds:selection,start,end,purpose,...(linked?{detail:PRIVATE_CONTACT,contactId:linked.id}:{detail})}:{})});
    dialog.current?.close();setMessage(mode==='reschedule'?'Reservation updated.':'Remaining time released; history retained.');
    if(mode==='reschedule')changeDay(day);
   }catch(e){setError((e as Error).message);}
@@ -45,7 +48,7 @@ export function BookingChanges({booking:b,schedule:s,submit,loadDay,changeDay}:{
   {future&&s.bookingsOpen!==false&&firstDay<=lastDay&&<button type="button" className="ui-button ui-button-quiet" onClick={()=>open('reschedule')}>Edit / reschedule</button>}
   {running&&<button type="button" className="ui-button ui-button-quiet" onClick={()=>open('end_early')}>End early</button>}
   {message&&<p role="status" className="sr-inline-status">{message}</p>}
-  <dialog ref={dialog} className="ui-sheet sr-dialog" aria-label="Change reservation" onCancel={e=>{if(busy)e.preventDefault();}}><div className="ui-sheet-body">
+  <dialog ref={dialog} className="ui-sheet sr-dialog" aria-label="Change reservation" onClose={()=>setOpened(false)} onCancel={e=>{if(busy)e.preventDefault();}}><div className="ui-sheet-body">
    <p className="ui-eyebrow">{mode==='reschedule'?'Edit reservation':'End early'}</p>
    <h2>{mode==='reschedule'?'Change your reservation':'Release remaining time'}</h2>
    <p className="ui-hint">{mode==='reschedule'?'Your original reservation stays intact unless the change succeeds.':'All selected resources release their remaining full 30-minute slots together. Elapsed time stays in the history.'}</p>
@@ -61,7 +64,8 @@ export function BookingChanges({booking:b,schedule:s,submit,loadDay,changeDay}:{
       <RoomPicker label="New end" value={end<0?'':String(end)} placeholder="Choose end" onChange={value=>setEnd(Number(value))} options={timeChoices(endOptions(data,selection,start,b.id))}/>
      </div>
      <RoomPicker fieldLabel="Purpose" label="Change purpose" value={purpose} onChange={value=>{setPurpose(value as Purpose);setDetail('');}} options={purposes.map(p=>({value:p.id,label:p.label}))}/>
-     <label className="ui-field">Private detail<input className="ui-input" aria-label="Private detail" value={detail} required maxLength={purpose==='other'?240:120} onChange={e=>setDetail(e.target.value)}/></label>
+     {opened&&b.mine&&purpose==='contact'&&<ContactChoice value={contact} onChange={next=>{setContact(next);if(!next&&detail===PRIVATE_CONTACT)setDetail('');}}/>}
+     {!linked&&<label className="ui-field">Private detail<input className="ui-input" aria-label="Private detail" value={detail} required maxLength={purpose==='other'?240:120} onChange={e=>setDetail(e.target.value)}/></label>}
     </>}
     <label className="ui-field">Reason for change<input className="ui-input" aria-label="Reason for change" value={reason} required minLength={5} maxLength={240} onChange={e=>setReason(e.target.value)}/></label>
     <div className="sr-sheet-actions">
