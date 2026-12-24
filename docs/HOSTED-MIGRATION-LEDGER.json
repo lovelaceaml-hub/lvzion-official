@@ -1898,7 +1898,7 @@
    "repository_version": "20261225070000",
    "source": "supabase/migrations/20261225070000_worship_duty_reminder_text.sql",
    "status": "applied",
-   "note": "The evening-before phone reminder can name the role, service and place of a member's own duty, behind worship_settings.duty_reminder_place (off). Same sender, recipients and one reminder per item. The switch is off; turning it on needs Anthony's yes.",
+   "note": "The evening-before phone reminder can name the role, service and place of a member's own duty, behind worship_settings.duty_reminder_place. Same sender, recipients and one reminder per item. The switch was turned on 2026-12-24 16:30 UTC by the coordinator's decision.",
    "source_sha256": "4cf04f75ad9bc400b3330e6c280b94caf0b7c655138ea24fef8dc651f6200b10",
    "hosted_version": "20261224071104",
    "applied_on": "2026-12-24",
