@@ -20,7 +20,7 @@ Status as of December 24, 2026 UTC. [AGENTS.md](../AGENTS.md) holds the standing
 
 `20261225070000_worship_duty_reminder_text.sql` was applied as hosted version `20261224071104` (169 hosted changes), with no new app build. The project coordinator decided it. It lets the evening-before phone reminder name the service and place of a duty. **Its switch is off**, so the wording is unchanged; turning it on needs Anthony's yes ([how](notifications/README.md#duty-reminders-with-the-place-switch-off)).
 
-- **Checked.** An independent review before applying found nothing blocking. Read back: both functions match the tested file, the switch is off, nothing was queued or sent, and no phone was registered. The [Live check](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/51533423312) passed.
+- **Checked.** An independent review before applying found nothing blocking. Read back: both functions match the tested file, the switch is off, nothing was queued or sent, and no phone was registered. The [Live check](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/51533423312) passed. The first sender run afterwards (07:15 UTC) answered 200 with nothing claimed or delivered.
 - **Undo.** `scripts/rollback/worship-duty-reminder-text.sql`, tested to restore the earlier functions exactly.
 - **Not checked.** A real phone receiving any reminder, and the full suite.
 
