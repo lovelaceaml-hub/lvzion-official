@@ -10,26 +10,17 @@ async function tv(page:Page,body:Record<string,unknown>,release?:()=>string){
  await page.route('**/api/display/device',route=>route.fulfill({status:200,contentType:'application/json',
   headers:release?{'X-LVZ-Release':release()}:{},body:JSON.stringify(body)}));
 }
-test('announcements from the app, then a serving board with departments and no names',async({page})=>{
+test('announcements from the app fill the notices slide',async({page})=>{
  await tv(page,packet({
   slides:[
    {id:'news-1',kind:'notices',style:'editorial',title:'Announcements',duration:8},
-   {id:'serve-1',kind:'serving',style:'editorial',title:'Serving today',duration:15},
   ],
   notices:{items:[{id:'aaaaaaaa-0001',title:'Fictional choir practice',body:'Saturday at 3 PM in the chapel.'},{id:'aaaaaaaa-0002',title:'Fictional picnic',body:null}]},
-  services:{date:'2026-12-19',services:[service]},
  }));
  await page.goto('/display');
  const news=page.getByRole('region',{name:'Announcements'});
  await expect(news.getByRole('listitem')).toHaveCount(2);
  await expect(news.getByText('Fictional choir practice')).toBeVisible();
- await page.clock.runFor(8500);
- const serving=page.getByRole('region',{name:'Serving today'});
- await expect(serving).toBeVisible();
- await expect(serving.getByText('Saturday, December 19')).toBeVisible();
- await expect(serving.getByRole('listitem')).toHaveCount(1);
- await expect(serving.getByRole('listitem')).toContainText('10:30 AM');
- await expect(serving.getByRole('listitem')).toContainText('Worship · Media');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 test('a slide with nothing to show is skipped, and the Mother\'s Love slide plays longer around services',async({page})=>{
@@ -115,7 +106,7 @@ test('the TV reloads itself at a slide change once a new release answers twice',
  await page.clock.runFor(6000);
  await expect.poll(()=>loads).toBe(2);
 });
-test('phone editor adds the announcements and serving slides and a service length for Mother\'s Love',async({page})=>{
+test('phone editor adds the announcements slide and a service length for Mother\'s Love',async({page})=>{
  await page.setViewportSize({width:390,height:844});
  const now=Date.now(),iso=(shift:number)=>new Date(now+shift).toISOString();
  const screenId='30000000-0000-4000-8000-000000000001',writes:Record<string,unknown>[]=[];
@@ -135,15 +126,14 @@ test('phone editor adds the announcements and serving slides and a service lengt
  await page.goto('/display-operations-review');
  await page.getByRole('button',{name:'Announcements',exact:true}).click();
  await expect(page.getByText('Shows notices marked “Show on the church TV”, pinned first. Group, unit and department notices stay private. The TV skips this slide when empty.')).toBeVisible();
- await page.getByRole('button',{name:'Add serving today'}).click();
- await expect(page.getByText('Shows today’s services and the departments serving, without names. The TV skips this slide when no services remain.')).toBeVisible();
+ await expect(page.getByRole('button',{name:'Add serving today'})).toHaveCount(0);
  await page.getByRole('button',{name:"Add mother's love"}).click();
  await page.getByLabel('Around services (seconds, optional)').fill('300');
  await page.getByRole('button',{name:'Save draft'}).click();
  await expect.poll(()=>writes.some(w=>w.action==='save')).toBeTruthy();
  const save=writes.find(w=>w.action==='save') as {slides:Record<string,unknown>[]};
- expect(save.slides.map(s=>s.kind)).toEqual(['notices','serving','mothers-love']);
- expect(save.slides[2].serviceDuration).toBe(300);
+ expect(save.slides.map(s=>s.kind)).toEqual(['notices','mothers-love']);
+ expect(save.slides[1].serviceDuration).toBe(300);
  // A refusal without a JSON body says what happened instead of a parsing error.
  await expect(page.getByRole('button',{name:'Save draft'})).toBeDisabled();
  await expect(page.getByLabel('Around services (seconds, optional)')).toHaveValue('300');

@@ -1,5 +1,5 @@
 import {body,reply} from '../../../../lib/server/http';
-import {NOT_READY,STARTS_LATER,parseBookingCommand} from '../../../../lib/study-rooms/domain';
+import {NEEDS_GROUP,NEEDS_GROUP_TEXT,NOT_READY,STARTS_LATER,parseBookingCommand} from '../../../../lib/study-rooms/domain';
 import {memberClient,signInRequired} from '../../../../lib/study-rooms/server';
 export const dynamic='force-dynamic';
 
@@ -12,6 +12,7 @@ function refusal(code:string|undefined,message:string,action:string):Refusal{
   :{code:'STALE_VERSION',status:409,error:'This reservation changed on another screen. Close the form and reopen the refreshed reservation.'};
  if(code==='42501'){
   if(message==='Reservations are paused')return{code:'PAUSED',status:409,error:'Reservations are paused. Cancel and End early still work.'};
+  if(message===NEEDS_GROUP)return{code:'NEEDS_GROUP',status:403,error:NEEDS_GROUP_TEXT};
   if(message==='Priority booking is not turned on')return{code:'PRIORITY_OFF',status:409,error:'Priority booking is not turned on.'};
   if(message==='Reservation manager required')return{code:'FORBIDDEN',status:403,error:'Only a room manager can do that.'};
   return{code:'FORBIDDEN',status:403,error:'Reservation access required.'};

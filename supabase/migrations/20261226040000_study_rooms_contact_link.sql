@@ -6,7 +6,9 @@
 -- 3. A linked booking stores "Private contact" where a typed name would go, so room managers, history and the
 --    calendar never hold the contact's name.
 -- 4. Links go with the other booking details after 56 days.
--- Booking stays shut until the switch dates are set: the earlier command still makes every decision about that.
+-- Booking stays shut until the switch dates are set: the booking command still makes every decision about that.
+-- The two booking functions in app_private are not touched. Only the public entry points change, so the group rule
+-- (20261226020000), its undo and this file work in any order.
 -- Rollback: scripts/rollback/study-rooms-contact-link.sql.
 begin;
 
@@ -49,10 +51,8 @@ create function public.study_room_contacts() returns jsonb
 revoke all on function app_private.study_room_contacts(),public.study_room_contacts() from public,anon,authenticated,service_role;
 grant execute on function app_private.study_room_contacts(),public.study_room_contacts() to authenticated;
 
--- The command from 20261218120000 keeps every rule. This only takes contactId off the request, checks it and saves the link.
-alter function app_private.study_room_command(jsonb) rename to study_room_command_base;
-revoke all on function app_private.study_room_command_base(jsonb) from public,anon,authenticated,service_role;
-create function app_private.study_room_command(p_command jsonb) returns jsonb
+-- The booking command keeps every rule. This only takes contactId off the request, checks it and saves the link.
+create function app_private.study_room_command_linked(p_command jsonb) returns jsonb
  language plpgsql volatile security definer set search_path='' as $$
 declare a uuid;act text;contact uuid;cmd jsonb:=p_command;result_data jsonb;b app_private.study_bookings%rowtype;
 begin
@@ -74,7 +74,7 @@ begin
    cmd:=(p_command-'contactId')||jsonb_build_object('detail','Private contact');
   end if;
  end if;
- result_data:=app_private.study_room_command_base(cmd);
+ result_data:=app_private.study_room_command(cmd);
  if act in ('reserve','takeover','reschedule') then
   select * into b from app_private.study_bookings where id=(result_data->>'bookingId')::uuid;
   if b.purpose='contact' and b.private_detail='Private contact' then
@@ -89,15 +89,15 @@ begin
  end if;
  return result_data;
 end $$;
-revoke all on function app_private.study_room_command(jsonb) from public,anon,service_role;
-grant execute on function app_private.study_room_command(jsonb) to authenticated;
+revoke all on function app_private.study_room_command_linked(jsonb) from public,anon,authenticated,service_role;
+grant execute on function app_private.study_room_command_linked(jsonb) to authenticated;
+create or replace function public.study_room_command(p_command jsonb) returns jsonb
+ language sql security invoker set search_path='' as $$select app_private.study_room_command_linked(p_command)$$;
 
 -- The schedule, plus the linked contact on the asker's own bookings. Nobody else's row ever carries it.
-alter function app_private.study_room_schedule(date) rename to study_room_schedule_base;
-revoke all on function app_private.study_room_schedule_base(date) from public,anon,authenticated,service_role;
-create function app_private.study_room_schedule(p_day date) returns jsonb
+create function app_private.study_room_schedule_linked(p_day date) returns jsonb
  language plpgsql stable security definer set search_path='' as $$
-declare result_data jsonb:=app_private.study_room_schedule_base(p_day);a uuid:=app_private.current_member_id();links jsonb;
+declare result_data jsonb:=app_private.study_room_schedule(p_day);a uuid:=app_private.current_member_id();links jsonb;
 begin
  select jsonb_object_agg(b.id,jsonb_build_object('id',c.id,'name',c.name)) into links
   from app_private.study_bookings b join app_private.study_booking_contacts l on l.booking_id=b.id
@@ -107,7 +107,9 @@ begin
    then x||jsonb_build_object('contact',links->(x->>'id')) else x end order by o)
   from jsonb_array_elements(result_data->'bookings') with ordinality t(x,o)));
 end $$;
-revoke all on function app_private.study_room_schedule(date) from public,anon,service_role;
-grant execute on function app_private.study_room_schedule(date) to authenticated;
+revoke all on function app_private.study_room_schedule_linked(date) from public,anon,authenticated,service_role;
+grant execute on function app_private.study_room_schedule_linked(date) to authenticated;
+create or replace function public.study_room_schedule(p_day date) returns jsonb
+ language sql stable security invoker set search_path='' as $$select app_private.study_room_schedule_linked(p_day)$$;
 
 commit;

@@ -33,10 +33,10 @@ export async function GET(request:NextRequest){
    needs('rooms')?todaysRooms():null,
    needs('mothers-love')?latestMothersLove():null,
    needs('notices')?tvNotices():null,
-   needs('serving')||snapshot.slides.some(s=>s.kind==='mothers-love'&&s.serviceDuration)?tvServices():null,
+   snapshot.slides.some(s=>s.kind==='mothers-love'&&s.serviceDuration)?tvServices():null,
   ]);
   // The two newer sources are sent only when used, so TVs on an older release never see an unknown field.
-  return withRelease(reply({...snapshot,rooms,mothersLove,...(needs('notices')?{notices}:{}),...(services!==null||needs('serving')?{services}:{})}));
+  return withRelease(reply({...snapshot,rooms,mothersLove,...(needs('notices')?{notices}:{}),...(services!==null?{services}:{})}));
  }catch{return withRelease(reply({paired:false}));}
 }
 function withRelease(response:Response){response.headers.set(RELEASE_HEADER,releaseId());return response;}

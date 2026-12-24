@@ -15,14 +15,14 @@ The church TV inside LV Zion Official. Managers prepare slides, approve the exac
 
 Apps, Church Display. Tabs: **Content**, **Playlist**, **Publish**, **Screens**.
 
-- **Add a slide** with one tap: Text, Picture, Video, Study rooms, Mother's Love, Announcements or Serving today (at most 32 slides). **Remove slide** deletes it from the draft; **Content type** changes it. Text slides are Announcement, Schedule (a date and up to three activities), Event (date, time, location) or Campaign, each with a presentation style.
+- **Add a slide** with one tap: Text, Picture, Video, Study rooms, Mother's Love or Announcements (at most 32 slides). **Remove slide** deletes it from the draft; **Content type** changes it. Text slides are Announcement, Schedule (a date and up to three activities), Event (date, time, location) or Campaign, each with a presentation style.
 - **Picture:** JPG, PNG or WebP up to 50 MB; "Show the whole picture" (a blurred copy fills the edges) or "Fill the screen"; optional caption.
 - **Video:** MP4 or WebM up to 50 MB; the duration is filled from the video's length. The TV plays with sound after one tap on the screen (browsers require it; a "Tap for sound" button shows when blocked) and moves on when the video ends.
 - **Study rooms:** today's bookings from the lvrooms.web.app public lobby feed, room and time only, never who booked. The booking in progress is marked "In use now", finished ones drop off, up to seven rows then "and N more later today". If the feed is down the slide says "Room bookings are not available right now." With `LVZ_ROOMS_TV_SOURCE=lvz` the slide shows lvz.app's own Study Rooms bookings instead, also room and time only; a hold looks like any other booking. It is unset until the Study Rooms switch day, and the two sources are never mixed.
 - **Mother's Love** (20 to 900 seconds, default 2 minutes) plays the [native LVZ campaign TV](https://lvz.app/mothers-love/tv) and its song. The server checks for the latest published recognition and jumps to this slide on a new arrival. The song plays during the campaign slide.
 - **Mother's Love around services** (one app plan ml-s05): an optional second length, "Around services", used from one hour before a service on the shared church calendar until one hour after it. Empty means the same length all day.
 - **Announcements** (one app plan an-p07, cd-d03 a): shows the notices a manager marked **Show on the church TV** in the Announcements app, pinned first: up to three on screen, then "and N more in lvz.app" (one alone shows large). Only notices for everyone can carry that switch, so a group, unit, department or members-only notice never reaches the TV. Titles and messages only, no links or authors. With none, the TV skips the slide. Read on the server from `tvAnnouncements()` at most once a minute.
-- **Serving today** (cd-f17, cd-d01 a): today's services from the shared church services list, each with its time, name and the departments that have someone on duty in a published Worship Duty service. Never a member's name. Finished services drop off; with none left the TV skips the slide. It shows something only once Worship Duty schedules services in lvz.app (its switch).
+- **Serving today was taken out** (December 24, 2026). Anthony had marked it no (wd-s01, December 17). No saved or published playlist used it. The database still accepts the kind, and the list of today's services stays because it sets the longer Mother's Love slide around services. To bring it back, revert that commit.
 - **Take turns:** neighbouring slides marked "Take turns" form a group, and each loop of the TV plays only the next two of the group, so every member comes around over the loops (built for the 11 Healing Concert song promos).
 - **Timing:** each slide has a duration (text 8 to 60 s, picture 5 to 300 s, video 5 to 900 s, rooms 8 to 120 s) and an optional "Show only during specific dates and times" window inside the playlist's publication window. All times are Las Vegas time.
 - **Publish:** Save draft does not publish. Approve the exact saved revision, then publish it as a new version. An approved slide can be featured for 1 to 30 minutes ("Feature approved slide", "End emphasis"). An earlier approved, unexpired publication can be restored as a new version.
@@ -41,7 +41,7 @@ Apps, Church Display. Tabs: **Content**, **Playlist**, **Publish**, **Screens**.
 
 The Study Rooms lobby feed remains the active outside source. It returns rooms and times without member details. Leave it in place until the owner completes the [Study Rooms switch](../study-rooms/README.md#getting-ready-to-replace-the-old-booking-page). At that switch, release with `LVZ_ROOMS_TV_SOURCE=lvz` and verify the lobby slide reads the native feed.
 
-Mother's Love now reads LVZ's own records. Removing the obsolete legacy fallback is a separate code change. Announcements and Serving today also read LVZ's own records.
+Mother's Love now reads LVZ's own records. Removing the obsolete legacy fallback is a separate code change. Announcements also read LVZ's own records.
 
 ## Moving typed TV notices to Announcements (an-p07)
 

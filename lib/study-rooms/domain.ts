@@ -6,7 +6,7 @@ export type Purpose='contact'|'new-member'|'other';
 export type Resource={id:string;name:string;kind:Kind;active?:boolean;version?:number};
 export type Block={start:number;end:number;label:string;resourceId?:string|null};
 export type Booking={id:string;resourceId:string;resourceIds?:string[];resourceNames?:string[];createdAt?:string;cancelledAt?:string;cancelReason?:string;day:string;start:number;end:number;state:'confirmed'|'cancelled'|'ended';version?:number;originalEnd?:number;mine:boolean;label:string;purpose?:Purpose;detail?:string;hold:boolean;/** Manager-only private note. */note?:string;/** A placed member's view of someone else's booking: short name and purpose. */shared?:boolean;/** Your own booking's linked contact. Only you ever receive it. */contact?:OwnContact};
-/** One of the member's own contacts, for the optional link on a Contact booking (20261226030000). */
+/** One of the member's own contacts, for the optional link on a Contact booking (20261226040000). */
 export type OwnContact={id:string;name:string};
 /** What a linked booking stores where a typed name would go. Room managers see this, never the contact. */
 export const PRIVATE_CONTACT='Private contact';
@@ -16,7 +16,8 @@ export type StudyNotice={id:string;kind:'released'|'changed'|'moved'|'shortened'
 export type TakeoverPreview={resourceIds:string[];planToken:string;affected:{outcome:'moved'|'shortened'|'replaced';resources:string;start:number;end:number;newEnd?:number;movesTo?:string}[]};
 export type Schedule={day:string;today:string;nowMinute:number;open:number;close:number;step:number;horizon:number;resources:Resource[];bookings:Booking[];blocks:Block[];canManage:boolean;bookingsOpen?:boolean;/** Minutes a free slot stays open after it begins; absent means none. */startGrace?:number;/** First day that can be booked here, only while it is still ahead; null or absent means no limit. */firstDay?:string|null;
  /** Both switch guards are set (20261218120000). Absent before that migration, which means ready. */ready?:boolean;
- /** Priority booking is on. */takeover?:boolean;/** The asker has a group placement, so they see short names. */placed?:boolean;notices?:StudyNotice[]};
+ /** Priority booking is on. */takeover?:boolean;/** The asker has a group placement, so they see short names. */placed?:boolean;
+ /** The asker may take a new time: placed in a group, or a leader or room manager. Absent on a database before 20261226020000, where everyone may. */canReserve?:boolean;notices?:StudyNotice[]};
 export type BookingCommand={requestId:string;action:'reserve'|'cancel'|'hold'|'reschedule'|'end_early'|'release'|'note'|'notice_seen'|'takeover_preview'|'takeover';resourceId?:string;resourceIds?:string[];day?:string;start?:number;end?:number;purpose?:Purpose;detail?:string;bookingId?:string;reason?:string;expectedVersion?:number;note?:string;noticeId?:string;planToken?:string;/** One of the booker's own contacts; the database checks it. */contactId?:string};
 
 export const purposes=[{id:'contact',label:'Contact',detail:'Contact name'},{id:'new-member',label:'New Member',detail:'Member name'},{id:'other',label:'Other',detail:'Purpose'}] as const;
@@ -54,6 +55,11 @@ export const STARTS_LATER='Booking here starts later';
 export const NOT_READY='Booking here has not opened yet';
 /** Booking here is shut until the owner sets both switch dates. Older databases have no such gate. */
 export function notReady(s:Schedule):boolean{return s.ready===false;}
+/** The database's refusal for a member with no group (20261226020000_study_rooms_group_to_reserve.sql). */
+export const NEEDS_GROUP='A group is needed to reserve';
+/** The asker sees free times but cannot take one until a leader adds them to a group. */
+export function needsGroup(s:Schedule):boolean{return s.canReserve===false;}
+export const NEEDS_GROUP_TEXT='You can reserve once a leader adds you to a group.';
 const ranks:Record<Purpose,number>={contact:3,'new-member':2,other:1};
 /** Whether a booking of this purpose may ask to take a time held by that booking. The server decides. */
 export function outranks(mine:Purpose,theirs:Purpose|undefined):boolean{return mine!=='other'&&(!theirs||ranks[mine]>ranks[theirs]);}

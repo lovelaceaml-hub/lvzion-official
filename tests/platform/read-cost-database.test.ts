@@ -51,7 +51,7 @@ const READS:Record<string,[sql:string,member:number,manager:number]>={
 // Work Mission (mpg_live_home) is a member read but needs its 2027 schedule set up to answer; it is not measured here.
 const NOT_MEMBER_PAGES=new Set(['mpg_live_home','media_team_view','module_switches','my_membership_id','signup_matches','members_not_signed_in','member_initials','member_duplicates','onboarding_drive',
  'studio_owner_summary','studio_owner_job_health','studio_workbench','mpg_owner_roster','ml_waiting','ml_tv_settings','talk_report_queue','talk_enable_shared_details',
- 'worship_song_book','concert_attendance','concert_program_full','concert_registration_report','display_management_state_r2','assistant_chat_list','worship_workspace']);
+ 'worship_song_book','concert_attendance','concert_program_full','concert_registration_report','concert_outreach_summary','display_management_state_r2','assistant_chat_list','worship_workspace']);
 // A placed member, a unit leader, a group leader, a manager, an unplaced sign-up and the owner.
 const VIEWERS=[107,101,109,102,110,111],MANAGERS=[102,111];
 

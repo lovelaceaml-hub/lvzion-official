@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import {X} from '../home-icons';
-import {bookingResources,clock,noticeSentence,purposeLabel,resourceNames,validReason} from '../../lib/study-rooms/domain';
+import {bookingResources,clock,needsGroup,noticeSentence,purposeLabel,resourceNames,validReason} from '../../lib/study-rooms/domain';
 import type {Booking,BookingCommand,Schedule} from '../../lib/study-rooms/domain';
 import {longDay} from './parts';
 import {LinkedContact} from './contact-choice';
@@ -28,7 +28,7 @@ export function BookingSheet({booking:b,schedule:s,submit,onClose,onPriority}:Pr
  const names=resourceNames(s.resources,bookingResources(b),'Resource');
  const live=b.state==='confirmed'&&(b.day>s.today||b.end>s.nowMinute);
  const canRelease=s.canManage&&!b.mine&&!b.hold&&live;
- const canPriority=!!onPriority&&!!s.takeover&&!b.mine&&!b.hold&&b.state==='confirmed'&&b.purpose!=='contact';
+ const canPriority=!!onPriority&&!!s.takeover&&!needsGroup(s)&&!b.mine&&!b.hold&&b.state==='confirmed'&&b.purpose!=='contact';
  const who=b.hold?'Unavailable':b.mine?'Your booking':b.label;
 
  async function run(command:BookingCommand,done:string){
@@ -87,7 +87,7 @@ export function NoticeList({schedule:s,submit,onReserve}:{schedule:Schedule;subm
    {n.reason&&<p className="sr-notice-reason">Reason: {n.reason}</p>}
    {error?.id===n.id&&<p role="alert" className="sr-notice-reason">{error.message}</p>}
    <div className="sr-notice-actions">
-    {n.day>=s.today&&<button type="button" className="ui-button ui-button-secondary" onClick={()=>onReserve(n.day)}>Reserve another time</button>}
+    {n.day>=s.today&&!needsGroup(s)&&<button type="button" className="ui-button ui-button-secondary" onClick={()=>onReserve(n.day)}>Reserve another time</button>}
     <button type="button" className="ui-button ui-button-quiet" disabled={Boolean(busy)} onClick={()=>{setBusy(n.id);setError(null);void submit({requestId:crypto.randomUUID(),action:'notice_seen',noticeId:n.id}).catch(()=>setError({id:n.id,message:'Could not dismiss this notice. Try again.'})).finally(()=>setBusy(''));}}>{busy===n.id?'Dismissing…':'Dismiss'}</button>
    </div>
   </article>)}

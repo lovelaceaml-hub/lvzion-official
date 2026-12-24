@@ -1,5 +1,5 @@
 import {validDate} from '../las-vegas-time.ts';
-import {addDay,clock,isPlainObject,notOpenYet,notReady,SLOT_MINUTES,startOptions,validServiceRange} from '../study-rooms/domain.ts';
+import {addDay,clock,isPlainObject,needsGroup,NEEDS_GROUP_TEXT,notOpenYet,notReady,SLOT_MINUTES,startOptions,validServiceRange} from '../study-rooms/domain.ts';
 import type {Schedule} from '../study-rooms/domain.ts';
 
 const date=(v:unknown):v is string=>typeof v==='string'&&!v.startsWith('0000')&&validDate(v);
@@ -13,6 +13,7 @@ function schedule(raw:unknown,requested:string):Schedule|null{
   !validServiceRange(raw.open,raw.close)||raw.step!==SLOT_MINUTES||!numberIn(raw.horizon,1,31)||
   !numberIn(raw.startGrace,0,29)||(raw.firstDay!==null&&!date(raw.firstDay))||
   typeof raw.ready!=='boolean'||typeof raw.bookingsOpen!=='boolean'||
+  (raw.canReserve!==undefined&&typeof raw.canReserve!=='boolean')||
   !Array.isArray(raw.resources)||!Array.isArray(raw.blocks)||!Array.isArray(raw.bookings))return null;
  const resources=new Set<string>();
  for(const item of raw.resources){
@@ -73,7 +74,7 @@ export async function readPilotRooms(requested:unknown,today:string,lookup:Looku
   return free?[`- ${r.name.replace(/\s+/g,' ').trim()} at ${free}`]:[];
  });
  if(!lines.length)return result(day,'empty',`No times are open for a new Study Rooms reservation on ${formatDay(day)}.`);
- return result(day,'open',[`Open for new reservations on ${formatDay(day)}, Las Vegas time.`,...lines].join('\n'));
+ return result(day,'open',[`${needsGroup(s)?'Free':'Open for new reservations'} on ${formatDay(day)}, Las Vegas time.${needsGroup(s)?' '+NEEDS_GROUP_TEXT:''}`,...lines].join('\n'));
 }
 
 export function pilotRoomsReply(results:readonly Result[],maxLength=3900):string{

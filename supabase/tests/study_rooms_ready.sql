@@ -58,9 +58,7 @@ select pg_temp.denied('select public.study_room_settings(null)','42501','an ordi
 
 -- 4. Owner settings.
 reset role;
--- The contact link wraps the booking command: it takes the same lock first, then calls the part that reads the pause.
-select pg_temp.pass((select strpos(d,'pg_advisory_xact_lock(741085)') between 1 and strpos(d,'study_room_command_base(cmd)') and strpos(d,'bookings_open')=0 from (select pg_get_functiondef('app_private.study_room_command(jsonb)'::regprocedure) d) x),'a booking takes the shared lock before anything else');
-select pg_temp.pass((select strpos(d,'pg_advisory_xact_lock(741085)') between 1 and strpos(d,'g.bookings_open') from (select pg_get_functiondef('app_private.study_room_command_base(jsonb)'::regprocedure) d) x),'a booking waits for the shared lock before it reads the pause');
+select pg_temp.pass((select strpos(d,'pg_advisory_xact_lock(741085)') between 1 and strpos(d,'g.bookings_open') from (select pg_get_functiondef('app_private.study_room_command(jsonb)'::regprocedure) d) x),'a booking waits for the shared lock before it reads the pause');
 select pg_temp.login(104);set local role authenticated;
 select pg_temp.pass(public.study_room_settings(null)->>'bookingsOpen'='true' and public.study_room_settings(null)->'managers'='[]'::jsonb,'owner reads the settings; no named manager grants yet');
 select pg_temp.pass(not exists(select 1 from jsonb_array_elements(public.study_room_settings(null)->'candidates') c where c->>'id' in ('44444444-4444-4444-8444-000000000104','44444444-4444-4444-8444-000000000105')),'the owner and members without an account are not offered');

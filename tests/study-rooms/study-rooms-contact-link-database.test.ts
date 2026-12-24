@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readdir,readFile} from 'node:fs/promises';
 import test from 'node:test';
 import {PGlite} from '@electric-sql/pglite';
-// The contact link on a room booking (20261226030000) and room use numbers (20261226020000), with the real Contacts
+// The contact link on a room booking (20261226040000) and room use numbers (20261226030000), with the real Contacts
 // tables. Fictional people only, in a disposable embedded database.
 const id=(n:number)=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const pilot='20261014224708_contacts_private_owner_pilot_v1.sql',STUDY='91000000-0000-4000-8000-000000000001';
@@ -11,7 +11,10 @@ const member=(n:number)=>id(100+n),auth=(n:number)=>id(200+n),session=(n:number)
 const room=(n:number)=>'92000000-0000-4000-8000-'+String(n).padStart(12,'0');
 type Row={id:string;mine:boolean;detail?:string;contact?:{id:string;name:string}};
 
-test('a contact link is checked, private to the booker and never opens booking; room use is counts for managers',async t=>{
+const groupRule='20261226020000_study_rooms_group_to_reserve.sql';
+
+// The group rule is held for a decision, so the contact link must work without it, on top of it and when it comes later.
+for(const order of ['without the group rule','after the group rule','before the group rule'] as const)test(`${order}: a contact link is checked, private to the booker and never opens booking; room use is counts for managers`,async t=>{
  const db=new PGlite();
  try{
   const all=(await readdir('supabase/migrations')).filter(p=>p.endsWith('.sql')&&p!==pilot&&!/worship_duty_(live_activation|live_setup|operations)/.test(p)).sort();
@@ -28,7 +31,12 @@ test('a contact link is checked, private to the booker and never opens booking; 
   await run('supabase/migrations/'+pilot);
   const before=async()=>(await db.query<{n:string;d:string}>(`select oid::regprocedure::text n,md5(prosrc)||coalesce(proacl::text,'') d from pg_proc where proname in ('study_room_command','study_room_schedule') order by 1`)).rows;
   let earlier:unknown=null;
-  for(const p of all.filter(p=>p>pilot)){if(p.startsWith('20261226020000'))earlier=await before();await run('supabase/migrations/'+p);}
+  for(const p of all.filter(p=>p>pilot)){
+   if(p.startsWith('20261226030000'))earlier=await before();
+   if(p!==groupRule||order==='after the group rule')await run('supabase/migrations/'+p);
+  }
+  if(order==='before the group rule')await run('supabase/migrations/'+groupRule);
+  const grouped=order!=='without the group rule';
   await db.query("insert into app_private.module_access_grants(member_id,module_id,permission,reason,granted_by,granted_at) values($1,$2,'manager','Fictional manager',$3,now())",[member(MANAGER),STUDY,member(OWNER)]);
   for(const [n,owner,name] of [[1,BOOKER,'Fictional Andrea'],[2,BOOKER,'Fictional Bruno'],[3,OTHER,'Fictional Celia'],[4,BOOKER,'Fictional Dora']] as const)
    await db.query('insert into contacts_private.records(id,owner_member_id,display_name,phone) values($1,$2,$3,$4)',[contact(n),member(owner),name,'702-555-010'+n]);
@@ -55,6 +63,17 @@ test('a contact link is checked, private to the booker and never opens booking; 
    assert.equal(await one('select app_private.study_switch_ready() v'),false);
    // Only this disposable database opens, to test the rest.
    await db.query('update app_private.study_booking_activation set first_book_day=$1::date-1,old_last_day=$1::date-2 where id',[tomorrow]);
+  });
+
+  await t.test('the group rule decides who may reserve, with or without a contact',async()=>{
+   await as(BOOKER);
+   if(grouped)for(const extra of [{},{contactId:contact(1)}])await refused(()=>book(1,900,extra),'A group is needed to reserve','42501');
+   assert.equal((await one<{canReserve?:boolean}>('select public.study_room_schedule($1::date) v',[tomorrow])).canReserve,grouped?false:undefined);
+   await admin();
+   await db.query("insert into public.age_categories(id,name) values($1,'Fictional Category')",[id(900)]);
+   await db.query("insert into public.church_groups(id,age_category_id,name) values($1,$2,'Fictional Group')",[id(901),id(900)]);
+   await db.query("insert into public.member_placements(member_id,group_id,started_at) values($1,$2,now()-interval '1 day')",[member(BOOKER),id(901)]);
+   await db.query("update public.members set status='active' where id=$1",[member(BOOKER)]);
   });
 
   let booking='';
@@ -142,6 +161,7 @@ test('a contact link is checked, private to the booker and never opens booking; 
   await t.test('the undo scripts bring the earlier functions back exactly',async()=>{
    await admin();
    await run('scripts/rollback/study-rooms-contact-link.sql');await run('scripts/rollback/study-rooms-use.sql');
+   if(order==='before the group rule')await run('scripts/rollback/study-rooms-group-to-reserve.sql');
    assert.deepEqual(await before(),earlier);
   });
  }finally{await db.close();}

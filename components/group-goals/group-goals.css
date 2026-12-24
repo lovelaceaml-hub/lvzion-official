@@ -10,6 +10,7 @@
 .gg-switchers>*{flex:1 1 200px;min-width:0}
 .gg-switchers>.gg-sections{flex:1 1 100%;margin:0}
 .gg-sections>button{flex:0 0 auto}
+@media (min-width:640px){.gg-sections>button{padding-inline:var(--lvz-space-3)}}
 .gg-section{display:flex;flex-direction:column;gap:var(--lvz-space-2);min-width:0}
 .gg-section-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--lvz-space-3);min-width:0}
 .gg-section-head .ui-section-title{margin:0;min-width:0;overflow-wrap:anywhere}
@@ -99,12 +100,13 @@ button.gg-row:hover{background:color-mix(in srgb,var(--lvz-ink) 6%,transparent)}
 .gg-reactions>button[aria-pressed="true"]{border-color:var(--lvz-accent);background:var(--lvz-accent-soft);color:var(--lvz-accent-strong);font-weight:var(--lvz-weight-bold)}
 .gg-reactions>button[aria-pressed="true"] svg{fill:currentColor}
 
-.gg-number-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--lvz-space-3)}
+.gg-number-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--lvz-space-3)}
 
 .gg-post{display:flex;flex-direction:column;gap:var(--lvz-space-2);padding:var(--lvz-space-4)}
 .gg-care-post{padding:var(--lvz-space-3) 0;border-block-start:1px solid var(--lvz-line)}
 .gg-care-post .gg-entry-head{align-items:flex-start;gap:var(--lvz-space-2)}
 .gg-care-post .gg-post-actions>button{min-height:44px}
+.gg-care-post .gg-post-actions{align-items:center}
 .gg-post[data-pinned]{border:2px solid var(--lvz-accent)}
 .gg-post[data-kind="milestone"]{background:linear-gradient(135deg,var(--lvz-tint-1),var(--lvz-tint-2))}
 .gg-post-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--lvz-space-2)}
@@ -117,7 +119,8 @@ button.gg-row:hover{background:color-mix(in srgb,var(--lvz-ink) 6%,transparent)}
 .gg-pre{white-space:pre-wrap;overflow-wrap:anywhere}
 .gg-place{display:flex;align-items:center;gap:6px;color:var(--lvz-ink-quiet);font-size:var(--lvz-text-sm)}
 .gg-event .ui-segmented{margin:0;min-height:44px;flex:1 1 220px}
-.gg-assign{min-width:160px}
+.gg-assign{display:flex;align-items:center;min-width:0}
+.gg-assign>*{margin:0}
 .gg-service{display:flex;flex-direction:column;gap:var(--lvz-space-2);padding:var(--lvz-space-3) 0;border-top:1px solid var(--lvz-line)}
 .gg-service:first-child{border-top:0}
 .gg-service .gg-actions{margin:0}
