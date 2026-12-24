@@ -1999,6 +1999,14 @@
    "status": "pending",
    "note": "Collected for the Sunday 2026-12-27 release (coordinator's decision). Speed only: the Worship Duty board and its cover list stop asking a helper for every service and duty. Two functions patched in place (worship_board, worship_cover_cells); same answer for every kind of member on the board, the schedule read, the cover asks and the leader's cover list (tests/worship-duty/worship-board-duty-once-database.test.ts). Helper calls per read on a copy the size of the live church: board 3,648 to 1,106 for a member, leader's cover list 1,628 to 109. Hosted text checked read only on 2026-12-24: both functions hold the old call exactly once. Undo: scripts/rollback/worship-board-duty-once.sql.",
    "source_sha256": "5d9e26e8a0bbf75968dc5b9de045bc61e3e07cec7b82cc5c69b1af46c76deb0f"
+  },
+  {
+   "name": "worship_manage_grant_first",
+   "repository_version": "20261227030000",
+   "source": "supabase/migrations/20261227030000_worship_manage_grant_first.sql",
+   "status": "pending",
+   "note": "Collected for the Sunday 2026-12-27 release (coordinator's decision). Speed only: worship_can_manage asks for the manager grant before it asks who manages the department. Both must still hold, so who may manage which duty is the same for every member and duty (tests/worship-duty/worship-manage-grant-first-database.test.ts). Helper calls per read for an ordinary member on a copy the size of the live church: Talk dot 456 to 204, saved Talk list 703 to 331, Our Group 764 to 476, search 483 to 253, board 1,106 to 734. Hosted text checked read only on 2026-12-24: the function is the one this change was written for. Undo: scripts/rollback/worship-manage-grant-first.sql.",
+   "source_sha256": "0aaa46349f386407ce933f93dd444abc7ddcb987b0d2cffc4bff5d70774195a7"
   }
  ],
  "warning": "Reconcile by hosted version, name and source before applying SQL. Never replay an applied change. If a historical file returns to the tree, move its existing record into entries with the original hosted version. Check both entries and unapplied_repository_migrations for held files. Do not infer current booking state from historical setup records.",

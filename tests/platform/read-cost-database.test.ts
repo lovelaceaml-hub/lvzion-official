@@ -12,8 +12,8 @@ import {mid,pad,scheduleBefore} from '../worship-duty/fast-read-fixture.ts';
 const monday=`date_trunc('week',(now() at time zone 'America/Los_Angeles')::date)::date`;
 /** Every read a member's pages make, and the most helper calls it may make: first for a member (placed, a unit
  * leader, a group leader, an unplaced sign-up), then for a Worship Duty manager or the owner.
- * Budgets are what was measured on 2026-12-23 plus a tenth and five (the board, the leader's cover list and Little's
- * Talk read were measured again on 2026-12-24, after 20261227020000). They stop a read from getting worse. The large
+ * Budgets are what was measured on 2026-12-23 plus a tenth and five (the board, the leader's cover list, Talk, Our Group and
+ * search were measured again on 2026-12-24, after 20261227020000 and 20261227030000). They stop a read from getting worse. The large
  * ones (the board, Home for a group leader) still do per-row work and should come down;
  * lower the budget in the same change that lowers the cost. */
 const READS:Record<string,[sql:string,member:number,manager:number]>={
@@ -21,29 +21,29 @@ const READS:Record<string,[sql:string,member:number,manager:number]>={
  member_module_home:['public.member_module_home()',71,74],
  notification_settings:['public.notification_settings()',45,45],
  calendar_link:['public.calendar_link()',9,9],
- talk_unread:['public.talk_unread()',507,448],
- talk_activity:['public.talk_activity()',507,446],
- talk_inbox:['public.talk_inbox(null)',254,705],
+ talk_unread:['public.talk_unread()',229,448],
+ talk_activity:['public.talk_activity()',229,446],
+ talk_inbox:['public.talk_inbox(null)',161,705],
  talk_threads:['public.talk_threads()',69,626],
  talk_preferences:['public.talk_preferences()',55,612],
  talk_alert_preferences:['public.talk_alert_preferences()',15,15],
- talk_saved_list:['public.talk_saved_list()',779,624],
+ talk_saved_list:['public.talk_saved_list()',369,624],
  talk_scheduled_list:['public.talk_scheduled_list()',14,14],
  talk_little:['public.talk_little(null)',146,1259],
  announcements_workspace:['public.announcements_workspace()',19,19],
  announcements_acknowledgment_workspace:['public.announcements_acknowledgment_workspace()',23,23],
  group_hub_workspace:['public.group_hub_workspace(null)',30,30],
- group_goals_workspace:['public.group_goals_workspace(null)',846,846],
+ group_goals_workspace:['public.group_goals_workspace(null)',529,846],
  gospel_planning_workspace:[`public.gospel_planning_workspace(${monday})`,56,872],
  preaching_workspace:[`public.preaching_workspace(${monday})`,959,493],
  study_room_schedule:['public.study_room_schedule(current_date)',35,35],
  ml_feed_member:['public.ml_feed_member(null,null)',33,33],
  study_room_contacts:['public.study_room_contacts()',12,12],
- app_search:["public.app_search('example')",536,473],
+ app_search:["public.app_search('example')",283,473],
  church_services_list:['public.church_services_list(current_date,current_date+30)',16,16],
  worship_catalog:['public.worship_catalog()',15,15],
  worship_workspace_v2:['public.worship_workspace_v2()',42,1201],
- worship_board:['public.worship_board(current_date-3,current_date+30)',1222,1429],
+ worship_board:['public.worship_board(current_date-3,current_date+30)',812,1429],
  worship_cover_asks_read:['public.worship_cover_asks_read()',16,1563],
  worship_cover_leader:['public.worship_cover_leader()',125,779],
  worship_feedback_read:['public.worship_feedback_read()',14,14],
