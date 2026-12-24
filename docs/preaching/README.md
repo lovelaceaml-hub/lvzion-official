@@ -4,7 +4,7 @@
 
 ## Current state
 
-- Live since December 18, 2026, built in the one app plan (thread A4). Slice 1 is the core (PR #186, migration `20261218220000_preaching_module`). Slice 2 adds favorites and place suggestions (migration `20261219000000_preaching_places`). Slice 3 adds Suggest teams, Cast lots and Publish week (migration `20261219010000_preaching_week`). Slice 4 adds the day-of check and joining a Partner needed session (migration `20261219021000_preaching_day`). Slice 5 adds people counts on the result and fills Our Group (migration `20261219090500_preaching_counts`, after `20261219020000_group_merge`). All five Preaching migrations are **applied** to the hosted database (December 18, 2026: the first four with deployment `dpl_2N9Ji1jvQqZ2dUoHyyB4BuhCfgNn`, `preaching_counts` with the follow-up release; see the ledger). The 290 places still wait for Anthony's review.
+- Live since December 18, 2026, built in the one app plan (thread A4). Slice 1 is the core (PR #186, migration `20261218220000_preaching_module`). Slice 2 adds favorites and place suggestions (migration `20261219000000_preaching_places`). Slice 3 adds Suggest teams, Cast lots and Publish week (migration `20261219010000_preaching_week`). Slice 4 adds the day-of check and joining a Partner needed session (migration `20261219021000_preaching_day`). Slice 5 adds people counts on the result and fills Our Group (migration `20261219090500_preaching_counts`, after `20261219020000_group_merge`). All five Preaching migrations are **applied** to the hosted database (December 18, 2026: the first four with deployment `dpl_2N9Ji1jvQqZ2dUoHyyB4BuhCfgNn`, `preaching_counts` with the follow-up release; see the ledger). The 290 public places were loaded on December 24, 2026, after Anthony's yes (9 regions, 134 areas).
 - Production starts empty: no places, sessions or availability. The old Preaching Companion data was empty, so nothing moves.
 - My Preaching left Groups & Gospel Planning on 2026-12-18 (plan choice pr-d01 a). The group parts of Gospel Planning are now inside Our Group (B1, PR #205); `/modules/gospel-planning` redirects there. The old preaching tables (`gp_private.sessions` and the rest) stay in place, unused and empty.
 
@@ -12,7 +12,7 @@
 
 - pr-d01 a: Preaching is its own module, lifted out of Gospel Planning.
 - pr-d02 a, pr-d05 b: a member's own plan is official at once; the leaders of every member in it review it afterwards (Looks good, or Do not approve with a reason the partners see).
-- pr-d03 a: load the 290 public places from the old app only after Anthony reviews the list (a named request to the coordinator, not done yet).
+- pr-d03 a: load the 290 public places from the old app after Anthony reviews the list. Done December 24, 2026: he chose "Load all 290 now".
 - pr-d04 c: partners may come from any group. The partner list shows names only.
 - s02 yes: counts recorded with a result fill Our Group (slice 5). s01, s03, s04, s05 no.
 - Not answered yet, recommended option in use: pr-d06 c (LV Mission stays out), pr-d07 a, pr-d08 a, pr-d09 a (counts fill that day's Our Group number and lock it for those members), pr-d10 a (either group's leader reviews a cross-group plan), pr-d11 a (one notice per new member plan).
@@ -77,4 +77,4 @@ To roll it back, remove the rename trigger and its function and restore `preach_
 
 ## Still to build
 
-- The 290 place list waits for Anthony's review (`/mnt/project-files/preaching/places-to-review.md` in the project files, sent to the coordinator as a named request). A loader comes after his yes.
+- Nothing from the plan. The 290 places were loaded on December 24, 2026, through the owner's `preach_act_place_add` in one transaction per half, skipping any label already active, with an audit row for each. Managers edit or retire places in the app from here on.
