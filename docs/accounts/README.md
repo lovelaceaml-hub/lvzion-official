@@ -1,13 +1,13 @@
 # Accounts and the onboarding drive
 
-Phase 0 of the one app plan ([plan](../plans/ONE-CHURCH-APP.md); plan page tab "Accounts and members"). Every member gets one lvz.app account before any old app switches over. Built and released December 18, 2026 (see the status at the end).
+Phase 0 of the one app plan ([plan](../plans/ONE-CHURCH-APP.md); plan page tab "Accounts and members"). Every member gets one lvz.app account before any old app switches over. Live since December 18, 2026. Current counts: [handoff](../HANDOFF.md#open-items).
 
 ## What changed
 
 - **Sign-in no longer runs a Concert step.** Linking a concert ticket someone registered with the member's email now happens when the member opens the Concert app (`linkConcertRegistration` in `lib/concert/routes.ts`), best effort as before.
 - **The shared sign-in page has no Concert link or Concert styles.** Signing in for the Concert app (`/sign-in?continue=concert`) goes to Concert's own page, `/concert/sign-in`, which keeps the Concert look and the "Set up a concert registration account" link.
 - **Leader forms never make a change twice.** Tapping again after a dropped connection resends the same request (onboarding panel forms).
-- **Smaller avatar lookup.** The header reads only the member's initials (`member_initials()`), falling back to the old workspace read until the migration is applied.
+- **Smaller avatar lookup.** The header reads only the member's initials (`member_initials()`).
 - **The owner keeps at least one administrator appointment.** A database guard refuses ending or removing the owner's last member administrator, technical administrator or department administrator appointment, so owner-everywhere access is not lost by mistake.
 - **Invitation email wording** no longer promises the link works for the full 24 hours.
 
@@ -119,14 +119,9 @@ Written before any real roster change, as the written rules require. It holds no
 3. **Several wrong merges, or a mistake undo cannot fix:** the nightly encrypted backup ([BACKUP.md](../BACKUP.md)) holds the whole database as it was before. A restore needs Anthony's yes each time; restore into a new project, read the affected rows, and correct production by hand rather than restoring over it.
 4. **Before any history import** (the Worship Duty move): run the roster check, merge or explain every pair, and approve the Match list. Prepare and validate the private map with the [handoff checklist](#hand-the-approved-match-list-to-the-worship-duty-importer).
 
-### Roster check on the live records (December 18, 2026)
-
-Read-only, counts only, run against the hosted database before the Duplicates screen exists there: 75 active records (all placed in a group), 3 new signups waiting for a leader, 0 inactive; 1 active record has a working login; 74 active records have no private email or phone on file, so duplicates can only be found by name for now. **2 possible duplicates, both by name:** in each, an active record with no login and a new signup with the same name and a login, waiting for a leader. Neither pair has two logins. One pair can be merged now that the screen is live; in the other, the new signup holds Healing Concert tickets and a registration, which the merge now moves with it. Both pairs were merged on December 23 on Anthony's instruction (see [Status](#status)).
-
 ## Not built yet (next steps in the plan)
 
-- Real signed-in checks on phones and the real TV (ac-p01).
-- Moving demo code out of the live app (ac-f30): checked on December 18, 2026; it is only imported by the preview pages, which production redirects to sign-in, so it was left as it is.
+- Real signed-in checks on phones (ac-p01).
 
 ## Database
 
@@ -142,8 +137,8 @@ Migration `supabase/migrations/20261225010000_first_sign_in.sql` (applied Decemb
 
 ## Status
 
-**December 23, later.** 59 members without a login (54 active, five Unassigned) now have a prepared one, on Anthony's instruction, using the emails they gave with their Concert RSVP. No password was set and nothing was emailed; each person chooses a password from the link they ask for. 21 records still have no login. The first sign-in page and suggested matches above went live at 21:41 UTC. They were tested on a private copy with fictional people, including 67 people signing in on one network. On the live site one real password link, for the owner's own login, arrived and opened the page for choosing a password.
+Current counts of logins and sign-ins are in the [handoff](../HANDOFF.md#open-items). What was done, all on Anthony's instruction and with no invitation sent:
 
-**December 23.** 75 active members, 3 with a working login. Nine records are Unassigned: one signup and eight serving members added on Anthony's instruction with no group and no login. A leader places each one in Manage before duties can be attached. The Match list has 49 of 60 names confirmed, 1 left out and 10 open. The two signups that shared a name with an active record were merged into it, moving their logins, contacts and one Concert ticket; both can be undone in Manage, Duplicates. Anthony directed these changes, and they were applied through the database with the same checks and audit records as the screens ([ledger entries](../HOSTED-MIGRATION-LEDGER.json) `serving_members_without_group` and `duty_name_matches_and_signup_merges`). No duties are attached and no invitations have been sent. The name by name review is kept outside Git.
-
-**December 21.** Invite several members is available to authorized managers. Eligibility is rechecked before sending and activation. Opening the form sends nothing. No invitations or account merges were made during rollout. The owner loaded the 60 source spellings into the Match list for review. A match never creates a sign-in.
+- **December 21.** Invite several members was switched on, and the owner loaded the 60 source spellings into the Match list.
+- **December 23.** 49 of the 60 names were confirmed, 1 left out and 10 are open. Two signups were merged into the active records with the same name, moving their logins, contacts and one Concert ticket. Eight serving members were added with no group and no login, so a leader places each one before duties can be attached. The changes used the same checks and audit records as the screens ([ledger entries](../HOSTED-MIGRATION-LEDGER.json) `serving_members_without_group` and `duty_name_matches_and_signup_merges`).
+- **December 23, 21:41 UTC.** First sign-in went live, tested with 67 fictional people signing in on one network. 59 members (54 active, five Unassigned) got a prepared login from their Concert RSVP email, with no password and nothing emailed. 21 records had no login after that.

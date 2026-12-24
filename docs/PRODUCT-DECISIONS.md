@@ -28,7 +28,7 @@ Still in force from the original design (2026-10-14):
 
 ## Sign-in and signup
 
-- Self-service signup is on. Members register with separate first and last names, a personal email and a password; confirmed accounts start Unassigned until a leader verifies identity and membership independently and places them. Names alone never establish identity.
+- Self-service signup is on. Members give their first name, last name and email, open the emailed link and choose a password (December 23, 2026). Confirmed accounts start Unassigned until a leader verifies identity and membership independently and places them. Names alone never establish identity.
 - Password minimum is six characters (maximum 128), the same for signup, invitations and recovery. The owner chooses his own password; no invented credentials or shared email identities.
 - Sign-in accepts an email or an invitation username without revealing whether an account exists.
 - Existing unlinked member records are invited, never duplicated.
@@ -40,7 +40,7 @@ Still in force from the original design (2026-10-14):
 - **Apps in the header.** Search and Apps sit in one pill on the right. The Apps list shows only what the server authorizes.
 - Phone first. Home shows the member's week, notifications and up to eight favorite apps; Profile is in the header and More. Activity detail opens in an accessible bottom sheet. Initial setup is short and skippable.
 - Notifications stay generic: the database stores no notice body or private email, and members mark only their own notices read. Detailed previews and optional push need a separate confidentiality review first.
-- Launch in English with room for translation later. No universal search. Offline use is limited to a neutral offline page.
+- Launch in English with room for translation later. Search covers everything the member can already open (tk-d19, December 2026; [how](PLATFORM.md#search)). Offline use is limited to a neutral offline page.
 
 ## Data and safety
 

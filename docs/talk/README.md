@@ -1,6 +1,6 @@
 # Talk
 
-Talk is lvz.app's one conversation layer, borrowed from a study of Slack (December 17, 2026) and built at Anthony's request: "also add "slack" to lvz.app" (December 17, 2026). This guide covers Slice 0 and Slice 1 of the Talk build plan (steps pl-01 to pl-10 on the plan page). Later slices built since (replies and mentions, forwarding, threads inbox, Seen by, saved items, small polls, scheduled posts) are described under How it works; phone notifications and Worship Duty cards are live too. Search is not built.
+Talk is lvz.app's one conversation layer, borrowed from a study of Slack (December 17, 2026) and built at Anthony's request: "also add "slack" to lvz.app" (December 17, 2026). It covers spaces, replies and mentions, forwarding, the threads inbox, Seen by, saved items, polls, scheduled posts, phone notifications and Worship Duty cards. Messages are found through the [app search](../PLATFORM.md#search).
 
 ## Anthony's choices that this build follows (read December 18, 2026)
 
@@ -158,4 +158,4 @@ A short version is in the [member guide](../USER-MANUAL.md#talk).
 
 - `node --experimental-strip-types --test tests/talk/talk.test.ts tests/talk/talk-database.test.ts tests/talk/talk-replies-database.test.ts` (contract, emoji, mention text; 101 database assertions on spaces, privacy, carry over, unread, files, live signal and its policy, retention, receipts; 65 more on replies one level deep, following, for you counts, @leaders and @everyone, closing, mute, 24 hour edits, 5 pins, removed messages with replies, the newest 500 replies of a long thread and the 90 day clean up).
 - `npx playwright test tests/browser/talk.spec.ts tests/browser/group-goals.spec.ts` (header button, inbox, posting, pin, links, a picture, any emoji, unread New line, edit rules, a member of another group refused; the @ picker, a reply in the side sheet, for you counts, @everyone for a leader, closed replies; Our Group's tab and lost receipt retry).
-- Fictional data only. Not yet checked: the hosted migration, a real Realtime connection, a real upload to the bucket, a physical phone.
+- Fictional data only. Not yet checked: a real upload to the bucket and two signed-in members on separate phones.

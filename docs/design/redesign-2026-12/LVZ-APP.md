@@ -1,6 +1,6 @@
 # December 2026 redesign on lvz.app
 
-Anthony's December 10, 2026 redesign of Worship Duty, carried over from worship-duty-app (PR #73, `docs/design/redesign-2026-12/`: PLAN.md, the artboards and the sheep), then widened on December 11 to the whole app except the Concert pages, with the Claude mobile app as the sample for navigation and components (frames in `docs/design/redesign-2026-12/references/claude-mobile/`).
+Anthony's December 10, 2026 redesign of Worship Duty, carried over from worship-duty-app (PR #73), then widened on December 11 to the whole app except the Concert pages, with the Claude mobile app as the sample for navigation and components (frames in `docs/design/redesign-2026-12/references/claude-mobile/`).
 
 ## Compact core apps
 

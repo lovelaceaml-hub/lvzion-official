@@ -169,7 +169,7 @@ Technical, group, unit and department titles are not interchangeable and grant n
 - **Plan service year** in Setup › Services reads the shared church calendar for the previous, current or next Las Vegas calendar year. Pick a month to see its recorded dates, cancelled services, unlinked services and overlapping times at the same location. The year summary counts months without active services. Use **Go to manual add** to open the existing draft form for a missing date. The preview reads existing records only.
 - Limits shown in the app: 80 services over 90 days, 120 setup services over a year, 200 active people, 500 songs.
 
-Not built, each needing its own approval: automatic fill, recurring service generation, song history analytics, push, email or calendar delivery, and configurable extra duty pairs.
+Not built, each needing its own approval: recurring service generation, View as, and email delivery.
 
 ## Asking off and covering (My Week)
 
@@ -179,12 +179,12 @@ Released December 16, 2026 with migration `20261216213000_my_week_cover`. Withou
 - **Open duties that need cover** lists empty duties and duties opened for cover, only for members who are qualified, in the department, available and not already on a duty that cannot be paired (`app_private.worship_can_cover`, the one place to change that rule). The list never says who asked off or why (a member of the same group can still see the assigned name in the service schedule, as before).
 - **In Talk** (migration `20261219090000_talk_departments`, Talk guide): opening a duty for cover also puts a live cover card with **I can cover** in the department's Talk team space; its button is this same offer. Every department also gets that space and a Sunday **This week** card that its leaders can switch off.
 - **I can cover** is an offer, not an assignment. The duty's leader sees it in Manage with **Choose (name)**, which uses the existing `resolve` or `assign` command and all its checks.
-- Leaders get the generic "Update available" line in Home, Updates. Nothing sends email, text or push.
+- Leaders get a generic notice in Home and, if they turned it on, on their phone. Nothing sends email or text.
 - Code: `components/my-week.tsx`, `lib/my-week/`, `lib/worship-duty/cover-contract.ts`, `cover-handler.ts`, `app/api/worship-duty/cover/route.ts`. Tests: `tests/my-week/my-week.test.ts`, `tests/my-week-database.test.ts`, `tests/browser/my-week.spec.ts`.
 
 ## Duty rules
 
-Eight departments, 27 duties, with stable keys (`lib/worship-duty/domain.ts`):
+Nine departments, 31 duties, with stable keys (`lib/worship-duty/domain.ts` and the catalog above):
 
 - Worship: Presider, Opening Prayer, Thanks Prayer, Closing Prayer
 - Usher Sisters: Door, Front, Back
@@ -194,11 +194,12 @@ Eight departments, 27 duties, with stable keys (`lib/worship-duty/domain.ts`):
 - Media: Booth #1 and #2
 - Parking Lot: #1 to #5
 - Offering: #1 to #6
+- Guidance Teachers (stored as `Children's Teachers`): Main Sanctuary #1 and #2, Small Sanctuary #1 and #2
 
 Scheduling rules:
 
 1. Normally one duty per person per service (not per day).
-2. The one built-in exception: exactly two duties when they are Thanks Prayer or Closing Prayer plus one usher duty (Door, Front, Back, #1 or #2). Lobby Security is not an usher for this rule. Opening Prayer never pairs. Three duties are always rejected. Any other pair needs separate recorded approval; none are seeded.
+2. The one built-in exception: exactly two duties when they are Thanks Prayer or Closing Prayer plus one usher duty (Door, Front, Back, #1 or #2). Lobby Security is not an usher for this rule. Opening Prayer never pairs. Three duties are always rejected. A Guidance Teacher place may also pair with one usher duty. The owner can approve any other pair in Manage; none are seeded.
 3. Eligibility needs active membership, active department membership, the duty qualification, Worship access and availability. A new Unassigned account is not a qualified worker.
 4. Unset weekly availability counts as available. A day off blocks that local date; a per-service exception is narrower. Evening availability covers Saturday, Tuesday and feast evenings. Manual-only members may be assigned by hand but are left out of suggestions.
 5. Changing availability, asking for a change or withdrawing a request never silently releases a duty. Stale saves fail instead of overwriting another manager. Started or cancelled services and sung song plans are protected history.

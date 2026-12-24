@@ -16,7 +16,7 @@ The app is self-contained (AGENTS.md, Anthony 2026-10-16): its own routes, data 
 ## Releasing
 
 - Automatic Git deployments are off (`vercel.json`). No previews unless asked for. Use the [staged production release gate](#staged-production-release-gate) for approved releases.
-- `vercel.json` also schedules two daily jobs, both authorized by `CRON_SECRET`: `/api/talk/maintenance` at 10:30 UTC and `/api/concert/outreach` at 17:00 UTC. The database runs its own scheduled jobs: Talk scheduled posts (every minute), the phone notification sender, Worship Duty cover requests and, once its migration is applied, concert emails still waiting (every five minutes), Mother's Love notices and the Talk weekly post (hourly).
+- `vercel.json` also schedules two daily jobs, both authorized by `CRON_SECRET`: `/api/talk/maintenance` at 10:30 UTC and `/api/concert/outreach` at 17:00 UTC. The database runs its own scheduled jobs: Talk scheduled posts (every minute), the phone notification sender, Worship Duty cover requests and concert emails still waiting (every five minutes), Mother's Love notices and the Talk weekly post (hourly).
 - Schema: hosted and repository migration versions differ. Before any SQL, read the [migration ledger](HOSTED-MIGRATION-LEDGER.json), apply only pending, tested migrations, then record them there. Never replay applied `CREATE` statements, never run a blind `db push`.
 - Concert invitation notes, Media Team, and platform cron receipts have historical hosted versions recorded in the ledger. Their restored SQL files are for clean schema construction and recovery. On an existing database, use the original hosted versions to identify them as applied.
 - Backup: an encrypted copy of the database, sign-in records and stored files goes to Anthony's Google Drive every night and is restored into a throwaway database as a check ([BACKUP.md](BACKUP.md)).
@@ -87,12 +87,12 @@ This repository is public. [Private details check](../.github/workflows/private-
 
 ### Search
 
-The header search covers the whole app (plan choice tk-d19 a, "Yes, everything you can see"). The drawer filters apps and Little chats itself and asks `POST /api/search` for the rest, which calls one database read, `public.app_search` (`supabase/migrations/20261226010000_app_search.sql`, not yet applied to the hosted database).
+The header search covers the whole app (plan choice tk-d19 a, "Yes, everything you can see"). The drawer filters apps and Little chats itself and asks `POST /api/search` for the rest, which calls one database read, `public.app_search` (`supabase/migrations/20261226010000_app_search.sql`, live since December 24, 2026).
 
 - **Finds:** people in the member's own group and, for leaders, the members they manage; the announcements the member's own list shows; messages in the member's Talk spaces; published services from yesterday to 90 days ahead; songs for presiders, song editors and the owner. Each kind uses the same access rule as its own page, inside the database.
 - **Never finds:** Contacts, prayer and care requests, student notes, Mother's Love senders, room bookings and lyrics. Add a new kind only with the page's own access rule and a case in `tests/search/app-search-database.test.ts`, which checks that an outsider finds nothing.
 - **Privacy:** the words travel in the request body, so they are not in addresses or logs, and nothing is stored.
-- **Without the database change** the drawer still searches apps and chats and says so. Undo: `scripts/rollback/app-search.sql`.
+- **If the read is unavailable** the drawer still searches apps and chats and says so. Undo: `scripts/rollback/app-search.sql`.
 
 ## Install and offline
 
@@ -174,7 +174,7 @@ from extensions.pg_stat_statements s join pg_roles r on r.oid=s.userid
 where r.rolname='authenticated' and s.query like 'WITH pgrst_source%' group by 1 having sum(s.calls)>=20 order by total_ms desc limit 40;
 ```
 
-The numbers only ever grow, so a watcher keeps the last answer and looks at the difference: new total divided by new calls is the average since last time. A read stopped by the 8 second limit is not counted here; it shows in the [failure log](#failure-log) as code `57014`. Limits used by the project's three-hourly run: tell the coordinator when a read with at least 5 new calls averages over 1,000 ms, when any `lvz-failure` line carries `57014` or a status of 500 or more, or when the newest Live check run failed. If a read's calls went down, the statistics were reset: keep the new answer and compare next time. Nothing is stored in the app's database for this, and nothing runs against the live site.
+The numbers only ever grow, so a watcher keeps the last answer and looks at the difference: new total divided by new calls is the average since last time. A read stopped by the 8 second limit is not counted here; it shows in the [failure log](#failure-log) as code `57014`. Limits used by the project's twice-daily run: tell the coordinator when a read with at least 5 new calls averages over 1,000 ms, when any `lvz-failure` line carries `57014` or a status of 500 or more, or when the newest Live check run failed. If a read's calls went down, the statistics were reset: keep the new answer and compare next time. Nothing is stored in the app's database for this, and nothing runs against the live site.
 
 ## Known security advisor findings
 
