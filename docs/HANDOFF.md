@@ -104,9 +104,9 @@ Signed-in members can open approved apps, including members awaiting placement. 
 | Study Rooms | [/modules/study-rooms](https://lvz.app/modules/study-rooms) | 2026-10-14 | [Study Rooms](study-rooms/README.md) | A real signed-in booking; a group leader using Who can book |
 | Contacts | [/modules/contacts](https://lvz.app/modules/contacts) | 2026-10-14 (owner only), every member since 2026-10-24 | [Contacts](contacts/README.md) | A non-owner member's workspace on lvz.app |
 | Work Mission · Morning Prayer | [/modules/work-mission-prayer](https://lvz.app/modules/work-mission-prayer) | 2026-10-14 | [Work Mission](morning-prayer/README.md) | A member joining a real meeting |
-| Church Display | [/modules/continuous-display](https://lvz.app/modules/continuous-display), TV at [/display](https://lvz.app/display) | 2026-10-14; pictures, videos, rooms and Mother's Love since 2026-11-13; Announcements and Serving today slides released 2026-12-18 | [Church Display](continuous-display/README.md) | A paired physical TV |
+| Church Display | [/modules/continuous-display](https://lvz.app/modules/continuous-display), TV at [/display](https://lvz.app/display) | 2026-10-14; pictures, videos, rooms and Mother's Love since 2026-11-13; Announcements slides released 2026-12-18 | [Church Display](continuous-display/README.md) | A paired physical TV |
 | Worship Duty | [/modules/worship-duty](https://lvz.app/modules/worship-duty) | 2026-10-24 | [Worship Duty](worship-duty/README.md) | A member reading an assigned duty in LVZ |
-| Event Invitation and Registration | [/modules/concert](https://lvz.app/modules/concert), public [/concert/rsvp](https://lvz.app/concert/rsvp) | 2026-11-12 | [Concert](concert/README.md) | Whether the thank-you and survey went out after the December 6 concert |
+| Event Invitation and Registration | [/modules/concert](https://lvz.app/modules/concert), public [/concert/rsvp](https://lvz.app/concert/rsvp) | 2026-11-12 | [Concert](concert/README.md) | Delivery of the thank-you emails to inboxes (229 marked sent) |
 | Mother's Love | [Feed](https://lvz.app/mothers-love) and [app](https://lvz.app/modules/mothers-love) | Handover complete December 22 UTC | [Mother's Love](mothers-love/README.md) | A real recognition submitted after the switch and a physical TV |
 | Media Team | [/modules/media-team](https://lvz.app/modules/media-team) | Restored 2026-12-18 | [Media Team](media-team/README.md) | A live task and review with different participants |
 | Our Group | [/modules/group-goals](https://lvz.app/modules/group-goals) | 2026-12-02 | [Our Group](group-goals/README.md) | A real group using it |
@@ -124,6 +124,7 @@ Groups & Gospel Planning became part of Our Group and Preaching on December 18. 
 - **Worship Duty.** Finish matching names, then plan a separate writer cutover. Edits stay in the existing duty app until then. [Reconciliation](worship-duty/README.md#production-reconciliation)
 - **Work Mission.** Each team's leaders enter their first 2027 dates and Zoom link. [Setup runbook](morning-prayer/SWITCH-RUNBOOK.md)
 - **Preaching.** All 290 public places are loaded on the hosted database (December 24, 2026, after Anthony's yes): 9 regions, 134 areas, one `place.add` audit row each, added as the owner. [Preaching guide](preaching/README.md)
+- **Mass email limit.** 100 of the 220 concert day-before reminders were never sent; all 229 thank-you emails are marked sent (checked December 24). The cause is not recorded, and the 100 a day mail limit is a likely one. Settle this before any mass email ([concert guide](concert/README.md)).
 - **Real devices.** Signed-in checks for every app (last column above), a phone receiving a notification, a subscribed calendar, a physical Duo and the lobby TV.
 - **Approved one-time data moves** follow the dated exceptions in [AGENTS.md](../AGENTS.md). Every run on the hosted database needs Anthony's yes for that run.
 

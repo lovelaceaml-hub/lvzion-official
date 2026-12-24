@@ -11,7 +11,6 @@ const PAGE_RETURNS=[
  ['members-manage',MANAGE],
  ['members-people',MY_GROUP],
  ['members-profile',PROFILE],
- ['members-help-card','/members/help-card'],
  ['talk','/talk'],
  ['talk-activity','/talk/activity'],
  ['talk-saved','/talk/saved'],

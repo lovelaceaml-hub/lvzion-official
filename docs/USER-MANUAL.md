@@ -56,7 +56,7 @@ Eligible members can request an open hosting date. **Me** shows your requests an
 
 ### Church Display
 
-Managers prepare the lobby TV: add text, picture, video, study-room, Mother's Love, Announcements (from the Announcements app) and Serving today (departments, no names) slides, approve and publish the playlist, and manage screens. Other members see a notice that their account cannot manage displays. The TV page is [lvz.app/display](https://lvz.app/display). [Church Display guide](continuous-display/README.md)
+Managers prepare the lobby TV: add text, picture, video, study-room, Mother's Love and Announcements (from the Announcements app) slides, approve and publish the playlist, and manage screens. Other members see a notice that their account cannot manage displays. The TV page is [lvz.app/display](https://lvz.app/display). [Church Display guide](continuous-display/README.md)
 
 ### Worship Duty
 
@@ -151,7 +151,7 @@ Open Home, **More**, **Manage**, then **Open management tools** ([Member managem
 
 ### Match list (group leaders, pastoral staff, member administrators)
 
-**Manage › Match list** pairs each name from the old duty app with the member record it belongs to. A **Suggested** record only means the names are the same; check that it is really the same person, then tap **Confirm**, or pick the right record and tap **Match to this record**. If you are not sure, write a short reason and tap **Not this person or not sure**: the name waits in the **Queue** for another leader. The owner adds the names, can leave a name out and approves the finished list, which locks it. The top of the page shows how many members can already sign in. **Lobby help card** prints a QR that opens **Request access** for members who have no login yet.
+**Manage › Match list** pairs each name from the old duty app with the member record it belongs to. A **Suggested** record only means the names are the same; check that it is really the same person, then tap **Confirm**, or pick the right record and tap **Match to this record**. If you are not sure, write a short reason and tap **Not this person or not sure**: the name waits in the **Queue** for another leader. The owner adds the names, can leave a name out and approves the finished list, which locks it.
 
 ### Duplicates (pastoral staff, member administrators)
 

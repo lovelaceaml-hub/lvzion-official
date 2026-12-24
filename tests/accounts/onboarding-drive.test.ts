@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {loadBatches,namesFromPaste,parseDrive,parseMatchCommand,readinessLines} from '../../lib/onboarding-drive.ts';
+import {loadBatches,namesFromPaste,parseDrive,parseMatchCommand} from '../../lib/onboarding-drive.ts';
 
 const id='aaaaaaaa-aaaa-4aaa-8aaa-000000000001',req='bbbbbbbb-bbbb-4bbb-8bbb-000000000001';
 
@@ -28,8 +28,6 @@ test('the drive answer is read defensively',()=>{
   members:[{id,name:'Ava Example',status:'active',place:'Demo Group A',hasLogin:true}],
   readiness:{activeMembers:9,withLogin:4,placed:8,openInvitations:1,unassigned:0,rows:1,open:1,exceptions:0,confirmed:0,skipped:0,confirmedWithLogin:0,confirmedMembers:0}});
  assert.equal(drive.rows[0].suggestedId,id);
- assert.equal(readinessLines(drive.readiness)[0].value,'4 of 9');
- assert.equal(readinessLines(drive.readiness)[3].note,'1 still to check');
  assert.throws(()=>parseDrive({source:'worship-duty',rows:[{id,name:'X',state:'odd',version:1}],members:[],readiness:{}}),/could not be read/);
  assert.throws(()=>parseDrive(null),/could not be read/);
 });

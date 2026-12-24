@@ -8,7 +8,7 @@
 
 - Live since 2026-11-12 (migration `20261112180000_healing_concert`); later releases are listed under [Release history](#release-history). The latest concert migration is `20261204053830_concert_share_from_status`; deployment IDs after 2026-12-02 were not recorded.
 - The attendance sheet sync has been live since 2026-11-29, the lobby check-in stations since 2026-11-30 ([QR stations](../qr/README.md)).
-- The event date has passed. Whether the day-after thank-you and survey went out, and how many people answered, has not been checked in this record.
+- The event date has passed. Checked in the database on December 24, 2026: all 229 thank-you and survey emails are marked sent (December 7 and 8). Of 220 day-before reminders, 120 are marked sent and 100 were never tried (still `pending`, no attempts). The cause is not recorded; the mail plan's limit of 100 emails a day is a likely one. The reminder's sending days are over, so they stay as they are. Plan for the daily limit before any future mass email. Delivery to inboxes and the number of survey answers were not checked.
 - `LVZ_CONCERT_TOKEN_SECRET` signs tickets: never rotate it while issued tickets may still be scanned.
 - No participation score (Anthony's choice at the first release, 2026-11-12).
 

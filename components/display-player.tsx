@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useEffectEvent,useRef,useState} from 'react';
 import type{FormEvent}from'react';
-import type{DisplayNotices,DisplayRooms,DisplayServices,DisplaySlide}from'../lib/continuous-display/live-contract';
+import type{DisplayNotices,DisplayRooms,DisplaySlide}from'../lib/continuous-display/live-contract';
 import type{DisplaySnapshotR2}from'../lib/continuous-display/operations';
 import {activeDisplaySlides,churchLocal,rotationView,slidePlayable,slideSeconds}from '../lib/continuous-display/live-contract';
 import {parseDisplaySnapshotR2,overrideForDisplay,withinOperatingHours,type DisplayMotionMode}from '../lib/continuous-display/operations';
@@ -22,7 +22,6 @@ export default function DisplayPlayer(){
  const [playCount,setPlayCount]=useState(0);
  const [rooms,setRooms]=useState<DisplayRooms|null>(null);
  const [notices,setNotices]=useState<DisplayNotices|null>(null);
- const [services,setServices]=useState<DisplayServices|null>(null);
  // Self reload after a release (cd-f19): the release this page started on, and a newer one seen since.
  const release=useRef<string|null>(null);
  const newRelease=useRef<{id:string;seen:number}|null>(null);
@@ -120,7 +119,7 @@ export default function DisplayPlayer(){
  // Show the neutral welcome and forget which slide or temporary notice was on screen.
  const blank=()=>{shown.current=null;overrideActive.current=false;setSlide(null);};
  const apply=(verified:Verified)=>{
-  setMotionMode(verified.packet.motionMode);setRooms(verified.packet.rooms);setNotices(verified.packet.notices??null);setServices(verified.packet.services??null);noteMothersLove(verified.packet);
+  setMotionMode(verified.packet.motionMode);setRooms(verified.packet.rooms);setNotices(verified.packet.notices??null);noteMothersLove(verified.packet);
   current.current=verified;pending.current=null;shown.current=null;shownAt.current=performance.now();
   overrideActive.current=false;setMode('paired');setSlide(null);
  };
@@ -149,7 +148,7 @@ export default function DisplayPlayer(){
     // An active publication normally changes at the next slide boundary.
     if(!shown.current||!packet.slides.length||packet.overrideSlideId)apply(checked);
     else pending.current=checked;
-   }else {pending.current=null;current.current=checked;setMotionMode(checked.packet.motionMode);setRooms(checked.packet.rooms);setNotices(checked.packet.notices??null);setServices(checked.packet.services??null);noteMothersLove(checked.packet);}
+   }else {pending.current=null;current.current=checked;setMotionMode(checked.packet.motionMode);setRooms(checked.packet.rooms);setNotices(checked.packet.notices??null);noteMothersLove(checked.packet);}
    setMode('paired');setError('');
   }catch{
    if(!alive.current||sequence!==requestSequence.current)return;
@@ -187,13 +186,13 @@ export default function DisplayPlayer(){
    }
    // Operating periods and per-slide expiry are evaluated from the verified server clock.
    if(!withinOperatingHours(v.packet.operatingHours,now)){blank();return;}
-   const allItems=activeDisplaySlides(v.packet.slides,now).filter(s=>slidePlayable(s,v.packet,now));
+   const allItems=activeDisplaySlides(v.packet.slides,now).filter(s=>slidePlayable(s,v.packet));
    if(!allItems.length){blank();return;}
    let items=rotationView(allItems,loopCount.current);
-   // A featured Announcements or Serving today slide with nothing to show is skipped too.
+   // A featured Announcements slide with nothing to show is skipped too.
    const featured=overrideForDisplay(v.packet,now);
    if(overrideActive.current&&featured&&shown.current===featured.id&&mediaEnded.current===featured.id)failedFeature.current=featured.id+'@'+v.packet.overrideUntil;
-   const forced=featured&&slidePlayable(featured,v.packet,now)&&failedFeature.current!==featured.id+'@'+v.packet.overrideUntil?featured:null;
+   const forced=featured&&slidePlayable(featured,v.packet)&&failedFeature.current!==featured.id+'@'+v.packet.overrideUntil?featured:null;
    if(forced){
     if(!overrideActive.current||shown.current!==forced.id){
      show(forced);
@@ -256,7 +255,7 @@ export default function DisplayPlayer(){
      <button disabled={pairing||code.replace(/[–\s-]/g,'').length!==12}>{pairing?'Pairing…':'Connect'}</button>
     </form>
     {error&&<p id="cd-pair-error" role="alert" className="cd-pair-error">{error}</p>}
-   </section>:<DisplayVisual key={(slide?.id??'welcome')+(slide?.kind==='video'||slide?.kind==='mothers-love'?':'+playCount:'')} slide={slide} rooms={rooms} notices={notices} services={services} nowClock={nowClock} welcomeId={welcomeId} sound onSoundBlocked={()=>setSoundBlocked(true)}
+   </section>:<DisplayVisual key={(slide?.id??'welcome')+(slide?.kind==='video'||slide?.kind==='mothers-love'?':'+playCount:'')} slide={slide} rooms={rooms} notices={notices} nowClock={nowClock} welcomeId={welcomeId} sound onSoundBlocked={()=>setSoundBlocked(true)}
      mediaSrc={name=>'/api/display/media/'+encodeURIComponent(name)}
      onMediaEnd={()=>{if(slide)mediaEnded.current=slide.id;}}/>}
   </div>

@@ -75,17 +75,6 @@ export function parseMatchCommand(value:unknown):MatchCommand&{requestId:string}
   default:throw new Error('Invalid request.');
  }
 }
-/** Plain words for the drive numbers. */
-export function readinessLines(r:Readiness){
- return [
-  {label:'Can sign in',value:`${r.withLogin} of ${r.activeMembers}`,note:'active members with a working account'},
-  {label:'Invitations waiting',value:String(r.openInvitations),note:'sent and not used yet'},
-  {label:'Waiting for a leader',value:String(r.unassigned),note:'new signups not placed yet'},
-  {label:'Duty names matched',value:`${r.confirmed} of ${r.rows}`,note:r.exceptions?`${r.exceptions} in the queue`:r.open?`${r.open} still to check`:'all checked'},
-  {label:'Matched and signed in',value:`${r.confirmedWithLogin} of ${r.confirmedMembers}`,note:'matched people who can sign in'},
- ];
-}
-
 const ROSTER_REVIEW_RESULTS=[
  'nothing-to-attach','different-member','list-approval','renew-approval','module-unavailable','preview-passed',
  'service-unpublished','upcoming-overlap','upcoming-eligibility','upcoming-availability','upcoming-conflict','slot-conflict',
