@@ -50,11 +50,11 @@ Set `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY` and `LVZ_WORSHIP_DUTY_ENAB
 | 1 | Stop everything that writes to the duty app: ask leaders to stop editing the Sheet, hold the song tool, wait 15 minutes for the last Sheet import | No new change in the Sheet or the app |
 | 2 | Pause the duty app: Firestore document `app/writerPause`, `paused` = `true` ([details](https://github.com/lovelaceaml-hub/worship-duty-app/blob/main/docs/writer-pause.md)) | A test change is refused; reading still works |
 | 3 | Export: in worship-duty-app, `functions/scripts/export-firestore-backup.js --project lv-zion-duties --output /private/final.json`. Export twice | Both exports hold the same schedule |
-| 4 | `ROSTER refresh --backup /private/final.json RANGE` | No conflicts |
+| 4 | `ROSTER refresh --backup /private/final.json RANGE`. Read every line of `serviceChanges`: a service missing from the export would be cancelled here | Each listed service really changed in the duty app; no conflicts ([what they mean](#when-refresh-lists-a-conflict)); `namesNotListed` is 0. If not, add those names in **Manage › Match list** and settle them |
 | 5 | `ROSTER compare --backup /private/final.json RANGE` | 0 differences |
-| 6 | `node --experimental-strip-types scripts/worship-import.mjs --backup /private/final.json --match-list --place-members`: who takes which duty, departments, defaults, days away, pairs, songs | No unsettled name |
-| 7 | The owner approves the list in **Manage › Match list**, then `ROSTER attach-all` | `blocked` is empty, or each one is understood |
-| 8 | `ROSTER release-unmatched`: opens upcoming duties whose name was never confirmed. Leaders fill the listed dates. Then compare again | Only those dates differ |
+| 6 | `node --experimental-strip-types scripts/worship-import.mjs --backup /private/final.json --match-list --place-members`: who takes which duty, departments, defaults, days away, pairs, songs | No unsettled name. A name still open counts as unsettled even if a member is spelled the same |
+| 7 | The owner approves the list in **Manage › Match list**, then `ROSTER attach-all` | `blocked` is empty. Otherwise read each reason (a day away, two services at once) and settle it with that member's leader. If it cannot be settled that evening, step 8 opens that member's upcoming duties |
+| 8 | `ROSTER release-unmatched`, with `--match-id ID` for each member still blocked: opens upcoming duties whose name was never confirmed, and theirs. Run `attach-all` again for their history. Leaders fill the listed dates. Then compare again | Only those dates differ |
 | 9 | Point the duty app here: release its Hosting with "maintenance" ticked, and add `moved` = `true` and `movedOn` = `2027-01-31` to `app/writerPause` | The old address shows "Worship duties are now in lvz.app"; an old calendar address holds one note |
 | 10 | Song tool: in `config.local.json` set `songData.enabled` to `false` and `lvZion.url` to `https://lvz.app/api/worship-duty/song-ingest`, change the Keychain token, run once | The log says `lvz.app only` and `lv-zion dual-write ON (lvz.app)` |
 | 11 | Sheet: run `installHourlyCopy` once. Protect the old tabs | The tab "From lvz.app" matches this week |
@@ -72,12 +72,23 @@ Possible at any time. Decide by Wednesday, February 3; after that, more has to b
 2. List what changed here since the switch: `ROSTER compare --backup /private/final.json RANGE`, then the dates in **Schedule**. Re-enter those changes in the duty app after step 3. Song plans and requests made here are read from the screen.
 3. Remove `moved`, set `paused` to `false`, and release the duty app without "maintenance".
 4. Put the song tool's two settings and its token back. Remove the Sheet timer and the protection.
-5. Keep every record in lvz.app. The next attempt starts again at step 4 of the switch: `refresh` stops at any duty a member already holds and never overwrites it.
+5. Keep every record in lvz.app. The next attempt starts again at step 4 of the switch: `refresh` never overwrites a duty a member holds. Where the duty app now says something else it stops and lists the date. Run `compare` as well: it also shows duties that leaders gave to someone else here.
 
 `scripts/rollback/worship-switch-day.sql` removes the tools themselves. It is not needed to go back to the duty app.
 
+## When refresh lists a conflict
+
+It lists dates and duties, never names, and changes nothing until the list is empty.
+
+| Kind | Meaning | Do |
+| --- | --- | --- |
+| `cancelled-here` | Someone cancelled this service in lvz.app; the duty app still has it | Agree which is right. Cancel it in the duty app too and export again |
+| `time-taken` | Another service here already has that time | Change or cancel the other one in **Church services** |
+| `held-duty-does-not-fit` | The new kind of worship has no place for a duty already copied | Empty that duty or correct the kind in the duty app, then export again |
+| `already-attached`, `assigned-here`, `service-gone-with-members`, `service-moved-with-members` | A member already holds a duty there in lvz.app | Only after step 7, or on a second attempt. Make the change by hand in one of the two apps |
+
 ## What was rehearsed
 
-`tests/worship-duty/worship-switch-day-database.test.ts` runs steps 4 to 8 and the way back through the real scripts on made-up members: a changed name, an emptied duty, a moved, a cancelled and a new service, an unmatched name, a late change after the switch, and access refused to members. `tests/worship-duty/worship-sheet-export.test.ts` covers the Sheet copy. The duty app change and the song tool change have their own tests in those repositories.
+`tests/worship-duty/worship-switch-day-database.test.ts` runs steps 4 to 8 and the way back through the real scripts on made-up members: a changed name, an emptied duty, a moved, a cancelled and a new service, an unmatched name, a service that comes back, one given another label, times that shift along, one cancelled here, a name not on the list, a late change after the switch, and access refused to members. A separate reviewer read the database change on December 24; what it found is fixed and tested. `tests/worship-duty/worship-sheet-export.test.ts` covers the Sheet copy. The duty app change and the song tool change have their own tests in those repositories.
 
 **Not rehearsed:** the real export through steps 4 to 8 on a private copy, the Sheet script in Google, the song tool on the Mac against lvz.app, and any real member's phone. Do the first one by January 21, with Anthony's yes for using a copy of the real data.

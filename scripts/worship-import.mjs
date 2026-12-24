@@ -31,7 +31,7 @@ try{
  const data=readBackup(backup);
  const {people}=await rpc('worship_import_people',{});
  const settled=flag('--match-list')?matchNameMap(await rpc('worship_switch_matches',{})):{};
- const {ids,problems}=mapNames(namesIn(data),people,{...settled,...map});
+ const {ids,problems}=mapNames(namesIn(data),people,{...settled,...map},flag('--match-list'));
  if(value('--report'))await writeFile(outside(value('--report')),JSON.stringify({problems},null,1),{mode:0o600});
  const day=vegasToday();
  const {names:catalog}=await rpc('worship_import_compare',{p_from:day,p_to:day});

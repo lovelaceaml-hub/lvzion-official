@@ -2,13 +2,15 @@
 -- Everything here is for the server key only. Nothing runs by itself and no real record is changed by applying it.
 begin;
 
--- What a copied duty said before it was changed, emptied or opened, so a run can be read back and undone.
+-- What a copied duty said, or how a copied service stood, before a run changed it, so the run can be read back.
 create table app_private.worship_roster_hold_changes (
  id bigint generated always as identity primary key,
  service_id uuid not null references app_private.worship_services(id) on delete restrict,
- duty_id text not null, source_name text not null,
- reason text not null check(reason in ('changed','emptied','service-gone','unmatched')),
- changed_at timestamptz not null default clock_timestamp()
+ duty_id text, source_name text, before jsonb,
+ reason text not null check(reason in ('changed','emptied','service-gone','unmatched','blocked','cancelled','moved','reopened')),
+ changed_at timestamptz not null default clock_timestamp(),
+ check((reason in ('cancelled','moved','reopened'))=(duty_id is null)),
+ check((duty_id is null)=(source_name is null)), check((duty_id is null)=(before is not null))
 );
 create index worship_roster_hold_changes_service on app_private.worship_roster_hold_changes(service_id,duty_id);
 alter table app_private.worship_roster_hold_changes enable row level security;
@@ -43,14 +45,33 @@ begin
   where service_id=p_service and duty_id=p_duty and legacy_held;
 end $$;
 
--- Makes the copy equal the source for one date range: new, moved and removed services, and changed, emptied and
--- new duties. The first loader refuses any difference; this one applies it. It never touches a duty that belongs
--- to a member. Such a difference is a conflict, listed without names, and a real run stops on it.
+-- A service whose time a cancelled service still holds is not taken: the loader now looks at scheduled ones only.
+do $patch$
+declare fn regprocedure:='app_private.worship_roster_hold_load(jsonb)'::regprocedure; body text:=pg_get_functiondef(fn);
+ was text:=$t$c.starts_at=start_at and c.place='Main Sanctuary')$t$;
+ now_is text:=$t$c.starts_at=start_at and c.place='Main Sanctuary' and c.status<>'cancelled')$t$;
+begin
+ if (length(body)-length(replace(body,was,'')))/length(was)<>1 then raise exception 'The roster loader changed. Review this patch.'; end if;
+ execute replace(body,was,now_is);
+end $patch$;
+
+create function app_private.worship_roster_hold_unlisted() returns integer
+ language sql stable set search_path='' as $$
+ select count(distinct h.match_key)::int from app_private.worship_roster_holds h join app_private.worship_services s on s.id=h.service_id
+ where h.attached_at is null and s.status<>'cancelled'
+  and not exists(select 1 from app_private.onboarding_matches m where m.source='worship-duty' and m.name_key=h.match_key)
+$$;
+
+-- Makes the copy equal the source for one date range: new, moved, removed and returned services, and changed,
+-- emptied and new duties. The first loader refuses any difference; this one applies it. It never touches a duty that
+-- belongs to a member, or a service cancelled in lvz.app. Such a difference is a conflict, listed by date without
+-- names, and a real run stops on it.
 create function app_private.worship_roster_hold_refresh(p jsonb) returns jsonb
  language plpgsql security definer set search_path='' as $$
 declare dry boolean; d_from date; d_to date; reg record; item jsonb; cell record; label text; start_at timestamptz;
- conflicts jsonb:='[]'::jsonb; loaded jsonb; touched boolean;
- c_changed integer:=0; c_emptied integer:=0; c_gone integer:=0; c_moved integer:=0;
+ conflicts jsonb:='[]'::jsonb; shown jsonb:='[]'::jsonb; pending jsonb:='[]'::jsonb; waiting jsonb; todo jsonb; loaded jsonb;
+ touched boolean; was_cancelled boolean; busy boolean; unlisted integer;
+ c_changed integer:=0; c_emptied integer:=0; c_gone integer:=0; c_moved integer:=0; c_reopened integer:=0;
 begin
  if jsonb_typeof(p) is distinct from 'object' or octet_length(p::text)>8388608
    or exists(select 1 from jsonb_object_keys(p) k where k not in ('dryRun','from','to','services'))
@@ -68,27 +89,42 @@ begin
      or jsonb_typeof(s->'duties') is distinct from 'array') then
   raise exception 'A service is outside the refresh range.' using errcode='22023';
  end if;
+ -- Checked here, before any table can answer with the label itself in its error detail.
+ if exists(select 1 from jsonb_array_elements(p->'services') s,jsonb_array_elements(s->'duties') d
+   where length(btrim(coalesce(d->>'name',''))) not between 2 and 120 or d->>'name'~'[[:cntrl:]]') then
+  raise exception 'Invalid roster duty or label.' using errcode='22023';
+ end if;
  perform pg_advisory_xact_lock(741085);
  begin
   perform set_config('lvz.worship_history_import','on',true);
   for reg in
    select r.source_day,r.source_period,s.* from app_private.worship_roster_hold_services r
    join app_private.worship_services s on s.id=r.service_id
-   where r.source_day between d_from and d_to and s.status<>'cancelled' order by s.begins_at for update of s
+   where r.source_day between d_from and d_to order by s.begins_at for update of s
   loop
-   touched:=false; item:=null;
+   touched:=false; item:=null; was_cancelled:=reg.status='cancelled';
    select x into item from jsonb_array_elements(p->'services') x
     where (x->>'date')::date=reg.source_day and x->>'label'=reg.source_period limit 1;
    if item is null then
-    if exists(select 1 from app_private.worship_assignments a where a.service_id=reg.id and a.member_id is not null) then
+    if not was_cancelled and exists(select 1 from app_private.worship_assignments a where a.service_id=reg.id and a.member_id is not null) then
      conflicts:=conflicts||jsonb_build_object('date',reg.source_day,'label',reg.source_period,'kind','service-gone-with-members');
      continue;
     end if;
-    for cell in select h.duty_id from app_private.worship_roster_holds h where h.service_id=reg.id loop
+    -- Also for a service already cancelled here: a label left on it would hold up its member's match.
+    for cell in select h.duty_id from app_private.worship_roster_holds h where h.service_id=reg.id and h.attached_at is null loop
      perform app_private.worship_roster_hold_open(reg.id,cell.duty_id,'service-gone');
     end loop;
+    if was_cancelled then continue; end if;
+    insert into app_private.worship_roster_hold_changes(service_id,reason,before)
+     values(reg.id,'cancelled',jsonb_build_object('beginsAt',reg.begins_at,'worship',reg.worship_type));
     update app_private.worship_services set status='cancelled',version=version+1 where id=reg.id;
-    c_gone:=c_gone+1; continue;
+    c_gone:=c_gone+1; shown:=shown||jsonb_build_object('date',reg.source_day,'label',reg.source_period,'change','cancelled');
+    continue;
+   end if;
+   if was_cancelled and (select c.reason from app_private.worship_roster_hold_changes c
+     where c.service_id=reg.id and c.reason in ('cancelled','reopened') order by c.id desc limit 1) is distinct from 'cancelled' then
+    conflicts:=conflicts||jsonb_build_object('date',reg.source_day,'label',reg.source_period,'kind','cancelled-here');
+    continue;
    end if;
    for cell in select h.* from app_private.worship_roster_holds h where h.service_id=reg.id order by h.duty_id loop
     select btrim(x->>'name') into label from jsonb_array_elements(item->'duties') x
@@ -112,17 +148,43 @@ begin
       and not exists(select 1 from app_private.worship_roster_holds h where h.service_id=a.service_id and h.duty_id=a.duty_id)
       and exists(select 1 from jsonb_array_elements(item->'duties') x where app_private.worship_import_duty(x->>'duty')=a.duty_id)),'[]'::jsonb);
    start_at:=app_private.church_local_instant(reg.source_day,item->>'time');
-   if (start_at,btrim(item->>'worship')) is distinct from (reg.begins_at,reg.worship_type) then
-    if exists(select 1 from app_private.worship_assignments a where a.service_id=reg.id and a.member_id is not null) then
+   if was_cancelled or (start_at,btrim(item->>'worship')) is distinct from (reg.begins_at,reg.worship_type) then
+    if not was_cancelled and exists(select 1 from app_private.worship_assignments a where a.service_id=reg.id and a.member_id is not null) then
      conflicts:=conflicts||jsonb_build_object('date',reg.source_day,'label',reg.source_period,'kind','service-moved-with-members');
     else
-     update app_private.worship_services set begins_at=start_at,ends_at=start_at+(reg.ends_at-reg.begins_at),
-      worship_type=btrim(item->>'worship') where id=reg.id;
-     c_moved:=c_moved+1; touched:=true;
+     pending:=pending||jsonb_build_object('id',reg.id,'date',reg.source_day,'label',reg.source_period,'start',start_at,'worship',btrim(item->>'worship'),
+      'change',case when was_cancelled then 'reopened' else 'moved' end,'before',jsonb_build_object('beginsAt',reg.begins_at,'worship',reg.worship_type));
     end if;
    end if;
    if touched then update app_private.worship_services set version=version+1 where id=reg.id; end if;
   end loop;
+  -- One service may take the time another one leaves, so each round moves the ones whose new time is free.
+  loop
+   busy:=false; waiting:='[]'::jsonb;
+   for todo in select value from jsonb_array_elements(pending) loop
+    if exists(select 1 from app_private.church_services c join app_private.worship_services s on s.id=(todo->>'id')::uuid
+      where c.starts_at=(todo->>'start')::timestamptz and c.place='Main Sanctuary' and c.status<>'cancelled' and c.id is distinct from s.church_service_id) then
+     waiting:=waiting||jsonb_build_array(todo); continue;
+    end if;
+    begin
+     update app_private.worship_services set ends_at=(todo->>'start')::timestamptz+(ends_at-begins_at),begins_at=(todo->>'start')::timestamptz,
+      worship_type=todo->>'worship',status='published',version=version+1 where id=(todo->>'id')::uuid;
+     if todo->>'change'='reopened' then
+      update app_private.church_services c set status='scheduled',version=c.version+1,updated_at=clock_timestamp()
+       from app_private.worship_services s where s.id=(todo->>'id')::uuid and c.id=s.church_service_id and c.status='cancelled';
+      c_reopened:=c_reopened+1;
+     else c_moved:=c_moved+1; end if;
+     insert into app_private.worship_roster_hold_changes(service_id,reason,before) values((todo->>'id')::uuid,todo->>'change',todo->'before');
+     shown:=shown||jsonb_build_object('date',todo->'date','label',todo->'label','change',todo->'change');
+     busy:=true;
+    exception when check_violation then
+     conflicts:=conflicts||jsonb_build_object('date',todo->'date','label',todo->'label','kind','held-duty-does-not-fit');
+    end;
+   end loop;
+   pending:=waiting;
+   exit when not busy or jsonb_array_length(pending)=0;
+  end loop;
+  conflicts:=conflicts||coalesce((select jsonb_agg(jsonb_build_object('date',t->'date','label',t->'label','kind','time-taken')) from jsonb_array_elements(pending) t),'[]'::jsonb);
   perform set_config('lvz.worship_history_import','',true);
   if jsonb_array_length(conflicts)=0 then
    -- The first loader checks every service and cell, then adds the ones that are new.
@@ -130,30 +192,35 @@ begin
   elsif not dry then
    raise exception 'The copy has conflicts. Review a dry run first.' using errcode='23514';
   end if;
+  unlisted:=app_private.worship_roster_hold_unlisted();
   if dry then raise exception 'roster_refresh_preview' using errcode='P0001'; end if;
  exception when sqlstate 'P0001' then
   if sqlerrm<>'roster_refresh_preview' then raise; end if;
  end;
- return jsonb_build_object('dryRun',dry,'changed',c_changed,'emptied',c_emptied,'servicesGone',c_gone,'servicesMoved',c_moved,
-  'servicesAdded',loaded->'servicesCreated','dutiesAdded',loaded->'holdsCreated','conflicts',conflicts);
+ return jsonb_build_object('dryRun',dry,'changed',c_changed,'emptied',c_emptied,'servicesGone',c_gone,'servicesMoved',c_moved,'servicesReopened',c_reopened,
+  'servicesAdded',loaded->'servicesCreated','dutiesAdded',loaded->'holdsCreated','serviceChanges',shown,'namesNotListed',unlisted,'conflicts',conflicts);
 end $$;
 
 -- After the switch no other schedule can correct a leftover label, and leaders cannot edit a held duty. Opens the
--- upcoming ones whose name was never confirmed, so a leader can fill them. History keeps its labels.
-create function app_private.worship_roster_hold_release(p_dry_run boolean default true) returns jsonb
+-- upcoming ones whose name was never confirmed, and those of the confirmed matches given here because attaching them
+-- was refused, so a leader can fill them. History keeps its labels. Refused while a name is not on the match list yet.
+create function app_private.worship_roster_hold_release(p_dry_run boolean default true,p_match_ids uuid[] default '{}') returns jsonb
  language plpgsql security definer set search_path='' as $$
-declare dry boolean:=coalesce(p_dry_run,true); cell record; opened jsonb:='[]'::jsonb;
+declare dry boolean:=coalesce(p_dry_run,true); cell record; opened jsonb:='[]'::jsonb; unlisted integer;
 begin
  perform pg_advisory_xact_lock(741085);
+ unlisted:=app_private.worship_roster_hold_unlisted();
+ if unlisted>0 and not dry then raise exception 'Some names are not on the match list yet.' using errcode='23514'; end if;
  begin
   for cell in
-   select h.service_id,h.duty_id,s.period,(s.begins_at at time zone 'America/Los_Angeles')::date as service_day
+   select h.service_id,h.duty_id,s.period,(s.begins_at at time zone 'America/Los_Angeles')::date as service_day,confirmed.id is not null as blocked
    from app_private.worship_roster_holds h join app_private.worship_services s on s.id=h.service_id
+   left join app_private.onboarding_matches confirmed on confirmed.source='worship-duty' and confirmed.state='confirmed' and confirmed.name_key=h.match_key
    where h.attached_at is null and s.begins_at>clock_timestamp() and s.status<>'cancelled'
-     and not exists(select 1 from app_private.onboarding_matches m where m.source='worship-duty' and m.state='confirmed' and m.name_key=h.match_key)
+     and (confirmed.id is null or confirmed.id=any(coalesce(p_match_ids,'{}')))
    order by s.begins_at,h.duty_id
   loop
-   perform app_private.worship_roster_hold_open(cell.service_id,cell.duty_id,'unmatched');
+   perform app_private.worship_roster_hold_open(cell.service_id,cell.duty_id,case when cell.blocked then 'blocked' else 'unmatched' end);
    update app_private.worship_services set version=version+1 where id=cell.service_id;
    opened:=opened||jsonb_build_object('date',cell.service_day,'label',cell.period,'duty',cell.duty_id);
   end loop;
@@ -161,7 +228,7 @@ begin
  exception when sqlstate 'P0001' then
   if sqlerrm<>'roster_release_preview' then raise; end if;
  end;
- return jsonb_build_object('dryRun',dry,'opened',opened);
+ return jsonb_build_object('dryRun',dry,'namesNotListed',unlisted,'opened',opened);
 end $$;
 
 -- The settled match list for the switch scripts: the setup import uses these decisions instead of matching names again.
@@ -196,19 +263,19 @@ end $$;
 
 create function public.worship_roster_hold_refresh(p jsonb) returns jsonb
  language sql volatile security invoker set search_path='' as $$select app_private.worship_roster_hold_refresh(p)$$;
-create function public.worship_roster_hold_release(p_dry_run boolean default true) returns jsonb
- language sql volatile security invoker set search_path='' as $$select app_private.worship_roster_hold_release(p_dry_run)$$;
+create function public.worship_roster_hold_release(p_dry_run boolean default true,p_match_ids uuid[] default '{}') returns jsonb
+ language sql volatile security invoker set search_path='' as $$select app_private.worship_roster_hold_release(p_dry_run,p_match_ids)$$;
 create function public.worship_switch_matches() returns jsonb
  language sql stable security invoker set search_path='' as $$select app_private.worship_switch_matches()$$;
 create function public.worship_sheet_export(p_from date,p_to date) returns jsonb
  language sql stable security invoker set search_path='' as $$select app_private.worship_sheet_export(p_from,p_to)$$;
 
-revoke all on function app_private.worship_roster_hold_open(uuid,text,text) from public,anon,authenticated,service_role;
-revoke all on function app_private.worship_roster_hold_refresh(jsonb),app_private.worship_roster_hold_release(boolean),app_private.worship_switch_matches(),app_private.worship_sheet_export(date,date),
- public.worship_roster_hold_refresh(jsonb),public.worship_roster_hold_release(boolean),public.worship_switch_matches(),public.worship_sheet_export(date,date)
+revoke all on function app_private.worship_roster_hold_open(uuid,text,text),app_private.worship_roster_hold_unlisted() from public,anon,authenticated,service_role;
+revoke all on function app_private.worship_roster_hold_refresh(jsonb),app_private.worship_roster_hold_release(boolean,uuid[]),app_private.worship_switch_matches(),app_private.worship_sheet_export(date,date),
+ public.worship_roster_hold_refresh(jsonb),public.worship_roster_hold_release(boolean,uuid[]),public.worship_switch_matches(),public.worship_sheet_export(date,date)
  from public,anon,authenticated,service_role;
-grant execute on function app_private.worship_roster_hold_refresh(jsonb),app_private.worship_roster_hold_release(boolean),app_private.worship_switch_matches(),app_private.worship_sheet_export(date,date),
- public.worship_roster_hold_refresh(jsonb),public.worship_roster_hold_release(boolean),public.worship_switch_matches(),public.worship_sheet_export(date,date)
+grant execute on function app_private.worship_roster_hold_refresh(jsonb),app_private.worship_roster_hold_release(boolean,uuid[]),app_private.worship_switch_matches(),app_private.worship_sheet_export(date,date),
+ public.worship_roster_hold_refresh(jsonb),public.worship_roster_hold_release(boolean,uuid[]),public.worship_switch_matches(),public.worship_sheet_export(date,date)
  to service_role;
 notify pgrst,'reload schema';
 commit;

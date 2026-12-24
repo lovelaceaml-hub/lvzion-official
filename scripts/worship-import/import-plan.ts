@@ -9,7 +9,7 @@ type Doc=Record<string,unknown>;
 export type Person={memberId:string;name:string;status:string;departments:string[]};
 /** A private file kept outside Git: old spelling -> member id, or "skip" for someone who is not moving. */
 export type NameMap=Record<string,string>;
-export type NameProblem={name:string;reason:'unknown'|'shared'|'bad-map'|'inactive'};
+export type NameProblem={name:string;reason:'unknown'|'shared'|'bad-map'|'inactive'|'undecided'};
 export type OldService={date:string;time:string;label:string;worship:string;duties:{duty:string;name:string}[]};
 export type SourceIssue={
  date:string;label:string;
@@ -112,14 +112,16 @@ export function namesIn(data:OldData):string[]{
  return [...seen.values()].sort((a,b)=>a.localeCompare(b));
 }
 
-/** The name map check: each old name to one member, or a problem to settle in the private map. */
-export function mapNames(names:readonly string[],people:readonly Person[],map:NameMap={}):{ids:Map<string,string|null>;problems:NameProblem[]}{
+/** The name map check: each old name to one member, or a problem to settle in the private map. With onlyMap, a name
+ *  the map does not settle is a problem even when a member has the same name: someone still has to decide it. */
+export function mapNames(names:readonly string[],people:readonly Person[],map:NameMap={},onlyMap=false):{ids:Map<string,string|null>;problems:NameProblem[]}{
  const ids=new Map<string,string|null>(),problems:NameProblem[]=[],byId=new Map(people.map(p=>[p.memberId,p]));
  const given=new Map(Object.entries(map).map(([k,v])=>[nameKey(k),v]));
  for(const name of names){
   const fixed=given.get(nameKey(name));
   if(fixed==='skip'){ids.set(nameKey(name),null);continue;}
   if(fixed!==undefined){if(byId.has(fixed))ids.set(nameKey(name),fixed);else{ids.set(nameKey(name),null);problems.push({name,reason:'bad-map'});}continue;}
+  if(onlyMap){ids.set(nameKey(name),null);problems.push({name,reason:'undecided'});continue;}
   const hit=matchName(people,name);
   if('reason' in hit){ids.set(nameKey(name),null);problems.push({name,reason:hit.reason});continue;}
   if(hit.person.status!=='active')problems.push({name,reason:'inactive'});

@@ -57,6 +57,7 @@ test('the name map check settles each name once, or says why not; a private map 
  r=mapNames(names,twin,{'Gina Example':id(107),'zed nobody':'skip'});
  assert.deepEqual(r.problems,[]);assert.equal(r.ids.get(nameKey('Gina Example')),id(107));assert.equal(r.ids.get(nameKey('Zed Nobody')),null);
  assert.deepEqual(mapNames(names,people,{'Zed Nobody':id(999)}).problems,[{name:'Zed Nobody',reason:'bad-map'}]);
+ assert.ok(mapNames(['Ava Example'],people,{},true).problems.some(p=>p.reason==='undecided'),'with the match list, an undecided name is never matched by its spelling');
  const s=summary(d,mapNames(names,people).problems);
  assert.equal(s.unknownNames,1);assert.ok(!JSON.stringify(s).includes('Example'),'the printed summary has no names');
 });

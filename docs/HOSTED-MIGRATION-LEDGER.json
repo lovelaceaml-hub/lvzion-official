@@ -1945,8 +1945,8 @@
    "repository_version": "20261226050000",
    "source": "supabase/migrations/20261226050000_worship_switch_day.sql",
    "status": "pending",
-   "note": "Tools for the Worship Duty switch, server key only. One new empty table and a changed guard on held duties. No record changes when applied. Undo: scripts/rollback/worship-switch-day.sql.",
-   "source_sha256": "0ebf4ef10160101b278b90e7ac0ec8256118b9e7ab8a8a172f2999ea9489aa3e"
+   "note": "Tools for the Worship Duty switch, server key only. One new empty table, a changed guard on held duties and one narrower check in the roster loader. No record changes when applied. Undo: scripts/rollback/worship-switch-day.sql.",
+   "source_sha256": "97ff356d9f9e4f46ae5e45c50470bf9dc4564e5e02d8b61243bfec3a146f96d9"
   }
  ],
  "warning": "Reconcile by hosted version, name and source before applying SQL. Never replay an applied change. If a historical file returns to the tree, move its existing record into entries with the original hosted version. Check both entries and unapplied_repository_migrations for held files. Do not infer current booking state from historical setup records.",

@@ -124,7 +124,7 @@ Database: `worship_import_people`, `worship_import_load` (dry run by default: do
 
 ### Switch day tools (migration `20261226050000_worship_switch_day`, not applied)
 
-The plan, proposed date, steps and undo are in the [switch runbook](SWITCH-RUNBOOK.md). `scripts/worship-roster-holds.mjs` gains `refresh` (makes the copied schedule equal the duty app for a date range and stops at any duty a member already holds), `attach-all` and `release-unmatched`; `scripts/worship-import.mjs` gains `--match-list` (uses the confirmed match list). All are dry runs unless `--apply` is given. What a changed or opened label said before is kept in `worship_roster_hold_changes`.
+The plan, proposed date, steps and undo are in the [switch runbook](SWITCH-RUNBOOK.md). `scripts/worship-roster-holds.mjs` gains `refresh` (makes the copied schedule equal the duty app for a date range and stops at any duty a member already holds), `attach-all` and `release-unmatched` (with `--match-id` for a member whose match was refused); `scripts/worship-import.mjs` gains `--match-list` (uses only decided names from the match list). All are dry runs unless `--apply` is given. What a label said, or how a service stood, before a change is kept in `worship_roster_hold_changes`.
 
 **Sheet copy** (wd-d01 a): `GET /api/worship-duty/sheet-export` answers the schedule from this month for a year, only to the token `WORSHIP_SHEET_EXPORT_TOKEN` (32 or more characters; off when unset). The Sheet's script is [`google-sheets/Code.gs`](google-sheets/Code.gs). It writes one tab and nothing comes back.
 

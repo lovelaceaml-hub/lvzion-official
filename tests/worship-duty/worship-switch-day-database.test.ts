@@ -41,7 +41,7 @@ test('Worship Duty switch day, start to finish on made-up data',async t=>{
   res.setHeader('Content-Type','application/json');
   try{
    await db.exec('reset role;set role service_role');
-   const r=await db.query<{v:unknown}>(`select public."${name}"(${args.map(([k],i)=>`"${k}"=>$${i+1}`).join(',')}) v`,args.map(([,v])=>v!==null&&typeof v==='object'?JSON.stringify(v):v));
+   const r=await db.query<{v:unknown}>(`select public."${name}"(${args.map(([k],i)=>`"${k}"=>$${i+1}`).join(',')}) v`,args.map(([,v])=>v!==null&&typeof v==='object'&&!Array.isArray(v)?JSON.stringify(v):v));
    res.end(JSON.stringify(r.rows[0].v));
   }catch(e){res.statusCode=400;res.end(JSON.stringify({message:e instanceof Error?e.message:'failed'}));}
   finally{await db.exec('reset role');}
@@ -81,6 +81,10 @@ test('Worship Duty switch day, start to finish on made-up data',async t=>{
   const at=(date:string,duty:string)=>one<string|null>(`select case when a.legacy_held then 'held' when a.member_id is null then 'open' else m.display_name end v from app_private.worship_assignments a
    join app_private.worship_services s on s.id=a.service_id left join public.members m on m.id=a.member_id where (s.begins_at at time zone 'America/Los_Angeles')::date=$1::date and a.duty_id=$2`,[date,duty]);
 
+  const everything=async()=>{
+   const tables=(await db.query<{t:string}>("select format('%I.%I',schemaname,tablename) t from pg_tables where schemaname in ('app_private','public') order by 1")).rows;
+   return (await db.query<{v:string}>(`select md5(string_agg(h,'|' order by t)) v from (${tables.map(({t})=>`select '${t}' t,coalesce(md5(string_agg(x::text,'~' order by x::text)),'') h from ${t} x`).join(' union all ')}) z`)).rows[0].v;
+  };
   await t.test('weeks before: the schedule is copied; later changes show as differences the first loader refuses',async()=>{
    assert.equal((await holds('load','--backup',first,'--apply')).code,0);
    assert.equal((await holds('compare','--backup',first,...range)).code,0);
@@ -88,19 +92,23 @@ test('Worship Duty switch day, start to finish on made-up data',async t=>{
    assert.equal((await holds('load','--backup',last,'--apply')).code,1);
   });
   await t.test('step 1, bring the copy up to date: a dry run changes nothing, a real run ends with no differences',async()=>{
-   const expected={changed:1,emptied:1,servicesGone:1,servicesMoved:1,servicesAdded:1,dutiesAdded:1,conflicts:[]};
+   const expected={changed:1,emptied:1,servicesGone:1,servicesMoved:1,servicesReopened:0,servicesAdded:1,dutiesAdded:1,
+    serviceChanges:[{date:GONE,label:'Evening',change:'cancelled'},{date:MOVED,label:'Evening',change:'moved'}],namesNotListed:0,conflicts:[]};
+   const before=await everything();
    assert.deepEqual((await holds('refresh','--backup',last,...range)).out,{dryRun:true,...expected});
    assert.equal((await holds('compare','--backup',first,...range)).code,0,'the dry run left the copy as it was');
+   assert.equal(await everything(),before,'and every other table');
    assert.deepEqual((await holds('refresh','--backup',last,...range,'--apply')).out,{dryRun:false,...expected});
    assert.equal((await holds('compare','--backup',last,...range)).code,0);
-   assert.deepEqual((await holds('refresh','--backup',last,...range,'--apply')).out,{dryRun:false,changed:0,emptied:0,servicesGone:0,servicesMoved:0,servicesAdded:0,dutiesAdded:0,conflicts:[]});
-   assert.equal(await one<number>('select count(*)::int v from app_private.worship_roster_hold_changes'),3,'one changed, one emptied, one from the cancelled service');
+   assert.deepEqual((await holds('refresh','--backup',last,...range,'--apply')).out,{dryRun:false,changed:0,emptied:0,servicesGone:0,servicesMoved:0,servicesReopened:0,servicesAdded:0,dutiesAdded:0,serviceChanges:[],namesNotListed:0,conflicts:[]});
+   assert.equal(await one<number>('select count(*)::int v from app_private.worship_roster_hold_changes'),5,'three labels, and how the cancelled and the moved service stood');
    assert.equal(await one<string>(`select c.status v from app_private.church_services c where (c.starts_at at time zone 'America/Los_Angeles')::date='${GONE}'`),'cancelled');
    assert.equal(await one<string>(`select to_char(c.starts_at at time zone 'America/Los_Angeles','HH24:MI') v from app_private.church_services c where (c.starts_at at time zone 'America/Los_Angeles')::date='${MOVED}'`),'19:00');
   });
   await t.test('a held duty still cannot be cleared or taken by hand',async()=>{
+   await assert.rejects(()=>db.exec('delete from app_private.worship_assignments where legacy_held'),{code:'23514'});
    for(const set of ['member_id=null','legacy_held=false',`member_id='${member(101)}'`])
-    await assert.rejects(()=>db.exec(`update app_private.worship_assignments set ${set},version=version+1 where legacy_held`),{code:'23514'},set);
+    await assert.rejects(()=>db.exec(`update app_private.worship_assignments set ${set},version=version+1 where legacy_held`),/waiting for a match/,set);
   });
   await t.test('step 2, people and settings: refused while a name is open, then uses the confirmed matches',async()=>{
    const setup=['--backup',last,'--match-list','--place-members'];
@@ -129,9 +137,9 @@ test('Worship Duty switch day, start to finish on made-up data',async t=>{
   });
   await t.test('step 4, a name nobody confirmed becomes an open duty a leader can fill',async()=>{
    const opened=[{date:MOVED,label:'Evening',duty:'usher_1'}];
-   assert.deepEqual((await holds('release-unmatched')).out,{dryRun:true,opened});
+   assert.deepEqual((await holds('release-unmatched')).out,{dryRun:true,namesNotListed:0,opened});
    assert.equal(await at(MOVED,'usher_1'),'held');
-   assert.deepEqual((await holds('release-unmatched','--apply')).out,{dryRun:false,opened});
+   assert.deepEqual((await holds('release-unmatched','--apply')).out,{dryRun:false,namesNotListed:0,opened});
    assert.equal(await at(MOVED,'usher_1'),'open');
    const sid=await one<string>(`select id::text v from app_private.worship_services where (begins_at at time zone 'America/Los_Angeles')::date='${MOVED}'`);
    await db.query('select app_private.worship_set_assignment($1::uuid,$2::uuid,$3,$4::uuid)',[member(104),sid,'usher_1',people['Gina Example']]);
@@ -148,25 +156,68 @@ test('Worship Duty switch day, start to finish on made-up data',async t=>{
    assert.equal((await holds('refresh','--backup',path,...range,'--apply')).code,1);
    assert.equal(await at(SOON,'usher_1'),'Ava Example');
   });
+  await t.test('the awkward changes: a service that comes back, a new label at the same time, times that shift along, one cancelled here',async()=>{
+   const A=vegas(30),B=vegas(33),C=vegas(37),D=vegas(40),wide=['--from',A,'--to',D];
+   const base={...service(A,'Evening','19:30',{'Usher #1':'Ava Example'}),...service(B,'Evening','19:30',{'Usher #1':'Gina Example'}),
+    ...service(C,'Morning','09:00',{'Usher #1':'Ava Example'}),...service(C,'Afternoon','15:00',{'Usher #1':'Gina Example'}),...service(D,'Morning','09:00',{'Usher #1':'Ava Example'})};
+   const step=async(name:string,docs:object,apply=true)=>{const path=await file(name+'.json',{documents:{...settings,...docs}});return{path,...await holds('refresh','--backup',path,...wide,...(apply?['--apply']:[]))};};
+   assert.equal((await step('b0',base)).code,0);
+   assert.equal((await step('b1',{...base,...service(A,'Evening','19:30',{},{status:'cancelled'})})).out.servicesGone,1);
+   const back=await step('b2',base);
+   assert.deepEqual([back.code,back.out.servicesReopened,back.out.dutiesAdded],[0,1,1],'a cancelled service comes back with its duty');
+   assert.equal(await one<string>(`select c.status v from app_private.church_services c where (c.starts_at at time zone 'America/Los_Angeles')::date='${A}'`),'scheduled');
+   const relabelled={...base,...service(B,'Evening','19:30',{},{status:'cancelled'}),...service(B,'Afternoon','19:30',{'Usher #1':'Gina Example'}),
+    ...service(C,'Morning','15:00',{'Usher #1':'Ava Example'}),...service(C,'Afternoon','18:00',{'Usher #1':'Gina Example'})};
+   const shifted=await step('b3',relabelled);
+   assert.deepEqual([shifted.code,shifted.out.servicesGone,shifted.out.servicesAdded,shifted.out.servicesMoved],[0,1,1,2],shifted.text);
+   assert.equal((await holds('compare','--backup',shifted.path,...wide)).code,0);
+   // Someone cancels one in lvz.app: listed by date, never brought back by itself, and settled once the source agrees.
+   await db.exec(`update app_private.worship_services set status='cancelled',version=version+1 where (begins_at at time zone 'America/Los_Angeles')::date='${D}'`);
+   const here=await step('b4',relabelled,false);
+   assert.equal(here.code,2);assert.deepEqual(here.out.conflicts,[{date:D,label:'Morning',kind:'cancelled-here'}]);
+   assert.equal((await step('b5',{...relabelled,...service(D,'Morning','09:00',{},{status:'cancelled'})})).code,0);
+   assert.equal(await one<number>(`select count(*)::int v from app_private.worship_roster_holds h join app_private.worship_services s on s.id=h.service_id where s.status='cancelled' and h.attached_at is null`),0,'no label is left to hold up its member');
+  });
+  await t.test('a name not on the list stops the opening, and a refused member can still have their duties opened',async()=>{
+   const E=vegas(45),wide=['--from',E,'--to',E];
+   const path=await file('c1.json',{documents:{...settings,...service(E,'Morning','09:00',{'Usher #1':'Ava Example','Usher #2':'Newly Example'})}});
+   const added=await holds('refresh','--backup',path,...wide,'--apply');
+   assert.deepEqual([added.code,added.out.namesNotListed,added.out.dutiesAdded],[2,1,2]);
+   assert.equal((await holds('release-unmatched')).code,2);
+   assert.match((await holds('release-unmatched','--apply')).text,/not on the match list yet/);
+   assert.equal(await at(E,'usher_2'),'held');
+   await match('Newly Example',null);
+   const ava=await one<string>("select id::text v from app_private.onboarding_matches where name_key='ava example'");
+   assert.deepEqual((await holds('release-unmatched')).out.opened,[{date:E,label:'Morning',duty:'usher_2'}],'a confirmed member is left alone');
+   const both=await holds('release-unmatched','--match-id',ava!,'--apply');
+   assert.ok((both.out.opened as {date:string;duty:string}[]).some(o=>o.date===E&&o.duty==='usher_1'));
+   assert.equal(await at(E,'usher_1'),'open');
+   assert.equal(await one<string>(`select string_agg(distinct reason,',' order by reason) v from app_private.worship_roster_hold_changes where reason in ('blocked','unmatched')`),'blocked,unmatched');
+  });
   await t.test('the Sheet copy has one name per duty column; only the server may read or run any of this',async()=>{
    await db.exec('set role service_role');
    const sheet=await one<{duties:string[];rows:{date:string;time:string;names:string[]}[]}>('select public.worship_sheet_export($1::date,$2::date) v',[SOON,NEW]);
    const column=sheet!.duties.indexOf('Usher #1');
    assert.ok(column>=0);
-   assert.deepEqual(sheet!.rows.map(r=>[r.date,r.time,r.names[column],r.names.length===sheet!.duties.length]),[[SOON,'09:00','Ava Example',true],[MOVED,'19:00','Gina Example',true],[NEW,'09:00','Gina Example',true]]);
+   assert.deepEqual(sheet!.rows.filter(r=>r.date<=NEW).map(r=>[r.date,r.time,r.names[column],r.names.length===sheet!.duties.length]),[[SOON,'09:00','Ava Example',true],[MOVED,'19:00','Gina Example',true],[NEW,'09:00','Gina Example',true]]);
    await db.exec('reset role');
    await db.query("select set_config('request.jwt.claim.sub',$1,false),set_config('request.jwt.claims',$2,false)",[user(104),JSON.stringify({sub:user(104),session_id:session(104)})]);
    await db.exec('set role authenticated');
-   for(const call of ["worship_roster_hold_refresh('{}'::jsonb)",'worship_roster_hold_release(true)','worship_switch_matches()',`worship_sheet_export('${SOON}','${NEW}')`])
+   for(const call of ["worship_roster_hold_refresh('{}'::jsonb)","worship_roster_hold_release(true,'{}')",'worship_switch_matches()',`worship_sheet_export('${SOON}','${NEW}')`])
     await assert.rejects(()=>db.query('select public.'+call),{code:'42501'},call);
    await db.exec('reset role');
+   assert.equal(await one<number>(`select count(*)::int v from pg_proc p join pg_namespace n on n.oid=p.pronamespace,(values('anon'),('authenticated')) r(role)
+    where n.nspname in ('app_private','public') and p.proname in ('worship_roster_hold_refresh','worship_roster_hold_release','worship_roster_hold_open','worship_roster_hold_unlisted','worship_switch_matches','worship_sheet_export') and has_function_privilege(r.role,p.oid,'execute')`),0);
+   assert.equal(await one<boolean>("select has_table_privilege('anon','app_private.worship_roster_hold_changes','select') or has_table_privilege('authenticated','app_private.worship_roster_hold_changes','select') v"),false);
   });
   await t.test('the undo script refuses while it would lose what a label said, then restores the earlier guard',async()=>{
    const undo=await readFile('scripts/rollback/worship-switch-day.sql','utf8');
+   const text=(name:string)=>one<string>(`select prosrc v from pg_proc p join pg_namespace n on n.oid=p.pronamespace where nspname='app_private' and proname='${name}'`);
    await assert.rejects(()=>db.exec(undo),/Save worship_roster_hold_changes first/);await db.exec('rollback');
    await db.exec('delete from app_private.worship_roster_hold_changes');await db.exec(undo);
    assert.equal(await one<string|null>("select to_regprocedure('public.worship_sheet_export(date,date)')::text v"),null);
-   assert.equal(await one<boolean>("select prosrc like '%h.attached_at is not null%' v from pg_proc where proname='worship_roster_hold_guard'"),true);
+   const original=await readFile('supabase/migrations/20261224050000_worship_roster_holds.sql','utf8');
+   for(const name of ['worship_roster_hold_guard','worship_roster_hold_load'])assert.ok(original.includes((await text(name))!),name+' is exactly the earlier text');
   });
  }finally{
   if(server.listening)await new Promise(resolve=>server.close(resolve));

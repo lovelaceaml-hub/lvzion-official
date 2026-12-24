@@ -5,7 +5,8 @@
 //   node scripts/worship-roster-holds.mjs refresh --backup /private/roster.json --from YYYY-MM-DD --to YYYY-MM-DD [--apply]
 //   node scripts/worship-roster-holds.mjs attach --match-id UUID --match-version N [--apply]
 //   node scripts/worship-roster-holds.mjs attach-all [--apply]
-//   node scripts/worship-roster-holds.mjs release-unmatched [--apply]
+//   node scripts/worship-roster-holds.mjs release-unmatched [--match-id UUID ...] [--apply]
+//        --match-id also opens the upcoming duties of a confirmed match that attach-all listed as blocked
 // Switch day order: docs/worship-duty/SWITCH-RUNBOOK.md. Every --apply on the hosted database needs Anthony's yes for that run.
 import {readFile} from 'node:fs/promises';
 import {isAbsolute,relative} from 'node:path';
@@ -62,7 +63,11 @@ async function main(){
   return;
  }
  if(mode==='release-unmatched'){
-  console.log(JSON.stringify(await rpc('worship_roster_hold_release',{p_dry_run:!flag('--apply')}),null,1));
+  const ids=args.flatMap((a,i)=>a==='--match-id'?[args[i+1]]:[]);
+  if(ids.some(id=>!/^[0-9a-f-]{36}$/i.test(id??'')))throw new Error('Give the approved match ids.');
+  const result=await rpc('worship_roster_hold_release',{p_dry_run:!flag('--apply'),p_match_ids:ids});
+  console.log(JSON.stringify(result,null,1));
+  if(result.namesNotListed)process.exitCode=2;
   return;
  }
  if(!['load','compare','refresh'].includes(mode))throw new Error('Choose load, compare, refresh, attach, attach-all or release-unmatched.');
@@ -85,7 +90,7 @@ async function main(){
   if(diffs.length){console.log(JSON.stringify({sourceIssues:byKind(diffs)}));process.exitCode=2;return;}
   const result=await rpc('worship_roster_hold_refresh',{p:refreshPayload(source,from,to,!flag('--apply'))});
   console.log(JSON.stringify(result,null,1));
-  if(result.conflicts.length)process.exitCode=2;
+  if(result.conflicts.length||result.namesNotListed)process.exitCode=2;
   return;
  }
  const services=baseline.services.map(service=>({...service,duties:{
