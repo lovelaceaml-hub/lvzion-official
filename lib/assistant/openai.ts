@@ -55,10 +55,11 @@ export const openaiAi: Ai = async ({system, messages, tools}) => {
     ...(luna ? {reasoning_effort: 'none' as const} : {}),
     max_completion_tokens: 8192,
     messages: conversation,
-    tools: tools.map(tool => ({
+    // The API refuses an empty list.
+    ...(tools.length ? {tools: tools.map(tool => ({
       type: 'function',
       function: {name: tool.name, description: tool.description, parameters: tool.input_schema, strict: false},
-    })),
+    }))} : {}),
     store: false,
   });
   const choice = choices[0];

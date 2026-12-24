@@ -2,6 +2,7 @@
 node_modules/
 .next/
 .vercel/
+.studio/
 .env*
 !.env.example
 *.log

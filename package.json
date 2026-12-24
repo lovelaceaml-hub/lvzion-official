@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "npm run check && next build",
+    "build": "node scripts/studio-map.mjs && npm run check && next build",
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "node --experimental-strip-types --test 'tests/**/*.test.{ts,mjs}'",

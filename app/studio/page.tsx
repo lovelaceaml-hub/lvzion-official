@@ -20,6 +20,7 @@ function Operations({summary}: {summary: StudioSummary}) {
  const {members, matching, worshipDuty, studyRooms, workMission, mothersLove, talk, mediaTeam, concert} = summary;
  const matchingTracked = matching.confirmed + matching.open + matching.exceptions + matching.skipped;
  return <section aria-labelledby="studio-operations">
+  <Row title="Workbench" href="/studio/workbench" detail="See any page at any size, change it, and send it to be built" />
   <SectionHeader id="studio-operations" title="Operations" />
   <Row title="Member sign-in and matching" href="/members/manage" detail={<>
    <span>{members.active ? `${members.withSignIn} of ${members.active} active members can sign in` : 'No active members'}</span>
