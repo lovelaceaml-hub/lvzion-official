@@ -2,6 +2,29 @@
 
 The [Brothers and Sisters split](README.md#current-state) is live. The separate site’s schedule ends December 31. Anthony chose a fresh start in LVZ, with each team’s leaders entering its own schedule and recurring Zoom link. The older schedule and shared meeting stay on the separate site.
 
+## Where it stands, December 24
+
+**Planned: Monday, January 4, 2027. Not ready.** Everything left has to be done by the teams' leaders; no build work is open.
+
+| Needed by Sunday, January 3 | Brothers | Sisters |
+| --- | --- | --- |
+| Gathering dates for January | 0 | 0 |
+| Joining window and Zoom link | Not set | Not set |
+| Leaders appointed, with a login, signed in | 2, 1, 1 | 3, 2, 0 |
+
+The older schedule ends Thursday, December 31, and Friday, January 1 has no entry in either place. Dates come only from the official schedule, never from a draft.
+
+**The switch.**
+
+1. **By Wednesday, December 30:** one leader of each team signs in, enters January from the official schedule and saves the Zoom link (steps below). A login that is already prepared only needs [First time here](https://lvz.app/sign-up).
+2. **Sunday, January 3:** go or no-go. Each team has its January dates and link, and one member of each team joined from lvz.app on a phone.
+3. **Monday, January 4, after 7:30 AM:** the old site's front page changes to "Morning prayer is now in lvz.app", with no names (its own yes). Its GroupMe post and attendance jobs are stopped or moved with it.
+4. **Keep the same Zoom meeting and passcode** until members can sign in. Members who cannot sign in cannot see **Join** here, so each leader keeps sending the link the way they do now.
+
+**If a team is not ready on January 3,** that team keeps its present Zoom link and its leader shares the dates as today. The other team can still start. Nothing here has to be undone.
+
+**Going back.** Put the old site's page back and keep using the same Zoom link. The records entered here stay. The old site has no 2027 dates, so leaders would have to add them there.
+
 ## Set up each team
 
 1. The owner verifies the appointments under **Manage › People › Team leaders** for the selected team. Each appointed leader needs an enabled, verified sign-in linked to their existing member record and an active placement in a group. Check that at least one leader can open **Manage › Schedule** for their team before handing off setup. The owner can inspect both teams.

@@ -122,7 +122,15 @@ What moves: services (a service at the same start and label is reused; one with 
 
 Database: `worship_import_people`, `worship_import_load` (dry run by default: does everything, then rolls it back), `worship_import_compare`, `worship_import_runs` (every run recorded without names), all server key only. The assignment guard lets only the loader write a past duty without today's checks. Code: `scripts/worship-import.mjs`, `scripts/worship-compare.mjs` and `scripts/worship-import/` (never runtime code, so `tests/fresh-start.test.ts` stays as it is). Rehearsed on made-up data only: `tests/worship-duty/worship-import-plan.test.ts`, `tests/worship-duty/worship-import-database.test.ts` (dry run, real run, second run, side by side, access).
 
+### Switch day tools (migration `20261226020000_worship_switch_day`, not applied)
+
+The plan, proposed date, steps and undo are in the [switch runbook](SWITCH-RUNBOOK.md). `scripts/worship-roster-holds.mjs` gains `refresh` (makes the copied schedule equal the duty app for a date range and stops at any duty a member already holds), `attach-all` and `release-unmatched`; `scripts/worship-import.mjs` gains `--match-list` (uses the confirmed match list). All are dry runs unless `--apply` is given. What a changed or opened label said before is kept in `worship_roster_hold_changes`.
+
+**Sheet copy** (wd-d01 a): `GET /api/worship-duty/sheet-export` answers the schedule from this month for a year, only to the token `WORSHIP_SHEET_EXPORT_TOKEN` (32 or more characters; off when unset). The Sheet's script is [`google-sheets/Code.gs`](google-sheets/Code.gs). It writes one tab and nothing comes back.
+
 ### Production reconciliation
+
+**December 24.** Compared with the duty app's public schedule: 212 upcoming services and 279 duties, no differences.
 
 **December 21 Pacific.** All 401 services and 2,919 protected labels matched the corrected Firebase input. A replay produced no duplicates. The 292 upcoming services were checked against the Sheet. All 208 slots for 2027 and 297 December slots agreed. Thirteen older assignee differences with the Sheet were recorded separately. Source spelling was preserved except for removing a trailing parenthesis on October 31. The November 9 service uses its published 1 PM start. The loader uses a 120-minute default and retained the empty September 14 9 AM service.
 

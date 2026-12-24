@@ -118,7 +118,7 @@ Groups & Gospel Planning became part of Our Group and Preaching on December 18. 
 
 - **Member sign-ins.** On December 24, 57 of 75 active members have a login ready and 3 have ever signed in. No leader has ([status](accounts/README.md#status)). Nine records are Unassigned. **Manage › Members › Not signed in** shows each leader who to ask. Match list and Duplicates are in Manage ([accounts guide](accounts/README.md)). Sending invitations to real people needs Anthony's yes.
 - **Study Rooms.** The January 1 switch is deferred and no new date is set. Leave both dates unset. When a date is chosen, use the [switch checklist](study-rooms/README.md#getting-ready-to-replace-the-old-booking-page).
-- **Worship Duty.** Finish matching names, then plan a separate writer cutover. Edits stay in the existing duty app until then. [Reconciliation](worship-duty/README.md#production-reconciliation)
+- **Worship Duty switch.** January 31, 2027 is proposed, not decided. The tools, conditions, steps and undo are in the [switch runbook](worship-duty/SWITCH-RUNBOOK.md). Edits stay in the existing duty app until then. Sign-ins, department leaders and the last 10 names are what is missing. `20261226020000_worship_switch_day` is not applied.
 - **Work Mission.** Each team's leaders enter their first 2027 dates and Zoom link. [Setup runbook](morning-prayer/SWITCH-RUNBOOK.md)
 - **Preaching.** All 290 public places are loaded on the hosted database (December 24, 2026, after Anthony's yes): 9 regions, 134 areas, one `place.add` audit row each, added as the owner. [Preaching guide](preaching/README.md)
 - **Real devices.** Signed-in checks for every app (last column above), a phone receiving a notification, a subscribed calendar, a physical Duo and the lobby TV.

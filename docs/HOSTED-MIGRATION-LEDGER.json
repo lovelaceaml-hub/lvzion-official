@@ -1931,6 +1931,14 @@
    "status": "pending",
    "note": "One new read for the header search. No tables. Undo: scripts/rollback/app-search.sql.",
    "source_sha256": "0b4fd450996a16a12f31652daefdd09221ddf0f1e25e07eb70ef85d82d39d70d"
+  },
+  {
+   "name": "worship_switch_day",
+   "repository_version": "20261226020000",
+   "source": "supabase/migrations/20261226020000_worship_switch_day.sql",
+   "status": "pending",
+   "note": "Tools for the Worship Duty switch, server key only. One new empty table and a changed guard on held duties. No record changes when applied. Undo: scripts/rollback/worship-switch-day.sql.",
+   "source_sha256": "0ebf4ef10160101b278b90e7ac0ec8256118b9e7ab8a8a172f2999ea9489aa3e"
   }
  ],
  "warning": "Reconcile by hosted version, name and source before applying SQL. Never replay an applied change. If a historical file returns to the tree, move its existing record into entries with the original hosted version. Check both entries and unapplied_repository_migrations for held files. Do not infer current booking state from historical setup records.",
