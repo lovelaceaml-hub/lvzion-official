@@ -2,13 +2,18 @@
 
 Status as of December 24, 2026 UTC. [AGENTS.md](../AGENTS.md) holds the standing rules and Anthony's dated decisions. This page says what is live, what has never been checked and what is open. Hosting, release steps, settings and checks are in [PLATFORM.md](PLATFORM.md). Each app's detail is in its own [guide](README.md#apps).
 
-## Waiting for release
-
-- **Who has not signed in yet** (December 24, 2026). **Manage › Members** gets a **Not signed in** view for the members a leader already manages, and one sign-in link to share ([guide](accounts/README.md#who-has-not-signed-in-yet-manage--members)). Apply `20261225080000_members_not_signed_in.sql` before the build; it adds one read and changes nothing else.
-
 ## Current release
 
-**December 24, 2026 03:37 UTC.** Both production domains run [`51178f0d`](https://github.com/lovelaceaml-hub/lvzion-official/commit/51178f0d99793b6fdb523300694db74418b001ae) on `dpl_DKSz8bx3t76PjL7FhPiYjb42vT5E`. The rollback is `dpl_AMSV1YMBamZduQq3QyTGJvZE6MGi` (`a7610eb4`), which works with the database change in place. The project coordinator decided this release. Anthony said yes to the test login on December 24 ("Do it. Complete it").
+**December 24, 2026 07:20 UTC.** Both production domains run [`cbc843ab`](https://github.com/lovelaceaml-hub/lvzion-official/commit/cbc843abbb92f0425f63657591bce1f1b7e7ef1c) on `dpl_CQQCHFDkDDeUJ5QX5HFBzkqtNqD8`. The rollback is `dpl_DKSz8bx3t76PjL7FhPiYjb42vT5E` (`51178f0d`), which works with both newer database changes in place. The project coordinator decided this release.
+
+- **Included.** **Manage › Members** shows leaders which of the members they manage have not signed in yet, with one sign-in link to share (#530, [guide](accounts/README.md#who-has-not-signed-in-yet-manage--members)). The app sends nothing.
+- **Database.** `20261225080000_members_not_signed_in.sql`, hosted version `20261224071914` (170 hosted changes): one new read. Undo: `scripts/rollback/members-not-signed-in.sql`.
+- **Checked.** An independent review before applying found no way to see anyone extra. Read back: the function matches the tested file and only signed-in sessions may call it. For all 17 group and unit leaders, the members it would show were compared with their own group or unit: nobody else and nobody missing, at most 7 names each. A signed-in member without a role was refused; a signed-out visitor gets 401. 80 people have not signed in, 72 of them active members. The staged build, the smoke checks and the [Live check](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/51534969551) passed; the failure log held only refusals of the test logins.
+- **Not checked.** The screen on live as a signed-in leader (no leader has signed in yet), the share sheet on a real phone, and the full suite.
+
+### Test member release, December 24, 03:37 UTC
+
+Both production domains ran [`51178f0d`](https://github.com/lovelaceaml-hub/lvzion-official/commit/51178f0d99793b6fdb523300694db74418b001ae) on `dpl_DKSz8bx3t76PjL7FhPiYjb42vT5E`. The rollback is `dpl_AMSV1YMBamZduQq3QyTGJvZE6MGi` (`a7610eb4`), which works with the database change in place. The project coordinator decided this release. Anthony said yes to the test login on December 24 ("Do it. Complete it").
 
 - **Included.** Notification settings say why before the phone asks, and how to undo a block (#525). Studio can show pages as a member, and its signed-out view is really signed out (#526): since 01:34 UTC that view had shown the owner's own page, to the owner only.
 - **Database.** `20261225060000_test_member.sql`, hosted version `20261224033350` (168 hosted changes), then `scripts/test-member.sql` once. It made one [made-up member](PLATFORM.md#signed-in-check) in one hidden group. Undo: `scripts/rollback/test-member-data.sql` ends its sign-in at once; removing the records is a deletion and needs Anthony's yes.
