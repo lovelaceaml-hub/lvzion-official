@@ -1,5 +1,5 @@
 import {body,reply} from '../../../../lib/server/http';
-import {memberClient,signInRequired} from '../../../../lib/preaching/server';
+import {memberClient,signInRequired} from '../../../../lib/server/member-route';
 import {commandFailure,ContractError,parseCommand} from '../../../../lib/preaching/contract';
 export const dynamic='force-dynamic';
 

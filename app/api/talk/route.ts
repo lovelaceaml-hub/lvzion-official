@@ -1,5 +1,5 @@
 import {reply} from '../../../lib/server/http';
-import {memberClient,signInRequired} from '../../../lib/gospel-planning/server';
+import {memberClient,signInRequired} from '../../../lib/server/member-route';
 import {isUuid,talkFailure} from '../../../lib/talk/contract';
 export const dynamic='force-dynamic';
 

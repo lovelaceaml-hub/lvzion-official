@@ -1,5 +1,5 @@
 import {NextResponse} from 'next/server';
-import {memberClient} from '../../../../../lib/gospel-planning/server';
+import {memberClient} from '../../../../../lib/server/member-route';
 import {isUuid} from '../../../../../lib/talk/contract';
 import {talkFileUrl} from '../../../../../lib/server/talk';
 export const runtime='nodejs';

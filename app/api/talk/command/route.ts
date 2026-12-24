@@ -1,5 +1,5 @@
 import {body,reply} from '../../../../lib/server/http';
-import {memberClient,signInRequired} from '../../../../lib/gospel-planning/server';
+import {memberClient,signInRequired} from '../../../../lib/server/member-route';
 import {ContractError,parseTalkCommand,talkFailure} from '../../../../lib/talk/contract';
 import {talkUploadUrl} from '../../../../lib/server/talk';
 export const dynamic='force-dynamic';

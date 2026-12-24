@@ -15,7 +15,7 @@ test('Talk Activity GET accepts no selectors and returns private member-session 
  const http=new URL('../../lib/server/http.ts',import.meta.url).href;
  const hook=registerHooks({resolve(specifier,context,next){
   if(context.parentURL===route){
-   if(specifier.endsWith('/gospel-planning/server'))return next(session,context);
+   if(specifier.endsWith('/server/member-route'))return next(session,context);
    return next(specifier+'.ts',context);
   }
   if(context.parentURL===http){

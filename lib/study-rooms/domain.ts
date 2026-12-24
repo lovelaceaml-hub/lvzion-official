@@ -60,9 +60,6 @@ export const NEEDS_GROUP='A group is needed to reserve';
 /** The asker sees free times but cannot take one until a leader adds them to a group. */
 export function needsGroup(s:Schedule):boolean{return s.canReserve===false;}
 export const NEEDS_GROUP_TEXT='You can reserve once a leader adds you to a group.';
-const ranks:Record<Purpose,number>={contact:3,'new-member':2,other:1};
-/** Whether a booking of this purpose may ask to take a time held by that booking. The server decides. */
-export function outranks(mine:Purpose,theirs:Purpose|undefined):boolean{return mine!=='other'&&(!theirs||ranks[mine]>ranks[theirs]);}
 /** Times a priority booking may ask for: on the grid, not started (no grace), clear of service times and closures. */
 export function takeoverRange(s:Schedule,resourceId:string,start:number,end:number):boolean{
  const onGrid=Number.isInteger(start)&&Number.isInteger(end)&&start>=s.open&&end<=s.close&&start<end&&start%s.step===0&&end%s.step===0;
