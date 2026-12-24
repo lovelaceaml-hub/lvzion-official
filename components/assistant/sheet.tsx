@@ -52,39 +52,41 @@ function freeSpot(sheep:HTMLElement,bubble:HTMLElement):Spot|null{
  */
 function useAskMe(){
  const sheep=useRef<HTMLButtonElement>(null),bubble=useRef<HTMLDivElement>(null),closed=useRef(false);
- const [spot,setSpot]=useState<Spot|null>(null),asking=!!spot;
- const close=useCallback(()=>{closed.current=true;setSpot(null);try{sessionStorage.setItem(ASK_CLOSED,'1');}catch{/* private mode */}},[]);
+ // asking: the moment is right. spot: where the bubble fits, once the page has room for it.
+ const [spot,setSpot]=useState<Spot|null>(null),[asking,setAsking]=useState(false);
+ const fold=useCallback(()=>{setAsking(false);setSpot(null);},[]);
+ const close=useCallback(()=>{closed.current=true;fold();try{sessionStorage.setItem(ASK_CLOSED,'1');}catch{/* private mode */}},[fold]);
  const look=useCallback(()=>{
   const next=!closed.current&&sheep.current&&bubble.current?freeSpot(sheep.current,bubble.current):null;
   setSpot(old=>old&&next&&old.side===next.side&&Math.abs(old.left-next.left)<1&&Math.abs(old.top-next.top)<1?old:next);
  },[]);
  useEffect(()=>{
   try{closed.current=sessionStorage.getItem(ASK_CLOSED)==='1';}catch{/* private mode */}
-  const last=new WeakMap<object,number>();let stop:ReturnType<typeof setTimeout>|undefined,fold:ReturnType<typeof setTimeout>|undefined;
+  const last=new WeakMap<object,number>();let stop:ReturnType<typeof setTimeout>|undefined,end:ReturnType<typeof setTimeout>|undefined;
   const pageTop=()=>window.scrollY<=TOP&&document.documentElement.scrollHeight>window.innerHeight+TOP;
   // Asked again each time, because another tab can replace the page without a scroll.
-  const rest=()=>{clearTimeout(fold);fold=setTimeout(()=>{if(pageTop())rest();else setSpot(null);},FOLD_MS);};
-  const ask=()=>{look();rest();};
+  const rest=()=>{clearTimeout(end);end=setTimeout(()=>{if(pageTop())rest();else fold();},FOLD_MS);};
+  const ask=()=>{if(closed.current)return;setAsking(true);look();rest();};
   const onScroll=(e:Event)=>{
    const el=e.target instanceof Element?e.target:null;
    if(el?.closest('dialog,textarea'))return;
    const key=el??window,y=el?el.scrollTop:window.scrollY,before=last.get(key);last.set(key,y);
    if(before===y)return;
    if(before!==undefined&&before-y>4)ask();
-   else if(y>TOP&&y-(before??0)>4){clearTimeout(fold);setSpot(null);}
+   else if(y>TOP&&y-(before??0)>4){clearTimeout(end);fold();}
    clearTimeout(stop);stop=setTimeout(ask,STOP_MS);
   };
   stop=setTimeout(ask,STOP_MS);
   document.addEventListener('scroll',onScroll,{capture:true,passive:true});
-  return()=>{document.removeEventListener('scroll',onScroll,{capture:true});clearTimeout(stop);clearTimeout(fold);};
- },[look]);
- // While it is open the page can still change under it (a list loads, the keyboard opens, the phone folds).
+  return()=>{document.removeEventListener('scroll',onScroll,{capture:true});clearTimeout(stop);clearTimeout(end);};
+ },[look,fold]);
+ // The page can still change meanwhile (a list loads, the keyboard opens, the phone folds).
  useEffect(()=>{
   if(!asking)return;
-  const timer=setInterval(look,LOOK_MS),key=(e:KeyboardEvent)=>{if(e.key==='Escape')setSpot(null);};
+  const timer=setInterval(look,LOOK_MS),key=(e:KeyboardEvent)=>{if(e.key==='Escape')fold();};
   window.addEventListener('resize',look);document.addEventListener('keydown',key);
   return()=>{clearInterval(timer);window.removeEventListener('resize',look);document.removeEventListener('keydown',key);};
- },[asking,look]);
+ },[asking,look,fold]);
  return{sheep,bubble,spot,close};
 }
 

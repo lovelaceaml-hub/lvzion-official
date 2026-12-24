@@ -225,10 +225,23 @@ test('the bubble folds after the page under it stops scrolling',async({page})=>{
  await openWorship(page,'manager');
  const nav=page.getByRole('navigation',{name:'Main navigation'});
  await page.setViewportSize({width:390,height:640});
- expect(await page.evaluate(()=>document.documentElement.scrollHeight-innerHeight)).toBeGreaterThan(24);
+ await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollHeight-innerHeight)).toBeGreaterThan(24);
  await expect(sheep(page)).toHaveAttribute('data-asking','true');
  await page.waitForTimeout(5000);
  await expect(sheep(page)).toHaveAttribute('data-asking','true');
  await nav.getByRole('button',{name:'Schedule',exact:true}).click();
  await expect(sheep(page)).not.toHaveAttribute('data-asking',/./,{timeout:9500});
+});
+
+test('the bubble comes as soon as the page has room for it',async({page})=>{
+ // A page still drawing itself when the moment comes: a control lies in every place the bubble could take, then goes.
+ await page.addInitScript(()=>addEventListener('DOMContentLoaded',()=>{
+  const block=document.createElement('button');block.id='block';block.style.cssText='position:fixed;inset:0;opacity:0;pointer-events:auto;z-index:1';document.body.append(block);
+ }));
+ await openWorship(page,'white');
+ await page.waitForTimeout(1200);
+ await expect(page.locator('#block')).toHaveCount(1);
+ await expect(sheep(page)).not.toHaveAttribute('data-asking',/./);
+ await page.evaluate(()=>document.getElementById('block')!.remove());
+ await expect(sheep(page)).toHaveAttribute('data-asking','true',{timeout:1500});
 });
