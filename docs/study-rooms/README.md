@@ -78,6 +78,20 @@ The main legacy scheduler uses `HANDOVER.lastDay` to close member booking, Admin
 | iPhone widget | The installed widget cannot read the LVZ feed format. A version that can is prepared and passes the widget checks, but is not published |
 | Rehearsal on the real dates | Pass. [The January test](../../tests/study-rooms/study-rooms-january-switch-database.test.ts) covers the December 28 settings, the December 29 opening, a group leader hold, January 2 service times, the lobby and feed at midnight on January 1, and a pause |
 
+**Update, December 24, 2026.** Still blocked by sign-ins: none of the 21 leaders who manage rooms has signed in, and 6 people in total have ever signed in. Since the check, 59 logins were prepared, so most members only need [First time here](https://lvz.app/sign-up). Everything else above still stands.
+
+**When it can switch.** T can be any day at least a week after these are true:
+
+| Condition | Needed |
+| --- | --- |
+| Room managers | At least 5 leaders have signed in and opened Manage bookings, with one at church on each service day |
+| People who book | At least 8 of 10 people who booked in the last eight weeks have signed in (needs one read of the old calendar's database, with Anthony's yes) |
+| Lobby TV | Someone at the church has read which address the lobby TV opens |
+
+5 managers and 8 of 10 are proposals. If Anthony chooses January 1 by the end of December 28, the old calendar's cutoff must be live before December 29, 00:00 Pacific, and members who cannot sign in would need a manager to book for them. The recommendation is to wait.
+
+**Going back.** Turn on the booking pause in **Study Rooms settings**. Copy bookings made here for later dates to the old calendar by hand, then clear its last day (undo study-room-scheduler#46) and `ROOMS_LEGACY_APPROVALS_CLOSE_FROM`, and remove `LVZ_ROOMS_TV_SOURCE`. Bookings here are kept.
+
 Repeat this check before the new date.
 
 Switch checklist:

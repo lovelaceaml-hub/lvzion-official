@@ -109,6 +109,7 @@ Names only; values live in Vercel and Supabase, never in Git. `.env.example` lis
 | `LVZ_SELF_SERVICE_SIGNUP_ENABLED`, `LVZ_SIGNUP_DELIVERY_VERIFIED`, `LVZ_SIGNUP_CAPTCHA_VERIFIED`, `NEXT_PUBLIC_LVZ_HCAPTCHA_SITE_KEY` (sign-in on hosted test copies only), `LVZ_BOT_PROTECTION_ENABLED`, `LVZ_RATE_LIMIT_SECRET` | Signup and abuse protection |
 | `LVZ_EMAIL_DELIVERY_ENABLED`, `LVZ_SMTP_HOST`, `LVZ_SMTP_PORT`, `LVZ_SMTP_FROM`, `LVZ_SMTP_USER`, `LVZ_SMTP_PASSWORD`, `LVZ_TEST_EMAIL_ALLOWLIST` | Mail |
 | `LVZ_WORSHIP_DUTY_ENABLED` | Worship Duty on in production |
+| `WORSHIP_SONG_INGEST_TOKEN`, `WORSHIP_SHEET_EXPORT_TOKEN` | Let the Signal song tool add songs and the duty Sheet copy the schedule. Each is off when unset; both stay unset until the [Worship Duty switch](worship-duty/SWITCH-RUNBOOK.md) |
 | `LVZ_CONCERT_TOKEN_SECRET`, `LVZ_CONCERT_SETUP_PIN`, `LVZ_CONCERT_SMTP_PASSWORD`, `LVZ_CONCERT_SHEET_WEBHOOK`, `LVZ_CONCERT_ATTENDANCE_SHEET`, `LVZ_CONCERT_PROMO_URL`, `LVZ_CONCERT_PROMO_POSTER_URL`, `CRON_SECRET` | Concert tickets, account setup, mail, sheet sync, film and the outreach cron |
 | `LVZ_QR_STATION_PIN` | Lobby check-in stations (also needs the concert token secret) |
 | `LVZ_PUSH_ENABLED`, `LVZ_VAPID_PUBLIC_KEY`, `LVZ_VAPID_PRIVATE_KEY`, `LVZ_PUSH_DISPATCH_SECRET` | Phone notifications (on in production; off unless all three are set; [notifications guide](notifications/README.md)). The database wakes the sender with the Vault secrets `lvz_push_dispatch_url` and `lvz_push_dispatch_secret`, which must equal `LVZ_PUSH_DISPATCH_SECRET` |

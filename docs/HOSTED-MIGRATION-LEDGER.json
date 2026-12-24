@@ -1963,6 +1963,14 @@
    "status": "pending",
    "note": "One new table and read; the two public Study Rooms entry points now go through it. Works with or without study_rooms_group_to_reserve, applied in either order. Undo: scripts/rollback/study-rooms-contact-link.sql, after the earlier app build is live.",
    "source_sha256": "b532b9e7511babab81292df066bded8f6e909d82d2fb1ca1043ad89f40d453d8"
+  },
+  {
+   "name": "worship_switch_day",
+   "repository_version": "20261226050000",
+   "source": "supabase/migrations/20261226050000_worship_switch_day.sql",
+   "status": "held",
+   "note": "Do not apply before the coordinator decides (planned by mid January 2027). Tools for the Worship Duty switch, server key only. One new empty table, a changed guard on held duties and one narrower check in the roster loader. No record changes when applied. Undo: scripts/rollback/worship-switch-day.sql.",
+   "source_sha256": "a86a6d3d4d0de84d6f7604adbef9e93c24beb8e2be6ecc578d6873f57ec6554d"
   }
  ],
  "warning": "Reconcile by hosted version, name and source before applying SQL. Never replay an applied change. If a historical file returns to the tree, move its existing record into entries with the original hosted version. Check both entries and unapplied_repository_migrations for held files. Do not infer current booking state from historical setup records.",
