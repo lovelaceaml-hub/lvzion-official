@@ -331,3 +331,23 @@ test('display recovers from a stale status without dropping the selected slide o
  await expect(headline).toHaveValue('Fictional local edit');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
+test('fictional slide lists say when each slide stops',async({page})=>{
+ await page.setViewportSize({width:390,height:844});await page.clock.install({time:new Date(now)});
+ const slot=(id:string,title:string,shift?:number)=>({...event,id,title,...(shift?{startsAt:date(-172800000),endsAt:date(shift)}:{})});
+ const screen={...baseScreen(),startsAt:date(-259200000),items:[intro,slot('open','Fictional open event'),slot('soon','Fictional dated event',86400000),slot('over','Fictional past event',-86400000)]};
+ const writes:string[]=[];
+ await page.route('**/api/display/manage',async route=>{
+  if(route.request().method()!=='GET')writes.push(route.request().method());
+  await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({screens:[screen]})});});
+ await page.goto('/display-operations-review');
+ const slide=(name:string)=>page.locator('.cd-slide-choice',{hasText:name}).locator('small');
+ await expect(slide('Fictional welcome')).toHaveText('Announcement · 12s');
+ await expect(slide('Fictional open event')).toContainText('no end date');
+ await expect(slide('Fictional dated event')).toContainText('until Oct 15');
+ await expect(slide('Fictional past event')).toContainText('ended Oct 13');
+ if(process.env.LVZ_SHOTS)await page.locator('.cd-area-strip').screenshot({path:process.env.LVZ_SHOTS+'/slides.png'});
+ await page.locator('.ui-tabs').getByRole('button',{name:'Playlist',exact:true}).click();
+ await expect(page.locator('.cd-order',{hasText:'Fictional past event'})).toContainText('ended Oct 13');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ expect(writes).toEqual([]);
+});
