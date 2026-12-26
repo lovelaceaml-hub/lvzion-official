@@ -91,15 +91,27 @@ function doPost(e) {
   }
 }
 
-// Daily summary email to the script owner at 8 PM Pacific until the day after the concert.
-// Run installDailySummary once from the editor to create the trigger.
+// Summary email to the script owner near noon and 7 PM Pacific through December 7.
+// Run installDailySummary from the editor to replace the previous summary triggers.
 const CONCERT_START = new Date('2026-12-06T16:30:00-08:00');
 const SUMMARY_END = new Date('2026-12-07T21:00:00-08:00');
+const SUMMARY_CUTOFF_KEY = 'concertSummaryThrough';
+// Seed the first corrected run from the last digest sent with the rolling window.
+const SUMMARY_INITIAL_CUTOFF = new Date('2026-12-04T20:00:10Z');
 
 function installDailySummary() {
-  removeDailySummary_();
-  ScriptApp.newTrigger('dailySummary').timeBased().atHour(20).nearMinute(0).everyDays(1)
-    .inTimezone('America/Los_Angeles').create();
+  const previous = ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'dailySummary');
+  const created = [];
+  try {
+    for (const hour of [12, 19]) {
+      created.push(ScriptApp.newTrigger('dailySummary').timeBased().atHour(hour).nearMinute(0)
+        .everyDays(1).inTimezone('America/Los_Angeles').create());
+    }
+  } catch (error) {
+    created.forEach(t => ScriptApp.deleteTrigger(t));
+    throw error;
+  }
+  previous.forEach(t => ScriptApp.deleteTrigger(t));
 }
 
 function removeDailySummary_() {
@@ -118,21 +130,43 @@ function esc_(value) {
 }
 
 function dailySummary() {
-  if (new Date() > SUMMARY_END) { removeDailySummary_(); return; }
-  const id = PropertiesService.getScriptProperties().getProperty('sheetId');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    sendDailySummary_();
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function sendDailySummary_() {
+  const now = new Date();
+  if (now > SUMMARY_END) { removeDailySummary_(); return; }
+  const properties = PropertiesService.getScriptProperties();
+  const id = properties.getProperty('sheetId');
   if (!id) return;
   const book = SpreadsheetApp.openById(id);
-  const people = rows_(book.getSheetByName('Attendance'), 10);
+  const attendance = book.getSheetByName('Attendance');
+  const people = rows_(attendance, 10);
   const invites = rows_(book.getSheetByName('Invitations'), 10);
-  const since = new Date(Date.now() - 24 * 3600 * 1000);
-  const fresh = people.filter(r => r[8] instanceof Date && r[8] >= since);
-  const freshInvites = invites.filter(r => r[6] instanceof Date && r[6] >= since);
+  const storedCutoff = properties.getProperty(SUMMARY_CUTOFF_KEY);
+  const since = storedCutoff ? new Date(storedCutoff) : SUMMARY_INITIAL_CUTOFF;
+  const sheetSync = attendance.getRange('F2').getValue();
+  // Keep the previous cutoff if the receiver has no newer snapshot.
+  const through = sheetSync instanceof Date && sheetSync > since && sheetSync <= now ? sheetSync : since;
+  const inWindow = value => value instanceof Date && value > since && value <= through;
+  const fresh = people.filter(r => inWindow(r[8]));
+  const freshInvites = invites.filter(r => inWindow(r[6]));
   const count = (list, index, value) => list.filter(r => r[index] === value).length;
   const members = count(people, 2, 'Member'), guests = count(people, 2, 'Guest');
   const vips = people.filter(r => r[3] !== '').length, arrived = people.filter(r => r[0] === true).length;
   const awaiting = count(invites, 8, 'Not registered');
+  const vipInvites = invites.filter(r => String(r[5]).trim() !== '' && r[8] !== 'Withdrawn');
+  const awaitingVip = count(vipInvites, 8, 'Not registered');
+  const emailedVip = count(vipInvites, 7, 'Emailed');
+  const linkedVip = count(vipInvites, 7, 'Personal link');
   const ymd = d => new Date(Utilities.formatDate(d, 'America/Los_Angeles', 'yyyy-MM-dd') + 'T00:00:00Z');
-  const days = Math.max(0, Math.round((ymd(CONCERT_START) - ymd(new Date())) / 86400000));
+  const days = Math.max(0, Math.round((ymd(CONCERT_START) - ymd(now)) / 86400000));
   const when = days > 1 ? days + ' days to go' : days === 1 ? 'tomorrow' : 'concert day';
 
   const cell = 'padding:6px 10px;border-bottom:1px solid #E1E6EE;font:14px Arial';
@@ -142,7 +176,7 @@ function dailySummary() {
       '<tr>' + titles.map(t => '<th style="' + head + '">' + t + '</th>').join('') + '</tr>' +
       list.map(r => '<tr>' + r.map(v => '<td style="' + cell + '">' + esc_(v) + '</td>').join('') + '</tr>').join('') +
       '</table>'
-    : '<p style="font:14px Arial;color:#6B7280;margin:6px 0 18px">None in the last 24 hours.</p>';
+    : '<p style="font:14px Arial;color:#6B7280;margin:6px 0 18px">None since the previous update.</p>';
   const tile = (label, value, color) => '<td style="padding:10px;text-align:center;background:#FCF9ED;border-top:3px solid #C61451">' +
     '<div style="font:bold 11px Arial;color:#6B7280">' + label + '</div>' +
     '<div style="font:bold 26px Arial;color:' + color + '">' + value + '</div></td>';
@@ -154,6 +188,9 @@ function dailySummary() {
     tile('Registered', people.length, '#0B285E') + tile('Members', members, '#0B285E') + tile('Guests', guests, '#C61451') +
     tile('VIPs', vips, '#D9A521') + tile('Awaiting RSVP', awaiting, '#0B285E') + (arrived ? tile('Arrived', arrived, '#2E7D4F') : '') +
     '</tr></table>' +
+    '<p style="font:14px Arial;color:#0B285E;margin:12px 0 0"><strong>VIP invitations:</strong> ' + vipInvites.length +
+    ' &nbsp;|&nbsp; <strong>Awaiting VIP RSVP:</strong> ' + awaitingVip +
+    '<br><span style="color:#6B7280">' + emailedVip + ' emailed, ' + linkedVip + ' personal links (sharing not tracked)</span></p>' +
     '<h3 style="font:bold 15px Arial;color:#0B285E;margin:18px 0 0">New registrations (' + fresh.length + ')</h3>' +
     table(['Name', 'Member or guest', 'Invited by', 'Group leader'], fresh.map(r => [r[1], r[2] + (r[3] ? ' \u2605' : ''), r[5], r[6]])) +
     '<h3 style="font:bold 15px Arial;color:#0B285E;margin:0">New invitations (' + freshInvites.length + ')</h3>' +
@@ -162,8 +199,9 @@ function dailySummary() {
 
   MailApp.sendEmail({
     to: Session.getEffectiveUser().getEmail(),
-    subject: 'Concert update: ' + fresh.length + ' new today \u00b7 ' + people.length + ' registered \u00b7 ' + when,
+    subject: 'Concert update: ' + fresh.length + ' new since last update \u00b7 ' + people.length + ' registered \u00b7 ' + when,
     htmlBody: html,
     name: 'LV Zion concert sheet'
   });
+  properties.setProperty(SUMMARY_CUTOFF_KEY, through.toISOString());
 }

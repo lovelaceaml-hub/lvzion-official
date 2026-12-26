@@ -26,4 +26,4 @@ LV Zion notifies the receiver after a registration, an invitation is created, re
 
 ## Daily summary email
 
-The receiver project also sends a summary to its owner at about 8 PM Pacific each day until December 7: totals, new registrations and new invitations from the last 24 hours, and a link to the sheet. The trigger was created on November 29, 2026 by `installDailySummary`; the sheet ID is kept in the script's properties (set by each sync), not in Git. To stop the email early, delete the dailySummary trigger on the project's Triggers page.
+The receiver emails its owner the current totals and the registrations and invitations added since the previous successful update. Each email includes a link to the sheet. The script stores its cutoff only after a successful send and advances it through the last sheet sync. The first corrected run starts from the confirmed December 4 noon email. View the live delivery schedule on the project's Triggers page.
