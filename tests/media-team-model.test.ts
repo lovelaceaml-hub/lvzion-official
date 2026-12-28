@@ -66,7 +66,7 @@ test('Drive embeds, Slack channel slugs/links, brand palettes, and @model mentio
   prompt:'Please @Gemini review the storyboard beats',
  });
  assert.deepEqual(extractAllAiMentions('@claude write script and @resolve grade scene 2'),['claude','resolve']);
- assert.equal(extractAiMention('Email someone@claude.com without mention'),null);
+ assert.equal(extractAiMention('Email someone@claude.example.invalid without mention'),null);
 });
 
 import {mediaAiDispatchUnavailable} from '../lib/media-team/dispatch.ts';
