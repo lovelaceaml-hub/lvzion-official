@@ -325,6 +325,14 @@ function MediaTeamContent({view,eventId,save}:{view:MediaView;eventId?:string;sa
   })}</ul>}</section>}
   {view.owner&&<TeamRoster roster={view.roster} actor={view.actor} save={save}/>}
   {manager&&<details className={styles.section}><summary>{firstEvent?'Create first event':'New event'}</summary><EventForm save={save}/></details>}
+  <section className={styles.section} aria-labelledby="media-workstation"><h2 id="media-workstation">Studio workstation</h2>
+   <ul className={styles.rows}><li>
+    <a href="https://mini.lvz.app" target="_blank" rel="noreferrer">
+     <div className={styles.rowText}><strong>Mac mini Remote</strong><span>Live screen, unlock, clipboard &amp; file drop · mini.lvz.app</span></div>
+     <ChevronRight size={16}/>
+    </a>
+   </li></ul>
+  </section>
   </div>
   </div>:<>
   <div className={styles.panes}>
