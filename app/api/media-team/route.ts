@@ -1,7 +1,7 @@
 import {mediaTeamAvailability} from '../../../lib/server/media-team-access';
 import {mediaId,type MediaView} from '../../../lib/media-team/model';
 import {memberClient} from '../../../lib/server/supabase';
-import {postSlackMessage,slackConfigured} from '../../../lib/server/media-slack';
+import {canSyncSlackChannel,postSlackMessage,slackConfigured} from '../../../lib/server/media-slack';
 export const dynamic='force-dynamic';
 const json=(value:unknown,status:number)=>Response.json(value,{status,headers:{'Cache-Control':'private, no-store','Vary':'Cookie'}});
 const actions=new Set([
@@ -45,6 +45,14 @@ export async function POST(req:Request){
  for(const key of ['callAt','dueAt']){
   const time=data[key];
   if(time!==undefined&&(typeof time!=='string'||!stamp.test(time)||!Number.isFinite(Date.parse(time))))return json({error:'Invalid Pacific call or due time.'},400);
+ }
+ if(action==='slack'&&data.syncEnabled===true){
+  const event=typeof data.event==='string'?data.event:'';
+  const channel=typeof data.channelId==='string'?data.channelId:'';
+  if(!mediaId.test(event))return json({error:'Invalid project.'},400);
+  const {data:view,error}=await client.rpc('media_team_view',{p_event:event});
+  if(error||!view||(view as MediaView).role!=='manager')return json({error:'Coordinator access required.'},403);
+  if(!await canSyncSlackChannel(channel))return json({error:'Live sync requires an approved private Slack channel.'},400);
  }
  const {data:result,error}=await client.rpc('media_team_command',{p_action:action,p:data,p_request:requestId});
  if(error){

@@ -167,7 +167,7 @@ function SlackSetupForm({event,save,onRefresh}:{event:MediaEvent;save:Save;onRef
    });
    const data=await res.json().catch(()=>null) as {ok?:boolean;channelName?:string;error?:string}|null;
    if(!res.ok)throw new Error(data?.error??'Could not create Slack channel.');
-   setMsg(`Created #${data?.channelName??'channel'} and enabled live sync.`);
+   setMsg(`Created #${data?.channelName??'channel'} as a private channel. Live sync remains off until the audience is approved.`);
    await onRefresh();
   }catch(e){
    setErr(true);
@@ -188,12 +188,12 @@ function SlackSetupForm({event,save,onRefresh}:{event:MediaEvent;save:Save;onRef
    <label>Workspace URL (optional)<input name="workspaceUrl" type="url" maxLength={120} defaultValue={event.slack_workspace_url??''} placeholder="https://lvzion.slack.com"/></label>
    <label className={styles.checkRow}>
     <input name="syncEnabled" type="checkbox" defaultChecked={Boolean(event.slack_sync_enabled)}/>
-    <span>Mirror project updates &amp; accept @model mentions from Slack</span>
+    <span>Mirror updates &amp; accept @model mentions from the approved private channel</span>
    </label>
   </Form>
   <div className={styles.actions}>
    <button type="button" className="ui-button ui-button-secondary" disabled={creating} onClick={()=>void autoCreateChannel()}>
-    {creating?'Creating…':'Create Slack channel automatically'}
+    {creating?'Creating…':'Create private Slack channel'}
    </button>
   </div>
   {msg&&<p role={err?'alert':'status'} className={styles.hint}>{msg}</p>}

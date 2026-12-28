@@ -1,5 +1,5 @@
 import {extractAiMention} from '../../../../../lib/media-team/mentions';
-import {postSlackMessage,verifySlackSignature} from '../../../../../lib/server/media-slack';
+import {canSyncSlackChannel,postSlackMessage,verifySlackSignature} from '../../../../../lib/server/media-slack';
 import {authAdminClient} from '../../../../../lib/server/supabase';
 
 export const dynamic='force-dynamic';
@@ -27,17 +27,21 @@ export async function POST(req:Request){
  }
 
  if(payload.type==='event_callback'&&payload.event&&typeof payload.event==='object'){
+  const eventId=typeof payload.event_id==='string'?payload.event_id:'';
+  if(!eventId||eventId.length>128)return Response.json({error:'Invalid Slack event ID.'},{status:400});
   const ev=payload.event as {type?:string;subtype?:string;bot_id?:string;channel?:string;text?:string};
   if((ev.type==='message'||ev.type==='app_mention')&&!ev.bot_id&&!ev.subtype&&ev.channel&&ev.text){
    const mention=extractAiMention(ev.text);
-   if(mention){
-    const {data}=await authAdminClient().rpc('media_team_slack_enqueue',{
+   if(mention&&await canSyncSlackChannel(ev.channel)){
+    const {data,error}=await authAdminClient().rpc('media_team_slack_enqueue',{
      p_channel_id:ev.channel,
      p_model:mention.handle,
      p_prompt:mention.prompt,
+     p_slack_event_id:eventId,
     });
-    const res=data as {matched?:boolean;title?:string}|null;
-    if(res?.matched){
+    if(error)return Response.json({error:'Could not queue Slack event.'},{status:503});
+    const res=data as {matched?:boolean;queued?:boolean;title?:string}|null;
+    if(res?.matched&&res.queued){
      void postSlackMessage(
       ev.channel,
       `Queued *@${mention.handle}* for *${res.title??'project'}* in LVZ Media Department.`,

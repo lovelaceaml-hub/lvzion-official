@@ -53,6 +53,7 @@ create table if not exists app_private.media_team_ai_jobs (
   event_id uuid not null references app_private.media_team_events(id) on delete cascade,
   note_id uuid references app_private.media_team_notes(id) on delete set null,
   requested_by uuid references public.members(id),
+  slack_event_id text unique check (slack_event_id is null or char_length(slack_event_id) between 1 and 128),
   source text not null default 'app' check (source in ('app','slack')),
   model_handle text not null check (model_handle in ('claude','codex','gemini','gpt','little','resolve')),
   prompt text not null check (char_length(btrim(prompt)) between 1 and 4000),
@@ -460,13 +461,16 @@ create or replace function public.media_team_asset_access(p_asset uuid) returns 
 $$;
 
 -- 8. Service-role helpers for inbound Slack @model mentions and AI worker job completion.
-create or replace function app_private.media_team_slack_enqueue(p_channel_id text, p_model text, p_prompt text) returns jsonb
+create or replace function app_private.media_team_slack_enqueue(p_channel_id text, p_model text, p_prompt text, p_slack_event_id text) returns jsonb
   language plpgsql volatile security definer set search_path = '' as $$
 declare
   ev_id uuid;
   ev_title text;
   job_id uuid;
 begin
+  if p_slack_event_id is null or char_length(p_slack_event_id) not between 1 and 128 then
+    raise exception 'Invalid Slack event.' using errcode = '22023';
+  end if;
   select id, title into ev_id, ev_title
   from app_private.media_team_events
   where slack_channel_id = upper(btrim(p_channel_id)) and slack_sync_enabled = true
@@ -474,16 +478,17 @@ begin
   if not found then
     return jsonb_build_object('matched', false);
   end if;
-  insert into app_private.media_team_ai_jobs(event_id, source, model_handle, prompt, status)
-  values (ev_id, 'slack', lower(btrim(p_model)), left(btrim(p_prompt), 4000), 'queued')
+  insert into app_private.media_team_ai_jobs(event_id, source, model_handle, prompt, status, slack_event_id)
+  values (ev_id, 'slack', lower(btrim(p_model)), left(btrim(p_prompt), 4000), 'queued', p_slack_event_id)
+  on conflict (slack_event_id) do nothing
   returning id into job_id;
-  return jsonb_build_object('matched', true, 'event', ev_id, 'title', ev_title, 'job', job_id);
+  return jsonb_build_object('matched', true, 'queued', job_id is not null, 'event', ev_id, 'title', ev_title, 'job', job_id);
 end$$;
 
-create or replace function app_private.media_team_ai_job_finish(p_job uuid, p_status text, p_summary text) returns void
+create or replace function app_private.media_team_ai_job_finish(p_job uuid, p_status text, p_summary text) returns boolean
   language plpgsql volatile security definer set search_path = '' as $$
 begin
-  if p_status not in ('queued', 'running', 'completed', 'failed') then
+  if p_status is null or p_status not in ('running', 'completed', 'failed') then
     raise exception 'Invalid AI job status.' using errcode = '22023';
   end if;
   update app_private.media_team_ai_jobs
@@ -491,15 +496,18 @@ begin
       started_at = case when p_status = 'running' then coalesce(started_at, clock_timestamp()) else started_at end,
       completed_at = case when p_status in ('completed', 'failed') then clock_timestamp() else completed_at end,
       result_summary = case when p_summary is not null then left(p_summary, 8000) else result_summary end
-  where id = p_job;
+  where id = p_job
+    and ((p_status = 'running' and status = 'queued')
+      or (p_status in ('completed', 'failed') and status = 'running'));
+  return found;
 end$$;
 
-create or replace function public.media_team_slack_enqueue(p_channel_id text, p_model text, p_prompt text) returns jsonb
+create or replace function public.media_team_slack_enqueue(p_channel_id text, p_model text, p_prompt text, p_slack_event_id text) returns jsonb
   language sql volatile security invoker set search_path = '' as $$
-  select app_private.media_team_slack_enqueue(p_channel_id, p_model, p_prompt)
+  select app_private.media_team_slack_enqueue(p_channel_id, p_model, p_prompt, p_slack_event_id)
 $$;
 
-create or replace function public.media_team_ai_job_finish(p_job uuid, p_status text, p_summary text) returns void
+create or replace function public.media_team_ai_job_finish(p_job uuid, p_status text, p_summary text) returns boolean
   language sql volatile security invoker set search_path = '' as $$
   select app_private.media_team_ai_job_finish(p_job, p_status, p_summary)
 $$;
@@ -511,12 +519,12 @@ revoke all on function app_private.media_team_asset_access(uuid),
   public.media_team_asset_access(uuid) from public, anon, authenticated, service_role;
 grant execute on function app_private.media_team_asset_access(uuid),
   public.media_team_asset_access(uuid) to authenticated;
-revoke all on function app_private.media_team_slack_enqueue(text, text, text),
-  public.media_team_slack_enqueue(text, text, text),
+revoke all on function app_private.media_team_slack_enqueue(text, text, text, text),
+  public.media_team_slack_enqueue(text, text, text, text),
   app_private.media_team_ai_job_finish(uuid, text, text),
   public.media_team_ai_job_finish(uuid, text, text) from public, anon, authenticated, service_role;
-grant execute on function app_private.media_team_slack_enqueue(text, text, text),
-  public.media_team_slack_enqueue(text, text, text),
+grant execute on function app_private.media_team_slack_enqueue(text, text, text, text),
+  public.media_team_slack_enqueue(text, text, text, text),
   app_private.media_team_ai_job_finish(uuid, text, text),
   public.media_team_ai_job_finish(uuid, text, text) to service_role;
 

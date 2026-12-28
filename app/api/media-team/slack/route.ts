@@ -37,12 +37,12 @@ export async function POST(req:Request){
 
  if(!slackConfigured()){
   return json({
-   error:'SLACK_BOT_TOKEN is not configured on the server yet. Save the channel name manually to link it now.',
+   error:'Slack channel creation is not enabled. You can save a manual link without live sync.',
    configured:false,
   },501);
  }
 
- const created=await createSlackChannel(requestedName,`LV Zion Media Department · ${project.title}`);
+ const created=await createSlackChannel(requestedName);
  if(!created.ok)return json({error:created.error},400);
 
  const workspaceUrl=typeof body?.workspaceUrl==='string'?body.workspaceUrl.trim():(project.slack_workspace_url??'');
@@ -53,7 +53,7 @@ export async function POST(req:Request){
    channelName:created.name,
    channelId:created.id,
    workspaceUrl,
-   syncEnabled:true,
+   syncEnabled:false,
   },
   p_request:requestId,
  });

@@ -8,8 +8,8 @@ begin;
 
 drop function if exists public.media_team_ai_job_finish(uuid, text, text);
 drop function if exists app_private.media_team_ai_job_finish(uuid, text, text);
-drop function if exists public.media_team_slack_enqueue(text, text, text);
-drop function if exists app_private.media_team_slack_enqueue(text, text, text);
+drop function if exists public.media_team_slack_enqueue(text, text, text, text);
+drop function if exists app_private.media_team_slack_enqueue(text, text, text, text);
 drop function if exists public.media_team_asset_access(uuid);
 drop function if exists app_private.media_team_asset_access(uuid);
 

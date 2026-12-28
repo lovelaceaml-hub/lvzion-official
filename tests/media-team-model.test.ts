@@ -68,3 +68,35 @@ test('Drive embeds, Slack channel slugs/links, brand palettes, and @model mentio
  assert.deepEqual(extractAllAiMentions('@claude write script and @resolve grade scene 2'),['claude','resolve']);
  assert.equal(extractAiMention('Email someone@claude.com without mention'),null);
 });
+
+import {mediaAiDispatchUnavailable} from '../lib/media-team/dispatch.ts';
+test('paid dispatch is opt-in and does not substitute an unmatched model provider',()=>{
+ const ready={enabled:'true',apiKey:'fictional-key'};
+ for(const handle of ['claude','codex','gemini','little','resolve'] as const){
+  assert.ok(mediaAiDispatchUnavailable(handle,ready)?.includes('external worker'));
+ }
+ assert.ok(mediaAiDispatchUnavailable('gpt',{apiKey:'fictional-key'}));
+ assert.ok(mediaAiDispatchUnavailable('gpt',{enabled:'false',apiKey:'fictional-key'}));
+ assert.ok(mediaAiDispatchUnavailable('gpt',{enabled:'true'}));
+ assert.equal(mediaAiDispatchUnavailable('gpt',ready),null);
+});
+
+import {isRestrictedSlackChannel,slackChannelAllowed} from '../lib/media-team/slack-policy.ts';
+test('Slack sync is explicit and restricted to approved private non-shared channels',()=>{
+ const id='C012345678';
+ const config={enabled:'true',approvedChannels:'C012345678,G012345678'};
+ assert.equal(slackChannelAllowed(id,config),true);
+ assert.equal(slackChannelAllowed(id,{approvedChannels:id}),false);
+ assert.equal(slackChannelAllowed(id,{enabled:'true'}),false);
+ assert.equal(slackChannelAllowed('C999999999',config),false);
+ const channel={id,is_private:true,is_member:true,is_channel:true,is_group:false,
+  is_im:false,is_mpim:false,is_archived:false,is_shared:false,is_org_shared:false,
+  is_ext_shared:false,is_pending_ext_shared:false};
+ assert.equal(isRestrictedSlackChannel(id,channel),true);
+ for(const key of ['is_private','is_member'] as const)assert.equal(isRestrictedSlackChannel(id,{...channel,[key]:false}),false);
+ for(const key of ['is_im','is_mpim','is_archived','is_shared','is_org_shared','is_ext_shared','is_pending_ext_shared'] as const)
+  assert.equal(isRestrictedSlackChannel(id,{...channel,[key]:true}),false);
+ assert.equal(isRestrictedSlackChannel(id,{...channel,is_ext_shared:undefined}),false);
+ assert.equal(isRestrictedSlackChannel(id,{...channel,id:'C111111111'}),false);
+ assert.equal(isRestrictedSlackChannel(id,null),false);
+});

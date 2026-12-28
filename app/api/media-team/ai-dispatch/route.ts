@@ -1,7 +1,7 @@
 import {mediaTeamAvailability} from '../../../../lib/server/media-team-access';
 import {mediaId,type MediaView} from '../../../../lib/media-team/model';
 import {authAdminClient,memberClient} from '../../../../lib/server/supabase';
-import {tryExecuteAiJob} from '../../../../lib/server/media-ai-dispatch';
+import {mediaAiDispatchUnavailable,tryExecuteAiJob} from '../../../../lib/server/media-ai-dispatch';
 import {postSlackMessage,slackConfigured} from '../../../../lib/server/media-slack';
 
 export const dynamic='force-dynamic';
@@ -27,13 +27,18 @@ export async function POST(req:Request){
  const {data:view,error}=await client.rpc('media_team_view',{p_event:eventId});
  if(error||!view)return json({error:'Not authorized.'},403);
  const typed=view as MediaView;
+ if(typed.role!=='manager')return json({error:'Only a coordinator may run a paid AI job.'},403);
  const project=typed.events[0];
  const job=(typed.ai_jobs??[]).find(j=>j.id===jobId&&j.event_id===eventId);
  if(!project||!job)return json({error:'AI job not found.'},404);
  if(job.status!=='queued')return json({error:'Only queued jobs can be dispatched.'},400);
 
+ const unavailable=mediaAiDispatchUnavailable(job.model_handle);
+ if(unavailable)return json({ok:true,executed:false,message:unavailable},200);
  const admin=authAdminClient();
- await admin.rpc('media_team_ai_job_finish',{p_job:jobId,p_status:'running',p_summary:''});
+ const {data:claimed,error:claimError}=await admin.rpc('media_team_ai_job_finish',{p_job:jobId,p_status:'running',p_summary:''});
+ if(claimError)return json({error:'Could not claim AI job. Refresh before retrying.'},503);
+ if(claimed!==true)return json({error:'This job is no longer queued.'},409);
 
  const tasksSummary=typed.tasks.slice(0,15).map(t=>`- ${t.title} (${t.state})`).join('\n');
  const assetsSummary=(typed.assets??[]).slice(0,15).map(a=>`- [${a.category}] ${a.title}`).join('\n');
@@ -47,11 +52,13 @@ export async function POST(req:Request){
  });
 
  if(!outcome.executed){
-  await admin.rpc('media_team_ai_job_finish',{p_job:jobId,p_status:'queued',p_summary:outcome.reason});
+  const {data:failed,error:finishError}=await admin.rpc('media_team_ai_job_finish',{p_job:jobId,p_status:'failed',p_summary:outcome.reason});
+  if(finishError||failed!==true)return json({error:'AI job stopped or its result could not be recorded. Refresh before retrying.'},409);
   return json({ok:true,executed:false,message:outcome.reason},200);
  }
 
- await admin.rpc('media_team_ai_job_finish',{p_job:jobId,p_status:'completed',p_summary:outcome.summary});
+ const {data:completed,error:finishError}=await admin.rpc('media_team_ai_job_finish',{p_job:jobId,p_status:'completed',p_summary:outcome.summary});
+ if(finishError||completed!==true)return json({error:'AI job stopped or its result could not be recorded. Refresh before retrying.'},409);
  if(slackConfigured()&&project.slack_sync_enabled&&project.slack_channel_id){
   void postSlackMessage(
    project.slack_channel_id,

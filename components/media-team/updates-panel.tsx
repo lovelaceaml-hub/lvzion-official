@@ -156,9 +156,9 @@ export default function UpdatesPanel({
         <p className={styles.prose}>{job.result_summary}</p>
        </details>}
        {job.status==='queued'&&<div className={styles.actions}>
-        <button type="button" className="ui-button ui-button-secondary" disabled={dispatchingId===job.id} onClick={()=>void runAiJob(job)}>
+        {manager&&job.model_handle==='gpt'&&<button type="button" className="ui-button ui-button-secondary" disabled={dispatchingId===job.id} onClick={()=>void runAiJob(job)}>
          {dispatchingId===job.id?'Running…':'Run now'}
-        </button>
+        </button>}
         {manager&&<button type="button" className="ui-button ui-button-secondary" onClick={()=>void save('ai-job-cancel',{event:event.id,job:job.id})}>
          Cancel
         </button>}

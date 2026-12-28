@@ -1,5 +1,6 @@
 import 'server-only';
 import OpenAI from 'openai';
+import {mediaAiDispatchUnavailable as dispatchUnavailable} from '../media-team/dispatch';
 import type {AiModelHandle} from '../media-team/model';
 
 export type AiDispatchContext={
@@ -16,31 +17,25 @@ export type AiDispatchOutcome=
  | {executed:false;reason:string};
 
 /**
- * Execute a queued @model job when a matching server provider key is configured.
- * If no key is present (or the model is an external studio worker like @resolve/@claude/@codex),
- * the job remains cleanly queued for that agent to pick up.
+ * Execute only explicitly enabled @gpt jobs using OpenAI. All other model
+ * handles stay queued for their matching external worker.
  */
-export async function tryExecuteAiJob(ctx:AiDispatchContext):Promise<AiDispatchOutcome>{
- const apiKey=process.env.OPENAI_API_KEY?.trim();
- if(!apiKey){
-  return {
-   executed:false,
-   reason:`Queued for @${ctx.modelHandle}. Configure provider credentials or connect an autonomous worker to execute automatically.`,
-  };
- }
+export const mediaAiDispatchUnavailable=(handle:AiModelHandle)=>dispatchUnavailable(handle,{
+ enabled:process.env.LVZ_MEDIA_AI_ENABLED,
+ apiKey:process.env.OPENAI_API_KEY,
+});
 
- if(ctx.modelHandle==='resolve'){
-  return {
-   executed:false,
-   reason:'Queued for @resolve on the studio Mac mini (lvz-mini) Resolve AI Bridge.',
-  };
- }
+export async function tryExecuteAiJob(ctx:AiDispatchContext):Promise<AiDispatchOutcome>{
+ const unavailable=mediaAiDispatchUnavailable(ctx.modelHandle);
+ if(unavailable)return {executed:false,reason:unavailable};
+ const apiKey=process.env.OPENAI_API_KEY!.trim();
 
  try{
-  const client=new OpenAI({apiKey});
+  const client=new OpenAI({apiKey,maxRetries:0,timeout:30_000});
   const model=process.env.LVZ_MEDIA_AI_MODEL?.trim()||'gpt-4.1-mini';
   const completion=await client.responses.create({
    model,
+   max_output_tokens:1500,
    instructions:[
     `You are @${ctx.modelHandle} assisting the LV Zion Media Department on project "${ctx.projectTitle}".`,
     'Be concise, practical, and production-ready. Use plain headings and bullet points.',
@@ -56,10 +51,10 @@ export async function tryExecuteAiJob(ctx:AiDispatchContext):Promise<AiDispatchO
   const text=(completion.output_text??'').trim();
   if(!text)return {executed:false,reason:'Model returned an empty response.'};
   return {executed:true,summary:text.slice(0,7500)};
- }catch(err){
+ }catch{
   return {
    executed:false,
-   reason:err instanceof Error?err.message:'Could not reach AI provider.',
+   reason:'The provider did not return a successful response; check before creating another job.',
   };
  }
 }
