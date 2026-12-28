@@ -4,13 +4,19 @@ Status as of December 28, 2026 UTC. [AGENTS.md](../AGENTS.md) holds the standing
 
 ## Waiting for release
 
-- **Media Department** (`/modules/media-team`). Owner-approved database migration `20261228123000_media_department_hub.sql` applied December 28 at 23:29 UTC (hosted `20261228232922`); read back the private tables, bucket, Slack fields, module label and scoped functions. The existing app build is still live, with the new app changes awaiting the staged release and live checks. Focused checks: 15 passed; production build passed. Paid AI and Slack live sync remain disabled by default. Undo: `scripts/rollback/media-department-hub.sql`; dropping the new records after use requires approval. See [Media Department guide](media-team/README.md).
-
 - **Your own contact on a room booking** (ct-d02, #539). The app part is live and stays hidden until its database change is applied: `20261226040000_study_rooms_contact_link.sql`. On December 24 Supabase asked for a confirmation that nobody answered, so nothing was applied. It waits for Anthony to answer that question. The file was corrected after that try (#544), so apply the current one; its small booking sheet change is live. Undo: put the earlier app build back first, then `scripts/rollback/study-rooms-contact-link.sql`.
 
 Held, not to be applied: `20261226020000_study_rooms_group_to_reserve.sql` (it would change Anthony's October 24 choice, so it waits for [his answer](study-rooms/README.md#who-can-do-what)) and `20261226050000_worship_switch_day.sql` (a separate review). The live build works without them. Study Rooms has not switched: both dates stay unset.
 
 ## Current release
+
+**December 28, 2026 23:35 UTC.** Both production domains run [`62761ae0`](https://github.com/lovelaceaml-hub/lvzion-official/commit/62761ae07e6bfd183b575ca847b11c45dc601634) on `dpl_9JBpVy6JYJ1TjoG1eQBuXG366Nad`. The rollback build is `dpl_3zdK2dKHx2eTqLTNDs8Yz1tE4Scb` (`7f0089f0`).
+
+- **Included ([#563](https://github.com/lovelaceaml-hub/lvzion-official/pull/563)).** [Media Department](media-team/README.md) project workspace, private creative assets, updates, production queue and optional integrations. The owner-approved migration `20261228123000_media_department_hub.sql` was applied via native Supabase migration connection at 23:29 UTC (hosted `20261228232922`); see the ledger. Paid AI and Slack sync are off by default. No existing roster permissions were changed.
+- **Checked.** 15 focused tests and production build in cloud, [Application checks](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/52409035908) and [Private details check](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/52409035964). [Staged release](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/52409342339) passed 36 page checks. Both aliases and the build ID on `/install` confirmed, production smoke passed 6/6 including unsigned Media Department route, [Live check](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/52409635404) passed signed-out and signed-in checks with 76 PASS / 0 FAIL in the signed-in log. No error/fatal groups returned by the deployment runtime logs in the first minutes. Database readback confirmed both new RLS tables, four Slack fields, private 250 MiB bucket and scoped RPCs; new tables still empty.
+- **Not checked.** A real authorized media editor's signed-in page and end-to-end asset upload/workflow, Slack channel integration, and paid AI execution; no integrations were activated or paid calls made. No full suite. Rollback script `scripts/rollback/media-department-hub.sql` was tested locally and preserves the bucket; dropping saved asset/queue metadata or Slack bindings after use needs owner approval.
+
+## December 24 release
 
 **December 24, 2026 23:34 UTC.** Both production domains run [`7f0089f0`](https://github.com/lovelaceaml-hub/lvzion-official/commit/7f0089f040241b49d93aa79a8811e8859ae2d27b) on `dpl_3zdK2dKHx2eTqLTNDs8Yz1tE4Scb`. The rollback is `dpl_EZMmmA6TLi3a7UDhAEQE7opMmLn1` (`2683726c`). The coordinator released it for Anthony's request of that day. No database changes.
 
@@ -59,7 +65,7 @@ Signed-in members can open approved apps, including members awaiting placement. 
 | Worship Duty | [/modules/worship-duty](https://lvz.app/modules/worship-duty) | 2026-10-24 | [Worship Duty](worship-duty/README.md) | A member reading an assigned duty in LVZ |
 | Event Invitation and Registration | [/modules/concert](https://lvz.app/modules/concert), public [/concert/rsvp](https://lvz.app/concert/rsvp) | 2026-11-12 | [Concert](concert/README.md) | How many people answered the survey (229 thank-you emails were accepted December 7 and 8) |
 | Mother's Love | [Feed](https://lvz.app/mothers-love) and [app](https://lvz.app/modules/mothers-love) | Handover complete December 22 UTC | [Mother's Love](mothers-love/README.md) | A real recognition followed from sending to the TV |
-| Media Team | [/modules/media-team](https://lvz.app/modules/media-team) | Restored 2026-12-18 | [Media Team](media-team/README.md) | A live task and review with different participants |
+| Media Department | [/modules/media-team](https://lvz.app/modules/media-team) | Updated 2026-12-28 | [Media Department](media-team/README.md) | A live task and review with different participants; authorized asset upload and external integrations |
 | Our Group | [/modules/group-goals](https://lvz.app/modules/group-goals) | 2026-12-02 | [Our Group](group-goals/README.md) | A real group using it |
 | Preaching | [/modules/preaching](https://lvz.app/modules/preaching) | 2026-12-18 | [Preaching](preaching/README.md) | Signed-in plan, leader review and group results |
 | Announcements | [/modules/announcements](https://lvz.app/modules/announcements), public feed [/api/announcements/feed](https://lvz.app/api/announcements/feed) | 2026-12-15 | [Announcements](announcements/README.md) | A real post and acknowledgment across audience changes |
@@ -79,6 +85,8 @@ Groups & Gospel Planning became part of Our Group and Preaching on December 18. 
 - **Approved one-time data moves** follow the dated exceptions in [AGENTS.md](../AGENTS.md). Every run on the hosted database needs Anthony's yes for that run.
 
 ## Release history
+
+- 2026-12-28 23:35 UTC: Media Department hub (#563), `62761ae0`, `dpl_9JBpVy6JYJ1TjoG1eQBuXG366Nad`. Migration `media_department_hub` (hosted `20261228232922`); paid AI and Slack sync remain opt-in.
 
 Newest first. Each app's guide has its own detail.
 
