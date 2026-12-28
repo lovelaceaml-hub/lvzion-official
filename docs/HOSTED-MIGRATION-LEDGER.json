@@ -1988,6 +1988,18 @@
    "applied_on": "2026-12-24",
    "applied_via": "Supabase MCP apply_migration, outer begin and commit removed",
    "verification": "Anthony's own words 2026-12-24 20:28 UTC (\"Go live now.\"). Hosted text re-checked read only just before. Read back: the changed functions match the tested ones exactly (md5), with the same grants."
+  },
+  {
+   "name": "media_department_hub",
+   "repository_version": "20261228123000",
+   "source": "supabase/migrations/20261228123000_media_department_hub.sql",
+   "status": "applied",
+   "note": "Media Department module name, private asset and AI queue tables, project Slack metadata, private storage bucket and scoped RPCs. Paid AI and Slack sync remain opt-in. Undo: scripts/rollback/media-department-hub.sql; after real use dropping new metadata requires owner approval.",
+   "source_sha256": "c6394d2b483223dae7d0f750410de37ca950308c4474be7fcc2b79f2b5de032e",
+   "hosted_version": "20261228232922",
+   "applied_on": "2026-12-28",
+   "applied_via": "Supabase MCP apply_migration with owner production approval; outer begin and commit removed.",
+   "verification": "Read back the hosted migration name/version, two RLS-enabled empty tables, four Slack columns, non-public 250 MiB storage bucket, module label, three RPC signatures and selected role execution boundaries. PGlite workflow and rollback checks passed. Not a full hosted integration or full-suite test."
   }
  ],
  "normalization": {
