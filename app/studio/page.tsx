@@ -49,7 +49,7 @@ function Operations({summary}: {summary: StudioSummary}) {
    </>} />) : <Row title="Work Mission" href="/modules/work-mission-prayer" detail="No team schedules configured" />}
   <Row title="Mother’s Love" href="/modules/mothers-love/manage" detail={`${mothersLove.held} held · ${mothersLove.published} published`} />
   <Row title="Talk" href="/talk/reports" detail={talk.openReports ? `${talk.openReports} open reports` : 'No open reports'} />
-  <Row title="Media Team" href="/modules/media-team" detail={mediaTeam.tasksInReview ? `${mediaTeam.tasksInReview} tasks in review` : 'No tasks in review'} />
+  <Row title="Media Department" href="/modules/media-team" detail={mediaTeam.tasksInReview ? `${mediaTeam.tasksInReview} tasks in review` : 'No tasks in review'} />
   <Row title="Concert" href="/modules/concert" detail={concert.nextEventDate
    ? `${concert.activeEvents} active events from today · Next ${dateLabel(concert.nextEventDate)}` : 'No active events from today'} />
   <StudioJobHealth />

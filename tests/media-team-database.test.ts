@@ -150,6 +150,71 @@ test('Media Team authorized workflow, versioned reviews, retries and outsider de
    assert.deepEqual((await view(101,event)).notes,before);
    assert.ok((await tiles(103)).modules.some(m=>m.route==='/modules/media-team'));
   }
+
+  // Media Department: viewable assets, Slack channel binding, and @model AI queue.
+  const modRow=(await db.query<{display_name:string}>("select display_name from app_private.app_modules where module_key='media-team'")).rows[0];
+  assert.equal(modRow.display_name,'Media Department');
+  await command(102,'slack',{event,channelName:'#Fictional-Launch',channelId:'C012345678',workspaceUrl:'https://lvzion.slack.com',syncEnabled:true});
+  const withSlack=await view(102,event);
+  assert.equal(withSlack.events[0].slack_channel_name,'fictional-launch');
+  assert.equal(withSlack.events[0].slack_channel_id,'C012345678');
+  assert.equal(withSlack.events[0].slack_sync_enabled,true);
+  const uploadPath=event+'/11111111-1111-4111-8111-111111111111.png';
+  await command(103,'asset',{event,category:'storyboard',title:'Opening frame',source:'upload',mediaKind:'image',storagePath:uploadPath,mimeType:'image/png',fileSize:1024,metadata:{scene:'Scene 01',shot:'Wide'}});
+  await command(103,'asset',{event,category:'brand',title:'Brand palette',source:'inline',mediaKind:'palette',body:'Use warm highlights.',metadata:{colors:[{hex:'#111113',name:'Ink'}]}});
+  await denied(()=>command(103,'asset',{event,category:'media',title:'Bad path',source:'upload',mediaKind:'image',storagePath:'../escape.png'}),'22023');
+  const withAssets=await view(103,event);
+  assert.equal(withAssets.assets?.length,2);
+  const uploadedAsset=withAssets.assets!.find(a=>a.source==='upload')!;
+  const assetAccess=await actor<{storage_path:string}>(103,'select public.media_team_asset_access($1::uuid) v',[uploadedAsset.id]);
+  assert.equal(assetAccess.storage_path,uploadPath);
+  await denied(()=>actor(104,'select public.media_team_asset_access($1::uuid) v',[uploadedAsset.id]));
+  await denied(()=>command(103,'delete-asset',{event,asset:uploadedAsset.id}));
+  await command(102,'delete-asset',{event,asset:uploadedAsset.id});
+  assert.equal((await view(102,event)).assets?.length,1);
+  await command(103,'discussion',{event,body:'@claude draft a 60-second voiceover outline'});
+  const withAi=await view(102,event);
+  assert.equal(withAi.ai_jobs?.length,1);
+  assert.equal(withAi.ai_jobs?.[0].model_handle,'claude');
+  assert.equal(withAi.ai_jobs?.[0].status,'queued');
+  await command(102,'ai-job-cancel',{event,job:withAi.ai_jobs![0].id});
+  assert.equal((await view(102,event)).ai_jobs?.[0].status,'cancelled');
+
+  // Service-only transitions are atomic: exactly one claim, no resurrection
+  // after cancellation/completion, and no duplicate Slack delivery.
+  const service=async<T>(sql:string,args:unknown[]=[])=>db.transaction(async tx=>{
+   await tx.exec('set local role service_role');
+   return (await tx.query<{v:T}>(sql,args)).rows[0]?.v;
+  });
+  const finishSql='select public.media_team_ai_job_finish($1::uuid,$2,$3) v';
+  const finish=(job:string,status:string)=>service<boolean>(finishSql,[job,status,'Fictional result']);
+  const cancelled=withAi.ai_jobs![0].id;
+  assert.equal(await finish(cancelled,'running'),false);
+  assert.equal(await finish(cancelled,'completed'),false);
+  await denied(()=>actor(102,finishSql,[cancelled,'running','Fictional result']));
+  await command(103,'ai-job',{event,model:'gpt',prompt:'Fictional drafting request'});
+  const queued=(await view(102,event)).ai_jobs!.find(j=>j.model_handle==='gpt')!.id;
+  const claims=await Promise.all([finish(queued,'running'),finish(queued,'running')]);
+  assert.deepEqual(claims.sort(),[false,true]);
+  assert.equal(await finish(queued,'completed'),true);
+  assert.equal(await finish(queued,'failed'),false);
+  assert.equal(await finish(queued,'running'),false);
+  await command(103,'ai-job',{event,model:'gpt',prompt:'Fictional cancellation request'});
+  const active=(await view(102,event)).ai_jobs!.find(j=>j.status==='queued')!.id;
+  assert.equal(await finish(active,'running'),true);
+  await command(102,'ai-job-cancel',{event,job:active});
+  assert.equal(await finish(active,'completed'),false);
+  const slackSql='select public.media_team_slack_enqueue($1,$2,$3,$4) v';
+  const slack=(id:string)=>service<{matched:boolean;queued:boolean;job:string|null}>(slackSql,['C012345678','codex','Fictional Slack request',id]);
+  const retries=await Promise.all([slack('EvFictional123'),slack('EvFictional123')]);
+  assert.equal(retries.filter(r=>r?.queued).length,1);
+  assert.equal((await view(102,event)).ai_jobs!.filter(j=>j.source==='slack').length,1);
+  assert.equal((await slack('EvFictional456'))?.queued,true);
+  await denied(()=>actor(102,slackSql,['C012345678','gpt','Fictional request','EvUnauthorized']));
+  // Restore prior definitions and preserve existing project workflows.
+  await db.exec(await readFile('scripts/rollback/media-department-hub.sql','utf8'));
+  assert.equal((await db.query<{display_name:string}>("select display_name from app_private.app_modules where module_key='media-team'")).rows[0].display_name,'Media Team');
+  assert.ok((await view(102,event)).tasks.length>0);
   await command(101,'roster',{person:mid(103),role:'disabled'});
   await denied(()=>view(103,event));
   await denied(()=>command(103,'discussion',{event,body:'Removed.'}));

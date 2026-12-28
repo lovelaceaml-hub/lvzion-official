@@ -1,8 +1,10 @@
 # LV Zion Official: handoff
 
-Status as of December 24, 2026 UTC. [AGENTS.md](../AGENTS.md) holds the standing rules and Anthony's dated decisions. This page says what is live, what has never been checked and what is open. Hosting, release steps, settings and checks are in [PLATFORM.md](PLATFORM.md). Each app's detail is in its own [guide](README.md#apps).
+Status as of December 28, 2026 UTC. [AGENTS.md](../AGENTS.md) holds the standing rules and Anthony's dated decisions. This page says what is live, what has never been checked and what is open. Hosting, release steps, settings and checks are in [PLATFORM.md](PLATFORM.md). Each app's detail is in its own [guide](README.md#apps).
 
 ## Waiting for release
+
+- **Media Department** (`/modules/media-team`). Owner-approved database migration `20261228123000_media_department_hub.sql` applied December 28 at 23:29 UTC (hosted `20261228232922`); read back the private tables, bucket, Slack fields, module label and scoped functions. The existing app build is still live, with the new app changes awaiting the staged release and live checks. Focused checks: 15 passed; production build passed. Paid AI and Slack live sync remain disabled by default. Undo: `scripts/rollback/media-department-hub.sql`; dropping the new records after use requires approval. See [Media Department guide](media-team/README.md).
 
 - **Your own contact on a room booking** (ct-d02, #539). The app part is live and stays hidden until its database change is applied: `20261226040000_study_rooms_contact_link.sql`. On December 24 Supabase asked for a confirmation that nobody answered, so nothing was applied. It waits for Anthony to answer that question. The file was corrected after that try (#544), so apply the current one; its small booking sheet change is live. Undo: put the earlier app build back first, then `scripts/rollback/study-rooms-contact-link.sql`.
 
