@@ -1,27 +1,28 @@
-# Media Team hub
+# Media Department hub
 
-Use **Apps → Media Team** to see **This Week**, **My Work** and **In Review**, then open the event. Times are Las Vegas time, like the rest of the app, with the year shown only when it is not this year. The assignment list doubles as the event checklist.
+Use **Apps → Media Department** (`/modules/media-team`) to manage projects, assignments, viewable creative assets, per-project Slack channels, and `@model` AI dispatch. Times are Las Vegas time, like the rest of the app, with the year shown only when it is not this year.
 
-## Set up the team
-1. On the empty hub, open **Team roster** and choose a member with confirmed LV Zion sign-in. Add participants and a coordinator who can review cuts. Team access is saved in LVZ without sending an email. The app owner already has coordinator access.
-2. Choose **Create first event** and enter the Pacific call time, location and brief. Paste the real project folder link if available and share it with the team in Drive. After saving, use **Project access** to add the people who need this event, then choose **Add first assignment**.
-3. Assign a task with a primary owner, an optional backup and a due date. Choose Checklist / coverage for simple preparation or coverage; the owner or backup can complete it without a file. Choose Media deliverable for work that requires a Drive cut and separate approval. Either assigned person can post a cut. Only an event coordinator who did not submit the cut can request changes or approve that exact version. Approved work can then be marked delivered. A requested change requires written feedback and a new submission; old cuts retain their decisions.
-4. Write project updates in discussion. Pin production decisions separately from discussion. Brief/decisions are operational records, not temporary chat.
+## Hub & Project structure
+- **Home hub**: Switch between **This Week**, **My Work**, **In Review**, and **Updates**, or open any project from **Projects** (each row shows task completion, asset count, linked `#slack` channel, and active AI jobs). Includes a quick link to **Mac mini Remote** (`mini.lvz.app`).
+- **Project tabs** (`Tasks` · `Assets` · `Updates` · `Setup`):
+  1. **Tasks**: Assignments & checklist with primary owner, optional backup, Pacific due time, and versioned review cuts (coordinators who did not submit a cut approve or request changes).
+  2. **Assets**: Viewable creative production board across **Planning**, **Outline**, **Script & Story**, **Brand Design**, **Coloring**, **Storyboard**, **Images & Video**, and **Exports**. Supports:
+     - **Direct uploads** (images, videos, audio, PDFs up to 250 MB) stored in private Supabase Storage (`media-dept-assets`) and streamed via authenticated signed redirects (`/api/media-team/assets/[id]`).
+     - **Google Drive links** (`drive.google.com/file/d/...` or `drive/folders/...`) with live inline Drive `/preview` embeds for real images, videos, and documents.
+     - **Inline docs, Brand Color palettes** (tap-to-copy `#HEX` swatches), and **Storyboard frames** (`Scene`, `Shot`, `Duration`, notes).
+  3. **Updates**: Pinned production decisions, project discussion, linked Slack `#channel` bar, and the **AI work queue**. Typing `@claude`, `@gemini`, `@codex`, `@gpt`, `@resolve`, or `@little` in an update (or in the linked Slack channel) automatically queues an AI job for that project.
+  4. **Setup**: Project brief, target time, Drive folder, **Slack project channel** (manual link or auto-create via `SLACK_BOT_TOKEN`), and **Project access**.
+
+## Optional server environment variables
+- `SLACK_BOT_TOKEN`: Enables automatic project channel creation (`POST /api/media-team/slack`) and outbound mirroring of updates, decisions, and reviews.
+- `SLACK_SIGNING_SECRET`: Verifies inbound Slack Events API webhooks (`POST /api/media-team/slack/events`) so `@model` mentions in project Slack channels queue AI jobs in LVZ.
+- `OPENAI_API_KEY` (and optional `LVZ_MEDIA_AI_MODEL`): Enables immediate server-side execution of queued `@model` jobs via **Run now** (`POST /api/media-team/ai-dispatch`). External studio agents (`@resolve`, `@claude`, `@codex`) can also pick up queued jobs.
 
 ## Boundaries
-- Membership is checked for both reads and writes in the database, including direct RPC calls. No direct table grants. The Media Team tile is filtered independently of the existing visible app modules. Removing team access stops reads and writes even while old project assignments are preserved. The workspace checks access before displaying project data, when returning to the tab, and every 30 seconds while visible. An unavailable read hides project details and links. After a successful recheck for the same account and role, unfinished form text and selections return. A denied read or a change of account or role clears drafts and pending retry information. If a save response is lost, retry the same submission in the open workspace so the existing database receipt can confirm it.
-- This adds project-scoped updates, not a competing team messaging or DM system. Existing Talk provides group/unit conversations and does not support event membership; no Talk schema or access rule changes. The hub displays the latest 100 discussion posts and keeps decisions separately. This pilot does not add automatic retention, notifications or live push updates. Review lifecycle/retention with the owner before broad rollout; encrypted backups follow the existing policy.
-- Drive stores media; lvz.app stores only restricted Drive links and project workflow. No Google login, API, upload, file copy or sharing change. Standard Drive file/folder links only; account-specific parameters and resource keys are not kept. Configure Drive access separately for the right team. Do not use a public sharing setting as a workaround.
+- Membership is checked for every read, write, upload URL, and asset download in Postgres (`app_private` tables with RLS enabled and no direct table grants).
+- Drive links are validated without public share/resource keys. Uploaded files live in the private `media-dept-assets` bucket and never use public URLs.
 - No live roster, project, file, invite, or credentials belong in this public repository.
 
 ## Release and checks
-
-Migration `20261225003400_media_team_setup` is applied (December 22, 2026). It adds eligibility and project roles to the existing gated read. Verify roster, event, Drive access and review with real authorized participants during the owner-led rollout.
-
-The [#354 follow-up](https://github.com/lovelaceaml-hub/lvzion-official/pull/354) shipped on December 21 UTC with `20261223190000_media_team_availability.sql` for direct database enforcement. Its hosted version is `20261221064331`. A paused or retired module must reject both reads and commands, even for a rostered member with an earlier request receipt. The existing projects and access records stay intact.
-
-This restoration brings back the application code for the existing Media Team workspace. The [migration ledger](../HOSTED-MIGRATION-LEDGER.json) records the historical schema at hosted version `20261218044410` and the verified SHA-256 of the exact SQL restored in the repository. Do not replay the migration, reseed the module, add grants, or widen access as part of this change.
-
-The December 18 application release restored the workspace. A signed-in browser verified This Week, My Work and In Review. Role-specific live writes and real Drive sharing were not tested. If the application release is rolled back, preserve the schema, project records and access grants. Any change to tile visibility is a separate decision.
-
-Focused checks: `node --experimental-strip-types --test tests/media-team-model.test.ts tests/media-team-database.test.ts tests/sign-in-return.test.ts tests/migration-versions.test.ts`. The role and lifecycle exercise uses the restored Media Team schema in disposable PGlite with fictional identities. A hosted signed-in phone test is a separate step.
+- Migration `20261228123000_media_department_hub.sql` adds `media_team_assets`, `media_team_ai_jobs`, Slack channel columns on `media_team_events`, private bucket `media-dept-assets`, and renames the module display label to **Media Department** (keeping `module_key = 'media-team'` and `/modules/media-team` unchanged).
+- Focused checks: `node --experimental-strip-types --test tests/media-team-model.test.ts tests/media-team-database.test.ts tests/sign-in-return.test.ts tests/migration-versions.test.ts`.

@@ -1,6 +1,7 @@
 import {mediaRequestIds} from '../lib/media-team/requests.ts';
 import test from 'node:test';import assert from 'node:assert/strict';
-import {driveLink} from '../lib/media-team/model.ts';
+import {driveEmbedUrl,driveLink,parseBrandPalette,slackChannelHref,slackChannelSlug} from '../lib/media-team/model.ts';
+import {extractAiMention,extractAllAiMentions} from '../lib/media-team/mentions.ts';
 import {fromPacific,pacificDisplay,dueThisWeek} from '../lib/media-team/time.ts';
 test('only expected Google Drive URLs, without public sharing keys or redirect data',()=>{
  const good='https://drive.google.com/file/d/FictionalCut0123/view';
@@ -39,4 +40,31 @@ test('request IDs survive unchanged retries and are discarded on confirmation or
  requests.clear();
  assert.equal(changed.confirm(),false);
  assert.notEqual(requests.begin('discussion',{event:'example',body:'Edited'}).id,changed.id);
+});
+
+test('Drive embeds, Slack channel slugs/links, brand palettes, and @model mentions parse cleanly',()=>{
+ assert.equal(
+  driveEmbedUrl('https://drive.google.com/file/d/FictionalCut0123/view?usp=sharing'),
+  'https://drive.google.com/file/d/FictionalCut0123/preview',
+ );
+ assert.equal(driveEmbedUrl('https://drive.google.com/drive/folders/FictionalFolder0123'),null);
+ assert.equal(slackChannelSlug(' #Easter Film 2027! '), 'easter-film-2027');
+ assert.equal(
+  slackChannelHref({slack_workspace_url:'https://lvzion.slack.com/',slack_channel_id:'C012345678',slack_channel_name:'easter-film'}),
+  'https://lvzion.slack.com/archives/C012345678',
+ );
+ assert.equal(
+  slackChannelHref({slack_workspace_url:'https://evil.example.com',slack_channel_id:'C012345678',slack_channel_name:'easter-film'}),
+  null,
+ );
+ assert.deepEqual(parseBrandPalette('#111113 Primary Ink\n#d97706 Warm Gold\ninvalid'),[
+  {hex:'#111113',name:'Primary Ink'},
+  {hex:'#D97706',name:'Warm Gold'},
+ ]);
+ assert.deepEqual(extractAiMention('Please @Gemini review the storyboard beats'),{
+  handle:'gemini',
+  prompt:'Please @Gemini review the storyboard beats',
+ });
+ assert.deepEqual(extractAllAiMentions('@claude write script and @resolve grade scene 2'),['claude','resolve']);
+ assert.equal(extractAiMention('Email someone@claude.com without mention'),null);
 });

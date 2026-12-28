@@ -150,6 +150,36 @@ test('Media Team authorized workflow, versioned reviews, retries and outsider de
    assert.deepEqual((await view(101,event)).notes,before);
    assert.ok((await tiles(103)).modules.some(m=>m.route==='/modules/media-team'));
   }
+
+  // Media Department: viewable assets, Slack channel binding, and @model AI queue.
+  const modRow=(await db.query<{display_name:string}>("select display_name from app_private.app_modules where module_key='media-team'")).rows[0];
+  assert.equal(modRow.display_name,'Media Department');
+  await command(102,'slack',{event,channelName:'#Fictional-Launch',channelId:'C012345678',workspaceUrl:'https://lvzion.slack.com',syncEnabled:true});
+  const withSlack=await view(102,event);
+  assert.equal(withSlack.events[0].slack_channel_name,'fictional-launch');
+  assert.equal(withSlack.events[0].slack_channel_id,'C012345678');
+  assert.equal(withSlack.events[0].slack_sync_enabled,true);
+  const uploadPath=event+'/11111111-1111-4111-8111-111111111111.png';
+  await command(103,'asset',{event,category:'storyboard',title:'Opening frame',source:'upload',mediaKind:'image',storagePath:uploadPath,mimeType:'image/png',fileSize:1024,metadata:{scene:'Scene 01',shot:'Wide'}});
+  await command(103,'asset',{event,category:'brand',title:'Brand palette',source:'inline',mediaKind:'palette',body:'Use warm highlights.',metadata:{colors:[{hex:'#111113',name:'Ink'}]}});
+  await denied(()=>command(103,'asset',{event,category:'media',title:'Bad path',source:'upload',mediaKind:'image',storagePath:'../escape.png'}),'22023');
+  const withAssets=await view(103,event);
+  assert.equal(withAssets.assets?.length,2);
+  const uploadedAsset=withAssets.assets!.find(a=>a.source==='upload')!;
+  const assetAccess=await actor<{storage_path:string}>(103,'select public.media_team_asset_access($1::uuid) v',[uploadedAsset.id]);
+  assert.equal(assetAccess.storage_path,uploadPath);
+  await denied(()=>actor(104,'select public.media_team_asset_access($1::uuid) v',[uploadedAsset.id]));
+  await denied(()=>command(103,'delete-asset',{event,asset:uploadedAsset.id}));
+  await command(102,'delete-asset',{event,asset:uploadedAsset.id});
+  assert.equal((await view(102,event)).assets?.length,1);
+  await command(103,'discussion',{event,body:'@claude draft a 60-second voiceover outline'});
+  const withAi=await view(102,event);
+  assert.equal(withAi.ai_jobs?.length,1);
+  assert.equal(withAi.ai_jobs?.[0].model_handle,'claude');
+  assert.equal(withAi.ai_jobs?.[0].status,'queued');
+  await command(102,'ai-job-cancel',{event,job:withAi.ai_jobs![0].id});
+  assert.equal((await view(102,event)).ai_jobs?.[0].status,'cancelled');
+
   await command(101,'roster',{person:mid(103),role:'disabled'});
   await denied(()=>view(103,event));
   await denied(()=>command(103,'discussion',{event,body:'Removed.'}));

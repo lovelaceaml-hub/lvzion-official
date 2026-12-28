@@ -5,7 +5,7 @@ import {signInTo} from '../../../lib/sign-in-return';
 import MediaTeamWorkspace from '../../../components/media-team/workspace';
 import {mediaId} from '../../../lib/media-team/model';
 export const dynamic='force-dynamic';
-export const metadata={title:'Media Team · LV Zion',robots:{index:false,follow:false},referrer:'no-referrer'};
+export const metadata={title:'Media Department · LV Zion',robots:{index:false,follow:false},referrer:'no-referrer'};
 
 export default async function MediaTeamPage({searchParams}:{searchParams:Promise<{event?:string}>}){
  const client=await memberClient();

@@ -18,7 +18,7 @@ export const moduleStyles:ModuleStyle[]=[
  {key:'group-goals',routes:['/modules/group-goals'],title:'Our Group',icon:'target'},
  {key:'announcements',routes:['/modules/announcements'],title:'Announcements',icon:'bell'},
  {key:'worship-duty',routes:['/modules/worship-duty'],title:'Worship Duty',icon:'calendar'},
- {key:'media-team',routes:['/modules/media-team'],title:'Media Team',icon:'film'},
+ {key:'media-team',routes:['/modules/media-team'],title:'Media Department',icon:'film'},
  {key:'mothers-love',themedLayout:true,routes:['/modules/mothers-love','/mothers-love'],title:'Mother’s Love',icon:'heart'},
  {key:'concert',routes:['/modules/concert','/concert'],title:'Event Invitation and Registration',icon:'heart',ownPalette:true},
  {key:'talk',routes:['/talk'],title:'Talk',icon:'chat'},

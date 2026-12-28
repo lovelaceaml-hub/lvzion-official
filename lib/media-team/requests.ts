@@ -1,4 +1,5 @@
-export type MediaCommandData=Record<string,string|number>;
+export type MediaCommandValue=string|number|boolean|Record<string,unknown>|null;
+export type MediaCommandData=Record<string,MediaCommandValue>;
 
 /** Keep an uncertain submission tied to its database receipt for the life of this workspace. */
 export function mediaRequestIds(createId:()=>string=()=>crypto.randomUUID()){
