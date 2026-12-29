@@ -1,6 +1,6 @@
 # LV Zion Official: handoff
 
-Status as of December 28, 2026 UTC. [AGENTS.md](../AGENTS.md) holds the standing rules and Anthony's dated decisions. This page says what is live, what has never been checked and what is open. Hosting, release steps, settings and checks are in [PLATFORM.md](PLATFORM.md). Each app's detail is in its own [guide](README.md#apps).
+Status as of December 29, 2026 UTC. [AGENTS.md](../AGENTS.md) holds the standing rules and Anthony's dated decisions. This page says what is live, what has never been checked and what is open. Hosting, release steps, settings and checks are in [PLATFORM.md](PLATFORM.md). Each app's detail is in its own [guide](README.md#apps).
 
 ## Waiting for release
 
@@ -10,11 +10,15 @@ Held, not to be applied: `20261226020000_study_rooms_group_to_reserve.sql` (it w
 
 ## Current release
 
-**December 28, 2026 23:35 UTC.** Both production domains run [`62761ae0`](https://github.com/lovelaceaml-hub/lvzion-official/commit/62761ae07e6bfd183b575ca847b11c45dc601634) on `dpl_9JBpVy6JYJ1TjoG1eQBuXG366Nad`. The rollback build is `dpl_3zdK2dKHx2eTqLTNDs8Yz1tE4Scb` (`7f0089f0`).
+**December 29, 2026 02:22 UTC.** Both production domains run [`1e43485c`](https://github.com/lovelaceaml-hub/lvzion-official/commit/1e43485cd265a66a64887dc29318e181683fb2fa) on `dpl_5VAAydTrUdWZU31LFSqu2MUVhBMU`. The rollback build is `dpl_9JBpVy6JYJ1TjoG1eQBuXG366Nad` (`62761ae0`).
 
-- **Included ([#563](https://github.com/lovelaceaml-hub/lvzion-official/pull/563)).** [Media Department](media-team/README.md) project workspace, private creative assets, updates, production queue and optional integrations. The owner-approved migration `20261228123000_media_department_hub.sql` was applied via native Supabase migration connection at 23:29 UTC (hosted `20261228232922`); see the ledger. Paid AI and Slack sync are off by default. No existing roster permissions were changed.
-- **Checked.** 15 focused tests and production build in cloud, [Application checks](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/52409035908) and [Private details check](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/52409035964). [Staged release](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/52409342339) passed 36 page checks. Both aliases and the build ID on `/install` confirmed, production smoke passed 6/6 including unsigned Media Department route, [Live check](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/52409635404) passed signed-out and signed-in checks with 76 PASS / 0 FAIL in the signed-in log. No error/fatal groups returned by the deployment runtime logs in the first minutes. Database readback confirmed both new RLS tables, four Slack fields, private 250 MiB bucket and scoped RPCs; new tables still empty.
-- **Not checked.** A real authorized media editor's signed-in page and end-to-end asset upload/workflow, Slack channel integration, and paid AI execution; no integrations were activated or paid calls made. No full suite. Rollback script `scripts/rollback/media-department-hub.sql` was tested locally and preserves the bucket; dropping saved asset/queue metadata or Slack bindings after use needs owner approval.
+- **Included ([#564](https://github.com/lovelaceaml-hub/lvzion-official/pull/564)).** [Media Department](media-team/README.md) DaVinci Resolve and Blackmagic Cloud project binding (server type, Cloud URL, library/project name, resolution, frame rate, proxy mode, `.drp` Drive archive, path-mapping notes, and home hub server links) plus editorial **Visuals & Assets** breakdown contact sheets, specs strip, and side-by-side Before/After comparison view. Migration `20261229021500_media_resolve_cloud.sql` applied via Supabase MCP at 02:18 UTC (hosted `20261229021809`); rollback `scripts/rollback/media-resolve-cloud.sql` tested in PGlite. On Vercel production, enabled `LVZ_MEDIA_AI_ENABLED=true` (active with existing `OPENAI_API_KEY`) and `LVZ_MEDIA_SLACK_ENABLED=true` (waits for `SLACK_BOT_TOKEN`, `SLACK_SIGNING_SECRET`, and `LVZ_MEDIA_SLACK_CHANNEL_IDS`).
+- **Checked.** 16 focused unit/database/migration tests and production build locally, PR #564 `verify` and `scan` checks, [Staged release](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/52432199498), `/install` build ID confirmed as `dpl_5VAAydTrUdWZU31LFSqu2MUVhBMU`, production smoke passed, and [Live check](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/52432515697) passed signed-out and signed-in checks.
+- **Not checked.** A real authorized media editor's signed-in workflow, live `@gpt` run, Slack sync (awaiting workspace token/secret/allowlist), real phone/Safari layout check, and full test suite.
+
+## December 28 release
+
+**December 28, 2026 23:35 UTC.** Ran [`62761ae0`](https://github.com/lovelaceaml-hub/lvzion-official/commit/62761ae07e6bfd183b575ca847b11c45dc601634) on `dpl_9JBpVy6JYJ1TjoG1eQBuXG366Nad` ([#563](https://github.com/lovelaceaml-hub/lvzion-official/pull/563), Media Department hub, migration `20261228123000_media_department_hub.sql` hosted `20261228232922`).
 
 ## December 24 release
 
@@ -86,6 +90,7 @@ Groups & Gospel Planning became part of Our Group and Preaching on December 18. 
 
 ## Release history
 
+- 2026-12-29 02:22 UTC: Media Department DaVinci Resolve/Blackmagic Cloud and visual breakdowns (#564), `1e43485c`, `dpl_5VAAydTrUdWZU31LFSqu2MUVhBMU`. Migration `media_resolve_cloud` (hosted `20261229021809`); `LVZ_MEDIA_AI_ENABLED=true` and `LVZ_MEDIA_SLACK_ENABLED=true` set on Vercel production.
 - 2026-12-28 23:35 UTC: Media Department hub (#563), `62761ae0`, `dpl_9JBpVy6JYJ1TjoG1eQBuXG366Nad`. Migration `media_department_hub` (hosted `20261228232922`); paid AI and Slack sync remain opt-in.
 
 Newest first. Each app's guide has its own detail.
