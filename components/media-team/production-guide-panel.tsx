@@ -95,11 +95,11 @@ export default function ProductionGuidePanel({event,assets,manager,save}:{event:
   {view&&<section className={styles.section} aria-label="Guide sections">
    <h2>{view.title||'Working guide'}</h2>
    <div className={styles.filterStrip} role="group" aria-label="Guide sections">{view.sections.map((s,i)=><button key={i} className={styles.chip} aria-pressed={i===section} onClick={()=>setSection(i)}>{s.title} ({s.cards.length})</button>)}</div>
-   <div className={styles.contactGrid}>{view.sections[section]?.cards.map((c,i)=>{
+   <div className={styles.guideGrid}>{view.sections[section]?.cards.map((c,i)=>{
     const image=c.image||images.get(c.imageRef??'');
-    return <article className={styles.frameCard} key={i}>
-     {image&&<div className={styles.frameThumb}><img src={image} alt={c.title} loading="lazy"/></div>}
-     <div className={styles.frameCaption}><span className={styles.frameCode}>{c.time}</span><strong>{c.title}</strong></div>
+    return <article className={styles.guideCard} key={i}>
+     {image&&<div className={styles.guideThumb}><img src={image} alt={c.title} loading="lazy"/></div>}
+     <div className={styles.guideCaption}><span className={styles.frameCode}>{c.time}</span><strong>{c.title}</strong></div>
      <p className={styles.prose}>{c.detail}</p>
      {c.link&&<a href={c.link} className="ui-link" target="_blank" rel="noreferrer">Open source</a>}
     </article>;
@@ -112,7 +112,7 @@ export default function ProductionGuidePanel({event,assets,manager,save}:{event:
     <label>Current guide HTML<input type="file" accept=".html,.htm,text/html" required onChange={e=>setFile(e.target.files?.[0]??null)}/></label>
     <label>Exact source Drive file URL<input type="url" value={source} onChange={e=>setSource(e.target.value)} required/></label>
     <label>Current revision<input value={revision} maxLength={100} onChange={e=>setRevision(e.target.value)} required/></label>
-    <label><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)} required/> This is the current guide for {event.title}, and its content is approved for this project's members.</label>
+    <label className={styles.checkRow}><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)} required/> This is the current guide for {event.title}, and its content is approved for this project's members.</label>
     <button type="submit" className="ui-button">Publish revision</button>
    </fieldset></form>
   </details>}
