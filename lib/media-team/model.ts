@@ -22,8 +22,28 @@ export type AssetMetadata={
  scene?:string;
  shot?:string;
  duration?:string;
+ frame?:string;
+ timecode?:string;
+ breakdownLabel?:string;
+ sectionCode?:string;
+ compareGroup?:string;
+ compareLabel?:string;
  notes?:string;
  [key:string]:unknown;
+};
+
+export type ResolveServerType=''|'blackmagic_cloud'|'project_server'|'local';
+export type ResolveProxyMode='proxy_only'|'originals'|'mixed';
+export const resolveServerLabel:Record<ResolveServerType,string>={
+ '':'Not linked',
+ blackmagic_cloud:'Blackmagic Cloud',
+ project_server:'LAN Project Server',
+ local:'Local workstation',
+};
+export const resolveProxyLabel:Record<ResolveProxyMode,string>={
+ proxy_only:'Proxy-only',
+ originals:'Originals',
+ mixed:'Mixed',
 };
 
 export type AiModelHandle='claude'|'codex'|'gemini'|'gpt'|'little'|'resolve';
@@ -33,6 +53,8 @@ export type Person={id:string;name:string;role?:'manager'|'participant';enabled?
 export type MediaEvent={
  id:string;title:string;brief:string;location:string;call_at:string;drive_url:string|null;
  slack_channel_name?:string;slack_channel_id?:string;slack_workspace_url?:string;slack_sync_enabled?:boolean;
+ resolve_server_type?:ResolveServerType;resolve_cloud_url?:string;resolve_library_name?:string;resolve_project_name?:string;
+ resolve_proxy_mode?:ResolveProxyMode;resolve_resolution?:string;resolve_frame_rate?:string;resolve_drp_url?:string|null;resolve_sync_notes?:string;
  asset_count?:number;open_ai_jobs?:number;
 };
 export type MediaTask={id:string;event_id:string;title:string;owner_id:string;backup_id:string|null;due_at:string;kind:'checklist'|'deliverable';state:TaskStage};
@@ -75,6 +97,19 @@ export function driveEmbedUrl(input:string|null|undefined):string|null{
  const fileMatch=/^https:\/\/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]{8,150})(?:\/view)?$/.exec(safe);
  if(fileMatch)return `https://drive.google.com/file/d/${fileMatch[1]}/preview`;
  return null;
+}
+
+/** Validate a Blackmagic Cloud project, library, or presentation HTTPS link. */
+export function resolveCloudLink(input:string):string|null{
+ const trimmed=input.trim();
+ if(!trimmed)return '';
+ try{
+  const u=new URL(trimmed);
+  if(u.protocol!=='https:'||u.username||u.password)return null;
+  if(!/^([a-z0-9-]+\.)?blackmagicdesign\.com$/i.test(u.hostname))return null;
+  u.hash='';
+  return u.href.replace(/\/+$/,'');
+ }catch{return null;}
 }
 
 /** Normalize a human project title or channel name into a valid Slack channel slug. */

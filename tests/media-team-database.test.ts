@@ -211,6 +211,24 @@ test('Media Team authorized workflow, versioned reviews, retries and outsider de
   assert.equal((await view(102,event)).ai_jobs!.filter(j=>j.source==='slack').length,1);
   assert.equal((await slack('EvFictional456'))?.queued,true);
   await denied(()=>actor(102,slackSql,['C012345678','gpt','Fictional request','EvUnauthorized']));
+
+  // DaVinci Resolve & Blackmagic Cloud project binding and rollback.
+  await denied(()=>command(103,'resolve',{event,serverType:'blackmagic_cloud',libraryName:'LVZ-Cloud',projectName:'Fictional Cut'}));
+  await denied(()=>command(102,'resolve',{event,serverType:'blackmagic_cloud',cloudUrl:'https://evil.example.invalid/cloud'}),'23514');
+  await command(102,'resolve',{
+   event,serverType:'blackmagic_cloud',cloudUrl:'https://cloud.blackmagicdesign.com/projects/fictional',
+   libraryName:'LVZ-Cloud',projectName:'Fictional Master',proxyMode:'proxy_only',
+   resolution:'1920 × 1080',frameRate:'24 fps',drpUrl:drive(4),syncNotes:'Originals on Mini SSD',
+  });
+  const withResolve=await view(102,event);
+  assert.equal(withResolve.events[0].resolve_server_type,'blackmagic_cloud');
+  assert.equal(withResolve.events[0].resolve_library_name,'LVZ-Cloud');
+  assert.equal(withResolve.events[0].resolve_project_name,'Fictional Master');
+  assert.equal(withResolve.events[0].resolve_resolution,'1920 × 1080');
+  assert.equal(withResolve.events[0].resolve_frame_rate,'24 fps');
+  assert.equal(withResolve.events[0].resolve_drp_url,drive(4));
+  await db.exec(await readFile('scripts/rollback/media-resolve-cloud.sql','utf8'));
+
   // Restore prior definitions and preserve existing project workflows.
   await db.exec(await readFile('scripts/rollback/media-department-hub.sql','utf8'));
   assert.equal((await db.query<{display_name:string}>("select display_name from app_private.app_modules where module_key='media-team'")).rows[0].display_name,'Media Team');

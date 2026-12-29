@@ -3,15 +3,17 @@
 Use **Apps → Media Department** (`/modules/media-team`) to manage projects, assignments, viewable creative assets, per-project Slack channels, and `@model` AI dispatch. Times are Las Vegas time, like the rest of the app, with the year shown only when it is not this year.
 
 ## Hub & Project structure
-- **Home hub**: Switch between **This Week**, **My Work**, **In Review**, and **Updates**, or open any project from **Projects** (each row shows task completion, asset count, linked `#slack` channel, and active AI jobs). Includes a quick link to **Mac mini Remote** (`mini.lvz.app`).
-- **Project tabs** (`Tasks` · `Assets` · `Updates` · `Setup`):
+- **Home hub**: Switch between **This Week**, **My Work**, **In Review**, and **Updates**, or open any project from **Projects** (each row shows task completion, asset count, linked Resolve project, `#slack` channel, and active AI jobs). Under **Studio & Resolve servers**, links directly to **Blackmagic Cloud** (`cloud.blackmagicdesign.com`) and **Mac mini Remote** (`mini.lvz.app`).
+- **Project tabs** (`Tasks` · `Visuals & Assets` · `Updates` · `Setup`):
   1. **Tasks**: Assignments & checklist with primary owner, optional backup, Pacific due time, and versioned review cuts (coordinators who did not submit a cut approve or request changes).
-  2. **Assets**: Viewable creative production board across **Planning**, **Outline**, **Script & Story**, **Brand Design**, **Coloring**, **Storyboard**, **Images & Video**, and **Exports**. Supports:
+  2. **Visuals & Assets**: Editorial visual guide and production asset board across **Planning**, **Outline**, **Script & Story**, **Brand Design**, **Coloring**, **Storyboard**, **Images & Video**, and **Exports**. Includes:
+     - **Breakdown view (default)**: Project specs bar (`Resolution / Frame rate / Server / Proxy mode`), numbered sequence contact sheets (`01 / ...`, `02 / ...`) with 16:9 frame thumbnails, tabular frame/timecode stamps, and structured breakdown callouts.
+     - **Compare view**: Side-by-side Before & After frame comparison with saved comparison groups and synchronized breakdown notes.
      - **Direct uploads** (images, videos, audio, PDFs up to 250 MB) stored in private Supabase Storage (`media-dept-assets`) and streamed via authenticated signed redirects (`/api/media-team/assets/[id]`).
      - **Google Drive links** (`drive.google.com/file/d/...` or `drive/folders/...`) with live inline Drive `/preview` embeds for real images, videos, and documents.
-     - **Inline docs, Brand Color palettes** (tap-to-copy `#HEX` swatches), and **Storyboard frames** (`Scene`, `Shot`, `Duration`, notes).
+     - **Inline docs, Brand Color palettes** (tap-to-copy `#HEX` swatches), and **Storyboard frames** (`Scene`, `Shot`, `Frame/TC`, `Breakdown cue`, `Compare group/label`).
   3. **Updates**: Pinned production decisions, project discussion, linked Slack `#channel` bar, and the **AI work queue**. Typing `@claude`, `@gemini`, `@codex`, `@gpt`, `@resolve`, or `@little` in an update (or in the linked Slack channel) automatically queues an AI job for that project.
-  4. **Setup**: Project brief, target time, Drive folder, **Slack project channel** (manual link or optional private channel creation), and **Project access**.
+  4. **Setup**: Project brief, target time, Drive folder, **DaVinci Resolve & Blackmagic Cloud** binding (server type, Blackmagic Cloud URL, library/project name, resolution, frame rate, proxy mode, `.drp` Drive archive, path-mapping notes), **Slack project channel**, and **Project access**.
 
 ## Optional server environment variables
 - `LVZ_MEDIA_SLACK_ENABLED=true` and `SLACK_BOT_TOKEN`: Opt in to private channel creation (`POST /api/media-team/slack`); off by default. Creating a private channel does not enable live sync.

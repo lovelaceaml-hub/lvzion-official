@@ -2,7 +2,7 @@
 import {createContext,useCallback,useContext,useEffect,useLayoutEffect,useRef,useState,type FormEvent,type ReactNode} from 'react';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
-import {driveLink,slackChannelSlug,taskStageLabel,type MediaView,type MediaEvent,type MediaTask,type Person,type ProjectPerson} from '../../lib/media-team/model';
+import {driveLink,resolveCloudLink,resolveProxyLabel,resolveServerLabel,slackChannelSlug,taskStageLabel,type MediaView,type MediaEvent,type MediaTask,type Person,type ProjectPerson} from '../../lib/media-team/model';
 import {mediaRequestIds,type MediaCommandData} from '../../lib/media-team/requests';
 import {dueThisWeek,fromPacific,pacificDisplay,pacificInput} from '../../lib/media-team/time';
 import Picker,{type PickerOption} from '../picker';
@@ -198,6 +198,52 @@ function SlackSetupForm({event,save,onRefresh}:{event:MediaEvent;save:Save;onRef
   </div>
   {msg&&<p role={err?'alert':'status'} className={styles.hint}>{msg}</p>}
  </div>;
+}
+
+function ResolveSetupForm({event,save}:{event:MediaEvent;save:Save}){
+ return <Form draftKey={'resolve:'+event.id} label="Save Resolve & Cloud link" send={d=>{
+  const cloudRaw=val(d,'cloudUrl');
+  const cloudUrl=resolveCloudLink(cloudRaw);
+  if(cloudUrl===null)throw new Error('Paste a valid https://cloud.blackmagicdesign.com link.');
+  const drpRaw=val(d,'drpUrl');
+  const drpUrl=drpRaw?driveLink(drpRaw):'';
+  if(drpRaw&&!drpUrl)throw new Error('Paste a valid Google Drive link for the .drp archive.');
+  return save('resolve',{
+   event:event.id,
+   serverType:val(d,'serverType'),
+   cloudUrl,
+   libraryName:val(d,'libraryName'),
+   projectName:val(d,'projectName'),
+   proxyMode:val(d,'proxyMode')||'proxy_only',
+   resolution:val(d,'resolution'),
+   frameRate:val(d,'frameRate'),
+   drpUrl,
+   syncNotes:val(d,'syncNotes'),
+  });
+ }}>
+  <FormPicker name="serverType" label="Project server" defaultValue={event.resolve_server_type??''} optional options={[
+   {value:'',label:'Not linked'},
+   {value:'blackmagic_cloud',label:'Blackmagic Cloud'},
+   {value:'project_server',label:'LAN Project Server (Mac mini)'},
+   {value:'local',label:'Local workstation'},
+  ]}/>
+  <label>Blackmagic Cloud URL (optional)<input name="cloudUrl" type="url" maxLength={320} defaultValue={event.resolve_cloud_url??''} placeholder="https://cloud.blackmagicdesign.com/..."/></label>
+  <div className={styles.pairGrid}>
+   <label>Library name<input name="libraryName" maxLength={100} defaultValue={event.resolve_library_name??''} placeholder="LVZ-Media-Cloud"/></label>
+   <label>Resolve project name<input name="projectName" maxLength={120} defaultValue={event.resolve_project_name??''} placeholder="2026-Concert-Master"/></label>
+  </div>
+  <div className={styles.pairGrid}>
+   <label>Resolution<input name="resolution" maxLength={40} defaultValue={event.resolve_resolution??''} placeholder="1920 × 1080"/></label>
+   <label>Frame rate<input name="frameRate" maxLength={24} defaultValue={event.resolve_frame_rate??''} placeholder="24 fps"/></label>
+  </div>
+  <FormPicker name="proxyMode" label="Media workflow" defaultValue={event.resolve_proxy_mode??'proxy_only'} options={[
+   {value:'proxy_only',label:'Proxy-only (Blackmagic Cloud baseline)'},
+   {value:'originals',label:'Originals (ingest SSD / finish station)'},
+   {value:'mixed',label:'Mixed (proxies + local originals)'},
+  ]}/>
+  <label>.drp backup in Google Drive (optional)<input name="drpUrl" type="url" maxLength={320} defaultValue={event.resolve_drp_url??''} placeholder="https://drive.google.com/file/d/.../view"/></label>
+  <label>Ingest &amp; path mapping notes (optional)<textarea name="syncNotes" rows={2} maxLength={600} defaultValue={event.resolve_sync_notes??''} placeholder="Originals on Mac mini SSD · Proxies sync via Blackmagic Cloud"/></label>
+ </Form>;
 }
 
 function TaskForm({save,event,people,task}:{save:Save;event:string;people:ProjectPerson[];task?:MediaTask}){
@@ -412,6 +458,7 @@ function MediaTeamContent({view,eventId,save,onRefresh}:{view:MediaView;eventId?
      const meta=[
       checklist.length?`${delivered}/${checklist.length} done`:'No tasks',
       e.asset_count?`${e.asset_count} assets`:null,
+      e.resolve_project_name?`Resolve: ${e.resolve_project_name}`:e.resolve_library_name?resolveServerLabel[e.resolve_server_type??'']:null,
       e.slack_channel_name?`#${e.slack_channel_name}`:null,
       e.open_ai_jobs?`${e.open_ai_jobs} AI`:null,
      ].filter(Boolean).join(' · ');
@@ -423,13 +470,21 @@ function MediaTeamContent({view,eventId,save,onRefresh}:{view:MediaView;eventId?
     })}</ul>}</section>}
     {view.owner&&<TeamRoster roster={view.roster} actor={view.actor} save={save}/>}
     {manager&&<details className={styles.section}><summary>{firstEvent?'Create first project':'New project'}</summary><EventForm save={save}/></details>}
-    <section className={styles.section} aria-labelledby="media-workstation"><h2 id="media-workstation">Studio workstation</h2>
-     <ul className={styles.rows}><li>
-      <a href="https://mini.lvz.app" target="_blank" rel="noreferrer">
-       <div className={styles.rowText}><strong>Mac mini Remote</strong><span>Live screen, unlock, clipboard &amp; file drop · mini.lvz.app</span></div>
-       <ChevronRight size={16}/>
-      </a>
-     </li></ul>
+    <section className={styles.section} aria-labelledby="media-workstation"><h2 id="media-workstation">Studio &amp; Resolve servers</h2>
+     <ul className={styles.rows}>
+      <li>
+       <a href="https://cloud.blackmagicdesign.com" target="_blank" rel="noreferrer">
+        <div className={styles.rowText}><strong>Blackmagic Cloud</strong><span>Shared DaVinci Resolve libraries, proxy sync &amp; presentations</span></div>
+        <ChevronRight size={16}/>
+       </a>
+      </li>
+      <li>
+       <a href="https://mini.lvz.app" target="_blank" rel="noreferrer">
+        <div className={styles.rowText}><strong>Mac mini Remote</strong><span>Resolve ingest, LAN Project Server, original exports &amp; file drop · mini.lvz.app</span></div>
+        <ChevronRight size={16}/>
+       </a>
+      </li>
+     </ul>
     </section>
    </div>
   </div>:<>
@@ -440,9 +495,27 @@ function MediaTeamContent({view,eventId,save,onRefresh}:{view:MediaView;eventId?
      {event.slack_channel_name?` · #${event.slack_channel_name}`:''}
      {tasks.length>0?` · ${doneCount}/${tasks.length} done`:''}
     </p>
+    {(event.resolve_server_type||event.resolve_project_name||event.resolve_cloud_url||event.resolve_drp_url)&&<div className={styles.resolveBar} aria-label="DaVinci Resolve and Blackmagic Cloud">
+     <div className={styles.resolveMeta}>
+      <strong>{[event.resolve_server_type?resolveServerLabel[event.resolve_server_type]:'DaVinci Resolve',event.resolve_project_name||event.resolve_library_name].filter(Boolean).join(' · ')}</strong>
+      <span>{[
+       event.resolve_library_name&&event.resolve_project_name?`Library: ${event.resolve_library_name}`:null,
+       event.resolve_resolution||null,
+       event.resolve_frame_rate||null,
+       event.resolve_proxy_mode?resolveProxyLabel[event.resolve_proxy_mode]:null,
+      ].filter(Boolean).join(' · ')}</span>
+      {event.resolve_sync_notes&&<span>{event.resolve_sync_notes}</span>}
+     </div>
+     <div className={styles.resolveLinks}>
+      {event.resolve_cloud_url&&<a className="ui-link" href={event.resolve_cloud_url} target="_blank" rel="noreferrer">Blackmagic Cloud</a>}
+      <a className="ui-link" href="https://mini.lvz.app" target="_blank" rel="noreferrer">Mac mini</a>
+      {event.resolve_drp_url&&<a className="ui-link" href={event.resolve_drp_url} target="_blank" rel="noreferrer">.drp Backup</a>}
+      <button type="button" className="ui-button ui-button-secondary" onClick={()=>setProjTab('updates')}>@resolve queue</button>
+     </div>
+    </div>}
     <Segmented label="Project sections" className={styles.views} value={projTab} onChange={setProjTab} options={[
      ['tasks',`Tasks${tasks.length?` (${tasks.length})`:''}`],
-     ['assets',`Assets${assets.length?` (${assets.length})`:''}`],
+     ['assets',`Visuals & Assets${assets.length?` (${assets.length})`:''}`],
      ['updates',`Updates${aiJobs.filter(j=>j.status==='queued'||j.status==='running').length?' · AI':''}`],
      ['setup','Setup'],
     ]}/>
@@ -484,6 +557,9 @@ function MediaTeamContent({view,eventId,save,onRefresh}:{view:MediaView;eventId?
       {event.drive_url&&<a className="ui-link" href={event.drive_url} target="_blank" rel="noreferrer">Open project files in Drive</a>}
       {manager&&<details><summary>{event.drive_url?'Edit brief':'Edit brief or add Drive link'}</summary><EventForm save={save} event={event}/></details>}
      </section>
+     {manager&&<details className={styles.section} open><summary>DaVinci Resolve &amp; Blackmagic Cloud</summary>
+      <ResolveSetupForm event={event} save={save}/>
+     </details>}
      {manager&&<details className={styles.section} open><summary>Slack project channel</summary>
       <SlackSetupForm event={event} save={save} onRefresh={onRefresh}/>
      </details>}

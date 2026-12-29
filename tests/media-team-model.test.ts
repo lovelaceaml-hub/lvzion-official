@@ -1,6 +1,6 @@
 import {mediaRequestIds} from '../lib/media-team/requests.ts';
 import test from 'node:test';import assert from 'node:assert/strict';
-import {driveEmbedUrl,driveLink,parseBrandPalette,slackChannelHref,slackChannelSlug} from '../lib/media-team/model.ts';
+import {driveEmbedUrl,driveLink,parseBrandPalette,resolveCloudLink,slackChannelHref,slackChannelSlug} from '../lib/media-team/model.ts';
 import {extractAiMention,extractAllAiMentions} from '../lib/media-team/mentions.ts';
 import {fromPacific,pacificDisplay,dueThisWeek} from '../lib/media-team/time.ts';
 test('only expected Google Drive URLs, without public sharing keys or redirect data',()=>{
@@ -99,4 +99,17 @@ test('Slack sync is explicit and restricted to approved private non-shared chann
  assert.equal(isRestrictedSlackChannel(id,{...channel,is_ext_shared:undefined}),false);
  assert.equal(isRestrictedSlackChannel(id,{...channel,id:'C111111111'}),false);
  assert.equal(isRestrictedSlackChannel(id,null),false);
+});
+
+test('Blackmagic Cloud URLs validate strictly to HTTPS blackmagicdesign.com hosts',()=>{
+ assert.equal(resolveCloudLink(''),'');
+ assert.equal(resolveCloudLink('https://cloud.blackmagicdesign.com/projects/example-123/'),'https://cloud.blackmagicdesign.com/projects/example-123');
+ assert.equal(resolveCloudLink('https://blackmagicdesign.com/products/davinciresolve#cloud'),'https://blackmagicdesign.com/products/davinciresolve');
+ for(const bad of [
+  'http://cloud.blackmagicdesign.com/projects/1',
+  'https://cloud.blackmagicdesign.com.attacker.invalid/projects/1',
+  'https://user@cloud.blackmagicdesign.com/projects/1',
+  'javascript:alert(1)',
+  'https://example.com/cloud',
+ ])assert.equal(resolveCloudLink(bad),null);
 });
