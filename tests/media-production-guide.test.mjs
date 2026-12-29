@@ -13,13 +13,16 @@ test('recap guide reads literal current gallery and all storyboard records but n
  assert.equal(globalThis.guideTestExecuted,undefined);
 });
 test('concert guide reads literal project data, not historical library or executable script',()=>{
- const guide={format:'lvz.media/1',brief:{title:'Synthetic concert',revision:'Revision 2'},sections:[{title:'Opening'}],privateReview:{movies:[{title:'Current film',url:'https://drive.google.com/file/d/fictionalGuide0123/view?resourcekey=private'}]},versions:[{title:'Earlier cut'}]};
- const html='<script type="application/json" id="project">'+JSON.stringify(guide)+'</script><script id="application">throw Error("never runs")</script>';
+ const guide={format:'lvz.media/1',brief:{title:'Synthetic concert',revision:'Revision 2'},sections:[{title:'Opening',picture:'photo:one'}],beats:[{title:'Same opening reference',picture:'photo:one'}],colors:[{title:'Grade',picture:'look:0',before:'base:0'}],privateReview:{movies:[{title:'Current film',url:'https://drive.google.com/file/d/fictionalGuide0123/view?resourcekey=private'}]},versions:[{title:'Earlier cut'}]};
+ const html='<script type="application/json" id="project">'+JSON.stringify(guide)+'</script><script type="application/json" id="library">'+JSON.stringify({footage:{photos:{one:fixtureImage},looks:[{live:fixtureImage,base:fixtureImage}]}})+'</script><script id="application">throw Error("never runs")</script>';
  const data=extractProductionGuide(html);
  assert.equal(data.revision,'Revision 2');
  assert.equal(data.sections[0].title,'Current exported reviews');
  assert.equal(data.sections[0].cards[0].link,'https://drive.google.com/file/d/fictionalGuide0123/view');
- assert.equal(data.sections.at(-1).title,'Versions & history');
+ assert.ok(data.sections.some(s=>s.title==='Versions & history'));
+ assert.equal(data.sections.at(-1).cards.length,3);
+ assert.equal(data.sections.find(s=>s.title==='Storyboard & beats').cards[0].imageRef,'photo:one');
+ assert.equal(data.sections.find(s=>s.title==='Color & design').cards[0].beforeRef,'base:0');
 });
 test('reject executable literals, ambiguous source and unsafe links and image types',()=>{
  assert.throws(()=>extractProductionGuide('const DATA = {a:alert(1)};const CURRENT_VISUALS=[];'));
