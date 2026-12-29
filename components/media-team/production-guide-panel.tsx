@@ -5,7 +5,7 @@ import type {MediaCommandData} from '../../lib/media-team/requests';
 import {GUIDE_MARKER,GUIDE_MAX_SOURCE,GUIDE_MAX_MOBILE,extractProductionGuide,readGuideSnapshot} from '../../lib/media-team/production-guide.mjs';
 import styles from './workspace.module.css';
 
-type Card={title:string;detail:string;time:string;image:string;imageKey?:string;imageRef?:string;link:string};
+type Card={title:string;detail:string;time:string;image:string;imageKey?:string;imageRef?:string;beforeRef?:string;link:string};
 type Snapshot={format:string;title:string;revision:string;sections:{title:string;cards:Card[]}[]};
 type Save=(action:string,data:MediaCommandData,jump?:boolean)=>Promise<void>;
 async function compactGuide(snapshot:Snapshot){
@@ -99,8 +99,9 @@ export default function ProductionGuidePanel({event,assets,manager,save}:{event:
    <div className={styles.filterStrip} role="group" aria-label="Guide sections">{view.sections.map((s,i)=><button key={i} className={styles.chip} aria-pressed={i===section} onClick={()=>setSection(i)}>{s.title} ({s.cards.length})</button>)}</div>
    <div className={styles.guideGrid}>{view.sections[section]?.cards.map((c,i)=>{
     const image=c.image||images.get(c.imageRef??'');
+    const before=images.get(c.beforeRef??'');
     return <article className={styles.guideCard} key={i}>
-     {image&&<div className={styles.guideThumb}><img src={image} alt={c.title} loading="lazy"/></div>}
+     {before&&image?<div className={styles.pairGrid}><div><small>Before reference</small><div className={styles.guideThumb}><img src={before} alt={'Before '+c.title} loading="lazy"/></div></div><div><small>After reference</small><div className={styles.guideThumb}><img src={image} alt={'After '+c.title} loading="lazy"/></div></div></div>:image&&<div className={styles.guideThumb}><img src={image} alt={c.title} loading="lazy"/></div>}
      <div className={styles.guideCaption}><span className={styles.frameCode}>{c.time}</span><strong>{c.title}</strong></div>
      <p className={styles.prose}>{c.detail}</p>
      {c.link&&<a href={c.link} className="ui-link" target="_blank" rel="noreferrer">Open source</a>}
