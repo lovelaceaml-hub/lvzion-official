@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {extractProductionGuide,validateGuideSnapshot,readGuideSnapshot,GUIDE_MARKER} from '../lib/media-team/production-guide.mjs';
 const fixtureImage='data:image/jpeg;base64,AAAA';
 test('recap guide reads literal current gallery and all storyboard records but never executes embedded code',()=>{
- const html='<script>globalThis.guideTestExecuted=true;const DATA = '+JSON.stringify({scenes:[{id:'s1',title:'Synthetic scene'},{id:'s2',title:'Synthetic hold'}],effects:[{title:'Move',build:'Duration 8 frames'}]})+';const CURRENT_VISUALS='+JSON.stringify([{key:'a',title:'Reference',status:'design preview',scenes:['s1'],src:fixtureImage}])+';const PRODUCTION_CURRENT={stamp:"Current snapshot",checkpoints:[["Opening","Working","Synthetic"]],links:{directory:"https://docs.google.com/spreadsheets/d/fictionalSheet123/edit"},assets:[]};throw Error("never runs");</script>';
+ const html='<script>globalThis.guideTestExecuted=true;const DATA = '+JSON.stringify({scenes:[{id:'s1',title:'Synthetic scene'},{id:'s2',title:'Synthetic hold'}],effects:[{title:'Move',build:'Duration 8 frames'}]})+';const CURRENT_VISUALS='+JSON.stringify([{key:'a',title:'Reference',status:'design preview',scenes:['s1'],src:fixtureImage},{key:'b',title:'Unplaced reference',status:'Received · not placed',scenes:['s1','s2'],src:fixtureImage}])+';const PRODUCTION_CURRENT={stamp:"Current snapshot",checkpoints:[["Opening","Working","Synthetic"]],links:{directory:"https://docs.google.com/spreadsheets/d/fictionalSheet123/edit"},assets:[]};throw Error("never runs");</script>';
  const data=extractProductionGuide(html);
  assert.equal(data.sections[0].cards[0].image,fixtureImage);
  assert.equal(data.sections[1].cards[0].imageRef,'a');
