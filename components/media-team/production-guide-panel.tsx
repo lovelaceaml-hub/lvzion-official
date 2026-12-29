@@ -49,7 +49,7 @@ export default function ProductionGuidePanel({event,assets,manager,save}:{event:
   setBusy(true);setFailed(false);setStatus('Loading private guide…');
   try{
    const response=await fetch('/api/media-team/assets/'+encodeURIComponent(active.id),{cache:'no-store',referrerPolicy:'no-referrer'});
-   const guide=await readGuideSnapshot(response) as Snapshot;
+   const guide=await readGuideSnapshot(response,active.metadata.guideSnapshotDigest) as Snapshot;
    setSnapshot(guide);setLoadedId(active.id);setSection(0);setStatus('');
   }catch{setFailed(true);setStatus('The private guide could not be loaded. Check access and retry.');}
   finally{setBusy(false);}
