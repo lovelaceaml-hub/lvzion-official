@@ -28,9 +28,9 @@ for each row execute function app_private.media_team_guard_production_guide();
 create unique index media_team_guide_digest_unique on app_private.media_team_assets(event_id,(metadata->>'guideDigest'))
 where metadata->>'guideFormat'='lvz.production-guide/1';
 create or replace function public.media_team_guide_publish_ready(p_event uuid) returns boolean
-language sql stable security definer set search_path='' as $
+language sql stable security definer set search_path='' as $$
  select coalesce(app_private.media_team_role(app_private.current_member_id())='manager' and app_private.media_team_can_read(app_private.current_member_id(),p_event),false)
-$;
+$$;
 revoke all on function public.media_team_guide_publish_ready(uuid) from public,anon;
 grant execute on function public.media_team_guide_publish_ready(uuid) to authenticated;
 commit;
