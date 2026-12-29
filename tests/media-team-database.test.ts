@@ -233,7 +233,7 @@ test('Media Team authorized workflow, versioned reviews, retries and outsider de
   assert.equal(await guideReady(102),true);
   assert.equal(await guideReady(103),false);
   assert.equal(await guideReady(104),false);
-  const guide={event,category:'planning',title:'Synthetic production guide',source:'upload',mediaKind:'document',storagePath:event+'/22222222-2222-4222-8222-222222222222.txt',mimeType:'text/plain',fileSize:1024,metadata:{guideFormat:'lvz.production-guide/1',guideDigest:'a'.repeat(64),guideSource:'https://drive.google.com/file/d/FictionalGuide0123/view',guideRevision:'v1'}};
+  const guide={event,category:'planning',title:'Synthetic production guide',source:'upload',mediaKind:'document',storagePath:event+'/22222222-2222-4222-8222-222222222222.txt',mimeType:'text/plain',fileSize:1024,metadata:{guideFormat:'lvz.production-guide/1',guideDigest:'a'.repeat(64),guideSnapshotDigest:'b'.repeat(64),guideSource:'https://drive.google.com/file/d/FictionalGuide0123/view',guideRevision:'v1'}};
   await denied(()=>command(103,'asset',guide));
   await denied(()=>command(104,'asset',guide));
   await command(102,'asset',guide);
