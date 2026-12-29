@@ -10,22 +10,26 @@ type Snapshot={format:string;title:string;revision:string;sections:{title:string
 type Save=(action:string,data:MediaCommandData,jump?:boolean)=>Promise<void>;
 async function compactGuide(snapshot:Snapshot){
  // Work only on the publisher's machine; collaborators never process the original HTML.
- for(const section of snapshot.sections)for(const card of section.cards){
-  if(!card.image)continue;
-  const image=new Image();
-  image.src=card.image;
-  await image.decode();
-  if(image.naturalWidth*image.naturalHeight>25000000)throw Error('Reference image too large.');
-  const ratio=Math.min(1,640/image.naturalWidth,360/image.naturalHeight);
-  const canvas=document.createElement('canvas');
-  canvas.width=Math.max(1,Math.round(image.naturalWidth*ratio));
-  canvas.height=Math.max(1,Math.round(image.naturalHeight*ratio));
-  const context=canvas.getContext('2d');
-  if(!context)throw Error('Could not prepare thumbnails.');
-  context.drawImage(image,0,0,canvas.width,canvas.height);
-  card.image=canvas.toDataURL('image/jpeg',0.78);
+ const originals=new Map<Card,string>();
+ for(const section of snapshot.sections)for(const card of section.cards)if(card.image)originals.set(card,card.image);
+ for(const [width,height,quality] of [[640,360,.78],[480,270,.72],[360,202,.65]]){
+  for(const [card,source] of originals){
+   const image=new Image();
+   image.src=source;
+   await image.decode();
+   if(image.naturalWidth*image.naturalHeight>25000000)throw Error('Reference image too large.');
+   const ratio=Math.min(1,width/image.naturalWidth,height/image.naturalHeight);
+   const canvas=document.createElement('canvas');
+   canvas.width=Math.max(1,Math.round(image.naturalWidth*ratio));
+   canvas.height=Math.max(1,Math.round(image.naturalHeight*ratio));
+   const context=canvas.getContext('2d');
+   if(!context)throw Error('Could not prepare thumbnails.');
+   context.drawImage(image,0,0,canvas.width,canvas.height);
+   card.image=canvas.toDataURL('image/jpeg',quality);
+  }
+  if(new TextEncoder().encode(JSON.stringify(snapshot)).length<=GUIDE_MAX_MOBILE)return snapshot;
  }
- return snapshot;
+ throw Error('The guide exceeds the mobile viewing limit even after compacting reference stills.');
 }
 const isGuide=(a:MediaAsset)=>a.metadata?.guideFormat===GUIDE_MARKER&&a.source==='upload'&&a.mime_type==='text/plain';
 
