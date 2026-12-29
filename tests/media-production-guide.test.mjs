@@ -31,7 +31,10 @@ test('reject executable literals, ambiguous source and unsafe links and image ty
 });
 test('snapshot transport enforces limits and only deserializes recognized data',async()=>{
  const data={format:GUIDE_MARKER,title:'Synthetic',sections:[{title:'Example',cards:[]}]};
- assert.equal((await readGuideSnapshot(new Response(JSON.stringify(data)))).title,'Synthetic');
+ const raw=JSON.stringify(data);
+ const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw))),b=>b.toString(16).padStart(2,'0')).join('');
+ assert.equal((await readGuideSnapshot(new Response(raw),digest)).title,'Synthetic');
+ await assert.rejects(readGuideSnapshot(new Response(raw),'a'.repeat(64)),/digest mismatch/);
  await assert.rejects(readGuideSnapshot(new Response('<html>invalid</html>')));
  await assert.rejects(readGuideSnapshot(new Response('{}',{headers:{'Content-Length':'30000000'}})));
 });
