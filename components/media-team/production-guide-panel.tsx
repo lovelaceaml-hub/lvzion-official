@@ -61,19 +61,21 @@ export default function ProductionGuidePanel({event,assets,manager,save}:{event:
   if(!file||file.size>GUIDE_MAX_SOURCE||!safe||!safe.includes('/file/d/')||!revision.trim()||!confirmed){setFailed(true);setStatus('Choose the current guide, exact Drive file link, revision, and confirm the project.');return;}
   setBusy(true);setFailed(false);setStatus('Checking guide data…');
   try{
-   const snapshot=await compactGuide(extractProductionGuide(await file.text()) as Snapshot);
+   const sourceBytes=await file.arrayBuffer();
+   const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',sourceBytes)),b=>b.toString(16).padStart(2,'0')).join('');
+   if(versions.some(v=>v.metadata?.guideDigest===digest)){setStatus('This exact guide source revision is already published.');return;}
+   const snapshot=await compactGuide(extractProductionGuide(new TextDecoder().decode(sourceBytes)) as Snapshot);
    const data=JSON.stringify(snapshot);
    const bytes=new TextEncoder().encode(data);
    if(bytes.length>GUIDE_MAX_MOBILE)throw Error('The viewing snapshot exceeds 5 MB. Reduce reference stills.');
-   const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
-   if(versions.some(v=>v.metadata?.guideDigest===digest)){setStatus('This guide snapshot is already published.');return;}
+   const snapshotDigest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
    const up=await fetch('/api/media-team/assets/upload-url',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({event:event.id,filename:'production-guide.txt',mimeType:'text/plain',fileSize:bytes.length,guide:true})});
    const target=await up.json().catch(()=>null) as {signedUrl?:string;storagePath?:string}|null;
    if(!up.ok||!target?.signedUrl||!target.storagePath)throw Error('Could not create a private upload target.');
    setStatus('Uploading private guide snapshot…');
    const put=await fetch(target.signedUrl,{method:'PUT',headers:{'Content-Type':'text/plain'},body:new Blob([bytes],{type:'text/plain'})});
    if(!put.ok)throw Error('Private guide upload failed.');
-   await save('asset',{event:event.id,category:'planning',title:'Production guide · '+revision.trim().slice(0,100),source:'upload',mediaKind:'document',storagePath:target.storagePath,mimeType:'text/plain',fileSize:bytes.length,metadata:{guideFormat:GUIDE_MARKER,guideDigest:digest,guideSource:safe,guideRevision:revision.trim().slice(0,100)}});
+   await save('asset',{event:event.id,category:'planning',title:'Production guide · '+revision.trim().slice(0,100),source:'upload',mediaKind:'document',storagePath:target.storagePath,mimeType:'text/plain',fileSize:bytes.length,metadata:{guideFormat:GUIDE_MARKER,guideDigest:digest,guideSnapshotDigest:snapshotDigest,guideSource:safe,guideRevision:revision.trim().slice(0,100)}});
    setSelected('');setFile(null);setConfirmed(false);setStatus('Guide revision published. Prior versions remain in history.');
   }catch{setFailed(true);setStatus('Guide could not be published. Check the supported source format and project access.');}
   finally{setBusy(false);}
