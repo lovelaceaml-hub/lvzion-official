@@ -6,6 +6,17 @@
  "verification_mode": "The original six foundation/runtime/owner entries have stored normalized definition comparisons. Later entries retain their entry-specific verification scope. The October 16 correction was tested, applied and read back; this update is not a complete re-hash of all hosted migrations.",
  "entries": [
   {
+   "name": "media_resolve_cloud",
+   "repository_version": "20261229021500",
+   "source": "supabase/migrations/20261229021500_media_resolve_cloud.sql",
+   "status": "applied",
+   "hosted_version": "20261229021809",
+   "applied_on": "2026-12-29",
+   "applied_via": "Supabase MCP apply_migration (release lock #227).",
+   "source_sha256": "10d9a73ad0814ec2087ab80be2998c8d24e221368778cc26f28e0c2b4483cf01",
+   "note": "Adds DaVinci Resolve and Blackmagic Cloud project server columns to media_team_events and resolve command to media_team_command_open. Rollback script scripts/rollback/media-resolve-cloud.sql tested in PGlite."
+  },
+  {
    "name": "worship_roster_match_review",
    "repository_version": "20261225003100",
    "source": "supabase/migrations/20261225003100_worship_roster_match_review.sql",
@@ -1599,7 +1610,7 @@
    "source": "supabase/migrations/20261220131300_announcements_acknowledgments.sql",
    "status": "applied",
    "source_sha256": "bf2b87beace64865232fa446695a72afe67501a07929565b940c667f63959aff",
-   "note": "Additive Announcements Got it storage and authenticated RPCs. Apply only with Anthony’s approval for the acknowledgment release.",
+   "note": "Additive Announcements Got it storage and authenticated RPCs. Apply only with Anthony\u2019s approval for the acknowledgment release.",
    "hosted_version": "20261218220519",
    "applied_on": "2026-12-18",
    "applied_via": "Supabase MCP apply_migration",
