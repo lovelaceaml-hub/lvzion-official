@@ -2011,6 +2011,18 @@
    "applied_on": "2026-12-28",
    "applied_via": "Supabase MCP apply_migration with owner production approval; outer begin and commit removed.",
    "verification": "Read back the hosted migration name/version, two RLS-enabled empty tables, four Slack columns, non-public 250 MiB storage bucket, module label, three RPC signatures and selected role execution boundaries. PGlite workflow and rollback checks passed. Not a full hosted integration or full-suite test."
+  },
+  {
+   "name": "media_production_guide",
+   "repository_version": "20261229233000",
+   "source": "supabase/migrations/20261229233000_media_production_guide.sql",
+   "status": "applied",
+   "note": "Private production guide publication, manager/project access gate, immutable source and snapshot digests, bounded private snapshot. Undo: scripts/rollback/media-production-guide.sql after app rollback.",
+   "source_sha256": "c588c5d6aca9a6b3ba8b568f83d1b9a3301e5ac00927f3b0df2d10e63860c91f",
+   "hosted_version": "20261229233646",
+   "applied_on": "2026-12-29",
+   "applied_via": "Supabase MCP apply_migration, owner approved; outer begin and commit removed.",
+   "verification": "Hosted migration name/version read back; readiness RPC, guide guard trigger, and unique digest index verified. No media assets changed. Focused parser, PGlite manager/member/outsider/rollback checks and PR CI passed."
   }
  ],
  "normalization": {
@@ -2042,14 +2054,6 @@
    "status": "held",
    "note": "Do not apply before the coordinator decides (planned by mid January 2027). Tools for the Worship Duty switch, server key only. One new empty table, a changed guard on held duties and one narrower check in the roster loader. No record changes when applied. Undo: scripts/rollback/worship-switch-day.sql.",
    "source_sha256": "a86a6d3d4d0de84d6f7604adbef9e93c24beb8e2be6ecc578d6873f57ec6554d"
-  },
-  {
-   "name": "media_production_guide",
-   "repository_version": "20261229233000",
-   "source": "supabase/migrations/20261229233000_media_production_guide.sql",
-   "status": "pending",
-   "note": "Private production guide publication, manager/project access gate, immutable source and snapshot digests, bounded private snapshot. No hosted schema or data changes made. Apply only with owner approval and release lock. Undo: scripts/rollback/media-production-guide.sql after app rollback.",
-   "source_sha256": "c588c5d6aca9a6b3ba8b568f83d1b9a3301e5ac00927f3b0df2d10e63860c91f"
   }
  ],
  "warning": "Reconcile by hosted version, name and source before applying SQL. Never replay an applied change. If a historical file returns to the tree, move its existing record into entries with the original hosted version. Check both entries and unapplied_repository_migrations for held files. Do not infer current booking state from historical setup records.",
