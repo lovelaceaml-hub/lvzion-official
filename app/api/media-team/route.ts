@@ -7,7 +7,7 @@ const json=(value:unknown,status:number)=>Response.json(value,{status,headers:{'
 const actions=new Set([
  'roster','create','edit','person','remove-person','task','edit-task',
  'start','submit','complete','decide','deliver','discussion','decision',
- 'asset','edit-asset','delete-asset','slack','ai-job','ai-job-cancel',
+ 'asset','edit-asset','delete-asset','slack','resolve','ai-job','ai-job-cancel',
 ]);
 const stamp=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 const slackMirrored=new Set(['discussion','decision','submit','decide','ai-job']);
