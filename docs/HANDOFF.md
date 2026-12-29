@@ -10,6 +10,14 @@ Held, not to be applied: `20261226020000_study_rooms_group_to_reserve.sql` (it w
 
 ## Current release
 
+**December 29, 2026 23:38 UTC.** Both production domains run [`63dba893`](https://github.com/lovelaceaml-hub/lvzion-official/commit/63dba893ebdca0779a08ec36cf38e3fb1b8e5d68) on `dpl_GPSvvYPgic5AzqNGny2xjfomFWSr`. The rollback build is `dpl_5VAAydTrUdWZU31LFSqu2MUVhBMU` (`1e43485c`).
+
+- **Included ([#565](https://github.com/lovelaceaml-hub/lvzion-official/pull/565)).** [Media Department](media-team/README.md) native private production Guide publication, current and historical revisions, visual galleries, storyboard, project directions, references and before/after. Desktop compacts a sanitized snapshot to a mobile-size budget; source HTML never runs in the app. Migration `20261229233000_media_production_guide.sql` applied with owner approval at 23:36 UTC (hosted `20261229233646`), with readiness RPC, guide guard and unique digest index read back. Rollback `scripts/rollback/media-production-guide.sql` tested against disposable PGlite.
+- **Checked.** Focused PR checks and private details scan passed; [staged build](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/52638337134) 36/36; exact candidate Ready, both aliases rechecked after promotion; production smoke 37/37; [Live check](https://github.com/lovelaceaml-hub/lvzion-official/actions/runs/52638609859) 76 PASS, zero FAIL. The existing authenticated owner session reached Media Department's setup screen on the released build. No runtime errors in affected routes during initial check.
+- **Not checked / not populated.** No real project guide has been uploaded: the project roster and project records need owner-approved setup and audience verification. Do not infer that guide content is published from the deployed code. Actual authorized participant access, private storage upload/read, real phone playback and revision history with populated data remain unverified. No permissions or billing were changed in the release. Drive remains authoritative; snapshots require explicit republishing or a future authorized recurring integration.
+
+## December 29 earlier release
+
 **December 29, 2026 02:22 UTC.** Both production domains run [`1e43485c`](https://github.com/lovelaceaml-hub/lvzion-official/commit/1e43485cd265a66a64887dc29318e181683fb2fa) on `dpl_5VAAydTrUdWZU31LFSqu2MUVhBMU`. The rollback build is `dpl_9JBpVy6JYJ1TjoG1eQBuXG366Nad` (`62761ae0`).
 
 - **Included ([#564](https://github.com/lovelaceaml-hub/lvzion-official/pull/564)).** [Media Department](media-team/README.md) DaVinci Resolve and Blackmagic Cloud project binding (server type, Cloud URL, library/project name, resolution, frame rate, proxy mode, `.drp` Drive archive, path-mapping notes, and home hub server links) plus editorial **Visuals & Assets** breakdown contact sheets, specs strip, and side-by-side Before/After comparison view. Migration `20261229021500_media_resolve_cloud.sql` applied via Supabase MCP at 02:18 UTC (hosted `20261229021809`); rollback `scripts/rollback/media-resolve-cloud.sql` tested in PGlite. On Vercel production, enabled `LVZ_MEDIA_AI_ENABLED=true` (active with existing `OPENAI_API_KEY`) and `LVZ_MEDIA_SLACK_ENABLED=true` (waits for `SLACK_BOT_TOKEN`, `SLACK_SIGNING_SECRET`, and `LVZ_MEDIA_SLACK_CHANNEL_IDS`).
@@ -90,6 +98,7 @@ Groups & Gospel Planning became part of Our Group and Preaching on December 18. 
 
 ## Release history
 
+- 2026-12-29 23:38 UTC: Media Department native private production Guide (#565), `63dba893`, `dpl_GPSvvYPgic5AzqNGny2xjfomFWSr`. Hosted migration `media_production_guide` (20261229233646); no populated private guide published during release.
 - 2026-12-29 02:22 UTC: Media Department DaVinci Resolve/Blackmagic Cloud and visual breakdowns (#564), `1e43485c`, `dpl_5VAAydTrUdWZU31LFSqu2MUVhBMU`. Migration `media_resolve_cloud` (hosted `20261229021809`); `LVZ_MEDIA_AI_ENABLED=true` and `LVZ_MEDIA_SLACK_ENABLED=true` set on Vercel production.
 - 2026-12-28 23:35 UTC: Media Department hub (#563), `62761ae0`, `dpl_9JBpVy6JYJ1TjoG1eQBuXG366Nad`. Migration `media_department_hub` (hosted `20261228232922`); paid AI and Slack sync remain opt-in.
 
