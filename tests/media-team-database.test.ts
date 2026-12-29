@@ -227,6 +227,23 @@ test('Media Team authorized workflow, versioned reviews, retries and outsider de
   assert.equal(withResolve.events[0].resolve_resolution,'1920 × 1080');
   assert.equal(withResolve.events[0].resolve_frame_rate,'24 fps');
   assert.equal(withResolve.events[0].resolve_drp_url,drive(4));
+
+  // Private current Guide uses the same project authorization as all creative assets.
+  const guideReady=(who:number)=>actor<boolean>(who,'select public.media_team_guide_publish_ready($1::uuid) v',[event]);
+  assert.equal(await guideReady(102),true);
+  assert.equal(await guideReady(103),false);
+  assert.equal(await guideReady(104),false);
+  const guide={event,category:'planning',title:'Synthetic production guide',source:'upload',mediaKind:'document',storagePath:event+'/22222222-2222-4222-8222-222222222222.txt',mimeType:'text/plain',fileSize:1024,metadata:{guideFormat:'lvz.production-guide/1',guideDigest:'a'.repeat(64),guideSnapshotDigest:'b'.repeat(64),guideSource:'https://drive.google.com/file/d/FictionalGuide0123/view',guideRevision:'v1'}};
+  await denied(()=>command(103,'asset',guide));
+  await denied(()=>command(104,'asset',guide));
+  await command(102,'asset',guide);
+  const published=(await view(103,event)).assets!.find(a=>a.metadata.guideFormat==='lvz.production-guide/1')!;
+  assert.ok(published);
+  assert.equal((await actor<{storage_path:string}>(103,'select public.media_team_asset_access($1::uuid) v',[published.id])).storage_path,guide.storagePath);
+  await denied(()=>actor(104,'select public.media_team_asset_access($1::uuid) v',[published.id]));
+  await denied(()=>command(102,'asset',guide),'23505');
+  await denied(()=>command(102,'edit-asset',{...guide,asset:published.id}),'22023');
+  await db.exec(await readFile('scripts/rollback/media-production-guide.sql','utf8'));
   await db.exec(await readFile('scripts/rollback/media-resolve-cloud.sql','utf8'));
 
   // Restore prior definitions and preserve existing project workflows.

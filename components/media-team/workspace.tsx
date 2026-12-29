@@ -9,6 +9,7 @@ import Picker,{type PickerOption} from '../picker';
 import {ChevronLeft,ChevronRight} from '../home-icons';
 import {Segmented} from '../ui-kit';
 import AssetsPanel from './assets-panel';
+import ProductionGuidePanel from './production-guide-panel';
 import UpdatesPanel from './updates-panel';
 import styles from './workspace.module.css';
 
@@ -396,7 +397,7 @@ export default function MediaTeamWorkspace({eventId}:{eventId?:string}){
 function MediaTeamContent({view,eventId,save,onRefresh}:{view:MediaView;eventId?:string;save:Save;onRefresh:()=>Promise<void>}){
  const manager=view.role==='manager',event=view.events.find(e=>e.id===eventId);
  const [hubTab,setHubTab]=useState<'week'|'work'|'review'|'updates'>('week');
- const [projTab,setProjTab]=useState<'tasks'|'assets'|'updates'|'setup'>('tasks');
+ const [projTab,setProjTab]=useState<'tasks'|'assets'|'guide'|'updates'|'setup'>(()=>view.assets?.some(a=>a.event_id===eventId&&a.metadata?.guideFormat==='lvz.production-guide/1')?'guide':'tasks');
  const [now]=useState(()=>new Date());
  const people=view.people.filter(p=>p.event_id===eventId);
  const allowed=view.roster.filter(p=>p.enabled&&p.can_sign_in!==false&&!people.some(x=>x.id===p.id));
@@ -514,8 +515,9 @@ function MediaTeamContent({view,eventId,save,onRefresh}:{view:MediaView;eventId?
      </div>
     </div>}
     <Segmented label="Project sections" className={styles.views} value={projTab} onChange={setProjTab} options={[
+     ['guide','Guide'],
      ['tasks',`Tasks${tasks.length?` (${tasks.length})`:''}`],
-     ['assets',`Visuals & Assets${assets.length?` (${assets.length})`:''}`],
+     ['assets','Visuals & Assets'],
      ['updates',`Updates${aiJobs.filter(j=>j.status==='queued'||j.status==='running').length?' · AI':''}`],
      ['setup','Setup'],
     ]}/>
@@ -543,7 +545,8 @@ function MediaTeamContent({view,eventId,save,onRefresh}:{view:MediaView;eventId?
     </div>
    </div>}
 
-   {projTab==='assets'&&<AssetsPanel event={event} assets={assets} actor={view.actor} manager={manager} save={save}/>}
+   {projTab==='guide'&&<ProductionGuidePanel key={event.id} event={event} assets={assets} manager={manager} save={save}/>}
+   {projTab==='assets'&&<AssetsPanel event={event} assets={assets.filter(a=>a.metadata?.guideFormat!=='lvz.production-guide/1')} actor={view.actor} manager={manager} save={save}/>}
 
    {projTab==='updates'&&<UpdatesPanel event={event} notes={view.notes} aiJobs={aiJobs} manager={manager} save={save} onRefresh={onRefresh}/>}
 

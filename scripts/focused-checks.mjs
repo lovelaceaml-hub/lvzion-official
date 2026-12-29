@@ -33,7 +33,7 @@ export const AREAS = [
   {key: 'announcements', src: /announcement/i, tests: /^announcements/, extra: ['browser:frame']},
   {key: 'mothers-love', src: /mothers[-_]?love|public[-_]kit|components\/keep-place\./i, tests: /^mothers-love/},
   {key: 'display', src: /display/i, tests: /^display/},
-  {key: 'media-team', src: /media[-_]team/i, tests: /^media-team/},
+  {key: 'media-team', src: /media[-_]team/i, tests: /^media-(?:team|production-guide)/},
   {key: 'platform-cron-receipts',
     src: /cron[-_](?:receipts?|outcomes)|(?:private|platform)[-_]job[-_]receipts|^app\/api\/(?:talk\/maintenance|concert\/outreach)\/|^lib\/concert\/outreach\.ts$|^supabase\/migrations\/\d{14}_talk_reports\.sql$/i,
     tests: /^(?:platform-cron-receipts|private-job-receipts)/},

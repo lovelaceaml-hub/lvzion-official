@@ -17,7 +17,7 @@ export async function POST(req:Request){
  if(availability==='denied')return json({error:'Media Department is not available.'},404);
  if(availability==='unavailable')return json({error:'Could not check Media Department access.'},503);
 
- const body=await req.json().catch(()=>null) as {event?:unknown;filename?:unknown;mimeType?:unknown;fileSize?:unknown}|null;
+ const body=await req.json().catch(()=>null) as {event?:unknown;filename?:unknown;mimeType?:unknown;fileSize?:unknown;guide?:unknown}|null;
  const eventId=typeof body?.event==='string'?body.event:'';
  const filename=typeof body?.filename==='string'?body.filename.trim():'';
  const mimeType=typeof body?.mimeType==='string'?body.mimeType.trim():'';
@@ -31,6 +31,11 @@ export async function POST(req:Request){
  const {error:accessError}=await client.rpc('media_team_view',{p_event:eventId});
  if(accessError)return json({error:'Not authorized for this project.'},403);
 
+ if(body?.guide===true||filename==='production-guide.txt'){
+  if(body?.guide!==true||filename!=='production-guide.txt'||mimeType!=='text/plain'||fileSize>5*1024*1024)return json({error:'Invalid guide upload.'},400);
+  const ready=await client.rpc('media_team_guide_publish_ready',{p_event:eventId});
+  if(ready.error||ready.data!==true)return json({error:'Guide publication is not available for this project.'},403);
+ }
  const target=await createMediaUploadTarget(eventId,filename,mimeType);
  if(!target)return json({error:'Storage upload is not ready yet.'},503);
 
