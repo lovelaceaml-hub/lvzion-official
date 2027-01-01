@@ -131,6 +131,8 @@ The plan, proposed date, steps and undo are in the [switch runbook](SWITCH-RUNBO
 
 ### Production reconciliation
 
+**January 1, 2027.** Anthony asked for two new services: Father's Coming Day (January 8) and Father's Ascension Day (February 11), both at 1:00 PM. They were added to the Sheet, the duty app and LVZ with the roster hold loader (2 services, 10 held duties), and the three agree. Choir songs for coming services are not copied to LVZ.
+
 **December 24.** Compared with the duty app's public schedule: 212 upcoming services and 279 duties, no differences.
 
 **December 21 Pacific.** All 401 services and 2,919 protected labels matched the corrected Firebase input. A replay produced no duplicates. The 292 upcoming services were checked against the Sheet. All 208 slots for 2027 and 297 December slots agreed. Thirteen older assignee differences with the Sheet were recorded separately. Source spelling was preserved except for removing a trailing parenthesis on October 31. The November 9 service uses its published 1 PM start. The loader uses a 120-minute default and retained the empty September 14 9 AM service.
